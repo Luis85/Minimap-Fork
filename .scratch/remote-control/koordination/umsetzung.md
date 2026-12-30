@@ -36,7 +36,9 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - Sicherung davor. Vorher und nachher gleich: 29 Chats, 1603 Runden, 3 nicht abgeholte Antworten, 10 archiviert, 0 Favoriten, 0 wartend, 2 Geräte. Weckungen, nach Rückfrage richtig gezählt: 14 Abos vorher und nachher, 1 Dateiweckung, nichts doppelt (43 und 46 waren ein Zählfehler).
 - Der Hauptordner steht auf demselben Commit. Die örtliche Änderung an `workflow.json` hat der Nutzer verworfen, eine Kopie liegt bei jener Session.
-- **Messung über 10 Minuten etwa ab 17:58 Uhr. Bitte so lange nirgends schwere Läufe.** Von mir läuft keiner.
+- **Zweite Messung fertig** (17:58 bis 18:08 Uhr): kein Stillstand ab 1 s, Last im Mittel 6 %. Einzelheiten in 350. Schwere Läufe sind wieder frei.
+- **An die Integration:** Die eingebaute Aufzeichnung ab 17:53 Uhr war nach der Uhrzeit deine. Falls sie rechnende Funktionen nennt, trag bitte die obersten in 350 ein.
+- **Noch offen an Messung 3:** Senden vom Handy mit Uhrzeit, der Claude-Lauf über 30 Minuten (445) und eine Messung nach langer Laufzeit.
 
 **Vom „Neustart nach Absturz“ gemeldet** (30.12.2026, 17:40 Uhr), Einzelheiten in 350:
 
