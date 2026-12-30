@@ -1,10 +1,11 @@
 /** Eine Versandmeldung kann anderen Rückfragen und sogar ihrer direkten Antwort zuvorkommen (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
+import { m } from '@src/renderer/src/composables/use-i18n'
 import { summaryOf } from '@src/renderer/src/frame/feedback'
 import { onWindowNotice } from '@src/renderer/src/frame/window-notices'
 import { contract } from '@src/shared/contract'
-import { refOf } from '@src/shared/feedback'
+import { refOf, type FeedbackDraft } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
 import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
 
@@ -171,4 +172,113 @@ it('warnt nach einer bestätigten Löschung vor der verspäteten Versandantwort 
   } finally {
     stop()
   }
+})
+
+async function reopenWhileSending(...otherDrafts: FeedbackDraft[]) {
+  const { api, store, pending, operation } = await sending()
+  expect(await store.close()).toBe(true)
+  const registration = 2
+  api.answer(contract.feedback.open, () => ({
+    value: { registration, version: '1.2.3', drafts: [running, ...otherDrafts.map(summaryOf)] }
+  }))
+  await store.open()
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  expect(await store.select(draft.id)).toBe(true)
+  expect(store.sending).toBe(true)
+
+  async function end(reply: ReturnType<typeof api.feedback.read> | Awaited<ReturnType<typeof api.feedback.read>>) {
+    api.feedback.read.mockClear()
+    api.answer(contract.feedback.read, () => reply)
+    api.emit('feedback.sending', { ...status, registration, sending: false })
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenCalledWith({ registration, id: unclear.id })
+  }
+
+  async function failToRestore() {
+    pending.resolve(failure)
+    await operation
+    await flushPromises()
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+
+  return { api, store, end, failToRestore }
+}
+
+it.each(['nach dem Nachlesen', 'während des Nachlesens'])(
+  'zeigt nach Wiederöffnung den Profilfehler des unveränderten Versuchs (%s)',
+  async (when) => {
+    const { api, store, end, failToRestore } = await reopenWhileSending()
+    const read = deferred<{ value: FeedbackDraft }>()
+    await end(read.promise)
+
+    if (when === 'während des Nachlesens') {
+      expect(store.activity).toBe('reading')
+      await failToRestore()
+      read.resolve({ value: unclear })
+      await flushPromises()
+    } else {
+      read.resolve({ value: unclear })
+      await flushPromises()
+      expect(store.activity).toBeUndefined()
+      expect(store.reason).toBeUndefined()
+      await failToRestore()
+    }
+
+    expect(store.draft).toEqual(unclear)
+    expect(store.sending).toBe(false)
+    expect(store.issue).toBeUndefined()
+    expect(store.pendingIssues).toEqual([])
+    expect(store.reason).toBe(failure.reason)
+    expect(store.message).toBe(m().feedback.errors[failure.reason])
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
+
+it.each([
+  { outcome: 'gesicherter Link', reply: { value: published }, expectedIssue: issue, expectedPending: [] },
+  { outcome: 'ungesicherter Link', reply: received, expectedIssue: issue, expectedPending: [issue] },
+  { outcome: 'neuere unklare Fassung', reply: { value: { ...unclear, revision: 4 } }, expectedPending: [] }
+])('behält nach Wiederöffnung den neueren Stand bei ($outcome)', async ({ reply, expectedIssue, expectedPending }) => {
+  const { store, end, failToRestore } = await reopenWhileSending()
+  await end(reply)
+  expect(store.draft).toEqual(reply.value)
+  expect(store.issue).toEqual(expectedIssue)
+
+  await failToRestore()
+
+  expect(store.draft).toEqual(reply.value)
+  expect(store.issue).toEqual(expectedIssue)
+  expect(store.pendingIssues).toEqual(expectedPending)
+  expect(store.reason).toBeUndefined()
+})
+
+it('lässt die Auswahl eines anderen Entwurfs nach dem Profilfehler bestehen', async () => {
+  const other = { ...draft, id: '84afb875-96f9-4add-ac08-91eab831e4cb' }
+  const { api, store, end, failToRestore } = await reopenWhileSending(other)
+  await end({ value: unclear })
+  api.answer(contract.feedback.read, ({ id }) => ({ value: id === other.id ? other : unclear }))
+  expect(await store.select(other.id)).toBe(true)
+
+  await failToRestore()
+
+  expect(store.draft).toEqual(other)
+  expect(store.reason).toBeUndefined()
+})
+
+it('lässt einen nach Wiederöffnung bewusst gelöschten Versuch entfernt', async () => {
+  const { api, store, end, failToRestore } = await reopenWhileSending()
+  await end({ value: unclear })
+  api.answer(contract.feedback.remove, () => ({ value: true }))
+  expect(await store.remove()).toBe(true)
+  expect(api.feedback.remove).toHaveBeenCalledOnce()
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-missing' }))
+
+  await failToRestore()
+
+  expect(store.draft).toBeUndefined()
+  expect(store.rows).toEqual([])
+  expect(store.pendingIssues).toEqual([])
+  expect(store.reason).toBeUndefined()
 })
