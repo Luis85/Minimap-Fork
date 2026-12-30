@@ -32,6 +32,13 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**#429 ist grün, 461 ist #431.**
+
+- **An die Integration, #429** (infrastructure/45): `CI grün` auf `a7a90b744c`, ohne Konflikt mit `main` `55341631e8`. Bitte das Ja des Nutzers holen.
+- **#431** (461, `fix/claude-lauf-unbekannte-ereignisse`, `c271f1cbc3`, bereit, kein Merge): auf `main` `55341631e8`, nur Code, Tests, Ticket und Datensatz. Unabhängig gegengelesen: nichts Schweres, drei mittlere Befunde mit Tests behoben. Der Dauertest zu 466 liegt bei. Die volle CI läuft, ich melde das Ergebnis.
+- Die Probe von 461 mit echtem Modell bleibt offen, bis der Nutzer sie eigens freigibt.
+- 482 steht örtlich im Plan von #428, für den nächsten nötigen Push.
+
 **infrastructure/45 ist #429** (`fix/oxlint-kleiner-rechner`, `a7a90b744c`, bereit, kein Merge). Kleine Rechner lassen oxlint in `check:push` und `check:fast` aus und sagen es.
 
 - Unabhängig gegengelesen, vier Befunde behoben. Hier ausprobiert: `check:push` in 30 s, `tsgolint` startete nicht. Die volle CI läuft.
