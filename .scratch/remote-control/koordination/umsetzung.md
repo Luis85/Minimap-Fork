@@ -32,6 +32,15 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+## Ein Push: beide P2 von codex-1 zu 449, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
+
+- **Wahl je Projekt und Formular:** Rechte, Modell, Aufwand und Ordner gelten nur dort, wo sie gewählt wurden, auch in „Neue Idee“ und dort je Projekt. Woanders stehen die Vorgaben, zurück im ersten steht die Wahl wieder da, auch nach dem Neuladen und wenn iOS die App beendete.
+- **Worktree:** Der Ordner des offenen Auftrags bleibt gemerkt. Fehlt er, nennt ihn das Formular und sendet nichts, bis der Nutzer zustimmt oder die Einstellung ändert. Das gilt auch ohne Neuladen nach einem gescheiterten Start.
+- **Selbst dazu gefunden, dieselbe Ursache:** Wer nur ein anderes Modell wählte, hielt damit auch die Berechtigung aus den Einstellungen fest; stellte er dort danach „Nur lesen“ ein, blieb im Formular „Erst fragen“. Jetzt merkt sich das Formular, was selbst gewählt ist. Für alles andere gilt eine geänderte Einstellung sofort und ohne Rückfrage.
+- **Geht das Projekt einer Idee zu,** nimmt das Formular die Wahl erst nach „So übernehmen“ ins andere mit, „Alles erlauben“ nie.
+- **Geprüft:** Die Tests stehen jetzt in `KeptChoice.test.ts`. Fünf der neuen sind auf `3cd0719c72` rot, die Gegenproben (zurück ins erste Projekt, geänderte Einstellung, unverändertes Angebot mit derselben Kennung) grün. Am Nachbau bedient bei 390 und 320 px, 320 px auch Englisch. Nicht geprüft: echtes iPhone.
+- **Zum Vorschlag der Integration** (Merken herausnehmen, falls wieder ein P2 kommt): einverstanden. Der Rückweg wäre klein, die Wahl steht an einer Stelle (`start/choice-place.ts`, `use-start-choice.ts`).
+
 ## Entscheidung für die Projektleitung: Ticket 461 (30.12.2026)
 
 - **Fund** der Session „Remote Control Neustart nach Absturz“ am Server (`2fd2f5a883`): Drei Läufe in zwei Tagen endeten mit `stream`. Ein einziges Ereignis von Claude, das Minimap nicht kennt oder ablehnt, beendet den ganzen Lauf. Die genaue Stelle ist nicht belegt; der Code dazu ist in `3cd0719c72` derselbe.

@@ -6,6 +6,8 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, zehnter:** 465 (keine Abgleichzeile über dem Backlog) nach dem Merge von #372, vor 0.1.0, mit 351, 353, 356, 384 und 436. 463 und 464 (Gesamtleiter über alle Projekte): Clickdummy in 0.1.2 mit 338 und 441, Bau von 463 nach 457, 464 zuletzt; vorher eine Entscheidung des Nutzers zur Grenze zwischen Projekten. Entschieden („accepted“): Der Gesamtleiter lässt jede Wirkung bestätigen.
+
 **Nachtrag 30.12.2026, neunter:** 461 (ein unbekanntes Ereignis von Claude beendet den ganzen Lauf) kommt als Erstes nach dem Merge von #372, vor 0.1.0.
 
 **Nachtrag 30.12.2026, achter:** Vom Nutzer entschieden („ja“): 457 (messen, wie gut und sparsam Agenten mit Minimap arbeiten) nach 0.1.0 zusammen mit agentenrechte/01, danach 458 (MCP und CLI verständlich und sparsam). 460 (Katalogsuche antwortet knapp) ist vorgezogen, vorgesehen für 0.1.2. 459: Der Nutzer wünscht das Epic „Experiences“ mit User, Developer und Agent Experience; angelegt wird es mit dem Schnitt nach Epics. 457, 458 und 460 ziehen danach nach `agent-experience`.

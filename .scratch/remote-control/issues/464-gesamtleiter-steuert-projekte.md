@@ -22,9 +22,9 @@ Der Nutzer am 30.12.2026: „[…] mit dem ich das Gesamte System steuern und ü
 
 Ein Agent mit Zugriff auf alle Projekte wäre der mächtigste im System. Ein Fehler oder eine eingeschleuste Anweisung träfe jedes Projekt. Die heutigen Grenzen stehen in 463.
 
-## Offen beim Nutzer
+## Entscheidung
 
-Wie selbstständig darf er handeln? Vorschlag: Er schlägt vor, und der Nutzer bestätigt jede Wirkung. Später lässt sich je Projekt mehr erlauben. Die Kriterien folgen diesem Vorschlag.
+Der Nutzer am 30.12.2026 (a): Der Gesamtleiter schlägt vor, und der Nutzer bestätigt jede Wirkung, auch mehrere auf einmal. Später lässt sich je Projekt mehr erlauben; das ist ein eigenes Ticket.
 
 ## Abnahmekriterien
 
@@ -50,3 +50,5 @@ Wie selbstständig darf er handeln? Vorschlag: Er schlägt vor, und der Nutzer b
 ## Comments
 
 - 30.12.2026, Feedback: Angelegt.
+- 30.12.2026, Projektleitung: Vom Nutzer entschieden („accepted“): Jede Wirkung wird erst bestätigt, später je Projekt mehr. Die Kriterien gelten damit wie geschrieben.
+- 30.12.2026, Feedback: Entscheidung a eingetragen.

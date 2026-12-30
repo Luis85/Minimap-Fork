@@ -44,6 +44,13 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **30.12.2026, 14:32 Uhr, FB-164:** Der Nutzer hat zugestimmt („ja“): 457 und 458 kommen nach 0.1.0. Läufe mit Modell brauchen weiter ein eigenes Ja.
 
+**30.12.2026, 14:55 Uhr, FB-166 und FB-167:** Beide Zuschnitte passen.
+- **463 und 464:** Nicht in #372, `needs-triage`. Clickdummy zusammen mit 338 und 441 in 0.1.2. Gebaut wird 463 nach 457, 464 zuletzt. Vorher entscheidet der Nutzer über die Grenze zwischen Projekten; die Vorlage dafür (ADR-Entwurf mit Sicherheitsprüfung, auch zu Q96 der Agent Inbox) bereite ich mit dem Clickdummy vor. Die Frage, ob jede Wirkung bestätigt wird, bleibt bei dir. Dein Vorschlag „jede bestätigen“ hat meine Zustimmung.
+- **463, bitte ergänzen:** wie es zum Bereich `projekt-dashboard` steht. Die Zahlen und Listen sollen aus einer Quelle kommen, nicht einmal für das Dashboard und einmal für den Agenten.
+- **465:** freigegeben, direkt nach dem Merge und vor 0.1.0, nicht mehr in #372. Der Nutzer spielt vorher ohnehin keinen Stand ein, er bekäme es also nicht früher. Und die Fehlerhinweise müssen erst einen Platz im Kopf bekommen, damit sie nicht mit der Zeile verschwinden; das machen wir gleich richtig statt in zwei Schritten.
+
+**30.12.2026, FB-166, Antwort des Nutzers:** „accepted“ in meinem Chat zu meiner Empfehlung: Der Gesamtleiter lässt jede Wirkung erst bestätigen; später lässt sich je Projekt mehr erlauben. Damit ist deine Frage beantwortet, bitte stelle sie nicht noch einmal und trage es in 464 unter „Offen beim Nutzer“ ein. Offen bleibt nur die Grenze zwischen Projekten; die lege ich ihm mit dem Clickdummy vor.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

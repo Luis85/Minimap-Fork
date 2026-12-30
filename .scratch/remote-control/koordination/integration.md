@@ -131,6 +131,9 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **30.12.2026: Der Nutzer sieht die Performance-Probleme als gelöst an** („accepted“ auf die Frage der Integration). Seine Bedingung vom 28.12. für den Merge von #372 ist damit erfüllt. Ein Ja zum Merge ist das nicht; das holt die Integration ein, sobald der letzte Stand grün und nachgeprüft ist. Eingespielt wird erst, wenn alles fertig ist, also nach dem Merge.
 
+**30.12.2026, 15:05 Uhr: `3cd0719c72` ist ganz grün (38 Prüfungen, kein Konflikt mit `main`), aber nicht der Stand für den Merge.** codex-1 fand zwei P2, beide am Startformular des Handys (13:47 UTC). Die Integration fragt den Nutzer erst nach dem Merge, wenn der nächste Stand grün und nachgeprüft ist.
+**Vorschlag, falls die nächste Runde wieder einen P2 am Merken der Wahl zeigt:** das Merken aus #372 herausnehmen und nach dem Neuladen immer die engste angebotene Berechtigung mit sichtbarem Hinweis einsetzen. Das ist kleiner und kann nie mehr Rechte geben als gewählt; das bequeme Merken kommt dann danach.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

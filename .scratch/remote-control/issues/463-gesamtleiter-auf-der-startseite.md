@@ -40,6 +40,8 @@ Ein Feld, zwei klare Ziele: Es spricht mit dem Gesamtleiter, und „Neues Projek
   - Prüfung: critical · Komponententest · Nutzer
 - [ ] Er beantwortet über alle freigegebenen Projekte: was läuft, was auf den Nutzer wartet, was hängt oder scheitert, wie weit Features, Meilensteine und Releases sind und was es verbraucht hat.
   - Prüfung: critical · Test mit mehreren Projekten · Nutzer
+- [ ] Zahlen und Listen je Projekt kommen aus derselben Quelle wie der Überblick aus `projekt-dashboard`. Was der Gesamtleiter sagt und was dort steht, stimmt überein; eine zweite Berechnung gibt es nicht.
+  - Prüfung: critical · Vergleichstest
 - [ ] Jede Aussage nennt Projekt und Eintrag, und ein Tipp öffnet ihn. Was er nicht lesen konnte, sagt er.
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Der Nutzer legt je Projekt fest, ob der Gesamtleiter es sehen darf. Ein neues Projekt ist erst nach seiner Zustimmung dabei.
@@ -58,3 +60,4 @@ Ein Feld, zwei klare Ziele: Es spricht mit dem Gesamtleiter, und „Neues Projek
 ## Comments
 
 - 30.12.2026, Feedback: Angelegt, vom Steuern getrennt, damit der Überblick früh nützt und das Schreiben über Projektgrenzen eigens geprüft wird. „Gesamtleiter“ ist ein Arbeitsname.
+- 30.12.2026, Feedback: Verhältnis zu `projekt-dashboard`: Das Dashboard zeigt den Überblick ohne KI, der Gesamtleiter beantwortet Fragen dazu. Beide lesen dieselbe Zusammenfassung je Projekt; wer zuerst gebaut wird, legt sie an. Die Entscheidung zur Grenze zwischen Projekten bereitet die Projektleitung mit dem Clickdummy vor.
