@@ -7,7 +7,7 @@ import { windowStartReply } from '@src/main/ipc/routes/native-commands'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { contextGate } from '@src/main/work-contexts/sessions'
+import { contextGate, settledAs, unchanged, type ContextGate, type Settle } from '@src/main/work-contexts/sessions'
 import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -21,7 +21,7 @@ const facts = { kind: 'git', path: '/root', folder: 'f', anchor: 'g', anchorPath
 const goal = { id: '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01', section: 'goal', text: 'Git-Leiste im Seitenbereich' }
 
 /** Ein Fenster in `/root`, eines in `/other`; der Anbieter bestätigt Anhänge. */
-async function setup() {
+async function setup(...gates: ContextGate[]) {
   const a = page(1),
     other = page(3)
   const registry = {
@@ -78,7 +78,8 @@ async function setup() {
       undefined,
       undefined,
       undefined,
-      contextGate(store, async () => ({ projectId }))
+      contextGate(store, async () => ({ projectId })),
+      ...gates
     )
   )
   const opened = await call(native.open, 'fake', a)
@@ -165,6 +166,69 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
       expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'sent' }] } })
     }
   )
+
+  it('meldet die parallele Wiederholung als belegt, solange der neue Grundkontext vorgemerkt ist', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    const start = vi.spyOn(provider, 'start')
+    const { workContext, ...first } = { ...draft, commandId: 'x' }
+    expect(await call(native.start, first, a)).toMatchObject({
+      value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
+    })
+    expect(start.mock.calls[0]![0].references).toEqual([])
+
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const reserve = store.reserveContext.bind(store)
+    vi.spyOn(store, 'reserveContext').mockImplementationOnce(async (...args) => {
+      const reserved = await reserve(...args)
+      entered.resolve()
+      await release.promise
+      return reserved
+    })
+    const repeated = { ...first, workContext }
+    const pending = call(native.start, repeated, a)
+    try {
+      await Promise.race([entered.promise, pending])
+      expect(await store.sessionLinks(projectId)).toMatchObject({
+        value: { uses: [{ commandId: first.commandId, contextId: workContext.id, outcome: 'pending' }] }
+      })
+      expect.soft(await call(native.start, repeated, a)).toStrictEqual({ reason: 'busy' })
+    } finally {
+      release.resolve()
+    }
+    expect(await pending).toStrictEqual({ reason: 'wrong-request' })
+    expect(start).toHaveBeenCalledOnce()
+    const { id, ...attached } = workContext
+    expect(await store.sessionLinks(projectId)).toMatchObject({
+      value: { uses: [], links: [{ contextId: id, attached }] }
+    })
+  })
+
+  it('bestätigt den unveränderten Auftrag erneut und lässt die neu gewählte Wissensquelle vorgemerkt', async () => {
+    let selected = false
+    const settle = vi.fn<Settle>(async () => undefined)
+    const { a, call, provider, draft } = await setup({
+      async prepare(_item, input) {
+        if (!selected) return unchanged(input)
+        const source = { name: 'quelle.md', text: 'Wissen' }
+        const references = [...input.references, { kind: 'attachment' as const, name: source.name }]
+        return { draft: { ...input, references, attachments: [source] }, allowed: async () => true, settle }
+      }
+    })
+    const start = vi.spyOn(provider, 'start')
+    const { workContext: _, ...input } = { ...draft, commandId: 'x' }
+    const confirmed = await call(native.start, input, a)
+    expect(confirmed).toHaveProperty('value')
+    expect(start.mock.calls[0]![0].references).toEqual([])
+
+    selected = true
+    expect.soft(await call(native.start, input, a)).toStrictEqual(confirmed)
+    expect(start).toHaveBeenCalledOnce()
+    expect(settle).toHaveBeenCalledOnce()
+    const [reply, handedOver] = settle.mock.calls[0]!
+    expect(handedOver).toBe(false)
+    expect(settledAs(reply, handedOver)).toBe('refused')
+  })
 
   it('verbraucht den frisch angehängten Grundkontext nicht für einen ungewissen Auftrag ohne Anhang', async () => {
     const { a, call, provider, store, projectId, draft } = await setup()
