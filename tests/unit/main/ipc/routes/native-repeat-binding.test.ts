@@ -294,3 +294,81 @@ it('verliert bei gleichzeitiger Wiederholung mit Anhang auch nach belegter Abrec
     await store.close()
   }
 })
+
+it.each([
+  { settlement: 'belegter Abrechnung und Neustart', outcome: 'unclear' },
+  { settlement: 'verspäteter Bestätigung', outcome: 'sent' }
+])('behält nach $settlement die neu angehängte Revision mit gleicher Prüfsumme', async ({ outcome }) => {
+  const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
+  const store = workContextClient(async (request) => execute(structuredClone(request)))
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const settle = store.settleContext.bind(store)
+  const delayed = vi.spyOn(store, 'settleContext')
+  try {
+    const { a, call, projectId, provider, draft, accountId } = await setupWithStore(store)
+    const { sessionId: session, commandId, workContext } = draft
+    const { id, revision, digest } = workContext
+    const first = { session, contextId: id, commandId, revision }
+    const start = vi.spyOn(provider, 'start')
+    const restart = outcome === 'unclear'
+    if (restart) delayed.mockResolvedValueOnce({ reason: 'busy' })
+    else
+      delayed.mockImplementationOnce(async (...args) => {
+        entered.resolve()
+        await release.promise
+        return settle(...args)
+      })
+    const pending = call(native.start, draft, a)
+    if (restart) await pending
+    else await Promise.race([entered.promise, pending])
+    expect(delayed).toHaveBeenCalledExactlyOnceWith(projectId, id, session, commandId, 'sent')
+    expect(start).toHaveBeenCalledOnce()
+    expect(start.mock.calls[0]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+
+    const title = 'Neue Git-Leiste'
+    const updated = await store.update(projectId, id, {
+      operationId: crypto.randomUUID(),
+      title,
+      provenance: { origin: 'user' },
+      base: revision,
+      changes: []
+    })
+    if ('reason' in updated) throw new Error(updated.reason)
+    const attached = { revision: updated.value.revision, digest }
+    expect(attached.revision).toBeGreaterThan(revision)
+    const link = { session, instance: 'fake', account: accountId, attached, origin: false }
+    expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
+    const links = [{ session, contextId: id, attached }]
+    expect(await store.sessionLinks(projectId)).toMatchObject({
+      value: { links, uses: [{ ...first, outcome: 'pending' }] }
+    })
+
+    release.resolve()
+    expect(await pending).toHaveProperty('value')
+    if (restart) expect(execute({ op: 'close' })).toBe(true)
+    expect.soft(await store.sessionLinks(projectId)).toMatchObject({
+      value: { links, uses: [{ ...first, outcome }] }
+    })
+
+    const next = { ...draft, commandId: 'two', workContext: { id, ...attached } }
+    expect(await call(native.start, next, a)).toHaveProperty('value')
+    expect(start).toHaveBeenCalledTimes(2)
+    expect(start.mock.calls[1]![0].contents?.[0]?.text).toContain(title)
+    const after = await store.sessionLinks(projectId)
+    expect(after).toMatchObject({
+      value: {
+        links: [{ session, contextId: id }],
+        uses: [
+          { ...first, outcome },
+          { session, contextId: id, commandId: 'two', revision: attached.revision, outcome: 'sent' }
+        ]
+      }
+    })
+    expect(after).not.toHaveProperty('value.links.0.attached')
+  } finally {
+    release.resolve()
+    delayed.mockRestore()
+    await store.close()
+  }
+})
