@@ -219,6 +219,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       const context = sendContext()
       const result = await sendMessage(item, commandId, after, context)
       if ('reason' in result) {
+        if ('refusedCommandId' in result && result.refusedCommandId === commandId) feed.persisted.refused(commandId)
         if (queue.items[0]?.id === commandId) queue.failed = true
         accountStopped(result.reason)
         return

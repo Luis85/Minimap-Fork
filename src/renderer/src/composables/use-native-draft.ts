@@ -54,6 +54,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let overlap: Conversation | undefined
   const pending: NativeEvent[] = []
   const sent = shallowReactive(new Set<string>())
+  const declined = new Set<string>()
   const accepted = new Set<string>()
   const waiting = computed(
     () => conflict.value && mergeWaiting(draft.queue.items, previous, conflict.value.items, sent)
@@ -131,7 +132,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     sequence = snapshot.sequence
     accepted.clear()
     for (const turn of history) {
-      sent.add(turn.commandId)
+      if (turn.events.length || !declined.has(turn.commandId)) sent.add(turn.commandId)
       if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
     }
     const plan = data.plan
@@ -250,8 +251,14 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       pending.length = 0
     }
   }
+  function refused(commandId: string) {
+    // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
+    declined.add(commandId)
+    sent.delete(commandId)
+  }
   return {
     restore,
+    refused,
     remember,
     append,
     unsaved,

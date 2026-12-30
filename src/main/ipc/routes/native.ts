@@ -24,7 +24,7 @@ import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
-import { nativeCommands } from './native-commands'
+import { nativeCommands, windowStartReply } from './native-commands'
 import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
@@ -303,13 +303,14 @@ export function routeNative(
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: (draft) => glanceFor(page, draft)
         }
-        return remote?.operations
-          ? sendWindowTurn(remote.operations, page, {
+        const reply = remote?.operations
+          ? await sendWindowTurn(remote.operations, page, {
               draft: input,
               run: (signal) =>
                 startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
             })
-          : startNative(item, input, options)
+          : await startNative(item, input, options)
+        return windowStartReply(reply, input.commandId, item.entry)
       }),
     interrupt: (input, page) =>
       write(page, input.sessionId, (item) =>

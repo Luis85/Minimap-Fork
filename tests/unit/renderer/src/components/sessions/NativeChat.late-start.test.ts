@@ -114,9 +114,15 @@ it('lässt B nach erneutem Öffnen und der späten Bestätigung von A pausiert',
   paused(reopened, ['B'])
 })
 
-it.each(['permission-required', 'unclear'] as const)(
-  'behält bei der Wahl nur die noch offenen Folgeaufträge nach der Startantwort „%s“',
-  async (reason) => {
+it.each([
+  { reason: 'permission-required', proof: 'passend', stored: true },
+  { reason: 'permission-required', proof: 'passend', stored: false },
+  { reason: 'permission-required', proof: 'andere Kennung', stored: true },
+  { reason: 'storage', proof: 'ohne', stored: true },
+  { reason: 'unclear', proof: 'ohne', stored: true }
+] as const)(
+  'bewahrt nur offene Aufträge nach $reason (Beleg $proof, gespeichert $stored)',
+  async ({ reason, proof, stored }) => {
     const first = started('vorher', 'Vorher')
     const { wrapper, api, start, server, reply, conflict } = await heldStart({}, first)
     await wrapper.get('form textarea').setValue('A')
@@ -138,12 +144,13 @@ it.each(['permission-required', 'unclear'] as const)(
     server.state = { snapshot, history: [...history, { commandId, prompt, events: [] }] }
     const foreign = [task('B'), task('C')]
     await conflict({ text: 'Fremder Entwurf', items: foreign })
-    if (reason === 'permission-required') server.state = { snapshot, history }
-    reply.resolve({ reason })
+    if (proof === 'passend') server.state = { snapshot, history }
+    if (proof === 'ohne') reply.resolve({ reason })
+    else reply.resolve({ reason, refusedCommandId: proof === 'passend' ? commandId : 'anderer' })
     await flushPromises()
-    await wrapper.get('.queue .stored').trigger('click')
+    await wrapper.get(stored ? '.queue .stored' : '.queue .local').trigger('click')
     await vi.advanceTimersByTimeAsync(180)
-    const expected = reason === 'unclear' ? foreign : [...foreign, task('A', commandId)]
+    const expected = proof === 'passend' ? [...foreign, task('A', commandId)] : foreign
     expect(wrapper.find('.queue .stored').exists()).toBe(false)
     expect(start).toHaveBeenCalledOnce()
     expect.soft(server.saved.items).toEqual(expected)

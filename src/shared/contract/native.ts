@@ -81,6 +81,8 @@ export const conversation = v.strictObject({ snapshot: nativeSnapshot, history: 
 /** Der gespeicherte Verlauf im Journal: liest auch Altformen der Ereignisse (`storedNativeEvent`). */
 export const storedConversation = v.strictObject({ snapshot: nativeSnapshot, history: historyOf(storedNativeEvent) })
 const current = reply(conversation)
+// Ein Fehler allein belegt nicht, ob der Anbieter einen Auftrag angenommen hat.
+const startReply = v.union([current, v.object({ reason: nativeReason, refusedCommandId: identifier })])
 const accepted = reply(v.literal(true))
 /** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */
 const shelved = v.union([
@@ -209,7 +211,7 @@ export const native = {
   }),
   /** Setzt mit der Anmeldung fort, die das Konto jetzt hat; nur auf Klick (mehrere-konten/20, D22). */
   acceptLogin: request('native.accept-login', { in: sessionId, out: current }),
-  start: request('native.start', { in: draft, out: current }),
+  start: request('native.start', { in: draft, out: startReply }),
   steer: request('native.steer', { in: nativeSteer, out: accepted }),
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
   saveHistory: request('native.save-history', { in: sessionId, out: accepted }),

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { routeNative } from '@src/main/ipc/routes/native'
+import { windowStartReply } from '@src/main/ipc/routes/native-commands'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -102,6 +103,24 @@ async function setup() {
 }
 
 describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
+  it('wertet nur den widerspruchsfreien Beleg derselben Kennung und desselben Grundes aus', async () => {
+    const { a, call, draft } = await setup()
+    const read = await call(native.snapshot, draft.sessionId, a)
+    if ('reason' in read) throw new Error(read.reason)
+    const refusal = { reason: 'permission-required' as const }
+    const row = { ...refusal, commandId: draft.commandId }
+    const entry = { conversation: read.value, refusals: [row] }
+    expect(windowStartReply(refusal, row.commandId, entry)).toStrictEqual({
+      ...refusal,
+      refusedCommandId: row.commandId
+    })
+    expect(windowStartReply(refusal, 'andere', entry)).toStrictEqual(refusal)
+    expect(windowStartReply({ reason: 'storage' }, row.commandId, entry)).toStrictEqual({ reason: 'storage' })
+    const history = [{ commandId: row.commandId, prompt: draft.prompt, events: [] }]
+    const unclear = { ...entry, conversation: { ...read.value, history } }
+    expect(windowStartReply(refusal, row.commandId, unclear)).toStrictEqual(refusal)
+  })
+
   it('öffnet ohne Auftrag und übergibt den Kontext erst mit dem gesendeten Auftrag', async () => {
     const { a, call, provider, store, projectId, draft } = await setup()
     const start = vi.spyOn(provider, 'start')
