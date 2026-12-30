@@ -32,6 +32,16 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**#417 gegengelesen (440), Stand `5be88cad46`.** Nur gelesen und an einem erfundenen Profil ausprobiert, nicht am Server. Ein Befund sollte vor dem Merge behoben werden, er betrifft nur Texte. 440 liegt nur auf dem Branch von #417, deshalb stehen die Befunde hier; die Session, der er gehört, bekommt sie direkt.
+
+- **Vor dem Merge (1): „rechnete“ heißt nicht „der Hauptthread rechnete“.** `cpuMs` in `main-thread.blocked` kommt aus `process.cpuUsage()` und zählt alle Threads des Prozesses, auch Worker und Speicherbereinigung. `ausgabe.ts`, `protokoll.ts`, die Anleitung und der Skill („points to code on the main thread“) schreiben sie dem Hauptthread zu. Ein Agent sucht dann am falschen Ort. Vorschlag: „der Prozess rechnete“, und im Skill: welcher Thread es war, sagt erst die Aufzeichnung.
+- **Klein (2):** Läuft beim Andocken kein Server, meldet `lauschen` sofort `SERVER WEG`, mit `--einmal` endet es damit. Laut Anleitung hieße das ohne `ENDE` davor Absturz. Ein eigener Text wie „KEIN SERVER“ genügt.
+- **Klein (3):** Bricht der Agent ab und nur die Ausgabe geht zu, endet `lauschen` erst mit der nächsten Zeile (ausprobiert), auf ruhigem Server also spätestens nach 60 Minuten. Belastet kaum, ein Satz in der Anleitung genügt.
+- **Kann er den Server beenden, anhalten oder bremsen?** Nein, nichts gefunden. Kein Signal, kein Schreiben ins Profil; alle 2 s das Ende des Protokolls, alle 5 s einige Werte aus `/proc`.
+- **Zugangsdaten, Inhalte, Pfade?** Zugangsdaten liest er nicht. Die gespeicherte Messung enthält nur Zahlen und den Stand. Am Bildschirm erscheinen Fehlertexte bis 160 Zeichen, die Pfade enthalten können; Anleitung und Skill sagen das. Vorgangsnamen beim Stillstand sind nach dem Kommentar im Code feste Namen.
+- **Skill und Anleitung** stimmen sonst mit dem Befehl überein. Der PR-Text führt `quality:change` und `CI grün` noch als offen, der Datensatz steht auf `in-development`.
+- CI um 18:10 Uhr: 20 Prüfungen grün, 2 liefen noch, keine rot.
+
 **Der Server läuft seit 17:52 Uhr auf `main`** (`de4b079da3`, „CI grün“), gemeldet vom „Neustart nach Absturz“, auf Wunsch des Nutzers.
 
 - Sicherung davor. Vorher und nachher gleich: 29 Chats, 1603 Runden, 3 nicht abgeholte Antworten, 10 archiviert, 0 Favoriten, 0 wartend, 2 Geräte. Weckungen, nach Rückfrage richtig gezählt: 14 Abos vorher und nachher, 1 Dateiweckung, nichts doppelt (43 und 46 waren ein Zählfehler).

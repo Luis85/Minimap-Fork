@@ -26,9 +26,22 @@ Reihenfolge: B (122, 461) und A zuerst, dann C, D und E, zuletzt F.
 - Release Notes und Texte freigeben.
 - Je Phase das Ja zum Merge, am Ende das Ja zur Veröffentlichung.
 
+## Durchsicht der 77 Tickets (30.12.2026, 18:09 Uhr)
+
+Grundlage: Kriterien und Kommentare in `release/0.1.0` und im Fork (`01ea15eef2`). Abgehaktes ist nicht noch einmal nachgeprüft. Geschlossen wird nur durch den Nutzer.
+
+- **Alle Kriterien abgehakt (23):** testing/10, 27; infrastructure/11; setup-onboarding/01, 02, 03, 05; app-rahmen/32, 53; dateien/24, 28, 31; terminal/25, 54; sessions/46; security/06 bis 10; compliance/01; reliability/11; remote-control/445.
+- **Nur ein Nachweis fehlt, ohne neuen Code (4):** testarchitektur/52; app-rahmen/33; daten-und-persistenz/09; infrastructure/12 (grüner Lauf der vier E2E-Stufen).
+- **Von Hand an einem Windows-Rechner, am besten in einer Sitzung mit dem fertigen Paket (6):** testarchitektur/09, 16; terminal/12; prozesse-und-zusammenbau/08; app-rahmen/17, 19.
+- **Muss rein (35):** release/01 bis 06, 08 bis 11; security/05; updates/02 bis 06; native-agent-sessions/122, 123, 127; remote-control/461, 351, 353, 356, 384, 436, 465, 339, 357, 358, 311 Teil 1, 366, 370, 398, 399, 430. Für updates/02 bis 06 sowie release/04, 05, 08 und 10 liegt schon Arbeit im Fork; ihre Kästchen sind dort nur bei updates/06 abgehakt.
+- **Vorschlag: kann warten (9):** testarchitektur/10 und prozesse-und-zusammenbau/09 (macOS, kein Paket in 0.1.0); terminal/17 bis 21 (zehn Sessions, braucht einen Windows-Rechner mit 16 GB); release/07 (externe Nutzer); updates/07 (echtes Update, geht erst mit dem zweiten Release).
+
+**Dem Nutzer vorgelegt, noch nicht entschieden:** (1) macOS ganz nach 0.1.0, rote macOS-Prüfungen halten das Release nicht auf, stehen aber in den Notes. (2) Messung mit zehn Sessions nach 0.1.0, in den Notes als nicht gemessen genannt. (3) Probe mit externen Nutzern nach dem Early Access. (4) release/06 teilen: Vorlagen und FAQ vor 0.1.0, Diagnose-Export danach.
+
+**Neuer Befund:** Der nächtliche E2E-Lauf (`electron-e2e.yml`) auf `main` ist in den letzten fünf Nächten rot; release/01 verlangt ihn grün am Release-Commit. Letzte Nacht (`29965edfef`, vor #372) scheiterten nur macOS-Jobs: Browser-Rauchtest (Abbruch nach 20 Minuten) und Electron 1/3 mit drei Fällen in `kern-ohne-fenster` und `sessions-ohne-fenster`. In der Nacht zum 29.12. waren auch Mutationstests und die Probe zum Entfernen von `inbox` rot. Der erste nächtliche Lauf mit #372 steht noch aus.
+
 ## Offen und ehrlich
 
-- Die Liste der Tickets in `releases/plan/0.1.0.md` ist älter als dieser Plan. Welche davon schon erfüllt sind, ist nicht durchgesehen.
 - Bekannt am Server: kurze Stillstände um 1,2 s beim Abruf vom Handy, Ursache nicht belegt.
 - Am 30.12.2026, 17:35 Uhr, stand der Server (`2fd2f5a883`) zweimal still, 8,9 und 11,4 s mit voller Rechenzeit, eine Sekunde nach dem Entfernen von Worktrees; kurz danach wurden 113 örtliche Branches gelöscht. Zusammenhang wahrscheinlich, die rechnende Funktion ist offen. Vor 0.1.0 auf dem neuen Stand an einer Kopie nachstellen: mehrere Worktrees und viele Branches entfernen.
 - Zweiter Verdacht zu denselben Halten (Integration): ein Chatverlauf mit 853 MB, dessen Zug kurz davor endete. Nachgelesen am 30.12.: Eine Stelle, die ihn am Stück liest, ist nicht gefunden, aber nicht alle Leser sind durchgesehen (Einzelheiten in 350). Der Verbrauchsleser liest eine bekannte, nur gewachsene Datei ab der letzten Stelle weiter. Die Messung an der Kopie deshalb auch mit einem Verlauf dieser Größe, getrennt vom Entfernen der Worktrees.
