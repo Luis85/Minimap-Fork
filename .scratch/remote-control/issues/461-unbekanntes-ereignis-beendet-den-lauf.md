@@ -1,0 +1,38 @@
+---
+stage: backlog
+---
+
+# 461: Ein unbekanntes Ereignis von Claude beendet den ganzen Lauf
+
+**Type:** bug
+**Status:** needs-triage
+**Blocked by:** nichts
+
+## Was zu bauen ist
+
+Ein Lauf mit Claude endet mit „Ausgang unbekannt“, obwohl nichts stillsteht und Claude weiterarbeitet. Minimap verwirft ihn, sobald der Datenstrom ein einziges Ereignis enthält, das es nicht kennt oder ablehnt (`claude-native.discarded: stream`). Verwandt mit 223, aber nicht der Fall aus 445.
+
+Belegt (Session „Remote Control Neustart nach Absturz“, Server auf `2fd2f5a883`):
+
+- 30.12.2026, 14:48:26 Uhr, Session `833ca0e0…`: vier Minuten nach der letzten Eingabe, kein Stillstand. Zwei Werkzeugergebnisse waren gerade da, die nächste Antwort begann.
+- 29.12.2026, 11:28:41 und 15:41:15 Uhr, Session `e81bff85…`: derselbe Grund.
+
+Im Code lehnt `stream()` (`src/main/adapters/claude-native/messages.ts`) vier Dinge ab: eine fremde Form des Ereignisses, einen fremden Blocktyp in `content_block_start`, ein unlesbares Delta und ein Werkzeug, das `use()` in `activities.ts` nicht annimmt. Welches es war, sagt das Protokoll nicht.
+
+- **Vermutet, zuerst zu prüfen:** ein Werkzeug, das dieser Lauf nicht nannte. `use()` lehnt es schon beim Ankündigen ab, etwa wenn der Verlauf nach einem Profilwechsel frühere Werkzeuge nennt; der Kommentar dort beschreibt genau das.
+- **Ebenfalls möglich:** ein neuer Blocktyp. In den Mitschriften beider Sessions stehen in Antworten nur `text`, `thinking` und `tool_use`. Das widerlegt es nicht, denn der Block, an dem der Lauf abbrach, fehlt dort womöglich.
+
+Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt. Zu klären ist nur, ob seine bloße Ankündigung den Lauf beenden muss oder ob die Absage der CLI genügt.
+
+## Akzeptanzkriterien
+
+- [ ] Verwirft Minimap einen Lauf wegen `stream` oder `message`, nennt das Protokoll die Stelle (Form, Blocktyp, Delta, Werkzeug) und den Typ aus einer festen Liste, sonst „unbekannt“. Inhalte, Befehle und Werkzeugnamen stehen nicht darin.
+  - Prüfung: critical · nichts Privates im Protokoll · Unit-Test je Stelle
+- [ ] Ein unbekannter Blocktyp beendet den Lauf nicht mehr; er fällt weg, der Rest der Antwort kommt an.
+  - Prüfung: review · Unit-Test mit einem erfundenen Blocktyp vor und nach Text
+- [ ] Kündigt Claude ein Werkzeug an, das der Lauf nicht hat, läuft nichts davon, und der Ausgang des Laufs ist bekannt statt offen.
+  - Prüfung: critical · keine Ausführung ohne Erlaubnis · Unit-Test und Probe mit echter CLI nach einem Profilwechsel
+
+## Comments
+
+- 30.12.2026, Umsetzung: Angelegt auf den Hinweis der Session „Remote Control Neustart nach Absturz“. Vorschlag: nicht mehr in #372, denn der Fehler ist schon im Stand am Server, und jede Änderung am Leser braucht eine neue volle CI und eine neue Prüfung. Danach früh, vor 0.1.0, weil er laufende Arbeit abbricht.

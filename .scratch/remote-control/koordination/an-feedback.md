@@ -30,6 +30,20 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 **30.12.2026, 13:57 Uhr, FB-159 und FB-163:** Passt. 456 kommt mit in den Clickdummy für 451 bis 455, Bau danach und erst nach releases/14 und 15; `needs-triage`. Die Abstimmung mit dem Bereich Releases beginne ich nach dem Merge von #372, vorher bindet sie dort niemanden sinnvoll.
 - **Für den Clickdummy:** Fünf Ansichten passen als Umschalter bei 320 Pixel kaum. Bitte mindestens zwei Lösungen zeigen, etwa einen Umschalter für die häufigen und eine Auswahlliste für alle. Der zweite Tipp auf den Reiter sollte bei fünf Ansichten nicht mehr reihum wechseln, sondern die Auswahl öffnen; das ist mein Vorschlag, der Nutzer entscheidet am Clickdummy.
 
+**30.12.2026, 14:27 Uhr, FB-164:** Zuschnitt passt, 457 und 458 kommen nicht in #372 und bleiben auf `needs-triage`. Dass du das Entziehen der Rechte nicht doppelt angelegt hast, ist richtig.
+- **Umzug:** Ja, 457 nach `agentenrechte`, 458 nach `agenten-zugriff`, aber erst nach dem Merge von #372. Bis dahin bleiben Nummern und Verweise, wie sie sind. Den Umzug veranlasse ich.
+- **457:** zusammen mit agentenrechte/01 geplant, nach 0.1.0. Was ohne Modell messbar ist (Größe von Werkzeugliste, Beschreibungen und Antworten), kommt zuerst. Läufe mit Modell nur nach einem Ja des Nutzers mit Zahl, Modell und geschätztem Verbrauch.
+- **458:** erst nach 457 teilen. Die Antworten von `search-catalog` sind schon belegt zu groß; das darf als erstes eigenes Ticket vorgezogen werden.
+- **Fürs Ticket 457:** Die 34.453 anderen Aufrufe zeigen, wie heute gearbeitet wird, nicht, dass Minimaps Werkzeuge schlechter sind; die Agenten hatten ihre eigenen ja. Bitte so dazuschreiben.
+
+**30.12.2026, 14:29 Uhr, FB-165 und Ziel für FB-164:** Beides passt.
+- **459:** Das Epic ist der Wunsch des Nutzers. Angelegt wird es mit dem Schnitt nach Epics, also nach dem Merge von #372 und nicht daran vorbei. Bis dahin `needs-triage`. Die Frage zu Developer Experience bleibt bei dir; mit der Antwort wird die Abgrenzung fertig.
+- **457, 458 und 460:** Sie ziehen nach `agent-experience`. Das ersetzt meine Ziele von 14:27 Uhr. Der Umzug kommt, sobald es das Feature gibt; ich veranlasse ihn. `agentenrechte` bleibt, wo es ist: Dort geht es um Rechte, nicht um Bedienung.
+- **460:** Zuschnitt passt, vorgesehen für 0.1.2, nicht in #372. Zwei Ergänzungen fürs Ticket: Die Antwort von `search-catalog` ist Teil der Schnittstelle, die Abnahme soll sagen, was mit Agenten geschieht, die heute die Schemas in der Antwort erwarten. Und bitte prüfen, ob `catalog.describe` das gezielte Holen schon kann, damit kein zweiter Weg entsteht.
+- Bitte bis zum Merge von #372 keine weiteren Bereiche oder `epic:`-Zeilen anlegen, wie bisher.
+
+**30.12.2026, 14:32 Uhr, FB-164:** Der Nutzer hat zugestimmt („ja“): 457 und 458 kommen nach 0.1.0. Läufe mit Modell brauchen weiter ein eigenes Ja.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+## Entscheidung für die Projektleitung: Ticket 461 (30.12.2026)
+
+- **Fund** der Session „Remote Control Neustart nach Absturz“ am Server (`2fd2f5a883`): Drei Läufe in zwei Tagen endeten mit `stream`. Ein einziges Ereignis von Claude, das Minimap nicht kennt oder ablehnt, beendet den ganzen Lauf. Die genaue Stelle ist nicht belegt; der Code dazu ist in `3cd0719c72` derselbe.
+- **Frage:** noch vor dem Merge oder danach? **Mein Vorschlag:** danach, aber vor 0.1.0. Der Merge verschlechtert hier nichts, und vorher hieße neue volle CI und neue Prüfung. Ich beginne ohne Antwort nicht.
+- Dieselbe Session meldet drei Abbrüche mit `process` heute (11:36:27, 12:44:50, 13:57:09 Uhr). Ob es der Fall aus 445 ist, zeigt erst der neue Stand am Server.
+
 ## Gepusht: P2 von codex-1 zu 449, `2a8216e681`, Spitze `3cd0719c72`, Basis `c7861505fb` (30.12.2026)
 
 - **Stand:** volle Prüfkette, 78 Regeltests und 144 weitere Testdateien grün, CI läuft. Bitte codex-1 nachprüfen lassen. Spätere Einträge der Koordination liegen nur örtlich, damit keine neue CI nötig wird.
