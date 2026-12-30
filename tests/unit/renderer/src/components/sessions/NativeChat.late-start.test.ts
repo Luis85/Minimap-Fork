@@ -1,72 +1,29 @@
 /** Späte Antworten auf einen Start nach Entwurfswahl oder erneutem Öffnen desselben Chats. */
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
-import { native, type NativeDraft } from '@src/shared/contract/native'
+import { native } from '@src/shared/contract/native'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { applyNativeEvent } from '@src/shared/sessions/native-session'
 import { deferred } from '@tests/support/deferred'
-import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { initial, running } from './native-chat-context-world'
-
-const props = { sessionId: initial.snapshot.sessionId, title: 'Test' }
-const options = { model: 'm', profile: 'read-only', effort: null } as const
-const task = (text: string, id = text) => ({ id, text, quote: '', references: [], options })
-
-function started(commandId: string, prompt: string, references: NativeDraft['references'] = []) {
-  const { snapshot } = running
-  assert(snapshot.phase === 'active')
-  const { sessionId, sequence, runId, config } = snapshot
-  const event = { kind: 'started' as const, sessionId, sequence, runId, config }
-  return { snapshot, history: [{ commandId, prompt, references, events: [event] }] }
-}
+import {
+  editQueued,
+  expectFreshItem,
+  heldStart,
+  paused,
+  props,
+  refusedStart,
+  savedEditAfterStart,
+  started,
+  task
+} from './native-chat-late-start-world'
 
 afterEach(() => {
   unmountLeftovers()
   vi.useRealTimers()
 })
-
-async function heldStart(draft: Partial<SavedDraft>, state = initial) {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  const api = fakeApi()
-  const { start, saveDraft } = api.native
-  const reply = deferred<Awaited<ReturnType<typeof start>>>()
-  onTestFinished(() => reply.resolve({ reason: 'unclear' }))
-  const server = {
-    state,
-    saved: { revision: 'r1', text: '', quote: '', references: [], items: [], ...draft } satisfies SavedDraft
-  }
-  api.answer(native.capabilities, () => ({
-    value: {
-      version: '1',
-      models: [{ id: options.model, efforts: [], defaultEffort: null }],
-      features: { stream: 'confirmed' },
-      profiles: ['read-only']
-    }
-  }))
-  api.answer(native.snapshot, () => ({ value: { ...server.state, draft: server.saved } }))
-  api.answer(native.start, () => reply.promise)
-  api.answer(native.saveDraft, ({ previous, draft }) => {
-    if (previous !== server.saved.revision) return { reason: 'busy' }
-    server.saved = draft
-    return { value: true }
-  })
-  const { wrapper, pinia } = mountWithApp(NativeChat, { props, api })
-  await flushPromises()
-  async function conflict(incoming: Partial<SavedDraft>) {
-    server.saved = { ...server.saved, ...incoming, revision: 'r2' }
-    await vi.advanceTimersByTimeAsync(180)
-    expect(saveDraft).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ previous: 'r1' }))
-    expect(wrapper.get('.queue .stored').text()).toBe('Gespeicherten Entwurf')
-  }
-  return { wrapper, pinia, api, reply, server, start, conflict }
-}
-
-function paused(wrapper: VueWrapper, texts: string[]) {
-  expect(wrapper.findAll('section.queue li p').map((row) => row.text())).toEqual(texts)
-  expect(wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
-}
 
 it.each([
   { text: 'Später', quote: 'Zitat' },
@@ -289,16 +246,6 @@ it.each([
   }
 )
 
-async function refusedStart(row: SavedDraft['items'][number]) {
-  const chat = await heldStart({ items: [row] })
-  chat.start.mockResolvedValueOnce({ reason: 'busy' })
-  await chat.wrapper.get('.queue .next').trigger('click')
-  await flushPromises()
-  expect(chat.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: row.id, prompt: row.text }))
-  expect(chat.api.native.saveDraft).not.toHaveBeenCalled()
-  return chat
-}
-
 it('sichert die neue Kennung vor dem Wiederholungsstart und stellt die alte nach Neustart nicht wieder her', async () => {
   const row = task('Einmal', 'x')
   const { wrapper, start, api, server, reply } = await refusedStart(row)
@@ -393,33 +340,6 @@ it('sendet die Wiederholung bei einem Speicherfehler nicht', async () => {
   expect(start).toHaveBeenCalledOnce()
 })
 
-async function editQueued(wrapper: VueWrapper, text: string) {
-  await wrapper.get('section.queue .edit').trigger('click')
-  await wrapper.get('section.queue textarea').setValue(text)
-  await wrapper.get('section.queue .apply').trigger('click')
-}
-
-async function savedEditAfterStart() {
-  const chat = await heldStart({ items: [task('A', 'x')] })
-  const { wrapper, start, reply, server } = chat
-  await wrapper.get('.queue .next').trigger('click')
-  await flushPromises()
-  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'x', prompt: 'A' }))
-  reply.resolve({ reason: 'storage' })
-  await flushPromises()
-  server.state = started('x', 'A')
-  await editQueued(wrapper, 'B')
-  await vi.advanceTimersByTimeAsync(180)
-  expect(server.saved.revision).not.toBe('r1')
-  expect(server.saved.items).toEqual([task('B', expect.any(String))])
-  return chat
-}
-
-function expectFreshItem(saved: SavedDraft, text: string, commandId: string) {
-  expect(saved.items).toEqual([task(text, expect.any(String))])
-  expect(saved.items[0]?.id).not.toBe(commandId)
-}
-
 it.each(['stored', 'local'])(
   'bewahrt B bei der Entwurfswahl %s, wenn die fremde Revision nur den Composer ändert',
   async (choice) => {
@@ -473,3 +393,90 @@ it.each(['stored', 'local'])('bewahrt die bewusste Rückänderung auf A bei der 
   expectFreshItem(server.saved, 'A', commandId)
   expect(server.saved.items[0]?.id).not.toBe('x')
 })
+
+async function sameEditConflict(extra: SavedDraft['items'] = []) {
+  const chat = await heldStart({ items: [task('A', 'x')] })
+  const { wrapper, start, reply, server, conflict } = chat
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'x', prompt: 'A' }))
+  server.state = started('x', 'A')
+  reply.resolve({ reason: 'storage' })
+  await flushPromises()
+  await editQueued(wrapper, 'B')
+  await conflict({ items: [task('B', 'x'), ...extra] })
+  return chat
+}
+
+it.each(['stored', 'local'])('führt dieselbe Änderung auf B bei der Entwurfswahl %s einmal weiter', async (choice) => {
+  const { wrapper, api, server, start } = await sameEditConflict()
+  await wrapper.get(`.queue .${choice}`).trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+  paused(wrapper, ['B'])
+  expectFreshItem(server.saved, 'B', 'x')
+
+  start.mockImplementationOnce(async ({ commandId, prompt }) => ({ value: started(commandId, prompt) }))
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  const { commandId, prompt, options } = start.mock.calls[1]![0]
+  expect(commandId).not.toBe('x')
+  expect(prompt).toBe('B')
+  expect(options.profile).toBe('read-only')
+  const { sessionId, runId } = started(commandId, prompt).snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(wrapper.findAll('section.queue li')).toHaveLength(0)
+  expect(server.saved.items).toEqual([])
+})
+
+it.each(['stored', 'local'])(
+  'bewahrt einen eigenständigen Auftrag gleichen Wortlauts bei der Entwurfswahl %s',
+  async (choice) => {
+    const independent = task('B', 'anderer-auftrag')
+    const { wrapper, start, server } = await sameEditConflict([independent])
+    await wrapper.get(`.queue .${choice}`).trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(start).toHaveBeenCalledOnce()
+    paused(wrapper, ['B', 'B'])
+    expect(server.saved.items).toEqual([task('B', expect.any(String)), independent])
+    expect(server.saved.items[0]?.id).not.toBe('x')
+    expect(server.saved.items[0]?.id).not.toBe(independent.id)
+  }
+)
+
+it.each(['stored', 'local'])(
+  'lässt einen erfolgreich wiederholten Auftrag bei der Entwurfswahl %s entfernt',
+  async (choice) => {
+    const row = task('Einmal', 'x')
+    const { wrapper, api, start, reply, server } = await refusedStart(row)
+    await wrapper.get('.queue .next').trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenCalledTimes(2)
+    const { commandId, prompt } = start.mock.calls[1]![0]
+    expect(commandId).not.toBe(row.id)
+    expect(prompt).toBe(row.text)
+    expect(server.saved.items).toEqual([{ ...row, id: commandId }])
+    const previous = server.saved.revision
+    const accepted = started(commandId, prompt)
+    server.state = accepted
+    reply.resolve({ value: accepted })
+    await flushPromises()
+
+    server.saved = { ...server.saved, revision: 'r2', text: 'Fremder Text', items: [row] }
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous }))
+    await expect(api.native.saveDraft.mock.results.at(-1)?.value).resolves.toEqual({ reason: 'busy' })
+    await wrapper.get(`.queue .${choice}`).trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(wrapper.findAll('section.queue li')).toHaveLength(0)
+    expect(server.saved.items).toEqual([])
+
+    const { sessionId, runId } = accepted.snapshot
+    api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+    await vi.advanceTimersByTimeAsync(180)
+    expect(start).toHaveBeenCalledTimes(2)
+  }
+)
