@@ -208,47 +208,54 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
   })
 
   it('meldet die parallele Wiederholung als belegt, solange der neue Grundkontext vorgemerkt ist', async () => {
-    // Beide Anfragen beginnen, ehe eine davon im Verlauf steht. Ein schon
-    // bekannter Auftrag darf den neuen Anhang gar nicht erst vormerken.
-    const waiting = deferred<void>()
-    const resume = deferred<void>()
     const { a, call, provider, store, projectId, draft } = await setup({
       async prepare(_item, input) {
-        if (!input.references.length) {
-          waiting.resolve()
-          await resume.promise
-        }
-        return unchanged(input)
+        return input.references.length ? { reason: 'wrong-request' } : unchanged(input)
       }
     })
     const start = vi.spyOn(provider, 'start')
     const { workContext, ...first } = { ...draft, commandId: 'x' }
-    const original = call(native.start, first, a)
-    await Promise.race([waiting.promise, original])
-    expect(start).not.toHaveBeenCalled()
     const { entered, release } = pauseReservation(store)
     const repeated = { ...first, workContext }
     const pending = call(native.start, repeated, a)
     try {
       await Promise.race([entered.promise, pending])
-      resume.resolve()
-      expect(await original).toMatchObject({
-        value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
-      })
-      expect(start.mock.calls[0]![0].references).toEqual([])
       expect(await store.sessionLinks(projectId)).toMatchObject({
         value: { uses: [{ commandId: first.commandId, contextId: workContext.id, outcome: 'pending' }] }
       })
       expect.soft(await call(native.start, repeated, a)).toStrictEqual({ reason: 'busy' })
+      expect.soft(await call(native.start, first, a)).toStrictEqual({ reason: 'busy' })
+      expect(start).not.toHaveBeenCalled()
     } finally {
       release.resolve()
     }
     expect(await pending).toStrictEqual({ reason: 'wrong-request' })
+    // Nach der Ablehnung ist die Kennung frei. Die Bestätigung für den
+    // Auftrag ohne Anhang darf nicht mehr für den mit Anhang gelten.
+    expect(await call(native.start, first, a)).toMatchObject({
+      value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
+    })
+    expect(start.mock.calls[0]![0].references).toEqual([])
+    expect(await call(native.start, repeated, a)).toStrictEqual({ reason: 'wrong-request' })
     expect(start).toHaveBeenCalledOnce()
     const { id, ...attached } = workContext
     expect(await store.sessionLinks(projectId)).toMatchObject({
       value: { uses: [], links: [{ contextId: id, attached }] }
     })
+  })
+
+  it('achtet auch ohne laufenden Aufruf auf die noch offene Vormerkung der Kennung', async () => {
+    const { a, call, provider, store, projectId, draft } = await reservedWithoutHistory()
+    const { workContext, ...plain } = draft
+    const start = vi.spyOn(provider, 'start')
+    const before = await store.sessionLinks(projectId)
+    expect(before).toMatchObject({
+      value: { uses: [{ commandId: plain.commandId, contextId: workContext.id, outcome: 'pending' }] }
+    })
+    expect(await call(native.start, draft, a)).toStrictEqual({ reason: 'busy' })
+    expect(await call(native.start, plain, a)).toStrictEqual({ reason: 'busy' })
+    expect(start).not.toHaveBeenCalled()
+    expect(await store.sessionLinks(projectId)).toStrictEqual(before)
   })
 
   it('übergibt den vorgemerkten Grundkontext auch bei einer zweiten Auftragskennung nur einmal (D22)', async () => {

@@ -27,7 +27,11 @@ interface NativeStartOptions {
   attended?: boolean
 }
 
-export async function startNative(
+export function startNative(item: Item, input: NativeDraft, options: NativeStartOptions) {
+  return item.prepareStart(input.commandId, () => prepareAndStart(item, input, options))
+}
+
+async function prepareAndStart(
   item: Item,
   input: NativeDraft,
   {

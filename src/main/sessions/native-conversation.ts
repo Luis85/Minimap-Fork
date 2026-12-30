@@ -280,6 +280,22 @@ export function createNativeConversation(
     return starting || !!expected || current().phase === 'active'
   }
 
+  // Auch vor dem ersten Verlaufseintrag darf nur ein Aufruf derselben
+  // Kennung Anhänge für diesen Chat vormerken. Andere Aufträge bleiben frei.
+  const preparing = new Set<string>()
+  async function prepareStart(
+    commandId: string,
+    send: () => Promise<NativeReply<Conversation>>
+  ): Promise<NativeReply<Conversation>> {
+    if (preparing.has(commandId)) return { reason: 'busy' }
+    preparing.add(commandId)
+    try {
+      return await send()
+    } finally {
+      preparing.delete(commandId)
+    }
+  }
+
   const start = nativeTurns({
     harness,
     entry,
@@ -394,6 +410,7 @@ export function createNativeConversation(
     gitStatus: changes.gitStatus,
     gitAction: observeGitActions(changes.gitAction, entry, observe),
     ...reads,
+    prepareStart,
     start,
     resume,
     acceptLogin: () => acceptChangedLogin(login),
