@@ -166,6 +166,11 @@ export const unchanged = (draft: NativeDraft): Ready => ({ draft, allowed: alway
 /** Projekt und Empfänger eines Auftrags, für die ein Gate prüft. */
 type GateSubject = { projectId: string; recipient: AgentRecipient }
 
+function knownCommand({ entry }: Sending, commandId: string) {
+  const same = (row: { commandId: string }) => row.commandId === commandId
+  return entry.conversation?.history.some(same) || entry.refusals?.some(same)
+}
+
 /** Ein Gate, das nur im Projekt des Ordners prüft; ohne Projekt geht der Auftrag unverändert weiter. */
 export function projectGate(
   projectOf: ProjectOf,
@@ -175,8 +180,7 @@ export function projectGate(
     async prepare(item, draft) {
       // Einen bekannten Auftrag beantwortet die Session aus ihrem Verlauf. Eine
       // inzwischen gewählte Quelle oder Übergabe darf er nicht einmal vormerken.
-      const same = (row: { commandId: string }) => row.commandId === draft.commandId
-      if (item.entry.conversation?.history.some(same) || item.entry.refusals?.some(same)) return unchanged(draft)
+      if (knownCommand(item, draft.commandId)) return unchanged(draft)
       const project = await projectOf(item.entry.environment)
       if ('reason' in project) return unchanged(draft)
       return prepare({ projectId: project.projectId, recipient: recipientOf(item.snapshot) }, draft)
@@ -258,6 +262,10 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       const requested = { projectId: project.projectId, id: workContext.id, revision: workContext.revision }
       const prior = await repeatedContext(store, draft, requested)
       if (prior) return prior
+      // Eine nachträgliche Wahl ändert die Eingabe. Schon eine vorübergehende
+      // Vormerkung könnte ihr bei einem Abbruch den Grundkontext entziehen.
+      // Die Session vergleicht den ursprünglichen Auftrag einschließlich Anhang.
+      if (knownCommand(item, draft.commandId)) return unchanged(draft)
       const { projectId } = project
       const { sessionId } = item.snapshot
       const reserved = await store.reserveContext(projectId, workContext.id, {
