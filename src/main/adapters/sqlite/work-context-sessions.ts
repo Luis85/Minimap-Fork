@@ -65,9 +65,10 @@ export function sessionLinks(db: DatabaseSync, { projectId }: Op<'session-links'
 export function commandUses(db: DatabaseSync, { session, commandId }: Op<'command-uses'>) {
   return db
     .prepare(
-      'SELECT contextId,revision,outcome FROM context_uses WHERE session=? AND commandId=? ' +
-        'UNION ALL SELECT NULL,NULL,outcome FROM source_uses WHERE session=? AND commandId=? ' +
-        'UNION ALL SELECT NULL,NULL,outcome FROM continuations WHERE session=? AND commandId=?'
+      'SELECT c.projectId,u.contextId,u.revision,u.outcome FROM context_uses u ' +
+        'JOIN contexts c ON c.contextId=u.contextId WHERE u.session=? AND u.commandId=? ' +
+        'UNION ALL SELECT NULL,NULL,NULL,outcome FROM source_uses WHERE session=? AND commandId=? ' +
+        'UNION ALL SELECT NULL,NULL,NULL,outcome FROM continuations WHERE session=? AND commandId=?'
     )
     .all(session, commandId, session, commandId, session, commandId)
 }

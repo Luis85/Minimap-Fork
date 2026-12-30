@@ -82,7 +82,11 @@ export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf
 
 /** Eine native Session, wie der Versand sie sieht. */
 interface Sending {
-  entry: { environment: string }
+  entry: {
+    environment: string
+    conversation?: { history: readonly { commandId: string }[] }
+    refusals?: readonly { commandId: string }[] | undefined
+  }
   snapshot: Identity
 }
 
@@ -169,6 +173,10 @@ export function projectGate(
 ): ContextGate {
   return {
     async prepare(item, draft) {
+      // Einen bekannten Auftrag beantwortet die Session aus ihrem Verlauf. Eine
+      // inzwischen gewählte Quelle oder Übergabe darf er nicht einmal vormerken.
+      const same = (row: { commandId: string }) => row.commandId === draft.commandId
+      if (item.entry.conversation?.history.some(same) || item.entry.refusals?.some(same)) return unchanged(draft)
       const project = await projectOf(item.entry.environment)
       if ('reason' in project) return unchanged(draft)
       return prepare({ projectId: project.projectId, recipient: recipientOf(item.snapshot) }, draft)
@@ -223,14 +231,17 @@ export function withoutContext(input: NativeDraft): Prepared {
 async function repeatedContext(
   store: WorkContextStore,
   draft: NativeDraft,
-  requested?: NativeDraft['workContext']
+  requested?: { projectId: string; id: string; revision: number }
 ): Promise<Prepared | undefined> {
   const uses = await store.commandUses(draft.sessionId, draft.commandId)
   if ('reason' in uses) return { reason: gateRefusal(uses) }
   if (!uses.value.length) return
   if (uses.value.some((use) => use.outcome === 'pending')) return { reason: 'busy' }
-  if (requested && !uses.value.some((use) => use.contextId === requested.id && use.revision === requested.revision))
-    return { reason: 'wrong-request' }
+  if (requested) {
+    const base = uses.value.find((use) => use.contextId === requested.id && use.revision === requested.revision)
+    if (!base) return { reason: 'wrong-request' }
+    if (base.projectId !== requested.projectId) return { reason: 'missing' }
+  }
   return { ...unchanged(draft), repeated: true }
 }
 
@@ -244,7 +255,8 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       // belegt ist oder der abgerechnete Anhang im Fenster schon fehlt.
       if (!workContext) return (await repeatedContext(store, draft)) ?? unchanged(draft)
       if ('reason' in project) return { reason: refusal(project) }
-      const prior = await repeatedContext(store, draft, workContext)
+      const requested = { projectId: project.projectId, id: workContext.id, revision: workContext.revision }
+      const prior = await repeatedContext(store, draft, requested)
       if (prior) return prior
       const { projectId } = project
       const { sessionId } = item.snapshot
@@ -258,7 +270,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
       if (reserved.value.kind === 'repeat')
-        return (await repeatedContext(store, draft, workContext)) ?? { reason: 'wrong-request' }
+        return (await repeatedContext(store, draft, requested)) ?? { reason: 'wrong-request' }
       const { title, revision, base } = reserved.value
       const words = messages().workContextStructure
       const text = baseText(title, revision, base, {

@@ -49,6 +49,7 @@ type Outcome = 'sent' | 'unclear' | 'refused'
  * Nur der vom Fenster ausdrücklich angegebene Grundkontext hat hier eine Fassung. */
 const commandUses = v.array(
   v.object({
+    projectId: v.nullable(idSchema),
     contextId: v.nullable(idSchema),
     revision: v.nullable(revisionSchema),
     outcome: contextUseSchema.entries.outcome
