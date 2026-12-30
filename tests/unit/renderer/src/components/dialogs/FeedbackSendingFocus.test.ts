@@ -67,6 +67,22 @@ it('fokussiert bei unklarem Ausgang den Hinweis und lässt die Suche zur Wahl', 
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
 })
 
+it.each([
+  { outcome: 'fokussiert wieder den Titel', label: undefined },
+  { outcome: 'belässt den Fokus auf Schließen', label: de.close }
+])('$outcome, wenn der fremde Versand den Entwurf freigibt', async ({ label }) => {
+  const { button, title, finish } = await selectSendingPost()
+  const chosen = label ? button(label).element : undefined
+  chosen?.focus()
+  if (chosen) expect(document.activeElement).toBe(chosen)
+
+  await finish({ ...draft, revision: unclear.revision + 1 })
+
+  const field = title().element
+  expect(field.disabled).toBe(false)
+  expect(document.activeElement).toBe(chosen ?? field)
+})
+
 it('lässt den Fokus nach bestätigtem Versand auf dem Kopierknopf', async () => {
   const { wrapper, button, finish } = await selectSendingPost()
   const copy = button(de.copy).element
