@@ -132,6 +132,12 @@ function programWith(probes: ReadonlyMap<string, string>): ts.Program {
   return ts.createProgram([...files, ...probes.keys()], options, hostWith(probes, options))
 }
 
+/** Steht `node` für einen Wert, nicht nur für den Namen hinter einem Punkt? */
+function isValue(node: ts.Node): node is ts.Identifier | ts.PropertyAccessExpression {
+  if (ts.isPropertyAccessExpression(node)) return true
+  return ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
+}
+
 class Search {
   private readonly checker: ts.TypeChecker
   private readonly files: readonly ts.SourceFile[]
@@ -211,42 +217,44 @@ class Search {
     return goal
   }
 
+  /** Die Schreibwege des Registers, die der Wert von `node` mitbringt. */
+  private writesAt(node: ts.Expression): readonly { name: string; goal: Goal }[] {
+    const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node))
+    return this.checker.getPropertiesOfType(type).flatMap((one) => {
+      const goal = this.names.has(one.name) ? this.goalOf(one) : undefined
+      return goal?.call.startsWith('SessionRegister.') ? [{ name: one.name, goal }] : []
+    })
+  }
+
   /** Geht das Register an einen Empfänger mit eigener Schnittstelle, gelten deren Methoden auch. */
   private follow(node: ts.Node): boolean {
-    if (!ts.isIdentifier(node) && !ts.isPropertyAccessExpression(node)) return false
-    if (!ts.isExpression(node) || (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node))
-      return false
-    const goals = this.checker
-      .getPropertiesOfType(this.checker.getNonNullableType(this.checker.getTypeAtLocation(node)))
-      .flatMap((one) => {
-        const goal = this.names.has(one.name) ? this.goalOf(one) : undefined
-        return goal?.kind === 'register' && goal.call.startsWith('SessionRegister.') ? [{ one, goal }] : []
-      })
-    const wanted = goals.length ? this.checker.getContextualType(node) : undefined
+    if (!isValue(node)) return false
+    const writes = this.writesAt(node)
+    const wanted = writes.length ? this.checker.getContextualType(node) : undefined
     if (!wanted) return false
-    let grown = false
-    for (const { one, goal } of goals) {
-      const taken = this.checker.getPropertyOfType(this.checker.getNonNullableType(wanted), one.name)
-      if (!taken?.declarations || this.goalOf(taken)) continue
-      this.add(taken, { ...goal, home: '' })
-      grown = true
-    }
-    return grown
+    const receiver = this.checker.getNonNullableType(wanted)
+    const fresh = writes.flatMap(({ name, goal }) => {
+      const taken = this.checker.getPropertyOfType(receiver, name)
+      return taken?.declarations && !this.goalOf(taken) ? [{ taken, goal }] : []
+    })
+    for (const { taken, goal } of fresh) this.add(taken, { ...goal, home: '' })
+    return fresh.length > 0
+  }
+
+  /** `const { change: anders } = register`: das Glied, das die Zerlegung nimmt. */
+  private takenApart(node: ts.BindingElement): Goal | undefined {
+    const key = node.propertyName ?? node.name
+    if (!ts.isIdentifier(key) || !this.names.has(key.text)) return undefined
+    const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node.parent))
+    return this.goalOf(this.checker.getPropertyOfType(type, key.text))
   }
 
   private at(node: ts.Node): Goal | undefined {
-    if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-      const key = node.propertyName ?? node.name
-      if (!ts.isIdentifier(key) || !this.names.has(key.text)) return undefined
-      const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node.parent))
-      return this.goalOf(this.checker.getPropertyOfType(type, key.text))
-    }
-    if (ts.isStringLiteral(node) && ts.isElementAccessExpression(node.parent) && this.names.has(node.text))
-      return this.goalOf(this.checker.getSymbolAtLocation(node))
-    if (!ts.isIdentifier(node)) return undefined
-    if (ts.isShorthandPropertyAssignment(node.parent))
+    if (ts.isBindingElement(node)) return ts.isObjectBindingPattern(node.parent) ? this.takenApart(node) : undefined
+    if (ts.isIdentifier(node) && ts.isShorthandPropertyAssignment(node.parent))
       return this.goalOf(this.checker.getShorthandAssignmentValueSymbol(node.parent))
-    return this.goalOf(this.checker.getSymbolAtLocation(node))
+    const named = ts.isIdentifier(node) || (ts.isStringLiteral(node) && ts.isElementAccessExpression(node.parent))
+    return named ? this.goalOf(this.checker.getSymbolAtLocation(node)) : undefined
   }
 
   /** Die Namen, unter denen ein Ziel in `file` stehen kann: die echten und die umbenannten Importe. */
