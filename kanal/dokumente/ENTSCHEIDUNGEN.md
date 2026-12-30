@@ -4,6 +4,7 @@ Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, 
 
 | Datum (UTC) | Entscheidung | Wortlaut | Session |
 | --- | --- | --- | --- |
+| 30.12., vor 11:41 | 0.1.0 erscheint mit Electron 45.8.3. Die Umstellung ist ein eigener Schritt nach dem Merge von #372 | „accepted“ auf die Empfehlung von remote-control | Factory Remote Control (von dort gemeldet) |
 | 30.12., vor 09:26 | „Nur, was neu ist“ (remote-control/380) kommt nach #372 | Wortlaut nicht gemeldet (Meldung vom 30.12., 09:26) | Factory Remote Control (von dort gemeldet) |
 | 30.12., gegen 09:24 | Die Aufgaben des Delivery Managers übernimmt remote-control, solange die Cloud-Sitzungen fehlen. Vom Nutzer in der Session von remote-control bestätigt (dort „accepted“, gemeldet 09:26), gilt bis 0.1.0 | „remote-control übernimmt“ (Auswahl) auf die Frage „Wer übernimmt die Aufgaben des Delivery Managers?“ | Inbox |
 | 29.12., vor 22:18 | Löschen eines Chats (ADR 0067): Der Chat wird zuerst als gelöscht vermerkt, dann gehen Verlauf, wartende Nachrichten, Wecken, Automationen und Verknüpfungen mit. Berichte bleiben bis zu 30 Tage, Kosten und Läufe bleiben. Was nur gerade nicht lesbar ist, wird nie gelöscht | Wortlaut nicht gemeldet; „nach einer Zusammenfassung in einfachen Worten“ angenommen (Meldung vom 29.12., 22:18) | Factory Remote Control (von dort gemeldet) |
