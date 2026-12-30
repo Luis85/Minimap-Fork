@@ -183,3 +183,25 @@ it('bei Schreibfehler am Beleg bleibt das Journal unverändert und der nächste 
   expect(jsonNativeHistory(data).replace([next])).toEqual({ value: true })
   expect(loaded(jsonNativeHistory(data))).toEqual(next)
 })
+
+it('behält nach gescheitertem Löschen des letzten Chats den Auftrag und seinen Beleg', () => {
+  const data = nativeAppData()
+  const original = chat(draft)
+  expect(jsonNativeHistory(data).replace([original])).toEqual({ value: true })
+  const broken = failingWrite(data, sessions)
+  expect(loaded(broken)).toEqual(original)
+  expect(broken.replace([])).toEqual({ reason: 'storage' })
+
+  const restored = loaded(jsonNativeHistory(data))
+  expect(restored).toEqual(original)
+  expect(checkCommand(restored, draft)).toEqual({ value: restored.conversation })
+})
+
+it('entfernt mit dem letzten Chat auch die Sessionkennung und ihre Belege', () => {
+  const data = nativeAppData()
+  const history = jsonNativeHistory(data)
+  expect(history.replace([chat(draft)])).toEqual({ value: true })
+  expect(history.replace([])).toEqual({ value: true })
+  expect(jsonNativeHistory(data).load()).toEqual({ value: [] })
+  expect(data.read(receipts)).toEqual({ ok: true, value: { format: 1, sessions: {} } })
+})
