@@ -80,6 +80,15 @@ interface Parts extends ReturnType<typeof conversationAccess> {
   hold(folder: Disposable): void
 }
 
+/** Nach der Annahme durch den Anbieter ist ein fehlerhafter Startbeleg ein Speicherfehler.
+ * Der Versand bleibt ungewiss und der Anhang verbraucht (D22). */
+function afterAcceptance(saved: NativeReply<Conversation>): NativeReply<Conversation> {
+  if ('reason' in saved && (saved.reason === 'corrupt' || saved.reason === 'wrong-request')) {
+    return { reason: 'storage' }
+  }
+  return saved
+}
+
 /** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
 export function nativeTurns({
   entry,
@@ -246,12 +255,7 @@ export function nativeTurns({
       }
       return refusal
     }
-    const persisted = persist()
-    // Ein fehlerhafter Startbeleg macht den Versand ungewiss (D22). Der Anhang bleibt verbraucht.
-    if ('reason' in persisted && (persisted.reason === 'corrupt' || persisted.reason === 'wrong-request')) {
-      return { reason: 'storage' }
-    }
-    return persisted
+    return afterAcceptance(persist())
   }
   return start
 }
