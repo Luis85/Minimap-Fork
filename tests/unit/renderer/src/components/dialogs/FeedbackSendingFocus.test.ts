@@ -1,9 +1,11 @@
 /** Tastaturfokus bei einem Versand aus einem anderen Fenster (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { contract } from '@src/shared/contract'
 import { refOf, type FeedbackDraft } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
+import { deferred } from '@tests/support/deferred'
 import { unmountLeftovers } from '@tests/unit/mount'
 import { draft, issue, published, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
@@ -95,4 +97,61 @@ it('schließt beim Beginn des fremden Versands die alte Löschrückfrage und set
   expect(api.feedback.remove).not.toHaveBeenCalled()
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
   expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+async function startSendingBeforeRead() {
+  const dialog = await openDialog(draft)
+  const { api, select, title, wrapper } = dialog
+  await select(draft)
+  const field = title().element
+  expect(document.activeElement).toBe(field)
+
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.feedback.read.mockClear()
+  api.answer(contract.feedback.read, () => reading.promise)
+  api.emit('feedback.sending', { ...attempt, sending: true })
+  await nextTick()
+
+  expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
+  expect(field.disabled).toBe(true)
+  expect(wrapper.find(postNotice).exists()).toBe(false)
+  // Chromium verliert beim Deaktivieren den Fokus, happy-dom hält ihn gegebenenfalls fest.
+  if (document.activeElement === field) field.blur()
+  expect(document.activeElement).toBe(document.body)
+
+  async function showSendingPost() {
+    reading.resolve({ value: unclear, sending: true })
+    await flushPromises()
+    const notice = wrapper.get(postNotice)
+    expect(notice.text()).toBe(de.sending)
+    return notice.element
+  }
+
+  return { ...dialog, showSendingPost }
+}
+
+it('fokussiert nach verzögertem Lesen die Versandmeldung und danach den Issue-Link', async () => {
+  const { api, wrapper, showSendingPost } = await startSendingBeforeRead()
+
+  const notice = await showSendingPost()
+  expect(document.activeElement).toBe(notice)
+
+  api.answer(contract.feedback.read, () => ({ value: published }))
+  api.emit('feedback.sending', { ...attempt, sending: false })
+  await flushPromises()
+
+  const link = wrapper.get(issueLink)
+  expect(link.text()).toBe(`${de.issue} #${issue.number}`)
+  expect(document.activeElement).toBe(link.element)
+})
+
+it('lässt den Fokus auf Schließen, wenn der Nutzer während des Lesens dorthin wechselt', async () => {
+  const { button, showSendingPost } = await startSendingBeforeRead()
+  const close = button(de.close).element
+  close.focus()
+  expect(document.activeElement).toBe(close)
+
+  await showSendingPost()
+
+  expect(document.activeElement).toBe(close)
 })
