@@ -102,6 +102,7 @@ Jede Anforderung steht in ihrer geltenden Fassung; die Kennungen ändern sich ni
 - **A26** · soll · Grenzen als Startwerte, bis Messungen sie berichtigen: Aufschlag des Tors höchstens 5 ms je Aufruf im Median; `minimap serve` bereit binnen 5 s; acht Agenten in Ruhe unter 1 % CPU; eine direkte Session zwischen zwei Agenten höchstens sechs Züge; höchstens 40 MCP-Werkzeuge am Server `minimap` (E104); jedes Ticket mit Prozess, Pipe oder Socket nennt Kriterien für Windows, macOS und Linux · Quelle: Nutzer 24.12. (Q70, Q95); Prüfung des Plans
 - **A27** · muss · Ein Werkzeug mit Code läuft erst nach Aktivierung durch den Nutzer für genau den Inhalt seines Ordners (Hash über jede Datei darin); der Nutzer kann die Aktivierung widerrufen; jeder Aufruf läuft in einem eigenen `utilityProcess` (E103) und endet nach einer Zeitgrenze (Startwert 60 Sekunden) und einer Grenze der Ausgabe (Startwert 1 MB) · Quelle: Nutzer 24.12. (Q84, Q94); Prüfung des Plans
 - **A28** · muss · Gespeicherte Daten wandern nur vorwärts und mit Sicherung der alten Datei; eine Datei neuerer Fassung wird nie überschrieben. Ist eine Einstellung, die Rechte trägt, unlesbar oder ungültig, gilt ihr strengster Wert (kein Zugriff, Server aus), nie die Vorgabe · Quelle: Nutzer 24.12. (Q97); zweite Prüfung, Befund 10 der Qualitätsmerkmale
+- **A29** · soll · Minimap gibt eine Aufgabe nach sichtbaren Regeln an den passenden Anbieter; was lokal bleiben muss, geht nie an einen Cloud-Anbieter · Quelle: Nutzer 30.12. (E405 bis E411)
 
 ## Entscheidungen
 
@@ -519,6 +520,16 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E401 | Startet ein Terminal ohne ersten Prompt, zählt der Start des Programms als erstes Senden (sessions/111). | Nutzer, 28.12. (beim Architekten, Auswahl) | neu |
 | E402 | Bei Ollama geht das Gespräch beim Löschen des Chats mit (sessions/126). | Nutzer, 28.12. (beim Architekten, Auswahl) | neu |
 | E403 | Der Entwurf des Session-Dienstes gilt ([session-dienst.md](session-dienst.md)). Kann Minimap einen neuen Chat nicht auf der Platte vermerken, startet er nicht, und der Grund steht als Satz da. Laufende Chats arbeiten weiter (sessions/105). | Nutzer, 28.12. (beim Architekten, „ok“) | neu |
+| E404 | Der Server ist ein eigenständiges Modul, das den Kern allen Gesichtern bereitstellt: Electron-App, Web-App, Remote Control, CLI und MCP. Die Electron-App startet ihn zunächst selbst, ohne Fenster läuft er über `minimap serve`. Er ist kein eigener Hintergrunddienst; E2, E14 und E17 gelten weiter. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | ergänzt E2, E5 |
+| E405 | Der Kern bekommt später einen Model-Router. Er wählt für einen Prompt oder eine Aufgabe Anbieter und Modell, das Plugin des Anbieters führt den Aufruf aus. Er beginnt mit festen, sichtbaren Regeln je Aufgabentyp, die der Nutzer jederzeit überstimmen kann, und lernt vorerst nicht selbst. Terminal-Sessions routet er nicht (ADR `0069-model-router-im-kern`). | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E406 | Rangfolge des Model-Routers: zuerst Datenschutz als harte Grenze (was lokal bleiben muss, geht nie an einen Cloud-Anbieter), dann Eignung für den Aufgabentyp, dann freies Kontingent und Kosten, zuletzt Tempo bei Gleichstand. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E407 | Ob Aufgaben lokal bleiben müssen, sagt eine Einstellung je Projekt; eine einzelne Aufgabe kann sie nur verschärfen. Der Router wählt beim Start einer Session oder eines Laufs, nie mitten im Gespräch, und nur unter erlaubten, angemeldeten Anbietern; Konten wechselt er nicht. Passt keiner, startet nichts, und der Grund steht da. Jede Wahl steht mit Regel und Grund im Journal. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E408 | Der Model-Router beginnt mit fünf Aufgabentypen: Planen, Umsetzen, Prüfen, Recherchieren und Kleinkram (etwa Titel oder Zusammenfassungen). Den Typ legt der Auslöser fest, zum Beispiel der Schritt eines Workflows; der Nutzer kann ihn ändern. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E409 | Ein freier Prompt aus dem Composer gilt als „Umsetzen“, solange der Nutzer nichts anderes wählt. Der Typ steht sichtbar am Composer; Minimap rät ihn nicht mit einem Modell. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E410 | Minimap liefert Standardregeln für den Model-Router mit, das Projekt kann sie überschreiben. Der Nutzer bearbeitet sie in den Einstellungen als Tabelle: Aufgabentyp, bevorzugte Anbieter und Modelle in Reihenfolge. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E411 | Bei Ausfall oder leerem Kontingent nimmt der Model-Router vor dem Start den nächsten erlaubten Anbieter und sagt es als Satz. Im laufenden Gespräch wechselt er nicht, sondern bietet eine neue, verknüpfte Session an. Wird der Ersatz je Aufruf bezahlt, fragt er vorher; läuft niemand mit, wartet die Aufgabe. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E412 | Ein Abo auf Ereignisse, das der Nutzer mit dem Agenten aktiviert hat, gilt auch, wenn der Autopilot des Agenten aus ist: Es zählt als Ansprache (minimap-agenten/01). | Nutzer, 27.12. (im Chat, Empfehlung angenommen) | ergänzt E39 |
+| E413 | Ein Agent braucht für jede Zielsession eine Freigabe des Nutzers, höchstens acht Stunden lang. Eine Nachricht bekommt höchstens eine Antwort, danach ist es ein Faden. Dazu gibt es den Hinweis: Er startet keinen Lauf, erwartet keine Antwort und geht mit dem nächsten Lauf mit (remote-control/253, sessions/86). | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | ergänzt E50 |
 
 ## Schichten
 
@@ -1115,6 +1126,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec. Je Zeile steh
 - `0029-ollama-als-eigener-anbieter`: die eigene Schleife gilt für jedes Modell-Backend.
 - `0021-eine-plugin-api-fuer-kern-und-nutzer`: bleibt, hat einen Nachtrag vom 24. Dezember: Dienste nur für den Kern (E137), die Breite für Nutzer-Plugins (E163) und der Aufrufer einer Kern-Erweiterung (E161). „Keine Vorrangstufe für den Kern“ gilt damit nur noch für die Art, Dienste und Operationen zu nennen.
 - Neu in diesem Pull Request: `0055-projekt-kit-als-datei-im-projekt` (E141) und `0056-werkzeuge-von-agenten-mit-code-aus-dem-projekt` (E156, Abweichung von H3), beide angenommen (E160); `0054-http-auf-loopback-als-gesicht-des-katalogs` (E150, E170, E171, E195 bis E208, E219 bis E224, E234 bis E236, dazu die Seite des Tors für Geräte: E148, E149, E167 bis E169, E187, E188; Server, Kopplung und Adressen trägt ADR `0053`, E208; löst die zwei Sätze in `0024` ab) als Entwurf („Vorgeschlagen“). ADR `0028` und `0035` bleiben. Die Nummer `0052` hält Pull Request #333; `0053` (Fernzugriff vom Handy) steht inzwischen in `main` (E146).
+- `0069-model-router-im-kern` (E405 bis E411): angenommen am 30. Dezember 2026.
 - Die ADR-Nummern sind mehrfach vergeben (`0020`, `0024`, `0027`, `0029`, `0045` u. a.); neue ADRs brauchen freie Nummern, Verweise nennen den Dateinamen.
 
 ## Reihenfolge
@@ -1603,6 +1615,8 @@ Recherche vom 24. Dezember 2026 (agent-harness/19), mit Quellen und Abrufdatum i
 - Ob der Status über OSC 7501 neu bewertet wird (sessions/57 entschied am 10. Dezember dagegen). Seitdem gibt es eine öffentliche Spezifikation; herdr-core verlässt sich allein darauf. Die Antwort auf die Probe ändert, was Claude zeichnet.
 
 - Ob der Kern als Dienst mit dem System startet.
+- Web-App (E404): was sie über Remote Control hinaus kann und ab wann es sie gibt.
+- Model-Router (E405 bis E411): fachlich geklärt, Tickets agent-providers/47 bis 53 (`needs-triage`). Er steht in keinem Schritt der Reihenfolge.
 - Agent-Runtime: die Namen der Operationen für Inbox, Backlog und Sub-Sessions (legen ihre Tickets fest) und Team-Adressen (E38).
 - Werkzeuge mit Code: ob der `utilityProcess` `tool.ts` trägt (E156, belegt das Bauticket), wann Pakete von außen erlaubt werden (E58), und der Weg zu anderen Agenten (agentenwerkzeuge/02).
 - ECS als Weltbild (E44): Der Spike steht aus, und er setzt die `ecs.*`-Operationen im Katalog voraus (studio-ecs/33, 35); ob die gemeinsame Sicht (`createEcsProjection`, heute nur in Tests) dafür gebaut wird.
