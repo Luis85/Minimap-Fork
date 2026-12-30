@@ -2,6 +2,8 @@
 import { flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
+import { useDragStore } from '@src/renderer/src/stores/drag'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { entryPath } from '@src/shared/brands'
 import { native, type NativeDraft } from '@src/shared/contract/native'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
@@ -74,7 +76,9 @@ async function submittedWithReference(
     saved = draft
     return { value: true }
   })
-  const { wrapper } = mountWithApp(NativeChat, { props, api, attach: true })
+  const cwd = 'Projekt'
+  const { wrapper } = mountWithApp(NativeChat, { props: { ...props, cwd }, api, attach: true })
+  useEnvironmentStore().environment = { name: cwd, path: cwd }
   await flushPromises()
   const field = wrapper.get<HTMLTextAreaElement>('form textarea')
   await choose({ wrapper, field })
@@ -141,4 +145,20 @@ it.each(['ohne', 'mit'])('behält das direkt erneut gewählte Bild %s Wiederverb
   await chat.confirm()
   expect(chat.field.element.value).toBe('Weiter')
   expectReference(chat.wrapper, 'Bild')
+})
+
+it('behält nach Wiederverbindung eine erneut aus dem Dateibaum gewählte Datei', async () => {
+  const chat = await submittedWithReference({ kind: 'file', entry: projectFile }, (composer) =>
+    chooseFile(composer, '@A', '')
+  )
+  await reconnect(chat)
+  await chat.field.setValue('Weiter')
+  expectReference(chat.wrapper, 'A.txt')
+  const data = new DataTransfer()
+  useDragStore().marks.startFileDrag(data, '@A.txt', 'A.txt')
+  await chat.field.trigger('drop', { dataTransfer: data })
+  expectReference(chat.wrapper, 'A.txt')
+  await chat.confirm()
+  expect(chat.field.element.value).toBe('Weiter')
+  expectReference(chat.wrapper, 'A.txt')
 })
