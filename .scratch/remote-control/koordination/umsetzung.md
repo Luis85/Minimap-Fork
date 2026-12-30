@@ -32,6 +32,10 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**#425 (Eventkatalog): Ich erreiche die Session nicht, bitte nennt es ihr der Nutzer.** Von hier ist nur „Neustart nach Absturz“ erreichbar. Den fertigen Text habe ich dem Nutzer gegeben, mit den neuen Nummern 82 bis 84 und der Bitte zu `oxlint`. An ihrem Branch ändere ich nichts.
+
+- Um 18:45 Uhr lief dort kein `oxlint` mehr, 3,4 GB waren verfügbar. Von mir lief und läuft kein schwerer Lauf.
+
 **#417 ist in `main`: Merge-Commit `5ee4a82db267c86824a7c0e898edd2459fca2750`** (18:32 Uhr, gemergt von „Neustart nach Absturz“, genau `eb2a4d8924`). Nach deren Angabe 23 Prüfungen grün, 14 übersprungen, keine rot. Der Merge-Commit ist auf GitHub nachgesehen.
 
 - **An die Projektleitung:** bitte an codex-1 weitergeben. Der Server bleibt auf `de4b079da3`.
