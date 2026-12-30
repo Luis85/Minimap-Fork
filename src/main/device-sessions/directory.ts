@@ -78,7 +78,7 @@ export function directory(
   const waiting = messageQueue(sources)
   /** Auch ein beendeter Chat, dem eine Nachricht fehlt, bleibt stehen, bis der Nutzer über sie entscheidet. */
   const stays: GoesOn = (item) =>
-    waiting.isOpen(item) || questions.hasAsked(item.snapshot.sessionId) || goesOn(item, sources.wakes)
+    waiting.isOpen(item) || questions.isAwaiting(item.snapshot.sessionId) || goesOn(item, sources.wakes)
   const remote = remoteSessions(sessions, sources, stays)
   const reading = remoteReading(sessions, sources, remote, stays)
   const nameOf = phoneNames(sources.phoneKey.read())
@@ -286,6 +286,8 @@ export function directory(
     if (target && view?.history) view.history = await carded(target, view.history)
     const asked = target?.open && view ? await questions.ofChat(target) : []
     if (view && asked.length) view.questions = asked
+    // Wartet eine Frage, ist der Chat nicht frei, und unter ihm steht kein Daumen. Ein laufender Agent arbeitet weiter.
+    if (view?.status === 'free' && asked.some(({ state }) => state === 'open')) view.status = 'needs-you'
     if (!target || !view || !continuable(target, view)) return view
     const project = projects.idOf(target.environment.path)
     return project === undefined ? view : { ...view, continueIn: project }

@@ -4,7 +4,8 @@
  *
  * Der Auftrag nennt nur die Frage; den Inhalt holt der Agent selbst ab. Gesichert ist die Antwort in der Erweiterung, hier
  * wird nichts ausgeliehen: Geht es nicht, bleibt sie dort mit ihrem Grund stehen. Jede Antwort geht höchstens einmal hinaus;
- * ob sie es schon tat, sagt der gespeicherte Verlauf des Chats, also auch nach einem Neustart.
+ * ob sie es schon tat, sagt der gespeicherte Verlauf des Chats, also auch nach einem Neustart. Ist nicht bekannt, von wem sie
+ * kam, beginnt nichts: So bleibt auch liegen, was aus der Zeit vor 432 noch aussteht.
  */
 import { createHash } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -71,6 +72,9 @@ function commandOf({ entry }: NativeItem, order: string): string {
 const standOf = ({ snapshot, entry }: NativeItem): string =>
   `${snapshot.lastRun?.runId ?? ''}:${entry.conversation.history.length}`
 
+/** Der letzte Lauf endete, bevor der Agent fertig war, etwa weil das Kontingent leer ist. */
+const brokeOff = ({ snapshot: { lastRun } }: NativeItem): boolean => !!lastRun && lastRun.result.kind !== 'completed'
+
 export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts): Disposable {
   const { answerSenders, clock, log } = sources
   let alive = true
@@ -131,6 +135,7 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
     const { root, item, answer, device } = attempt
     if (answer.state === 'off') return 'off'
     if (item.snapshot.phase === 'active') return 'busy'
+    if (item.entry.archived) return 'archived'
     const failed = stuck.get(orderOf(answer))
     if (failed?.stand === standOf(item)) return failed.hold
     if (device === undefined) return undefined
@@ -143,7 +148,7 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
   function stillWanted({ root, item, answer, device }: Attempt): boolean {
     if (!alive || !isOpen(root)) return false
     const found = sessions.find(root, item.snapshot.sessionId)
-    if (!('value' in found) || found.value !== item) return false
+    if (!('value' in found) || found.value !== item || item.entry.archived) return false
     if (device !== undefined && !controlsOf(sources, device)) return false
     return known.get(root)?.some((one) => orderOf(one) === orderOf(answer) && one.state === 'ready') ?? false
   }
@@ -152,10 +157,13 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
     const { item, answer } = attempt
     const order = orderOf(answer)
     const wanted = () => stillWanted(attempt)
+    // Freigabe, Autopilot und gesperrter Ordner gelten bis unmittelbar vor der Übergabe.
+    const blocked = async () =>
+      attempt.device !== undefined && !!(await share.answerHold(attempt.root, item.snapshot.sessionId))
     const start = startWaiting(item, {
       ...{ sessions, gate, promptText: sources.promptText, prompt: promptOf(answer), attached: undefined },
       ...{ current: wanted, authorized: wanted, mayStart: () => mayStart(attempt), approves: () => approves(attempt) },
-      held: async () => false,
+      ...{ held: blocked, pathsAllowed: async () => !(await blocked()) },
       woken: [{ by: 'answer', question: answer.title }]
     })
     const outcome = await start(commandOf(item, order), undefined)
@@ -166,6 +174,8 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
       stuck.delete(order)
       return undefined
     }
+    const now = await hindrance(attempt)
+    if (now && now !== 'busy') return now
     const hold = typeof outcome === 'string' ? HOLDS[outcome] : 'failed'
     if (outcome === 'early' || outcome === 'occupied') {
       const tries = (later.get(order)?.tries ?? 0) + 1
@@ -174,6 +184,21 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
       void clock.wait(wait).then(schedule)
     } else if (hold !== 'right') stuck.set(order, { stand: standOf(item), hold })
     return hold
+  }
+
+  /** Ihr Agent bekam sie schon oder sie ging schon hinaus: was der Nutzer darüber wissen muss. */
+  function afterwards(item: NativeItem, answer: PendingAnswer, isKnown: boolean): AnswerHold | undefined {
+    if (item.snapshot.phase === 'active') return undefined
+    if (answer.state === 'fetched') return isKnown && brokeOff(item) ? 'unconfirmed' : undefined
+    // Holte der Agent sie in diesem Lauf nicht ab, entscheidet der Nutzer.
+    return 'unclear'
+  }
+
+  async function tryNow(attempt: Attempt): Promise<AnswerHold | undefined> {
+    const held = await hindrance(attempt)
+    if (held) return held
+    if ((later.get(orderOf(attempt.answer))?.at ?? 0) > clock.now()) return 'occupied'
+    return stillWanted(attempt) ? hand(attempt) : undefined
   }
 
   /** Bringt sie einen Schritt weiter und sagt, was im Weg steht. */
@@ -185,20 +210,15 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
     const item = found.value
     const order = orderOf(answer)
     const sent = item.entry.conversation.history.some(({ commandId }) => isOf(commandId, order))
-    // Sie ging schon hinaus. Holte der Agent sie in diesem Lauf nicht ab, entscheidet der Nutzer.
-    if (sent) return item.snapshot.phase === 'active' ? undefined : 'unclear'
     const sender = answerSenders.of(item.snapshot.sessionId, answer.eventId)
-    if ('reason' in sender) return 'right'
-    const attempt = { root, item, answer, device: sender.device }
-    const held = await hindrance(attempt)
-    if (held) return held
-    if ((later.get(order)?.at ?? 0) > clock.now()) return 'occupied'
-    return stillWanted(attempt) ? hand(attempt) : undefined
+    if (sent || answer.state === 'fetched') return afterwards(item, answer, 'device' in sender)
+    if ('reason' in sender) return sender.reason === 'unreadable' ? 'unread' : 'unclear'
+    return tryNow({ root, item, answer, device: sender.device })
   }
 
   /**
-   * Wer antwortete, zählt nur, solange die Antwort aussteht. Vergessen wird, was hier schon ausstand: Ein Gerät steht schon
-   * vor seiner Antwort fest, und ohne den Eintrag gälte sie als eine vom Rechner.
+   * Wer antwortete, zählt nur, bis der Agent die Antwort bestätigt oder es die Frage nicht mehr gibt. Vergessen wird, was
+   * hier schon ausstand: Der Eintrag steht schon vor der Antwort da.
    */
   function forgetSenders(root: AbsolutePath, pending: readonly PendingAnswer[]): void {
     const open = new Set(pending.map(({ eventId }) => eventId))
@@ -243,7 +263,8 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
   const stops = [
     // Endet ein Lauf, ist der Chat frei; ohne etwas Ausstehendes kostet das nichts.
     sessions.overview.onChanged((root) => {
-      if (known.get(root)?.length) schedule()
+      // Ließ es sich zuletzt nicht lesen, ist das ein Anlass, es wieder zu versuchen.
+      if (known.get(root)?.length !== 0) schedule()
     }),
     share.onChanged(schedule)
   ]

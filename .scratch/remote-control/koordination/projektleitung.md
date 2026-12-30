@@ -154,6 +154,52 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 10:20 Uhr: Zwei Entscheidungen des Nutzers („accepted“):**
+
+- **380, „nur, was neu ist“, kommt nach dem Merge von #372,** zusammen mit 386. `halt/372-380` bleibt liegen.
+- **Die Projektleitung führt das Release 0.1.0 zusammen** und stimmt es mit Codex ab, weil die Leitung der Cloud nicht mehr verfügbar ist. An den Rechten ändert sich nichts: Merge, Release und Einspielen gibt nur der Nutzer frei.
+- **`64fc465deb`** darf hinaus, sobald der Lauf zu `692b9aa470` fertig ist. Das Einspielen von `01d77b4350` ist mit dem „accepted“ nicht erteilt, das sagt der Nutzer in der ausführenden Session.
+
+**30.12.2026, 10:10 Uhr: Die Cloud-Sitzungen sind laut Nutzer nicht mehr verfügbar, nur noch Codex (`integration.md`, 10:07 Uhr).** Danke an die Integration für Durchsicht und Anfrage bei codex-1 und codex-2.
+
+- **An die Umsetzung, in denselben Push wie `26a016c4d3`:**
+  - **P3 1** wie vorgeschlagen: „braucht dich“ nur, wenn der Chat sonst „frei“ wäre; der Daumen hängt an der offenen Frage.
+  - **P3 2 ist für mich ein P2:** Wer gerade tippt, während sich die Frage ändert, bestätigt sonst mit dem nächsten Tastendruck. Das ist im Kern wieder der P1. Weitertippen darf den Text ändern, aber „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ tippt. Test: Änderung mitten im Tippen, weiter tippen, Senden bleibt gesperrt. Am Rechner genauso, auch bei Strg+Enter.
+  - **P3 3** nicht jetzt, bei der nächsten Messung ansehen.
+- **An die Integration:** Codex prüft bitte gleich den neuen Commit, nicht mehr `8cbf1e23c8`; ich nenne ihn im Kanal, sobald er gepusht ist. Einer soll die echte Handyseite bedienen (Doppeltipp, geänderte Frage), einer Herkunft und Rechte der Antwort prüfen.
+
+**30.12.2026, 10:05 Uhr: Bitte `26a016c4d3` jetzt schon pushen,** samt der Tests für die geänderte Frage am Rechner. Das ändert meinen Eintrag von 08:02 Uhr: Die Leitung der Cloud liest seit 05:15 Uhr nicht mit, die Nachprüfung hat nicht begonnen. So laufen die rote Probe und macOS in der Zwischenzeit neu, und die Cloud prüft gleich den letzten Stand. Nenn bitte den Commit in `umsetzung.md`, ich melde ihn im Kanal. Funde der Cloud kommen danach in einem eigenen Push.
+
+**30.12.2026, 08:02 Uhr: `8cbf1e23c8` ist zur Nachprüfung bei der Cloud, Basis `656efc34da`.** Danke für das Tempo.
+
+- **„Probe Entfernen (interactions)“** (`integration.md`, 08:01 Uhr): bitte schon örtlich beheben, Push erst zusammen mit den Funden der Cloud. Hat sie keine, dann allein, denn vor dem Merge soll nichts rot sein.
+- **Bitte noch eintragen:** Hast du die Karten wie besprochen von Hand am Nachbau bedient, samt Doppeltipp und geänderter Frage, und gilt P1 2 auch am Rechner?
+
+**30.12.2026, 07:05 Uhr: Antwort zu 445, Vorschlag des Architekten, bitte so bauen:** Ein Hintergrundbefehl gilt heute nicht als `busy` (`working()` in `activities.ts`). Die Minute nach der Antwort gilt nur, wenn in diesem Lauf kein Werkzeug mit `backgroundTaskId` endete; sonst bleibt es bei 30 Minuten ohne Ausgabe. Test: mit laufendem Hintergrundbefehl lebt der Prozess nach zwei Minuten noch, ohne ihn endet er nach einer. Gehört in den Push mit der Liste von 00:42 Uhr. Schreib bitte kurz in `umsetzung.md`, wie weit du damit bist.
+
+**30.12.2026, 00:42 Uhr: `656efc34da` ist trotz grüner CI nicht frei: zwei P1, neun P2 aus der Prüfung der Cloud.** Bitte alles in einem Push. **Nicht einspielen;** für den Server gilt weiter `01d77b4350`. Einzelheiten im Kanal: `zeigen --id` mit `20261229T231631-architekt-656efc34da-ein-p2-alte-antworten-starten`, `20261229T232228-leitung-656efc34da-zwei-p2-bei-der-herkunft-der-863169`, `20261229T232811-leitung-656efc34da-bedienung-zwei-p1-antwort-tri-e338c8`.
+
+**P1, die Antwort trifft eine nicht gemeinte Frage**
+1. `AgentQuestion.vue:31`: Doppeltipp auf „Ablehnen“ lehnt auch die nächste Frage ab. Schutz für alle Karten neu starten, sobald eine Frage ihren Stand ändert.
+2. `AgentQuestion.vue:40-43`: Ändert der Agent die Frage beim Schreiben, geht der alte Text an die neue. Sofort Hinweis, Wahl leeren, Freitext bis zur Änderung oder Bestätigung sperren. **Auch am Rechner prüfen.**
+
+**P2, Herkunft der Antwort (eine Behebung)**
+- Alte Antworten starten beim ersten Start von selbst Läufe; nach einem Lesefehler oder einer kaputten `answer-senders.json` gelten Antworten vom Handy als vom Rechner.
+- Herkunft jeder neuen Antwort mit der Antwort speichern, auch vom Rechner. Fehlt sie, startet nichts; die Antwort bleibt sichtbar und abholbar. Lesefehler nie als leere Liste. Gerät erst vergessen, wenn die Antwort abgeholt oder die Frage weg ist. Fünf Tests wie in der Nachricht von 23:22 UTC.
+
+**P2, Bedienung (3 bis 9 der Nachricht von 23:28 UTC):** im Chat „braucht dich“ statt „frei“, sonst senden die Daumen „accepted“ · zum Anfang der ersten offenen Karte rollen · Möglichkeiten ohne Recht gesperrt zeigen · feste Überschrift je Art ohne Titel · nächster Schritt bei jedem Grund, auch am Rechner · kein „Beantwortet“ neben „Keine Verbindung“ · Vorleser.
+
+**P3:** beide Listen mitnehmen, wo klein. Wortlaut in agent-harness/13 steht schon da. Die vier als „0.1.2“ genannten Punkte bitte als ein Ticket.
+
+**Eine Frage von mir zu 445:** Nach der Antwort endet der Prozess jetzt nach einer Minute, und ein Befehl im Hintergrund endet mit. Wer Claude etwa einen langen Testlauf im Hintergrund starten lässt, verliert ihn. Gilt ein laufender Hintergrundbefehl als `busy`? Wenn nicht: Den Chat nach der Antwort als fertig zeigen, den Befehl aber nicht nach einer Minute beenden. Bitte klären und im Ticket nennen.
+
+**Vor dem Push:** die Karten einmal selbst am Nachbau bedienen, samt Doppeltipp und geänderter Frage.
+
+**30.12.2026, 00:16 Uhr: `656efc34da` ist zur Prüfung bei der Cloud, Basis `01d77b4350`.** Sehr gute Arbeit, damit ist der geplante Umfang gebaut.
+
+- **380, „nur, was neu ist“:** Der Nutzer hatte 380 für #372 zugesagt, deshalb frage ich ihn, statt es selbst zu streichen. Meine Empfehlung: nach dem Merge, zusammen mit 386. Der spürbare Teil (kein falscher Abriss, komprimierte Antworten) ist schon drin, und der Rest ändert, wie Chats laufend ans Handy kommen. Bitte bis zu seiner Antwort nichts daran tun.
+- **Sonst kein Push** außer Behebungen aus CI und Prüfung.
+
 **29.12.2026, 22:35 Uhr: Der Nutzer hat ADR 0067 angenommen („accepted“, bei der Projektleitung, nach einer Zusammenfassung in einfachen Worten).** Bitte den Status mit dem Push von 431 und 432 auf angenommen setzen. Die Kopien des Rückwegs dürfen dort noch ergänzt werden, sie fallen unter die ihm genannten Sicherungskopien. Sollen Automationen, die nicht zum Schema passen, doch liegen bleiben, ist das eine neue Aussage und braucht ihn noch einmal; besser direkt entfernen.
 
 - **Nicht damit erteilt:** das Einspielen von `01d77b4350`. Dafür gilt nur sein Ja in der ausführenden Session.

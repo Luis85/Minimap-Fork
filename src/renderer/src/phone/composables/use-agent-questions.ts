@@ -9,6 +9,9 @@ import type { RemoteQuestion } from '../../../../shared/remote/question'
 /** Unter diesem Namen liegt der angefangene Text bei den übrigen Entwürfen dieses Geräts. */
 export const questionKey = (id: string): string => `${id} question`
 
+/** Zu welcher Fassung der Text geschrieben ist; ohne Eintrag ist es unbekannt. */
+export const versionKey = (id: string): string => `${questionKey(id)} version`
+
 export function useAgentQuestions(view: Readonly<Ref<RemoteView | undefined>>, draftOf: (key: string) => string) {
   const kept = shallowReactive(new Map<string, RemoteQuestion>())
   const closed = new Set<string>()

@@ -59,14 +59,17 @@ export const questionAnswerSchema = v.variant('action', [
 ])
 export type QuestionAnswer = v.InferOutput<typeof questionAnswerSchema>
 
-/** Eine gespeicherte Antwort, die noch kein Lauf des Agenten abholte (remote-control/432). */
+/** Eine gespeicherte Antwort, die der Agent noch nicht bestätigte (remote-control/432). */
 const pendingAnswer = v.object({
   id: v.string(),
   eventId: v.string(),
   session: v.string(),
   title: v.string(),
-  /** `waiting`: Der Agent wartet gerade auf sie und bekommt sie gleich. `off`: Hier darf er keine Fragen lesen. */
-  state: v.picklist(['ready', 'waiting', 'off'])
+  /**
+   * `waiting`: Der Agent wartet gerade auf sie und bekommt sie gleich. `off`: Hier darf er keine Fragen lesen. `fetched`: Er
+   * hat sie, bestätigte sie aber noch nicht.
+   */
+  state: v.picklist(['ready', 'waiting', 'off', 'fetched'])
 })
 export type PendingAnswer = v.InferOutput<typeof pendingAnswer>
 
@@ -78,7 +81,7 @@ export const agentQuestions = defineCapability({
       list: method({
         input: v.object({ root: path }),
         output: v.array(glance),
-        reasons: [],
+        reasons: ['unreadable'],
         sync: false
       }),
       read: method({
@@ -102,7 +105,7 @@ export const agentQuestions = defineCapability({
       pending: method({
         input: v.object({ root: path }),
         output: v.array(pendingAnswer),
-        reasons: [],
+        reasons: ['unreadable'],
         sync: false
       }),
       /** Merkt sich, warum die Antwort noch nicht ankam, damit jede Oberfläche es zeigt; ohne `hold` ist nichts im Weg. */

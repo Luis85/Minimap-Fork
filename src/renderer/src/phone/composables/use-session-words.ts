@@ -5,10 +5,11 @@ import { questionParts } from '../../../../shared/sessions/native-question'
 import { answeredWords, askWords, heldWords, type Given } from '../chat/ask-words'
 import { sessionStatusWord } from '../../sessions/status'
 import type { useAsked } from './use-asked'
+import { useQuestionSubject } from './use-question-subject'
 import { useRemoteText } from './use-remote-text'
 import { useSpokenAnswer } from './use-spoken-answer'
 
-interface Told extends Pick<ReturnType<typeof useAsked>, 'request'> {
+interface Told extends Pick<ReturnType<typeof useAsked>, 'request' | 'asked'> {
   view: Readonly<Ref<RemoteView | undefined>>
   history: Readonly<Ref<RemoteHistory | undefined>>
   status: Readonly<Ref<RemoteView['status']>>
@@ -18,8 +19,9 @@ interface Told extends Pick<ReturnType<typeof useAsked>, 'request'> {
   complete: Readonly<Ref<boolean>>
 }
 
-export function useSessionWords({ view, history, status, complete, request, told }: Told) {
+export function useSessionWords({ view, history, status, complete, request, asked, told }: Told) {
   const t = useRemoteText()
+  const subjectOf = useQuestionSubject()
   const word = computed(() =>
     complete.value && status.value === 'free' ? t.value.idea.complete : sessionStatusWord(status.value)
   )
@@ -29,11 +31,11 @@ export function useSessionWords({ view, history, status, complete, request, told
   })
   /** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
   const question = computed(() => {
-    const asked = request.value
-    if (!asked) return undefined
-    if (asked.kind === 'question') return questionParts(asked).question
-    const held = heldWords(asked, t.value.held)
-    return [askWords(asked, t.value.approval).sentence, asked.subject, ...(held ? [held] : [])].join(' ')
+    const now = request.value
+    if (!now) return asked.value && subjectOf(asked.value)
+    if (now.kind === 'question') return questionParts(now).question
+    const held = heldWords(now, t.value.held)
+    return [askWords(now, t.value.approval).sentence, now.subject, ...(held ? [held] : [])].join(' ')
   })
   const result = computed(() => told.value && answeredWords(told.value, t.value.approval))
   /** Was eben erlaubt oder abgelehnt wurde; steht schon die nächste Anfrage da, geht sie vor. */

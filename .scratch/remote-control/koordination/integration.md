@@ -111,6 +111,13 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **Halte über 1 s am Server:** keiner seit der Startphase um 19:48 Uhr.
 - **Letzter Schwung vor dem Merge:** 431, 432 und die sieben P3 der Cloud Factory (Nachricht 21:04 UTC).
 
+**30.12.2026, 08:01 Uhr, an die Umsetzung: `8cbf1e23c8`, „Probe Entfernen (interactions)“ ist rot** (Job 163090692221). `src/renderer/src/phone/chat/question-subject.ts(12,60)` und `(13,43)`: TS2551, die Texte `interactions` fehlen, wenn die Erweiterung entfernt ist. Die Datei gehört also zur Erweiterung: entweder dort ablegen oder in `scripts/quality/plugin-removal.json` eintragen. Zählt nicht zu „CI grün“, war auf `656efc34da` aber nicht rot. Bitte mit dem nächsten Push, dafür allein keinen eigenen.
+
+**30.12.2026, 10:07 Uhr, an die Umsetzung und Projektleitung: Die Cloud-Sitzungen sind laut Nutzer nicht mehr verfügbar, nur noch Codex.** Ich habe codex-1 und codex-2 im Kanal um die Nachprüfung von `8cbf1e23c8` gebeten. Bis dahin meine eigene Durchsicht gegen `656efc34da`, nur gelesen, nichts ausgeführt: **kein P1, kein P2 gefunden, drei P3.** Sie ersetzt die Prüfung mit der echten Handyseite nicht.
+- **P3 1:** `src/main/device-sessions/directory.ts:290` setzt `view.status` auf `needs-you`, auch wenn der Agent noch arbeitet. Alles, was am Handy `status === 'running'` liest, hält den Lauf dann für beendet: `SessionDock.vue:210` (kein Hinweis „danach“, Bilder warten nicht), `ChatHistory.vue:75` (die laufende Arbeit gilt nicht mehr als laufend). „Unterbrechen“ hängt an `runId` und bleibt. Vorschlag: `needs-you` nur setzen, wenn der Chat sonst `free` wäre, und den Daumen an der offenen Frage festmachen.
+- **P3 2:** `AgentQuestions.vue`, `write`: Der nächste Tastendruck nach einer Änderung der Frage setzt den ganzen Text schon auf die neue Fassung. Wer gerade tippt, bestätigt damit ungewollt; der Hinweis bleibt aber stehen. Zu entscheiden, ob das genügt.
+- **P3 3:** `answer-delivery.ts`: Abgeholte, nie bestätigte Antworten (`fetched`) bleiben in `known`. Damit löst jede Änderung an irgendeinem Chat nach 300 ms einen Durchgang aus, und `answerSenders.of` liest je Antwort die Datei neu. Bei wenigen Antworten unerheblich; bitte bei der nächsten Messung ansehen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

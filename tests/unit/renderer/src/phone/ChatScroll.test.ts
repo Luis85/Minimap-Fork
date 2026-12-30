@@ -7,11 +7,12 @@ import { narrow, open, pairedPage, settle, stubResize } from './phone-page'
 
 enableAutoUnmount(afterEach)
 let resize: () => void
+let computer: ReturnType<typeof fakeComputer>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   narrow()
   ;({ resize } = stubResize())
-  const computer = fakeComputer()
+  computer = fakeComputer()
   computer.add({ id: 'chat', title: 'Chat' }, { writable: true })
   computer.histories.set('chat', [{ kind: 'message', role: 'assistant', text: 'Fertig' }])
   vi.stubGlobal('fetch', computer.fetch)
@@ -77,4 +78,35 @@ it('setzt die Stelle nicht, solange ein Finger rollt oder der Schwung danach, un
   expect(box.scrollTop).toBe(before)
   await settle(COAST_MS)
   expect(left()).toBeLessThanOrEqual(0)
+})
+
+it('öffnet mit einer langen offenen Frage an ihrem Anfang und führt mit „Anfrage ansehen“ wieder hin', async () => {
+  computer.add(
+    { id: 'chat', title: 'Chat', status: 'needs-you' },
+    {
+      questions: [
+        ...[{ id: 'q1', version: 1, title: 'Plan prüfen', state: 'open' as const, blocking: true }].map((one) => ({
+          ...one,
+          ...{ askedAt: 0, kind: 'review' }
+        }))
+      ]
+    }
+  )
+  // Die Karte beginnt 300 unter dem Anfang des Verlaufs und ist höher als das Bild.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const box = document.querySelector('.log')
+    const top = this.matches('[data-question]') ? 300 - (box?.scrollTop ?? 0) : 0
+    return { top, bottom: top + 100, left: 0, right: 0, width: 0, height: 100, x: 0, y: top } as DOMRect
+  })
+  const { box, scroll } = await log()
+  const start = box.scrollTop
+  expect(start).toBe(300 - 12)
+  scroll(0)
+  await settle()
+  const back = [...document.querySelectorAll<HTMLElement>('button')].find(
+    (one) => one.textContent === 'Anfrage ansehen'
+  )
+  back!.click()
+  expect(box.scrollTop).toBe(start)
+  vi.restoreAllMocks()
 })

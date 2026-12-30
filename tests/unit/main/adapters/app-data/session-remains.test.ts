@@ -33,7 +33,7 @@ const job = (sessionId: string, id: string) => ({
 const STORED = {
   chatWakes: both({ file: { file: 'a.md', text: 'Los', seen: 'x', ids: [] } }),
   heldMessages: both([{ request: 'r', id: 'm', text: 'Geheim' }]),
-  answerSenders: both({ e1: 'handy' }),
+  answerSenders: both({ e1: { device: 'handy' } }),
   chatLinks: both([{ kind: 'ticket', id: 't', title: 'Ticket' }]),
   chatList: {
     ...{ format: 1, since: 1, groups: { g: 'Gruppe' }, order: [row(GONE), row(KEPT)] },

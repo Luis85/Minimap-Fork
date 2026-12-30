@@ -11,6 +11,7 @@ export { createComponentLibrary, type ComponentLibrary } from './component-libra
 export { createComponents } from './components'
 export { createComponentUses } from './component-uses'
 export { createAnswerHolds, type AnswerHolds } from './answer-holds'
+export { answersFromComputer, asksUser } from './answer-origin'
 export { createDocs } from './docs'
 export { createLiveState } from './live-state'
 export { createInteractionSettings, interactionAccessOf, type InteractionAccess } from './settings'

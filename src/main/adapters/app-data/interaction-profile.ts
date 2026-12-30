@@ -6,6 +6,7 @@ import type { PathPlatform } from '../../../shared/path-containment'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { FolderDocument, InteractionProfile, WatchedFolderDocument } from '../../ports/interaction-profile'
 import type { Logger } from '../../ports/logger'
+import { jsonAnswerSenders } from './answer-senders'
 import { folderEntries } from './folder-entries'
 import { createInteractionStore } from './interaction-store'
 import { profileDocument } from './profile-document'
@@ -35,6 +36,7 @@ export function jsonInteractions(
 ): InteractionProfile {
   return {
     questions: (sameEnvironment, keeping) => createInteractionStore(data, Date.now, sameEnvironment, keeping),
+    senders: jsonAnswerSenders(data),
     settings: watched(
       folderEntries(data, APP_FILES.interactionSettings, { platform, log, name: 'interaction-settings' })
     ),

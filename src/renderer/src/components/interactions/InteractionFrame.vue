@@ -21,6 +21,7 @@ import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import InteractionGrants from './InteractionGrants.vue'
+import InteractionAnswerNote from './InteractionAnswerNote.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
 import InteractionFramePreview from './InteractionFramePreview.vue'
 import InteractionRecheck from './InteractionRecheck.vue'
@@ -83,7 +84,7 @@ const ariaKey = appShortcut.modifier === 'metaKey' ? 'Meta+Enter' : 'Control+Ent
 /** Gesperrt, solange eine Aktion läuft oder ein anderes Fenster die Frage zeigt; „Später“ und „Hier öffnen“ bleiben. */
 const locked = computed(() => busy.value || elsewhere.value)
 const canSend = computed(() => !locked.value && hasDraft(props.item))
-const canSendOwn = computed(() => !locked.value && Boolean(ownText.value.trim()))
+const canSendOwn = computed(() => !locked.value && store.canSendOwn(props.item))
 const surfaceWords = computed(() =>
   surfaceWordsOf(props.item, { elsewhere: elsewhere.value, failure: guestFailure.value?.message }, t.value.interactions)
 )
@@ -150,9 +151,7 @@ function cancelOwn(): void {
 }
 
 async function sendOwn(): Promise<void> {
-  const text = ownText.value.trim()
-  if (!text || locked.value) return
-  if (await store.act(props.item, 'own', text)) cancelOwn()
+  if (canSendOwn.value && (await store.act(props.item, 'own', ownText.value.trim()))) cancelOwn()
 }
 
 /** Strg/Cmd+Enter im Rahmen: beim Schreiben die eigene Antwort, sonst die Hauptaktion; nie während einer Komposition. */
@@ -207,6 +206,7 @@ function mainShortcut(event: KeyboardEvent): void {
         data-test="technical"
         >{{ technical }}</pre>
 
+      <InteractionAnswerNote :item="item" />
       <form v-if="writingOwn" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
         <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.own }}</label>
         <textarea

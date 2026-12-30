@@ -226,6 +226,8 @@ export function activities(hooks: OutputHooks | undefined) {
   const entries = new Map<string, Entry>()
   let blocked = false
   let lastResult: Tool['status'] | undefined
+  /** Ein Befehl ging in den Hintergrund; wann er endet, meldet die CLI nicht. */
+  let isBackground = false
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
@@ -287,6 +289,7 @@ export function activities(hooks: OutputHooks | undefined) {
     if (entry.name === 'Bash') {
       const read = v.safeParse(commandOutput, rawOutput)
       const output = read.success ? read.output : {}
+      if (output.backgroundTaskId) isBackground = true
       return finish(
         entry,
         commandStatus(output, parsed.output.is_error),
@@ -314,5 +317,8 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
   const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
-  return { initialize, use, result, denied, settle, working, last: () => lastResult, blocked: () => blocked }
+  return {
+    ...{ initialize, use, result, denied, settle, working },
+    ...{ hasBackground: () => isBackground, last: () => lastResult, blocked: () => blocked }
+  }
 }

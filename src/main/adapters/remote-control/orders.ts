@@ -181,7 +181,10 @@ async function answerQuestion(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remoteAnswer, input)
   if (!order.success) return scope.finish(400)
   if (!scope.devices.controls(scope.token)) return scope.finish(403)
-  reply(scope, await scope.chat.answer(order.output))
+  const answered = await scope.chat.answer(order.output)
+  // Ging das Recht verloren, während sie unterwegs war, fehlt es, nicht die Frage.
+  if ('reason' in answered && !scope.devices.controls(scope.token)) return scope.finish(403)
+  reply(scope, answered)
 }
 
 /** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */

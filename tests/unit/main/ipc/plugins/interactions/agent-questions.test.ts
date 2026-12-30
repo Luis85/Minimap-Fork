@@ -3,7 +3,7 @@
  * Antwort gilt, und wer eine alte Fassung beantwortet, sieht die neue.
  */
 import * as v from 'valibot'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createAnswerHolds, createStoredController } from '@src/main/interaction-mcp'
 import { agentQuestionsOf } from '@src/main/ipc/plugins/interactions/agent-questions'
@@ -27,9 +27,10 @@ const event = (name: string) => eventIdFrom(name)!
 
 async function setup(input: object = { content: choice }) {
   let now = T0
+  const { store } = memoryInteractionStore(() => now)
   const controller = createStoredController(
     { now: () => now, newId: () => interactionIdFrom(id)!, newEventId: () => event('c1') },
-    memoryInteractionStore(() => now).store
+    store
   )
   const call = (tool: string, given: object) =>
     controller.call(caller, v.parse(interactionRequestSchema, { tool, input: given }), new AbortController().signal)
@@ -41,7 +42,7 @@ async function setup(input: object = { content: choice }) {
     enabled: () => true,
     holds: createAnswerHolds(() => {})
   })
-  return { controller, frame, questions, call, later: (ms: number) => (now += ms) }
+  return { store, controller, frame, questions, call, later: (ms: number) => (now += ms) }
 }
 
 const blue = { action: 'option', version: 1, eventId: event('handy'), optionId: 'blau' } as const
@@ -127,6 +128,23 @@ describe('Fragen am Handy', () => {
       plain.map(({ label }) => ({ text: label, depth: 0 }))
     )
     expect(await questions.answer({ root, id, answer: blue })).toEqual({ reason: 'invalid' })
+  })
+
+  it('sagt, wenn sich nichts lesen lässt, statt eine leere Liste zu nennen', async () => {
+    const { questions, store } = await setup()
+    vi.spyOn(store, 'pending').mockReturnValue({ reason: 'unavailable' })
+    expect([await questions.list({ root }), await questions.pending({ root })]).toEqual([
+      { reason: 'unreadable' },
+      { reason: 'unreadable' }
+    ])
+  })
+
+  it('unterscheidet, ob der Agent die Antwort abholte', async () => {
+    const { questions, call } = await setup()
+    await questions.answer({ root, id, answer: blue })
+    expect(await questions.pending({ root })).toMatchObject({ value: [{ state: 'ready' }] })
+    await call('get_response', { interactionId: id, afterSequence: 0 })
+    expect(await questions.pending({ root })).toMatchObject({ value: [{ state: 'fetched' }] })
   })
 
   it('führt nicht auf, was nur zur Kenntnis ist', async () => {

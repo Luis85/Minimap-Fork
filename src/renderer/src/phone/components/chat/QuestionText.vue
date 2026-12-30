@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Was der Agent fragt (remote-control/431): die Frage und, wo es keine Auswahl ist, ihr Inhalt als Zeilen. */
 import type { RemoteQuestion } from '../../../../../shared/remote/question'
+import { isNamed } from '../../composables/use-question-subject'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 defineProps<{ question: RemoteQuestion; subject: string }>()
@@ -12,7 +13,9 @@ const t = useRemoteText()
   <ul v-if="question.outline" class="points">
     <li v-for="(line, index) in question.outline" :key="index" :class="{ under: line.depth }">{{ line.text }}</li>
   </ul>
-  <p v-if="question.state === 'open' && !question.options" class="note">{{ t.questions.onComputer }}</p>
+  <p v-if="question.state === 'open' && !question.options" class="note">
+    {{ isNamed(question) ? t.questions.onComputer : t.questions.answerThere }}
+  </p>
 </template>
 
 <style scoped>
