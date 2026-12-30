@@ -1,6 +1,29 @@
 import type { remoteChats as German } from '../de/remote-chats'
 
 export const remoteChats: typeof German = {
+  people: {
+    onlyMembers: 'Choose a participant in this conversation.',
+    view: 'Chat view',
+    sessions: 'Sessions',
+    agents: 'Agents',
+    main: 'Main chat',
+    history: 'Open history',
+    fresh: 'New session',
+    knowledge: 'Project knowledge stays available. This conversation starts empty.',
+    search: 'Search agents or conversations',
+    all: 'All',
+    unread: 'Unread',
+    questions: 'Open questions',
+    empty: 'No results',
+    lead: 'Coordinates',
+    invite: 'Add participants',
+    listening: 'Listening',
+    hint: 'Only the selected agent responds.',
+    contact: 'Contact',
+    profile: 'Profile',
+    none: 'No other sessions yet',
+    overview: 'Back to overview'
+  },
   view: 'Grouping, sorting and filters',
   group: 'Group',
   groups: { project: 'By project', pull: 'By pull request', own: 'Own groups', none: 'No groups' },

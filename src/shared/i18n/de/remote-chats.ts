@@ -1,6 +1,29 @@
 /** Die Übersicht der Chats auf der Handyseite (Teil von `remote.ts`, remote-control/96). */
 export const remoteChats = {
   /** Die Zeile über der Liste. */
+  people: {
+    onlyMembers: 'Bitte eine Person aus diesem Gespräch wählen.',
+    view: 'Chatansicht',
+    sessions: 'Sessions',
+    agents: 'Agenten',
+    main: 'Hauptchat',
+    history: 'Verlauf öffnen',
+    fresh: 'Neue Session',
+    knowledge: 'Projektwissen bleibt verfügbar. Der Verlauf beginnt leer.',
+    search: 'Agent oder Gespräch suchen',
+    all: 'Alle',
+    unread: 'Ungelesen',
+    questions: 'Offene Fragen',
+    empty: 'Keine Treffer',
+    lead: 'Koordiniert',
+    invite: 'Teilnehmende hinzufügen',
+    listening: 'Liest mit',
+    hint: 'Nur der ausgewählte Agent antwortet.',
+    contact: 'Ansprechpartner',
+    profile: 'Profil',
+    none: 'Noch keine weiteren Sessions',
+    overview: 'Zur Übersicht'
+  },
   view: 'Gruppierung, Sortierung und Filter',
   group: 'Gruppierung',
   groups: {

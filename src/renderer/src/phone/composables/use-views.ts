@@ -25,6 +25,7 @@ import { featureRow } from '../pulls/feature-tree'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
 import OpenSession from '../components/sessions/OpenSession.vue'
+import AgentChats from '../components/agent-chats/AgentChats.vue'
 import SessionList from '../components/sessions/SessionList.vue'
 import SettingsView from '../components/settings/SettingsView.vue'
 import OpenForm from '../components/start/OpenForm.vue'
@@ -41,7 +42,7 @@ const lists: Record<Tab, Component> = {
   device: SettingsView
 }
 
-type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened'>
+type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened' | 'inbox'>
 
 /** Von oben nach unten: Es gilt die erste, die etwas zu zeigen hat. `key`: Wechselt er, beginnt die Ansicht neu. */
 const details: { view: Component; key: (place: Place) => string | undefined }[] = [
@@ -122,7 +123,10 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
 export function useViews(place: Place) {
   return {
     /** Die Liste des gewählten Reiters. */
-    list: computed(() => lists[place.navigation.route.value.tab]),
+    list: computed(() => {
+      const tab = place.navigation.route.value.tab
+      return tab === 'chats' && place.inbox.showingAgents.value ? AgentChats : lists[tab]
+    }),
     /** Was darüber offen ist. */
     detail: computed(() => {
       for (const { view, key } of details) {

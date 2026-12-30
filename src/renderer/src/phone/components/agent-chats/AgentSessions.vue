@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { Archive, Plus } from '@lucide/vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
+import { useConnection } from '../../composables/use-connection'
+import { useRemoteText } from '../../composables/use-remote-text'
+import AgeWord from '../ui/AgeWord.vue'
+import RowButton from '../ui/RowButton.vue'
+import AgentPortrait from './AgentPortrait.vue'
+const props = defineProps<{ rows: RemoteInboxRow[]; archive: boolean; address?: string; seen: Map<string, string> }>()
+defineEmits<{ open: [row: RemoteInboxRow]; start: []; archives: [] }>()
+const t = useRemoteText()
+const { device } = useConnection()
+function emptyLabel() {
+  if (props.archive) return t.value.inbox.emptyArchive
+  return props.address ? t.value.chats.people.none : t.value.chats.people.empty
+}
+function unread(row: RemoteInboxRow) {
+  return row.latest && props.seen.get(row.id) !== row.latest
+}
+function title(row: RemoteInboxRow) {
+  return row.primary ? t.value.chats.people.main : row.title
+}
+function participants(row: RemoteInboxRow) {
+  return row.members?.slice(0, 2).map((id, index) => ({ id, name: row.agents[index] ?? id }))
+}
+</script>
+<template>
+  <div v-if="address && !archive" class="flex min-h-12 items-center gap-1">
+    <h2 class="m-0 grow text-base font-semibold">{{ t.chats.people.sessions }}</h2>
+    <UButton :icon="Archive" color="neutral" variant="ghost" @click="$emit('archives')">{{ t.inbox.archive }}</UButton>
+    <UButton
+      v-if="device.start"
+      square
+      :icon="Plus"
+      variant="ghost"
+      :aria-label="t.chats.people.fresh"
+      @click="$emit('start')"
+    />
+  </div>
+  <p v-if="!rows.length" class="py-4 text-sm text-muted">
+    {{ emptyLabel() }}
+  </p>
+  <RowButton v-for="row in rows" :key="row.id" :row="row.id" plain :title="title(row)" @click="$emit('open', row)">
+    <template #mark>
+      <span class="flex w-12 -space-x-2">
+        <AgentPortrait v-for="{ id, name } in participants(row)" :key="id" :address="id" :name="name" small />
+      </span>
+    </template>
+    <span v-if="row.archived">{{ t.inbox.archive }}</span>
+    <span class="truncate">{{ row.agents.join(', ') }}</span>
+    <AgeWord :ms="row.quietMs" />
+    <span v-if="unread(row)" class="size-2 rounded-full bg-primary" :aria-label="t.chats.people.unread" />
+    <template #note
+      ><span
+        class="line-clamp-2 text-sm wrap-anywhere"
+        :class="{ 'text-primary': row.prompt, 'text-muted': !row.prompt }"
+        >{{ row.prompt ?? row.excerpt }}</span
+      ></template
+    >
+  </RowButton>
+</template>

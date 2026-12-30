@@ -2,8 +2,9 @@
  * Die Unterhaltungen der Inbox, auch wenn ihr Reiter nicht offen ist: für die Zahl daran und für Meldungen. Steht die
  * Liste da, sieht das Handy öfter nach.
  */
-import { computed, ref, shallowRef } from 'vue'
+import { reactive, computed, ref, shallowRef, watch } from 'vue'
 import type { RemoteInboxList } from '../../../../shared/remote/inbox'
+import { storedAgentView, storeAgentView } from '../defaults-store'
 import { listInbox } from '../api/inbox'
 import { needsYou } from '../inbox/inbox-list'
 import { useConnection } from './use-connection'
@@ -37,7 +38,21 @@ export function useInbox(shown: () => boolean) {
   }
   const refresh = useRepeat(active, () => (shown() ? SHOWN_MS : HIDDEN_MS), load)
   const rows = computed(() => list.value?.rows)
+  const seen = reactive(new Map<string, string>())
+  const byAgent = ref(storedAgentView())
+  watch(byAgent, storeAgentView)
+  const projects = computed(() =>
+    active() ? (list.value?.projects.filter((p) => p.agentChats && p.contacts?.length) ?? []) : []
+  )
+  const showingAgents = computed(() => byAgent.value && projects.value.length > 0)
   return {
+    unread: computed(
+      () => (rows.value ?? []).filter((row) => !row.archived && row.latest && seen.get(row.id) !== row.latest).length
+    ),
+    byAgent,
+    projects,
+    showingAgents,
+    seen,
     list,
     rows,
     failed,
@@ -45,6 +60,9 @@ export function useInbox(shown: () => boolean) {
     /** So viele Unterhaltungen brauchen dich. */
     count: computed(() => (rows.value ?? []).filter(needsYou).length),
     /** Vergisst alles Gelesene. */
-    reset: () => void (list.value = undefined)
+    reset: () => {
+      list.value = undefined
+      seen.clear()
+    }
   }
 }

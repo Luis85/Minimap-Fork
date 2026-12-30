@@ -126,12 +126,14 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const pullsSeen = (): boolean => route.value.tab === 'pulls' && (wide.value || !route.value.pull)
   const pulls = usePulls(() => (route.value.tab === 'home' ? homePulls.value : pullsSeen()), pullsSeen)
   const waitingPulls = useWaitingPulls(pulls.read)
-  const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  const inbox = useInbox(
+    () => route.value.tab === 'chats' || (route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  )
   const agents = useAgents(() => !!route.value.agents)
   const checks = useChecks(() => route.value)
   const grants = useGrants(() => route.value.grant)
   const waiting = computed(() => ({
-    chats: count.value + grants.items.value.length,
+    chats: inbox.showingAgents.value ? inbox.unread.value : count.value + grants.items.value.length,
     inbox: inbox.count.value,
     pulls: waitingPulls.value
   }))

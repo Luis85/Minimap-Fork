@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /** Die offene Unterhaltung mit ihren Wegen: zurück, ins Archiv, und was sich mit ihren Aufträgen tun lässt. */
-import UButton from '@nuxt/ui/components/Button.vue'
+
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { Archive } from '@lucide/vue'
+
+import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
 import type { InboxMove, InboxOrder } from '../../../../../shared/inbox-view'
 import { useConnection } from '../../composables/use-connection'
 import { useFollowEnd } from '../../composables/use-follow-end'
@@ -11,29 +12,59 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { openQuestion } from '../../inbox/inbox-reply'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenTop from '../frame/ScreenTop.vue'
+
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import StaleNotice from '../ui/StaleNotice.vue'
+import ConversationHeading from './ConversationHeading.vue'
 import InboxDock from './InboxDock.vue'
 import InboxThread from './InboxThread.vue'
 
 const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, opened, inbox } = usePhone()
-const row = opened.inbox
+const props = defineProps<{ conversation?: RemoteInboxRow; compact?: boolean }>()
+const emit = defineEmits<{ back: [] }>()
+const row = computed(() => props.conversation ?? opened.inbox.value)
+function back() {
+  if (props.conversation) emit('back')
+  else navigation.go({ tab: 'inbox' }, id)
+}
 const id = row.value?.id ?? ''
 const { chat, fresh, failed, problem, acting, refresh, move } = useInboxChat(id, {
-  gone: () => navigation.lost({ tab: 'inbox' }, t.value.inbox.gone),
+  gone: () => (props.conversation ? emit('back') : navigation.lost({ tab: 'inbox' }, t.value.inbox.gone)),
   changed: () => void inbox.refresh()
 })
 const shown = computed(() => chat.value?.row ?? row.value)
-const context = computed(() => [shown.value?.agents.join(', '), shown.value?.project].filter(Boolean).join(' · '))
+const recent = computed(() => {
+  const value = chat.value
+  if (!value || !props.compact || openQuestion(value) || value.orders.length) return value
+  return { ...value, earlier: 0, messages: value.messages.slice(-2) }
+})
+watch(
+  () => chat.value?.row.latest,
+  (latest) => {
+    if (latest) inbox.seen.set(id, latest)
+  },
+  { immediate: true }
+)
+const context = computed(() => {
+  const value = shown.value
+  if (!value) return ''
+  const lead = value.lead && value.agents[value.members?.indexOf(value.lead) ?? -1]
+  return [
+    lead && value.agents.length > 1 ? t.value.chats.people.lead + ' · ' + lead : value.agents.join(', '),
+    value.project
+  ]
+    .filter(Boolean)
+    .join(' · ')
+})
+const follow = useTemplateRef<{ $el: HTMLElement }>('content')
 const scrolled = useFollowEnd(
-  useTemplateRef<{ $el: HTMLElement }>('content'),
-  () => `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`
+  computed(() => (props.compact ? null : follow.value)),
+  () => (props.compact ? undefined : `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`)
 )
 const stale = computed(() => failed.value && !fresh.value)
 const locked = computed(() => acting.value || !online.value || !fresh.value)
@@ -63,34 +94,31 @@ async function confirm(): Promise<void> {
   asked.value = undefined
 }
 async function archive(): Promise<void> {
-  if (await move({ kind: 'archive', chat: id, on: true })) navigation.go({ tab: 'inbox' }, id)
+  if (await move({ kind: 'archive', chat: id, on: true })) back()
 }
 </script>
 
 <template>
   <ScreenView v-if="shown">
     <template #header>
-      <ScreenTop :title="shown.title" long @back="navigation.go({ tab: 'inbox' }, id)">
-        <span class="truncate">{{ context }}</span>
-        <template #end>
-          <UButton
-            v-if="allowed"
-            square
-            :icon="Archive"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t.inbox.archiveIt"
-            :disabled="locked"
-            @click="archive"
-          />
-        </template>
-      </ScreenTop>
+      <slot name="heading">
+        <ConversationHeading
+          :row="shown"
+          :context="context"
+          :allowed="allowed"
+          :locked="locked"
+          @back="back"
+          @archive="archive"
+      /></slot>
     </template>
-    <ScreenContent ref="content" chat @scroll.passive="scrolled">
-      <LoadingState v-if="!chat" :text="t.waits.messages" form="chat" :failed="failed" @retry="refresh" />
-      <InboxThread v-else v-model:option="option" :chat="chat" :allowed="allowed" :locked="locked" @order="act" />
+    <ScreenContent ref="content" :chat="!compact" @scroll.passive="scrolled">
+      <slot name="history" />
+      <LoadingState v-if="!recent" :text="t.waits.messages" form="chat" :failed="failed" @retry="refresh" />
+      <InboxThread v-else v-model:option="option" :chat="recent" :allowed="allowed" :locked="locked" @order="act" />
+      <slot name="sessions" />
     </ScreenContent>
     <template v-if="chat" #footer>
+      <slot name="destination" />
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
       <StaleNotice :stale="stale" @retry="refresh" />
       <ConfirmDock

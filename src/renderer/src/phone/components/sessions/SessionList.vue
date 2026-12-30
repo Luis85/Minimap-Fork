@@ -14,6 +14,8 @@ import { treesOf, type ChatTree } from '../../sessions/tree'
 import GrantList from '../grants/GrantList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
+
+import ChatSwitch from '../agent-chats/ChatSwitch.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
 import OrderHint from './OrderHint.vue'
@@ -88,6 +90,7 @@ onUnmounted(() => own.edit(undefined))
         <span v-if="chosen">{{ t.tabs.chats }}</span>
         <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenTop>
+      <ChatSwitch />
       <ChatFilters
         v-if="rows?.length"
         v-model:order="order"

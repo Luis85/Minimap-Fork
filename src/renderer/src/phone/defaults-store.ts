@@ -99,3 +99,20 @@ export function storeProject(name: string): void {
     // Behält der Browser nichts, gilt die Wahl bis zum Neuladen.
   }
 }
+
+/** Je Gerät die letzte Wahl zwischen Baum und Agenten. */
+const CHAT_VIEW = 'minimap-chat-view'
+export function storedAgentView(): boolean {
+  try {
+    return localStorage.getItem(CHAT_VIEW) === 'agents'
+  } catch {
+    return false
+  }
+}
+export function storeAgentView(chosen: boolean): void {
+  try {
+    localStorage.setItem(CHAT_VIEW, chosen ? 'agents' : 'sessions')
+  } catch {
+    // Ohne Speicher gilt die Wahl bis zum Neuladen.
+  }
+}
