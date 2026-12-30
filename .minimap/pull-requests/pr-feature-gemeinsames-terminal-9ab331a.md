@@ -3,21 +3,63 @@ schema_version: 3
 id: "pr-feature-gemeinsames-terminal-9ab331a"
 title: "Gemeinsames Terminal: vom Handy starten, am Rechner mitschreiben"
 stage: "refinement"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T18:08:42.015Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/gemeinsames-terminal"
 base: "main"
 worktree: ".claude/worktrees/feature-gemeinsames-terminal"
 created_at: "2026-12-30T18:08:42.015Z"
-updated_at: "2026-12-30T18:08:42.015Z"
-github: null
+updated_at: "2026-12-30T18:08:58.400Z"
+github:
+  number: 427
+  url: "https://github.com/MichaelKayos/Minimap/pull/427"
+  node_id: "PR_kwDOWAAyNc8AAAABbnWOrQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:refinement"
+  milestone: null
+  head_sha: "fb3679406156d013d75a067c602177dd201abb26"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 28
+    failing_names: []
+  additions: 648
+  deletions: 0
+  changed_files: 9
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:08:46Z"
+  updated_at: "2026-12-30T18:08:48Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:08:58.400Z"
 ---
+
+# Gemeinsames Terminal: vom Handy starten, am Rechner mitschreiben
+
+`pr-feature-gemeinsames-terminal-9ab331a` · [#427](https://github.com/MichaelKayos/Minimap/pull/427) · Stufe: refinement
 
 ## Worum es geht
 
@@ -76,3 +118,7 @@ Plan: `.scratch/remote-control/specs/gemeinsames-terminal.md`. Erster Schritt: 4
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-gemeinsames-terminal-9ab331a -->
+
+## Kommentare
