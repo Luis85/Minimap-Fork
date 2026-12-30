@@ -4,7 +4,9 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import type { SessionList } from '@src/shared/session'
+import type { Session, SessionList } from '@src/shared/session'
+import type { SessionRegister } from '@src/main/sessions'
+import { absolutePath } from '@src/shared/brands'
 import { sessions as contract } from '@src/shared/contract/sessions'
 import { sid } from '@tests/fakes/session-id'
 import { sessionsWithFakes, type EnvironmentPage } from '@tests/fakes/sessions'
@@ -18,9 +20,9 @@ describe('Leistungsvertrag: Sendungen der Sessionliste je Änderung', () => {
   /**
    * Ein Fenster, das die Sendungen zählt; das Lesen der Liste dauert `readMs`.
    * Gezählt wird erst nach dem ersten Stand: Die Abfrage des Status, die er
-   * startet, meldet selbst eine Änderung.
+   * startet, meldet selbst eine Änderung. Jedes Lesen findet etwas Neues, außer mit `still`.
    */
-  async function counted(readMs = 0) {
+  async function counted(readMs = 0, { still = false } = {}) {
     vi.useFakeTimers()
     const sent: SessionList[] = []
     const page = {
@@ -31,9 +33,16 @@ describe('Leistungsvertrag: Sendungen der Sessionliste je Änderung', () => {
       isClosed: () => false
     } as unknown as Page
     const environment = { path: '/projekte/nordlicht', name: 'nordlicht' }
-    const slowList = async () =>
-      readMs ? new Promise<never[]>((resolve) => setTimeout(() => resolve([]), readMs)) : []
-    const fakes = sessionsWithFakes(() => [{ environment, page } as EnvironmentPage], slowList)
+    const listed = { sessionId: sid('eine'), cwd: absolutePath('/projekte/nordlicht'), summary: '', lastModified: 1 }
+    const slowList = async () => {
+      if (readMs) await new Promise((resolve) => setTimeout(resolve, readMs))
+      return [listed]
+    }
+    let reads = 0
+    const project = (_root: string, row: Session) => ({ ...row, title: still ? 'gleich' : `Lesen ${++reads}` })
+    const fakes = sessionsWithFakes(() => [{ environment, page } as EnvironmentPage], slowList, {
+      sessionRegister: { project } as unknown as SessionRegister
+    })
     fakes.sessions.schedulePush()
     await vi.advanceTimersByTimeAsync(10_000)
     sent.length = 0
@@ -59,6 +68,20 @@ describe('Leistungsvertrag: Sendungen der Sessionliste je Änderung', () => {
     await vi.advanceTimersByTimeAsync(500)
     sessions.dispose()
     expect(full).toHaveBeenCalledTimes(2)
+  })
+
+  it('ein gleicher Stand geht nicht noch einmal hinaus, außer das Fenster fragte selbst oder jemand wartet darauf', async () => {
+    const { sessions, sent } = await counted(0, { still: true })
+    sessions.schedulePush()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(sent).toEqual([])
+    await sessions.environmentList(absolutePath('/projekte/nordlicht'))
+    sessions.schedulePush()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(sent).toHaveLength(1)
+    await sessions.pushNow()
+    expect(sent).toHaveLength(2)
+    sessions.dispose()
   })
 
   it('zehn Änderungen innerhalb von 100 ms ergeben eine Sendung', async () => {

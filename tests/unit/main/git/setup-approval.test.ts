@@ -27,6 +27,37 @@ describe('Zustimmung zu den Befehlen der Vorbereitung je Ordner (Q34)', () => {
     expect(approvals.approved('/anders', ['npm ci', 'npm run gen'])).toBe(false)
   })
 
+  it('merkt mehrere Listen: Eine neue verdrängt die frühere nicht, und „Entziehen“ nimmt alle (remote-control/156)', () => {
+    const stored: Record<string, unknown> = { '/repo': { commands: ['npm ci'] } }
+    const { approvals, setKey } = approvalsOf(stored)
+    setKey.mockImplementation((_file, key, value) => {
+      stored[key] = value
+      return { ok: true }
+    })
+    const own = ['node scripts/install/prepare-worktree.mjs']
+    expect(approvals.approved('/repo', own)).toBe(false)
+    approvals.approve('/repo', own)
+    approvals.approve('/repo', own)
+    expect(stored['/repo']).toEqual({ commands: own, others: [['npm ci']] })
+    expect([approvals.approved('/repo', own), approvals.approved('/repo', ['npm ci'])]).toEqual([true, true])
+    expect(approvals.approved('/repo', [...own, 'npm ci'])).toBe(false)
+    expect(approvals.commandsOf('/repo')).toEqual([...own, 'npm ci'])
+    expect(approvals.revoke('/repo')).toBe(true)
+    expect([approvals.approved('/repo', own), approvals.approved('/repo', ['npm ci'])]).toEqual([false, false])
+  })
+
+  it('behält nur die letzten zehn und liest einen beschädigten Rest nicht als Zustimmung', () => {
+    const others = Array.from({ length: 10 }, (_, nth) => [`alt ${nth}`])
+    const { approvals, setKey } = approvalsOf({ '/repo': { commands: ['neu'], others } })
+    approvals.approve('/repo', ['jetzt'])
+    expect(setKey).toHaveBeenCalledWith('worktree-setup.json', '/repo', {
+      commands: ['jetzt'],
+      others: [['neu'], ...others.slice(0, 8)]
+    })
+    const broken = approvalsOf({ '/repo': { commands: ['npm ci'], others: [['gut'], 'schlecht'] } }).approvals
+    expect([broken.approved('/repo', ['npm ci']), broken.approved('/repo', ['schlecht'])]).toEqual([true, false])
+  })
+
   it('merkt die Liste unter dem Ordner, unter Windows ohne Groß und klein und mit /', () => {
     const { approvals, setKey } = approvalsOf(undefined, 'win32')
     approvals.approve('C:\\Repo', ['npm ci'])

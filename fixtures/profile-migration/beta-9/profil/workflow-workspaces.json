@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "slots": {
+    "lauf-offen:job": {
+      "path": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+      "branch": "ticket/01"
+    },
+    "lauf-b:job": null
+  }
+}

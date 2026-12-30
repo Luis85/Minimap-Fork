@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
@@ -42,7 +42,7 @@ async function setup() {
     if (saving.broken) return { ok: false, reason: 'io' }
     return data.update(file, change)
   }
-  const sessions = createNativeSessions(jsonNativeHistory({ ...data, update }), provider, fakeNativeFolders())
+  const sessions = createNativeSessions(memoryHistory({ ...data, update }), provider, fakeNativeFolders())
   const store = memoryWorkContextStore()
   const bound = await store.bind(facts)
   if (!('value' in bound) || bound.value.kind !== 'bound') throw new Error('nicht gebunden')
@@ -133,10 +133,9 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
   it('rechnet einen angenommenen, aber nicht gesicherten Auftrag als ungewiss ab und hängt nichts erneut an (D22)', async () => {
     const { a, call, provider, store, projectId, draft, saving } = await setup()
     const original = provider.start.bind(provider)
-    vi.spyOn(provider, 'start').mockImplementationOnce(async (input) => {
-      const reply = await original(input)
+    vi.spyOn(provider, 'start').mockImplementationOnce((input) => {
       saving.broken = true
-      return reply
+      return original(input)
     })
     expect(await call(native.start, draft, a)).toEqual({ reason: 'storage' })
     const links = await store.sessionLinks(projectId)

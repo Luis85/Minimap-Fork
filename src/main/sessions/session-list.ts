@@ -56,6 +56,22 @@ export const inRemoved = (cwd: string, { roots, removed = [] }: EnvironmentFolde
     ? true
     : undefined
 
+/**
+ * In welchem Worktree ein Arbeitsordner liegt, für eine Liste je Ordner einmal gerechnet (remote-control/363): Viele Chats
+ * teilen sich einen, und jeder Vergleich geht durch alle Worktrees.
+ */
+function worktreePlaces(environment: EnvironmentFolders) {
+  const known = new Map<string, Pick<Session, 'worktree' | 'worktreeRemoved'>>()
+  return (cwd: string) => {
+    const place = known.get(cwd) ?? {
+      worktree: worktreeRootOf(cwd, environment.roots, pathPlatform),
+      worktreeRemoved: inRemoved(cwd, environment)
+    }
+    known.set(cwd, place)
+    return place
+  }
+}
+
 /** Die Sessions im Ordner der Umgebung und ihren Worktrees, auch die laufenden ohne Transkript. */
 function sessionsInside(environment: EnvironmentFolders, all: LocatedSession[], activity: ActivityWatch) {
   const hidden = environment.hiddenSessionIds
@@ -236,6 +252,7 @@ export async function sessionsOf(
     (id) => byId.get(id)?.createdAt,
     (id) => activity.firstStartOf(id)
   )
+  const placeOf = worktreePlaces(environment)
   const sessions = await Promise.all(
     sorted.map(async (info) => {
       const ids = idsOf(info.sessionId)
@@ -247,8 +264,7 @@ export async function sessionsOf(
         id: info.sessionId,
         providerId: info.providerId ?? DEFAULT_PROVIDER_ID,
         cwd: info.cwd,
-        worktree: worktreeRootOf(info.cwd, environment.roots, pathPlatform),
-        worktreeRemoved: inRemoved(info.cwd, environment),
+        ...placeOf(info.cwd),
         lastActivity: Math.max(info.lastModified, transcripts.modifiedAt(info.sessionId) ?? 0),
         title: info.summary || undefined,
         archived: isArchived(info, desktop),

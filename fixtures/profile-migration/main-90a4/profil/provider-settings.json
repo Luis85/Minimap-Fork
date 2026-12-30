@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "defaults": {
+    "primary": {
+      "instanceId": "codex",
+      "kind": "native"
+    },
+    "remember": true,
+    "direct": true,
+    "disabled": [
+      "gemini"
+    ]
+  },
+  "folder:{{ordner:Projekt Übersicht}}": {
+    "instanceId": "claude",
+    "kind": "native"
+  },
+  "last:{{ordner:Projekt Übersicht}}": {
+    "instanceId": "codex",
+    "kind": "native"
+  },
+  "last:{{ordner:werkzeug}}": {
+    "instanceId": "codex",
+    "kind": "terminal"
+  },
+  "account": "claude:00000000-0000-4000-8000-000000001001",
+  "account:{{ordner:Projekt Übersicht}}": "claude",
+  "accounts:{{ordner:werkzeug}}": [
+    "claude:00000000-0000-4000-8000-000000001001"
+  ],
+  "accounts:{{ordner:Projekt Übersicht}}": [
+    "claude",
+    "claude:00000000-0000-4000-8000-000000001001"
+  ]
+}

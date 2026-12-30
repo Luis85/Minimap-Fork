@@ -18,6 +18,7 @@ import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { agentId } from '@tests/support/agent-api-example'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
@@ -48,6 +49,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     ...noShow,
     views: view.views,
     autopilots: noProposals,
+    chats: noChats,
     capture: shots.capture,
     ecsModel: noEcsModel,
     core: windowlessCore(),

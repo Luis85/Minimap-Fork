@@ -39,7 +39,7 @@ it('verlangt eine eigene Schreibreservierung und startet keinen zweiten Schreibe
   const start = vi.spyOn(claude, 'start')
   const task = { ...launch, options: { ...launch.options, profile: 'approval' as const } }
   expect(await call(native.teamLaunch, task, a)).toHaveProperty('value')
-  expect(await call(native.teamLaunch, { ...task, id: 'second' }, a)).toEqual({ reason: 'busy' })
+  expect(await call(native.teamLaunch, { ...task, id: 'second' }, a)).toEqual({ reason: 'folder-busy' })
   expect(start).toHaveBeenCalledTimes(1)
   expect(start.mock.calls[0]?.[0].config.shell).toBeUndefined()
 })

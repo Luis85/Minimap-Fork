@@ -8,15 +8,35 @@ import { open, type FileHandle } from 'node:fs/promises'
 const CHUNK_BYTES = 1024 * 1024
 
 /**
+ * Nur die ganzen Zeilen, in denen eine der Zeichenfolgen steht, gesucht in den Bytes (remote-control/350): Fast keine
+ * Zeile ist eine solche, und beim ersten Lesen kostet das Umwandeln in Text am meisten.
+ */
+export function linesWith(bytes: Buffer, marks: readonly string[]): string {
+  const hits = marks.map((mark) => bytes.indexOf(mark))
+  let text = ''
+  for (;;) {
+    const hit = Math.min(...hits.map((at) => (at < 0 ? Infinity : at)))
+    if (hit === Infinity) return text
+    const end = bytes.indexOf('\n', hit)
+    const next = end < 0 ? bytes.length : end + 1
+    text += bytes.toString('utf8', bytes.lastIndexOf('\n', hit) + 1, next)
+    marks.forEach((mark, index) => {
+      if (hits[index]! >= 0 && hits[index]! < next) hits[index] = bytes.indexOf(mark, next)
+    })
+  }
+}
+
+/**
  * Gibt die ganzen Zeilen zwischen `offset` und `size` stückweise an `take` und
  * liefert die Stelle hinter der letzten ganzen Zeile. Auch für Leser, die ihre
- * Stelle selbst speichern (kosten/02).
+ * Stelle selbst speichern (kosten/02). Mit `marks` kommen nur Zeilen an, die `linesWith` findet.
  */
 export async function readWholeLines(
   handle: FileHandle,
   start: number,
   size: number,
-  take: (text: string) => void
+  take: (text: string) => void,
+  marks?: readonly string[]
 ): Promise<number> {
   let offset = start
   let length = CHUNK_BYTES
@@ -25,7 +45,7 @@ export async function readWholeLines(
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset)
     const end = buffer.subarray(0, bytesRead).lastIndexOf('\n') + 1
     if (end) {
-      take(buffer.toString('utf8', 0, end))
+      take(marks ? linesWith(buffer.subarray(0, end), marks) : buffer.toString('utf8', 0, end))
       offset += end
       length = CHUNK_BYTES
     } else if (bytesRead === buffer.length && offset + bytesRead < size) {
@@ -39,6 +59,8 @@ export async function readWholeLines(
 
 /** Was ein Leser mit den Zeilen macht. */
 interface LineFollower<T> {
+  /** Nur Zeilen, in denen eine dieser Zeichenfolgen steht, kommen bei `take` an. */
+  marks: readonly string[]
   /** Neue ganze Zeilen, bis hinter das letzte `\n`. */
   take(text: string): void
   /** Die Datei wurde kürzer: Alles Gemerkte gilt nicht mehr. */
@@ -63,7 +85,7 @@ export function followLines<T>(file: string, follower: LineFollower<T>): () => P
         offset = 0
         follower.reset()
       }
-      offset = await readWholeLines(handle, offset, size, (text) => follower.take(text))
+      offset = await readWholeLines(handle, offset, size, (text) => follower.take(text), follower.marks)
     } finally {
       await handle.close()
     }

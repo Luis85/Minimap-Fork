@@ -53,7 +53,7 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     checking()
     return { location, status: state.status, runningSince: state.runningSince }
   }
-  const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
+  const readOnly = { sequence: 0, status: 'free' as const, writable: false }
   const { sources } = nativeComputer()
   sources.registry = { environmentPages: () => [{ page: state.owner, environment }] }
   sources.permitted = () => state.allowed

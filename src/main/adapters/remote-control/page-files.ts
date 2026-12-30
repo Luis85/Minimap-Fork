@@ -2,6 +2,7 @@
  * Die gebaute Handyseite (`out/phone`, vite.config.phone.ts). Der Server liefert nur, was beim Start in diesem Ordner
  * liegt, als feste Liste von Adressen: Aus einer Anfrage entsteht nie ein Pfad.
  */
+import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Language } from '../../../shared/i18n'
@@ -27,7 +28,22 @@ export async function pageFiles(folder: string): Promise<PageFiles | undefined> 
   return [...files.values()].some(({ kind }) => kind === 'text/javascript') ? files : undefined
 }
 
-/** Setzt Sprache und Kennung der Freigabe in den Kopf der Seite; unter der Kennung merkt sich das Handy seinen Zugang. */
-export function personalized({ data }: PageFile, language: Language, scope: string): string {
-  return String(data).replace(/<html[^>]*>/, `<html lang="${language}" data-scope="${scope}">`)
+/** Die Fassung der gebauten Seite: gleich, solange sich keine ihrer Dateien ändert (remote-control/123). */
+export function pageVersion(files: PageFiles): string {
+  const hash = createHash('sha256')
+  for (const [path, { data }] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) hash.update(path + '\0').update(data)
+  return hash.digest('hex').slice(0, 16)
+}
+
+/**
+ * Setzt Sprache, Kennung der Freigabe und Fassung in den Kopf der Seite. Was sie dort sonst trägt, bleibt, etwa ihr
+ * Thema. Unter der Kennung merkt sich das Handy seinen Zugang; an der Fassung erkennt eine offene Seite, dass der Rechner
+ * inzwischen eine neuere hat.
+ */
+export function personalized({ data }: PageFile, language: Language, scope: string, version: string): string {
+  return String(data).replace(
+    /<html([^>]*)>/,
+    (_tag, own: string) =>
+      `<html${own.replaceAll(/ (?:lang|data-scope)="[^"]*"/g, '')} lang="${language}" data-scope="${scope}" data-version="${version}">`
+  )
 }

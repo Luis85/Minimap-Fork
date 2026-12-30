@@ -23,6 +23,7 @@ import {
   type StreamElement
 } from '../agent-api'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
+import type { MainThreadWatch } from '../diagnostics'
 import type { Disposable } from '../ports/disposable'
 import type { Settings } from '../settings'
 
@@ -30,6 +31,8 @@ import type { Settings } from '../settings'
 export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
 
 interface AgentApiWiring {
+  /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
+  during?: MainThreadWatch['during'] | undefined
   sessionReaders?: AgentApiHandlerParts['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
@@ -54,6 +57,8 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Die nativen Chats, damit einer sich selbst benennen kann (remote-control/127). */
+  chats: AgentApiHandlerParts['chats']
   /** Die Ereignisse für `events.subscribe` (agenten-zugriff/42). */
   events: AgentApiHandlerParts['events']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
@@ -193,6 +198,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       shownFiles: parts.shownFiles,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      chats: parts.chats,
       events: parts.events,
       core: parts.core,
       services: parts.services,
@@ -206,6 +212,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     }),
     access: parts.access,
     contributed: parts.operations,
+    during: parts.during,
     environmentOpen: parts.environmentOpen,
     isOpen: parts.isOpen
   })

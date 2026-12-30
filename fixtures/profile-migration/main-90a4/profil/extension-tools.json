@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "grants": {
+    "s1": {
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "target": {
+        "id": "probe",
+        "place": "folder"
+      }
+    },
+    "s2": {
+      "environment": "{{ordner:werkzeug}}",
+      "target": {
+        "id": "probe",
+        "place": "folder"
+      }
+    }
+  }
+}

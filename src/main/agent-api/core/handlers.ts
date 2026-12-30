@@ -12,6 +12,7 @@ import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { messages } from '../../../shared/i18n/current'
 import { sameFolder } from '../../../shared/path-containment'
+import type { RecordingControl } from '../../ports/performance-recording'
 import { callerScope, type OperationHandler } from '../gate'
 
 export interface CoreHandlerParts {
@@ -24,6 +25,8 @@ export interface CoreHandlerParts {
     /** Die Einträge des Registers (`AccessRegister.current`). */
     records(): AccessQuestion['records']
     platform: AccessQuestion['platform']
+    /** Die Aufzeichnung der Leistung (remote-control/361), für `recordingHandlers`. */
+    recording: RecordingControl
     /** Die Uhr des Registers; nur Tests geben eine andere. */
     now?: () => number
   }

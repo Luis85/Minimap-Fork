@@ -132,17 +132,3 @@ export interface OutstandingDelivery {
 
 export const deliveryStatus = (attempts: number, waiting: boolean): DeliveryStatus =>
   waiting ? 'waiting' : attempts > 0 ? 'offered' : 'outstanding'
-
-/**
- * Der nächste Schritt für einen Auftrag: Ein offenes Warten erledigt ihn
- * (`none`); sonst aktiv in die Session geben, wo der Provider das kann
- * (`push`); sonst einen neuen Lauf starten, aber nur mit gültiger Erlaubnis
- * (`start-run`); sonst bleibt er sichtbar ausstehend (`outstanding`).
- */
-export type DeliveryStep = 'none' | 'push' | 'start-run' | 'outstanding'
-
-export function deliveryStep(status: DeliveryStatus, reach: { canPush: boolean; permitsRun: boolean }): DeliveryStep {
-  if (status === 'waiting') return 'none'
-  if (reach.canPush) return 'push'
-  return reach.permitsRun ? 'start-run' : 'outstanding'
-}

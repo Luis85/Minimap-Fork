@@ -12,11 +12,12 @@ import { pairingLog, type RemoteLog } from './pairing-log'
 const matches = (value: string, code: string) =>
   timingSafeEqual(Buffer.from(sha256OfText(value)), Buffer.from(sha256OfText(code)))
 
-/** Die Geräte `devices` mit der Einladung des Profils `id`. Fehlversuche und Enden der Einladung nennt `log`. */
-export function pairing(devices: PairedDevices, id: string, log?: RemoteLog) {
+/** Die Geräte `devices` mit der Einladung des Profils `id`. Fehlversuche und Enden der Einladung nennt `log`; ohne
+ * `invites` öffnet sie sich nicht von selbst. */
+export function pairing(devices: PairedDevices, id: string, log?: RemoteLog, invites = true) {
   const notes = pairingLog(log)
   const invitation = invitations(notes)
-  if (!devices.any()) invitation.open()
+  if (invites && !devices.any()) invitation.open()
   return {
     /** Unter diesem Namen merkt sich die Handyseite ihren Zugang. */
     scope: sha256OfText(id),
@@ -25,6 +26,7 @@ export function pairing(devices: PairedDevices, id: string, log?: RemoteLog) {
     /** Beendet eine offene Einladung; die Geräte bleiben, wie sie sind. */
     close: (cause: 'forgotten' | 'stopped' = 'stopped') => invitation.end(cause),
     allows: (token: string) => !!devices.recognize(token),
+    idOf: (token: string) => devices.recognize(token)?.id,
     label: (token: string) => devices.recognize(token)?.id.slice(0, 6),
     controls: (token: string) => !!devices.recognize(token)?.control,
     starts: (token: string) => !!devices.recognize(token)?.start,

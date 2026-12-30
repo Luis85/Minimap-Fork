@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
@@ -17,7 +17,7 @@ async function running() {
   const provider = fakeNativeProvider('wait')
   const source = vi.spyOn(provider, 'open')
   const registry = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     provider,
     fakeNativeFolders(),
     undefined,
@@ -48,7 +48,7 @@ it('zeigt nach Wiederanbindung den früheren Kontextwert nur als zuletzt bekannt
   expect(await item.close()).toEqual({ value: true })
 
   const second = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     fakeNativeProvider(),
     fakeNativeFolders(),
     undefined,

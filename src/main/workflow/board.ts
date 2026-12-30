@@ -14,11 +14,16 @@ import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
 import { createWorkflowReader, type ReadWorkflow } from './read'
 import { reviewClock } from './review-times'
+import type { BoardSessions } from '../ports/board-sessions'
 import type { ReviewProfile } from '../ports/review-profile'
+import { withBoardSessions } from './board-sessions'
 import { createBoardWatch } from './watch'
 import { workflowConfigOf } from './follow'
 import type { createAssignments } from './assignment'
+import { linkedOnly } from './linked-only'
 import { readBoard } from './worktree-board'
+import { createWorktreeCopies } from './worktree-copies'
+import { createOneAtATime } from '../../shared/util/one-at-a-time'
 import { createSerially, type Serially } from '../../shared/util/serially'
 
 /**
@@ -30,6 +35,10 @@ export interface BoardState {
   assignments?: ReturnType<typeof createAssignments> | undefined
   readWorkflow: ReadWorkflow
   serially: Serially
+  /** Schreibungen, die nur eine Session verknüpften oder lösten; `ticket-events.ts` meldet sie nicht (remote-control/238). */
+  linked?: ReturnType<typeof linkedOnly> | undefined
+  /** Was Agenten verknüpften und nur dieser Rechner weiß (remote-control/265); wer eine Session löst, löst sie auch hier. */
+  sessions?: BoardSessions | undefined
   /**
    * Die aktiven Worktrees einer Umgebung (worktree-management/12): Ein Ticket, dessen Fassung aus einem
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
@@ -100,6 +109,7 @@ interface BoardParts {
   boardConfig?: BoardConfig
   reviewProfile?: ReviewProfile
   assignments?: BoardState['assignments']
+  sessions?: BoardSessions | undefined
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`). */
   watcher: FileWatcher
@@ -115,12 +125,15 @@ interface BoardParts {
   worktreesKnown?: BoardState['worktreesKnown']
   followWorktrees?: BoardState['followWorktrees']
   worktreesLooked?: BoardState['worktreesLooked']
+  /** Lässt das Lesen eines Ordners unter seinem Namen in der Rangliste des Hauptprozesses zählen (remote-control/363). */
+  during?: <T>(name: string, run: () => T) => T
 }
 
 export function createBoard({
   reviewProfile,
   boardConfig,
   assignments,
+  sessions,
   files,
   watcher,
   log,
@@ -128,35 +141,75 @@ export function createBoard({
   worktreesOf,
   worktreesKnown,
   followWorktrees,
-  worktreesLooked
+  worktreesLooked,
+  during = (_name, run) => run()
 }: BoardParts) {
+  const readFolder = createWorkflowReader()
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
     reviewHistory: reviewProfile?.history,
     assignments,
-    readWorkflow: createWorkflowReader(),
+    readWorkflow: (files, path, root, options) =>
+      during(options?.worktree ? 'board.worktree' : 'board.folder', () => readFolder(files, path, root, options)),
     serially: createSerially(),
+    linked: linkedOnly(),
+    sessions,
     worktreesOf: active,
     ...{ worktreesKnown, followWorktrees, worktreesLooked }
   }
+  /**
+   * Je Blick auf die Dateien: Wer dasselbe Board liest, während es schon jemand tut, teilt sich danach eine Lesung mit
+   * allen, die inzwischen fragten (remote-control/373). Vier zugleich hielten einander und die App auf.
+   */
+  const shared = new WeakMap<EnvironmentFiles, ReturnType<typeof createOneAtATime<WorkflowSnapshot>>>()
+  const inFiles = async (
+    environmentPath: AbsolutePath,
+    root: string,
+    seen: EnvironmentFiles = files,
+    { follows = false }: { follows?: boolean } = {}
+  ): Promise<WorkflowSnapshot> => {
+    // Wer nur einen Teil der Dateien lesen darf, prüft jede einzeln: Das erste Lesen von 44 Worktrees dauerte so 74 statt
+    // 11 Sekunden. Liest Minimap zuerst selbst, kommt der Text aus dem gemeinsamen Gedächtnis, aber nur für Dateien, denen
+    // auch die geprüfte Auflistung einen Stempel gibt (siehe `read`).
+    if (seen !== files) await inFiles(environmentPath, root, files, { follows: true }).catch(() => undefined)
+    const one = shared.get(seen) ?? createOneAtATime<WorkflowSnapshot>()
+    shared.set(seen, one)
+    return one(JSON.stringify([environmentPath, root, follows]), '', () => {
+      const worktrees = active(environmentPath)
+      const paths = worktrees.map(({ path }) => path)
+      const copy = follows ? copies.pass(seen, environmentPath, root, paths) : undefined
+      return readBoard(state.readWorkflow, seen, environmentPath, root, worktrees, log, copy)
+    })
+  }
+  const watch = createBoardWatch({
+    ...{ files, watcher, log, localTemplates, worktreesOf: active },
+    rootOf: async (environment) =>
+      boardConfig ? (await workflowConfigOf({ boardConfig, files }, environment)).root : DEFAULT_ROOT
+  })
+  const copies = createWorktreeCopies(watch.markOf)
+  sessions?.onSaved(watch.sessionsSaved)
   return {
     state,
+    watch,
     /** Seit wann Tickets auf ihre Prüfung warten; nur mit den Daten der Prüfung. */
     reviewSince: reviewProfile && boardConfig ? reviewClock(files, reviewProfile, boardConfig) : undefined,
-    watch: createBoardWatch({
-      ...{ files, watcher, log, localTemplates, worktreesOf: active },
-      rootOf: async (environment) =>
-        boardConfig ? (await workflowConfigOf({ boardConfig, files }, environment)).root : DEFAULT_ROOT
-    }),
+    /** Wie `read`, ohne das, was nur dieser Rechner weiß (`BoardState.sessions`). */
+    inFiles,
     /**
      * Der Stand des Boards einer Umgebung ohne Fenster dazu, wie die Fenster ihn bekommen: mit den
      * geltenden Fassungen aus den aktiven Worktrees und demselben Gedächtnis (always-on-agents/04). `seen`: der
      * Datei-Port, wie ein Aufrufer ihn sieht (`agent-board.ts`). Das Gedächtnis verrät ihm nichts: Es antwortet nur für
      * Dateien, denen seine eigene Auflistung einen Stempel gibt, und eine Datei, deren Inhalt für ihn zu ist, bekommt
-     * keinen (agenten-zugriff/78).
+     * keinen (agenten-zugriff/78). `follows`: Der Aufrufer hört auf `watch.onBoard` und liest nach jeder
+     * Meldung wieder; unberührte Worktrees liest er dann nicht noch einmal (`worktree-copies.ts`).
      */
-    read: (environmentPath: AbsolutePath, root: string, seen: EnvironmentFiles = files): Promise<WorkflowSnapshot> =>
-      readBoard(state.readWorkflow, seen, environmentPath, root, active(environmentPath), log)
+    read: async (
+      environmentPath: AbsolutePath,
+      root: string,
+      seen: EnvironmentFiles = files,
+      options: { follows?: boolean } = {}
+    ): Promise<WorkflowSnapshot> =>
+      withBoardSessions(await inFiles(environmentPath, root, seen, options), sessions?.of(environmentPath) ?? [])
   }
 }
 

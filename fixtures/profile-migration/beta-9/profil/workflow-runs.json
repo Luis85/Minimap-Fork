@@ -1,0 +1,498 @@
+{
+  "version": 1,
+  "runs": [
+    {
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "run": {
+        "runId": "lauf-fertig",
+        "definition": {
+          "id": "pruefung",
+          "name": "Prüfung mit Umlaut",
+          "version": "1",
+          "nodes": [
+            {
+              "id": "s",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "start"
+            },
+            {
+              "id": "job",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "settings": {
+                "completion": "result"
+              },
+              "kind": "service"
+            },
+            {
+              "id": "e",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "end"
+            }
+          ],
+          "lanes": [],
+          "flows": [
+            {
+              "id": "one",
+              "sourceId": "s",
+              "targetId": "job"
+            },
+            {
+              "id": "two",
+              "sourceId": "job",
+              "targetId": "e"
+            }
+          ]
+        },
+        "checkpoints": [
+          {
+            "sequence": 1,
+            "at": 1796893200000,
+            "kind": "start",
+            "issued": [
+              3
+            ],
+            "state": {
+              "runId": "lauf-fertig",
+              "revision": 0,
+              "workflowId": "pruefung",
+              "version": "1",
+              "sequence": 3,
+              "steps": 3,
+              "limits": {
+                "maxSteps": 1000,
+                "maxParallel": 16
+              },
+              "values": {},
+              "initial": {},
+              "status": "running",
+              "trace": [
+                "s",
+                "one",
+                "job"
+              ],
+              "completed": [],
+              "tokens": [
+                {
+                  "id": 2,
+                  "nodeId": "job",
+                  "via": "one",
+                  "status": "active",
+                  "forks": [],
+                  "finished": []
+                }
+              ],
+              "pending": [
+                {
+                  "runId": "lauf-fertig",
+                  "revision": 0,
+                  "invocationId": 3,
+                  "nodeId": "job",
+                  "tokenId": 2,
+                  "status": "running"
+                }
+              ]
+            }
+          },
+          {
+            "sequence": 2,
+            "at": 1796893200000,
+            "kind": "complete",
+            "invocationId": 3,
+            "issued": [],
+            "state": {
+              "runId": "lauf-fertig",
+              "revision": 0,
+              "workflowId": "pruefung",
+              "version": "1",
+              "sequence": 4,
+              "steps": 5,
+              "limits": {
+                "maxSteps": 1000,
+                "maxParallel": 16
+              },
+              "values": {},
+              "initial": {},
+              "status": "completed",
+              "trace": [
+                "two",
+                "e"
+              ],
+              "completed": [
+                "job"
+              ],
+              "tokens": [],
+              "pending": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "run": {
+        "runId": "lauf-offen",
+        "definition": {
+          "id": "pruefung",
+          "name": "Prüfung mit Umlaut",
+          "version": "1",
+          "nodes": [
+            {
+              "id": "s",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "start"
+            },
+            {
+              "id": "job",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "settings": {
+                "completion": "result"
+              },
+              "kind": "service"
+            },
+            {
+              "id": "e",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "end"
+            }
+          ],
+          "lanes": [],
+          "flows": [
+            {
+              "id": "one",
+              "sourceId": "s",
+              "targetId": "job"
+            },
+            {
+              "id": "two",
+              "sourceId": "job",
+              "targetId": "e"
+            }
+          ]
+        },
+        "checkpoints": [
+          {
+            "sequence": 1,
+            "at": 1796893200000,
+            "kind": "start",
+            "issued": [
+              3
+            ],
+            "state": {
+              "runId": "lauf-offen",
+              "revision": 0,
+              "workflowId": "pruefung",
+              "version": "1",
+              "sequence": 3,
+              "steps": 3,
+              "limits": {
+                "maxSteps": 1000,
+                "maxParallel": 16
+              },
+              "values": {},
+              "initial": {},
+              "status": "running",
+              "trace": [
+                "s",
+                "one",
+                "job"
+              ],
+              "completed": [],
+              "tokens": [
+                {
+                  "id": 2,
+                  "nodeId": "job",
+                  "via": "one",
+                  "status": "active",
+                  "forks": [],
+                  "finished": []
+                }
+              ],
+              "pending": [
+                {
+                  "runId": "lauf-offen",
+                  "revision": 0,
+                  "invocationId": 3,
+                  "nodeId": "job",
+                  "tokenId": 2,
+                  "status": "running"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "run": {
+        "runId": "lauf-frage",
+        "definition": {
+          "id": "pruefung",
+          "name": "Prüfung mit Umlaut",
+          "version": "1",
+          "nodes": [
+            {
+              "id": "s",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "start"
+            },
+            {
+              "id": "job",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "settings": {
+                "completion": "result"
+              },
+              "kind": "service"
+            },
+            {
+              "id": "e",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "end"
+            }
+          ],
+          "lanes": [],
+          "flows": [
+            {
+              "id": "one",
+              "sourceId": "s",
+              "targetId": "job"
+            },
+            {
+              "id": "two",
+              "sourceId": "job",
+              "targetId": "e"
+            }
+          ]
+        },
+        "checkpoints": [
+          {
+            "sequence": 1,
+            "at": 1796893200000,
+            "kind": "start",
+            "issued": [
+              3
+            ],
+            "state": {
+              "runId": "lauf-frage",
+              "revision": 0,
+              "workflowId": "pruefung",
+              "version": "1",
+              "sequence": 3,
+              "steps": 3,
+              "limits": {
+                "maxSteps": 1000,
+                "maxParallel": 16
+              },
+              "values": {},
+              "initial": {},
+              "status": "running",
+              "trace": [
+                "s",
+                "one",
+                "job"
+              ],
+              "completed": [],
+              "tokens": [
+                {
+                  "id": 2,
+                  "nodeId": "job",
+                  "via": "one",
+                  "status": "active",
+                  "forks": [],
+                  "finished": []
+                }
+              ],
+              "pending": [
+                {
+                  "runId": "lauf-frage",
+                  "revision": 0,
+                  "invocationId": 3,
+                  "nodeId": "job",
+                  "tokenId": 2,
+                  "status": "running"
+                }
+              ]
+            }
+          },
+          {
+            "sequence": 2,
+            "at": 1796893200000,
+            "kind": "ask",
+            "invocationId": 3,
+            "questionId": "q1",
+            "issued": [],
+            "state": {
+              "runId": "lauf-frage",
+              "revision": 0,
+              "workflowId": "pruefung",
+              "version": "1",
+              "sequence": 3,
+              "steps": 3,
+              "limits": {
+                "maxSteps": 1000,
+                "maxParallel": 16
+              },
+              "values": {},
+              "initial": {},
+              "status": "waiting",
+              "trace": [],
+              "completed": [],
+              "tokens": [
+                {
+                  "id": 2,
+                  "nodeId": "job",
+                  "via": "one",
+                  "status": "active",
+                  "forks": [],
+                  "finished": []
+                }
+              ],
+              "pending": [
+                {
+                  "runId": "lauf-frage",
+                  "revision": 0,
+                  "invocationId": 3,
+                  "nodeId": "job",
+                  "tokenId": 2,
+                  "status": "waiting",
+                  "questionId": "q1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "environment": "{{ordner:werkzeug}}",
+      "run": {
+        "runId": "lauf-b",
+        "definition": {
+          "id": "pruefung",
+          "name": "Prüfung mit Umlaut",
+          "version": "1",
+          "nodes": [
+            {
+              "id": "s",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "start"
+            },
+            {
+              "id": "job",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "settings": {
+                "completion": "result"
+              },
+              "kind": "service"
+            },
+            {
+              "id": "e",
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 30,
+              "kind": "end"
+            }
+          ],
+          "lanes": [],
+          "flows": [
+            {
+              "id": "one",
+              "sourceId": "s",
+              "targetId": "job"
+            },
+            {
+              "id": "two",
+              "sourceId": "job",
+              "targetId": "e"
+            }
+          ]
+        },
+        "checkpoints": [
+          {
+            "sequence": 1,
+            "at": 1796893200000,
+            "kind": "start",
+            "issued": [
+              3
+            ],
+            "state": {
+              "runId": "lauf-b",
+              "revision": 0,
+              "workflowId": "pruefung",
+              "version": "1",
+              "sequence": 3,
+              "steps": 3,
+              "limits": {
+                "maxSteps": 1000,
+                "maxParallel": 16
+              },
+              "values": {},
+              "initial": {},
+              "status": "running",
+              "trace": [
+                "s",
+                "one",
+                "job"
+              ],
+              "completed": [],
+              "tokens": [
+                {
+                  "id": 2,
+                  "nodeId": "job",
+                  "via": "one",
+                  "status": "active",
+                  "forks": [],
+                  "finished": []
+                }
+              ],
+              "pending": [
+                {
+                  "runId": "lauf-b",
+                  "revision": 0,
+                  "invocationId": 3,
+                  "nodeId": "job",
+                  "tokenId": 2,
+                  "status": "running"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

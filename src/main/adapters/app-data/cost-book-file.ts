@@ -5,7 +5,7 @@
  * ```json
  * { "format": 3, "environment": "<Pfad>", "sessions": { "<Session-ID>": SessionRead },
  *   "links": { "<Session-ID>": { "tickets": [], "features": [], "epics": [] } },
- *   "rebuiltAt": "<ISO 8601>" }
+ *   "rebuiltAt": "<ISO 8601>", "stand": "<Kennung>" }
  * ```
  *
  * `sessions` ist der Stand des Lesens aus kosten/02 (`UsageState`): je Datei die
@@ -14,6 +14,7 @@
  * Pfaden geänderter Dateien (nur lokal). `links` sind die zuletzt bekannten
  * Tickets, Features und Epics je Session. `rebuiltAt`: wann die Datei zuletzt
  * kaputt war und neu aufgebaut wurde (für den Hinweis der Ansicht, kosten/06).
+ * `stand` nennt den Bestand, zu dem die Änderungen daneben gehören (`cost-book-store.ts`).
  *
  * Geprüft wird je Session: Ein ungültiger Eintrag fällt weg und wird aus dem
  * Transkript neu gelesen, soweit es noch da ist; `dropped` sagt es dem Aufrufer.
@@ -36,7 +37,7 @@ import type { AppFile } from '../../ports/app-data'
 import type { CostBookContent, SessionLinks } from '../../ports/cost-profile'
 
 /** Die Form des Inhalts, die diese Fassung schreibt. */
-const COST_BOOK_FORMAT = 3
+export const COST_BOOK_FORMAT = 3
 
 const count = v.pipe(v.number(), v.finite())
 const counts = v.record(v.string(), count)
@@ -146,6 +147,10 @@ export function costBookFile(environment: string, platform: PathPlatform): AppFi
   const key = createHash('sha256').update(folderKey(environment, platform)).digest('hex').slice(0, 32)
   return `cost-book-${key}.json`
 }
+
+/** Daneben: was sich seit dem Bestand änderte (`cost-book-store.ts`). */
+export const costBookChangesFile = (environment: string, platform: PathPlatform): AppFile =>
+  costBookFile(environment, platform).replace(/\.json$/, '-changes.json') as AppFile
 
 /** Dieselbe Umgebung nach der Regel des Dateinamens: unter Windows ohne Groß und klein (`folderKey`). */
 function sameBookFolder(stored: string, environment: string, platform: PathPlatform): boolean {

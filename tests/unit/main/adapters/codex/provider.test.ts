@@ -219,10 +219,12 @@ it('beantwortet eine gebundene Befehlsanfrage einmal und wartet auf die Auflösu
   expect(events.at(-1)).toMatchObject({ kind: 'resolved', decision: 'approve' })
 })
 
-it('übergibt einen zitierten Beitrag getrennt vom Auftrag', async () => {
+it.each([
+  { kind: 'quote', text: 'Antwort' },
+  { kind: 'minimap-item', item: 'file', id: 'a.md', title: 'a.md', path: 'a.md', project: '/p' }
+])('übergibt $kind getrennt vom Auftrag', async (quote) => {
   const { provider, emit, latest } = setup()
   await provider.open(open, emit)
-  const quote = { kind: 'quote', text: 'Antwort' }
   expect(await provider.start(v.parse(nativeStart, { ...input, references: [quote] }))).toEqual({ value: true })
   expect(latest().sent.find((x) => x['method'] === 'turn/start')?.['params']).toMatchObject({
     input: [
@@ -256,7 +258,10 @@ it('bindet vor der Dateiantwort nur vorgeschlagene Ziele im Arbeitsordner', asyn
   latest().send('item/fileChange/requestApproval', { ...bound, itemId: 'move' }, 79)
   expect(latest().sent.at(-1)).toEqual({ id: 79, result: { decision: 'decline' } })
   change(78, 'file')
-  expect(events.at(-1)).toMatchObject({ kind: 'requested', request: { kind: 'file', subject: 'file\n+x' } })
+  expect(events.at(-1)).toMatchObject({
+    kind: 'requested',
+    request: { kind: 'file', subject: 'file\n+x', files: [{ path: 'file' }] }
+  })
 })
 
 it('erkennt den Katalog und blockiert die ungeprüfte Ausführung', async () => {

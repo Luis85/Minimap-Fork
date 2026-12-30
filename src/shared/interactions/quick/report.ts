@@ -18,17 +18,21 @@
  * die die Behebung belegen soll (`report-compare.ts` entscheidet, ob sie es tut). `ticket` ist der Pfad des Tickets,
  * in das ein Folgeauftrag aus gewählten Befunden gehen darf (Art `ticket` aus `document-target.ts`); geschrieben
  * wird erst nach Vorschau und Bestätigung des Nutzers.
+ *
+ * `tables` (remote-control/143): Übersichten vor den Befunden, je mit Titel, mit Spalten und
+ * Zeilen wie im Datenknoten des Compose-Baums (`compose-data.ts`). Mit einer Tabelle darf `findings` leer sein.
  */
 import * as v from 'valibot'
+import { datasetProblem, datasetRows } from '../../datasets/dataset'
 import { fitsDocument, lockedTarget } from '../document-target'
 import { filledText, localIdSchema } from '../ids'
 import { breach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
-import { projectPath } from './compose-data'
+import { composeDataNode, projectPath } from './compose-data'
 import type { QuickType } from './quick-type'
 
 /** Höchstens so viele Befunde und Prüfungen hat ein Bericht (Liste im Kurzformat). */
-const REPORT_LIMITS = { findings: 50, checks: 50, rechecked: 50 } as const
+const REPORT_LIMITS = { findings: 50, checks: 50, rechecked: 50, tables: 12, rows: 100 } as const
 
 /** Die Ergebnisse eines gelaufenen Tests. */
 const CHECK_RESULTS = ['passed', 'failed', 'skipped'] as const
@@ -61,12 +65,21 @@ const check = v.strictObject({
 /** Ein Befund eines früheren Stands, erneut geprüft und nicht mehr gefunden; `check`: die Prüfung dieses Stands. */
 const recheck = v.strictObject({ id: localIdSchema, check: v.exactOptional(localIdSchema) })
 
+/** Eine Übersicht im Bericht: Titel, Spalten und Zeilen; Belege nennt ein Befund. */
+const table = v.strictObject({
+  id: localIdSchema,
+  title: composeDataNode.entries.title,
+  columns: composeDataNode.entries.columns,
+  rows: datasetRows(v.never(), REPORT_LIMITS.rows)
+})
+
 /** Die Felder eines Berichts; der Inhalt trägt dazu `type`, der Rahmen zeigt genau diese. */
 const reportEntries = {
   title: filledText(300),
   revision: localIdSchema,
   summary: v.exactOptional(filledText(2_000)),
-  findings: v.pipe(v.array(reportFindingSchema), v.minLength(1), v.maxLength(REPORT_LIMITS.findings)),
+  tables: v.exactOptional(v.pipe(v.array(table), v.maxLength(REPORT_LIMITS.tables))),
+  findings: v.pipe(v.array(reportFindingSchema), v.maxLength(REPORT_LIMITS.findings)),
   checks: v.exactOptional(v.pipe(v.array(check), v.maxLength(REPORT_LIMITS.checks))),
   rechecked: v.exactOptional(v.pipe(v.array(recheck), v.maxLength(REPORT_LIMITS.rechecked))),
   ticket: v.exactOptional(projectPath)
@@ -79,6 +92,8 @@ export const reportFrameSchema = v.object(reportEntries)
 export type ReportFrame = v.InferOutput<typeof reportFrameSchema>
 export type ReportFinding = ReportFrame['findings'][number]
 export type ReportCheck = NonNullable<ReportFrame['checks']>[number]
+
+type ReportTable = NonNullable<ReportFrame['tables']>[number]
 
 type ReportRecheck = NonNullable<ReportFrame['rechecked']>[number]
 
@@ -120,6 +135,18 @@ function recheckProblem(
   return undefined
 }
 
+/** Was die Übersichten falsch machen: eine ID zweimal, ein unstimmiger Datensatz; ohne sie braucht es einen Befund. */
+function tablesProblem(tables: readonly ReportTable[], findings: number): Refusal<'invalid_input'> | undefined {
+  if (!tables.length && !findings) return breach('/content/findings', 'too_few')
+  const twice = firstRepeat(tables.map((item) => item.id))
+  if (twice !== undefined) return breach(`/content/tables/${twice}/id`, 'unique_ids')
+  for (const [index, item] of tables.entries()) {
+    const problem = datasetProblem({ ...item, sources: [] })
+    if (problem) return breach(`/content/tables/${index}${problem.path}`, problem.rule)
+  }
+  return undefined
+}
+
 /** Ein Ticketpfad, wie die Übernahme ihn annimmt: unter `issues/` mit Nummer und nicht gesperrt. */
 const ticketProblem = (ticket: string | undefined): Refusal<'invalid_input'> | undefined =>
   ticket === undefined || (fitsDocument('ticket', ticket) && !lockedTarget(ticket))
@@ -128,11 +155,14 @@ const ticketProblem = (ticket: string | undefined): Refusal<'invalid_input'> | u
 
 /** Die erste Fachregel, die ein Bericht bricht; Pfad ab `/content`. */
 function contentProblem({
+  tables = [],
   findings,
   checks = [],
   rechecked = [],
   ticket
 }: ReportContent): Refusal<'invalid_input'> | undefined {
+  const table = tablesProblem(tables, findings.length)
+  if (table) return table
   const twice = firstRepeat(findings.map((item) => item.id))
   if (twice !== undefined) return breach(`/content/findings/${twice}/id`, 'unique_ids')
   for (const [index, item] of findings.entries()) {

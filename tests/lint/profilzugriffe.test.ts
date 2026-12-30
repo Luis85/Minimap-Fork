@@ -19,8 +19,19 @@ function accesses(source: string) {
 /** Je Datei der eine erlaubte Zugriff: fremde Konfiguration und gemeinsame Projektdatei. */
 const allowed: Record<string, string> = {
   'shared/extension-tools/api-surface.ts': 'localStorage',
-  // Die Handyseite läuft im Browser des Handys und hat keine App-Daten; nur ihr Zugang liegt dort (remote-control/03).
+  // Die Handyseite läuft im Browser des Handys und hat keine App-Daten; ihr Zugang liegt dort (remote-control/03).
   'renderer/src/phone/token-store.ts': 'localStorage',
+  // … ihre Vorgaben für neue Chats (remote-control/45)
+  'renderer/src/phone/defaults-store.ts': 'localStorage',
+  'renderer/src/phone/last-store.ts': 'localStorage',
+  'renderer/src/phone/target-store.ts': 'localStorage',
+  'renderer/src/phone/start-store.ts': 'localStorage',
+  // … was sie vom Backlog behält (remote-control/213, 215)
+  'renderer/src/phone/pulls-store.ts': 'localStorage',
+  // … wie hoch seine Tastatur ist (remote-control/219)
+  'renderer/src/phone/frame/keyboard-store.ts': 'localStorage',
+  // … und je Tab die Stelle, an der sie stand (remote-control/18).
+  'renderer/src/phone/place-store.ts': 'sessionStorage',
   'shared/sessions/native-inventory.ts': 'settings.json',
   'main/mcp-endpoint/project/gemini-settings.ts': 'settings.json',
   'shared/workflow/model.ts': 'workflow.json'
@@ -29,8 +40,8 @@ const allowed: Record<string, string> = {
 function excludeInfrastructure(file: string, hits: Record<string, number>) {
   const name = allowed[file]
   if (name) delete hits[name]
-  // Die beiden Einstiegspunkte.
-  if (file === 'main/app/host-parts.ts' || file === 'main/app/inbox-stdio.ts') {
+  // Die beiden Einstiegspunkte, der erste mit seinem Teil für das Profil.
+  if (['main/app/host-parts.ts', 'main/app/profile-host-parts.ts', 'main/app/inbox-stdio.ts'].includes(file)) {
     for (const name of Object.keys(hits)) if (name.startsWith('adapters/app-data')) delete hits[name]
   }
 }
@@ -51,7 +62,8 @@ it('hält die Fachmodule und die Oberfläche frei von direkten Profilzugriffen',
         !/\.(?:ts|vue)$/.test(file) ||
         file.startsWith('main/adapters/') ||
         file.startsWith('shared/i18n/') ||
-        file === 'main/ports/app-data.ts'
+        file === 'main/ports/app-data.ts' ||
+        file === 'main/ports/app-data-stores.ts'
       )
         continue
       const hits = accesses(await readFile('src/' + file, 'utf8'))

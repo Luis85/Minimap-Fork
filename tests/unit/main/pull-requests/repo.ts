@@ -30,7 +30,7 @@ const runGit: HostPlatform['runGit'] = async (args, options) => {
     return { reason: 'failed' }
   }
 }
-export function ok<T>(reply: PrResult<T>): T {
+export function ok<T>(reply: PrResult<T> | { reason: 'outside-scope' }): T {
   if ('reason' in reply) throw Error(reply.reason)
   return reply.value
 }

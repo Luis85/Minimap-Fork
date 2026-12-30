@@ -45,6 +45,7 @@ import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
@@ -75,6 +76,7 @@ function door() {
     handlers: agentApiHandlers({
       ...noShow,
       ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() },
+      chats: noChats,
       services: noServices,
       catalog: noCatalog
     }),
@@ -447,8 +449,7 @@ describe('Namen der Journale', () => {
     const before = await journalNames(key, silent)(root, 'assistant')
 
     key.failReads = true
-    expect(await names(root, 'assistant')).toBeUndefined()
-    expect(await names(root, 'assistant')).toBeUndefined()
+    for (let attempt = 0; attempt < 2; attempt++) expect(await names(root, 'assistant')).toBeUndefined()
     expect(key.writes).toEqual([])
     // Derselbe Grund steht einmal im Protokoll, nicht mit jedem Versuch.
     expect(log.error.mock.calls).toEqual([['agents.journal-key', 'unreadable']])

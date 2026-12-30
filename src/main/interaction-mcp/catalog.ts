@@ -42,7 +42,7 @@ const NOTHING: Scope = { purposes: [], modes: [], levels: [], contentTypes: [] }
 
 /** Ob der Controller eine Anlage aus dieser Vorlage annimmt: Inhaltstyp, Zweck, Modus und Stufe. */
 function availableIn(scope: Scope, template: InteractionTemplate): boolean {
-  const framing = resolveFraming({ purpose: template.goal, mode: template.mode }, template.content.type)
+  const framing = resolveFraming({ purpose: template.goal, mode: template.mode }, template.content)
   return (
     !('reason' in framing) &&
     scope.contentTypes.includes(template.content.type) &&

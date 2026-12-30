@@ -1,0 +1,81 @@
+<script setup lang="ts">
+/** Die Inbox: Unterhaltungen mit Agenten, zuerst, was dich braucht. Das Archiv steht nur zur Wahl, wenn etwas darin liegt. */
+import { Archive } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { useChosenProject } from '../../composables/use-chosen-project'
+import { usePhone } from '../../composables/use-phone'
+import { useRemoteText } from '../../composables/use-remote-text'
+import { inboxGroups, needsYou } from '../../inbox/inbox-list'
+import ScreenContent from '../frame/ScreenContent.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
+import ScreenView from '../frame/ScreenView.vue'
+import FilterChip from '../ui/FilterChip.vue'
+import LoadingState from '../ui/LoadingState.vue'
+import InboxGroup from './InboxGroup.vue'
+import InboxNone from './InboxNone.vue'
+
+const { navigation, inbox, project } = usePhone()
+const { list, failed } = inbox
+const t = useRemoteText()
+const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
+const own = computed(() => (list.value?.rows ?? []).filter((row) => row.project === project.value))
+/** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
+const elsewhere = computed(
+  () => (list.value?.rows ?? []).filter((row) => row.project !== project.value && needsYou(row)).length
+)
+const hasArchive = computed(() => own.value.some(({ archived }) => archived))
+const shelf = ref<'open' | 'archive'>('open')
+/** Wurde das Letzte zurückgeholt, gibt es kein Archiv mehr anzusehen. */
+const archive = computed(() => shelf.value === 'archive' && hasArchive.value)
+const shelves = computed(() => [
+  { value: 'open' as const, name: t.value.inbox.chats },
+  { value: 'archive' as const, name: t.value.inbox.archive }
+])
+const groups = computed(() => inboxGroups(own.value, archive.value))
+const words = computed(() => ({
+  needsYou: t.value.inbox.needsYou,
+  chats: t.value.inbox.chats,
+  archived: t.value.inbox.archive
+}))
+const projects = computed(() => (list.value?.projects ?? []).filter(({ name }) => name === project.value))
+const unread = computed(() => projects.value.filter(({ contacts }) => !contacts))
+/** Warum hier nichts steht; ließ sich ein Projekt nicht lesen, sagt das schon die Zeile darüber. */
+const empty = computed(() => {
+  if (groups.value.length) return undefined
+  if (!projects.value.length) return 'closed'
+  if (unread.value.length) return undefined
+  return projects.value.some(({ contacts }) => contacts?.length) ? 'quiet' : 'alone'
+})
+</script>
+
+<template>
+  <ScreenView>
+    <template #header>
+      <ScreenTop :title="chosen || t.tabs.inbox" root>
+        <span v-if="chosen">{{ t.tabs.inbox }}</span>
+        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
+      </ScreenTop>
+      <div v-if="hasArchive" class="chips" role="group" :aria-label="t.pulls.filter.name">
+        <FilterChip
+          :label="t.inbox.archive"
+          :value="archive ? 'archive' : 'open'"
+          :options="shelves"
+          always
+          @pick="shelf = $event ?? 'open'"
+        >
+          <template #icon><Archive :size="16" aria-hidden="true" /></template>
+        </FilterChip>
+      </div>
+    </template>
+    <ScreenContent>
+      <LoadingState v-if="!list" :text="t.waits.inbox" form="rows" :failed="failed" @retry="inbox.refresh" />
+      <template v-else>
+        <p v-for="{ id } in unread" :key="id" class="m-0 py-2 text-sm text-warning" role="status">
+          {{ t.inbox.unread }}
+        </p>
+        <InboxGroup v-for="group in groups" :key="group.kind" :title="words[group.kind]" :group="group" />
+        <InboxNone v-if="empty" :why="empty" @agents="navigation.openAgents()" />
+      </template>
+    </ScreenContent>
+  </ScreenView>
+</template>
