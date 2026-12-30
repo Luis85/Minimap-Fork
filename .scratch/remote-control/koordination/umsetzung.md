@@ -28,6 +28,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## In Arbeit: Funde der Cloud zu `656efc34da`, alles in einem Push (30.12.2026, 07:10 Uhr)
+
+- **Geschrieben, noch ungeprüft:** der Hauptprozess. Jede Antwort bekommt eine gespeicherte Herkunft; ohne sie startet nichts von selbst. Ein Lesefehler zählt nicht mehr als leere Liste, und das Recht wird unmittelbar vor der Übergabe noch einmal gefragt.
+- **445:** Wie vom Architekten vorgeschlagen gebaut. Lief im Lauf ein Hintergrundbefehl, gelten nach der Antwort 30 stille Minuten statt einer. Der Chat steht so lange als „arbeitet“ da, denn der Prozess kann im Ordner noch schreiben. Beide Tests folgen.
+- **Als Nächstes:** Tests dazu, dann die beiden P1 und die übrigen Punkte an den Karten, danach die Probe von Hand am Nachbau. `656efc34da` wird nicht eingespielt.
+
 ## Gepusht: `656efc34da`, Basis `01d77b4350` (30.12.2026, 00:12 Uhr)
 
 - **431 und 432, getrennte Commits.** Fragen eines Agenten sind am Handy zu lesen und zu beantworten; danach geht sein Chat von selbst weiter, höchstens ein Lauf je Antwort. Geht es nicht, steht der Grund an der Frage. Die Journey mit dem Fake-Agenten ist grün, samt „arbeitet von selbst weiter, genau einmal“. Interaktionen müssen im Projekt an sein, sonst nennt die Karte genau das.

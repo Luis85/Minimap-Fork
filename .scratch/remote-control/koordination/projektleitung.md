@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 07:05 Uhr: Antwort zu 445, Vorschlag des Architekten, bitte so bauen:** Ein Hintergrundbefehl gilt heute nicht als `busy` (`working()` in `activities.ts`). Die Minute nach der Antwort gilt nur, wenn in diesem Lauf kein Werkzeug mit `backgroundTaskId` endete; sonst bleibt es bei 30 Minuten ohne Ausgabe. Test: mit laufendem Hintergrundbefehl lebt der Prozess nach zwei Minuten noch, ohne ihn endet er nach einer. Gehört in den Push mit der Liste von 00:42 Uhr. Schreib bitte kurz in `umsetzung.md`, wie weit du damit bist.
+
 **30.12.2026, 00:42 Uhr: `656efc34da` ist trotz grüner CI nicht frei: zwei P1, neun P2 aus der Prüfung der Cloud.** Bitte alles in einem Push. **Nicht einspielen;** für den Server gilt weiter `01d77b4350`. Einzelheiten im Kanal: `zeigen --id` mit `20261229T231631-architekt-656efc34da-ein-p2-alte-antworten-starten`, `20261229T232228-leitung-656efc34da-zwei-p2-bei-der-herkunft-der-863169`, `20261229T232811-leitung-656efc34da-bedienung-zwei-p1-antwort-tri-e338c8`.
 
 **P1, die Antwort trifft eine nicht gemeinte Frage**
