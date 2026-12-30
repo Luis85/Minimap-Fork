@@ -57,7 +57,8 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 
 ## Offen
 
-- Der ursprüngliche Umfang ist älter als dieser Plan. Welche seiner Tickets schon erfüllt sind, ist nicht durchgesehen.
+- Die 77 Tickets sind am 30.12.2026 durchgesehen: 23 mit allen Kriterien abgehakt, 4 brauchen nur noch einen Nachweis, 6 eine Prüfung von Hand unter Windows, 35 müssen rein, 9 können nach Vorschlag warten. Über den Vorschlag entscheidet der Nutzer. Einzelheiten: `.scratch/remote-control/koordination/release-0.1.0.md`, Abschnitt „Durchsicht der 77 Tickets“.
+- Der nächtliche E2E-Lauf auf `main` war in den letzten fünf Nächten rot. `release/01` verlangt ihn grün am Release-Commit; der erste Lauf mit #372 steht noch aus.
 - `updates/08` und `updates/09` haben in `main` noch kein Ticket und fehlen im Umfang.
 - Kurze Stillstände am Server um 1,2 s beim Abruf vom Handy, Ursache nicht belegt
 - Zwei lange Stillstände am Server (8,9 und 11,4 s), unmittelbar nach dem Entfernen von Worktrees; noch nicht nachgestellt
