@@ -74,7 +74,7 @@ github:
 ## Tickets
 
 - vertrag-und-ipc/04
-- vertrag-und-ipc/05: nur die fehlenden Tests, Kriterium 1 bleibt offen
+- vertrag-und-ipc/05: die fehlenden Tests
 
 ## Von Hand prüfen
 
