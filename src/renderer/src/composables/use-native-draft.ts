@@ -9,6 +9,9 @@ import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import { draftContent, restoreDraft, restoreComposer, snapshotDraft } from '../sessions/native-draft'
+import { readInTime } from '../util/timer'
+
+const CONFLICT_WAIT_MS = 10_000
 
 // Die Oberfläche wartet mit dem Schreiben auf den ersten Stand dieser Session.
 // Ein zweites Fenster darf einen inzwischen weitergeschriebenen Entwurf nicht überschreiben.
@@ -70,8 +73,8 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     // nicht zwischen dieser Antwort und dem Lesen des fremden Textes starten.
     readingConflict.value = true
     try {
-      const result = await api.native.snapshot(sessionId)
-      if ('reason' in result || result.value.observing || disposed) return
+      const result = await readInTime(() => api.native.snapshot(sessionId), CONFLICT_WAIT_MS)
+      if (!result || 'reason' in result || result.value.observing || disposed) return
       const stored = result.value.draft
       if (!stored || stored.revision === revision) return
       revision = stored.revision
