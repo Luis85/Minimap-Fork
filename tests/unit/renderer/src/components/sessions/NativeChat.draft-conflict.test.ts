@@ -271,6 +271,9 @@ it.each([true, false])(
     const problem = wrapper.get('.queue [role="alert"]').text()
     expect(problem).toContain('Eigene Änderung')
     expect(problem).toContain('wähle')
+    if (!removed) expect(problem).toContain('Fremder Text')
+    expect(wrapper.get<HTMLButtonElement>('.queue .stored').element.disabled).toBe(true)
+    expect(wrapper.get<HTMLButtonElement>('.queue .local').element.disabled).toBe(true)
     expect(saved()).toMatchObject({ text: 'C', revision: 'r2', items: incoming })
     expect(api.native.saveDraft).toHaveBeenCalledOnce()
     expect(field.element.value).toBe('B')
@@ -292,6 +295,25 @@ it.each([true, false])(
   }
 )
 
+it.each([true, false])(
+  'kündigt den hier entfernten und anderswo geänderten Auftrag vor der Wahl an (gespeichert %s)',
+  async (stored) => {
+    const first = task('same', 'Bisher')
+    const incoming = [task('same', 'Anderswo geändert')]
+    const { wrapper, field, saved, choose, conflict } = await collision([first], incoming)
+    await wrapper.get('section.queue .remove').trigger('click')
+    await conflict()
+    expect(wrapper.get('.queue [role="alert"]').text()).toContain('Anderswo geändert')
+    expect(field.element.value).toBe('B')
+    await choose(stored)
+    expect(wrapper.find('.queue .stored').exists()).toBe(false)
+    expect(field.element.value).toBe(stored ? 'C' : 'B')
+    expect(saved().items).toEqual(incoming)
+    expect(wrapper.get('section.queue li p').text()).toBe('Anderswo geändert')
+    expect(wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
+  }
+)
+
 it('nennt die überzähligen Aufträge und erlaubt die Wahl nach Entfernen im selben Chat', async () => {
   const incoming = Array.from({ length: 49 }, (_, n) => task('id-' + n, 'Noch offen ' + n))
   const { wrapper, field, saved, draft, api, choose, conflict } = await collision([], incoming)
@@ -299,6 +321,7 @@ it('nennt die überzähligen Aufträge und erlaubt die Wahl nach Entfernen im se
   await conflict()
   await choose(true)
   expect(wrapper.get('.queue [role="alert"]').text()).toContain('2 Aufträge')
+  expect(wrapper.get('.queue [role="alert"]').text()).toContain('Mehr')
   expect(api.native.saveDraft).toHaveBeenCalledOnce()
   expect(saved().items).toEqual(incoming)
   expect(field.element.value).toBe('B')
@@ -311,4 +334,5 @@ it('nennt die überzähligen Aufträge und erlaubt die Wahl nach Entfernen im se
   expect(field.element.value).toBe('B')
   expect(saved().text).toBe('B')
   expect(saved().items).toEqual([...incoming, task('Neu', 'Neu')])
+  expect(wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
 })
