@@ -32,6 +32,14 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Stand beim Anhalten** (30.12.2026, 17:10 Uhr), Anweisung angekommen. Nichts Neues begonnen, nichts gepusht.
+
+- **Fertig, örtlich:** 461 mit allen drei Kriterien und dem Dauertest zu 466, Branch `halt/461`, Worktree `halt-372-proben`. Kriterium 3 ist an der echten CLI 2.1.358 belegt: Sie führt ein Werkzeug, das der Lauf nicht hat, nicht aus und sagt es ab. Es fehlen CI, unabhängige Prüfung und das Ja zum Pull Request.
+- **Release-Entwurf, örtlich:** Branch `release/0.1.0`, Worktree `halt-372-reste`, Basis `c80d8ae56e`. Kein Produktcode, nicht gepusht. Für `updates/08` und `updates/09` gibt es in `main` noch keine Tickets; sie stehen in den Phasen, aber nicht im Umfang.
+- **Nicht begonnen:** Handyseite (351, 353, 356, 384, 436, 465; 339, 357, 358), 311 Teil 1, 366, 370, 398, 399, Rest von 430, die Probe zu 450, die Messung mit `GOMEMLIMIT` und das Nachstellen der kurzen Halte.
+- **Wartet auf den gemeinsamen Stand am Server:** Messung 3, der Lauf über 30 Minuten (445), das Protokoll zu den Abbrüchen (461).
+- **Aufgefallen:** #417 ist auf `main` umgestellt, aber „Plattform (windows)“ ist dort rot, Lauf 52587564414 vom 29.12.2026. Der PR gehört der Session „Neustart nach Absturz“, ich habe nichts daran getan.
+
 **Gepusht: 466, `36aff7d3e7`** (30.12.2026, 16:20 Uhr), Basis `06b3d944c4`, ein Push, nur 466. Bereit für codex-1.
 
 - **Behoben:** Wartet „Neue Idee“ auf „So übernehmen“, sind Ordner, Rechte, Modell und Aufwand gesperrt, das Projekt bleibt wählbar. Das Formular nimmt bis dahin auch ohne die Sperre im Feld keine Wahl an.

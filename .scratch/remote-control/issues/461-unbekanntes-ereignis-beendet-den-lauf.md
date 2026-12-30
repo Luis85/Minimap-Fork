@@ -24,11 +24,11 @@ Im Code lehnt `stream()` (`src/main/adapters/claude-native/messages.ts`) vier Di
 
 Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt. Zu klären ist nur, ob seine bloße Ankündigung den Lauf beenden muss oder ob die Absage der CLI genügt.
 
-- [x] Verwirft Minimap einen Lauf wegen `stream` oder `message`, nennt das Protokoll die Stelle (Form, Blocktyp, Delta, Werkzeug) und den Typ aus einer festen Liste, sonst „unbekannt“. Inhalte, Befehle und Werkzeugnamen stehen nicht darin.
+- [ ] Verwirft Minimap einen Lauf wegen `stream` oder `message`, nennt das Protokoll die Stelle (Form, Blocktyp, Delta, Werkzeug) und den Typ aus einer festen Liste, sonst „unbekannt“. Inhalte, Befehle und Werkzeugnamen stehen nicht darin.
   - Prüfung: critical · nichts Privates im Protokoll · Unit-Test je Stelle
-- [x] Ein unbekannter Blocktyp beendet den Lauf nicht mehr; er fällt weg, der Rest der Antwort kommt an.
+- [ ] Ein unbekannter Blocktyp beendet den Lauf nicht mehr; er fällt weg, der Rest der Antwort kommt an.
   - Prüfung: review · Unit-Test mit einem erfundenen Blocktyp vor und nach Text
-- [x] Kündigt Claude ein Werkzeug an, das der Lauf nicht hat, läuft nichts davon, und der Ausgang des Laufs ist bekannt statt offen.
+- [ ] Kündigt Claude ein Werkzeug an, das der Lauf nicht hat, läuft nichts davon, und der Ausgang des Laufs ist bekannt statt offen.
   - Prüfung: critical · keine Ausführung ohne Erlaubnis · Unit-Test und Probe mit echter CLI nach einem Profilwechsel
 
 ## Comments
@@ -41,3 +41,5 @@ Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt.
   - Danach gebaut: Kündigt der Agent ein solches Werkzeug an, geht der Lauf weiter, und es steht im Verlauf als fehlgeschlagen. Das gilt nur, wenn genau diese Absage kommt. Jede andere Antwort oder gar keine lässt den Ausgang offen wie bisher.
   - Unverändert: `Bash`, `Edit` und `Write`, die der Lauf nicht hat, beenden ihn sofort. Rückfragen zu Werkzeugen lehnt Minimap ab wie zuvor.
   - Offen: welche der Stellen die drei Abbrüche am Server auslöste. Das zeigt erst das Protokoll dort.
+- 30.12.2026, Umsetzung, **Stand beim Anhalten:** Alle drei Kriterien sind gebaut und getestet, örtlich auf `halt/461` (Worktree `halt-372-proben`), Basis `main` `c80d8ae56e`. Nicht gepusht, kein Pull Request; Text und Datensatz dafür liegen auf dem Branch. Die Kriterien sind hier wieder offen, weil der Code noch nicht in `main` ist. Dort liegt auch der Dauertest zu 466 (Wechsel in ein drittes Projekt).
+  - Grün: 111 Testdateien rund um die Chats, 78 Regeltests. Es fehlt: CI, unabhängige Prüfung, das Ja des Nutzers.
