@@ -101,6 +101,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       ...core,
       fetches,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
+      projectChecks: () => core.capabilities?.get('project-checks'),
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
     const claims = createPullRequestClaims({
@@ -193,6 +194,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           // Erst mit dem neuen Lesen gilt sie für die Autopiloten; die Antwort wartet darauf.
           if ('value' in outcome) await service.watch.readNow(path)
           return outcome
+        },
+        projectChecks: ({ id, ...at }, sender) => {
+          const path = root(sender)
+          return path ? service.projectChecks(path, id, at) : Promise.resolve(absent)
+        },
+        checkOutcome: ({ id, run }, sender) => {
+          const path = root(sender)
+          return path ? service.checkOutcome(path, id, run) : Promise.resolve(absent)
         },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)

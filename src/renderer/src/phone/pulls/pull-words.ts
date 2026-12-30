@@ -4,7 +4,6 @@ import { prReference } from '../../../../shared/pr-platform'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
-import { m } from '../../composables/use-i18n'
 import type { PullTab } from '../route'
 import { checkLooks, type StateLook } from '../state-looks'
 
@@ -88,13 +87,3 @@ export function stateWords(
 /** Wie ein Reiter des Pull Requests heißt. */
 export const pullTabWord = (tab: PullTab, words: PullRequestsMessages): string =>
   tab === 'checks' ? words.checks : words.tabs[tab]
-
-/** `45 s`, `2 min 30 s`, `1 h 4 min`: genauer als `formatDuration` der Kosten, das ab einer Minute die Sekunden weglässt. */
-export function durationWord(ms: number): string {
-  const units = m().costs.duration
-  const seconds = Math.round(ms / 1000)
-  const minutes = Math.floor(seconds / 60)
-  if (minutes >= 60) return units.hours(Math.floor(minutes / 60), minutes % 60)
-  if (!minutes) return units.seconds(seconds)
-  return seconds % 60 ? `${units.minutes(minutes)} ${units.seconds(seconds % 60)}` : units.minutes(minutes)
-}

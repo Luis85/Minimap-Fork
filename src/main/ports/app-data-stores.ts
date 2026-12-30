@@ -103,6 +103,7 @@ const FILES = {
   providerSettings: { grows: 'folders', chat: 'none' },
   workflowTriggers: { grows: 'folders', chat: 'none' },
   workflowProposals: { grows: 'content', chat: 'none' },
+  workflowGrantRequests: { grows: 'content', chat: 'none' },
   autopilot: { grows: 'folders', shared: true, chat: 'none' },
   autopilotRuns: { grows: 'content', shared: true, chat: RECORD },
   autopilotRunCounts: { grows: 'content', shared: true, chat: 'none' },

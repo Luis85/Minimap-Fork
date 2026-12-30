@@ -53,6 +53,7 @@ const shownWords = {
     gitControlCenter: 'Git-Kontrollzentrum',
     githubControlCenter: 'GitHub-Kontrollzentrum',
     harnessDetails: 'Harness-Details',
+    checkDurations: 'Laufzeiten der Checks',
     inbox: 'Inbox',
     monitor: 'Systemmonitor',
     pullRequests: 'Pull Requests',

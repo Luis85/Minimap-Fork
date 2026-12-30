@@ -13,7 +13,10 @@ export interface CheckoutWriter {
   label?: string | undefined
   /** Bereits durch die Workflow-Zustellung reservierte Zielsession. */
   reuse?: SessionId
-  /** Ein Mensch startet und hat die Belegung in der Ordnerwahl gesehen (ADR 0024). Nur er teilt einen Ordner. */
+  /**
+   * Bewusst gestartet (ADR 0024): von einem Menschen, der die Belegung in der Ordnerwahl sah, oder als Skript oder Befehl
+   * eines Laufs ohne Auslöser. Nur solche Schreiber teilen einen Ordner.
+   */
   attended?: true | undefined
   /** Erst nach sicherem Start und nur bis zur Anforderung des Stopps. */
   canShare?: () => boolean

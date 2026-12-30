@@ -24,6 +24,7 @@ const OWN_WAY: Readonly<Record<string, string>> = {
   'adapters/event-journal/index.ts': 'hängt je Ereignis eine Zeile an',
   'adapters/git-cli/sandbox.ts': 'eine Datei von Git in einer Kopie, die gerade entsteht',
   'adapters/grant-journal/index.ts': 'hängt je Ereignis eine Zeile an',
+  'adapters/run-archive/index.ts': 'hängt je Familie beendeter Läufe eine Zeile an und nimmt einzelne wieder heraus',
   'app/minimap-cli.ts': 'der Nutzer nennt das Ziel auf der Kommandozeile',
   'diagnostics/logger.ts': 'hängt an das Protokoll an und legt ein volles beiseite'
 }

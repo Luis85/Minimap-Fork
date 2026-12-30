@@ -275,6 +275,8 @@ export interface RouteDependencies
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
   deviceGate?: import('../../ports/device-gate').DeviceGate | undefined
   agentGate: AgentOperationParts['gate']
+  /** Dasselbe Tor für eine Kern-Erweiterung, die ohne Anfrage ruft (agenten-zugriff/48), etwa für eine Fähigkeit. */
+  extensionGate: import('../../agent-api').AgentApiGate['forExtension']
   /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
   /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */

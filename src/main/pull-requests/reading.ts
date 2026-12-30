@@ -13,7 +13,7 @@ import { isOwner } from '../../shared/agent-api/caller'
 import { agentView, type PathCaller } from '../ports/data-folder'
 import type { PrStand } from '../ports/pull-request-git'
 import type { RepositoryView } from '../ports/repository-view'
-import { prChecks } from './checks'
+import { prChecks, projectChecksOf } from './checks'
 import { createFetches, type FetchCall, type Fetches } from './fetches'
 import { lockedBy } from './place'
 import { inspectionSeen, pullRequestSeen, pullRequestsSeen } from './seen-pull-request'
@@ -152,7 +152,11 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     sources: PrParts,
     { value }: { value: PrInspection }
   ): Promise<{ value: PrInspection }> {
-    return { value: { ...value, workflows: await prChecks(sources, root, pr, value.head) } }
+    const [workflows, projectChecks] = await Promise.all([
+      prChecks(sources, root, pr, value.head),
+      projectChecksOf(sources, root, pr, value)
+    ])
+    return { value: { ...value, workflows, ...(projectChecks && { projectChecks }) } }
   }
 
   /** CI-Läufe gibt es nur bei GitHub; ohne Plattform und bei einer anderen ist es ein Grund, keine leere Liste. */

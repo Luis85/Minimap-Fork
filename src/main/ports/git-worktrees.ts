@@ -162,6 +162,13 @@ export interface GitWorktrees {
     expected: { branch: string; head: string },
     activity: WorktreeActivity
   ): Promise<boolean>
+  /** Verwirft den Worktree eines Laufs samt Inhalt, den Branch nur auf `commit`; `false`, solange ihn etwas hält (checks/05). */
+  discardOfRun(
+    root: string,
+    tree: { path: string; branch: string },
+    commit: string,
+    activity: Omit<WorktreeActivity, 'end'>
+  ): Promise<boolean>
   cleanUp(
     environmentPath: string,
     path: string,

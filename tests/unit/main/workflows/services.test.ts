@@ -121,6 +121,53 @@ describe('Lokale Dienstaufgaben', () => {
     }
     expect(shell.calls).toHaveLength(3)
   })
+  describe('mit dem Exit-Code als Ergebnis', () => {
+    const exitCode = { name: 'exitCode', type: 'number', required: true }
+    const all = [exitCode, { name: 'output', type: 'string' }, { name: 'truncated', type: 'boolean' }]
+    const checked = { ...command, exitCode: 'output' }
+    const running = (answers: Parameters<typeof fakeSetupShell>[0]) => {
+      const shell = fakeSetupShell(answers)
+      const files = memoryFiles({ 'run.js': '' })
+      return { shell, service: createServiceExecutor({ files, shell }) }
+    }
+
+    it('endet bei 0 und bei 1 normal und nennt den Exit-Code', async () => {
+      for (const code of [0, 1]) {
+        const { service } = running({ 'npm test': { output: 'kein JSON', run: { exitCode: code } } })
+        expect(await service.execute(execution(checked, { outputs: all }))).toEqual({
+          value: { kind: 'complete', outputs: { exitCode: code, output: 'kein JSON', truncated: false } }
+        })
+      }
+    })
+    it('behält von einer langen Ausgabe das Ende', async () => {
+      const { service } = running({ 'npm test': { output: 'x'.repeat(70000) + 'Ende', run: { exitCode: 1 } } })
+      const { value } = await service.execute(execution(checked, { outputs: all }))
+      expect(value).toMatchObject({ kind: 'complete', outputs: { exitCode: 1, truncated: true } })
+      const text = 'outputs' in value ? String(value.outputs?.['output']) : ''
+      expect(text).toHaveLength(65536)
+      expect(text.endsWith('Ende')).toBe(true)
+    })
+    it('hält Zeitlimit und Abbruch vom Exit-Code getrennt', async () => {
+      for (const reason of ['timeout', 'cancelled', 'failed'] as const) {
+        const { service } = running({ 'npm test': { run: { reason } } })
+        const input = execution(checked, { outputs: all })
+        expect(await service.execute(input)).toEqual({ value: { kind: 'unknown' } })
+      }
+    })
+    it('meldet ein Skript ohne node als nicht begonnen', async () => {
+      const { service, shell } = running({ 'node --version': { run: { exitCode: 127 } } })
+      const script = { kind: 'script', target: 'run.js', exitCode: 'output' }
+      expect(await service.execute(execution(script, { outputs: all }))).toEqual({ value: { kind: 'fail' } })
+      expect(shell.calls.map((call) => call.command)).toEqual(['node --version'])
+    })
+    it('verlangt die Ausgabe exitCode, damit ein Fehlschlag nicht unbemerkt bleibt', async () => {
+      const { service, shell } = running({})
+      const input = execution(checked, { outputs: [output] })
+      expect(service.available(input.node)).toBe(false)
+      expect(await service.execute(input)).toEqual({ value: { kind: 'reject' } })
+      expect(shell.calls).toEqual([])
+    })
+  })
   it('legt Dateien exklusiv an und kommentiert nur gültige Tickets', async () => {
     const { files, service } = setup()
     const input = execution({ kind: 'file', target: 'out/report.md', text: 'Fertig' }, { rights: 'edit' })

@@ -220,3 +220,17 @@ describe('Einzelheiten', () => {
     expect(shown.descriptionCut).toBe(true)
   })
 })
+
+it('nennt die Checks des Projekts mit dem Ende ihrer Ausgabe, höchstens zwanzig Teile (checks/06)', () => {
+  const check = { name: 'lint', title: 'Lint', required: true, state: 'failed' } as const
+  const known = { ...check, run: 'lauf', commit: 'abcdef0123', durationMs: 1500.4 }
+  const part = { title: 'Lint', state: 'failed', output: 'x'.repeat(5_000) + 'Ende' } as const
+  const outcomes = new Map([['lauf', { here: true, parts: Array.from({ length: 30 }, () => part) }]])
+  const read = { value: { ...inspection, projectChecks: [known, { ...check, run: 'weg' }] } }
+  const [first, second] = viewOf(pull(), [], config, read, outcomes).projectChecks ?? []
+  expect(first).toMatchObject({ title: 'Lint', required: true, state: 'failed', commit: 'abcdef0', ms: 1500 })
+  expect(first?.parts).toHaveLength(20)
+  expect(first?.parts?.[0]).toMatchObject({ cut: true, output: expect.stringMatching(/^x{3996}Ende$/) })
+  expect(second?.parts).toBeUndefined()
+  expect(view({ projectChecks: [] }).projectChecks).toBeUndefined()
+})

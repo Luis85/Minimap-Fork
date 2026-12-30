@@ -13,9 +13,12 @@ import { home, samePlace, type Route } from '../route'
 import type { Beside } from '../sessions/reorder'
 import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
+import { accessKey, checkKey } from '../checks/check-rows'
 import { agentKey, useAgents } from './use-agents'
+import { useChecks } from './use-checks'
 import { useConnection } from './use-connection'
 import { useDrafts } from './use-drafts'
+import { useGrants } from './use-grants'
 import { useGroups } from './use-groups'
 import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
@@ -47,8 +50,33 @@ import { useWide } from './use-wide'
 type Over = Parameters<typeof useRoute>[2]
 
 /** Die Zeile, aus der das Geöffnete aufging; das Oberste gilt. */
-function openedRow({ spot, ticket, pageFrom, page, session, pull, feature, inbox, agent }: Route): string | undefined {
-  const above = [spot, ticket, pageFrom, page?.id, session?.id, pull?.id, feature && featureRow(feature), inbox?.id]
+function openedRow({
+  spot,
+  ticket,
+  pageFrom,
+  page,
+  session,
+  pull,
+  feature,
+  inbox,
+  agent,
+  grant,
+  check,
+  access
+}: Route): string | undefined {
+  const above = [
+    spot,
+    ticket,
+    pageFrom,
+    page?.id,
+    session?.id,
+    pull?.id,
+    feature && featureRow(feature),
+    inbox?.id,
+    grant?.request.id,
+    access && accessKey(access),
+    check && checkKey(check)
+  ]
   return above.find((row) => row !== undefined) ?? (agent && agentKey(agent))
 }
 
@@ -99,7 +127,13 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)
-  const waiting = computed(() => ({ chats: count.value, inbox: inbox.count.value, pulls: waitingPulls.value }))
+  const checks = useChecks(() => !!route.value.checks)
+  const grants = useGrants(() => route.value.grant)
+  const waiting = computed(() => ({
+    chats: count.value + grants.items.value.length,
+    inbox: inbox.count.value,
+    pulls: waitingPulls.value
+  }))
   const opened = useOpened({
     route,
     rows,
@@ -114,7 +148,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const projects = provideProjects({
     outdated: (name) => !!rows.value?.some(({ project, closed }) => closed && project === name),
     renew() {
-      for (const other of [pulls, inbox, agents]) void other.refresh()
+      for (const other of [pulls, inbox, agents, checks]) void other.refresh()
       return listed.renew()
     }
   })
@@ -152,6 +186,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     closeMap,
     suggestStart,
     openInbox,
+    ofChecks,
     openAgents,
     openAgent,
     openPages,
@@ -288,6 +323,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     pulls.forget()
     inbox.reset()
     agents.reset()
+    checks.reset()
     projects.reset()
     drafts.clear()
     start.reset()
@@ -321,6 +357,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         suggestStart,
         beginAt,
         openInbox,
+        ...ofChecks,
         openAgents,
         openAgent,
         openPages,
@@ -349,6 +386,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       backlog: { ...pulls, handed },
       inbox,
       agents,
+      checks,
+      grants,
       starts: {
         begin,
         start: start.start,

@@ -178,3 +178,44 @@ Was darunter liegt: Rechte, Fassung, erste Antwort und Kennung je Antwort (`test
 3. „Freigaben und Terminaleingaben erlauben“ am Rechner, „Alle“, „Antworten“ → „Beantwortet“, im Speicher eine Antwort. Der Chat des Agenten geht von selbst weiter, genau einmal; dafür sind Interaktionen im Projekt an.
 4. Eigene Seite → „Vollständig nur am Rechner“; eigene Worte → „Beantwortet“, ebenso im Speicher.
 5. „Entscheidungen“ am Rechner → „Alle“ ist gewählt und fest.
+
+## 10. Einen Check freigeben, um den ein Agent bittet
+
+Datei: `check-vom-handy-freigeben.e2e.mjs`
+
+- **Auslöser:** Ein Agent bittet über MCP um die Freigabe eines Checks, den er angelegt oder geändert hat.
+- **Ergebnis:** Der Check läuft erst, wenn ein Mensch genau diesen Inhalt freigab, am Rechner oder mit zweiter Bestätigung am Handy.
+- **Grenzen:** MCP-Endpunkt mit Client-Token, Fenster, Handyseite, Prozess des Skripts, Dateien unter `.minimap/checks/`. In Nordlicht sind dabei Sessions offen; der Check läuft daneben.
+
+Was darunter liegt: Bitte, Verfall und Obergrenze (`tests/unit/main/checks/grant-requests.test.ts`), Anlegen und Ändern (`tests/unit/main/checks/writing.test.ts`), die Rechte des Handys (`tests/unit/main/remote-control/grants.test.ts`), wer einen Ordner teilt (`tests/unit/main/app/workflow-actors.test.ts`).
+
+### Journey: Der Check läuft erst nach der Freigabe am Rechner und nach einer Änderung erst nach der am Handy
+
+1. Nordlicht öffnen; der Agent legt „lint“ an und startet ihn → `denied`, und er bittet um die Freigabe.
+2. Workflows am Rechner → die Bitte; „Prüfen“ → Grund, Rechte und Skript; „Freigeben“ → der Check besteht, obwohl in Nordlicht Sessions offen sind.
+3. Das Skript ändert sich → wieder `denied`, der Agent bittet erneut.
+4. Handy koppeln → keine Bitte. „Freigaben und Terminaleingaben erlauben“ → sie steht über den Sessions.
+5. Bitte auf dem Handy öffnen → die Änderung am Skript. „Freigeben“ → „Wirklich freigeben?“, noch ist nichts erteilt.
+6. „Ja, freigeben“ → „Freigegeben.“; der Agent startet den Check, er besteht.
+
+## 11. Mit einem Agenten einen Check einrichten, ohne an den Rechner zu gehen
+
+Datei: `check-am-handy-einrichten.e2e.mjs`
+
+- **Auslöser:** Der Nutzer will vom Handy aus einen Check für seine Pull Requests; ein Agent soll ihn anlegen und bittet um Zugriff.
+- **Ergebnis:** Der Check ist angelegt, freigegeben, startet bei Pull Requests von selbst und hat bestanden. Alles, was etwas erteilt, hat der Mensch am Handy zweimal bestätigt.
+- **Grenzen:** MCP-Endpunkt mit Client-Token, Handyseite, Prozess des Skripts, Dateien unter `.minimap/checks/`. Git und Plattform sind in Nordlicht aufgezeichnet, darum gibt es hier keinen Pull Request.
+
+Was darunter liegt: die Ansicht (`tests/unit/renderer/src/phone/Checks.test.ts`), Rechte und Bestätigungen (`tests/unit/main/remote-control/checks.test.ts`), Freigabe, Automatik und Start am Gerät (`tests/unit/main/ipc/plugins/checks/phone.test.ts`), der Start bei einem neuen Pull Request (`tests/unit/main/app/pull-request-autopilot/commit-checks.test.ts`), das Ergebnis an ihm (`tests/unit/main/ipc/plugins/checks/standing.real-git.test.ts`, `tests/unit/renderer/src/phone/Pulls.test.ts`).
+
+### Journey: Zugriff, Freigabe, Automatik und Lauf gehen am Handy; der Agent legt den Check an
+
+1. Nordlicht öffnen, Handy koppeln, „Freigaben und Terminaleingaben“ und „Sessions starten“ erlauben.
+2. Einstellungen → „Checks“ → „Noch keine Checks“. Der Agent will „lint“ anlegen → `access-pending`.
+3. „E2E-Agent möchte Checks bearbeiten“ → „Zugriff erteilen“ → „Ja, erteilen“ → der Agent legt ihn an.
+4. „Lint · Freigabe fehlt“ → „Inhalt prüfen“ → das Skript; „Freigeben“, „Ja, freigeben“.
+5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an. „Neuer Commit“ → die Rückfrage nennt beide Ereignisse; „Ja, einschalten“ → an. „Neuer Pull Request“ aus → gilt ohne Rückfrage; die Datei des Checks bleibt gleich.
+6. „Jetzt starten“ → „Bestanden“; der Agent liest dasselbe Ergebnis.
+7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.
+8. Der Agent legt eine Sichtprüfung an (`confirm`), der Mensch gibt sie frei, der Agent startet sie → am Handy „Zu prüfen“ mit dem Text. Sein Versuch zu antworten → `human-only`, sie wartet weiter.
+9. Notiz schreiben, „Durchgefallen“ → Rückfrage; „Durchgefallen“ → der Agent liest genau ein Ergebnis: `failed`, von einem Menschen.

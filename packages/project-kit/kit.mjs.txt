@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 24f72a349e913d939b1f9ac763dd1a070f30df2497658f91bc01291d142f6cbf
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7285a3e296839899efbc6f0be80c41af318c09d2536e595e950f471e74b27087
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11475,6 +11475,128 @@ const prCheckSchema = object({
 	runId: exactOptional(string())
 });
 /**
+* `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
+* `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
+* Ergebnis; `unavailable`: nicht zu ermitteln.
+*/
+const PROJECT_CHECK_STATES = [
+	"passed",
+	"failed",
+	"running",
+	"held",
+	"approval",
+	"cancelled",
+	"broken",
+	"stale",
+	"missing",
+	"unavailable"
+];
+/**
+* Warum ein Ergebnis veraltet ist: `commit`, es gilt einem anderen; `definition`, einer anderen Fassung des Checks als der
+* des Ziel-Branches; `uncommitted`, der Ordner hatte auch Änderungen, die in keinem Commit stehen.
+*/
+const STALE_REASONS = [
+	"commit",
+	"definition",
+	"uncommitted"
+];
+/** Ein Check des Projekts beim Pull Request (checks/06). Ob es ihn gibt und ob er Pflicht ist, sagt der Ziel-Branch. */
+const projectCheckSchema = object({
+	name: string(),
+	title: string(),
+	required: boolean(),
+	/** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
+	manual: exactOptional(literal(true)),
+	state: picklist(PROJECT_CHECK_STATES),
+	because: exactOptional(picklist(STALE_REASONS)),
+	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
+	run: exactOptional(string()),
+	commit: exactOptional(string()),
+	durationMs: exactOptional(number$1()),
+	/** Unter dieser Datei steht seine Fassung bei den Workflows; fehlt, wenn es sie in diesem Ordner nicht gibt. */
+	file: exactOptional(string())
+});
+const PART_STATES = [
+	"passed",
+	"failed",
+	"running",
+	"held",
+	"cancelled",
+	"broken",
+	"not-run"
+];
+/** Was ein Lauf eines Checks ergab: ein Skript als ein Teil, eine Gruppe mit jedem ihrer Skripte der Reihe nach. */
+const checkOutcomeSchema = object({
+	/** Ob das Laufjournal dieses Ordners den Lauf führt; sonst das des Ordners, in dem der Branch liegt. */
+	here: boolean(),
+	parts: array(object({
+		title: string(),
+		state: picklist(PART_STATES),
+		durationMs: exactOptional(number$1()),
+		/** Das Ende dessen, was das Skript schrieb; `cut`: Der Anfang fehlt. */
+		output: exactOptional(string()),
+		cut: exactOptional(literal(true))
+	}))
+});
+/** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
+const CHECK_STARTS = [
+	"pull-requests.opened",
+	"pull-requests.commit-pushed",
+	"pull-requests.ready-for-review"
+];
+/**
+* Ein Check, wie ihn die Übersicht eines Projekts zeigt (checks/14). `approval`: `changed` heißt, eine andere Fassung lief
+* schon; `unavailable`, dass sich die Freigabe gerade nicht lesen lässt.
+*/
+const checkOverviewRow = object({
+	name: string(),
+	title: string(),
+	required: boolean(),
+	/** Die Ereignisse, die seine Datei nennt. */
+	on: array(picklist(CHECK_STARTS)),
+	workflow: object({
+		id: string(),
+		version: string(),
+		file: string()
+	}),
+	/** Bei einer Sichtprüfung: was anzusehen ist. */
+	confirm: exactOptional(string()),
+	/** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
+	asks: array(object({
+		run: string(),
+		pull: exactOptional(string()),
+		commit: exactOptional(string())
+	})),
+	approval: picklist([
+		"granted",
+		"missing",
+		"changed",
+		"unavailable"
+	]),
+	/** Der Mittelwert der bestandenen Läufe der letzten 30 Tage. */
+	typicalMs: exactOptional(number$1()),
+	/** Die jüngsten zuerst. */
+	runs: array(object({
+		run: string(),
+		state: picklist([
+			"passed",
+			"failed",
+			"running",
+			"held",
+			"cancelled",
+			"broken"
+		]),
+		startedAt: number$1(),
+		durationMs: number$1()
+	}))
+});
+/** `broken`: Dateien, die kein gültiger Check sind. */
+const checkOverviewSchema = object({
+	checks: array(checkOverviewRow),
+	broken: array(string())
+});
+const checkOverviewEntries = checkOverviewRow.entries;
+/**
 * Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps
 * eine Policy, ein Lauf oder ein externer Status. `required` fehlt, wenn die Plattform die Pflicht nicht nennt.
 */
@@ -11801,6 +11923,8 @@ const prInspectionSchema = object({
 	commits: array(string()),
 	checks: array(platformCheckSchema),
 	workflows: exactOptional(array(prCheckSchema)),
+	/** Die Checks des Projekts auf diesem Rechner (checks/06); fehlt ohne die Erweiterung. */
+	projectChecks: exactOptional(array(projectCheckSchema)),
 	discussion: exactOptional(prDiscussionSchema),
 	comments: array(string()),
 	/** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */

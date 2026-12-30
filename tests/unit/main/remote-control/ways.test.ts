@@ -31,6 +31,13 @@ const atGate: Record<string, string> = {
   'pulls.sessions': 'pull-requests.inspect',
   'pulls.arrange': 'remote.arrange-pull',
   'pulls.rank': 'remote.rank-backlog',
+  'grants.list': 'remote.grants',
+  'grants.decide': 'remote.decide-grant',
+  'checks.list': 'remote.checks',
+  'checks.content': 'remote.check-content',
+  'checks.access': 'remote.access-requests',
+  'checks.order': 'remote.order-check',
+  'checks.decideAccess': 'remote.decide-access',
   show: 'remote.report-view',
   markRead: 'remote.mark-read',
   answer: 'remote.answer-question'

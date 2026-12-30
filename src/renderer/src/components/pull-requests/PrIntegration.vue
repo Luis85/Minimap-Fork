@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { passed } from '../../../../shared/pr-checks'
+import { openRequired, passed } from '../../../../shared/pr-checks'
 import { active } from '../../pull-requests/list'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrExternalMerge from './PrExternalMerge.vue'
+import PrMissingChecks from './PrMissingChecks.vue'
 import PrConfirmation from './PrConfirmation.vue'
 
 const props = defineProps<{ pr: PullRequest }>()
@@ -23,6 +24,7 @@ const approved = computed(() => review.value && props.pr.approval === review.val
 const mergeBlocked = computed(
   () =>
     !passed(review.value?.workflows ?? []) ||
+    openRequired(review.value?.projectChecks).length > 0 ||
     !approved.value ||
     (props.pr.platform !== null && !review.value?.checksPassed) ||
     !!props.pr.blockers.length ||
@@ -66,6 +68,7 @@ const outdated = computed(() => !!props.pr.approval && !approved.value)
           {{ title }}
         </button>
       </div>
+      <PrMissingChecks v-if="active(pr)" :checks="review.projectChecks" />
       <PrConfirmation
         v-if="intent"
         :key="intent"

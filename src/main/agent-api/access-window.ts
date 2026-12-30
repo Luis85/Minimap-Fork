@@ -57,18 +57,13 @@ export function createWindowAccess(parts: WindowAccessParts) {
   /** „Erteilen“ auf der Karte: nur auf eine offene Anfrage und höchstens die erbetene Stufe. */
   function grant(
     environment: AbsolutePath,
-    input: { holder: AccessHolder; level: GrantLevel; duration: AccessDuration }
+    input: { holder: AccessHolder; level: GrantLevel; duration: AccessDuration },
+    way: 'window-card' | 'phone' = 'window-card'
   ): GrantResult {
     const request = register.overview(environment).requests.find((one) => sameHolder(one.holder, input.holder))
     if (!request) return { reason: 'no-request' }
     if (!covers(request.level, input.level)) return { reason: 'above-request' }
-    return register.grant(
-      input.holder,
-      environment,
-      input.level,
-      durationFor(input.level, input.duration),
-      'window-card'
-    )
+    return register.grant(input.holder, environment, input.level, durationFor(input.level, input.duration), way)
   }
 
   /** Die gespeicherten Stufen der Umgebung je Halter; bei zwei Schreibweisen des Ordners die höhere, denn sie gilt. */
