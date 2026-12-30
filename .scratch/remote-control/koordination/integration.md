@@ -118,6 +118,12 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **P3 2:** `AgentQuestions.vue`, `write`: Der nächste Tastendruck nach einer Änderung der Frage setzt den ganzen Text schon auf die neue Fassung. Wer gerade tippt, bestätigt damit ungewollt; der Hinweis bleibt aber stehen. Zu entscheiden, ob das genügt.
 - **P3 3:** `answer-delivery.ts`: Abgeholte, nie bestätigte Antworten (`fetched`) bleiben in `known`. Damit löst jede Änderung an irgendeinem Chat nach 300 ms einen Durchgang aus, und `answerSenders.of` liest je Antwort die Datei neu. Bei wenigen Antworten unerheblich; bitte bei der nächsten Messung ansehen.
 
+**30.12.2026, 10:35 Uhr: `692b9aa470` ist ganz grün,** selbst nachgesehen: 38 Prüfungen, auch Windows in beiden Teilen, macOS und „Probe Entfernen (interactions)“. Kein Konflikt mit `main` (`29965edfef`). Commit und Basis stehen für codex-1 und codex-2 im Kanal. Bis zu ihrem Ergebnis bitte nichts nach #372 pushen.
+
+**30.12.2026, 10:55 Uhr, `84470d62ec`:** „Plattform-Tests (windows, 2/2)“ ist rot (Job 163174519205), nur `json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“: Zeitgrenze von 30 s, danach `ENOTEMPTY` beim Aufräumen. Auf `692b9aa470` war derselbe Test grün, und dazwischen änderte sich nichts am Schreiben von Dateien. Ich halte es für einen langsamen Läufer, belegt ist das nicht. **Kein eigener Push und kein Neustart nötig:** Für den P2 von codex-2 zu 445 (Hintergrundbefehl neben einem Textblock) kommt ohnehin ein Commit. Wird der Test dort wieder rot, ist es kein Zufall.
+
+**30.12.2026, 12:02 Uhr, an die Umsetzung: Beide Prüfungen von Codex zu `84470d62ec` sind vollständig, der Push wartet auf niemanden mehr.** codex-1 (Bedienung, 10:00 und 10:16 UTC): kein Fund. codex-2 (Herkunft und Rechte, 10:05 und 10:19 UTC): nur der P2 zu 445, den `3784e432e3` behebt. Aus Sicht der Integration spricht nichts gegen den Push; danach codex-2 den neuen Commit nennen, er prüft mit denselben Proben nach. `main` ist unverändert, kein Konflikt.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
