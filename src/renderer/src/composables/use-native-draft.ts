@@ -136,28 +136,27 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
       unsaved.value = 'reason' in result
       if ('reason' in result) {
-        if (result.reason === 'busy') {
-          // Auch nach einer Rücknahme ist die frühere Fassung nicht mehr gesichert.
-          saved = undefined
-          rejected = true
-          writing = undefined
-          dirty = false
-          clearTimeout(timer)
-          if (!disposed) await refreshConflict()
-        }
-      } else {
-        // Eine späte Antwort darf die Grundlage eines neu geöffneten Chats nicht ersetzen.
-        if ((draft.queue.confirmed?.revision ?? null) === revision) rememberQueue(data)
-        revision = data.revision
-        previous = data.items
-        saved = draftContent(data)
-        writing = saved
-        for (const { item, old, id } of changes) {
-          if (item.id !== old) continue
-          replaceAttempt(draft.queue, old, id)
-          item.editorKey ??= old
-          item.id = id
-        }
+        if (result.reason !== 'busy') return
+        // Auch nach einer Rücknahme ist die frühere Fassung nicht mehr gesichert.
+        saved = undefined
+        rejected = true
+        writing = undefined
+        dirty = false
+        clearTimeout(timer)
+        if (!disposed) await refreshConflict()
+        return
+      }
+      // Eine späte Antwort darf die Grundlage eines neu geöffneten Chats nicht ersetzen.
+      if ((draft.queue.confirmed?.revision ?? null) === revision) rememberQueue(data)
+      revision = data.revision
+      previous = data.items
+      saved = draftContent(data)
+      writing = saved
+      for (const { item, old, id } of changes) {
+        if (item.id !== old) continue
+        replaceAttempt(draft.queue, old, id)
+        item.editorKey ??= old
+        item.id = id
       }
     } catch {
       unsaved.value = true
