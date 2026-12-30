@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 19:04 Uhr: `main` ist `3067d0e078` (#423, #425), die Ticketnummern sind geklärt.** #425 ist mit 79 bis 81 in `main`, die Nummern bleiben. Dafür benennt codex-1 im gemeinsamen Stand seine agenten-zugriff/79 und 80 in 82 und 83 um. Mein Auftrag, die Session zum Eventkatalog umbenennen zu lassen, ist erledigt. Den Release-Entwurf bitte auf diesen Stand von `main` ziehen, weiter ohne Push.
+
+- **Zum Vorschlag der Integration, `oxlint` hier nicht mehr zu starten:** liegt beim Nutzer. Bis dahin startet bitte niemand `oxlint` über das ganze Repository auf diesem Rechner, auch nicht unter der Sperre: Ein einzelner Lauf ist schon zu groß. `check:push` enthält ihn.
+
 **30.12.2026, 18:59 Uhr: Umfang von 0.1.0 entschieden, bitte im Release-Entwurf nachziehen.** Nur Dokumente, örtlich in `release/0.1.0`, weiter ohne Push. Grundlage: Abschnitt „Durchsicht der 77 Tickets“ in `release-0.1.0.md`.
 
 - In `.scratch/releases/plan/0.1.0.md` aus dem Umfang nehmen: testarchitektur/10, prozesse-und-zusammenbau/09, terminal/17 bis 21, release/07, updates/07. In jedes dieser Tickets ein Kommentar mit Datum und Grund, Status `needs-triage`, nichts schließen.
