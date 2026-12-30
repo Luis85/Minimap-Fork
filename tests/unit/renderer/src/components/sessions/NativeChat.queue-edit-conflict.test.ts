@@ -90,11 +90,8 @@ async function savedInOtherWindow() {
   return { other, pinia, api, server, start, reply }
 }
 
-it('holt beim Wiederöffnen A nicht zurück, nachdem das zweite Fenster B gesichert und gestartet hat', async () => {
-  const { other, pinia, api, server, start, reply } = await savedInOtherWindow()
-  const id = server.saved.items[0]!.id
-  await other.get('.queue .next').trigger('click')
-  await flushPromises()
+async function confirmBAndReopen(chat: Awaited<ReturnType<typeof savedInOtherWindow>>, id: string) {
+  const { other, pinia, api, server, start, reply } = chat
   expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: id, prompt: 'B' }))
   const accepted = started(id, 'B')
   server.state = accepted
@@ -113,19 +110,55 @@ it('holt beim Wiederöffnen A nicht zurück, nachdem das zweite Fenster B gesich
   api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
   await vi.advanceTimersByTimeAsync(180)
   expect(start).toHaveBeenCalledOnce()
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
   expect(server.saved.items).toEqual([])
   expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+}
+
+it('holt beim Wiederöffnen A nicht zurück, nachdem das zweite Fenster B gesichert und gestartet hat', async () => {
+  const chat = await savedInOtherWindow()
+  const id = chat.server.saved.items[0]!.id
+  await chat.other.get('.queue .next').trigger('click')
+  await flushPromises()
+  await confirmBAndReopen(chat, id)
 })
 
-it('übernimmt beim Wiederöffnen im selben Fenster die zurückgeänderte Fassung nur einmal', async () => {
+it('holt das aus X entstandene A nach dem Sofortstart von B im zweiten Fenster nicht zurück', async () => {
+  const { wrapper, pinia, api, server, start, reply } = await heldStart({ items: [task('X', 'x')] })
+  await editQueued(wrapper, 'A')
+  await vi.advanceTimersByTimeAsync(180)
+  expectFreshItem(server.saved, 'A', 'x')
+  const savedId = server.saved.items[0]!.id
+  wrapper.unmount()
+
+  const other = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  await editQueued(other, 'B')
+  await other.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+  expect(start).toHaveBeenCalledOnce()
+  const { commandId } = start.mock.calls[0]![0]
+  expect(commandId).not.toBe(savedId)
+  expect(commandId).not.toBe('x')
+  await confirmBAndReopen({ other, pinia, api, server, start, reply }, commandId)
+})
+
+async function savedBackToA() {
   const { other, pinia, api, server, start } = await savedInOtherWindow()
+  const idOfB = server.saved.items[0]!.id
   await editQueued(other, 'A')
   await vi.advanceTimersByTimeAsync(180)
   expectFreshItem(server.saved, 'A', 'x')
+  expect(server.saved.items[0]!.id).not.toBe(idOfB)
   const confirmed = structuredClone(server.saved)
   other.unmount()
   await flushPromises()
+  return { pinia, api, server, start, confirmed }
+}
 
+it('übernimmt beim Wiederöffnen im selben Fenster die zurückgeänderte Fassung nur einmal', async () => {
+  const { pinia, api, server, start, confirmed } = await savedBackToA()
   const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
   await flushPromises()
   await vi.advanceTimersByTimeAsync(180)
@@ -138,6 +171,22 @@ it('übernimmt beim Wiederöffnen im selben Fenster die zurückgeänderte Fassun
   expect(start).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ commandId: confirmed.items[0]!.id, prompt: 'A' })
   )
+})
+
+it('behält das zurückgeänderte A mit neuer Kennung, obwohl das frühere A im Verlauf steht', async () => {
+  const { pinia, api, server, start, confirmed } = await savedBackToA()
+  server.state = started('x', 'A')
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  expect(reopened.get('.user').text()).toContain('A')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved).toEqual(confirmed)
+  paused(reopened, ['A'])
+  await reopened.get('form textarea').setValue('Weitere Eingabe')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved).toMatchObject({ text: 'Weitere Eingabe', items: confirmed.items })
+  paused(reopened, ['A'])
+  expect(start).not.toHaveBeenCalled()
 })
 
 it('überträgt beim Wiederöffnen den Fehlversuch von A nicht auf das anderswo gesicherte B', async () => {
