@@ -46,7 +46,7 @@ Git lässt diese Ordner aus. Jeder Worktree hat seine eigenen.
 | `artifacts/lagebild/` | Lagebild als HTML-Seite | `npm run lagebild -- --html` |
 | `artifacts/inbox/`, `artifacts/cli/` | Programme neben der App | `npm run build:inbox`, `npm run build:cli` |
 | `artifacts/phone-ui/` | Vorlagen von Nuxt UI für die Handyseite | Bau der Handyseite, `npm test` |
-| `artifacts/logs/` | umgeleitete Ausgaben von Befehlen | von Hand und von Agenten |
+| `artifacts/logs/` | umgeleitete Ausgaben von Befehlen, Messungen des Servers | von Hand und von Agenten, `npm run server:debug` |
 | `artifacts/tmp/` | Zwischenergebnisse, Bilder, Hilfsskripte | von Hand und von Agenten |
 | `coverage/`, `.vitest/` | Coverage und Berichte der Teile | `npm test`, `npm run test:shard` |
 | `reports/`, `.stryker-tmp/` | Mutationstests | `npm run test:mutation` |
