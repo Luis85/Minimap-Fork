@@ -90,7 +90,7 @@ flowchart TB
 - Entscheidungen liegen als reine Funktionen in der Domäne `src/shared`; der Hauptprozess liest, schreibt, beobachtet und startet ([ADR 0015](adr/0015-hauptprozess-als-duenne-schicht.md); prüft: niemand).
 - Funktionen kennen Ports, nie Adapter; Adapter kennen keine Funktionen (ADR 0015; prüft: fallow und ESLint, vier Ausnahmen).
 - Eine Funktion erreicht die andere nur über deren `index.ts`, ohne Kreis (prüft: `.fallowrc.main.jsonc`).
-- Routen reichen nur weiter (ADR 0015; prüft: `tests/lint/bestand.test.ts` nur, dass keine neue Route mit der Uhr entscheidet).
+- Routen reichen nur weiter (ADR 0015; prüft: `tests/lint/bestand.test.ts` nur, dass keine Route mit der Uhr entscheidet). Eine Freigabe, die vor ihrem Ablauf einmal gilt, baut `oncePermit` in `src/main/page/once-permit.ts` (vertrag-und-ipc/04).
 - Der Zusammenbau verbindet Teile und entscheidet nichts Fachliches (ADR 0015; prüft: niemand, geplant mit prozesse-und-zusammenbau/27).
 - **Logik zwischen zwei Funktionen:** Darf eine die andere nutzen, liegt sie in der oberen. Darf es keine, bekommt sie eine eigene Funktion über beiden, mit ihrer Richtung in `.fallowrc.main.jsonc`. So bleibt die Ordnung ohne Kreis, und die Logik hat eine geprüfte Grenze; im Zusammenbau hätte sie keine. Das gilt auch für die Haupt-Teile der Erweiterungen (prozesse-und-zusammenbau/04; prüft: `.fallowrc.main.jsonc`).
 - Der Vertrag baut auf der Domäne auf, nicht umgekehrt (geteilte-domaene/04, Vorschlag; prüft: `tests/lint/bestand.test.ts` gegen eine Liste, die nur kürzer wird).
