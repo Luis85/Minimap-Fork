@@ -6,6 +6,7 @@ import { STAND } from '@src/main/adapters/app-data/chat-stand'
 import { chatName, endName, wholeName } from '@src/main/adapters/app-data/chat-text'
 import type { ChatFiles } from '@src/main/ports/chat-files'
 import type { NativeHistory } from '@src/main/ports/native-history'
+import { commandDigest } from '@src/main/sessions/native-command-receipts'
 import { checkCommand, recordPrompt } from '@src/main/sessions/native-commands'
 import { absolutePath } from '@src/shared/brands'
 import type { NativeDraft } from '@src/shared/contract/native'
@@ -80,6 +81,47 @@ it('bestätigt nach Neustart denselben Anhang über die eigene Datei und hält d
   expect(checkCommand(restored, draft)).toEqual({ value: restored.conversation })
   const changed = { ...draft, attachments: [{ name: 'notiz.txt', text: 'anderer Inhalt' }] }
   expect(checkCommand(restored, changed)).toEqual({ reason: 'wrong-request' })
+})
+
+it.each([
+  ['abweichender Beleg zuerst', true],
+  ['ursprünglicher Beleg zuerst', false]
+] as const)('lehnt widersprüchliche Belege derselben Runde ab (%s)', (_label, changedFirst) => {
+  const data = nativeAppData()
+  const entry = chat(draft)
+  expect(memoryHistory(data).save(entry)).toEqual({ value: true })
+  const row = entry.commandReceipts![0]!
+  const changed = { ...draft, attachments: [{ name: 'notiz.txt', text: 'anderer Inhalt' }] }
+  const conflict = { ...row, digest: commandDigest(changed) }
+  const rows = changedFirst ? [conflict, row] : [row, conflict]
+  const text = JSON.stringify({ format: 1, rows })
+  const files = memoryChatFiles(data)
+  expect(files.write(receipts, text)).toEqual({ value: true })
+
+  expect
+    .soft(memoryHistory(data).save(entry))
+    .toHaveProperty('reason', expect.stringMatching(/^(wrong-request|corrupt)$/))
+  const restored = loaded(memoryHistory(data))
+  expect.soft(restored.conversation).toEqual(entry.conversation)
+  expect.soft(checkCommand(restored, changed)).toEqual({ reason: 'wrong-request' })
+  expect.soft(checkCommand(restored, draft)).toEqual({ reason: 'wrong-request' })
+  expect.soft(files.read(receipts)).toEqual({ value: text })
+})
+
+it('bestätigt denselben Auftrag auch bei zwei identischen Belegen', () => {
+  const data = nativeAppData()
+  const entry = chat(draft)
+  expect(memoryHistory(data).save(entry)).toEqual({ value: true })
+  const row = entry.commandReceipts![0]!
+  const files = memoryChatFiles(data)
+  expect(files.write(receipts, JSON.stringify({ format: 1, rows: [row, row] }))).toEqual({ value: true })
+
+  const history = memoryHistory(data)
+  const restored = loaded(history)
+  expect(checkCommand(restored, draft)).toEqual({ value: restored.conversation })
+  expect(history.save(entry)).toEqual({ value: true })
+  const reloaded = loaded(memoryHistory(data))
+  expect(checkCommand(reloaded, draft)).toEqual({ value: reloaded.conversation })
 })
 
 it.each([
