@@ -3,6 +3,8 @@
  * Text von „Neue Session“ und „Neue Idee“ wandert zwischen Projekten mit, die Wahl nicht: Sonst gälten Rechte dort, wo
  * sie niemand erteilt hat.
  */
+import type { RemoteStart } from '../../../../shared/remote'
+import type { StartDefaults } from '../defaults-store'
 import type { KeptChoice } from '../start-store'
 
 /** Formulare ohne eigene Kennung; mit einem Leerzeichen beginnt keine Kennung. */
@@ -24,4 +26,27 @@ export const choicesOf = (choices: ReadonlyMap<string, KeptChoice>, form: string
 /** Mit dem Text eines Formulars geht auch, was dazu gewählt war. */
 export function forgetChoices(choices: Map<string, KeptChoice>, form: string): void {
   for (const [place] of choicesOf(choices, form)) choices.delete(place)
+}
+
+interface Sent {
+  form: string
+  /** Der Auftrag begann als Idee, im Projekt dieses Namens. */
+  named: string | undefined
+  settings: StartDefaults
+}
+
+/** Womit ein Auftrag hinausging, dort, wo es gewählt wurde. Was davon selbst gewählt war, steht schon in `choices`. */
+export function sentChoices(
+  choices: ReadonlyMap<string, KeptChoice>,
+  { provider, model, effort, profile, folder, project, source }: Omit<RemoteStart, 'request'>,
+  { form, named, settings }: Sent
+): [string, KeptChoice][] {
+  const place = choicePlace(form, project, named !== undefined)
+  const choice: KeptChoice = {
+    ...choices.get(place),
+    ...{ provider, model, effort, profile, settings },
+    ...(typeof folder === 'string' && folder !== 'branch' && { folder }),
+    ...(source && { parts: source.parts })
+  }
+  return [[place, choice], ...(named === undefined ? [] : [[ideaPlace(named), { project }] as [string, KeptChoice]])]
 }

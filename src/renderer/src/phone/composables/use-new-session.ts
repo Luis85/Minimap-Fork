@@ -11,7 +11,7 @@ import { cancelled } from '../api/outcome'
 import { resumeStart, startSession, type StartProblem } from '../api/starts'
 import type { StartDefaults } from '../defaults-store'
 import { storedStart, storeStart, type KeptChoice, type KeptStart } from '../start-store'
-import { choicePlace, choicesOf, forgetChoices, ideaPlace } from '../start/choice-place'
+import { choicesOf, forgetChoices, sentChoices } from '../start/choice-place'
 import { useConnection } from './use-connection'
 import { startPlace } from './use-images'
 
@@ -29,26 +29,6 @@ const formOf = ({ source, folder }: Order): string => source?.session ?? (typeof
 function attachedOf({ images, files, mentions }: Order): KeptStart['attached'] {
   if (images?.length || files?.length) return 'files'
   return mentions?.length ? 'mentions' : undefined
-}
-
-/** Was von diesem Auftrag gewählt war, dort, wo es gewählt wurde; `idea`: das Projekt der Seite, wenn er als Idee begann. */
-function sentChoices(
-  order: Order,
-  form: string,
-  idea: string | undefined,
-  settings: StartDefaults
-): [string, KeptChoice][] {
-  const { provider, model, effort, profile, folder, project, source } = order
-  const choice: KeptChoice = {
-    ...{ provider, model, effort, profile, settings },
-    ...(typeof folder === 'string' && folder !== 'branch' && { folder }),
-    ...(source && { parts: source.parts })
-  }
-  if (form || idea === undefined) return [[choicePlace(form, project, false), choice]]
-  return [
-    [choicePlace(form, project, true), choice],
-    [ideaPlace(idea), { project }]
-  ]
 }
 
 /**
@@ -144,7 +124,7 @@ export function useNewSession(
       return false
     }
     last = { order, of }
-    const named = idea()
+    const named = at ? undefined : idea()
     const own = opens(at, typeof order === 'function' ? undefined : order)
     const wanted = typeof order === 'function' ? await order() : order
     if (own !== run) return false
@@ -158,17 +138,11 @@ export function useNewSession(
     const request = known(print) ?? crypto.randomUUID()
     asked = request
     // Ein Zweig entsteht ohne Formular: Für ihn gelten immer die Vorgaben.
-    const sent = of === undefined ? sentChoices(wanted, at, named, settings()) : []
+    const sent = of === undefined ? sentChoices(choices, wanted, { form: at, named, settings: settings() }) : []
     open = {
       ...{ request, form: at, prompt: wanted.prompt, print, attached: attachedOf(wanted) },
-      // Was davon selbst gewählt war, steht schon am Formular.
-      choices: [
-        ...new Map([
-          ...choicesOf(choices, at),
-          ...sent.map(([place, one]) => [place, { ...choices.get(place), ...one }] as const)
-        ])
-      ],
-      idea: !at && named !== undefined ? true : undefined
+      choices: [...new Map([...choicesOf(choices, at), ...sent])],
+      ...(named !== undefined && { idea: true })
     }
     storeStart(open)
     const result = await startSession(send, { ...wanted, request }, (next) => {
@@ -181,7 +155,7 @@ export function useNewSession(
       return true
     }
     // Auch ohne Neuladen: Fehlt später etwas davon, fragt das Formular, statt etwas anderes zu nehmen.
-    for (const [place, one] of sent) choices.set(place, { ...choices.get(place), ...one })
+    for (const [place, choice] of sent) choices.set(place, choice)
     if (result.missing) lost(placesOf(form.value), result.missing)
     return false
   }
