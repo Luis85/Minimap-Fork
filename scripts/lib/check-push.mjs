@@ -1,6 +1,7 @@
 // Was `npm run check:push` für die geänderten Dateien startet (infrastructure/31): die Prüfungen, die sonst erst die CI meldet,
 // ohne Unit-Tests (die fährt `check:fast`). Befehle stehen in package.json; hier steht nur, was wann läuft.
 import { join } from 'node:path'
+import { oxlintSteps } from './parallel-steps.mjs'
 
 const LINTED = /\.([cm]?[jt]s|vue)$/
 
@@ -81,9 +82,9 @@ export function checkPushOptions(args) {
  * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
  * Dateien, auch gelöschte; `exists` sagt, ob es eine noch gibt. In der Vorgabe nur, was wenig Speicher braucht
  * (testarchitektur/102); `full` ergänzt Typprüfung, `quality:static` und nach einer Änderung am Einstieg Build und Budget. Ohne
- * `full` meldet sie das erste Tor der CI nach etwa drei Minuten.
+ * `full` meldet sie das erste Tor der CI nach etwa drei Minuten. `small`: ein kleiner Rechner, ohne oxlint (infrastructure/45).
  */
-export function checkPushLanes(node, root, npmCli, changed, exists, { full = false } = {}) {
+export function checkPushLanes(node, root, npmCli, changed, exists, { full = false, small = false } = {}) {
   const npm = (script) => ({ name: `npm run ${script}`, file: node, args: [npmCli, 'run', script] })
   const eslint = eslintSteps(node, root, changed, exists).map((step) => [step])
   const ruleTests = {
@@ -98,7 +99,7 @@ export function checkPushLanes(node, root, npmCli, changed, exists, { full = fal
     [[ruleTests]],
     [
       [npm('format:check')],
-      [{ name: 'oxlint', file: node, args: [join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')] }],
+      ...oxlintSteps(node, root, { small }).map((step) => [step]),
       ...(full ? [[npm('quality:static')]] : [])
     ]
   ]

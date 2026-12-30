@@ -13,13 +13,13 @@ branch: "feature/checks-am-pull-request"
 base: "main"
 worktree: ".claude/worktrees/checks-am-pull-request"
 created_at: "2026-12-30T16:28:46.057Z"
-updated_at: "2026-12-30T17:11:07.695Z"
+updated_at: "2026-12-30T18:12:31.209Z"
 github:
   number: 424
   url: "https://github.com/MichaelKayos/Minimap/pull/424"
   node_id: "PR_kwDOWAAyNc8AAAABblvbJA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "fa76df3f9dadcac39a37ed6c36f9e18ea57866c9"
+  head_sha: "68acf5d9aea0a1495904b622c15e4b102c79b636"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,26 +38,25 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 8
-    failing: 3
+    passing: 15
+    failing: 2
     pending: 0
-    skipped: 21
+    skipped: 17
     failing_names:
-      - "Betroffene Unit-Tests (Linux, 1/2)"
-      - "Betroffene Unit-Tests (Linux, 2/2)"
-      - "Entwurf grün"
-  additions: 1281
-  deletions: 202
-  changed_files: 44
-  commits: 7
+      - "Coverage und fallow (Linux)"
+      - "CI grün"
+  additions: 3224
+  deletions: 253
+  changed_files: 113
+  commits: 14
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T16:29:07Z"
-  updated_at: "2026-12-30T17:11:07Z"
+  updated_at: "2026-12-30T17:46:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T17:11:07.695Z"
+  synced_at: "2026-12-30T18:12:31.209Z"
 ---
 
 # Checks an einem Pull Request
