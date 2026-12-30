@@ -44,6 +44,23 @@ describe('checkWorkflows', () => {
     })
   })
 
+  it('ein Befehl läuft als Befehl der Runtime, und ein anderer Befehl ist eine andere Fassung', () => {
+    const command = (text: string): CheckDefinition => ({
+      ...base,
+      name: 'lint',
+      title: 'Lint',
+      command: text,
+      timeoutMs: 1000
+    })
+    const { made, of } = versions([command('npm run lint')])
+    expect(validateWorkflow(made[0]!.definition).findings).toEqual([])
+    expect(made[0]?.definition.nodes[1]).toMatchObject({ kind: 'service', name: 'npm run lint' })
+    expect(made[0]?.definition.nodes[1]?.settings?.['action']).toEqual({
+      ...{ kind: 'command', target: 'npm run lint', exitCode: 'output', timeoutMs: 1000 }
+    })
+    expect(versions([command('npm test')]).of).not.toEqual(of)
+  })
+
   it('jeder Check gibt genau einen Wert zurück: `passed`, vom Skript, aus der Gruppe oder vom Menschen', () => {
     const human: CheckDefinition = { ...base, name: 'sicht', title: 'Sicht', confirm: 'Passt das Bild?' }
     const { made } = versions([group('alles', ['lint', 'sicht']), script('lint'), human])

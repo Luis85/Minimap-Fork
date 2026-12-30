@@ -19,16 +19,17 @@ interface CheckBase {
   required: boolean
 }
 type ScriptCheck = CheckBase & { run: string; timeoutMs: number }
+/** Ein Befehl für die Kommandozeile statt eines Skripts (checks/17). */
+type CommandCheck = CheckBase & { command: string; timeoutMs: number }
 type CheckGroup = CheckBase & { checks: string[] }
 /** Eine Sichtprüfung (checks/16): was ein Mensch ansehen und bestätigen soll. */
 type HumanCheck = CheckBase & { confirm: string }
-export type CheckDefinition = ScriptCheck | CheckGroup | HumanCheck
+export type CheckDefinition = ScriptCheck | CommandCheck | CheckGroup | HumanCheck
 
 /**
  * Warum eine Definition nicht gilt: `name`, der Dateiname taugt nicht als Name; `yaml`, der Text ist keines; `field`, das
- * Feld gibt es nicht; `choice`, nicht genau eines von `run`, `checks` und `confirm` steht da; `value`, der Wert passt
- * nicht; `event`,
- * unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `check`, diesen Check
+ * Feld gibt es nicht; `choice`, nicht genau eines von `run`, `command`, `checks` und `confirm` steht da; `value`, der
+ * Wert passt nicht; `event`, unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `check`, diesen Check
  * gibt es nicht oder er gilt nicht; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
  */
 export const CHECK_PROBLEMS = [

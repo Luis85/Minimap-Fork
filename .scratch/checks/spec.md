@@ -31,6 +31,10 @@ Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt si
 - **E8 Ein Ergebnis:** Ein Check ist eine Behauptung. Er liefert genau ein Ergebnis, bestanden oder durchgefallen, in den Daten und im Ablauf ([15](issues/15-ein-check-ein-ergebnis.md)).
 - **E9 Zwei Arten:** Deterministische Checks führt ein Skript aus, qualitative ein Mensch, meist als Sichtprüfung. Eine Sichtprüfung bestätigt nur ein Mensch, Agenten sind dafür gesperrt ([16](issues/16-manuelle-checks.md)).
 
+„ein check muss auch in der lage sein cli befehle auszuführen. Sprich anstatt der check file steht nur ein cli befehl zum ausführen.“
+
+- **E10 Befehl statt Skript:** Ein Check kann statt eines Skripts einen Befehl für die Kommandozeile nennen, etwa `command: npm run lint` ([17](issues/17-befehl-statt-skript.md)).
+
 ## So sieht eine Definition aus
 
 Der Dateiname ist der Name des Checks. Ein einzelner Check, `.minimap/checks/lint.yaml`:
@@ -54,17 +58,18 @@ required: true
 | ---------- | --------------------------------------------------------- | ----------------------------------------- |
 | `title`    | Name in der Oberfläche                                    | Dateiname                                 |
 | `run`      | Skript (`.js`, `.cjs`, `.mjs`), Pfad ab dem Projektordner |                                           |
+| `command`  | Befehl für die Kommandozeile, eine Zeile, statt eines Skripts |                                       |
 | `checks`   | weitere Checks, der Reihe nach                            |                                           |
 | `confirm`  | was ein Mensch ansehen und bestätigen soll                |                                           |
 | `on`       | Ereignisse des Pull Requests, die ihn starten; am Handy je Projekt anders wählbar | startet nur von Hand oder in einer Gruppe, bis man am Handy Ereignisse wählt |
-| `timeout`  | Zeitgrenze                                                | die des Skriptschritts, 60 Sekunden       |
+| `timeout`  | Zeitgrenze                                                | 60 Sekunden; nur bei `run` und `command`       |
 | `required` | Pflicht vor dem Merge in Minimap                          | nein                                      |
 
-Genau eines von `run`, `checks` und `confirm` steht in der Datei. Exit-Code 0 heißt bestanden, jeder andere durchgefallen; bei `confirm` entscheidet der Mensch.
+Genau eines von `run`, `command`, `checks` und `confirm` steht in der Datei. Exit-Code 0 heißt bestanden, jeder andere durchgefallen; bei `confirm` entscheidet der Mensch.
 
 ## Vorschläge, vom Nutzer angenommen (2026-12-29)
 
-- **V1 Übersetzen statt neuer Runner:** Minimap übersetzt jede Definition in einen Workflow. Aus `run` wird ein Schritt `script`, aus `checks` werden Aufrufe von Workflows. Es gibt keine neue Schrittart und kein zweites Journal, und eigene Workflows können Checks aufrufen.
+- **V1 Übersetzen statt neuer Runner:** Minimap übersetzt jede Definition in einen Workflow. Aus `run` wird ein Schritt `script`, aus `command` ein Schritt `command`, aus `checks` werden Aufrufe von Workflows. Es gibt keine neue Schrittart und kein zweites Journal, und eigene Workflows können Checks aufrufen.
 - **V2 Durchgefallen ist ein Ergebnis:** Der Lauf eines durchgefallenen Checks endet normal und trägt „durchgefallen“ als Ausgabe. Heute hält ein Skript mit Exit-Code ungleich 0 den Lauf mit ungewissem Ausgang an.
 - **V3 Reihenfolge:** Eine Gruppe läuft der Reihe nach und endet beim ersten durchgefallenen Check. Die übrigen heißen „nicht gelaufen“. Parallel läuft zunächst nichts, das schont den Rechner.
 - **V4 Pflicht sperrt:** Ein Pflicht-Check sperrt den Merge in Minimap, bis er für den aktuellen Commit bestanden ist. Das gilt heute schon für kritische Prüfungen aus Tickets. Auf GitHub sperrt er nichts.

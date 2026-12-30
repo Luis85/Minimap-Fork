@@ -1,7 +1,7 @@
 /**
- * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0068): aus `run` einer mit einem Skriptschritt, aus
- * `checks` einer mit einem Aufruf je Check, der Reihe nach, aus `confirm` einer mit einem Schritt für einen Menschen.
- * Jeder gibt genau einen Wert zurück, `passed` (checks/15). Nach einem durchgefallenen endet die Gruppe; ihr Ergebnis
+ * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0068): aus `run` oder `command` einer mit einem Schritt,
+ * der es ausführt, aus `checks` einer mit einem Aufruf je Check, der Reihe nach, aus `confirm` einer mit einem Schritt
+ * für einen Menschen. Jeder gibt genau einen Wert zurück, `passed` (checks/15). Nach einem durchgefallenen endet die Gruppe; ihr Ergebnis
  * ist das des letzten, der lief. Die Fassung ist der Hash der ganzen Definition samt Skript, bei einer Gruppe samt den
  * Fassungen ihrer Checks: Ändert sich etwas davon, ist es eine andere, und die Freigabe gilt nicht mehr. Rein.
  */
@@ -14,7 +14,7 @@ import type { CheckDefinition, CheckEvent } from './model'
 /** Die Vorsilbe ist die Kennung der Erweiterung, die diese Workflows beiträgt. */
 const PREFIX = 'checks:'
 const STEP = 'step-'
-/** Der Schritt eines Checks mit Skript. */
+/** Der Schritt eines Checks mit Skript oder Befehl. */
 export const SCRIPT_STEP = 'script'
 /** Der Schritt einer Sichtprüfung. */
 export const CONFIRM_STEP = 'confirm'
@@ -76,11 +76,12 @@ function confirmBody(title: string, confirm: string): Body {
   })
 }
 
-function scriptBody(run: string, timeoutMs: number, sha256: string): Body {
+/** `sha256` nur bei einem Skript: Ein Befehl steht ganz in der Definition. */
+function launchBody(action: { kind: 'script' | 'command'; target: string; timeoutMs: number; sha256?: string }): Body {
   return single({
-    ...{ id: SCRIPT_STEP, kind: 'service', name: run, ...task(100) },
+    ...{ id: SCRIPT_STEP, kind: 'service', name: action.target, ...task(100) },
     settings: {
-      action: { kind: 'script', target: run, exitCode: 'output', timeoutMs, sha256 },
+      action: { ...action, exitCode: 'output' },
       outputs: [
         EXIT_CODE_FIELD,
         VERDICT_FIELD,
@@ -129,7 +130,11 @@ export function checkWorkflows(
   const byName = new Map(checks.map((check) => [check.name, check]))
   const made = new Map<string, CheckWorkflow>()
   function bodyOf(check: CheckDefinition): Body {
-    if ('run' in check) return scriptBody(check.run, check.timeoutMs, scripts.get(check.run) ?? '')
+    if ('command' in check) return launchBody({ kind: 'command', target: check.command, timeoutMs: check.timeoutMs })
+    if ('run' in check) {
+      const { run: target, timeoutMs } = check
+      return launchBody({ kind: 'script', target, timeoutMs, sha256: scripts.get(target) ?? '' })
+    }
     if ('confirm' in check) return confirmBody(check.title, check.confirm)
     return groupBody(check.checks.map((name) => make(byName.get(name)!)))
   }

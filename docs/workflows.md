@@ -309,13 +309,19 @@ Zwei Arten verlassen das Journal nie: Läufe, die eine Entscheidung genutzt habe
 
 ## Lokale Checks
 
-Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript oder auf weitere Checks, oder sie sagt, was ein Mensch ansehen soll:
+Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript, nennt einen Befehl, zeigt auf weitere Checks oder sagt, was ein Mensch ansehen soll:
 
 ```yaml
 # .minimap/checks/lint.yaml
 title: Lint
 run: scripts/lint.mjs
 timeout: 5m
+```
+
+```yaml
+# .minimap/checks/typen.yaml: ein Befehl statt eines Skripts
+command: npm run typecheck
+timeout: 10m
 ```
 
 ```yaml
@@ -329,9 +335,10 @@ confirm: Sieht die Startseite auf dem Handy richtig aus?
 ```
 
 - **Ausführung:** Minimap übersetzt jeden Check in einen gewöhnlichen Workflow (`checks:<name>`), ohne Datei im Repository. Läufe, Rechte, Zeitgrenze und Abbruch sind die der Workflows.
-- **Ergebnis:** Jeder abgeschlossene Lauf hat genau eines, bestanden oder durchgefallen (checks/15). Beim Skript entscheidet der Exit-Code (0 ist bestanden), bei einer Sichtprüfung der Mensch, bei einer Gruppe ihr letzter Check, der lief. Der Workflow gibt es als einen Wert `passed` zurück. Ein eingetragenes Ergebnis ändert sich nicht mehr; ein neues gibt nur ein neuer Lauf. Abgebrochene und ungeklärte Läufe haben keines. Für einen Commit gilt das jüngste Ergebnis. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
+- **Befehl:** `command` ist eine Zeile für die Shell dieses Rechners, ausgeführt im geprüften Ordner (checks/17). Es ist dieselbe Aktion `command`, die jeder Workflow hat. Fehlt das Programm, etwa weil im Worktree die Pakete nicht installiert sind, gilt der Check als durchgefallen, und die Ausgabe nennt den Grund.
+- **Ergebnis:** Jeder abgeschlossene Lauf hat genau eines, bestanden oder durchgefallen (checks/15). Bei Skript und Befehl entscheidet der Exit-Code (0 ist bestanden), bei einer Sichtprüfung der Mensch, bei einer Gruppe ihr letzter Check, der lief. Der Workflow gibt es als einen Wert `passed` zurück. Ein eingetragenes Ergebnis ändert sich nicht mehr; ein neues gibt nur ein neuer Lauf. Abgebrochene und ungeklärte Läufe haben keines. Für einen Commit gilt das jüngste Ergebnis. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
 - **Sichtprüfung:** Der Lauf wartet, bis ein Mensch am Handy oder am Rechner „Bestanden“ oder „Durchgefallen“ wählt (checks/16). Am Handy ist eine Notiz freiwillig; am Rechner ist es die gewohnte Entscheidung im Lauf mit „Bestätigen“, „Ablehnen“ und einer Begründung. Agenten dürfen sie anlegen, starten und lesen, aber nicht entscheiden; ein Versuch steht im Protokoll. Das Urteil gilt für den Lauf und seinen Commit; ein neuer Commit braucht ein neues. Warten zählt nicht als Laufzeit, und in die typische Dauer gehen Sichtprüfungen nicht ein.
-- **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was das Skript selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt.
+- **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was ein Skript oder Befehl selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt: Bei `npm run lint` ist das der Eintrag in `package.json`.
 - **Bitte um Freigabe:** Fehlt einem Agenten die Freigabe, kann er mit `workflows.request-grant` darum bitten; das gilt für jeden Workflow. Die Bitte steht oben in der **Inbox** und unter **Workflows**, am Handy über den Sessions. **Prüfen** zeigt Grund, Rechte und was sich seit deiner letzten Freigabe geändert hat. Erst dein Klick erteilt etwas. Ändert sich der Inhalt, verfällt die Bitte. Je Agent sind höchstens fünf offen; was daraus wurde, liest er mit `workflows.list-grant-requests`.
 - **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
 - **Anlegen und ändern:** Von Hand in der Datei oder mit `checks.source`, `checks.save` und `checks.remove`. Geschrieben wird nur unter `.minimap/checks/`, nur ein gültiger Text und nur über den zuletzt gelesenen Stand. Danach fehlt die Freigabe wieder.

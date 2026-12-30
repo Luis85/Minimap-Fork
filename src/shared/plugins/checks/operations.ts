@@ -25,6 +25,8 @@ const checkFields = {
   title: v.string(),
   /** Das Skript, oder bei einer Gruppe ihre Checks der Reihe nach. */
   run: v.optional(v.string()),
+  /** Statt eines Skripts: der Befehl für die Kommandozeile. */
+  command: v.optional(v.string()),
   checks: v.optional(v.array(v.string())),
   /** Bei einer Sichtprüfung: was ein Mensch ansehen und bestätigen soll. */
   confirm: v.optional(v.string()),
@@ -56,7 +58,8 @@ const checksList = defineOperation({
   reasons: unreadable,
   description:
     'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names a Node script ' +
-    '("run", with "timeout" such as 90s or 5m), other checks ("checks", a group, run in order until one fails) or what a ' +
+    '("run"), a command line ("command", such as npm run lint, one line, run by the shell of this computer in the folder that is checked; exit code 0 ' +
+    'passes), both with an optional "timeout" such as 90s or 5m (default 60s), other checks ("checks", a group, run in order until one fails) or what a ' +
     'human has to look at ("confirm", a text; only the human can say whether it passed, no agent), and ' +
     'optionally "title", "on" (opened, commit-pushed, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots or on a phone, where they may pick other events; a new ' +
@@ -115,10 +118,10 @@ const checksSave = defineOperation({
   },
   description:
     'Writes .minimap/checks/<name>.yaml in your folder ("worktree" as in checks.list), only if "text" is valid there; its fields ' +
-    'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write the script ' +
-    'first. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
+    'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write a script ' +
+    'before the check that runs it. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
-    'exactly one of "run", "checks" and "confirm" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
+    'exactly one of "run", "command", "checks" and "confirm" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
     'script at "run". check: a check in "checks" does not exist or is not valid. cycle: the group contains itself. ' +
     `exists: there is one already. changed: it has another revision by now, read it again. ${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }

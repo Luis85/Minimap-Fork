@@ -25,6 +25,18 @@ describe('Checkdefinitionen', () => {
     })
   })
 
+  it('liest einen Befehl statt eines Skripts, mit Zeitgrenze und ohne eine Datei zu verlangen', () => {
+    const files = { 'lint.yaml': 'command: npm run lint -- --quiet\ntimeout: 5m\n', 'typ.yaml': 'command: npx tsc' }
+    const base = { on: [], required: false }
+    expect(read(files)).toEqual({
+      problems: [],
+      checks: [
+        { ...base, name: 'lint', title: 'lint', command: 'npm run lint -- --quiet', timeoutMs: 300_000 },
+        { ...base, name: 'typ', title: 'typ', command: 'npx tsc', timeoutMs: 60_000 }
+      ]
+    })
+  })
+
   it('liest eine Sichtprüfung: was ein Mensch ansehen soll, ohne Skript und ohne Zeitgrenze', () => {
     expect(read({ 'sicht.yaml': 'title: Sicht\nconfirm: |\n  Passt das Bild?\nrequired: true\n' })).toEqual({
       problems: [],
@@ -36,6 +48,10 @@ describe('Checkdefinitionen', () => {
     ['Skript und Sichtprüfung', 'run: a.mjs\nconfirm: Passt es?', undefined, 'choice'],
     ['eine leere Sichtprüfung', 'confirm: " "', 'confirm', 'value'],
     ['eine Zeitgrenze an einer Sichtprüfung', 'confirm: Passt es?\ntimeout: 5m', 'timeout', 'field'],
+    ['Skript und Befehl', 'run: a.mjs\ncommand: npm test', undefined, 'choice'],
+    ['einen leeren Befehl', 'command: " "', 'command', 'value'],
+    ['einen Befehl über mehrere Zeilen', 'command: |\n  npm ci\n  npm test', 'command', 'value'],
+    ['einen Befehl mit Platzhalter', 'command: "echo {{x}}"', 'command', 'value'],
     ['beides', 'run: a.mjs\nchecks: [ok]', undefined, 'choice'],
     ['keines', 'title: Leer', undefined, 'choice'],
     ['ein unbekanntes Feld', 'run: a.mjs\nruns: 2', 'runs', 'field'],

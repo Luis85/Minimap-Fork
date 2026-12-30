@@ -180,6 +180,32 @@ it('eine Änderung an YAML oder Skript nimmt die Freigabe, auch in der Gruppe', 
   expect((await inspect('format')).missing).toEqual(['format'])
 })
 
+it('ein Befehl läuft wie ein Skript: Exit-Code, Ausgabe, Gruppe und Freigabe', { timeout: LIMIT }, async () => {
+  const { write, say, approve, inspect, finish, ran } = await world()
+  const command = 'node pruefen/lint.mjs && node pruefen/format.mjs'
+  expect(await say('save', { name: 'befehl', text: `command: ${command}\n`, revision: null })).toMatchObject({
+    ok: true
+  })
+  const { checks } = (await say('list')).result as { checks: { name: string }[] }
+  expect(checks.find(({ name }) => name === 'befehl')).toMatchObject({ command, timeoutMs: 60_000 })
+  write('.minimap/checks/fehlt.yaml', 'command: diesen-befehl-gibt-es-nicht\n')
+  write('.minimap/checks/beide.yaml', 'checks: [tests, befehl]\n')
+  expect(await say('run', { name: 'befehl' })).toMatchObject({ reason: 'denied' })
+  await approve('beide')
+  await approve('fehlt')
+  expect((await finish('beide')).steps).toMatchObject([
+    { name: 'tests', state: 'passed' },
+    { name: 'befehl', state: 'failed' }
+  ])
+  expect(ran()).toEqual(['tests', 'lint', 'format'])
+  expect(await finish('befehl')).toMatchObject({ exitCode: 3, output: expect.stringContaining('format fertig') })
+  // Einen Befehl, den es nicht gibt, meldet die Shell mit ihrem Exit-Code; die Ausgabe nennt ihn.
+  expect(await finish('fehlt')).toMatchObject({ state: 'failed', output: expect.stringContaining('diesen-befehl') })
+
+  write('.minimap/checks/befehl.yaml', 'command: node pruefen/lint.mjs\n')
+  expect((await inspect('beide')).missing.toSorted()).toEqual(['befehl', 'beide'])
+})
+
 it('ein laufender Check lässt sich abbrechen, ein fremder Lauf nicht', { timeout: LIMIT }, async () => {
   const { write, say, approve, resultsOf } = await world()
   write('pruefen/lint.mjs', 'setTimeout(() => {}, 20_000)\n')
