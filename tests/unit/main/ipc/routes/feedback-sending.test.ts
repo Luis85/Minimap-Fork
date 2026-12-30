@@ -242,6 +242,7 @@ it('meldet das Ende auch zwischen der Listenaufnahme und der Öffnungsantwort', 
   wait.resolve()
   const { registration, drafts } = valueOf(await opening)
   expect(drafts).toMatchObject([{ ...ref, state: 'unclear' }])
+  expect(drafts[0]).not.toHaveProperty('sending')
   expect(other.send).toHaveBeenCalledExactlyOnceWith('feedback.sending', { registration, ...ref, sending: false })
   expect(valueOf(await call(api.read, { registration, id: ref.id }, other)).status.kind).toBe('published')
 })

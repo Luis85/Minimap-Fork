@@ -29,8 +29,9 @@ it.each([
       id: '84afb875-96f9-4add-ac08-91eab831e4cb',
       fields: { ...draft.fields, title: 'Anderer Entwurf', description: 'Text des anderen Entwurfs' }
     }
-    setLanguage(language)
     const { wrapper, api, click, entry, select, button, description } = await openDialog(unclear, other)
+    setLanguage(language)
+    await flushPromises()
     api.answer(contract.feedback.list, () => ({ value: [liveRow, summaryOf(other)] }))
     api.answer(contract.feedback.read, ({ id }) =>
       id === unclear.id ? { value: unclear, sending: true } : { value: other }
