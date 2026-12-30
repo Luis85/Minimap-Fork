@@ -30,7 +30,7 @@ Quelle: Auftrag des Nutzers vom 30.12.2026: „ich möchte im server eine vernü
   - Beleg: test · `tests/unit/main/app/serve-menu.test.ts`; Code holen, Aus- und Einschalten auch im Pseudo-Terminal · 17b462c
 - [x] Eine Rückfrage zum Zugriff schließt das Menü und wird wie bisher beantwortet; danach ist es wieder da.
   - Prüfung: critical · `serve-menu.test.ts`, `serve-questions.test.ts` · manual
-  - Beleg: test · `tests/unit/main/app/serve-menu.test.ts` (Rückfrage schließt das Menü), `tests/unit/main/app/serve-questions.test.ts` · 17b462c
+  - Beleg: test · `tests/e2e/eigenschaften/rueckfrage-ohne-fenster.e2e.mjs` („Mit Menü“), `tests/unit/main/app/serve-menu.test.ts`, `tests/unit/main/app/serve-questions.test.ts` · 17b462c
 - [x] Nach dem Ende, auch einem unerwarteten, ist das Terminal wieder normal benutzbar.
   - Prüfung: critical · `terminal-screen.test.ts`, Lauf im Pseudo-Terminal · manual
   - Beleg: test · `tests/unit/main/adapters/terminal-screen.test.ts` (auch unerwartetes Ende); Beenden im Pseudo-Terminal · 17b462c
