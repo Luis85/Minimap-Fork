@@ -106,7 +106,15 @@ export const interactions = {
   },
   notSent: 'Nicht gesendet',
   /** Der eigene Text zu einer Frage, die ein anderes Gerät zuerst beantwortete (remote-control/431). */
-  unsent: { copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Nicht kopiert', close: 'Schließen' },
+  unsent: {
+    answered: 'Nicht gesendet, die Frage ist schon beantwortet',
+    changed: 'Die Frage wurde geändert.',
+    keep: 'Text behalten',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    copyFailed: 'Nicht kopiert',
+    close: 'Schließen'
+  },
   outdated: 'Veraltet',
   /** Eine Grenze der Frage ist erreicht, etwa die Zahl der Markierungen (Ticket 18). */
   limitReached: 'Höchstzahl erreicht',

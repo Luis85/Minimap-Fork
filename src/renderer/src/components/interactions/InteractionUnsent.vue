@@ -17,6 +17,7 @@ const store = useInteractionsStore()
 const text = computed(() =>
   props.item.state === 'pending' ? undefined : store.ownDrafts[props.item.interactionId]?.trim() || undefined
 )
+const label = computed(() => (props.item.state === 'answered' ? words.value.unsent.answered : words.value.notSent))
 const copied = ref<'copied' | 'copyFailed'>()
 let reset: ReturnType<typeof setTimeout> | undefined
 onUnmounted(() => clearTimeout(reset))
@@ -32,7 +33,7 @@ async function copy(): Promise<void> {
 
 <template>
   <div v-if="text" class="unsent" data-test="unsent">
-    <span class="label">{{ words.notSent }}</span>
+    <span class="label">{{ label }}</span>
     <p class="text" dir="auto">{{ text }}</p>
     <div class="unsent-actions">
       <button type="button" class="button small" @click="copy">

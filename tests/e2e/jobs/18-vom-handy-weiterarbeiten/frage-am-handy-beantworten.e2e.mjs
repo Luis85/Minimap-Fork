@@ -49,7 +49,7 @@ nordlicht(({ restartAndOpenProject }) => {
     // 2. Der Agent stellt zwei Fragen → im selben Chat stehen beide, ohne „Freigaben“ nur zum Lesen.
     // 3. „Freigaben und Terminaleingaben erlauben“ am Rechner, „Alle“, „Antworten“ → „Beantwortet“, im Speicher eine Antwort.
     //    Der Agent wartet längst nicht mehr: Sein Chat geht von selbst weiter, genau einmal (remote-control/432).
-    // 4. Die eigene Seite nennt, dass sie nur am Rechner vollständig ist; eigene Worte → „Beantwortet“, ebenso im Speicher.
+    // 4. Die eigene Seite führt an den Rechner; eigene Worte → „Beantwortet“, ebenso im Speicher.
     // 5. „Entscheidungen“ am Rechner → „Alle“ ist gewählt und lässt sich nicht mehr ändern.
     test('Die Antwort vom Handy gilt, steht im Speicher und am Rechner', async () => {
       test.setTimeout(120_000)
@@ -65,7 +65,8 @@ nordlicht(({ restartAndOpenProject }) => {
         await expect(asked).toBeVisible({ timeout: 30_000 })
         await expect(own).toBeVisible()
         await expect(asked.getByText(/Antworten darf dieses Gerät nicht/)).toBeVisible()
-        await expect(asked.getByRole('radio')).toHaveCount(0)
+        await expect(asked.getByRole('radio', { name: 'Alle' })).toBeDisabled()
+        await expect(byRole('button', 'Antworten', asked)).toHaveCount(0)
         expect(await page.evaluate(() => Reflect.get(window, 'sameLoad'))).toBe(true)
       })
 
@@ -86,7 +87,7 @@ nordlicht(({ restartAndOpenProject }) => {
       })
 
       await test.step('Die eigene Seite: der Hinweis auf den Rechner, eigene Worte kommen an', async () => {
-        await expect(own.getByText('Vollständig nur am Rechner')).toBeVisible()
+        await expect(own.getByText('Vollständig am Rechner ansehen')).toBeVisible()
         await own.getByRole('textbox').fill('Passt so')
         await byRole('button', 'Antworten', own).click()
         await expect(own.getByText('Beantwortet')).toBeVisible()

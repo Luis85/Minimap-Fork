@@ -25,6 +25,7 @@ import SessionDock from './SessionDock.vue'
 import type { StartProblem } from '../../api/starts'
 import type { Continuation, MenuStep } from '../../route'
 import { takesVerdict } from '../../sessions/session-dock'
+import { sessionStatusWord } from '../../../sessions/status'
 import DraftView from './DraftView.vue'
 import IdeaBars from './IdeaBars.vue'
 import NextSession from './NextSession.vue'
@@ -124,7 +125,16 @@ const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
   archived: () => emit('archived'),
   leads: () => !!known.value || tree.others !== undefined
 })
-const { word, heading, question, verdict, spoken } = useSessionWords({ view, history, status, complete, request, told })
+const asked = computed(() => view.value?.questions?.find(({ state }) => state === 'open'))
+const { word, heading, question, verdict, spoken } = useSessionWords({
+  view,
+  history,
+  status,
+  complete,
+  request,
+  asked,
+  told
+})
 const settled = computed(() => fresh.value && !request.value)
 const offersDraft = computed(() => complete.value && !request.value)
 /** Unter der letzten Antwort stehen die Daumen. */
@@ -139,8 +149,14 @@ const { unseen, requestBelow, offersEnd, onScroll, toEnd, toRequest } = useChatS
   view,
   history,
   requestKey,
+  questionKey: computed(() => asked.value?.id ?? ''),
   sending,
   showsDraft
+})
+/** Unter dem Bild wartet eine Freigabe oder die Frage eines Agenten. */
+const waits = computed(() => {
+  if (!requestBelow.value) return undefined
+  return request.value ? sessionStatusWord('needs-you') : t.value.toRequest
 })
 watch(requestKey, (_now, before) => {
   choice.value = ''
@@ -219,7 +235,7 @@ const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
           {{ t.idea.show }}
         </UButton>
       </ScreenContent>
-      <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="toLast" />
+      <ToEnd v-if="offersEnd" :waits="waits" :unseen="unseen" @click="toLast" />
     </template>
     <SessionOver
       :covered="!!(about || menu)"

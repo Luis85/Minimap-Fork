@@ -9,7 +9,8 @@ export type GivenAnswer =
   | { action: 'option'; optionId: string }
   | { action: 'own'; text: string }
   | { action: 'decline' }
-type Problem = 'newer' | 'earlier' | 'gone' | 'invalid' | 'failed' | 'uncertain' | 'offline'
+/** Dass es eine neue Fassung gibt, sagt die Karte selbst. */
+type Problem = 'earlier' | 'gone' | 'invalid' | 'failed' | 'uncertain' | 'offline' | 'right'
 
 export function useQuestionAnswer(session: string, renew: (question: RemoteQuestion) => void) {
   const { send } = useConnection()
@@ -36,7 +37,7 @@ export function useQuestionAnswer(session: string, renew: (question: RemoteQuest
       return false
     }
     open = undefined
-    if (!result.taken) problem.value = result.question.state === 'open' ? 'newer' : 'earlier'
+    if (!result.taken && result.question.state !== 'open') problem.value = 'earlier'
     renew(result.question)
     return result.taken
   }

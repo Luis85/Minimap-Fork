@@ -5,12 +5,16 @@ import { answerHolds } from './answer-holds'
 /** Fragen der Agenten in einem Chat auf der Handyseite (Teil von `remote.ts`, remote-control/431). */
 export const remoteQuestions: typeof german = {
   state: { answered: 'Answered', declined: 'Declined', expired: 'Expired', closed: 'Closed' },
-  onComputer: 'Complete only on the computer',
+  onComputer: 'See the full version on the computer',
+  answerThere: 'View and answer on the computer',
+  blocking: 'The agent is waiting for you',
   right: 'This device may not answer. Allow “Approvals and terminal input” on the computer.',
   hold: answerHolds,
+  changed: 'The question has changed.',
+  keep: 'Keep text',
   unsent: 'Not sent',
   problem: {
-    newer: 'The question has changed.',
+    right: 'This device may no longer answer.',
     earlier: 'Already answered.',
     gone: 'This question no longer exists.',
     invalid: 'That does not fit the question.',

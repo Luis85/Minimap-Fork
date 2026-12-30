@@ -57,7 +57,7 @@ export const remote = {
   reply: 'Reply',
   ownAnswer: 'Your own answer',
   recommended: 'Recommended',
-  deny: 'Deny',
+  deny: 'Decline',
   approve: 'Approve once',
   held: {
     'credential-file': (count: number, names: string) =>
