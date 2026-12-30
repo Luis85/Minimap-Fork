@@ -250,9 +250,9 @@ Datei: `feedback-geben.e2e.mjs` (release/08)
 
 Datei: `feedback-schuetzen.e2e.mjs` (release/08)
 
-- **Auslöser:** Im Feedback-Dialog auf der Startseite einen zu langen Titel eingeben und Esc drücken, dann nach der Korrektur die Vorschau öffnen und an derselben Stelle noch einmal klicken.
-- **Ergebnis:** Esc bricht die Rückfrage ab, der gesamte Titel bleibt erhalten. Der zweite Klick lässt die Rückmeldung im Profil als Entwurf stehen.
-- **Grenzen:** Fokus und die Esc-Taste im nativen Dialog, Mausposition beim Wechsel zur Vorschau, Profilspeicher und Aufrufprotokoll des nachgebildeten `gh`.
+- **Auslöser:** Im Feedback-Dialog auf der Startseite einen zu langen Titel eingeben und Esc drücken, dann nach der Korrektur die Vorschau öffnen und an derselben Stelle noch einmal klicken. In den Abzweigen einmal veröffentlichen und die Rückmeldung vor der Antwort erneut oder in einem zweiten Fenster sehen.
+- **Ergebnis:** Esc bricht die Rückfrage ab, der gesamte Titel bleibt erhalten. Der zweite Klick lässt die Rückmeldung im Profil als Entwurf stehen. Ein bereits begonnener Versand bleibt sichtbar und der bestätigte Issue-Link erscheint im offenen Dialog.
+- **Grenzen:** Fokus und die Esc-Taste im nativen Dialog, Mausposition beim Wechsel zur Vorschau, zwei echte App-Fenster, Profilspeicher und Aufrufprotokoll des nachgebildeten `gh`.
 
 ### Journey: Esc erhält den zu langen Titel und der zweite Klick lässt die Rückmeldung im Entwurf
 
@@ -267,7 +267,17 @@ Datei: `feedback-schuetzen.e2e.mjs` (release/08)
 ### Journey (Abzweig): Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten
 
 1. Im Fenster mit 640 × 420 Pixeln eine lange Rückmeldung schreiben → im Profil gespeichert.
-2. Vorschau öffnen → Warnung, Konto und der ganze Veröffentlichungsknopf sind ohne Scrollen zu sehen.
+2. Vorschau öffnen → Warnung, Konto und Veröffentlichung sind ohne Scrollen zu sehen, die Knöpfe liegen seitlich versetzt.
 3. Einmal veröffentlichen → der nachgebildete GitHub-Dienst legt ein Issue an und hält die gültige Antwort zurück.
-4. Esc drücken → der Dialog ist geschlossen, der Link wird im Profil noch nicht als bestätigt geführt.
-5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → der Link steht im Profil und im Dialog, weiterhin genau ein POST.
+4. Den vollständigen Schließhinweis lesen und Esc drücken → der Dialog ist geschlossen, im Profil steht noch kein bestätigter Link.
+5. Den Dialog und die Rückmeldung vor der Antwort erneut öffnen → „Sendet …“ im Kopf, in der Zeile und im Beitrag, weder „Unklar“ noch Suche oder Issue-Link.
+6. Die Antwort freigeben → der bestätigte Link erscheint im offenen Dialog und ist im Profil gespeichert.
+7. Schließen und die Rückmeldung erneut öffnen → derselbe Link, weiterhin genau ein POST und keine Suche.
+
+### Journey (Abzweig): Der zweite Feedback-Dialog zeigt den Versand und danach denselben Issue-Link
+
+1. Nordlicht öffnen und die Startseite wieder anzeigen → beide Fenster sind offen.
+2. Auf der Startseite Feedback schreiben und die Vorschau öffnen → öffentliches Ziel und Konto stehen da.
+3. In Nordlicht dieselbe Rückmeldung öffnen → Titel und Beschreibung stehen als Entwurf im zweiten Fenster.
+4. Auf der Startseite einmal veröffentlichen, während der Ersatz die Antwort zurückhält → in Nordlicht steht ohne weitere Bedienung „Sendet …“ im Kopf, in der Zeile und im Beitrag, weder „Unklar“ noch Suche oder Issue-Link.
+5. Die Antwort freigeben → in beiden Fenstern steht ohne Neuladen derselbe bestätigte Link zu Issue #42. In Nordlicht wechselt der Status zu „Veröffentlicht“. Das Protokoll enthält genau einen POST und keine Suche.
