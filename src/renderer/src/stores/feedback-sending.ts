@@ -85,6 +85,14 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
     return local.draft.value?.id === id && (!local.dirty.value || local.verifying.value)
   }
 
+  // Eine lange GitHub-Anfrage betrifft nur den ausgewählten Beitrag. Die Zeilen
+  // anderer Beiträge lassen sich währenddessen unabhängig aus dem Profil lesen.
+  function mustWait({ id }: Update) {
+    const current = activity.value
+    if (!current) return false
+    return local.draft.value?.id === id || !['previewing', 'publishing', 'checking'].includes(current)
+  }
+
   // Neben einer anderen Eingabe wird nur die Zeile aktualisiert. Ist inzwischen genau
   // diese Auswahl unterwegs, gehört das Nachlesen wieder dem ausgewählten Beitrag.
   function background(update: Update) {
@@ -95,7 +103,7 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
       // Das Ende schaltet „Sendet“ aus und löst für dieselbe Revision das Nachlesen aus.
       const hasAttempt = row && row.revision >= update.revision
       if (current !== update && !hasAttempt) return 'retry'
-      if ((hasAttempt || !activity.value) && !selected(update)) return true
+      if ((hasAttempt || !mustWait(update)) && !selected(update)) return true
       pending.set(update.id, current)
       changes.value++
       return 'retry'
@@ -133,8 +141,9 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
 
   function observe(refresh: (row: FeedbackDraft, attempt: FeedbackRef, reason?: string) => Promise<void>) {
     watch([changes, activity, local.saving], () => {
-      if (activity.value || local.saving.value) return
+      if (local.saving.value) return
       for (const [id, update] of pending) {
+        if (mustWait(update)) continue
         pending.delete(id)
         const current = selection(update)
         if (!current) continue
@@ -142,8 +151,6 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
         automatic = true
         void refresh(current, update, declines.get(update))
         automatic = false
-        // Die nächste Auswahl erst beurteilen, wenn die laufende Antwort feststeht.
-        if (activity.value) return
       }
     })
   }
