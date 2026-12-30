@@ -45,7 +45,7 @@ Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt si
 - **E14 Kategorie und Labels:** Checks lassen sich einordnen und danach filtern ([18](issues/18-kategorie-labels-quelldateien.md)).
 - **E15 Remote:** Ein Check kann woanders laufen, etwa nur in der CI. Minimap führt ihn nicht aus, sondern zeigt, dass es ihn gibt ([19](issues/19-checks-die-woanders-laufen.md)).
 
-### Vorschläge dazu, noch nicht angenommen
+### Vorschläge dazu, vom Nutzer angenommen (2026-12-30)
 
 ```yaml
 title: E2E am Handy

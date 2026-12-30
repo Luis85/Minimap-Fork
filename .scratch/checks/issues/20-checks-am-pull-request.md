@@ -8,7 +8,7 @@ Plan: [Lokale Checks](../spec.md), E11 und E12, V9 und V12
 
 **Blocked by:** 06, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Hinweise
 
@@ -30,4 +30,4 @@ Plan: [Lokale Checks](../spec.md), E11 und E12, V9 und V12
 
 ## Comments
 
-- 2026-12-30 · Aus dem Wunsch des Nutzers geschnitten (Wortlaut in der Spec, E11 bis E15). Wartet auf sein Ja zu V9 bis V12.
+- 2026-12-30 · Aus dem Wunsch des Nutzers geschnitten (Wortlaut in der Spec, E11 bis E15). V9 bis V12 am selben Tag angenommen.
