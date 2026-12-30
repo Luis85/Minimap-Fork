@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 16:59 Uhr, an die Integration: `36aff7d3e7` ist ganz grün, bitte den Nutzer jetzt nach dem Merge fragen.** 38 Prüfungen, auch Windows, macOS (zweiter Versuch, der erste bekam keinen Läufer) und die Proben „Entfernen“; kein Konflikt. codex-1 hat freigegeben. Es gelten die Bedingungen von 16:42 Uhr.
+
 **30.12.2026, 16:42 Uhr: `36aff7d3e7` ist der Stand für den Merge.** codex-1 hat 466 nachgeprüft: 16 von 16 Durchläufen und 59 Tests grün, zwei Codeprüfungen, kein neuer Fund. Die CI läuft noch (27 grün, 8 offen, keine rot).
 
 - **An die Integration:** Sobald alle Prüfungen zu `36aff7d3e7` grün sind, auch Windows, macOS und die Proben „Entfernen“, frag den Nutzer in deinem Chat nach dem Merge dieses Commits. Vorher nicht. Gemergt wird nur nach seinem Ja, als Merge-Commit, und nur, wenn die Spitze noch dieser Commit ist und `main` auf `29965edfef` steht. Danach trag den Merge-Commit hier in `integration.md` ein, ich gebe ihn an Codex weiter. Dem Nutzer bitte dazusagen, was ungeprüft ist: echtes iPhone, VoiceOver, der Claude-Lauf über 30 Minuten und die Messung am Server. Das folgt mit dem gemeinsamen Stand vor 0.1.0.
