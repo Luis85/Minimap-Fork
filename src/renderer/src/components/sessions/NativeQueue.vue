@@ -6,10 +6,10 @@ import type { NativeCapabilities } from '../../../../shared/sessions/native-prov
 import { queueActions } from '../../composables/use-native-draft'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChatStore } from '../../stores/native-chat'
-import { decideRecovery } from '../../sessions/native-draft'
 import { missingAttachments, queueReady } from '../../sessions/native-queue'
 import NativeQueueControls from './NativeQueueControls.vue'
 import NativeQueueList from './NativeQueueList.vue'
+import NativeQueueRecovery from './NativeQueueRecovery.vue'
 
 const props = defineProps<{
   cwd?: string | undefined
@@ -72,30 +72,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
       {{ t.saveAgain }}
     </button>
   </div>
-  <div v-if="queue.recovery?.length" class="recoveries">
-    <div v-for="row in queue.recovery" :key="row.id" class="queue queue-recovery">
-      <span role="status">{{ t.different }}</span>
-      <p class="wording" tabindex="0">{{ row.text }}</p>
-      <div class="controls">
-        <button
-          type="button"
-          class="button small keep"
-          :disabled="recoveryLocked"
-          @click="decideRecovery(queue, row, true)"
-        >
-          {{ t.apply }}
-        </button>
-        <button
-          type="button"
-          class="button quiet small discard"
-          :disabled="recoveryLocked"
-          @click="decideRecovery(queue, row, false)"
-        >
-          {{ t.discard }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <NativeQueueRecovery :queue="queue" :locked="recoveryLocked" />
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
   <section v-if="showQueue" class="queue" :aria-label="t.title">
     <div class="controls">
@@ -123,18 +100,6 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
 .problem {
   margin: 4px 0;
 }
-.recoveries {
-  max-height: 14em;
-  overflow: auto;
-}
-.wording {
-  margin: 4px 0;
-  white-space: pre-wrap;
-  max-height: 7em;
-  overflow: auto;
-  user-select: text;
-}
-.queue-recovery,
 section.queue {
   border-bottom: 1px solid var(--composer-edge);
   padding: 0 2px 8px;
