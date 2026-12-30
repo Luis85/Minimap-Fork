@@ -221,7 +221,8 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
       }
       case 'confirm':
         return [{ text: view.question, tone: 'title' }]
-      default:
+      case 'log':
+      case 'menu':
         return standing()
     }
   }
