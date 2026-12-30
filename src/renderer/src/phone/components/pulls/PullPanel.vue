@@ -32,9 +32,11 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const view = computed(() => props.answer?.view)
 const projectChecks = computed(() => view.value?.projectChecks ?? [])
+const checksOpen = computed(() => view.value?.checksOpen ?? false)
 const absent = computed(() => !view.value || missingParts(view.value).some((part) => part === props.tab))
 /** Die Änderungen kennt der Rechner selbst; alles andere altert. */
 const agoMs = computed(() => (props.tab === 'changes' ? undefined : props.answer?.agoMs))
+const shownAgo = computed(() => (absent.value ? undefined : agoMs.value))
 const reason = computed(() => {
   const { pulls } = t.value
   if (props.failed) return pulls.oneUnread
@@ -78,7 +80,7 @@ const apart = usePrApart(() =>
 <template>
   <PartState
     v-if="hasState"
-    :ago-ms="absent ? undefined : agoMs"
+    :ago-ms="shownAgo"
     :absent="absent"
     :reason="reason"
     :waits="loading ? waits : undefined"
@@ -90,7 +92,7 @@ const apart = usePrApart(() =>
     v-if="tab === 'checks'"
     :checks="projectChecks"
     :pull="row.id"
-    :open="!!view?.checksOpen"
+    :open="checksOpen"
     :done="!!row.done"
     @changed="$emit('retry')"
   />

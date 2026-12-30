@@ -14,7 +14,7 @@ export const fitsFilter = (check: Tagged, word: string | undefined): boolean =>
 export const tagLine = (check: Tagged): string => wordsOf(check).join(' · ')
 
 /** Was im Formular steht; `kind` fehlt bei einem Skript oder einer Gruppe: Die ändert der Agent. */
-export interface CheckDraft {
+interface CheckDraft {
   title: string
   kind: FormKind | undefined
   value: string

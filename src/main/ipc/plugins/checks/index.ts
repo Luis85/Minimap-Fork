@@ -13,7 +13,6 @@ import { checksPlugin } from '../../../../shared/plugins/checks'
 import type { AgentApiGate } from '../../../agent-api'
 import type { GitCheckout, GitWorkflow, GitWorktrees } from '../../../ports/git'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
-import type { FilePublish } from '../../../ports/file-publish'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import { askGate, type AgentOperationParts } from '../../routes/agent-operations'
@@ -32,7 +31,7 @@ interface ChecksCore {
   git: {
     workflow: Pick<
       GitWorkflow,
-      'namesAt' | 'textAt' | 'tip' | 'remoteTip' | 'listWorktrees' | 'changedFiles' | keyof FilePublish
+      'namesAt' | 'textAt' | 'tip' | 'remoteTip' | 'listWorktrees' | 'changedFiles' | 'committable' | 'publishFile'
     >
     checkout: Pick<GitCheckout, 'state'>
   }

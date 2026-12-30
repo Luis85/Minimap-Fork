@@ -50,7 +50,7 @@ export type FormKind = (typeof FORM_KINDS)[number]
 
 const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
 /** Was das Formular eines Checks sendet. `does` fehlt, wo es bleibt, was es ist. */
-export const checkFieldsSchema = v.strictObject({
+const checkFieldsSchema = v.strictObject({
   title: word(200),
   does: v.exactOptional(v.strictObject({ kind: v.picklist(FORM_KINDS), value: word(2000) })),
   category: v.exactOptional(word(50)),

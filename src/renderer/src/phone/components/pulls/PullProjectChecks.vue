@@ -13,9 +13,9 @@ import { usePullChecks } from '../../composables/use-pull-checks'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { filterWords, fitsFilter } from '../../pulls/pull-checks'
 import FilterChip from '../ui/FilterChip.vue'
+import PullCheckPart from './PullCheckPart.vue'
 import PullCheckForm from './PullCheckForm.vue'
 import PullCheckRemoval from './PullCheckRemoval.vue'
-import PullProjectCheck from './PullProjectCheck.vue'
 
 const props = defineProps<{
   checks: ProjectCheckView[]
@@ -38,6 +38,7 @@ const { busy, problem, said, change, forget } = usePullChecks(
 const refused = computed(() => problem.value && own.value.refused[problem.value])
 const locked = computed(() => busy.value || !online.value)
 
+const visible = computed(() => props.checks.length > 0 || props.open)
 const required = computed(() => props.checks.filter((check) => check.required))
 const passed = computed(() => required.value.filter(({ state }) => state === 'passed').length)
 const summary = computed(() => {
@@ -52,12 +53,18 @@ const filters = computed(() => filterWords(props.checks).map((word) => ({ value:
 /** Verschwindet das gewählte Wort mit dem letzten Check, gilt wieder alles. */
 const word = computed(() => filters.value.find(({ value }) => value === picked.value)?.value)
 const shown = computed(() => props.checks.filter((check) => fitsFilter(check, word.value)))
-const parts = computed(() => [
-  { key: 'own', title: own.value.own, checks: shown.value.filter((check) => check.own) },
-  { key: 'project', title: own.value.project, checks: shown.value.filter((check) => !check.own) }
-])
-const hasOwn = computed(() => props.checks.some((check) => check.own))
+const ownPart = computed(() => ({
+  ...{ key: 'own', title: own.value.own, note: undefined },
+  checks: shown.value.filter((check) => check.own),
+  empty: props.checks.some((check) => check.own) ? own.value.noMatch : own.value.none
+}))
+const projectPart = computed(() => ({
+  ...{ key: 'project', title: own.value.project, note: own.value.projectNote },
+  checks: shown.value.filter((check) => !check.own),
+  empty: own.value.noMatch
+}))
 const changeable = computed(() => props.open && device.value.control)
+const fixed = computed(() => !changeable.value || locked.value)
 /** Warum hier nichts hinzukommt; nichts, solange es geht. */
 const hint = computed(() => {
   if (props.done) return own.value.done
@@ -71,6 +78,7 @@ function show(kind: 'form' | 'removal', check?: ProjectCheckView): void {
   forget()
   sheet.value = { kind, ...(check && { check }) }
 }
+const removing = computed(() => sheet.value?.check?.title ?? '')
 async function save(fields: CheckFields): Promise<void> {
   const at = sheet.value?.check?.edit
   if (await change(at ? { kind: 'edit', ...at, fields } : { kind: 'add', fields }, fields.title))
@@ -80,34 +88,19 @@ async function remove(): Promise<void> {
   const { edit: at, title = '' } = sheet.value?.check ?? {}
   if (at && (await change({ kind: 'remove', ...at }, title))) sheet.value = undefined
 }
-function empty(key: string): string {
-  return key === 'own' && !hasOwn.value ? own.value.none : own.value.noMatch
-}
 </script>
 
 <template>
-  <section v-if="checks.length || open" class="mb-4.5">
+  <section v-if="visible" class="mb-4.5">
     <h2 class="text-lg">{{ words.title }}</h2>
     <p v-if="checks.length" role="status">{{ summary }}</p>
     <FilterChip v-if="filters.length" :label="own.filter" :value="word" :options="filters" @pick="picked = $event" />
-    <section v-for="part in parts" :key="part.key" :data-part="part.key">
-      <h3 class="mt-4 mb-0 text-base font-semibold">{{ part.title }}</h3>
-      <p v-if="part.key === 'project'" class="m-0 text-sm text-muted">{{ own.projectNote }}</p>
-      <p v-if="!part.checks.length" class="m-0 text-muted">{{ empty(part.key) }}</p>
-      <PullProjectCheck
-        v-for="(check, index) in part.checks"
-        :key="check.edit?.name ?? index"
-        :check="check"
-        :locked="!changeable || locked"
-        @change="show('form', check)"
-        @remove="show('removal', check)"
-      />
-      <template v-if="part.key === 'own'">
-        <p v-if="said" class="my-2" role="status">{{ said }}</p>
-        <UButton v-if="changeable" class="my-2" :disabled="locked" @click="show('form')">{{ own.add }}</UButton>
-        <p v-else-if="hint" class="m-0 mt-1 text-sm text-muted">{{ hint }}</p>
-      </template>
-    </section>
+    <PullCheckPart :part="ownPart" :locked="fixed" @change="show('form', $event)" @remove="show('removal', $event)">
+      <p v-if="said" class="my-2" role="status">{{ said }}</p>
+      <UButton v-if="changeable" class="my-2" :disabled="locked" @click="show('form')">{{ own.add }}</UButton>
+      <p v-else-if="hint" class="m-0 mt-1 text-sm text-muted">{{ hint }}</p>
+    </PullCheckPart>
+    <PullCheckPart :part="projectPart" :locked="true" />
     <PullCheckForm
       v-if="sheet?.kind === 'form'"
       :check="sheet.check"
@@ -118,7 +111,7 @@ function empty(key: string): string {
     />
     <PullCheckRemoval
       v-else-if="sheet"
-      :title="sheet.check?.title ?? ''"
+      :title="removing"
       :locked="locked"
       :problem="refused"
       @close="sheet = undefined"

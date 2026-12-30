@@ -11,11 +11,11 @@ import { messages } from '../../../../shared/i18n/current'
 import type { CheckFields, PullCheckChange, PullCheckRefusal } from '../../../../shared/pr-checks'
 import { checkFiles, readProjectChecks, type PullReading } from '../../../checks'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
-import type { FilePublish } from '../../../ports/file-publish'
+import type { GitWorkflow } from '../../../ports/git'
 
 interface Parts {
   files: EnvironmentFiles
-  git: FilePublish
+  git: Pick<GitWorkflow, 'committable' | 'publishFile'>
   pulls: Pick<PullReading, 'named'>
   foldersOf: (at: { environment: AbsolutePath }) => readonly AbsolutePath[]
 }

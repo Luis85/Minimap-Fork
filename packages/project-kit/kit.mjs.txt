@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c883afe9a07587d6fc6c30a79ae5a2087539a40507169f225eb63db0366f0a89
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9152807c6ce937e44cb1f794eed99a2c57ef30cdc831b1c6c9ee01fc61a28ba5
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11503,6 +11503,56 @@ const STALE_REASONS = [
 	"definition",
 	"uncommitted"
 ];
+/** Was ein Check tut: der Befehl, der Text für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
+const checkDeed = object({
+	kind: picklist([
+		"command",
+		"confirm",
+		"remote",
+		"run",
+		"checks"
+	]),
+	value: string()
+});
+/** Diese drei füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
+const FORM_KINDS = [
+	"command",
+	"confirm",
+	"remote"
+];
+const word = (most) => pipe(string(), trim(), nonEmpty(), maxLength(most));
+/** Was das Formular eines Checks sendet. `does` fehlt, wo es bleibt, was es ist. */
+const checkFieldsSchema = strictObject({
+	title: word(200),
+	does: exactOptional(strictObject({
+		kind: picklist(FORM_KINDS),
+		value: word(2e3)
+	})),
+	category: exactOptional(word(50)),
+	labels: pipe(array(word(50)), maxLength(20), check((labels) => new Set(labels).size === labels.length)),
+	required: boolean()
+});
+/**
+* Einen eigenen Check eines Pull Requests anlegen, ändern oder löschen (checks/21). `revision`: der gezeigte Stand seiner
+* Datei; ein neuer hat weder ihn noch einen Namen.
+*/
+const pullCheckChangeSchema = variant("kind", [
+	strictObject({
+		kind: literal("add"),
+		fields: checkFieldsSchema
+	}),
+	strictObject({
+		kind: literal("edit"),
+		name: word(64),
+		revision: word(200),
+		fields: checkFieldsSchema
+	}),
+	strictObject({
+		kind: literal("remove"),
+		name: word(64),
+		revision: word(200)
+	})
+]);
 /** Ein Check des Projekts beim Pull Request (checks/06). Ob es ihn gibt und ob er Pflicht ist, sagt der Ziel-Branch. */
 const projectCheckSchema = object({
 	name: string(),
@@ -11514,6 +11564,13 @@ const projectCheckSchema = object({
 	own: exactOptional(literal(true)),
 	/** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
 	remote: exactOptional(string()),
+	does: exactOptional(checkDeed),
+	category: exactOptional(string()),
+	labels: exactOptional(array(string())),
+	/** Die Quelldateien, für die er wesentlich ist, auch mit Sternen. */
+	covers: exactOptional(array(string())),
+	/** Der Stand seiner Datei; nur, solange er sich hier ändern lässt (checks/21). */
+	revision: exactOptional(string()),
 	state: picklist(PROJECT_CHECK_STATES),
 	because: exactOptional(picklist(STALE_REASONS)),
 	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
