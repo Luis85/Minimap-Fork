@@ -300,43 +300,50 @@ it('zeigt den fremden Beleg, während die Vorschau zur gewählten Rückmeldung n
   expectNoRemoteAction(dialog)
 })
 
-it('zeigt den fremden Beleg ohne den laufenden Versand der gewählten Rückmeldung zu unterbrechen', async () => {
-  const dialog = await openBesideSend(otherDraft)
-  const { api, store } = dialog
-  const ownIssue = { number: 43, url: 'https://github.com/MichaelKayos/Minimap/issues/43' }
-  const done = {
-    ...otherDraft,
-    revision: published.revision,
-    status: { kind: 'published', post: otherPreview.post, issue: ownIssue }
-  } as const
-  const result = { ok: true, value: { draft: done } } as const
-  const pending = deferred<typeof result>()
-  api.answer(contract.feedback.preview, () => ({ ok: true, value: otherPreview }))
-  api.answer(contract.feedback.publish, () => pending.promise)
-  await store.previewDraft()
-  const publishing = store.submit('publish', otherPreview.token)
-  expect(store.activity).toBe('publishing')
-  expect(api.feedback.publish).toHaveBeenCalledExactlyOnceWith({ ...refOf(otherDraft), token: otherPreview.token })
+it.each(['fehlt', 'später', 'zuerst'] as const)(
+  'zeigt den fremden Beleg beim eigenen Versand (Startmeldung %s)',
+  async (when) => {
+    const dialog = await openBesideSend(otherDraft)
+    const { api, store } = dialog
+    const ownIssue = { number: 43, url: 'https://github.com/MichaelKayos/Minimap/issues/43' }
+    const done = {
+      ...otherDraft,
+      revision: published.revision,
+      status: { kind: 'published', post: otherPreview.post, issue: ownIssue }
+    } as const
+    const result = { ok: true, value: { draft: done } } as const
+    const pending = deferred<typeof result>()
+    api.answer(contract.feedback.preview, () => ({ ok: true, value: otherPreview }))
+    api.answer(contract.feedback.publish, () => pending.promise)
+    await store.previewDraft()
+    const publishing = store.submit('publish', otherPreview.token)
+    expect(store.activity).toBe('publishing')
+    expect(api.feedback.publish).toHaveBeenCalledExactlyOnceWith({ ...refOf(otherDraft), token: otherPreview.token })
 
-  api.answer(contract.feedback.read, () => ({ value: published }))
-  reportSending(dialog, unclear.revision, false)
-  await flushPromises()
+    const own = { registration, ...refOf(otherAttempt) }
+    api.answer(contract.feedback.read, () => ({ value: published }))
+    if (when === 'zuerst') api.emit('feedback.sending', { ...own, sending: true })
+    reportSending(dialog, unclear.revision, false)
+    await flushPromises()
 
-  expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration, id: draft.id })
-  expect(foreignRow(dialog)).toEqual(summaryOf(published))
-  expect(store.activity).toBe('publishing')
-  expect(store.draft).toEqual(otherDraft)
-  expect(store.preview).toEqual(otherPreview)
-  expect(store.issue).toBeUndefined()
+    expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration, id: draft.id })
+    expect(foreignRow(dialog)).toEqual(summaryOf(published))
+    expect(store.activity).toBe('publishing')
+    expect(store.draft).toEqual(otherDraft)
+    expect(store.preview).toEqual(otherPreview)
+    expect(store.issue).toBeUndefined()
 
-  pending.resolve(result)
-  await publishing
-  await flushPromises()
-  expect(store.activity).toBeUndefined()
-  expect(store.draft).toEqual(done)
-  expect(store.issue).toEqual(ownIssue)
-  expect(foreignRow(dialog)).toEqual(summaryOf(published))
-  expect(api.feedback.read).toHaveBeenCalledOnce()
-  expect(api.feedback.publish).toHaveBeenCalledOnce()
-  expect(api.feedback.reconcile).not.toHaveBeenCalled()
-})
+    if (when === 'später') api.emit('feedback.sending', { ...own, sending: true })
+    if (when !== 'fehlt') api.emit('feedback.sending', { ...own, sending: false })
+    pending.resolve(result)
+    await publishing
+    await flushPromises()
+    expect(store.activity).toBeUndefined()
+    expect(store.draft).toEqual(done)
+    expect(store.issue).toEqual(ownIssue)
+    expect(foreignRow(dialog)).toEqual(summaryOf(published))
+    expect(api.feedback.read).toHaveBeenCalledOnce()
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
