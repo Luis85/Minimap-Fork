@@ -59,7 +59,7 @@ watch(
   },
   { flush: 'sync' }
 )
-const sending = computed(() => feedback.activity === 'publishing')
+const sending = computed(() => feedback.activity === 'publishing' || feedback.sending)
 const saved = computed(() => {
   if (sending.value) return words.value.sending
   if (feedback.saving) return words.value.saving

@@ -1,6 +1,7 @@
 /** Entwürfe im offenen Fenster (release/08). Jede Eingabe geht unmittelbar an den Profilspeicher. */
 import { computed, shallowReactive, shallowRef } from 'vue'
-import { refOf, type FeedbackDraft, type FeedbackFields, type FeedbackSummary } from '../../../shared/feedback'
+import type { FeedbackRow } from '../../../shared/contract/feedback'
+import { refOf, type FeedbackDraft, type FeedbackFields } from '../../../shared/feedback'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import { api } from '../app/api'
 import { blankFeedback, summaryOf, tooLong } from '../frame/feedback'
@@ -26,7 +27,7 @@ export function confirmed<T>(call: () => Promise<T>, timeout = 10_000) {
 
 export function createLocalFeedback() {
   const registration = shallowRef<number>()
-  const rows = shallowRef<FeedbackSummary[]>([])
+  const rows = shallowRef<FeedbackRow[]>([])
   const draft = shallowRef<FeedbackDraft>()
   const fields = shallowRef<FeedbackFields>(blankFeedback())
   const version = shallowRef('')
@@ -57,7 +58,7 @@ export function createLocalFeedback() {
   }
 
   /** Ein anderes Fenster kann den Link sichern oder die Rückmeldung bewusst entfernen. */
-  function replaceRows(list: FeedbackSummary[]) {
+  function replaceRows(list: FeedbackRow[]) {
     rows.value = list
     for (const [id, known] of receipts) {
       const current = list.find((entry) => entry.id === id)
@@ -77,10 +78,10 @@ export function createLocalFeedback() {
     if (receipt.value && !protectedAlready) changed()
   }
 
-  function remember(row: FeedbackDraft): void {
-    rows.value = [summaryOf(row), ...rows.value.filter((other) => other.id !== row.id)].sort(
-      (a, b) => b.updatedAt - a.updatedAt
-    )
+  function remember(row: FeedbackDraft, sending?: true): void {
+    const summary = summaryOf(row)
+    const entry = sending ? { ...summary, sending } : summary
+    rows.value = [entry, ...rows.value.filter((other) => other.id !== row.id)].sort((a, b) => b.updatedAt - a.updatedAt)
   }
 
   function withdraw() {
@@ -100,7 +101,7 @@ export function createLocalFeedback() {
     changed()
   }
 
-  function begin(dialog: { registration: number; drafts: FeedbackSummary[]; version: string }) {
+  function begin(dialog: { registration: number; drafts: FeedbackRow[]; version: string }) {
     registration.value = dialog.registration
     version.value = dialog.version
     rows.value = dialog.drafts
@@ -134,22 +135,29 @@ export function createLocalFeedback() {
     changed()
   }
 
-  /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
-  async function checkPosted({ id, revision }: FeedbackDraft) {
-    const active = registration.value
-    const known = receipts.get(id)
+  function checkPosted({ id, revision }: FeedbackDraft) {
     const listed = rows.value.find((item) => item.id === id)
     // Ohne Auswahl kann die Liste seit dem Wiederöffnen noch den laufenden Versuch zeigen.
     const pending = listed?.state === 'unclear' && listed.revision === revision + 1
-    if (!active || !listed || (!known && (!pending || draft.value?.id === id))) return
+    if (!listed || (!receipts.has(id) && (!pending || draft.value?.id === id))) return
+    return checkEntry(id)
+  }
+
+  /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
+  async function checkEntry(id: string, current = () => true) {
+    const active = registration.value
+    if (!active) return
+    const known = receipts.get(id)
+    const listed = rows.value.find((item) => item.id === id)
     const reply = await read(id)
-    if (active !== registration.value || !rows.value.includes(listed) || receipts.get(id) !== known) return
+    if (active !== registration.value || !current()) return
+    if (rows.value.find((item) => item.id === id) !== listed || receipts.get(id) !== known) return
     if ('reason' in reply) {
       if (reply.reason === 'feedback-missing') forget(id)
       return
     }
-    if (listed.revision > reply.value.revision) return
-    remember(reply.value)
+    if (listed && listed.revision > reply.value.revision) return
+    remember(reply.value, reply.sending)
     const link = receiptOf(reply.value, reply.unsaved)
     if (link && !known) changed()
     if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
@@ -235,6 +243,7 @@ export function createLocalFeedback() {
     remember,
     protectPending,
     checkPosted,
+    checkEntry,
     conflict,
     read,
     save,

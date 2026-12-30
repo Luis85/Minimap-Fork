@@ -1,7 +1,8 @@
 /** Anmeldung des Feedbackdialogs und einmalige Bestätigung für ein unlesbares Profil (release/08). */
-import { shallowRef, type ShallowRef } from 'vue'
+import { shallowRef, watch, type ShallowRef } from 'vue'
 import { api } from '../app/api'
 import { answer, confirmed, type createLocalFeedback } from './feedback-drafts'
+import { createFeedbackSending } from './feedback-sending'
 
 type Activity =
   | 'loading'
@@ -25,9 +26,33 @@ export function createFeedbackDialog(
   notice: ShallowRef<string | undefined>
 ) {
   const activity = shallowRef<Activity>()
+  const updates = createFeedbackSending(local, activity)
   const recoveryReason = shallowRef<RecoveryReason>()
   const recovery = shallowRef<Recovery>()
   let session = 0
+
+  // Nur die Antwort auf den gerade laufenden Aufruf darf ein verborgenes Fenster zurückholen.
+  let approvedWhileBusy: (() => void) | undefined
+  watch(activity, () => (approvedWhileBusy = undefined), { flush: 'sync' })
+  const staying = shallowRef(false)
+  function explainStay() {
+    staying.value = true
+    api.app.focusWindow()
+  }
+
+  /** Eine verborgene Seite darf das Beenden nicht ohne sichtbaren Grund aufhalten. */
+  async function leave(revoke: () => void, acknowledge?: () => void) {
+    const here = session
+    if (local.saving.value) acknowledge?.()
+    const allowed = await local.leave(() => {
+      revoke()
+      if (approvedWhileBusy === revoke) explainStay()
+    })
+    if (here !== session) return allowed
+    approvedWhileBusy = allowed && activity.value ? revoke : undefined
+    if (!allowed && local.unsaved()) explainStay()
+    return allowed
+  }
 
   function invalidate() {
     session++
@@ -35,6 +60,7 @@ export function createFeedbackDialog(
   }
 
   function reset() {
+    updates.reset()
     invalidate()
     recoveryReason.value = undefined
     recovery.value = undefined
@@ -45,6 +71,7 @@ export function createFeedbackDialog(
   }
 
   function failed(result: { reason: string } | { registration: number; reason: RecoveryReason }) {
+    updates.reset()
     notice.value = result.reason
     if ('registration' in result) {
       recoveryReason.value = result.reason
@@ -58,6 +85,7 @@ export function createFeedbackDialog(
     void reset()
     const here = session
     activity.value = 'loading'
+    updates.listen()
     const opening = answer(() => api.feedback.open())
     const result = await confirmed(() => opening)
     const timedOut = 'reason' in result && result.reason === 'unconfirmed'
@@ -68,8 +96,10 @@ export function createFeedbackDialog(
       })
     }
     if (session !== here) return
-    if ('value' in result) local.begin(result.value)
-    else failed(result)
+    if ('value' in result) {
+      local.begin(result.value)
+      updates.opened()
+    } else failed(result)
     activity.value = undefined
   }
 
@@ -115,6 +145,9 @@ export function createFeedbackDialog(
 
   return {
     activity,
+    updates,
+    leave,
+    staying,
     get session() {
       return session
     },

@@ -39,7 +39,7 @@ const sending = computed(() => (feedback.activity === 'publishing' ? feedback.dr
           @click="emit('select', row.id)"
         >
           <span>{{ row.title.trim() || t.feedback.untitled }}</span>
-          <small>{{ row.id === sending ? t.feedback.sending : t.feedback[row.state] }}</small>
+          <small>{{ row.sending || row.id === sending ? t.feedback.sending : t.feedback[row.state] }}</small>
           <small>{{ feedbackDate(row.updatedAt) }}</small>
         </button>
       </li>

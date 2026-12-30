@@ -19,13 +19,19 @@ const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
 const deleteButton = useTemplateRef('deleteButton')
 const showRemove = computed(
-  () => feedback.draft && !feedback.removed && !feedback.preview && !feedback.unread && !feedback.verifying
+  () =>
+    feedback.draft &&
+    !feedback.removed &&
+    !feedback.preview &&
+    !feedback.unread &&
+    !feedback.verifying &&
+    !feedback.sending
 )
 const removeDisabled = computed(() => feedback.blocked || feedback.dirty || feedback.saving)
 const savedId = computed(() =>
   (feedback.unread || feedback.verifying) && !feedback.removed ? feedback.draft?.id : undefined
 )
-const checkable = computed(() => feedback.state?.kind === 'unclear' && !feedback.removed)
+const checkable = computed(() => feedback.state?.kind === 'unclear' && !feedback.removed && !feedback.sending)
 const reason = computed(() => {
   if (props.hasPost) return undefined
   if (feedback.tooLarge) return words.value.tooLong

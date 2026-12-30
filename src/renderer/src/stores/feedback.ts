@@ -27,12 +27,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const { registration, fields, draft, rows, version, dirty, saving, failure, editable, receipt } = local
   const notice = shallowRef<string>()
   const dialog = createFeedbackDialog(local, notice)
-  const { activity, recoveryReason, recovery, open, prepareRestart, restart, cancelRestart } = dialog
+  const { activity, recoveryReason, recovery, open, prepareRestart, restart, cancelRestart, staying, leave } = dialog
   const offers = createFeedbackReview(local)
-  // Nur die Antwort auf den gerade laufenden Aufruf darf ein verborgenes Fenster zurückholen.
-  let approvedWhileBusy: (() => void) | undefined
-  watch(activity, () => (approvedWhileBusy = undefined), { flush: 'sync' })
-  const staying = shallowRef(false)
   const preview = shallowRef<Preview>()
   const unread = shallowRef<Preview['post']>()
   // Erst nachlesen, ob ein anderes Fenster genau diesen Text schon gesendet hat.
@@ -49,6 +45,14 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const issue = computed(
     () => receipt.value?.issue ?? (state.value?.kind === 'published' ? state.value.issue : undefined)
   )
+  const sending = computed(() => {
+    const current = draft.value
+    return (
+      !!current &&
+      !issue.value &&
+      rows.value.some((row) => row.id === current.id && row.revision === current.revision && row.sending)
+    )
+  })
   // Nach dem Löschen in einem anderen Fenster bleibt der angezeigte Beleg noch kopierbar.
   const removed = computed(() => {
     const current = draft.value
@@ -125,25 +129,6 @@ export const useFeedbackStore = defineStore('feedback', () => {
     return true
   }
 
-  function explainStay() {
-    staying.value = true
-    api.app.focusWindow()
-  }
-
-  /** Eine verborgene Seite darf das Beenden nicht ohne sichtbaren Grund aufhalten. */
-  async function leave(revoke: () => void, acknowledge?: () => void) {
-    const here = dialog.session
-    if (saving.value) acknowledge?.()
-    const allowed = await local.leave(() => {
-      revoke()
-      if (approvedWhileBusy === revoke) explainStay()
-    })
-    if (here !== dialog.session) return allowed
-    approvedWhileBusy = allowed && activity.value ? revoke : undefined
-    if (!allowed && local.unsaved()) explainStay()
-    return allowed
-  }
-
   function update(patch: Partial<FeedbackFields>) {
     if (locked.value) return
     clearNotice()
@@ -197,6 +182,15 @@ export const useFeedbackStore = defineStore('feedback', () => {
     await refresh(row, here, silent ? undefined : reason)
   }
 
+  dialog.updates.observe(async (row) => {
+    const here = dialog.session
+    activity.value = 'reading'
+    preview.value = undefined
+    offers.clear()
+    await verifyCurrent(row, here, 'feedback-changed')
+    if (here === dialog.session) activity.value = undefined
+  })
+
   /** Die neue Liste darf weder eine eigene Eingabe verdrängen noch einen fehlenden Eintrag verschweigen. */
   async function checkSelection(here: number) {
     const current = draft.value
@@ -244,7 +238,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (dialog.session !== here) return false
     try {
       if ('value' in reply) {
-        local.remember(reply.value)
+        local.remember(reply.value, reply.sending)
         if (draft.value?.id === id && keepText(draft.value, reply.value)) return false
         show(reply.value, reply.unsaved)
         return true
@@ -259,7 +253,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   const available = computed(() => !removed.value && !blocked.value && !dirty.value && !saving.value)
 
-  const removable = computed(() => available.value && !preview.value && !unread.value)
+  const removable = computed(() => available.value && !sending.value && !preview.value && !unread.value)
 
   async function remove(confirmedIssue?: number) {
     const row = draft.value
@@ -320,11 +314,11 @@ export const useFeedbackStore = defineStore('feedback', () => {
       notice.value = latest.reason
       return
     }
-    local.remember(latest.value)
+    local.remember(latest.value, latest.sending)
     if (keepText(row, latest.value)) return
     show(latest.value, latest.unsaved)
     if (!sameFields(latest.value.fields, row.fields)) notice.value = 'feedback-changed'
-    else if (latest.value.status.kind !== 'published' && reason !== 'unclear') notice.value = reason
+    else if (!latest.sending && latest.value.status.kind !== 'published' && reason !== 'unclear') notice.value = reason
   }
 
   function cancelReview() {
@@ -354,7 +348,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   async function sendOrCheck(consent?: Preview, decision?: FeedbackDecision) {
     const row = draft.value
-    if (!row || !available.value) return
+    if (!row || !available.value || sending.value) return
     const here = dialog.session
     offers.clear()
     clearNotice()
@@ -417,6 +411,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     receipt,
     pendingIssues: local.pendingIssues,
     issue,
+    sending,
     removed,
     dirty,
     saving,

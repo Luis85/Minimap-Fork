@@ -55,6 +55,7 @@ defineExpose({ focus })
         :expected="post.author"
         :author="author"
       />
+      <p v-else-if="feedback.sending" ref="notice" class="public-note" tabindex="-1">{{ t.feedback.sending }}</p>
       <template v-else>
         <p ref="notice" class="public-note" tabindex="-1">{{ t.feedback.unknown }}</p>
         <p v-if="!feedback.unread && !feedback.removed">{{ t.feedback.unknownHelp }}</p>

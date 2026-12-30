@@ -114,6 +114,7 @@
     "src/renderer/src/stores/feedback-publication.ts",
     "src/renderer/src/stores/feedback-recovery.ts",
     "src/renderer/src/stores/feedback-review.ts",
+    "src/renderer/src/stores/feedback-sending.ts",
     "src/renderer/src/stores/feedback.ts",
     "src/renderer/src/stores/layout-memory.ts",
     "src/renderer/src/stores/leave-guards.ts",
