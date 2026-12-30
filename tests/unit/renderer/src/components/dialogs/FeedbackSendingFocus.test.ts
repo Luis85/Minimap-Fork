@@ -115,8 +115,8 @@ async function startSendingBeforeRead() {
   expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
   expect(field.disabled).toBe(true)
   expect(wrapper.find(postNotice).exists()).toBe(false)
-  // Chromium verliert beim Deaktivieren den Fokus, happy-dom hält ihn gegebenenfalls fest.
-  if (document.activeElement === field) field.blur()
+  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Feld.
+  if (document.activeElement === field) document.body.focus()
   expect(document.activeElement).toBe(document.body)
 
   async function showSendingPost() {
