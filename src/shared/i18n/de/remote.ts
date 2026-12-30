@@ -363,6 +363,13 @@ export const remote = {
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
   },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `„${was}“ steht nicht mehr zur Wahl. Jetzt gilt „${now}“.`,
+    project: (now: string): string => `Das gewählte Projekt ist nicht mehr geöffnet. Jetzt gilt „${now}“.`,
+    accept: 'So übernehmen',
+    attached: 'Die Anhänge haben das Neuladen nicht überstanden. Hänge sie neu an.'
+  },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
   autopilot: {

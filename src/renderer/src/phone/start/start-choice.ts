@@ -55,6 +55,14 @@ export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bo
   }
 }
 
+/** Was gewählt war und nicht mehr zur Wahl steht. Der Aufwand gehört zum Modell und fehlt mit ihm. */
+export type LapsedPart = 'model' | 'effort' | 'profile' | 'folder'
+export function lapsedParts(kept: Partial<StartChoice>, choice: StartChoice): LapsedPart[] {
+  const isOther = (key: keyof StartChoice): boolean => kept[key] !== undefined && kept[key] !== choice[key]
+  const model: LapsedPart[] = isOther('provider') || isOther('model') ? ['model'] : isOther('effort') ? ['effort'] : []
+  return [...model, ...(['profile', 'folder'] as const).filter(isOther)]
+}
+
 /** Worin die Wahl von dem abweicht, womit das Formular ohne sie begönne. */
 export interface Deviations {
   model: boolean

@@ -36,7 +36,9 @@ const {
   load,
   choice,
   differs,
+  lapsed,
   pick,
+  accept,
   shown,
   crowded,
   among,
@@ -68,6 +70,8 @@ function submit(): void {
         :failed="failed"
         :crowded="crowded && !pull"
         :homeless="homeless"
+        :lapsed="lapsed"
+        @accept="accept"
         @retry="load"
         @projects="navigation.toTab('home')"
       />

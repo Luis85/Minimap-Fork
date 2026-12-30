@@ -10,7 +10,7 @@ interface Sheet {
   rows: Readonly<Ref<RemoteRow[] | undefined>>
   /** Das gewählte Projekt; leer, solange noch keines gewählt ist. */
   project: Readonly<Ref<string>>
-  start: Pick<ReturnType<typeof useNewSession>, 'form' | 'starting' | 'problem' | 'refused' | 'drafts'>
+  start: Pick<ReturnType<typeof useNewSession>, 'form' | 'starting' | 'problem' | 'refused' | 'drafts' | 'unattached'>
 }
 
 export function useSheet({ rows, opened, project, start }: Sheet) {
@@ -23,6 +23,10 @@ export function useSheet({ rows, opened, project, start }: Sheet) {
     if (refused !== undefined && refused === opened.writing.value) return { reason: 'occupied' }
     return own.value ? start.problem.value : undefined
   })
+  /** Seine Anhänge überstanden das Neuladen nicht. */
+  const unattachedHere = computed(
+    () => start.unattached.value !== undefined && start.unattached.value === opened.writing.value
+  )
   const startingHere = computed(() => own.value && start.starting.value)
   /** Wer weggeht oder die App neu öffnet, findet ihn in der Liste wieder. */
   const startingElsewhere = computed(() =>
@@ -32,5 +36,5 @@ export function useSheet({ rows, opened, project, start }: Sheet) {
   const written = (id: string): string => start.drafts.get(id) ?? ''
   /** Das Eingabefeld unter jeder Liste; mit der der Sessions steht auch das Projekt fest, mit dem es beginnt. */
   const composing = computed(() => !!rows.value && !opened.detail.value)
-  return { composing, named, problemHere, startingHere, startingElsewhere, written }
+  return { composing, named, problemHere, startingHere, startingElsewhere, unattachedHere, written }
 }

@@ -148,12 +148,13 @@ describe('Start', () => {
   })
 
   it('erkennt einen anderen Text auch dann, wenn nur noch der Verlauf den ersten Auftrag kennt', async () => {
+    // Vor dem ersten Start: Sonst läge der, nach der echten Uhr, für die Grenze je Minute in der Zukunft.
+    vi.useFakeTimers({ toFake: ['performance'] })
     const { starts, order, chats } = await share()
     const input = order()
     const first = await starts.start(input, () => true)
     if ('reason' in first) throw Error(first.reason)
     // Hundert spätere Aufrufe verdrängen ihn aus dem Gedächtnis, wie ein Neustart; je Minute einer, sonst sind es zu viele.
-    vi.useFakeTimers({ toFake: ['performance'] })
     async function forget() {
       for (let count = 0; count < 101; count++) {
         vi.advanceTimersByTime(60_000)
