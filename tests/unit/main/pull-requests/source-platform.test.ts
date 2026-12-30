@@ -87,19 +87,30 @@ it('nennt ohne lokale Commits den fehlenden Diff und bringt die volle Beschreibu
 it('behält den lokalen Vergleich und nennt den Grund, wenn die Plattform fehlt; ein Abbruch bleibt einer', async () => {
   const { provider, current, platform } = setup()
   provider.inspect.mockResolvedValueOnce({ reason: 'signed-out' })
-  expect(await platform.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'signed-out' } })
+  expect(await platform.inspect(repository, pr, { own: local })).toEqual({
+    value: { ...local, remoteProblem: 'signed-out' }
+  })
   provider.inspect.mockResolvedValueOnce({ reason: 'cancelled' })
-  expect(await platform.inspect(repository, pr, local)).toEqual({ reason: 'cancelled' })
+  expect(await platform.inspect(repository, pr, { own: local })).toEqual({ reason: 'cancelled' })
   current.source = undefined
-  expect(await platform.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'switched-off' } })
+  expect(await platform.inspect(repository, pr, { own: local })).toEqual({
+    value: { ...local, remoteProblem: 'switched-off' }
+  })
 })
-it('ergänzt den lokalen Vergleich nur beim selben Stand', async () => {
+it('nimmt den lokalen Vergleich nur beim selben Stand, sonst die Änderungen genau des Stands der Plattform', async () => {
   const { platform } = setup()
-  const same = await platform.inspect(repository, pr, local)
+  const same = await platform.inspect(repository, pr, { own: local })
   expect(same).toMatchObject({ value: { dirty: true, diff: '+a', comments: ['Alex · Gut'], login: 'Kim' } })
   expect(same).not.toHaveProperty('value.diffMissing')
   const moved = { ...local, head: 'c'.repeat(40) }
-  expect(await platform.inspect(repository, pr, moved)).toEqual({ value: { ...moved, remoteProblem: 'differs' } })
+  const between = async (one: string, other: string) => ({ diff: `${one}...${other}`, commits: ['c Neu'] })
+  const other = await platform.inspect(repository, pr, { own: moved, between })
+  expect(other).toMatchObject({ value: { head, base, dirty: true, diff: `${head}...${base}`, commits: ['c Neu'] } })
+  expect(other).not.toHaveProperty('value.remoteProblem')
+  // Fehlt der Stand auf dem Rechner, zeigt sie lieber keine Änderungen als die eines anderen.
+  expect(await platform.inspect(repository, pr, { own: moved })).toMatchObject({
+    value: { head, diff: '', diffMissing: true, comments: ['Alex · Gut'] }
+  })
 })
 it('nennt Checks und ob sie bestanden sind; unvollständig gelesen ist das unbekannt', async () => {
   const { provider, platform } = setup()

@@ -10,6 +10,7 @@ import type { Disposable } from '../ports/disposable'
 type Id = ProviderQuota['instanceId']
 type Entry = { at: number; windows: QuotaWindow[] }
 type Source = ReturnType<typeof cached>
+type ChatAccount = { instance: string; native: boolean }
 const lifetime = 5 * 60000
 /** So lange gilt eine leere Antwort und, für `recent`, jede: Schnelle Turns starten so höchstens eine CLI je Minute. */
 const short = 60000
@@ -194,6 +195,24 @@ export function createQuotaService(
     afterRead()
     return open(id) && readers.get(id) === reader ? reply(id, account) : empty
   }
+  /**
+   * Was über das Konto eines Chats bekannt ist, ohne Abfrage (remote-control/221). `native`: Hat der Chat eine eigene
+   * Anmeldung (`ownLogin`), zählen nur seine Meldungen, nie die Fenster der CLI.
+   */
+  function knownOfChat(asked: ChatAccount): { windows: QuotaWindow[]; limit?: AccountLimit | undefined } {
+    const id = v.safeParse(instanceId, asked.instance)
+    if (!id.success) return { windows: [] }
+    if (!asked.native || !ownLogin(id.output))
+      return { windows: fresh(lastWindows(id.output)), limit: limitOf(id.output) }
+    const windows = chat(id.output)
+    const reachedNow = reachedLimit({ windows, report: chatLimit(id.output) }, Date.now())
+    return { windows: fresh(windows), limit: reachedNow?.limit }
+  }
+  /** Liest es über den Zwischenspeicher nach; Chats mit eigener Anmeldung melden sich nur selbst. */
+  async function renewForChat(asked: ChatAccount): Promise<void> {
+    const id = v.safeParse(instanceId, asked.instance)
+    if (id.success && !(asked.native && ownLogin(id.output))) await read(id.output, 'cached')
+  }
   async function start() {
     started = true
     await Promise.all([...readers.keys()].map((id) => read(id, 'cached')))
@@ -213,6 +232,7 @@ export function createQuotaService(
     limitOf,
     limitsOf,
     note,
+    ofChat: { known: knownOfChat, renew: renewForChat },
     /**
      * Der eine Zuhörer nach jedem Lesen und jeder Meldung: Ein Limit kann dazugekommen oder abgelaufen sein
      * (mehrere-konten/06). Für mehrere verteilt ihn `sharedQuota` in `src/main/app/quota-turns.ts`.

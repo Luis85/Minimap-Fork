@@ -9,7 +9,7 @@ import type {
   devicesSetRights
 } from '../../shared/agent-api/operations/manage-paired-devices'
 import type { OperationAnswer } from '../../shared/contract/operation-request'
-import type { RemoteDevice, RemoteUnsaved } from '../../shared/remote'
+import type { RemoteDevice, RemoteLeft, RemoteUnsaved } from '../../shared/remote/settings'
 import type { CertificateTrust, PairedDevices, RemoteControl, RemoteChat } from '../ports/remote-control'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
@@ -17,6 +17,8 @@ import type { Logger } from '../ports/logger'
 /** Die gekoppelten Geräte des Kerns (`src/main/agent-api/paired-devices.ts`): für den Server und zum Auflisten. */
 export interface RemoteDeviceStock extends PairedDevices {
   list(): RemoteDevice[]
+  /** Ist dieses Gerät sicher nicht mehr gekoppelt? Lässt sich der Bestand nicht lesen, nein. */
+  isGone(id: string): boolean
   notices(): readonly DeviceNotice[]
   unsaved(): RemoteUnsaved['reason'] | undefined
   save(): Promise<void> | undefined
@@ -39,7 +41,20 @@ export interface DeviceAdmin {
 
 interface ShareGate {
   connect(stopped: AbortSignal): RemoteChat
+  /** Liest vor dem Server, welche Sessions es gibt: Ein Handy mit offenem Chat fragt nach einem Neustart sofort danach. */
+  prepare?(): Promise<unknown>
   keepWatching(): Disposable
+}
+/** Was das Einschalten mit der App braucht (`remoteControlAutoStart`). */
+interface ShareLaunch {
+  /** Erfüllt, sobald die App ihre Projekte nach einem Update wieder geöffnet hat (121). */
+  readonly opened?: Promise<unknown> | undefined
+  wait(ms: number): Promise<unknown>
+}
+/** Gemerkte Erlaubnisse, deren Gerät sie nicht mehr geben dürfte (`left-allowances.ts`). */
+interface LeftAllowances {
+  list(): RemoteLeft[]
+  takeBack(session: string): boolean
 }
 export interface RemoteSources {
   host?: RemoteControl | undefined
@@ -47,4 +62,6 @@ export interface RemoteSources {
   certificate?: RemoteCertificateStock | undefined
   log: Pick<Logger, 'info' | 'warn' | 'error'>
   gate: ShareGate
+  launch?: ShareLaunch | undefined
+  allowances?: LeftAllowances | undefined
 }

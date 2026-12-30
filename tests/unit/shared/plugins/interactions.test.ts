@@ -24,6 +24,7 @@ describe('Interaktionsseiten als Kern-Erweiterung', () => {
       'harnessRules',
       'interactionsDefault',
       'interactionsSkill',
+      'interactionsRetention',
       'pullRequestsAtOnce',
       'pullRequestsInterval'
     ])

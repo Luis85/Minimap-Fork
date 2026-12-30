@@ -59,6 +59,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const filters = ref<ListFilters>({ ...NO_FILTERS })
   const components = ref(false)
   const ownDrafts = ref<Record<string, string>>({})
+  /** Zu welcher Fassung der eigene Text geschrieben ist (remote-control/431). */
+  const ownVersions = new Map<string, number>()
   /**
    * Aus dem nativen Chat geöffnet (native-agent-sessions/47): wohin „Zur Session“ zurückführt; `returning` nennt
    * danach die Interaktion, deren Karte im Chat den Fokus zurückbekommt.
@@ -74,11 +76,28 @@ export const useInteractionsStore = defineStore('interactions', () => {
     components.value = false
   }
 
-  /** Die eigene Antwort einer Frage im Entwurf setzen oder (mit `undefined`) verwerfen. */
+  /**
+   * Die eigene Antwort einer Frage im Entwurf setzen oder (mit `undefined`) verwerfen. Angefangener Text behält beim
+   * Weiterschreiben seine Fassung: Ein Tastendruck ist kein Ja zur geänderten Frage.
+   */
   function draftOwn(interactionId: string, text: string | undefined): void {
-    const { [interactionId]: _old, ...rest } = ownDrafts.value
+    const { [interactionId]: old, ...rest } = ownDrafts.value
+    const shown = items.value?.find((one) => one.interactionId === interactionId)?.version
+    const version = (old?.trim() ? ownVersions.get(interactionId) : undefined) ?? shown
+    if (text === undefined || version === undefined) ownVersions.delete(interactionId)
+    else ownVersions.set(interactionId, version)
     ownDrafts.value = text === undefined ? rest : { ...rest, [interactionId]: text }
   }
+  /** Der Nutzer behält seinen Text für die gezeigte Fassung. */
+  function keepOwn({ interactionId, version }: FrameItem): void {
+    ownVersions.set(interactionId, version)
+    ownDrafts.value = { ...ownDrafts.value }
+  }
+  /** Der Agent änderte die Frage nach dem Schreiben: Der Text geht erst hinaus, wenn der Nutzer ihn ausdrücklich behält. */
+  const isOwnOutdated = ({ interactionId, version }: FrameItem): boolean =>
+    !!ownDrafts.value[interactionId]?.trim() && (ownVersions.get(interactionId) ?? version) !== version
+  /** Es steht eigener Text da, der zur gezeigten Fassung gehört. */
+  const canSendOwn = (item: FrameItem): boolean => !!ownDrafts.value[item.interactionId]?.trim() && !isOwnOutdated(item)
 
   /** Liest neu; scheitert das, bleibt der letzte Stand stehen, und der Fehler steht im Protokoll. */
   async function refresh(): Promise<void> {
@@ -113,13 +132,13 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const stopGuest = (interactionId: string): void => api.interactions.stopGuest({ interactionId })
 
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
-  function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
+  async function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
     const optionId = action === 'send' ? item.draft : undefined
     const values = action === 'send' ? item.values : undefined
     // Eine Fragerunde (Ticket 15) sendet die Antworten, die ihre Vorschau zeigt.
     const answers = action === 'send' ? roundViewOf(item)?.round.answers : undefined
     const shown = answers ? JSON.stringify(answers) : values ? JSON.stringify(values) : (optionId ?? null)
-    return run(item, [action, text ?? null, shown], (eventId) =>
+    const done = await run(item, [action, text ?? null, shown], (eventId) =>
       api.interactions.send({
         interactionId: item.interactionId,
         action,
@@ -131,6 +150,10 @@ export const useInteractionsStore = defineStore('interactions', () => {
         ...(text !== undefined && { text })
       })
     )
+    // Angekommen ist der eigene Entwurf verbraucht; ein inzwischen anderer Text bleibt.
+    if (done && action === 'own' && ownDrafts.value[item.interactionId]?.trim() === text?.trim())
+      draftOwn(item.interactionId, undefined)
+    return done
   }
 
   /**
@@ -372,6 +395,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
     filters,
     components,
     ownDrafts,
+    isOwnOutdated,
+    keepOwn,
+    canSendOwn,
     returnTo,
     returning,
     focused,

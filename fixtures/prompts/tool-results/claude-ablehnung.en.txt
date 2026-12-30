@@ -1,1 +1,1 @@
-{"type":"control_response","response":{"subtype":"success","request_id":"request","response":{"behavior":"deny","message":"Permission denied"}}}
+{"type":"control_response","response":{"subtype":"success","request_id":"request","response":{"behavior":"deny","message":"Refused by Minimap, not the user: the path is outside the working folder or contains \"..\"."}}}

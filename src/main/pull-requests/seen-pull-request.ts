@@ -34,8 +34,26 @@ async function rulesFor({ worktree }: Pick<PullRequest, 'worktree'>, view: Repos
 
 /** Der Pull Request ohne gesperrte Ordner, Tickets und Dateien, auch in seinen Texten; `pr` selbst bleibt, wie er ist. */
 export async function pullRequestSeen(pr: PullRequest, view: RepositoryView): Promise<PullRequest> {
-  if (view.whole) return pr
-  const rules = await rulesFor(pr, view)
+  return view.whole ? pr : seenBy(await rulesFor(pr, view), pr, view)
+}
+
+/**
+ * Mehrere auf einmal, jeder wie bei `pullRequestSeen`. Beschreibungen nennen oft dieselben Pfade; je Arbeitskopie fragt
+ * die ganze Liste nach jedem nur einmal (remote-control/373).
+ */
+export async function pullRequestsSeen(prs: readonly PullRequest[], view: RepositoryView): Promise<PullRequest[]> {
+  if (view.whole) return [...prs]
+  const known = new Map<PullRequest['worktree'], Promise<Rules>>()
+  return Promise.all(
+    prs.map(async (pr) => {
+      const rules = known.get(pr.worktree) ?? rulesFor(pr, view)
+      known.set(pr.worktree, rules)
+      return seenBy(await rules, pr, view)
+    })
+  )
+}
+
+async function seenBy(rules: Rules, pr: PullRequest, view: RepositoryView): Promise<PullRequest> {
   const { named, row } = rules
   const { scheduledTickets, damage, ...rest } = pr
   return {

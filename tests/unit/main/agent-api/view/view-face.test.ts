@@ -30,6 +30,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -64,6 +65,7 @@ async function setup() {
       ...noShow,
       views: windows.views,
       autopilots: noProposals,
+      chats: noChats,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
       ecsModel: noEcsModel,
       core: windowlessCore(),

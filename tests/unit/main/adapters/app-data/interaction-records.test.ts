@@ -7,8 +7,11 @@ import {
   readEnvironment,
   writeEnvironment
 } from '@src/main/adapters/app-data/interaction-records'
+import { DEFAULT_KEEPING } from '@src/main/ports/interaction-store'
 
 const ID = 'i0123456789abcdef0123456789abcdef'
+/** Keine Session gibt es noch, die Vorgabe der Frist. */
+const none = DEFAULT_KEEPING
 
 describe('interaction-records', () => {
   it('eine neuere Fassung bleibt unberührt, ein Nicht-Objekt gilt als leer', () => {
@@ -22,7 +25,7 @@ describe('interaction-records', () => {
       environments: { '/env': { interactions: { [ID]: { revisions: 'nein', outbox: [] } } } }
     })
     if (document === 'newer') throw new Error('unerwartet')
-    const state = readEnvironment(document, '/env', 5)
+    const state = readEnvironment(document, '/env', 5, none)
     expect(state.records.size).toBe(0)
     expect(state.quarantine).toEqual([{ kind: 'interaction', key: ID, at: 5, data: { revisions: 'nein', outbox: [] } }])
   })
@@ -36,22 +39,32 @@ describe('interaction-records', () => {
       }
     })
     if (document === 'newer') throw new Error('unerwartet')
-    expect(readEnvironment(document, '/a', 0).quarantine).toEqual([])
-    expect(readEnvironment(document, '/b', 0).quarantine).toEqual([{ kind: 'job', key: 'k', at: 1 }])
+    expect(readEnvironment(document, '/a', 0, none).quarantine).toEqual([])
+    expect(readEnvironment(document, '/b', 0, none).quarantine).toEqual([{ kind: 'job', key: 'k', at: 1 }])
   })
 
   it('Interaktionen, die kein Objekt sind, und fremde Umgebungen', () => {
     const document = readDocument({ format: FORMAT, environments: { '/env': { interactions: [1] } } })
     if (document === 'newer') throw new Error('unerwartet')
-    expect(readEnvironment(document, '/env', 2).quarantine).toEqual([
+    expect(readEnvironment(document, '/env', 2, none).quarantine).toEqual([
       { kind: 'interaction', key: '', at: 2, data: [1] }
     ])
-    expect(readEnvironment(document, 'toString', 2)).toEqual({ records: new Map(), quarantine: [] })
+    expect(readEnvironment(document, 'toString', 2, none)).toEqual({
+      records: new Map(),
+      quarantine: [],
+      gone: [],
+      outlived: []
+    })
   })
 
   it('Verluste der Datei zuerst, Schreiben begrenzt', () => {
     const document = { environments: {}, fileLosses: [1] }
-    const state = { records: new Map(), quarantine: [{ kind: 'job' as const, key: 'k', at: 2, data: 0 }] }
+    const state = {
+      records: new Map(),
+      quarantine: [{ kind: 'job' as const, key: 'k', at: 2, data: 0 }],
+      gone: [],
+      outlived: []
+    }
     expect(lossesOf(document, state)).toEqual([
       { kind: 'file', key: '', at: 1 },
       { kind: 'job', key: 'k', at: 2 }

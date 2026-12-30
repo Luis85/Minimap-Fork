@@ -2,7 +2,7 @@ import { remotePaths } from '../../../shared/remote'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { request } from 'node:https'
-import type { RemoteDetails } from '../../../shared/remote'
+import type { RemoteDetails } from '../../../shared/remote/settings'
 
 /** Liest nur Anwendungsregeln des aktiven Profils. Ein fehlender Treffer beweist keine Erreichbarkeit. */
 export function firewall(address: string, port: number): Promise<RemoteDetails['firewall']> {

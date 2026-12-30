@@ -1,12 +1,14 @@
 import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { PullRequestGit, PrStand, PrWrite, PrReply } from '../../ports/pull-request-git'
-import { git, ready } from './publish-access'
+import { git, pushCommit, ready } from './publish-access'
 import type { GitHubClient } from '../../ports/github-client'
 import type { PrAccount, PullRequestPlatform } from '../../ports/pull-request-platform'
-import { changesBetween, compare, compareKnown, localMerge, paired, remote, tipsOf } from './pr-local'
-import { fetchCommits, NETWORK } from './pr-commits'
+import { changesBetween, compare, compareKnown, localMerge, paired, readable, remote, tipsOf } from './pr-local'
+import { withApart } from './pr-apart'
+import { fetchCommits } from './pr-commits'
 import { interact } from './pr-interact'
+import { branchReader, fetchOrigin, localTexts } from './pr-branches'
 import { sameRepository } from '../../../shared/pr-platform'
 
 import type { GitCall } from './publish-status'
@@ -38,18 +40,8 @@ async function push(
   const me = await platform.account()
   if ('reason' in me) return me
   if (!sameAccount(me.value, action)) return { reason: 'forbidden' }
-  const result = await run(env, [
-    ...NETWORK,
-    '-c',
-    'push.autoSetupRemote=false',
-    'push',
-    '--porcelain',
-    '--no-follow-tags',
-    '--recurse-submodules=no',
-    '--',
-    url,
-    action.head + ':refs/heads/' + pr.branch
-  ])
+  if (!pr.branch) return { reason: 'invalid' }
+  const result = await pushCommit(run, env, { url, head: action.head, branch: pr.branch })
   return result === undefined ? { reason: 'unavailable' } : { value: pr }
 }
 
@@ -63,7 +55,7 @@ export function createPullRequestGit(
   const platforms = (env: string) => (other ? [gh, other(env)] : [gh])
   const originOf = (env: string) => remote(run, env, platforms(env))
   const comparedAt = async (env: string, pr: PullRequest) =>
-    pr.local && paired(pr) ? compare(run, env, pr, platforms(env)) : undefined
+    readable(pr) ? compare(run, env, pr, platforms(env), { shown: true }) : undefined
   async function stand(env: string, pr: PullRequest): Promise<PrReply<PrStand>> {
     const [compared, origin, tips] = await Promise.all([comparedAt(env, pr), originOf(env), tipsOf(run, env, pr)])
     const { head, base, dirty } = compared && 'value' in compared ? compared.value : {}
@@ -81,11 +73,9 @@ export function createPullRequestGit(
     if (!pr.platform) return localAccount(origin?.platform, local, signal)
     if (origin?.platform.kind !== pr.platform.kind) return local ?? { reason: 'unsupported' }
     const own = local && 'value' in local ? local.value : undefined
-    const online = await origin.platform.inspect(origin.repository, pr, own, signal)
-    if ('reason' in online || !online.value.diffMissing) return online
-    const { diffMissing: _missing, ...rest } = online.value
-    const changes = await changesBetween(run, env, rest.head, rest.base)
-    return changes ? { value: { ...rest, ...changes } } : online
+    const between = (head: string, base: string) => changesBetween(run, env, head, base)
+    const online = await origin.platform.inspect(origin.repository, pr, { own, between }, signal)
+    return 'reason' in online ? online : withApart(run, env, pr, online.value)
   }
   function blocked(pr: PullRequest) {
     return pr.closed || pr.merged
@@ -94,7 +84,7 @@ export function createPullRequestGit(
     if (action.id !== pr.id || !paired(pr)) return { reason: 'invalid' }
     if (blocked(pr)) return { reason: 'blocked' }
     if (!pr.local) return remoteOnly(env, pr, action)
-    const fresh = await compare(run, env, pr, platforms(env), 'write')
+    const fresh = await compare(run, env, pr, platforms(env), { purpose: 'write' })
     if ('reason' in fresh) return fresh
     const refusal = inspectWrite(fresh.value, action)
     if (refusal) return refusal
@@ -124,6 +114,8 @@ export function createPullRequestGit(
     return origin.platform.publish(origin.repository, pr, action)
   }
   return {
+    branches: branchReader(run),
+    fetch: (env) => fetchOrigin(run, env),
     workflows: (env, input, signal) =>
       guard(async () => {
         const origin = await remote(run, env, [gh])
@@ -144,8 +136,20 @@ export function createPullRequestGit(
           own.map(({ number }) => number)
         )
       }),
+    async refresh(env, known) {
+      try {
+        const origin = await remote(run, env, [gh])
+        if (!origin || !gh.refresh) return { reason: 'unsupported' }
+        return await gh.refresh(origin.repository, known)
+      } catch {
+        return { reason: 'unavailable' }
+      }
+    },
     local: (env, pr) =>
-      guard(() => (pr.local && paired(pr) ? compare(run, env, pr, platforms(env)) : compareKnown(run, env, pr))),
+      guard(async () => {
+        const compared = (await comparedAt(env, pr)) ?? (await compareKnown(run, env, pr))
+        return 'reason' in compared ? compared : withApart(run, env, pr, compared.value)
+      }),
     fetchCommits: (env, pr) =>
       guard(async () => {
         const origin = await originOf(env)
@@ -156,13 +160,31 @@ export function createPullRequestGit(
       }),
     platform: async (env) => (await originOf(env))?.platform.kind,
     withPlatform: (added) => createPullRequestGit(platform, gh, added),
-    async watched(env, known) {
+    async watched(env, known, branches = []) {
       try {
         const origin = await remote(run, env, [gh])
         if (!origin) return { reason: 'no-repository' }
-        return await gh.watched(origin.repository, known?.repository === origin.repository ? known : undefined)
+        const same = known?.repository === origin.repository
+        const heads = same ? branches : branches.map(({ branch }) => ({ branch }))
+        return await gh.watched(origin.repository, same ? known : undefined, heads)
       } catch {
         return { reason: 'unavailable' }
+      }
+    },
+    async texts(env, files) {
+      const local = await localTexts(run, env, files)
+      const absent = files.filter((_, index) => !local[index])
+      if (!absent.length) return local.map((file) => file?.text)
+      const origin = await remote(run, env, [gh])
+      const fetched = origin && (await gh.texts?.(origin.repository, absent))
+      return fetched && local.map((file) => (file ? file.text : fetched.shift()))
+    },
+    async handOver(env, order) {
+      try {
+        const origin = await remote(run, env, [gh])
+        return origin && gh.handOver ? await gh.handOver(origin.repository, order) : { reason: 'github' }
+      } catch {
+        return { reason: 'uncertain' }
       }
     },
     async claims(env) {

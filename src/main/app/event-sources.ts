@@ -19,7 +19,7 @@ interface EventSourceParts {
   files: EnvironmentFiles
   boardConfig: BoardConfig
   events: Pick<EventSink, 'publish'>
-  board: Pick<Board, 'watch'>
+  board: Pick<Board, 'watch'> & { state: Pick<Board['state'], 'linked'> }
   log: Pick<Logger, 'error'>
 }
 
@@ -29,7 +29,8 @@ export function environmentEventSources(parts: EventSourceParts) {
   const tickets = createTicketEventSource({
     events,
     configOf: (environment) => workflowConfigOf({ boardConfig, files }, environment),
-    log
+    log,
+    linked: board.state.linked
   })
   const snapshots = board.watch.onSnapshot((environment, snapshot) => void tickets.observe(environment, snapshot))
   return {

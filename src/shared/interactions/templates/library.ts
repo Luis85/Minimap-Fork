@@ -62,10 +62,10 @@ export function checkTemplate(raw: unknown, origin: UserTemplateScope): Template
   // Wie beim Speichern (`clean.ts`): Eine Komponente trüge ihre Definition aus einer anderen Umgebung mit (I5).
   if (!quickTypeOf(content.content.type) || templateBlockOf(content.content.type))
     return refuse('unsupported', '/content/type')
-  const framing = resolveFraming({ purpose: stored.goal, mode: stored.mode }, content.content.type)
+  const framing = resolveFraming({ purpose: stored.goal, mode: stored.mode }, content.content)
   if ('reason' in framing) return framing
   // Wie im Controller: Typen mit eigenem Zweck nur mit ihm und informierend, alle anderen sind Entscheidungen.
-  const own = defaultPurpose(content.content.type)
+  const own = defaultPurpose(content.content)
   if (framing.purpose !== own) return refuse('unsupported', '/goal')
   if (own !== 'decision' && framing.mode !== 'informational') return refuse('unsupported', '/mode')
   const foreign = stored.fields.findIndex((field) => field === 'type' || !(field in content.content))

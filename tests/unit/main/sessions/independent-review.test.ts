@@ -1,5 +1,5 @@
 import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -30,7 +30,7 @@ function setup(promptText?: PromptTextOf) {
     { error: vi.fn() }
   )
   const sessions = createNativeSessions(
-    jsonNativeHistory(nativeAppData()),
+    memoryHistory(nativeAppData()),
     provider,
     fakeNativeFolders(),
     files,

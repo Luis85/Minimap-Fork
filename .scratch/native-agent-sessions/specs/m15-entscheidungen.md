@@ -83,7 +83,7 @@ Die Wege 02–05, 07 und 09 des [Clickdummys](../prototype/m15/README.md) sind v
 | D37 | Bewusst redigierte und geprüfte Texte separat freigeben können. | [Produkt](../spec.md#zusammenfassungen-und-herkunft) · [ADR 0029](../../../docs/adr/0029-freigaben-und-herkunft.md) |
 | D38 | Archivierung reversibel halten und endgültige lokale Löschung einschließlich Historie separat bestätigen. | [Produkt](../spec.md#aufbewahrung-und-endgültiges-löschen) · [ADR 0028](../../../docs/adr/0028-revisionen-und-loeschung.md) |
 | D39 | Keine automatische altersbedingte Löschung. Externe Kopien gesondert behandeln. | [Produkt](../spec.md#aufbewahrung-und-endgültiges-löschen) · [ADR 0028](../../../docs/adr/0028-revisionen-und-loeschung.md) |
-| D40 | Gemeldet, geschätzt, zuletzt bekannt und unbekannt unterscheiden. | [Produkt](../spec.md#kontextanzeige-und-verdichtung) · [ADR 0031](../../../docs/adr/0031-kontext-und-verdichtung.md) |
+| D40 | Gemeldet, geschätzt, zuletzt bekannt und unbekannt unterscheiden. Ausnahme zu S-47 seit dem 27.12.2026 (remote-control/241, Wunsch des Nutzers): Am Handy zeigt auch eine Schätzung den Füllstand, mit „ca.“ oder „≈“. | [Produkt](../spec.md#kontextanzeige-und-verdichtung) · [ADR 0031](../../../docs/adr/0031-kontext-und-verdichtung.md) |
 | D41 | Verdichtung und neuer Chat getrennt anbieten. Konfigurierbare Hinweise bei 70, 85 und 95 Prozent. Keine ungefragte Verdichtung durch Minimap. | [Produkt](../spec.md#kontextanzeige-und-verdichtung) · [ADR 0031](../../../docs/adr/0031-kontext-und-verdichtung.md) |
 
 ## Widerspruchsprüfung

@@ -13,7 +13,8 @@ import { readableText, readDecision } from '../decision-text'
 import { classify, connectionError, type Message, type Rpc } from './rpc'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-const usage = v.object({ last: v.object({ inputTokens: tokens, outputTokens: tokens }) })
+const counted = v.object({ inputTokens: tokens, outputTokens: tokens })
+const usage = v.object({ last: counted, total: v.optional(counted) })
 const finished = v.object({ id: v.string(), status: v.string(), error: v.nullish(v.unknown()) })
 const answer = v.object({ type: v.literal('agentMessage'), text: v.string() })
 const delta = v.object({ itemId: v.string(), delta: v.string() })
@@ -85,6 +86,8 @@ export function watchTurn(
     settle = resolve
   })
   const sum = { inputTokens: 0, outputTokens: 0 }
+  /** Der zuletzt gemeldete Gesamtstand des Threads. */
+  let reached: v.InferOutput<typeof counted> | undefined
   const readers = new Map<string, (delta: string) => string>()
 
   /** Auch Anfragen von Unteragenten des Turns, die einen eigenen Thread haben. */
@@ -135,8 +138,12 @@ export function watchTurn(
     } else if (method === 'thread/tokenUsage/updated') {
       const read = v.safeParse(usage, params['tokenUsage'])
       if (!read.success) return
-      sum.inputTokens += read.output.last.inputTokens
-      sum.outputTokens += read.output.last.outputTokens
+      const { last: call, total } = read.output
+      // Ändert sich nur das Kontingent, schickt Codex den letzten Aufruf noch einmal; der Gesamtstand bleibt dann gleich.
+      if (total && total.inputTokens === reached?.inputTokens && total.outputTokens === reached.outputTokens) return
+      reached = total
+      sum.inputTokens += call.inputTokens
+      sum.outputTokens += call.outputTokens
     } else if (method === 'turn/completed') {
       const read = v.safeParse(finished, params['turn'])
       if (!read.success) return

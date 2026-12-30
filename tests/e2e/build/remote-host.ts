@@ -12,8 +12,9 @@ const place = {
   // `profile.ts` prüft die Variable vorher.
   folder: join(process.env['MINIMAP_E2E_ROOT'] ?? '', 'remote-control'),
   addresses: ['127.0.0.1'],
-  port: 0
+  // Nach einem Neustart im selben Fall findet das Handy den Rechner nur unter demselben Port wieder.
+  port: Number(process.env['MINIMAP_E2E_REMOTE_PORT'] ?? 0)
 }
 
-export const isolatedRemote: RemoteControl = (chat, devices, certificate, log) =>
-  remoteHost(chat, devices, certificate, log, place)
+export const isolatedRemote: RemoteControl = (chat, devices, certificate, log, invites) =>
+  remoteHost(chat, devices, certificate, log, place, invites)

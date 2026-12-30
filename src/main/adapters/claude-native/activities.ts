@@ -1,6 +1,13 @@
 import type { RunMeter } from '../../../shared/sessions/native-meter'
 import * as v from 'valibot'
-import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
+import {
+  actionId,
+  requestSubject,
+  subject,
+  type NativeProfile,
+  type NativeRefusal,
+  type tool
+} from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isInteractionsTool, SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
 import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
@@ -11,6 +18,30 @@ import { textValue } from '../../../shared/cli-calls/values'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
+/**
+ * Warum der Leser einen Lauf verwirft. `line`: Zeile unlesbar. `limit`: zu lang (`output.ts`). `init`, `session`, `control`: Bindung
+ * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
+ * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
+ * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ * `silent`: Der Lauf rührte sich zu lange nicht (`quiet.ts`).
+ */
+export type Discard =
+  | 'line'
+  | 'limit'
+  | 'init'
+  | 'session'
+  | 'control'
+  | 'order'
+  | 'message'
+  | 'stream'
+  | 'result'
+  | 'open-tool'
+  | 'process'
+  | 'no-result'
+  | 'exit'
+  | 'empty'
+  | 'waiting'
+  | 'silent'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -35,8 +66,12 @@ export interface OutputHooks {
   compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
+  /** Der Grund, wenn Minimap selbst ablehnte und nicht der Nutzer (remote-control/200). */
+  refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
+  /** Der Ausgang bleibt offen, aus diesem Grund; ohne Inhalte, für das Protokoll (remote-control/223). */
+  discarded?(reason: Discard): void
 }
 const initialization = v.object({
   tools: v.array(v.string()),
@@ -69,7 +104,7 @@ function reportServer({ mcp_servers, tools }: v.InferOutput<typeof initializatio
 }
 const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
-const bash = v.object({ command: subject })
+const bash = v.object({ command: requestSubject })
 const search = v.object({ pattern: subject })
 const questions = v.object({ questions: v.array(v.object({ question: subject })) })
 const answer = v.object({
@@ -89,6 +124,7 @@ const commandOutput = v.object({
   exitCode: v.optional(v.unknown()),
   exit_code: v.optional(v.unknown())
 })
+const inBackground = v.object({ backgroundTaskId: v.pipe(v.string(), v.nonEmpty()) })
 type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
@@ -123,12 +159,14 @@ function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) 
   return mode === expected
 }
 
-type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined
+type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'>
 
 /**
  * Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI.
  * Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief: der Name, denn Inhalte einer
- * Interaktion gehören nicht in den Verlauf der Werkzeuge. Beim festen Werkzeug steht die gerufene Operation.
+ * Interaktion gehören nicht in den Verlauf der Werkzeuge. Beim festen Werkzeug steht die gerufene Operation. Eine Eingabe,
+ * die Minimap nicht liest, steht mit dem Namen des Werkzeugs da: Die Freigabe lehnt sie ab (`decisions`), der Lauf geht
+ * weiter (remote-control/55).
  */
 function describeTool(name: string, input: unknown): Described {
   return isSessionServerTool(name) ? { action: 'other', target: shownToolName(name, input) } : describe(name, input)
@@ -136,8 +174,7 @@ function describeTool(name: string, input: unknown): Described {
 function describe(name: string, input: unknown): Described {
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
-    if (parsed.success) return { action: 'command', target: parsed.output.command }
-    return
+    return { action: 'command', target: parsed.success ? parsed.output.command : name }
   }
   if (name === 'AskUserQuestion') {
     const parsed = v.safeParse(questions, input)
@@ -146,10 +183,10 @@ function describe(name: string, input: unknown): Described {
   if (name === 'Glob' || name === 'Grep') {
     const parsed = v.safeParse(search, input)
     if (parsed.success) return { action: 'read', exploration: 'search', target: parsed.output.pattern }
-    return
+    return { action: 'read', exploration: 'search', target: name }
   }
   const parsed = v.safeParse(file, input)
-  if (!parsed.success) return
+  if (!parsed.success) return { action: name === 'Read' ? 'read' : 'file', target: name }
   const target = parsed.output.file_path
   return name === 'Read'
     ? { action: 'read', exploration: 'read', target, previewPath: target }
@@ -190,6 +227,8 @@ export function activities(hooks: OutputHooks | undefined) {
   const entries = new Map<string, Entry>()
   let blocked = false
   let lastResult: Tool['status'] | undefined
+  /** Ein Befehl ging in den Hintergrund; wann er endet, meldet die CLI nicht. */
+  let isBackground = false
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
@@ -217,7 +256,6 @@ export function activities(hooks: OutputHooks | undefined) {
     entries.set(id, entry)
     if (partial) return true
     const detail = describeTool(name, input)
-    if (!detail) return false
     if (entry.running) return entry.running.target === detail.target
     entry.running = {
       ...detail,
@@ -236,7 +274,8 @@ export function activities(hooks: OutputHooks | undefined) {
     const { actionId } = entry.running
     hooks.settled?.(actionId)
     const provenance = status === 'completed' ? 'provider' : entry.running.provenance
-    hooks.activity({ ...entry.running, status, provenance, ...evidence })
+    const refusal = status === 'declined' ? hooks.refusal?.(actionId) : undefined
+    hooks.activity({ ...entry.running, status, provenance, ...evidence, ...(refusal && { refusal }) })
     return true
   }
   function isDenied(entry: Entry) {
@@ -259,6 +298,10 @@ export function activities(hooks: OutputHooks | undefined) {
     }
     return finish(entry, parsed.output.is_error ? 'failed' : 'completed')
   }
+  /** Gilt dem ganzen Lauf, auch wenn die Ausgabe zu keinem Werkzeug eindeutig gehört. */
+  function observe(rawOutput: unknown) {
+    if (v.is(inBackground, rawOutput)) isBackground = true
+  }
   function denied(data: unknown) {
     const parsed = v.safeParse(denial, data)
     if (!parsed.success) return
@@ -268,12 +311,18 @@ export function activities(hooks: OutputHooks | undefined) {
   function settle(denials: unknown[], error: boolean) {
     for (const item of denials) denied(item)
     for (const entry of entries.values()) {
-      if (entry.done) continue
+      // Nur begonnen: Der Aufruf riss ab, bevor die CLI ihn ausführen konnte (remote-control/223).
+      if (entry.done || !entry.running) continue
       if (isDenied(entry)) finish(entry, 'declined')
       else if (error) finish(entry, 'failed')
       else return false
     }
     return true
   }
-  return { initialize, use, result, denied, settle, last: () => lastResult, blocked: () => blocked }
+  /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
+  const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
+  return {
+    ...{ initialize, use, result, observe, denied, settle, working },
+    ...{ hasBackground: () => isBackground, last: () => lastResult, blocked: () => blocked }
+  }
 }

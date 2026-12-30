@@ -1,5 +1,6 @@
 import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
+import { hearsOutsiders, lacksBranch } from './required-filter'
 import { fitsInputs } from './trigger-inputs'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
@@ -15,7 +16,8 @@ import {
   promptCompletion,
   taskSettingsSchema,
   type TaskSettings,
-  type WorkflowField
+  type WorkflowField,
+  type NamedOutputs
 } from './settings'
 
 type FindingCode =
@@ -34,6 +36,8 @@ type FindingCode =
   | 'invalidCondition'
   | 'typeMismatch'
   | 'unwatchedPath'
+  | 'missingBranch'
+  | 'foreignComments'
   | 'triggerInputs'
   | 'commandPrompt'
   | 'sessionRights'
@@ -143,17 +147,22 @@ function allowedEvents(node: WorkflowNode, settings: TaskSettings) {
   )
 }
 
-/** Ein Pfad, den der Wächter der Umgebung nicht sieht, bekäme nie ein Ereignis (architecture/129). */
-function unwatched(settings: TaskSettings) {
-  return [v.safeParse(triggerSchema, settings['trigger']), v.safeParse(observedWaitSchema, settings['wait'])].some(
-    (parsed) => parsed.success && unwatchedPath(parsed.output)
-  )
+/** Worauf der Schritt hört und nie ein Ereignis bekäme: ein Pfad, den der Wächter nicht sieht (architecture/129), oder Commits ohne Branch (remote-control/236). */
+function deaf(settings: TaskSettings): FindingCode | undefined {
+  const heard = [
+    v.safeParse(triggerSchema, settings['trigger']),
+    v.safeParse(observedWaitSchema, settings['wait'])
+  ].flatMap((parsed) => (parsed.success ? [parsed.output] : []))
+  if (heard.some(unwatchedPath)) return 'unwatchedPath'
+  if (heard.some(lacksBranch)) return 'missingBranch'
+  return heard.some(hearsOutsiders) ? 'foreignComments' : undefined
 }
 
 function checkTask(node: WorkflowNode, settings: TaskSettings, report: Report) {
   const { completion, taskList } = settings
+  const unheard = deaf(settings)
   if (!allowedEvents(node, settings)) report(node.id, 'invalidSettings')
-  else if (unwatched(settings)) report(node.id, 'unwatchedPath')
+  else if (unheard) report(node.id, unheard)
   if (['human', 'prompt', 'agent', 'service'].includes(node.kind) && !completion) report(node.id, 'missingCompletion')
   if (node.kind === 'agent' && !node.agentId) report(node.id, 'invalidReference')
   if (node.kind === 'call' && (!node.calledWorkflowId || !node.calledVersion)) report(node.id, 'invalidReference')
@@ -263,6 +272,16 @@ function checkTriggerInputs(id: string, settings: TaskSettings, startFields: Wor
     report(id, 'triggerInputs')
 }
 
+/** Das benannte Ergebnis nimmt nur Ausgaben von Schritten, je Feld mit einem Typ. */
+function checkResult(def: WorkflowDefinition, result: NamedOutputs, fields: Fields, report: Report) {
+  const steps = new Set(def.nodes.map(({ id }) => id))
+  for (const { from } of result) {
+    const types = from.map((name) => (steps.has(name.slice(0, name.indexOf('.'))) ? fields.get(name) : undefined))
+    if (types.includes(undefined)) report(def.id, 'invalidReference')
+    else if (new Set(types).size > 1) report(def.id, 'typeMismatch')
+  }
+}
+
 function checkSettings(def: WorkflowDefinition, report: Report) {
   const fields: Fields = new Map()
   const settings = v.safeParse(definitionSettingsSchema, def.settings ?? {})
@@ -281,6 +300,7 @@ function checkSettings(def: WorkflowDefinition, report: Report) {
     if (settings.success) checkTriggerInputs(id, task, settings.output.startFields, report)
   }
   checkConditions(def, fields, report)
+  if (settings.success && settings.output.result) checkResult(def, settings.output.result, fields, report)
 }
 
 /** Reine Modellprüfung. Speichern eines Entwurfs erfordert nur readWorkflow. Rechte prüft der Hauptprozess. */

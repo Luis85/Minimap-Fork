@@ -67,6 +67,8 @@ export const workflowCanvas = {
     invalidCondition: 'Invalid condition',
     typeMismatch: 'Type mismatch',
     unwatchedPath: 'The path is outside the environment watcher',
+    missingBranch: 'The filter names no branch',
+    foreignComments: 'Comments by outsiders do not start an autopilot',
     triggerInputs: 'An input from the event does not fit its start field',
     commandPrompt: 'The prompt starts with / or ! and will not be sent. Choose the skill in its own field',
     sessionRights: 'New session: “Edit” at most. Existing session: “Full access” only',

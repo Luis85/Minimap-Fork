@@ -20,7 +20,9 @@ const specs = {
   sprache: /[\\/]e2e[\\/]sprache[\\/](?:einstellungen|gemerkt)\.e2e\.mjs$/,
   englisch: /[\\/]e2e[\\/]sprache[\\/]englisch\.e2e\.mjs$/,
   // Messung der Eingabe-Latenz, nur auf Verlangen (terminal/62).
-  latenz: /[\\/]e2e[\\/]messen[\\/][^\\/]+\.e2e\.mjs$/
+  latenz: /[\\/]e2e[\\/]messen[\\/][^\\/]+\.e2e\.mjs$/,
+  // Messung der Leistung am Handy, nur auf Verlangen (remote-control/363).
+  leistung: /[\\/]e2e[\\/]messen[\\/]leistung\.e2e\.mjs$/
 }[stage]
 if (!specs) throw new Error(`Unbekannte Stufe: ${stage}`)
 // MINIMAP_E2E_GREP: nur Fälle, deren Titel den Text enthält, etwa um einen Fall oft zu wiederholen.

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "{{ordner:werkzeug}}": [
+    {
+      "kind": "session",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "openedAt": 1796893200002
+    },
+    {
+      "kind": "file",
+      "id": "README.md",
+      "openedAt": 1796893200001
+    }
+  ],
+  "{{ordner:Projekt Übersicht}}": [
+    {
+      "kind": "session",
+      "id": "00000000-0000-4000-8000-000000000002",
+      "openedAt": 1796893200002
+    },
+    {
+      "kind": "file",
+      "id": "Notizen/Übersicht.md",
+      "openedAt": 1796893200001
+    }
+  ]
+}

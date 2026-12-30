@@ -45,6 +45,24 @@ export function decisionEvidence(raw: string) {
   return parsed.success ? parsed.output.evidence : undefined
 }
 
+/** Was ein Mensch wählte, auch wo „nein“ den Schritt nicht ablehnt, sondern sein Ergebnis ist. */
+export function decisionChoice(raw: string) {
+  const parsed = v.safeParse(answer, raw)
+  return parsed.success ? parsed.output.choice : undefined
+}
+
+/**
+ * Das Feld, dessen Wert die Wahl selbst ist (`verdict: true`, checks/16): Ja wird `true`, nein `false`, und beides
+ * schließt den Schritt ab. Nur an einem Schritt für einen Menschen; ohne es lehnt „nein“ den Schritt ab.
+ */
+function verdictOf(node: WorkflowNode): string | undefined {
+  if (node.kind !== 'human') return undefined
+  const parsed = v.safeParse(taskSettingsSchema, node.settings ?? {})
+  return parsed.success
+    ? parsed.output.outputs.find((field) => field['verdict'] === true && field.type === 'boolean')?.name
+    : undefined
+}
+
 export function decisionFields(node: WorkflowNode) {
   const parsed = v.safeParse(taskSettingsSchema, node.settings ?? {})
   if (!parsed.success) return undefined
@@ -55,7 +73,8 @@ export function decisionFields(node: WorkflowNode) {
     if (field['secret'] || field['sensitive'] || field['secretRef']) return undefined
     fields.set(field.name, { ...field, required: previous?.required || field.required })
   }
-  return [...fields.values()]
+  const verdict = verdictOf(node)
+  return [...fields.values()].filter(({ name }) => name !== verdict)
 }
 
 export function revisionChoices(run: WorkflowRun, node: WorkflowNode) {
@@ -65,26 +84,46 @@ export function revisionChoices(run: WorkflowRun, node: WorkflowNode) {
   return run.definition.nodes.filter((n) => completed.has(n.id) && n.parentId === node.parentId)
 }
 
+/** Ob es zu jedem Wert ein Feld gibt, jeder zu seinem passt und kein nötiger fehlt. */
+function areDeclared(fields: ReturnType<typeof decisionFields>, values: Readonly<Record<string, unknown>>): boolean {
+  if (!fields) return false
+  const names = new Set(fields.map((f) => f.name))
+  if (Object.keys(values).some((key) => !names.has(key))) return false
+  return fields.every(({ name, type, required }) =>
+    values[name] === undefined ? !required : validFieldValue(type, values[name])
+  )
+}
+
 /** Nur erklärte Werte erreichen die Ablaufsteuerung. Den Grund liest `decisionEvidence` fürs Journal. */
 export function readDecision(run: WorkflowRun, node: WorkflowNode, questionId: string, raw: string) {
   const parsed = v.safeParse(answer, raw)
   if (!parsed.success || parsed.output.questionId !== questionId) return undefined
   const response = parsed.output
-  if (response.choice === 'reject') return { kind: 'reject' } as const
+  const verdict = verdictOf(node)
+  if (response.choice === 'reject')
+    return verdict ? ({ kind: 'complete', outputs: { [verdict]: false } } as const) : ({ kind: 'reject' } as const)
   if (response.choice === 'revise') {
     const target = revisionChoices(run, node).find((n) => n.id === response.targetId)
     return target ? ({ kind: 'revise', targetId: target.id, safeToRepeat: true } as const) : undefined
   }
   // Auch ein Schritt mit geprüften Bedingungen: Ein Mensch schließt ihn ab, wenn er ihn braucht (workflows/73).
   if (node.kind === 'prompt' && !promptCompletion(node.settings?.['completion'])) return undefined
-  const fields = decisionFields(node)
-  if (!fields) return undefined
-  const names = new Set(fields.map((f) => f.name))
-  if (Object.keys(response.values).some((key) => !names.has(key))) return undefined
-  for (const field of fields) {
-    const value = response.values[field.name]
-    if (value === undefined ? !field.required : validFieldValue(field.type, value)) continue
-    return undefined
+  if (!areDeclared(decisionFields(node), response.values)) return undefined
+  return { kind: 'complete', outputs: { ...response.values, ...(verdict && { [verdict]: true }) } } as const
+}
+
+/** Die Antwort auf die offene Frage nach einem Urteil; ohne Wert fragt der Lauf gerade nach keinem. */
+export function verdictAnswer({ definition, checkpoints }: WorkflowRun, passed: boolean, evidence: string) {
+  const last = checkpoints.at(-1)
+  const asked = last?.state.pending.find(({ status, nodeId }) => {
+    const node = definition.nodes.find(({ id }) => id === nodeId)
+    return status === 'waiting' && !!node && verdictOf(node) !== undefined
+  })
+  if (!last || !asked?.questionId) return undefined
+  const { questionId, invocationId } = asked
+  const choice = passed ? 'accept' : 'reject'
+  return {
+    ...{ sequence: last.sequence, invocationId, questionId },
+    answer: JSON.stringify({ questionId, choice, evidence, values: {} })
   }
-  return { kind: 'complete', outputs: response.values } as const
 }

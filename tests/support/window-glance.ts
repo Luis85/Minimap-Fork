@@ -17,6 +17,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { noShow } from '@tests/fakes/views'
+import { noChats } from '@tests/fakes/own-chat'
 
 export function glanceOver(
   parts: Pick<AgentApiHandlerParts, 'views' | 'capture'> & Pick<AgentOperationParts, 'registry'>
@@ -34,6 +35,7 @@ export function glanceOver(
     services: noServices,
     views,
     autopilots: noProposals,
+    chats: noChats,
     capture,
     ecsModel: noEcsModel,
     core: windowlessCore(),

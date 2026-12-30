@@ -80,7 +80,7 @@ describe('Entwürfe: betroffene Tests und eigenes Tor', () => {
   it('electron-e2e.yml: bei Entwürfen kein Job', () => {
     for (const [job, { if: when }] of Object.entries(jobsOf('electron-e2e.yml')))
       expect(String(when), job).toMatch(
-        /!github\.event\.pull_request\.draft|^needs\.stand\.outputs\.neu == 'true'$|^github\.event_name != 'pull_request'$|^github\.event_name == 'schedule'( \|\| \(github\.event_name == 'workflow_dispatch' && [^|]+\))?$/
+        /!github\.event\.pull_request\.draft|^needs\.stand\.outputs\.neu == 'true'$|^github\.event_name != 'pull_request'( && inputs\.systeme != 'leistung')?$|^github\.event_name == 'workflow_dispatch' && inputs\.systeme == 'leistung'$|^github\.event_name == 'schedule'( \|\| \(github\.event_name == 'workflow_dispatch' && [^|]+\))?$/
       )
   })
 })

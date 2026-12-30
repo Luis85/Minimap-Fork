@@ -95,6 +95,30 @@ it('schützt fremde Läufe und liefert die Zeitleiste mit Wiedergabe ohne Fenste
   expect(await reader.next()).toMatchObject({ value: { change: { kind: 'interrupted' } } })
   await reader.return?.()
 })
+it('sagt, dass etwas fehlt, wenn die Stelle in einer zusammengefassten Antwort liegt (remote-control/371)', async () => {
+  const { gate, session, native } = await setup()
+  const found = native.find(U, sid(session))
+  if ('reason' in found) throw Error(found.reason)
+  const { conversation } = found.value.entry
+  const text = (sequence: number) => ({ kind: 'text-delta', sessionId: sid(session), runId: 'r', sequence, text: 'x' })
+  conversation.history.push({ commandId: 'c', prompt: 'Hi', events: [text(1), text(9)] as never })
+  conversation.snapshot = { ...conversation.snapshot, sequence: 9 }
+  const first = async (after: number) => {
+    const stream = await gate.subscribe({
+      operation: 'sessions.timeline',
+      input: { session, after },
+      caller: codex,
+      folder: U
+    })
+    if ('reason' in stream) throw Error(stream.reason)
+    const reader = stream[Symbol.asyncIterator]()
+    const { value } = await reader.next()
+    await reader.return?.()
+    return value
+  }
+  expect(await first(4)).toMatchObject({ missed: true, snapshot: { events: [{ sequence: 9 }] } })
+  for (const after of [0, 8, 9]) expect(await first(after)).not.toHaveProperty('missed')
+})
 it('schickt eine Datei mit Zugangsdaten nicht mit (agenten-zugriff/73)', async () => {
   const world = await dataFolderWorld('beside', { 'privat.md': 'x' }, { beside: { 'app/.env': 'TOKEN=GEHEIM' } })
   onTestFinished(world.dispose)
@@ -187,8 +211,15 @@ it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab'
   for (const wrong of [{ decision: 'approve' }, { text: undefined }])
     expect(await call('sessions.answer', { ...input, ...wrong })).toEqual({ reason: 'wrong-request' })
   expect(answer).not.toHaveBeenCalled()
-  const replies = await Promise.all([call('sessions.answer', input), call('sessions.answer', input)])
-  expect(replies.filter((result) => 'value' in result)).toHaveLength(1)
+  // Dieselbe Antwort doppelt teilt ihr Ergebnis, eine andere kommt zu spät; der Anbieter bekommt genau eine (364).
+  const [first, again, other] = await Promise.all([
+    call('sessions.answer', input),
+    call('sessions.answer', input),
+    call('sessions.answer', { ...input, text: 'Nein' })
+  ])
+  expect(first).toHaveProperty('value')
+  expect(again).toEqual(first)
+  expect(other).toHaveProperty('reason')
   expect(answer).toHaveBeenCalledOnce()
 })
 

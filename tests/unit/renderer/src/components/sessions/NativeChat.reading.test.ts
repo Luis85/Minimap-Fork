@@ -64,6 +64,7 @@ beforeEach(() => {
       start: vi.fn(),
       steer: vi.fn(),
       interrupt: vi.fn().mockResolvedValue({ value: true }),
+      seen: vi.fn(),
       capabilities: vi.fn().mockResolvedValue({
         value: {
           models: [{ id: 'm', efforts: [], defaultEffort: null }],
@@ -424,4 +425,18 @@ it('zeigt die Überlegung eingeklappt, sagt sie nicht an und lässt Lesepunkt un
   expect(details.get('summary').text()).toBe('Überlegt · 0,1 s')
   // Angesagt wird nur die fertige Antwort, nicht die Überlegung oder ihre Fragmente.
   expect(said).toEqual(['Neuer Beitrag'])
+})
+
+it('meldet das gesehene Ende für die Handys, nur mit dem Fenster im Vordergrund (remote-control/294)', async () => {
+  vi.useFakeTimers()
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100)
+  document.elementFromPoint = () => document.querySelector('.history')
+  await open()
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(api.native.seen).not.toHaveBeenCalled()
+  focus.mockReturnValue(true)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(api.native.seen).toHaveBeenCalledExactlyOnceWith({ sessionId: first, sequence: 3 })
+  vi.useRealTimers()
 })

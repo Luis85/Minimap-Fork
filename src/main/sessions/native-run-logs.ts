@@ -43,7 +43,7 @@ function bounded(files: SavedDiff['files']) {
 /** Das Journal gehört der Session. Späte Prüfungen dürfen gelöschte oder ersetzte Sessions nie zurückbringen. */
 export function createRunLogs(
   find: Lookup,
-  save: (later: boolean, entry: NativeEntry) => unknown,
+  save: (entry: NativeEntry) => unknown,
   entries: (root: AbsolutePath) => NativeReply<NativeEntry[]>
 ) {
   let policy: (() => boolean) | undefined
@@ -62,12 +62,14 @@ export function createRunLogs(
     }
   }
   const enabled = () => policy?.() ?? false
-  function trim(root: AbsolutePath) {
+  /** Die Chats, denen die Regeln dabei Belege nahmen. */
+  function trim(root: AbsolutePath): NativeEntry[] {
     const limits = rules(root)
-    if (!limits.days && !limits.bytes) return
+    if (!limits.days && !limits.bytes) return []
     const all = entries(root)
-    if ('value' in all)
-      prune(all.value, retentionPlan(all.value, { ...limits, global: [], patterns: [] }, [], Date.now()).rows)
+    if ('reason' in all) return []
+    const { rows } = retentionPlan(all.value, { ...limits, global: [], patterns: [] }, [], Date.now())
+    return prune(all.value, rows).changed
   }
   async function capture(
     root: AbsolutePath,
@@ -85,7 +87,7 @@ export function createRunLogs(
       : undefined
     if (excluded(rules(root), path, previous)) {
       ;(entry.omittedDiffs ??= []).push(sequence)
-      save(false, entry)
+      save(entry)
       return
     }
     const command = entry.conversation.history.at(-1)?.commandId
@@ -96,8 +98,7 @@ export function createRunLogs(
     const live = find(root, id)
     if ('reason' in live || live.value.entry !== entry || excluded(rules(root), path, previous)) return
     if (retain(entry, command, file)) {
-      trim(root)
-      save(false, entry)
+      for (const changed of new Set([entry, ...trim(root)])) save(changed)
     }
   }
   const observe: NativeObserver = ({ environment }, event) => {

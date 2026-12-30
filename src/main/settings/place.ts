@@ -15,6 +15,12 @@ interface Project {
 }
 export type Place = { readonly profile: Profile } | { readonly project: Project }
 
+/**
+ * Rechte und Geheimnisse setzt nur der Besitzer. Beides kommt auch immer frisch aus der Datei: Eine strengere Wahl gilt
+ * sofort, und ein alter Verweis führte ins Leere.
+ */
+export const isOwned = ({ rights, kind }: SettingDefinition): boolean => rights === true || kind === 'secret'
+
 /** Wo der Wert liegt; `undefined`, wenn die Einstellung je Ordner gilt und keiner genannt ist. */
 export function placeOf(
   key: string,

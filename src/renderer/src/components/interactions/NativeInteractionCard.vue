@@ -17,9 +17,11 @@ import { askMessage, bindInChat, type ChatTarget } from '../../interactions/chat
 import { problemWordOf } from '../../interactions/frame-words'
 import { hasDraft } from '../../interactions/compose-view'
 import { useInteractionsStore } from '../../stores/interactions'
+import InteractionAnswerNote from './InteractionAnswerNote.vue'
 import InteractionMarkers from './InteractionMarkers.vue'
 import NativeInteractionOptions from './NativeInteractionOptions.vue'
 import InteractionStatus from './InteractionStatus.vue'
+import InteractionUnsent from './InteractionUnsent.vue'
 import QuickBlock from './QuickBlock.vue'
 
 /** `anchored`: die Fassung, die der Agent an dieser Stelle zeigte; fehlt am Ende des Verlaufs. */
@@ -66,7 +68,7 @@ const block = computed(() =>
 const blockLocked = computed(() => busy.value || props.item.shownHere === false || !answerable.value)
 const problemWord = computed(() => problem.value && problemWordOf(problem.value, words.value))
 const canSend = computed(() => hasDraft(props.item) && answerable.value)
-const canSendOwn = computed(() => Boolean(ownDraft.value) && answerable.value)
+const canSendOwn = computed(() => answerable.value && store.canSendOwn(props.item))
 const mainLabel = computed(() => props.item.mainAction ?? words.value.send)
 
 function own(): void {
@@ -136,7 +138,9 @@ onMounted(() => {
       :draft="item.draft"
       :chosen-word="chat.chosen"
     />
-    <p v-if="ownDraft" class="own" dir="auto">{{ chat.own }}: {{ ownDraft }}</p>
+    <InteractionUnsent v-if="item.state !== 'pending'" :item="item" />
+    <p v-else-if="ownDraft" class="own" dir="auto">{{ chat.own }}: {{ ownDraft }}</p>
+    <InteractionAnswerNote :item="item" />
     <!-- Dieselben Markierungen wie in der Großansicht, auch die verwaisten (Ticket 18). -->
     <InteractionMarkers :item="item" :ask-refusal="askRefusal" @ask="ask" />
     <p v-if="problem" class="problem" role="alert">{{ problemWord }}</p>

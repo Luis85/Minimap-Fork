@@ -25,7 +25,8 @@ const blockOf = (interaction: Interaction): QuickTypeName | undefined =>
 /** Die Frage im Rahmen; `undefined`, wenn der Rahmen die Interaktion nicht zeigen kann. */
 export function frameQuestionOf(interaction: Interaction): FrameQuestion | undefined {
   const page = pageOf(interaction)
-  if (page) return { question: page.question }
+  // Ohne Frage gibt es nichts zu wählen; `page` ist nur der Platz, den jede Frage im Rahmen hat.
+  if (page) return { question: page.question ?? { id: 'page', options: [] } }
   const block = blockOf(interaction)
   const quick = block && quickFrameOf(interaction.content, interaction.schema)
   return quick && { ...quick, block }

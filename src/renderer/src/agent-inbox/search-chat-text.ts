@@ -13,7 +13,7 @@ import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../shared/text-search'
 import { messagePreview } from './lists'
 import { agentNames, nameOf, type InboxThread } from './threads'
 import type { HitGroup, SearchHit, SearchProgress, SearchSource } from '../search/app-search'
-import type { TextPart } from '../search/match'
+import type { TextPart } from '../../../shared/search/match'
 import { markedRanges, pause, snippetParts, TEXT_DELAY_MS } from '../search/sources/text'
 
 /** Die Eingabe für den Index: so lang wie in der Textsuche und nie länger, als der Vertrag annimmt. */

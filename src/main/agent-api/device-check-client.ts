@@ -1,0 +1,66 @@
+/** Checks und Bitten um Zugriff für ein gekoppeltes Gerät (checks/14): je offenem Projekt eine Frage am Tor, das jedes Recht prüft. */
+import * as v from 'valibot'
+import {
+  remoteAccessRequests,
+  remoteCheckContentOperation,
+  remoteChecks
+} from '../../shared/agent-api/operations/remote-checks'
+import { remoteProjects } from '../../shared/remote'
+import type { RemoteCheckRefusal } from '../../shared/remote/checks'
+import type { DeviceConnection } from '../ports/device-gate'
+import type { RemoteChecks } from '../ports/remote-control'
+
+const REFUSALS: Readonly<Record<string, RemoteCheckRefusal>> = {
+  gone: 'gone',
+  'outside-scope': 'gone',
+  'no-window': 'gone',
+  changed: 'changed',
+  denied: 'denied',
+  incomplete: 'incomplete',
+  'no-access': 'right',
+  'access-revoked': 'right',
+  'no-caller': 'right'
+}
+const refusal = (reason: string | undefined): RemoteCheckRefusal => REFUSALS[reason ?? ''] ?? 'failed'
+
+export function checkClient(gate: DeviceConnection | undefined): RemoteChecks {
+  async function read<S extends v.GenericSchema>(operation: string, input: object, schema: S) {
+    const answer = await gate?.call(operation, input)
+    if (!answer || 'reason' in answer) return undefined
+    const parsed = v.safeParse(schema, answer.value)
+    return parsed.success ? parsed.output : undefined
+  }
+  async function send(operation: string, input: object, authorized: () => boolean) {
+    const answer = await gate?.call(operation, input, { deviceCurrent: authorized })
+    return answer && !('reason' in answer) ? ({ value: true } as const) : { reason: refusal(answer?.reason) }
+  }
+  const projects = async () => (await read('remote.projects', {}, remoteProjects)) ?? []
+  return {
+    list: async () =>
+      Promise.all(
+        (await projects()).map(async ({ id: project, name }) => {
+          const overview = await read(remoteChecks.id, { project }, remoteChecks.output)
+          return { id: project, name, ...(overview && { overview }) }
+        })
+      ),
+    async access() {
+      const found = (await projects()).map(async ({ id: projectId, name: project }) => {
+        const asked = await read(remoteAccessRequests.id, { project: projectId }, remoteAccessRequests.output)
+        return (asked?.requests ?? []).map((request) => ({ projectId, project, request }))
+      })
+      return (await Promise.all(found)).flat()
+    },
+    async content(project, name) {
+      const answer = await gate?.call(remoteCheckContentOperation.id, { project, name })
+      if (!answer) return { reason: 'failed' }
+      if ('reason' in answer) {
+        if (answer.reason === 'granted') return { reason: 'granted' }
+        return { reason: refusal(answer.reason) === 'gone' ? 'gone' : 'failed' }
+      }
+      const content = v.safeParse(remoteCheckContentOperation.output, answer.value)
+      return content.success ? { content: content.output } : { reason: 'failed' }
+    },
+    order: (order, authorized) => send('remote.order-check', order, authorized),
+    decideAccess: (decision, authorized) => send('remote.decide-access', decision, authorized)
+  }
+}

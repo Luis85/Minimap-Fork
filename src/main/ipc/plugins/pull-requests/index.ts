@@ -9,6 +9,7 @@ import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/aut
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
+import type { ChatWakes } from '../../../ports/chat-wakes'
 import type { WindowConnection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
@@ -23,6 +24,7 @@ import {
   sourcePlatform,
   type PrParts
 } from '../../../pull-requests'
+import { workflowConfigOf } from '../../../workflow'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
@@ -50,8 +52,11 @@ interface PullRequestsCore {
   /** Wer dieser Rechner ist (workflows/85). */
   machine: Pick<MachineLabels, 'identity'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
+  opener: { openEnvironments(): readonly AbsolutePath[] }
   /** „Pull Requests zugleich“ und der Abstand der Abfragen (workflows/86). */
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Was Chats abonniert haben (remote-control/138). */
+  chatWakes: Pick<ChatWakes, 'of' | 'sessions' | 'onSaved'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   capabilities?: Pick<Capabilities, 'get'>
   /** Womit ein Fenster die Operationen dieser Erweiterung am Tor fragt (git/14). */
@@ -83,7 +88,9 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     capabilities: { get: true },
     machine: { identity: true },
     registry: { environmentOf: true, environmentPages: true },
+    opener: { openEnvironments: true },
     settings: { get: true, onSet: true },
+    chatWakes: { of: true, sessions: true, onSaved: true },
     agentGate: true
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
@@ -94,6 +101,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       ...core,
       fetches,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
+      projectChecks: () => core.capabilities?.get('project-checks'),
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
     const claims = createPullRequestClaims({
@@ -113,7 +121,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
       })
     )
-    const features = createRecordFeatures(core)
+    const features = createRecordFeatures({
+      ...{ files: core.files, git: core.git },
+      backlogOf: async (root) => (await workflowConfigOf(core, root)).root
+    })
     const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
@@ -122,14 +133,15 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     return {
       service: { ...service, fetches, claims, streams, watch, features },
       reads: context.own(createReads()),
-      view: pullRequestViews(core, service),
+      ...pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
     }
   },
-  // Für die Fernsteuerung (remote-control/12, 13); der Kern reicht es weiter, ohne diese Erweiterung zu kennen.
+  // Für die Fernsteuerung (remote-control/12, 13, 23); der Kern reicht es weiter, ohne diese Erweiterung zu kennen.
   capabilities: {
     'pull-request-view': ({ provided }) => provided.view,
-    'pull-request-sessions': ({ provided }) => provided.sessions
+    'pull-request-sessions': ({ provided }) => provided.sessions,
+    'pull-request-handover': ({ provided }) => provided.handover
   },
   operations: ({ provided: { service } }) => pullRequestHandlers(service),
   routes(router, { core }, { provided: { service, reads } }) {
@@ -183,6 +195,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if ('value' in outcome) await service.watch.readNow(path)
           return outcome
         },
+        projectChecks: ({ id, ...at }, sender) => {
+          const path = root(sender)
+          return path ? service.projectChecks(path, id, at) : Promise.resolve(absent)
+        },
+        checkOutcome: ({ id, run }, sender) => {
+          const path = root(sender)
+          return path ? service.checkOutcome(path, id, run) : Promise.resolve(absent)
+        },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)
           return path ? service.fetchCommits(path, id) : Promise.resolve(absent)
@@ -208,7 +228,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (!path) return absent
           const outcome = await service.change(path, revision, action)
           if ('reason' in outcome) return outcome
-          if (action.kind !== 'link-session') core.autopilot.touch(path)
+          if (action.kind !== 'link-session' && action.kind !== 'unlink-session') core.autopilot.touch(path)
           if (action.kind === 'fastlane') void service.watch.readNow(path)
           return outcome
         }

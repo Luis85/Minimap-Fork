@@ -88,11 +88,20 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       }
     }
   }
+  /** Ein einzelner Lauf, auch ein abgelegter; `undefined`, wenn es ihn nicht gibt. */
+  async function load(runId: string): Promise<MonitoredRun | undefined> {
+    try {
+      const answer = await api.workflowRuns.one({ runId })
+      return 'item' in answer ? answer.item : undefined
+    } catch {
+      return undefined
+    }
+  }
   const follow = followOnce(() => {
     // Der Teil der Ansicht, dessen Revision kam (architecture/135).
     const unsubscribe = api.workflowRuns.onChanged(({ part }) => {
       if (part === 'triggers') void loadTriggers()
-      else void refresh()
+      else if (part === 'runs') void refresh()
     })
     void refresh()
     return [
@@ -209,6 +218,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     plan,
     calls,
     refresh,
+    load,
     follow,
     preview,
     change,
