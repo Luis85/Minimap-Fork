@@ -2,11 +2,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
-import { MAX_ATTACHMENTS } from '@src/main/work-contexts/sessions'
+import { MAX_ATTACHMENTS, unchanged } from '@src/main/work-contexts/sessions'
 import { native, type NativeDraft } from '@src/shared/contract/native'
 import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
 import { CONTINUATION_ATTACHMENT } from '@src/shared/work-contexts/continuations'
 import { sourceAttachment } from '@src/shared/work-contexts/sources'
+import { deferred } from '@tests/support/deferred'
 import { profileFolder } from '@tests/support/profile-folder'
 import { goal, prepareAttachment, setup, setupWithStore, usedWithoutHistory } from './native-context-world'
 
@@ -221,6 +222,75 @@ it('behält den neuen Grundkontext nach einer alten Bestätigung auch bei belegt
     })
     expect(after).not.toHaveProperty('sessions.value.links.0.attached')
   } finally {
+    await store.close()
+  }
+})
+
+it('verliert bei gleichzeitiger Wiederholung mit Anhang auch nach belegter Abrechnung keinen Arbeitsstand', async () => {
+  const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
+  const store = workContextClient(async (request) => execute(structuredClone(request)))
+  const waiting = deferred<void>()
+  const resume = deferred<void>()
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  try {
+    const { a, call, projectId, provider, draft } = await setupWithStore(store, {
+      async prepare(_item, input) {
+        if (!input.references.length) {
+          waiting.resolve()
+          await resume.promise
+        }
+        return unchanged(input)
+      }
+    })
+    const { workContext, ...plain } = draft
+    const before = await store.sessionLinks(projectId)
+    expect(before).toMatchObject({ value: { uses: [], links: [{ contextId: workContext.id }] } })
+    const start = vi.spyOn(provider, 'start')
+    const original = call(native.start, plain, a)
+    await Promise.race([waiting.promise, original])
+    expect(start).not.toHaveBeenCalled()
+
+    // Beide Anfragen beginnen, ehe die erste im Verlauf steht. Ein Fehler
+    // beim Zurückgeben darf keinen Anhang dem falschen Auftrag zuordnen.
+    const reserve = store.reserveContext.bind(store)
+    const reserving = vi.spyOn(store, 'reserveContext').mockImplementationOnce(async (...args) => {
+      const result = await reserve(...args)
+      entered.resolve()
+      await release.promise
+      return result
+    })
+    const settle = vi.spyOn(store, 'settleContext').mockResolvedValueOnce({ reason: 'busy' })
+    const concurrent = call(native.start, draft, a)
+    try {
+      await Promise.race([entered.promise, concurrent])
+      resume.resolve()
+      expect(await original).toMatchObject({
+        value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
+      })
+      expect(start.mock.calls[0]![0].references).toEqual([])
+      expect.soft(reserving).not.toHaveBeenCalled()
+    } finally {
+      release.resolve()
+    }
+    expect.soft(await concurrent).toStrictEqual({ reason: 'busy' })
+    expect.soft(settle).not.toHaveBeenCalled()
+    settle.mockRestore()
+    reserving.mockRestore()
+    expect.soft(await store.sessionLinks(projectId)).toStrictEqual(before)
+    expect(execute({ op: 'close' })).toBe(true)
+    expect.soft(await store.sessionLinks(projectId)).toStrictEqual(before)
+    expect.soft(await call(native.start, draft, a)).toStrictEqual({ reason: 'wrong-request' })
+    expect(start).toHaveBeenCalledOnce()
+    expect(await call(native.start, { ...draft, commandId: 'two' }, a)).toHaveProperty('value')
+    expect(start).toHaveBeenCalledTimes(2)
+    expect(start.mock.calls[1]![0]).toMatchObject({
+      references: [{ kind: 'attachment', name: BASE_ATTACHMENT }],
+      contents: [{ index: 0, text: expect.stringContaining(goal.text) }]
+    })
+  } finally {
+    resume.resolve()
+    release.resolve()
     await store.close()
   }
 })
