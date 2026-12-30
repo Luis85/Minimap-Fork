@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-halt-worktrees-entfernen-253f356"
 title: "Kein langer Halt beim Entfernen mehrerer Worktrees"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T21:22:06.516Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/halt-worktrees-entfernen"
 base: "main"
 worktree: ".claude/worktrees/fix-halt-worktrees-entfernen"
 created_at: "2026-12-30T21:22:06.516Z"
-updated_at: "2026-12-30T21:22:06.516Z"
-github: null
+updated_at: "2026-12-30T21:24:03.447Z"
+github:
+  number: 441
+  url: "https://github.com/MichaelKayos/Minimap/pull/441"
+  node_id: "PR_kwDOWAAyNc8AAAABbqV7fQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "3b19aa809026fe65b310e51e45568e034cce05db"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 240
+  deletions: 27
+  changed_files: 8
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T21:24:00Z"
+  updated_at: "2026-12-30T21:24:03Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T21:24:03.447Z"
 ---
 
 # Kein langer Halt beim Entfernen mehrerer Worktrees
 
-`pr-fix-halt-worktrees-entfernen-253f356` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-halt-worktrees-entfernen-253f356` · [#441](https://github.com/MichaelKayos/Minimap/pull/441) · Stufe: in-development
 
 ## Worum es geht
 
@@ -65,3 +103,9 @@ github: null
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-halt-worktrees-entfernen-253f356 -->
+
+## Kommentare
