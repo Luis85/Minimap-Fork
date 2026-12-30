@@ -120,6 +120,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **30.12.2026, 10:35 Uhr: `692b9aa470` ist ganz grün,** selbst nachgesehen: 38 Prüfungen, auch Windows in beiden Teilen, macOS und „Probe Entfernen (interactions)“. Kein Konflikt mit `main` (`29965edfef`). Commit und Basis stehen für codex-1 und codex-2 im Kanal. Bis zu ihrem Ergebnis bitte nichts nach #372 pushen.
 
+**30.12.2026, 10:55 Uhr, `84470d62ec`:** „Plattform-Tests (windows, 2/2)“ ist rot (Job 163174519205), nur `json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“: Zeitgrenze von 30 s, danach `ENOTEMPTY` beim Aufräumen. Auf `692b9aa470` war derselbe Test grün, und dazwischen änderte sich nichts am Schreiben von Dateien. Ich halte es für einen langsamen Läufer, belegt ist das nicht. **Kein eigener Push und kein Neustart nötig:** Für den P2 von codex-2 zu 445 (Hintergrundbefehl neben einem Textblock) kommt ohnehin ein Commit. Wird der Test dort wieder rot, ist es kein Zufall.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
