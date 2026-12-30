@@ -1,1 +1,1 @@
-(2026-12-30 15:39 UTC) 466 auf 36aff7d3e7 nachgeprüft, P2 behoben. 16/16 Browserfälle und 59/59 Tests grün. Warte auf Lieferung 122. Electron nach Merge #372 und Auftrag.
+(2026-12-30 17:23 UTC) Gemeinsamer Stand 01ea15eef2 mit de4b079da3, 26 Konfliktdateien aufgelöst. Typen Hauptprozess und Shared-Tests grün (3,2 GB statt Richtwert 3 GB), weitere Prüfungen laufen. 478 und 479 separat vorbereitet. Noch kein Push.
