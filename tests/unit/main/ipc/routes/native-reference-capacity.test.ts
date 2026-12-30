@@ -93,11 +93,15 @@ async function setup(count: number) {
     workContext: { id, ...attached },
     references: [...references, { kind: 'quote' as const, text: draft.quote }]
   }
-  async function reopen() {
+  async function readAgain() {
     sessions.dispose()
     const next = await app(data, contexts)
     onTestFinished(() => next.sessions.dispose())
     const result = await next.call(native.snapshot, sessionId, next.window)
+    return { next, result }
+  }
+  async function reopen() {
+    const { next, result } = await readAgain()
     expect.soft(next.history.fateOf(sessionId)).toBeUndefined()
     expect.soft(next.history.notices()).toEqual([])
     return result
@@ -107,6 +111,7 @@ async function setup(count: number) {
     draft,
     attached,
     request,
+    readAgain,
     reopen,
     start: vi.spyOn(provider, 'start'),
     send: () => call(native.start, request, window),
@@ -142,12 +147,12 @@ const journalRow = object({
   turns: optional(array(object({ id: string(), own: optional(unknown()), events: optional(array(unknown())) })))
 })
 
-it.each([49, 51])(
+it.each([50, 51])(
   'liest die zweite Runde mit %i Verweisen vor und nach dem Wiederöffnen aus dem Journal',
   async (total) => {
-    const { data, draft, links, reopen, request, send, start } = await setup(total - 2)
+    const { data, draft, links, readAgain, request, send, start } = await setup(total - 2)
     const reply = await send().catch((error: unknown) => error)
-    const isVisible = total < 50
+    const isVisible = total <= 50
     if (isVisible) expect(reply).toHaveProperty('value')
     expect(start).toHaveBeenCalledOnce()
     const input = start.mock.calls[0]?.[0]
@@ -161,9 +166,10 @@ it.each([49, 51])(
     const run = { sessionId, runId: input.runId }
     const chatFiles = memoryChatFiles(data)
     const journal = endName(chatName(sessionId), 1)
+    const fileNames = valueOf(chatFiles.names())
     function readFiles() {
       return new Map(
-        valueOf(chatFiles.names()).map((name) => {
+        fileNames.map((name) => {
           const text = valueOf(chatFiles.read(name))
           if (text === undefined) throw Error(`Die Chatdatei ${name} fehlt`)
           return [name, Buffer.from(text)] as const
@@ -190,11 +196,14 @@ it.each([49, 51])(
 
     const before = readFiles()
     expectJournalTurn(before.get(journal)?.toString())
-    const reopened = await reopen()
+    const { next, result } = await readAgain()
+    // Der Leser kann eine Abschrift anlegen. Die schon vorhandenen Dateien müssen bytegleich bleiben.
     const after = readFiles()
     expect(after).toEqual(before)
     expectJournalTurn(after.get(journal)?.toString())
-    expect(reopened).toMatchObject({
+    expect(next.history.fateOf(sessionId)).toBeUndefined()
+    expect(next.history.notices()).toMatchObject(isVisible ? [] : [{ reason: 'incomplete', id: sessionId }])
+    expect(result).toMatchObject({
       value: isVisible
         ? { history: [{ commandId: 'frage' }, { commandId, prompt, references }] }
         : { draft, history: [{ commandId: 'frage' }] }
