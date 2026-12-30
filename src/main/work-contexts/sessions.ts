@@ -105,7 +105,7 @@ const silent: Announce = () => undefined
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }, handedOver?: boolean) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
 type Prepared =
-  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; addedBase?: boolean }
+  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; base?: 'new' | 'repeat' | undefined }
   | { reason: NativeReason }
 
 export interface ContextGate {
@@ -200,7 +200,7 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
       if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
       return {
         draft,
-        addedBase: ready.some((step) => step.addedBase),
+        base: ready.find((step) => step.base)?.base,
         allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
         settle: async (reply, handedOver = true) => {
           await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
@@ -227,7 +227,7 @@ async function repeatedContext(
   if ('reason' in links) return { reason: gateRefusal(links) }
   const use = links.value.uses.find((row) => row.session === draft.sessionId && row.commandId === draft.commandId)
   if (!use || use.contextId !== requested.id || use.revision !== requested.revision) return { reason: 'wrong-request' }
-  return use.outcome === 'pending' ? { reason: 'busy' } : unchanged(draft)
+  return use.outcome === 'pending' ? { reason: 'busy' } : { ...unchanged(draft), base: 'repeat' }
 }
 
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
@@ -267,7 +267,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
       return {
         draft: { ...draft, attachments, references },
-        addedBase: true,
+        base: 'new',
         // Unmittelbar vor der Übergabe: Freigabe und jeder getragene Abschnitt mit den heutigen Rechten.
         // Ein inzwischen privater Abschnitt sperrt den Anhang, statt still zu fehlen (S-12).
         allowed: async () => {
