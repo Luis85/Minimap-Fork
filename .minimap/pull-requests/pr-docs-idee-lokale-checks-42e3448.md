@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-30T14:02:42.201Z"
+updated_at: "2026-12-30T15:02:51.870Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,35 +27,34 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "c6311a432e163dd4ef1f5ec05dd8f00588f31f3d"
+  head_sha: "4b1e4bae651c1b50f8f9d5513947a6e0fbd5477d"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 34
-    failing: 1
+    passing: 36
+    failing: 0
     pending: 0
-    skipped: 4
-    failing_names:
-      - "Probe Entfernen (checks)"
-  additions: 16712
+    skipped: 3
+    failing_names: []
+  additions: 16843
   deletions: 394
-  changed_files: 409
-  commits: 55
+  changed_files: 410
+  commits: 59
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-30T14:02:41Z"
+  updated_at: "2026-12-30T14:02:46Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T14:02:42.201Z"
+  synced_at: "2026-12-30T15:02:51.870Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
