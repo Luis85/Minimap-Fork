@@ -13,7 +13,7 @@ branch: "feature/checks-am-pull-request"
 base: "main"
 worktree: ".claude/worktrees/checks-am-pull-request"
 created_at: "2026-12-30T16:28:46.057Z"
-updated_at: "2026-12-30T16:29:11.142Z"
+updated_at: "2026-12-30T17:11:07.695Z"
 github:
   number: 424
   url: "https://github.com/MichaelKayos/Minimap/pull/424"
@@ -27,34 +27,37 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "7163ab874b6763369803e52d25e35b446cc30055"
+  head_sha: "fa76df3f9dadcac39a37ed6c36f9e18ea57866c9"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
-    pending: 1
-    skipped: 0
-    failing_names: []
-  additions: 1239
+    passing: 8
+    failing: 3
+    pending: 0
+    skipped: 21
+    failing_names:
+      - "Betroffene Unit-Tests (Linux, 1/2)"
+      - "Betroffene Unit-Tests (Linux, 2/2)"
+      - "Entwurf grün"
+  additions: 1281
   deletions: 202
   changed_files: 44
-  commits: 6
+  commits: 7
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T16:29:07Z"
-  updated_at: "2026-12-30T16:29:10Z"
+  updated_at: "2026-12-30T17:11:07Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T16:29:11.142Z"
+  synced_at: "2026-12-30T17:11:07.695Z"
 ---
 
 # Checks an einem Pull Request
@@ -65,15 +68,15 @@ github:
 
 **Was:** An einem Pull Request lassen sich eigene Checks anlegen, die nur dort gelten. Die Checks des Projekts stehen in jedem Pull Request und sind dort fest. Checks bekommen Kategorie, Labels und Quelldateien und können auf eine Prüfung zeigen, die nur in der CI läuft.
 
-**Schon gebaut, bisher für Agenten und CLI:** Tickets 18, 19 und 20. **Offen:** die Ansicht am Handy (21) und welche Checks zu geänderten Dateien passen (22).
+**Für wen:** Agenten und CLI bedienen alles (18, 19, 20, 22). Am Handy legt der Mensch eigene Checks an, ändert und löscht sie (21). „Speichern“ legt gleich einen Commit im Branch an und pusht ihn. Checks, deren Quelldateien der Pull Request ändert, tragen „Betrifft diese Änderung“.
 
 **Nutzen:** Was nur für eine Änderung wichtig ist, lässt sich genau dort prüfen, ohne die Checks aller anderen zu ändern.
 
 **Outcome:** Annahme: Wer einen Pull Request abnimmt, sieht an einer Stelle, welche Prüfungen für diese Änderung wesentlich sind und wie sie ausgingen.
 
-![Clickdummy am Handy: eigene Checks und Checks des Projekts an einem Pull Request](https://raw.githubusercontent.com/MichaelKayos/Minimap/8e51f0d8897faa58c73716f84a899998ca115fd0/a1.png)
+![Gebaute Handyansicht: eigene Checks und Checks des Projekts, Formular, Aufklappen und Rückfrage beim Löschen](https://raw.githubusercontent.com/MichaelKayos/Minimap/b2ae545aad21ae8a038aa6fdcd07d2c1f64e00c3/alle.png)
 
-Clickdummy, noch nicht gebaut.
+Gebaute Handyseite mit Testdaten.
 
 **Vorhaben:** neben der Roadmap
 
@@ -89,13 +92,18 @@ Clickdummy, noch nicht gebaut.
 
 - An einem Pull Request mit `checks.save` und `pull` einen Check anlegen: Er steht dort und in keinem anderen.
 - Einen Check mit `remote: <Name eines CI-Checks>` anlegen: Am Pull Request steht das Ergebnis der CI.
+- Am Handy unter „Prüfungen“ einen Check anlegen, ändern und löschen: Jeder Schritt steht als Commit im Branch.
 
 ## Offen
 
+- Eigene Checks lassen sich am Handy noch nicht freigeben, starten oder beurteilen (Ticket 23).
+- Liegt der Branch in keinem Ordner auf dem Rechner, sind die Checks nur lesbar.
+- Stehen fremde ungepushte Commits im Branch, wird committet, aber nicht gepusht; das Handy sagt es.
+- Hooks und Signaturen: Dann geht der Commit nur im Terminal.
 - Checks am Pull Request starten nicht von selbst.
 - Der Schutz der Pflicht-Checks gilt nur über Minimap. Eine Änderung der Datei direkt im Branch steht im Diff.
 - Ein Remote-Check wurde noch an keinem echten Pull Request gesehen.
-- Das ADR zur Ablage neben der Akte fehlt noch.
+- Der Push an GitHub vom Handy aus ist nur gegen ein lokales Git-Remote getestet.
 
 ## Änderungen
 
