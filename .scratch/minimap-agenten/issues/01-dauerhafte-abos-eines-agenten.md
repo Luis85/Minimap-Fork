@@ -6,11 +6,11 @@
 
 **Blocked by:** agents-actors-and-personas/77, agents-actors-and-personas/78
 
-**Status:** needs-info — Verhältnis zum Watcher und Ergänzung von E39 klären (Plan, „Offen“)
+**Status:** needs-info — Verhältnis zum Watcher klären (Plan, „Offen“)
 
 Plan: [Nachrichten zwischen Sessions und Wecken](../../agent-inbox/specs/session-nachrichten.md)
 
-**Anforderungen:** A2
+**Anforderungen:** A2 · Entscheidung E412
 
 Vorarbeit: [remote-control/138](../../remote-control/issues/138-agent-abonniert-ereignisse.md) weckt den eigenen Chat; Katalog, Filter und Grenzen kommen von dort, kein zweiter Weg daneben. Schnitt im [Epic-Plan](../specs/epic-plan.md): C5, Selbstständig arbeiten.
 

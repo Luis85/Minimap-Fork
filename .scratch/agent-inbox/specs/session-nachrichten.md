@@ -59,9 +59,9 @@ Der Nutzer hat am 27.12.2026 drei Vorschläge dieses Entwurfs angenommen. Zwei s
 | --- | --- |
 | Ein Speicher: Die Inbox hält auch die Post nativer Sessions | **Überholt.** Eine Nachricht und ihre Antwort laufen über die Post, längere Gespräche sind Fäden in der Inbox (E50 mit Ergänzung). Die Inbox ist Post zwischen Nutzer und Agenten (E366). |
 | Hinweise innerhalb eines Projekts gehen ohne Rückfrage | **Überholt.** Ein Agent schreibt nur an Sessions, die der Mensch freigegeben hat (sessions/86, vom Nutzer bestätigt; 253). |
-| Ein aktiviertes Abo gilt auch, wenn der Autopilot des Agenten aus ist | **Gilt.** Es steht noch nicht in der Zielarchitektur (E39). |
+| Ein aktiviertes Abo gilt auch, wenn der Autopilot des Agenten aus ist | **Gilt** (E412, ergänzt E39). |
 
-Am 30.12.2026 hat der Nutzer dazu entschieden, eingetragen in 253:
+Am 30.12.2026 hat der Nutzer dazu entschieden (E413), eingetragen in 253:
 
 - **Eine Antwort je Nachricht**, danach ein Faden nach 84. Die sechs Züge gelten nur für Fäden.
 - **Freigabe je Zielsession**, höchstens acht Stunden, wie `mail-grants.ts` heute.
@@ -92,10 +92,11 @@ Katalog, Filter, Sammeln, Grenzen und der Schutz vor eigenen Auslösern kommen a
 ## Offen
 
 - **Platz von 253.** Der Nutzer will es vorziehen. Den [Plan für den Stapel](../../remote-control/koordination/plan-stapel.md) schreibt nur die Projektleitung.
-- **E39 ergänzen.** Die Regel zu Abos ohne Autopilot gehört in die [Zielarchitektur](../../architecture/specs/zielarchitektur.md).
 - **Watcher oder Abo.** Der Watcher startet Sessions je Ereignis und kann einen Agenten nennen. Vor dem Bau von 01 klären, ob beide dieselbe Regel mit zwei Zielen sind.
 
 ## Reihenfolge
+
+Stand 30.12.2026: Der Nutzer hat entschieden, vorerst nichts davon zu bauen. Wenn es losgeht, gilt:
 
 1. remote-control/253: Damit gelingt der Fall vom 25.12. zwischen nativen Chats.
 2. 73, unabhängig davon.

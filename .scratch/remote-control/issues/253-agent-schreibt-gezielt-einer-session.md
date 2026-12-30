@@ -8,7 +8,7 @@
 
 Meldung: FB-056 · Verwandt: 252 (welche Session offen ist), sessions/86 (Post zwischen Sessions, `native.mailCommand`), agents-actors-and-personas/84 (direkte Session zwischen zwei Agenten), agent-inbox/14 (Agenten untereinander), 233 (Ereignis im Verlauf), 244, 251 (wartende Nachrichten), 138 (Wecken)
 
-Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md) · Einordnung: [Nachrichten zwischen Sessions und Wecken](../../agent-inbox/specs/session-nachrichten.md)
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 ## Anlass
 
@@ -55,8 +55,8 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
   - **E50:** Der Vorschlag passt. Der Agent schreibt nie in den fremden Verlauf; Minimap stellt zu, und nur der Agent der Session antwortet dort. Längere Gespräche zweier Agenten bleiben Fäden nach agents-actors-and-personas/84. Weil E50 eine Entscheidung des Nutzers ist, wird sie vor dem Bau in der Zielarchitektur um diesen Satz ergänzt.
   - **Grenze:** Sessions in einem fremden Terminal erreicht das nicht; für sie bleiben die gemeinsamen Dateien.
 - 27.12.2026, Projektleitung: **Vom Nutzer entschieden,** Ergänzung zu E50: Minimap darf die Nachricht eines Agenten mit Absender an eine andere Session zustellen; antworten kann dort nur der Agent dieser Session. Der Satz kommt vor dem Bau in die Zielarchitektur (#369, dort schreibt die Cloud-Sitzung).
-- 30.12.2026, **vom Nutzer entschieden** („accepted“, beim Abgleich mit sessions/86):
+- 30.12.2026, **vom Nutzer entschieden** („accepted“, beim Abgleich mit sessions/86; E413; Einordnung in `agent-inbox/specs/session-nachrichten.md`):
   - **Grenze:** eine Antwort je Nachricht wie in 86, danach ein Faden. Das ersetzt die sechs Züge ohne Nachricht des Nutzers; sechs Züge gelten weiter für Fäden (A26).
   - **Erlaubnis:** je Zielsession und höchstens acht Stunden. Das ersetzt „einmal je Chat“.
   - **Hinweis:** neue Art, die keinen Lauf startet. Das schränkt die Annahme „Die Nachricht startet den Agenten im Ziel“ ein.
-  - **Vorziehen:** 253 soll vor dem Rest von Etappe 2 gebaut werden. Den Platz im Plan für den Stapel trägt die Projektleitung ein.
+  - **Vorziehen:** 253 soll vor dem Rest von Etappe 2 gebaut werden, aber noch nicht jetzt. Den Platz im Plan für den Stapel trägt die Projektleitung ein.

@@ -96,8 +96,7 @@ nichts
 
 ## Offen
 
-- Die Projektleitung trägt ein, wann 253 gebaut wird; der Nutzer will es vorziehen.
-- Die Regel, dass Abos auch ohne Autopilot gelten, fehlt noch in der Zielarchitektur (E39).
+- Vorerst wird nichts davon gebaut. Wenn es losgeht, kommt 253 zuerst; den Platz im Plan für den Stapel trägt die Projektleitung ein.
 - Ob Watcher und dauerhafte Abos dieselbe Regel sind, ist vor dem Bau von minimap-agenten/01 zu klären.
 
 ## Änderungen
@@ -107,6 +106,7 @@ nichts
 
 - Neuer Plan `.scratch/agent-inbox/specs/session-nachrichten.md`, verlinkt in den Specs von `agent-inbox` und `minimap-agenten`.
 - 253, vom Nutzer am 30.12.2026 entschieden: eine Antwort je Nachricht statt sechs Zügen, Freigabe je Zielsession für höchstens acht Stunden, dazu Hinweise, die keinen Lauf starten.
+- Zielarchitektur: E412 ergänzt E39, E413 ergänzt E50.
 - Nur Dokumentation und Tickets, kein Code.
 
 </details>
