@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-30T12:38:42.845Z"
+updated_at: "2026-12-30T13:07:21.598Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "251e56fb5b9ae17207cb5c34413d0b7a30d132a5"
+  head_sha: "229561f95f473aed85fe6bddf5ccceb921546baa"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,25 +38,26 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 31
-    failing: 2
+    passing: 33
+    failing: 3
     pending: 0
-    skipped: 6
+    skipped: 3
     failing_names:
-      - "Unit-Tests (Linux, 4/4)"
+      - "Coverage und fallow (Linux)"
+      - "Probe Entfernen (pull-requests)"
       - "CI grün"
-  additions: 15342
-  deletions: 339
-  changed_files: 388
-  commits: 51
+  additions: 15969
+  deletions: 379
+  changed_files: 404
+  commits: 53
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-30T12:38:42Z"
+  updated_at: "2026-12-30T13:07:20Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T12:38:42.845Z"
+  synced_at: "2026-12-30T13:07:21.598Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -84,6 +85,8 @@ github:
 
 - Startet ein Agent einen Check aus seinem eigenen Worktree, prüft Minimap dort und nicht im Hauptordner (13).
 - Am Handy zeigt „Einstellungen › Checks“ alle Checks des Projekts. Der Nutzer erteilt dort einem Agenten für eine Stunde Zugriff, prüft den Inhalt eines Checks und gibt ihn frei, schaltet den Start bei Pull Requests ein, wählt je Projekt die Ereignisse dafür und startet von Hand (14). Die Wahl ändert die YAML-Datei nicht. Was etwas erteilt, fragt ein zweites Mal und braucht das Recht „Freigaben und Terminaleingaben“; ohne es ist die Ansicht nur zu lesen.
+- Jeder abgeschlossene Lauf hat genau ein Ergebnis, bestanden oder durchgefallen, und es ändert sich nicht mehr. Check-Workflows geben dafür einen Wert `passed` zurück; Exit-Code und Ausgabe sind Belege. Für einen Commit gilt das jüngste Ergebnis (15).
+- Sichtprüfungen: Ein Check mit `confirm: <Text>` wartet auf einen Menschen, der am Handy oder am Rechner „Bestanden“ oder „Durchgefallen“ wählt. Agenten dürfen ihn anlegen, starten und lesen, aber nicht entscheiden (16).
 
 **Baut auf #372 auf** und kann erst danach gemergt werden. Die Handyseite, in der Freigaben und Checks stehen, kommt von dort.
 
@@ -137,6 +140,12 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 
 ![Am Handy: Der Check startet nur bei neuen Commits](https://raw.githubusercontent.com/MichaelKayos/Minimap/7ddf5a579aceeabee08b02a5978217ad5d480195/7-gewaehlt.png)
 
+![Am Handy: eine Sichtprüfung wartet auf das Urteil eines Menschen](https://raw.githubusercontent.com/MichaelKayos/Minimap/7c0a5fa66f0a470dd20aed531e8af12c05bc14d0/8-zu-pruefen.png)
+
+![Am Handy: Rückfrage, bevor das Urteil feststeht](https://raw.githubusercontent.com/MichaelKayos/Minimap/7cd9e2652c6b4d0b25549628f3f61da4fce88894/9-rueckfrage.png)
+
+![Am Handy: das Ergebnis nach dem Urteil](https://raw.githubusercontent.com/MichaelKayos/Minimap/dfd17205f27d3350e64418915447d306bb36c598/10-ergebnis.png)
+
 **Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Die drei Bilder „Am Handy: Bitte …“, „Änderung …“ und „zweite Bestätigung“ zeigen noch die Seite vor #372. Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
 
 ## Tickets
@@ -146,7 +155,7 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 - `.scratch/checks/issues/` 03, 06 und 07 · gebaut, in Prüfung
 - `.scratch/checks/issues/` 08 · gebaut, wartet auf Abnahme
 - `.scratch/checks/issues/` 09, 11 und 13 · gebaut, warten auf Abnahme
-- `.scratch/checks/issues/` 15 und 16 · im Bau: genau ein Ergebnis je Check, und Sichtprüfungen, die nur ein Mensch entscheidet
+- `.scratch/checks/issues/` 15 und 16 · gebaut, in Prüfung: genau ein Ergebnis je Check, und Sichtprüfungen, die nur ein Mensch entscheidet
 - `.scratch/checks/issues/` 14 · gebaut; offen ist der Blick auf einen echten Pull Request, den ein eingeschalteter Check von selbst prüft
 
 ## Von Hand prüfen
@@ -156,6 +165,7 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 - Unter **Workflows** in „Läufe“ auf „Frühere Läufe“ klicken und einen alten Lauf öffnen.
 - Einen Agenten mit `workflows.request-grant` um die Freigabe eines Checks bitten lassen: einmal in der Inbox entscheiden, einmal am Handy.
 - Am Handy unter **Einstellungen › Checks** einen Check einschalten, einen Pull Request öffnen und dort das Ergebnis ansehen.
+- `.minimap/checks/sicht.yaml` mit `confirm: …` anlegen, am Handy freigeben, starten und entscheiden.
 - Im Editor eines Workflows an einem Skriptschritt „Exit-Code als Ergebnis“ einschalten.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
