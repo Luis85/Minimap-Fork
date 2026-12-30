@@ -54,7 +54,6 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let overlap: Conversation | undefined
   const pending: NativeEvent[] = []
   const sent = shallowReactive(new Set<string>())
-  const declined = new Set<string>()
   const accepted = new Set<string>()
   const waiting = computed(
     () => conflict.value && mergeWaiting(draft.queue.items, previous, conflict.value.items, sent)
@@ -132,12 +131,19 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     sequence = snapshot.sequence
     accepted.clear()
     for (const turn of history) {
-      if (turn.events.length || !declined.has(turn.commandId)) sent.add(turn.commandId)
+      // Beim Wiederöffnen kann die Antwort noch zum selben Auftrag im Store unterwegs sein.
+      // Eine leere Zeile belegt dann weder den Start noch die Ablehnung.
+      if (turn.events.length || !provisional(turn.commandId)) sent.add(turn.commandId)
       if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
     }
     const plan = data.plan
     const turn = planRunning(plan) && history.find((row) => row.commandId === plan?.commandId)
     planHistory = turn ? [{ ...turn, events: [...turn.events] }] : []
+  }
+  function provisional(id: string) {
+    const queue = draft.queue
+    if (!ready && queue.sending && queue.items[0]?.id === id) return true
+    return queue.items.some((item) => item.id === id && item.refusedCommandId === id)
   }
   function append(event: NativeEvent) {
     if (!conflict.value && readingConflict.value) {
@@ -253,7 +259,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   }
   function refused(commandId: string) {
     // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
-    declined.add(commandId)
+    const item = draft.queue.items.find((row) => row.id === commandId)
+    if (item) item.refusedCommandId = commandId
     sent.delete(commandId)
   }
   return {
