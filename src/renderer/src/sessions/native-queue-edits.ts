@@ -1,5 +1,5 @@
 /** Die Kennungen bearbeiteter und wiederhergestellter Aufträge behalten ihren gemeinsamen Ursprung. */
-import { is, uuid } from 'valibot'
+import { is, pipe, string, uuid } from 'valibot'
 import { identifier } from '../../../shared/sessions/native-values'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
@@ -10,7 +10,7 @@ type Item = Draft['queue']['items'][number]
 // Eine neue Fassung braucht eine eigene Kennung für den Start. Für die Entwurfswahl
 // müssen zwei Fenster weiterhin erkennen können, welchen Auftrag beide bearbeitet haben.
 // Frühere Kennungen (in der App UUIDs) sind bereits der gemeinsame Ursprung.
-const token = uuid()
+const token = pipe(string(), uuid())
 function version(id: string) {
   const match = /^(edit|send|recover):([^:]+):(.+)$/s.exec(id)
   if (match && is(token, match[2])) return { kind: match[1], previous: match[3]! }
