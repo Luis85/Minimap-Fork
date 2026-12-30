@@ -30,7 +30,12 @@ const unavailable = (sender: WindowConnection) => sender.isClosed() || sender.is
 
 /** Zwischen dem Lesen der Liste und der Freigabe am Tor kann ein POST beginnen oder enden.
  * Nur ein Dialog mit erfolgreicher Liste erhält den jeweils letzten Stand. */
-function sendingUpdates(sender: WindowConnection, registration: number, signal: AbortSignal) {
+function sendingUpdates(
+  sender: WindowConnection,
+  registration: number,
+  signal: AbortSignal,
+  feedback: Parts['feedback']
+) {
   const pending = new Map<string, FeedbackRef & { sending: boolean }>()
   let allowed: boolean | undefined
   function update({ id, revision }: FeedbackRef, sending: boolean) {
@@ -38,9 +43,9 @@ function sendingUpdates(sender: WindowConnection, registration: number, signal: 
       pending.set(id, { id, revision, sending })
       return
     }
-    if (!allowed || signal.aborted || unavailable(sender)) return
+    if (!allowed || signal.aborted) return
     try {
-      notify(sender, contract.sending, { registration, id, revision, sending })
+      if (!unavailable(sender)) notify(sender, contract.sending, { registration, id, revision, sending })
     } catch {
       // Ein abgerissener Fensterkanal darf weder den POST noch die übrigen Empfänger aufhalten.
     }
@@ -50,12 +55,16 @@ function sendingUpdates(sender: WindowConnection, registration: number, signal: 
     for (const change of pending.values()) update(change, change.sending)
     pending.clear()
   }
-  return { update, ready }
+  const isSending = (ref: FeedbackRef) => allowed === true && feedback.isSending(ref)
+  function rows(drafts: FeedbackSummary[]) {
+    return drafts.map((row) => (row.state === 'unclear' && isSending(row) ? { ...row, sending: true as const } : row))
+  }
+  return { update, ready, rows, isSending }
 }
 
 /** Eine späte Abmeldung darf weder die nächste Zustimmung noch den Schutz der nächsten Eingabe aufheben. */
 function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: WindowConnection) {
-  let active: { registration: number; stop: AbortController } | undefined
+  let active: { registration: number; stop: AbortController; updates: ReturnType<typeof sendingUpdates> } | undefined
   function dispose() {
     if (!active) return
     const { registration, stop } = active
@@ -69,10 +78,11 @@ function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: Wind
     open(leaving: () => boolean) {
       dispose()
       const registration = leave.protect(sender, scope)
-      active = { registration, stop: new AbortController() }
-      const updates = sendingUpdates(sender, registration, active.stop.signal)
+      const stop = new AbortController()
+      const updates = sendingUpdates(sender, registration, stop.signal, feedback)
+      active = { registration, stop, updates }
       feedback.beginInput(sender.id, registration, leaving, updates.update)
-      return { ...active, ready: updates.ready }
+      return active
     },
     close(registration: number) {
       if (registration !== active?.registration) return false
@@ -88,7 +98,7 @@ function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: Wind
 function dialogs(parts: Parts, operations: AgentOperationParts) {
   const editors = new WindowPart<ReturnType<typeof editor>>()
   const { scopeOf } = operations
-  const readList = askOperation(operations, feedbackList)
+  const list = askOperation(operations, feedbackList)
   const blocked = (sender: WindowConnection) =>
     !editors.alive || unavailable(sender) || parts.quitting() || scopeOf(sender).leaving
   const current = (sender: WindowConnection) =>
@@ -96,14 +106,6 @@ function dialogs(parts: Parts, operations: AgentOperationParts) {
   function registered(sender: WindowConnection, registration: number) {
     const active = current(sender)
     return active?.registration === registration ? active : undefined
-  }
-
-  async function list(sender: WindowConnection, signal: AbortSignal) {
-    const rows = await readList({}, sender, signal)
-    if ('reason' in rows) return rows
-    return rows.map((row: FeedbackSummary) =>
-      row.state === 'unclear' && parts.feedback.isSending(row) ? { ...row, sending: true as const } : row
-    )
   }
 
   function begin(sender: WindowConnection) {
@@ -118,20 +120,21 @@ function dialogs(parts: Parts, operations: AgentOperationParts) {
   async function open(sender: WindowConnection) {
     const dialog = begin(sender)
     if (!dialog) return closed
-    const { registration, stop, session, scope, ready } = dialog
+    const { registration, stop, session, scope, updates } = dialog
     let keep = false
     try {
-      const drafts = await list(sender, stop.signal)
+      const drafts = await list({}, sender, stop.signal)
       if (!scope.alive || blocked(sender) || !registered(sender, registration)) return closed
       if ('reason' in drafts) {
-        ready(false)
+        updates.ready(false)
         keep = drafts.reason === 'feedback-corrupt' || drafts.reason === 'feedback-newer'
         return keep ? { ...drafts, registration } : drafts
       }
       const version = parts.appFiles.info().version
-      ready(true)
+      updates.ready(true)
+      const rows = updates.rows(drafts)
       keep = true
-      return { value: { registration, drafts, version } }
+      return { value: { registration, drafts: rows, version } }
     } finally {
       if (!keep) session.close(registration)
     }
@@ -161,9 +164,9 @@ export function routeFeedback(router: AppRouter, parts: Parts, operations: Agent
     async list({ registration }, sender) {
       const active = registered(sender, registration)
       if (!active) return closed
-      const value = await list(sender, active.stop.signal)
+      const value = await list({}, sender, active.stop.signal)
       if (!registered(sender, registration)) return closed
-      return 'reason' in value ? value : { value }
+      return 'reason' in value ? value : { value: active.updates.rows(value) }
     },
     async read({ registration, id }, sender) {
       const active = registered(sender, registration)
@@ -171,7 +174,7 @@ export function routeFeedback(router: AppRouter, parts: Parts, operations: Agent
       const row = await read({ id }, sender, active.stop.signal)
       if (!registered(sender, registration)) return closed
       if ('reason' in row) return row
-      const sending = row.draft.status.kind === 'unclear' && parts.feedback.isSending(row.draft)
+      const sending = row.draft.status.kind === 'unclear' && active.updates.isSending(row.draft)
       return {
         value: row.draft,
         ...(row.unsaved && { unsaved: row.unsaved }),
