@@ -96,6 +96,16 @@ it('startet bei fehlender Bindung oder unzulässigen Rechten keine Umsetzung', (
 const confirmed = { ...turn(text('1. Ergebnis prüfen'), { kind: 'completed' }), prompt: initial.goal }
 const pending = { ...confirmed, events: [] }
 
+it('behält den noch offenen Plan auch bei einem nachgereichten älteren Verlauf ohne Startzeile', () => {
+  const { draft, plan, monitor } = setup()
+  monitor.reset([pending])
+  monitor.reset([])
+  expect(plan.phase).toBe('unconfirmed')
+  expect.soft(snapshotDraft(draft).plan).toMatchObject({ commandId: plan.commandId, phase: 'drafting' })
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'review', steps: [{ text: 'Ergebnis prüfen', done: false }] })
+})
+
 it('ordnet einen später bestätigten Start nur anhand des passenden Auftrags im Verlauf zu', () => {
   const { plan, monitor } = setup()
   monitor.reset([pending])
@@ -144,9 +154,10 @@ it('schreibt die verspätete Antwort weder in den entfernten noch in einen neuen
 })
 
 it('übernimmt nach einer Ablehnung auch einen nachträglich bestätigten Start nicht', () => {
-  const { plan, monitor } = setup()
+  const { draft, plan, monitor } = setup()
   monitor.reset([pending])
   rejectPlan(plan, plan.commandId)
+  expect(snapshotDraft(draft).plan?.phase).toBe('unconfirmed')
   monitor.reset([confirmed])
   expect(plan).toMatchObject({ phase: 'unconfirmed', steps: [] })
 })
