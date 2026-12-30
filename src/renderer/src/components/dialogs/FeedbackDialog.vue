@@ -50,14 +50,15 @@ const visiblePost = computed(() => {
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
 const canRetry = computed(() => !feedback.activity && !closing.value)
 
-async function focusText() {
+async function focusText(keepFocus = false) {
   await nextTick()
+  if (keepFocus && focusedControl(closeButton.value?.closest('dialog'))) return
   if (!asking.value && !notice.value?.copyFocused()) workspace.value?.focus()
 }
 
-async function run(action: () => Promise<unknown>) {
+async function run(action: () => Promise<unknown>, keepFocus = false) {
   await action()
-  if (!feedback.activity) await focusText()
+  if (!feedback.activity) await focusText(keepFocus)
 }
 
 async function select(id?: string) {
@@ -158,7 +159,7 @@ async function copy() {
 
 const check = () => run(() => feedback.submit('check'))
 const decide = (choice: FeedbackDecision) => run(() => feedback.decide(choice))
-const publish = (token: string) => run(() => feedback.submit('publish', token))
+const publish = (token: string) => run(() => feedback.submit('publish', token), true)
 // Die Wiederherstellung ist bereits abgebaut, wenn das Titelfeld für die Eingabe bereitsteht.
 const open = () => run(() => feedback.open())
 const restart = (token: string) => run(() => feedback.restart(token))

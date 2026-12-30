@@ -98,13 +98,26 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
     })
   }
 
+  function alreadyRead(update: Update, current: FeedbackDraft, listed?: FeedbackRow) {
+    if (current.revision !== update.revision) return false
+    if (update.sending) return !!listed?.sending
+    // Nur ein vor der eigenen Antwort gemeldetes Ende ist durch deren Nachlesen erledigt.
+    // Bei einer späten Meldung oder einem Lesefehler steht die Bestätigung noch aus.
+    return (
+      declines.get(update) === 'unclear' &&
+      current.status.kind === 'unclear' &&
+      listed?.revision === update.revision &&
+      !listed.sending
+    )
+  }
+
   function selection(update: Update) {
     const listed = local.rows.value.find((row) => row.id === update.id)
     if (listed && listed.revision > update.revision) return
     const current = local.draft.value
     if (!current || !selected(update)) return background(update)
     if (current.revision > update.revision) return
-    if (update.sending && current.revision === update.revision && listed?.sending) return
+    if (alreadyRead(update, current, listed)) return
     return current
   }
 
