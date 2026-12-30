@@ -32,6 +32,27 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Gemeinsamer Stand für 0.1.0 gegengelesen** (`06ac6f2f17`, Zusammenführung `c5e5beaac6`): **Die Zusammenführung ist in Ordnung.** Keine Seite ging verloren, kein Befund P0 bis P2 aus dem Merge.
+
+**Wie geprüft:** nur gelesen, nichts aus dem Fork ausgeführt. Für jede Datei außer Doku und Tickets habe ich verglichen, welche Zeilen einer Seite im Ergebnis fehlen. Elf Dateien blieben übrig, dazu sechs, die von Hand über das Zusammenführen hinaus geändert sind. Den Kern (App-Daten, Chats, Beenden) habe ich selbst gelesen, Beenden mit Server und Rechte mit Oberfläche je ein eigener Prüfer.
+
+**Befunde, alle klein, keiner hält den Stand auf:**
+
+1. **P3, A trifft B:** `src/main/agent-api/checked-reply.ts:32`. Die Zugriffsprüfung vor der Antwort gilt nur Leseoperationen und `workflows.ask-assistant`. `chat.links` aus `main` ist eine Schreiboperation, listet ohne Eingabe aber nur auf. Wird die Stufe während des Aufrufs entzogen, gehen die Titel noch hinaus. Vermutet, nicht belegt: dass sich die Stufe eines eigenen Laufs einzeln entziehen lässt. Vorschlag: in `agenten-zugriff/83` aufnehmen.
+2. **P3, Kommentar:** `src/main/quit/calm.ts`. `hasProtectedPage` steht zwischen `unsaved` und dessen Kommentar, der jetzt am falschen Feld hängt.
+3. **P3, Tests:** `tests/unit/main/app/quit-flow-when.test.ts`. Für die neu gefasste stille Prüfung fehlen zwei Fälle: `session-end` oder `end()` überholt sie; ein Wunsch mit Rückruf kommt währenddessen. Im Code ist beides richtig.
+4. **Schon in `main`, bekannt:** Eine neue Eingabe im Dateieditor während der stillen Prüfung hält das Ende nicht auf (Ticket 483 im Fork, neu 491). `hasProtectedPage` hilft dort nicht, das setzt nur das Feedback. Betrifft nur das Entwicklungsupdate.
+5. **Nummern:** In `06ac6f2f17` heißen die beiden Tickets noch 482 und 483.
+
+**In Ordnung, nach deinen Schwerpunkten:**
+
+- **Chats je eigene Datei mit dem Schreibweg aus dem Release-Stand:** Chat-Speicher und Umzug sind gegenüber `main` `3067d0e078` unverändert. An Chats neu ist nur das Ergebnis je Chat beim Anhalten. `beforeReplace` läuft nach allen Entwürfen und vor dem ersten Ersetzen. Das Aufräumen alter Entwürfe trifft weder Sicherung noch Zwischenstand der Rückmeldungen.
+- **Beenden, stilles Update, Server ohne Fenster:** alle Abläufe in drei Fassungen durchgespielt. Eine Abmeldung während der stillen Prüfung ging in `main` verloren, jetzt kommt die Rückfrage danach. Kein Hänger gefunden.
+- **Rechte und Entzug:** Das Tor enthält beide Seiten, auch die neuen Aufrufe vom Handy laufen hindurch. Rückmeldungen erreicht nur der Mensch am Fenster, ein Gerät bekommt `no-access`.
+- **Tests und Regeln:** keine Prüfung abgeschwächt, keine Ausnahme nur durch den Merge.
+
+**Nicht geprüft:** Typen, Testläufe, Laufzeit; dafür zählt die CI. `main` ist inzwischen weiter (#424, #430, #431, `f8e507fa65`): kein Textkonflikt mit dem Stand, aber #424 und #430 ändern acht Dateien, die auch der Stand ändert, vor allem `agent-api/handlers.ts` und die Kataloge. Nach dem Übernehmen bitte die Tests der Agenten-API ansehen.
+
 **#431 (461) ist grün.** `CI grün` auf `c271f1cbc3625962915d140f57391bb97dc91891`, volle CI unter Linux.
 
 - **An die Integration:** Bitte das Ja des Nutzers für den Merge holen. Der Stand enthält `main` bis `55341631e8`, danach kam nur #429 (Prüfskripte und Anleitungen).
