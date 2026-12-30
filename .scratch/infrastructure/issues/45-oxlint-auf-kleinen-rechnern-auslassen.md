@@ -30,3 +30,5 @@ Am 30.12.2026 ging auf einem Rechner mit 8 GB dreimal der Speicher aus, jedes Ma
 ## Comments
 
 - 30.12.2026, Umsetzung: `npm run lint` und `npm run check` starten oxlint weiterhin auf jedem Rechner. Wer sie von Hand aufruft, füllt den Speicher noch immer; davor schützen nur der Hinweis und bei `npm run check` die Speichergrenze.
+- 30.12.2026, unabhängiges Gegenlesen (eigener Agent, nur lesend): oxlint fällt nur auf kleinen Rechnern weg, in der CI nie. Behoben: eine leere Zeile „bestanden“ in `check:fast`, fehlende Typen der Skripte, `npm run werkbank` überging `MINIMAP_KLEINER_RECHNER`, zwei Anleitungen verlangten dort noch `npm run lint`.
+- **Grenze:** Ein gepushter Branch ohne Pull Request bekommt keinen CI-Lauf. „Prüft die CI“ gilt also erst mit Pull Request, ein Entwurf genügt.

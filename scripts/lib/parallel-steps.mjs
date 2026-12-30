@@ -130,7 +130,7 @@ export function checkFastLanes(node, root, changed, { code = true, readers = [],
         ? [typecheckSteps(node, root, { small }).map((step) => [step])]
         : typecheckLanes(node, root)
       : []),
-    [oxlintSteps(node, root, { small })],
+    oxlintSteps(node, root, { small }).map((step) => [step]),
     [
       [tests('Vitest (betroffene Tests)', changed)],
       ...(readers.length > 0 ? [[tests('Vitest (Tests, die geänderte Doku lesen)', readers)]] : [])

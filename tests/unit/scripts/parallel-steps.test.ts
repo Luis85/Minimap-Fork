@@ -160,6 +160,8 @@ describe('checkFastLanes', () => {
   it('fährt auf einem kleinen Rechner alles nacheinander, ohne die Oberfläche und ohne oxlint (testarchitektur/101, infrastructure/45)', () => {
     const lanes = checkFastLanes('node', '/r', ['--changed'], { small: true })
     expect(lanes).toHaveLength(1)
+    // Ein leeres Glied stünde als „bestanden“ ohne Namen in der Ausgabe.
+    expect(lanes.flat().every((chain) => chain.length > 0)).toBe(true)
     expect(lanes.flat(2).map(({ name }) => name)).toEqual([
       'Typen: Quellen des Hauptprozesses und Tests von src/shared',
       'Typen: Tests des Hauptprozesses',
