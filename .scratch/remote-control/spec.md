@@ -10,6 +10,7 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 ## Pläne
 
 - [Remote Control per CLI](specs/cli-server.md) · Server im Kern von #369, Rechte je Projekt und Live-Updates.
+- [Gemeinsames Terminal](specs/gemeinsames-terminal.md): eine Shell, die das Handy startet und die auch das Standardterminal am Rechner zeigt.
 - [Zielbild](specs/zielbild/README.md) (Entwurf, #386): Sitemap, Informationsarchitektur und User Flows der Handyseite über alle Entwürfe.
 - [User Feedback](specs/user-feedback.md) · [Clickdummy](prototype/user-feedback/README.md) für den Weg vom Feedback-Chat zum öffentlichen GitHub-Issue.
 - [Backlog](specs/backlog.md) (Entwurf): Feature-Backlog, Planung und Arbeitsstände auf Basis lokaler Markdown-Dateien.
