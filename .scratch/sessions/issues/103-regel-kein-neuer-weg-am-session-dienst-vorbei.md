@@ -59,5 +59,3 @@ Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in
   - Prüfung: review · Dokumente im Diff; keine Änderung unter `src/` außer der Regeldatei · manual
 
 ## Comments
-
-- 2026-12-30, Konformitätsprüfung auf `3067d0e078`: Es sind acht Dateien. Neu gegenüber der Tabelle ist `sessions/chat-remains.ts:24` (`forget`), der Löschweg nach ADR 0067.

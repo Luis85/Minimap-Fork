@@ -74,7 +74,7 @@ github:
 ## Tickets
 
 - Neu: architecture/167 (`ready-for-agent`, vom Nutzer freigegeben), fünf Bestandslisten für Regeln, die niemand prüft
-- Kommentar ergänzt: sessions/103, 110, 111, 126, vertrag-und-ipc/04, vertrag-und-ipc/05
+- Kommentar ergänzt: sessions/110, 111, 126, vertrag-und-ipc/04, vertrag-und-ipc/05
 
 ## Von Hand prüfen
 
