@@ -1,9 +1,10 @@
-/** Zwei Fenster teilen den Chatentwurf, während nur eines auf die Startantwort wartet. */
+/** Änderungen an der Warteschlange während einer offenen Start- oder Speicheranfrage. */
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
+import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
-import { editQueued, heldStart, paused, props, started, task } from './native-chat-late-start-world'
+import { editQueued, expectFreshItem, heldStart, paused, props, started, task } from './native-chat-late-start-world'
 
 afterEach(() => {
   unmountLeftovers()
@@ -71,4 +72,66 @@ it('stellt den gesendeten Auftrag A nicht wieder her, wenn das zweite Fenster nu
   await vi.advanceTimersByTimeAsync(180)
   expect(server.saved).toMatchObject({ text: 'C', items: [] })
   expect(start).toHaveBeenCalledOnce()
+})
+
+async function awaitingEditConfirmation() {
+  const { wrapper, api, server, start } = await heldStart({ items: [task('A', 'x')] })
+  const { saveDraft } = api.native
+  const save = saveDraft.getMockImplementation()!
+  const pending = deferred<void>()
+  onTestFinished(() => pending.resolve())
+  saveDraft.mockImplementationOnce(async (input) => {
+    const result = await save(input)
+    await pending.promise
+    return result
+  })
+  await editQueued(wrapper, 'B')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(server.saved.items).toEqual([task('B', expect.any(String))])
+  return { wrapper, server, start, pending, savedId: server.saved.items[0]!.id }
+}
+
+it('sperrt den Start bis zur Speicherbestätigung und sendet B mit der gesicherten Kennung', async () => {
+  const { wrapper, start, pending, savedId } = await awaitingEditConfirmation()
+  const next = wrapper.get<HTMLButtonElement>('.queue .next')
+  expect.soft(next.element.disabled).toBe(true)
+  await next.trigger('click')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+
+  pending.resolve()
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+  expect(savedId).not.toBe('x')
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: savedId, prompt: 'B' }))
+})
+
+it('sichert eine weitere Änderung während der ersten Sicherung unter einer eigenen stabilen Kennung', async () => {
+  const { wrapper, server, start, pending, savedId } = await awaitingEditConfirmation()
+  await editQueued(wrapper, 'C')
+  pending.resolve()
+  await vi.advanceTimersByTimeAsync(180)
+  expectFreshItem(server.saved, 'C', savedId)
+  const id = server.saved.items[0]!.id
+  expect(id).not.toBe('x')
+
+  await wrapper.get('form textarea').setValue('Weitere Eingabe')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved).toMatchObject({ text: 'Weitere Eingabe', items: [task('C', id)] })
+  paused(wrapper, ['C'])
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('behält die Kennung von A bei einer Rückänderung vor dem ersten Speichern', async () => {
+  const original = task('A', 'x')
+  const { wrapper, server, start } = await heldStart({ items: [original] })
+  await editQueued(wrapper, 'B')
+  await editQueued(wrapper, 'A')
+  await wrapper.get('form textarea').setValue('Neue Eingabe')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved).toMatchObject({ text: 'Neue Eingabe', items: [original] })
+  expect(start).not.toHaveBeenCalled()
 })
