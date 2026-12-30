@@ -1,6 +1,6 @@
 # Architektur: Soll und Ist
 
-Stand 30. Dezember 2026, auf `3067d0e078`. Umfang: ganzer Abschnitt „Zielarchitektur“, vor allem die Regeln ohne vollständige Prüfung. Letzte Prüfung: [23. Dezember 2026](architektur-soll-ist-2026-12-23.md). Gelesen wurde zuerst auf `29965edfef`; nach den Merges #372, #414, #417, #423 und #425 sind Zahlen und Befunde neu gemessen.
+Stand 30. Dezember 2026, auf `3067d0e078`. Umfang: ganzer Abschnitt „Zielarchitektur“, vor allem die Regeln ohne vollständige Prüfung. Letzte Prüfung: [23. Dezember 2026](architektur-soll-ist-2026-12-23.md). Gelesen wurde zuerst auf `29965edfef`; nach den Merges #372, #414, #417, #423 und #425 sind Zahlen und Befunde neu gemessen. #426 (`b70f72b5eb`) ändert nur Pläne und Tickets; seine Entscheidungen E412 und E413 stehen im Plan und ändern keine Regel dieses Abschnitts.
 
 ## Ergebnis
 

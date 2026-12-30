@@ -2,7 +2,7 @@
 
 ## Zielarchitektur
 
-<!-- zielarchitektur: stand=3067d0e078 datum=2026-12-30 -->
+<!-- zielarchitektur: stand=b70f72b5eb datum=2026-12-30 -->
 
 Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap ist ein Kern im Hauptprozess, der auch ohne Fenster läuft und sich über seine API bedienen lässt. Fenster, CLI, Agenten und Erweiterungen sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Herleitung und Einzelheiten der Entscheidungen vom 24.12.2026 stehen im [Plan Zielarchitektur](../.scratch/architecture/specs/zielarchitektur.md). Der Abschnitt gehört dem Skill `target-architecture`.
 
