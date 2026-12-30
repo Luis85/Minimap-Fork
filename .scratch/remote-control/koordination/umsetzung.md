@@ -32,6 +32,16 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+## Ein Push: P2 von codex-1 zu 449, `2a8216e681`, Basis `c7861505fb` (30.12.2026)
+
+- **Behoben:** Rechte, Modell, Aufwand und Ordner bleiben mit dem Text des Formulars gemerkt, auch wenn iOS die App beendet. Bei einer Idee gilt das auch für das Projekt, bei einer Fortsetzung für die gewählten Teile.
+- **Fehlt etwas im Angebot:** Das Formular nennt es („„Nur lesen“ steht nicht mehr zur Wahl. Jetzt gilt „Erst fragen“.“) und sendet nichts, bis neu gewählt oder „So übernehmen“ getippt ist. Ein anderes Modell zu wählen beantwortet die Frage nach den Rechten nicht.
+- **Anhänge:** Ein Satz sagt, dass sie das Neuladen nicht überstanden, bis ein neuer da ist.
+- **Folge, gewollt:** Die Wahl bleibt jetzt auch ohne Neuladen stehen, wenn man das Formular mit Text verlässt und zurückkommt. Ohne Text gelten wieder die Vorgaben.
+- **Nicht dabei:** Abzweigen und Zusammenführen haben kein eigenes Formular für die Wahl; dort gelten weiter die Vorgaben des Geräts.
+- **Geprüft:** 6 neue Tests, ohne die Behebung rot. Am Nachbau bedient (390 und 320 px, 320 px auch Englisch). Nicht geprüft: echtes iPhone.
+- **`busy` statt `changed` in `session-start.test.ts`:** sehr wahrscheinlich ein Fehler im Test, nicht im Code. Er stellte die Uhr erst nach dem ersten Start um. Lief der Testprozess da schon mehrere Minuten, lag dieser Start für die Grenze je Minute in der Zukunft. Die Uhr steht jetzt vorher.
+
 ## Gepusht: Ticket 449, Start vom Handy mit gleicher Kennung, Spitze `c7861505fb`, Basis `fed48d3ec9` (30.12.2026, 12:51 Uhr)
 
 - **Deine Entscheidung von 12:08 Uhr ist umgesetzt**, Commits `068a76bc05` und `3568827373` (nur Aufteilung): Fingerabdruck am Handy, Ablehnung am Rechner, Meldung mit „Chat öffnen“, Text und Anhang bleiben im Feld.
