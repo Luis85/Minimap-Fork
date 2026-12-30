@@ -221,6 +221,47 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
     })
     next.sessions.dispose()
   })
+  it('bewahrt nach Besitzwechsel und abgelehntem Start den Auftrag A mit der Eingabe C im Journal', async () => {
+    const { a, b, provider, open, call, send, sessions, data } = setup()
+    const input = { ...(await open()), commandId: 'x', prompt: 'A' }
+    const { sessionId, commandId, prompt, options } = input
+    const items = [{ id: commandId, text: prompt, options, quote: '', references: [] }]
+    const draft = { text: '', items, quote: '', references: [], revision: 'r1' }
+    await call(native.snapshot, sessionId, a)
+    expect(await call(native.saveDraft, { sessionId, previous: null, draft }, a)).toEqual({ value: true })
+    expect(await call(native.snapshot, sessionId, b)).toHaveProperty('value.observing', true)
+
+    const entered = deferred<void>()
+    const refusal = deferred<{ reason: 'permission-required' }>()
+    const start = vi.spyOn(provider, 'start').mockImplementationOnce(() => {
+      entered.resolve()
+      return refusal.promise
+    })
+    const pending = call(native.start, input, a)
+    const updated = { ...draft, text: 'C', revision: 'r2' }
+    await Promise.race([entered.promise, pending])
+    try {
+      send(native.unsubscribe, sessionId, a)
+      expect(await call(native.snapshot, sessionId, b)).toMatchObject({
+        value: { draft, history: [{ commandId, prompt, events: [] }] }
+      })
+      const edit = { sessionId, previous: draft.revision, draft: updated }
+      expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
+    } finally {
+      refusal.resolve({ reason: 'permission-required' })
+    }
+    expect(await pending).toStrictEqual({ reason: 'permission-required', refusedCommandId: commandId })
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId, prompt }))
+    const retained = { value: { snapshot: { phase: 'free', lastRun: null }, history: [], draft: updated } }
+    expect(await call(native.snapshot, sessionId, b)).toMatchObject(retained)
+    sessions.dispose()
+
+    const next = setup('wait', data)
+    const retry = vi.spyOn(next.provider, 'start')
+    expect(await next.call(native.snapshot, sessionId, next.b)).toMatchObject(retained)
+    expect(retry).not.toHaveBeenCalled()
+    next.sessions.dispose()
+  })
   it('lenkt nur den passenden Lauf ohne ausstehende Entscheidung um', async () => {
     const { open, call, a, provider, data } = setup()
     const attached = vi.spyOn(provider, 'open')
