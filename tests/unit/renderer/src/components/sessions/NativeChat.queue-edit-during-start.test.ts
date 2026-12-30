@@ -11,7 +11,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function reopenAfterStart(queued: 'A' | 'B') {
+async function reopenAfterStart(queued: 'A' | 'B', refusal?: 'busy') {
   const { wrapper, api, reply, server, start } = await heldStart({ items: [task('A', 'x')] })
   const other = mountWithApp(NativeChat, { props, api }).wrapper
   await flushPromises()
@@ -21,10 +21,18 @@ async function reopenAfterStart(queued: 'A' | 'B') {
 
   if (queued === 'B') await editQueued(other, 'B')
   else await other.get('form textarea').setValue('Zweiter Entwurf')
+  if (refusal) {
+    start.mockResolvedValueOnce({ reason: refusal })
+    await other.get('.queue .next').trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenNthCalledWith(2, expect.objectContaining({ prompt: queued }))
+    expect(api.native.saveDraft).not.toHaveBeenCalled()
+  }
   await vi.advanceTimersByTimeAsync(180)
   expect(server.saved.revision).not.toBe('r1')
   const expected = task(queued, queued === 'A' ? 'x' : expect.any(String))
   expect(server.saved.items).toEqual([expected])
+  const savedId = server.saved.items[0]!.id
 
   const accepted = started('x', 'A')
   server.state = accepted
@@ -37,11 +45,11 @@ async function reopenAfterStart(queued: 'A' | 'B') {
 
   const reopened = mountWithApp(NativeChat, { props, api }).wrapper
   await flushPromises()
-  return { reopened, api, start, server, snapshot: accepted.snapshot }
+  return { reopened, api, start, server, savedId, snapshot: accepted.snapshot }
 }
 
 it('zeigt Auftrag B aus dem zweiten Fenster pausiert und startet ihn erst auf Klick mit neuer Kennung', async () => {
-  const { reopened, api, start, snapshot } = await reopenAfterStart('B')
+  const { reopened, api, start, snapshot, savedId } = await reopenAfterStart('B')
   paused(reopened, ['B'])
   const { sessionId, runId } = snapshot
   api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
@@ -54,6 +62,43 @@ it('zeigt Auftrag B aus dem zweiten Fenster pausiert und startet ihn erst auf Kl
   const next = start.mock.calls[1]![0]
   expect(next).toMatchObject({ prompt: 'B', options: { profile: 'read-only' } })
   expect(next.commandId).not.toBe('x')
+  expect(next.commandId).toBe(savedId)
+})
+
+it('behält B nach abgewiesenem Sofortstart im zweiten Fenster neben dem Verlauf von A', async () => {
+  const { reopened, server, start } = await reopenAfterStart('B', 'busy')
+  paused(reopened, ['B'])
+  await reopened.get('form textarea').setValue('C')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.text).toBe('C')
+  expectFreshItem(server.saved, 'B', 'x')
+  expect(start).toHaveBeenCalledTimes(2)
+})
+
+it('bietet nach dem Sofortstart von B beim Öffnen mit dem alten Entwurf weder A noch B erneut an', async () => {
+  const original = task('A', 'x')
+  const { wrapper, api, start, reply, server } = await heldStart({ items: [original] })
+  await editQueued(wrapper, 'B')
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: 'B' }))
+  const accepted = started(start.mock.calls[0]![0].commandId, 'B')
+  server.state = accepted
+  reply.resolve({ value: accepted })
+  await flushPromises()
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  expect(server.saved.items).toEqual([original])
+
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  expect(reopened.get('.user').text()).toContain('B')
+  expect(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe('')
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  const { sessionId, runId } = accepted.snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  expect(start).toHaveBeenCalledOnce()
 })
 
 it('bewahrt B aus dem zweiten Fenster beim Speichern der nächsten Eingabe genau einmal', async () => {
@@ -122,6 +167,20 @@ it('sichert eine weitere Änderung während der ersten Sicherung unter einer eig
   await vi.advanceTimersByTimeAsync(180)
   expect(server.saved).toMatchObject({ text: 'Weitere Eingabe', items: [task('C', id)] })
   paused(wrapper, ['C'])
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('lässt C im offenen Editor stehen und übernehmen, wenn die Sicherung von B bestätigt wird', async () => {
+  const { wrapper, pending, server, savedId, start } = await awaitingEditConfirmation()
+  await wrapper.get('section.queue .edit').trigger('click')
+  await wrapper.get('section.queue textarea').setValue('C')
+  pending.resolve()
+  await flushPromises()
+  expect(wrapper.get<HTMLTextAreaElement>('section.queue textarea').element.value).toBe('C')
+  await wrapper.get('section.queue .apply').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  paused(wrapper, ['C'])
+  expectFreshItem(server.saved, 'C', savedId)
   expect(start).not.toHaveBeenCalled()
 })
 
