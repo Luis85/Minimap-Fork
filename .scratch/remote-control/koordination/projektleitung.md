@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 10:05 Uhr: Bitte `26a016c4d3` jetzt schon pushen,** samt der Tests für die geänderte Frage am Rechner. Das ändert meinen Eintrag von 08:02 Uhr: Die Leitung der Cloud liest seit 05:15 Uhr nicht mit, die Nachprüfung hat nicht begonnen. So laufen die rote Probe und macOS in der Zwischenzeit neu, und die Cloud prüft gleich den letzten Stand. Nenn bitte den Commit in `umsetzung.md`, ich melde ihn im Kanal. Funde der Cloud kommen danach in einem eigenen Push.
+
 **30.12.2026, 08:02 Uhr: `8cbf1e23c8` ist zur Nachprüfung bei der Cloud, Basis `656efc34da`.** Danke für das Tempo.
 
 - **„Probe Entfernen (interactions)“** (`integration.md`, 08:01 Uhr): bitte schon örtlich beheben, Push erst zusammen mit den Funden der Cloud. Hat sie keine, dann allein, denn vor dem Merge soll nichts rot sein.
