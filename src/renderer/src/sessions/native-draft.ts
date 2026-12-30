@@ -66,12 +66,21 @@ function sameItem(left: Waiting | undefined, right: Waiting) {
 
 function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefined, row: Waiting) {
   if (!mine) {
-    const notice = old && !sameItem(old, row) ? { kind: 'kept' as const, text: row.text } : undefined
+    // Eine lokale Entfernung gilt bei beiden Wahlen, sofern der Auftrag anderswo unverändert blieb.
+    if (sameItem(old, row)) return
+    const notice = old && { kind: 'kept' as const, text: row.text }
     return { item: localTask(row), notice }
   }
   if (sameItem(mine, row) || sameItem(old, row)) return { item: mine }
   if (sameItem(old, mine)) return { item: localTask(row) }
   return { notice: { kind: 'changed' as const, text: mine.text, other: row.text } }
+}
+
+function checkedQueue(items: LocalQueue, sent: ReadonlyMap<string, string>, notice: QueueNotice | undefined) {
+  if (items.length > 50) return { notice: { kind: 'excess' as const, text: items[50]!.text, count: items.length - 50 } }
+  const edited = items.find((item) => sent.has(item.id))
+  if (edited) return { items, notice: { kind: 'edited' as const, text: edited.text } }
+  return notice ? { items, notice } : { items }
 }
 
 /** Die Kennung schützt auch bei gleichem Wortlaut vor erneutem Start. Änderungen
@@ -96,9 +105,8 @@ export function mergeWaiting(
   let notice: QueueNotice | undefined
   for (const row of stored) {
     if (!waiting(row)) continue
-    // Eine lokale Entfernung gilt bei beiden Wahlen, sofern der Auftrag anderswo unverändert blieb.
-    if (!pending.has(row.id) && sameItem(before.get(row.id), row)) continue
     const merged = resolveRow(before.get(row.id), pending.get(row.id), row)
+    if (!merged) continue
     if (!merged.item) return { notice: merged.notice }
     items.push(merged.item)
     notice ??= merged.notice
@@ -109,10 +117,7 @@ export function mergeWaiting(
     if (!old || sent.has(mine.id)) items.push(mine)
     else if (!sameItem(old, mine)) return { notice: { kind: 'removed', text: mine.text } }
   }
-  if (items.length > 50) return { notice: { kind: 'excess', text: items[50]!.text, count: items.length - 50 } }
-  const edited = items.find((item) => sent.has(item.id))
-  if (edited) return { items, notice: { kind: 'edited', text: edited.text } }
-  return notice ? { items, notice } : { items }
+  return checkedQueue(items, sent, notice)
 }
 
 export function emptyComposer(draft: Draft) {
