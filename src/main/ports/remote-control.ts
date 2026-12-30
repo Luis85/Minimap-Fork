@@ -15,6 +15,7 @@ import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
+import type { RemoteAnswer, RemoteAnswered } from '../../shared/remote/question'
 import type { RemoteSeen } from '../../shared/remote/seen'
 import type { RemoteSight } from '../../shared/remote/sight'
 import type { RemoteAttached, RemoteImage } from '../../shared/remote/images'
@@ -49,6 +50,15 @@ import type {
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
+import type { RemoteGrant, RemoteGrantDecision, RemoteGrantRefusal } from '../../shared/remote/grants'
+import type {
+  RemoteAccess,
+  RemoteAccessDecision,
+  RemoteCheckContent,
+  RemoteCheckOrder,
+  RemoteCheckProject,
+  RemoteCheckRefusal
+} from '../../shared/remote/checks'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -142,6 +152,26 @@ export interface RemotePulls {
   /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
   rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
 }
+/** Bitten um eine Freigabe aus den offenen Projekten (checks/11); das Recht dazu prüft das Tor bei jedem Aufruf. */
+export interface RemoteGrants {
+  list(): Promise<RemoteGrant[]>
+  decide(
+    decision: RemoteGrantDecision,
+    authorized: () => boolean
+  ): Promise<{ value: true } | { reason: RemoteGrantRefusal }>
+}
+type CheckAnswer = Promise<{ value: true } | { reason: RemoteCheckRefusal }>
+/** Die Checks der offenen Projekte (checks/14). Lesen darf sie jedes gekoppelte Gerät; alles andere braucht das Recht, Freigaben zu erteilen. */
+export interface RemoteChecks {
+  list(): Promise<RemoteCheckProject[]>
+  /** Der Inhalt eines Checks vor der Freigabe. */
+  content(project: string, name: string): Promise<RemoteCheckContent>
+  order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
+  /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
+  access(): Promise<RemoteAccess[]>
+  /** Ob einer davon ihn bekommt. */
+  decideAccess(decision: RemoteAccessDecision, authorized: () => boolean): CheckAnswer
+}
 /** Die Inbox der offenen Projekte (remote-control/80). Lesen darf sie jedes gekoppelte Gerät; schreiben braucht das Recht zu starten. */
 export interface RemoteInbox {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
@@ -199,6 +229,8 @@ export interface RemoteChat {
   show(sight: RemoteSight): Promise<boolean>
   /** Bis hierhin war ein Chat zu sehen (294); ob es ankam. */
   markRead(seen: RemoteSeen): Promise<boolean>
+  /** Beantwortet die Frage eines Agenten (431); braucht das Recht zu steuern. */
+  answer(order: RemoteAnswer): Promise<RemoteAnswered>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
@@ -208,6 +240,8 @@ export interface RemoteChat {
   works: RemoteWorks
   abouts: RemoteAbouts
   pulls: RemotePulls
+  grants: RemoteGrants
+  checks: RemoteChecks
   inbox: RemoteInbox
   agents: RemoteAgents
   pages: RemotePages

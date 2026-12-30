@@ -34,16 +34,13 @@ export function nativeRegister(store: Pick<NativeHistory, 'load' | 'save' | 'fat
   return {
     registry,
     present,
-    /**
-     * Ob es den Chat noch gibt, auch im Archiv und in einem Projekt, das zu ist. Fehlt ist nicht gelöscht: Solange ihn
-     * niemand ausdrücklich löschte, gilt er als vorhanden, auch wenn seine Datei beschädigt ist.
-     */
-    exists(id: string): boolean {
+    /** Ob ihn jemand ausdrücklich löschte. Fehlt ist nicht gelöscht: Ein beschädigter Chat und einer, den Minimap nicht kennt, sind es nicht. */
+    isDeleted(id: string): boolean {
       const all = registry()
-      return 'reason' in all || all.value.has(id as SessionId) || store.fateOf(id) !== 'deleted'
+      return 'value' in all && !all.value.has(id as SessionId) && store.fateOf(id) === 'deleted'
     },
     /**
-     * Ob Minimap diesen Chat hat, auch einen beschädigten. Anders als `exists` ist es für Kennungen fremder Sessions
+     * Ob Minimap diesen Chat hat, auch einen beschädigten. Für Kennungen fremder Sessions ist es
      * nein: Deren Seiten gehen wie immer nach ihrer Frist.
      */
     holds(id: string): boolean {

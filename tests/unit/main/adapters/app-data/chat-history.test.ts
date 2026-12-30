@@ -1,4 +1,4 @@
-/** Jeder Chat in eigenen Dateien (remote-control/375): Sichern, neu Schreiben, Löschen, Umzug und der Weg einer älteren App. */
+/** Jeder Chat in eigenen Dateien (remote-control/375): Sichern, neu Schreiben und Löschen. Umzug: chat-first-move.test.ts. */
 import { describe, expect, it, vi } from 'vitest'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { NativeEntry } from '@src/main/ports/native-history'
@@ -6,21 +6,12 @@ import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { chatName, idOf } from '@src/main/adapters/app-data/chat-text'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { memoryChatFiles, memoryHistory, savedChats } from '@tests/fakes/native-history'
-import { answer, chat } from './native-history.testutil'
+import { answer, chat, entriesOf, older } from './native-history.testutil'
 
 type Data = ReturnType<typeof nativeAppData>
 const nameOf = (entry: NativeEntry) => chatName(idOf(entry))
 const idFor = (entry: NativeEntry) => entry.conversation.snapshot.sessionId
 
-/** Der alte Bestand, wie ihn die vorige App schrieb. */
-function older(data: Data, entries: readonly NativeEntry[]): void {
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [...entries] }))
-}
-function entriesOf(data: Data, log?: { error: (event: string) => void }): NativeEntry[] {
-  const read = memoryHistory(data, log).load()
-  if ('reason' in read) throw Error(read.reason)
-  return read.value
-}
 /** So lang ist ein Ende hier schon lang: Danach entsteht der ganze Chat neu. */
 const LONG = 2_000
 /** Ein Profil mit diesen Chats im neuen Bestand; `written` nennt danach nur, was seitdem geschrieben wurde. */
@@ -371,75 +362,78 @@ describe('Löschen', () => {
     expect(entriesOf(data)).toEqual([])
   })
 
-  it('derselbe Chat kann danach neu entstehen', async () => {
-    const entry = chat(0, 2)
-    const { data, history } = setup([entry])
-    history.remove([idFor(entry)])
-    expect(history.save(entry)).toEqual({ value: true })
-    await settled()
-    expect(entriesOf(data)).toEqual([entry])
-  })
-})
-
-describe('Umzug', () => {
-  it('schreibt jeden Chat einzeln, lässt den alten Bestand liegen und geschieht einmal', () => {
+  it('dieselbe Kennung gilt erst wieder, wenn vom gelöschten nichts mehr daliegt', async () => {
     const data = nativeAppData()
-    const entries = [chat(0, 5), chat(1, 3)]
-    older(data, entries)
-    const before = data.read(APP_FILES.nativeSessions)
-    expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
-    expect(data.read(APP_FILES.nativeSessions)).toEqual(before)
-    const update = vi.spyOn(data, 'update')
-    expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
-    expect(update).not.toHaveBeenCalled()
-  })
-
-  it('bricht an jeder Stelle ab, ohne dass etwas fehlt: Der alte Bestand gilt, und der nächste Start beginnt von vorn', () => {
-    const entries = [chat(0, 5), chat(1, 3)]
-    for (let stop = 0; ; stop += 1) {
-      const data = nativeAppData()
-      older(data, entries)
-      const write = data.update
-      let writes = 0
-      data.update = (file, change) => ((writes += 1) <= stop ? write(file, change) : { ok: false, reason: 'io' })
-      // Die volle Platte lässt lesen, aber nichts sichern.
-      const history = memoryHistory(data)
-      const read = history.load()
-      expect('value' in read && read.value).toEqual(expect.arrayContaining(entries))
-      if (writes <= stop) return expect(stop).toBeGreaterThan(5)
-      expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
-      // Dazwischen löscht der Nutzer in der älteren App einen Chat.
-      data.update = write
-      older(data, [entries[1]!])
-      expect(entriesOf(data)).toEqual([entries[1]])
-    }
-  })
-
-  it('holt den Umzug beim Sichern nach, sobald wieder Platz ist', () => {
-    const data = nativeAppData()
-    const entries = [chat(0, 5), chat(1, 3)]
-    older(data, entries)
-    const update = vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
-    let time = 0
-    const history = memoryHistory(data, undefined, { now: () => time })
-    history.load()
-    answer(entries[0]!, 'neu')
-    expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
-    update.mockRestore()
-    // Erst nach dem Abstand: Ein Anlauf liest und schreibt alle Chats.
-    expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
-    time = 10_000
-    expect(history.save(entries[0]!)).toEqual({ value: true })
-    expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
-  })
-
-  it('nennt einen alten Bestand, den niemand lesen kann, und schreibt nichts', () => {
-    const data = nativeAppData()
-    data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [{}] }))
-    const update = vi.spyOn(data, 'update')
+    const [entry, other] = [chat(0, 2, 'geheim'), chat(1, 2)]
+    older(data, [entry, other])
     const history = memoryHistory(data)
-    expect(history.load()).toEqual({ reason: 'corrupt' })
-    expect(history.save(chat(0, 1))).toEqual({ reason: 'corrupt' })
-    expect(update).not.toHaveBeenCalled()
+    const again = chat(0, 1, 'neu')
+    let isStuck = true
+    // Auch mitten im Aufräumen der übrigen Bestände.
+    const early: unknown[] = []
+    history.clearRest(async () => (early.push(history.save(again)), isStuck ? ['held-messages'] : []))
+    history.load()
+    history.remove([idFor(entry)])
+    early.push(history.save(again))
+    await settled()
+    early.push(history.save(again))
+    expect(new Set(early.map((one) => JSON.stringify(one)))).toEqual(new Set([JSON.stringify({ reason: 'storage' })]))
+    expect(history.fateOf(idFor(entry))).toBe('deleted')
+    isStuck = false
+    // Das nächste Löschen räumt auch den Rest von vorher.
+    history.remove([idFor(other)])
+    await settled()
+    expect(history.save(again)).toEqual({ value: true })
+    expect(history.fateOf(idFor(entry))).toBeUndefined()
+    expect(JSON.stringify(data.read(APP_FILES.nativeSessions))).not.toContain('geheim')
+    expect(entriesOf(data)).toEqual([again])
+  })
+
+  it('räumt je Chat einmal nach, was eine Fassung liegen ließ, die nur die Chats selbst löschte', async () => {
+    const { data, history } = setup([chat(0, 2), chat(1, 2)])
+    const [id, later] = [idFor(chat(0, 2)), idFor(chat(1, 2))]
+    history.clearRest(async () => [])
+    // Diesen räumte schon diese Fassung ganz; der andere geht danach auf einem Rückweg.
+    history.remove([id])
+    await settled()
+    const files = memoryChatFiles(data)
+    const read = files.read('stand.json')
+    const before = JSON.parse('value' in read ? read.value! : '')
+    files.write('stand.json', JSON.stringify({ ...before, gone: [id, later], leaving: [] }))
+    const cleared: string[] = []
+    for (let start = 0; start < 2; start++) {
+      const next = memoryHistory(data)
+      next.clearRest(async (chats) => (cleared.push(...chats.keys()), []))
+      next.load()
+      await settled()
+    }
+    // Je Hälfte einmal, beim zweiten Start nicht mehr.
+    expect(cleared).toEqual([later, later])
+  })
+
+  it('räumt die Wahl des Nutzers erst auf, wenn der alte Bestand den Chat nicht mehr nennt', async () => {
+    const data = nativeAppData()
+    const entry = chat(0, 2)
+    older(data, [entry, chat(1, 2)])
+    const files = memoryChatFiles(data)
+    const order: string[] = []
+    let isStuck = true
+    const drop: typeof files.old.drop = async (ids) => {
+      order.push('drop')
+      return isStuck ? { reason: 'storage' } : files.old.drop(ids)
+    }
+    const opened = () => {
+      const history = chatHistory(data, { ...files, old: { ...files.old, drop } })
+      history.clearRest(async (_chats, part) => (order.push(part), []))
+      history.load()
+      return history
+    }
+    opened().remove([idFor(entry)])
+    await settled()
+    expect(order).toEqual(['first', 'drop'])
+    isStuck = false
+    opened()
+    await settled()
+    expect(order).toEqual(['first', 'drop', 'first', 'drop', 'last'])
   })
 })

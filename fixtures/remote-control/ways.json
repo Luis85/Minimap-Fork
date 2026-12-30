@@ -18,7 +18,15 @@
     "sessions.answer": "control",
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
+    "remote.grants": "control",
+    "remote.decide-grant": "control",
+    "remote.checks": "paired",
+    "remote.check-content": "control",
+    "remote.order-check": "control",
+    "remote.access-requests": "control",
+    "remote.decide-access": "control",
     "remote.rank-backlog": "control",
+    "remote.answer-question": "control",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -414,6 +422,62 @@
       ]
     },
     {
+      "way": "GET /grants",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.grants"
+      ]
+    },
+    {
+      "way": "POST /grants",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.decide-grant"
+      ]
+    },
+    {
+      "way": "GET /checks",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.checks"
+      ]
+    },
+    {
+      "way": "GET /access",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.access-requests"
+      ]
+    },
+    {
+      "way": "GET /check-content/",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.check-content"
+      ]
+    },
+    {
+      "way": "POST /checks",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.order-check"
+      ]
+    },
+    {
+      "way": "POST /access",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.decide-access"
+      ]
+    },
+    {
       "way": "POST /rank",
       "right": "control",
       "within": "projects",
@@ -435,6 +499,14 @@
       "within": "projects",
       "operations": [
         "remote.mark-read"
+      ]
+    },
+    {
+      "way": "POST /answer",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.answer-question"
       ]
     },
     {

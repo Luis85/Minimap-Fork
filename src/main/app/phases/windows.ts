@@ -99,6 +99,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         },
         projectWrites,
         assistant: () => assistant,
+        contributedWorkflows: core.contributions.workflowDefinitions,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
@@ -213,6 +214,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       views: windows.views,
       steering: windows.steering,
       ticketCopies: createTicketCopyViews(previewFields),
+      projectChecks: () => core.capabilities.get('project-checks'),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,

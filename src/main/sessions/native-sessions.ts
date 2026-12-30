@@ -32,6 +32,8 @@ import { createNativeConversation, type NativeConversation } from './native-conv
 import { nativeObservers } from './native-observer'
 import { unattendedChats } from './native-unattended'
 import { chatNotices } from './chat-notices'
+import { chatRemains } from './chat-remains'
+import { createStateSource } from '../page/state-source'
 import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
@@ -49,6 +51,7 @@ export function createNativeSessions(
     readFolderFacts,
     sessions,
     sessionRegister,
+    remains = [],
     promptText,
     laterProvider,
     accountStop
@@ -62,8 +65,10 @@ export function createNativeSessions(
   const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
   let disposed = false
   const held = nativeRegister(store, { restore: (entry) => restore(entry), isClosed: () => disposed })
-  const { registry, active, find, exists, holds } = held
+  const { registry, active, find, isDeleted, holds } = held
   const unattended = unattendedChats(held.present)
+  const deletions = createStateSource()
+  store.clearRest(chatRemains({ remains, register: sessionRegister, providerFor }))
 
   const { save, saveAll, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
@@ -74,8 +79,12 @@ export function createNativeSessions(
   /** Nimmt schon aus dem Register genommene Chats auch aus dem Speicher, alle zusammen oder keinen. */
   function remove(items: readonly NativeConversation[]): NativeReply<true> {
     if (disposed) return { reason: 'storage' }
-    const removed = store.remove(items.map((item) => item.snapshot.sessionId))
-    if ('value' in removed) for (const { entry } of items) discard(entry)
+    const threads = items.map(({ snapshot: { sessionId: id, providerId, threadId } }) => [id, { providerId, threadId }])
+    const ids = items.map(({ snapshot }) => snapshot.sessionId)
+    const removed = store.remove(ids, Object.fromEntries(threads))
+    if ('reason' in removed) return removed
+    for (const { entry } of items) discard(entry)
+    deletions.emit()
     return removed
   }
 
@@ -112,13 +121,8 @@ export function createNativeSessions(
 
   const forgetThread = (provider: NativeAgentProvider | undefined, snapshot: NativeSnapshot) =>
     provider?.forget?.(snapshot.sessionId, snapshot.threadId)
-  // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
   const changed = (root: AbsolutePath) => overview.changed(root)
-  const forgotten = (id: SessionId, item: NativeConversation) => {
-    sessionRegister?.forget(id)
-    void forgetThread(providerFor(item.snapshot.providerId), item.snapshot)
-  }
-  const shelf = nativeArchive(registry, ({ entry }) => save(entry), remove, changed, forgotten)
+  const shelf = nativeArchive(registry, ({ entry }) => save(entry), remove, changed)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -343,7 +347,7 @@ export function createNativeSessions(
     return runningCount() ? stop().then(logs.flush) : logs.flush()
   }
   function dispose() {
-    history.flushHistory()
+    history.dispose()
     disposed = true
     for (const item of held.present()) item.dispose()
   }
@@ -381,7 +385,9 @@ export function createNativeSessions(
     ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
-    exists,
+    isDeleted,
+    /** Nach jedem Löschen; was dazugehört, verschwindet kurz danach. */
+    onDeleted: (listener: () => void) => deletions.on(listener),
     holds,
     allowing: () => allowingIn(registry()),
     ...shelf,
@@ -389,8 +395,8 @@ export function createNativeSessions(
       registry,
       { saveAll: (items) => saveAll(items.map((item) => item.entry)), remove },
       changed,
-      forgotten,
-      { list: folders.list, restore }
+      { list: folders.list, restore },
+      notices.mayHideIn
     ),
     fork,
     saveDraft,

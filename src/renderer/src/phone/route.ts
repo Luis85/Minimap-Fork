@@ -1,4 +1,6 @@
 import type { RemoteRow } from '../../../shared/remote'
+import type { RemoteAccess } from '../../../shared/remote/checks'
+import type { RemoteGrant } from '../../../shared/remote/grants'
 import type { RemoteInboxRow } from '../../../shared/remote/inbox'
 import type { RemotePageRow } from '../../../shared/remote/page-row'
 import type { RemotePull } from '../../../shared/remote/pulls'
@@ -30,6 +32,8 @@ export interface Route {
   idea?: true
   /** Der neue Chat setzt `session` fort. */
   from?: Continuation
+  /** Die geöffnete Bitte um eine Freigabe, so wie sie beim Öffnen dastand. */
+  grant?: RemoteGrant
   /** Bei `session` steht der Entwurf der Idee da statt des Gesprächs. */
   draft?: true
   /** Über `session` liegt die Mindmap ihres Gesprächs. */
@@ -50,6 +54,14 @@ export interface Route {
   agents?: true
   /** Darüber einer von ihnen; ohne `id` ein neuer. */
   agent?: AgentPlace
+  /** Die Checks der offenen Projekte (checks/14). */
+  checks?: true
+  /** Darüber einer von ihnen. */
+  check?: CheckPlace
+  /** Über `check` sein Inhalt vor der Freigabe. */
+  approving?: true
+  /** Über `checks` die Bitte eines Agenten um Zugriff, so wie sie beim Öffnen dastand. */
+  access?: RemoteAccess
   /** Die Berichte der offenen Projekte. */
   pages?: true
   /** Darüber, oder über der Session, aus der er kommt, einer von ihnen. */
@@ -85,6 +97,12 @@ export interface AgentPlace {
   id?: string
 }
 
+/** Ein Check und die Kennung seines Projekts. */
+export interface CheckPlace {
+  project: string
+  name: string
+}
+
 /** Woraus ein neuer Chat entsteht: aus einer Session (remote-control/11) oder in einem Pull Request. */
 export interface Continuation {
   /** Die Kennung seines Projekts; nur dort geht es weiter. */
@@ -100,6 +118,7 @@ export const depthOf = (route: Route): number =>
   [
     route.tab !== 'home',
     route.tab !== 'home' && route.tab !== 'chats',
+    route.grant,
     route.feature,
     route.pull,
     route.session,
@@ -110,6 +129,10 @@ export const depthOf = (route: Route): number =>
     route.inbox,
     route.agents,
     route.agent,
+    route.checks,
+    route.check,
+    route.approving,
+    route.access,
     route.pages,
     route.page,
     route.ticket,
@@ -132,6 +155,7 @@ export function samePlace(one: Route, other: Route): boolean {
       route.tab,
       route.session?.id,
       route.form,
+      route.grant?.request.id,
       route.feature,
       route.pull?.id,
       route.map,
@@ -140,6 +164,10 @@ export function samePlace(one: Route, other: Route): boolean {
       route.inbox?.id,
       route.agents,
       route.agent,
+      route.checks,
+      route.check,
+      route.approving,
+      route.access && [route.access.projectId, route.access.request.holder, route.access.request.since],
       route.pages,
       route.page?.id,
       route.ticket,

@@ -48,6 +48,7 @@ export type SessionRequest =
   | { op: 'session-links'; projectId: string }
   | { op: 'attach-session'; projectId: string; id: string; link: LinkInput; at: number }
   | { op: 'detach-session'; projectId: string; session: string; at: number }
+  | { op: 'forget-sessions'; sessions: string[]; at: number }
   | { op: 'reserve-context'; projectId: string; id: string; reservation: Reservation; at: number }
   | {
       op: 'settle-context'
@@ -68,6 +69,11 @@ export interface WorkContextSessionStore {
   attachSession(projectId: string, id: string, link: LinkInput): Reply<true>
   /** Entfernt Anhang und Schreibziel der Session; Startort und Verwendungen bleiben. */
   detachSession(projectId: string, session: string): Reply<true>
+  /**
+   * Der Nutzer hat diese Sessions gelöscht (remote-control/382), in jedem Projekt: Beziehungen, Quellen, Übergaben und offene
+   * Vorschläge gehen, Freigaben an sie gelten als widerrufen. Ein zweites Mal ändert nichts.
+   */
+  forgetSessions(sessions: readonly string[]): Reply<true>
   reserveContext(projectId: string, id: string, reservation: Reservation): Reply<Reserved>
   settleContext(projectId: string, id: string, session: string, commandId: string, outcome: Outcome): Reply<true>
 }
@@ -128,6 +134,10 @@ export function sessionMethods(inContext: InContext, call: Call, now: () => numb
     detachSession: (projectId, session) =>
       v.is(idSchema, projectId) && v.is(key, session)
         ? call({ op: 'detach-session', projectId, session, at: now() }, v.literal(true))
+        : Promise.resolve({ reason: 'invalid' }),
+    forgetSessions: (sessions) =>
+      v.is(v.array(key), sessions)
+        ? call({ op: 'forget-sessions', sessions, at: now() }, v.literal(true))
         : Promise.resolve({ reason: 'invalid' }),
     reserveContext: async (projectId, id, input) => {
       const reply = await inContext(

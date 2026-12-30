@@ -25,6 +25,7 @@ export const remoteWake = {
   receivedMany: (count: number) => `${count} Ereignisse empfangen`,
   wokenDaily: 'Täglich geweckt',
   wokenAgain: 'Wiedervorlage',
+  wokenAnswer: 'Frage beantwortet',
   /** Die Frage vor dem ersten Abo (235); `pull` ist die Nummer mit #. */
   ask: {
     chat: (when: string) => `Diesen Chat wecken, ${when}?`,

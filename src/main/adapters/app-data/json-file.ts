@@ -1,6 +1,6 @@
 /** JSON-Dateien lesen und die eigenen der App schreiben. */
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 /**
  * `undefined`, wenn es die Datei nicht gibt oder sie kein JSON enthält.
@@ -50,21 +50,64 @@ let drafts = 0
  * Zurück kommt die Größe der Datei in Byte.
  */
 export function writeJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}): number {
-  mkdirSync(dirname(file), { recursive: true })
+  return writeJsonFiles([[file, value]], { retryBusy, compact })
+}
+
+/**
+ * Mehrere Dateien, die zusammengehören: Erst liegen alle Entwürfe auf der Platte, dann ersetzen sie die Originale direkt
+ * nacheinander. Scheitert ein Entwurf, ändert sich keine. Zurück kommt die Größe aller in Byte.
+ */
+export function writeJsonFiles(
+  files: readonly (readonly [file: string, value: unknown])[],
+  { retryBusy = false, compact = false } = {}
+): number {
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
   // nicht gegenseitig wegnehmen.
-  const draft = `${file}.${process.pid}.${++drafts}.tmp`
+  const all = files.map(([file, value]) => ({ file, value, draft: `${file}.${process.pid}.${++drafts}.tmp` }))
+  let size = 0
   try {
     // `flush`: Der Entwurf liegt auf der Platte, bevor er das Original ersetzt; sonst kann die Datei
     // nach einem Stromausfall leer sein.
-    const content = Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
-    writeFileSync(draft, content, { flush: true })
-    replaceWith(draft, file, retryBusy)
-    return content.length
+    for (const { file, value, draft } of all) {
+      mkdirSync(dirname(file), { recursive: true })
+      const content = Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
+      writeFileSync(draft, content, { flush: true })
+      size += content.length
+    }
+    for (const { file, draft } of all) replaceWith(draft, file, retryBusy)
+    return size
   } catch (error) {
-    rmSync(draft, { force: true })
+    for (const { draft } of all) rmSync(draft, { force: true })
     throw error
+  }
+}
+
+/** Ein Entwurf von `writeJsonFiles` mit dem Prozess, der ihn schrieb. */
+const DRAFT = /\.json\.(\d+)\.\d+\.tmp$/
+/** So lange schreibt niemand; danach gehört die Nummer eines laufenden Prozesses einem anderen. */
+const LEFT_MS = 60 * 60 * 1000
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH'
+  }
+}
+
+/** Entfernt die Entwürfe, die ein Absturz in diesem Ordner liegen ließ (remote-control/382); was nicht geht, bleibt. */
+export function removeLeftDrafts(folder: string): void {
+  try {
+    for (const name of readdirSync(folder)) {
+      const pid = DRAFT.exec(name)?.[1]
+      if (pid === undefined) continue
+      const path = join(folder, name)
+      if (!isRunning(Number(pid)) || Date.now() - statSync(path).mtimeMs > LEFT_MS) rmSync(path, { force: true })
+    }
+  } catch {
+    // Beim nächsten Start wieder.
   }
 }
 

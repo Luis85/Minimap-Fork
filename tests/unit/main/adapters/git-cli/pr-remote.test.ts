@@ -1,69 +1,8 @@
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
-import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { isFastlane } from '@src/shared/pr-labels'
+import { repository, head, base, root, entry, job, file, comment, setup } from './pr-remote.testutil'
 
-const repository = 'org/example'
-const head = 'a'.repeat(40)
-const base = 'b'.repeat(40)
-const root = 'repos/' + repository
-function entry(number: number) {
-  return {
-    number,
-    comments: 1,
-    review_comments: 0,
-    commits: 1,
-    changed_files: 1,
-    additions: 1,
-    deletions: 0,
-    title: 'CSV',
-    updated_at: '2026-01-02T03:04:05Z',
-    body: 'Beschreibung',
-    draft: false,
-    state: 'open',
-    merged_at: null,
-    user: { login: 'Kim' },
-    assignees: [{ login: 'Kim' }, { login: 'Alex' }],
-    labels: [{ name: 'stage:in-review' }, { name: 'owner:alt' }],
-    head: { sha: head, ref: 'feature', repo: { full_name: 'kim/example' } },
-    base: { sha: base, ref: 'main', repo: { full_name: repository } }
-  }
-}
-const times = { started_at: '2026-01-02T03:00:00Z', completed_at: '2026-01-02T03:02:30Z' }
-const job = { id: 1, name: 'CI', status: 'completed', conclusion: 'success', head_sha: head, ...times }
-const file = { filename: 'file', patch: '@@ -0,0 +1 @@\n+neu', additions: 1, deletions: 0 }
-const comment = { id: 1, user: { login: 'Kim' }, body: 'Feedback', created_at: '2026-01-02T03:04:05Z' }
-function reviewAnswer(path: string) {
-  if (path.includes('/check-runs')) return { total_count: 1, check_runs: [job] }
-  if (path.includes('/status?')) return { sha: head, total_count: 0, statuses: [] }
-  if (path.includes('/issues/1/comments')) return [comment]
-  if (path.includes('/files')) return [file]
-  if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'Nachricht' } }]
-  return []
-}
-async function setup(override?: (path: string) => unknown) {
-  const gh = vi.fn(async (args: string[]): Promise<unknown> => {
-    const path = args[3]!
-    const custom = override?.(path)
-    if (custom !== undefined) return custom
-    if (path === 'user') return { login: 'Luis' }
-    if (args[0] === 'auth') return true
-    if (path.includes('/pulls?'))
-      return path.endsWith('page=1')
-        ? Array.from({ length: 50 }, (_, i) => entry(i + 1))
-        : [{ ...entry(51), state: 'closed', merged_at: '2026-01-01' }]
-    if (path === root + '/pulls/1') return entry(1)
-    if (path.endsWith('/merge')) return { merged: true }
-    return reviewAnswer(path)
-  })
-  const runGit = vi.fn(async () => ({ exitCode: 0, stdout: 'git@github.com:' + repository + '.git\n', stderr: '' }))
-  const git = createPullRequestGit({ runGit }, createGitHubClient(gh))
-  const list = await git.sync('env')
-  if ('reason' in list) throw Error(list.reason)
-  const pr = list.value.items[0]!
-  const action = { kind: 'merge', id: pr.id, head, base, repository, login: 'Luis' } as const
-  return { git, gh, pr, action, list: list.value }
-}
 describe('Bestätigte GitHub-Interaktion', () => {
   const version = { login: 'Luis', number: 1, head, repository }
   const post = { op: 'comment', ...version, body: 'Rückfrage', reply: null } as const

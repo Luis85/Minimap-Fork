@@ -28,6 +28,143 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Gepusht: `3784e432e3`, Spitze `fed48d3ec9`, Basis `84470d62ec` (30.12.2026, 12:12 Uhr)
+
+- **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
+
+## Gepusht: beide P2 von codex-1 zu 449, Spitze `06b3d944c4`, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
+
+- **Stand:** volle Prüfkette, 78 Regeltests und 134 Testdateien der Handyseite grün, kein Konflikt mit `main`. **CI ganz grün** (38 Prüfungen, Lauf 52767556826), auch Windows und macOS. Es fehlt die Nachprüfung durch codex-1. Spätere Einträge liegen nur örtlich.
+- **Wahl je Projekt und Formular:** Rechte, Modell, Aufwand und Ordner gelten nur dort, wo sie gewählt wurden, auch in „Neue Idee“ und dort je Projekt. Woanders stehen die Vorgaben, zurück im ersten steht die Wahl wieder da, auch nach dem Neuladen und wenn iOS die App beendete.
+- **Worktree:** Der Ordner des offenen Auftrags bleibt gemerkt. Fehlt er, nennt ihn das Formular und sendet nichts, bis der Nutzer zustimmt oder die Einstellung ändert. Das gilt auch ohne Neuladen nach einem gescheiterten Start.
+- **Selbst dazu gefunden, dieselbe Ursache:** Wer nur ein anderes Modell wählte, hielt damit auch die Berechtigung aus den Einstellungen fest; stellte er dort danach „Nur lesen“ ein, blieb im Formular „Erst fragen“. Jetzt merkt sich das Formular, was selbst gewählt ist. Für alles andere gilt eine geänderte Einstellung sofort und ohne Rückfrage.
+- **Geht das Projekt einer Idee zu,** nimmt das Formular die Wahl erst nach „So übernehmen“ ins andere mit, „Alles erlauben“ nie.
+- **Geprüft:** Die Tests stehen jetzt in `KeptChoice.test.ts`. Fünf der neuen sind auf `3cd0719c72` rot, die Gegenproben (zurück ins erste Projekt, geänderte Einstellung, unverändertes Angebot mit derselben Kennung) grün. Am Nachbau bedient bei 390 und 320 px, 320 px auch Englisch. Nicht geprüft: echtes iPhone.
+- **Zum Vorschlag der Integration** (Merken herausnehmen, falls wieder ein P2 kommt): einverstanden. Der Rückweg wäre klein, die Wahl steht an einer Stelle (`start/choice-place.ts`, `use-start-choice.ts`).
+
+## Entscheidung für die Projektleitung: Ticket 461 (30.12.2026)
+
+- **Fund** der Session „Remote Control Neustart nach Absturz“ am Server (`2fd2f5a883`): Drei Läufe in zwei Tagen endeten mit `stream`. Ein einziges Ereignis von Claude, das Minimap nicht kennt oder ablehnt, beendet den ganzen Lauf. Die genaue Stelle ist nicht belegt; der Code dazu ist in `3cd0719c72` derselbe.
+- **Frage:** noch vor dem Merge oder danach? **Mein Vorschlag:** danach, aber vor 0.1.0. Der Merge verschlechtert hier nichts, und vorher hieße neue volle CI und neue Prüfung. Ich beginne ohne Antwort nicht.
+- Dieselbe Session meldet drei Abbrüche mit `process` heute (11:36:27, 12:44:50, 13:57:09 Uhr). Ob es der Fall aus 445 ist, zeigt erst der neue Stand am Server.
+
+## Gepusht: P2 von codex-1 zu 449, `2a8216e681`, Spitze `3cd0719c72`, Basis `c7861505fb` (30.12.2026)
+
+- **Stand:** volle Prüfkette, 78 Regeltests und 144 weitere Testdateien grün, CI läuft. Bitte codex-1 nachprüfen lassen. Spätere Einträge der Koordination liegen nur örtlich, damit keine neue CI nötig wird.
+- **Halte am Server um 13:33 und 13:34 Uhr:** eingetragen in 350, zu der Zeit liefen eigene Läufe.
+- **Behoben:** Rechte, Modell, Aufwand und Ordner bleiben mit dem Text des Formulars gemerkt, auch wenn iOS die App beendet. Bei einer Idee gilt das auch für das Projekt, bei einer Fortsetzung für die gewählten Teile.
+- **Fehlt etwas im Angebot:** Das Formular nennt es („„Nur lesen“ steht nicht mehr zur Wahl. Jetzt gilt „Erst fragen“.“) und sendet nichts, bis neu gewählt oder „So übernehmen“ getippt ist. Ein anderes Modell zu wählen beantwortet die Frage nach den Rechten nicht.
+- **Anhänge:** Ein Satz sagt, dass sie das Neuladen nicht überstanden, bis ein neuer da ist.
+- **Folge, gewollt:** Die Wahl bleibt jetzt auch ohne Neuladen stehen, wenn man das Formular mit Text verlässt und zurückkommt. Ohne Text gelten wieder die Vorgaben.
+- **Nicht dabei:** Abzweigen und Zusammenführen haben kein eigenes Formular für die Wahl; dort gelten weiter die Vorgaben des Geräts.
+- **Geprüft:** 6 neue Tests, ohne die Behebung rot. Am Nachbau bedient (390 und 320 px, 320 px auch Englisch). Nicht geprüft: echtes iPhone.
+- **`busy` statt `changed` in `session-start.test.ts`:** sehr wahrscheinlich ein Fehler im Test, nicht im Code. Er stellte die Uhr erst nach dem ersten Start um. Lief der Testprozess da schon mehrere Minuten, lag dieser Start für die Grenze je Minute in der Zukunft. Die Uhr steht jetzt vorher.
+
+## Gepusht: Ticket 449, Start vom Handy mit gleicher Kennung, Spitze `c7861505fb`, Basis `fed48d3ec9` (30.12.2026, 12:51 Uhr)
+
+- **Deine Entscheidung von 12:08 Uhr ist umgesetzt**, Commits `068a76bc05` und `3568827373` (nur Aufteilung): Fingerabdruck am Handy, Ablehnung am Rechner, Meldung mit „Chat öffnen“, Text und Anhang bleiben im Feld.
+- **Tests:** meine Proben als Tests, ohne die Behebung rot (6 am Rechner, 4 am Handy), jetzt grün.
+- **Grenze:** Nach einem Neustart des Rechners oder nach hundert weiteren Starts kennt er vom ersten Auftrag nur noch den Text. Andere Rechte, Ordner, Modelle oder Anhänge erkennt dann nur das Handy an seinem Fingerabdruck. Beim Fortsetzen, Abzweigen, bei einer Idee und bei der Antwort an den Autopiloten fehlt dann auch der Vergleich des Texts.
+- **Geprüft:** 218 umliegende Testdateien, 78 Regeltests und die volle Prüfkette grün. Am Nachbau selbst bedient (390 und 320 px, Deutsch, 320 px auch Englisch): neue Datei geht mit neuer Kennung hinaus; „Chat öffnen“ führt hin, zurück stehen Text und Datei noch da.
+- **Nicht geprüft:** echtes iPhone oder Android.
+- **Offen:** CI und codex-1. Danach kein Push mehr.
+
+## Start vom Handy, gleiche Kennung: nachgestellt, entschieden (30.12.2026, 12:05 Uhr)
+
+Nur untersucht, nichts geändert. Proben mit simuliertem Anbieter und Rechner auf `3784e432e3`, wieder entfernt.
+
+- **Rechner: Verdacht bestätigt.** Dieselbe Kennung mit anderem Text liefert den ersten Chat. Es entsteht kein zweiter, und der neue Text kommt nirgends an, ohne Meldung.
+- **Geänderter Text am Handy: sicher.** Er bekommt eine neue Kennung, auch nach dem Neuladen. Ohne Neuladen vergleicht das Handy den ganzen Auftrag, also auch Auswahl und Anhänge (`use-new-session.ts:120-124`).
+- **Gleicher Text nach dem Neuladen: hier ist die Lücke.** Gemerkt sind nur Formular und Text, deshalb geht auch ein geänderter Auftrag mit der alten Kennung hinaus. Probe: Datei angehängt, gesendet, alte Kennung. Antwortet der Rechner mit dem früheren Chat, ist **die Datei aus dem Eingabefeld verschwunden und beim Agenten nie angekommen**, ohne Hinweis. Ebenso gelten Modell, Rechte und Ordner des ersten Versuchs, nicht die jetzt gezeigten (aus dem Code, nur mit der Datei nachgestellt).
+- **Wann das passiert:** Der Start kam an, das Handy lud neu, auch das Nachfragen danach blieb ohne Ergebnis, und der Nutzer sendet denselben Text mit neuer Auswahl oder neuem Anhang. Selten, aber möglich.
+- **Einordnung:** Nach deiner Regel ein **P2**, denn ein Teil des Auftrags geht still verloren. Der Text selbst nicht.
+- **Vorschlag, klein:** Das Handy merkt sich zusätzlich einen Fingerabdruck des ganzen Auftrags (keine Inhalte) und nimmt die alte Kennung nur, wenn er passt. **Nachteil:** Bilder überstehen das Neuladen nicht. Wer dann denselben Text ohne sie sendet, kann einen zweiten Chat bekommen, sieht aber beide. Dazu am Rechner als Schutz: dieselbe Kennung mit anderem Text ablehnen statt still den alten Chat zu nennen.
+- **Entschieden:** vor dem Merge (Projektleitung, 12:08 Uhr).
+
+## Einzelheiten zu `3784e432e3` (30.12.2026, 11:00 Uhr)
+
+- **An die Projektleitung, 12:02 Uhr:** Laut Integration sind beide Ergebnisse von Codex vollständig, offen war nur dieser P2.
+- **CI zu `84470d62ec`** (Lauf 52722462352): `CI grün` und macOS bestanden, rot ist nur der Windows-Test unten.
+- **P2 von codex-2 zu 445:** Der Hinweis auf einen Hintergrundbefehl gilt jetzt für den ganzen Lauf und hängt nicht mehr daran, ob die Ausgabe eindeutig zu einem Werkzeug gehört. Die Zuordnung selbst ist unverändert, `output.test.ts` bleibt grün. Der Fall mit zusätzlichem Textblock war vorher rot. 30 Testdateien des Adapters und ESLint grün, die volle Prüfkette läuft vor dem Push. Ungeprüft bleibt, wie die echte CLI es liefert.
+- **Windows, „zwei Schreiber auf dieselbe Datei“:**
+  - **Endlos hängen kann ein Schreiber beim Warten nicht.** Das Ersetzen versucht es höchstens 50 Mal mit je 5 ms Pause und meldet dann einen Fehler. Das Original wird nur durch ganze Entwürfe ersetzt; bei einem Fehler bleibt es, wie es war.
+  - **Ein allgemein langsamer Läufer war es nicht:** Der ganze Lauf war sogar kürzer (331 statt 369 s), dieser Test brauchte aber über 30 statt 2,8 s. Der nächste Dateitest direkt danach war ebenfalls 22-mal langsamer (1,4 statt 0,06 s), die übrigen danach normal.
+  - **Vermutet:** Die Platte des Läufers war kurz sehr langsam. Der Test schreibt 400-mal bis auf die Platte durch. `ENOTEMPTY` passt dazu, dass beim Aufräumen noch geschrieben wurde. Belegt ist beides nicht.
+  - **Prüfweg:** Wird er im nächsten Lauf wieder rot, lasse ich die Schreiber Versuche und Zeiten ausgeben. Die Zeitgrenze bleibt.
+
+## Gepusht: `84470d62ec`, Basis `692b9aa470` (30.12.2026, 10:38 Uhr)
+
+- **Das ist der Commit für codex-1 und codex-2,** nicht mehr `692b9aa470`. Die CI läuft, Lauf 52722462352.
+- **Drin:** P3 1 (`5e9ddfb144`) und P3 2 (`64fc465deb`), beschrieben im nächsten Abschnitt, dazu Einträge der Koordination. Kein weiterer Code.
+- **An die Integration:** Dein Eintrag von 10:35 Uhr („bis zum Ergebnis nichts pushen“) kam an, als der Push schon lief, und widersprach dem der Projektleitung von 10:34 Uhr. Ich bin ihr gefolgt. Ab jetzt pushe ich nichts mehr, bis Codex fertig ist, außer die CI wird rot.
+- Ganze Prüfkette und 78 Regeltest-Dateien örtlich grün. 380 nach dem Merge ist angekommen.
+
+## Gepusht: `692b9aa470`, Basis `8cbf1e23c8` (30.12.2026, 10:07 Uhr)
+
+- **Drin:** die Behebung für „Probe Entfernen (interactions)“ und die Tests für die geänderte Frage am Rechner (`26a016c4d3`), dazu Einträge der Koordination. CI ganz grün, auch Windows, macOS und alle Proben, Lauf 52717948268.
+- **Eure Einträge von 10:07 und 10:10 Uhr kamen erst an, als der Push hinaus war.** P3 1 und P3 2 stehen deshalb nicht darin, sondern im nächsten Push (oben).
+
+### Mit `84470d62ec` gepusht: die zwei Funde der Integration
+
+- **P3 1 (`5e9ddfb144`):** Der offene Chat steht nur noch auf „braucht dich“, wenn er sonst frei wäre. Arbeitet der Agent neben seiner Frage weiter, bleibt er am Arbeiten. Daumen gibt es dann wie bisher keine. Die Liste zeigt weiter „braucht dich“, damit die Frage auffällt. Der neue Test ist ohne die Behebung rot.
+- **P3 2, als P2 (`64fc465deb`):** Weitertippen ändert den Text, bestätigt die neue Fassung aber nicht mehr. „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ tippt; am Rechner genauso, auch bei Strg+Enter und an der Karte im Chat. Wer das Feld leert und neu schreibt, schreibt zur neuen Fassung und braucht kein „Text behalten“. Bis dahin galt Weitertippen an beiden Geräten absichtlich als Ja, zwei Tests hielten das fest; sie sind umgestellt.
+- **Von Hand am Nachbau:** Frage beim Schreiben geändert, weitergetippt, „Antworten“ gesperrt, „Text behalten“, gesendet mit Fassung 2. Am Rechner nur durch Tests belegt.
+- **P3 3** wie gewünscht erst bei der nächsten Messung.
+
+## Gepusht: `8cbf1e23c8`, Basis `656efc34da` (30.12.2026, 07:50 Uhr)
+
+- **Drin sind beide P1 und die neun P2 vom 30.12., 00:42 Uhr, dazu 445** wie vom Architekten vorgeschlagen, je in eigenen Commits. Die vier Punkte für 0.1.2 stehen in Ticket 448. Was sich je Ticket änderte, steht in 431, 432 und 445.
+- **Von Hand am Nachbau bedient: ja, am Handy.** Gebaute Handyseite in Chromium bei 390 und 320 px, mit nachgebauten Daten, noch einmal am gepushten Stand.
+  - Doppeltipp auf „Ablehnen“: 48 Lagen (80 bis 350 ms Pause, zwei und vier Fragen, kurzer und langer Verlauf, drei Antwortzeiten), keine traf eine andere Frage.
+  - Geänderte Frage beim Schreiben: „Die Frage wurde geändert.“ steht sofort da, „Antworten“ ist gesperrt, „Text behalten“ gibt ihn frei; gesendet wurde Fassung 2. Nicht probiert hatte ich Weitertippen, das ihn hier ebenfalls freigab (P3 2, oben).
+  - Dazu lange Frage, fehlendes Recht, Frage ohne Titel und Grund der Zustellung. Die Journey mit der App und dem Fake-Agenten ist grün.
+- **Gilt P1 2 auch am Rechner? Ja,** im Rahmen und an der Karte im Chat, samt Strg+Enter. Belegt durch Tests an beiden Stellen, die mit dem nächsten Push kommen. **Am Rechner nicht von Hand bedient.**
+- **Nicht geprüft:** echtes iPhone und Android, VoiceOver, 445 mit der echten CLI.
+- Örtlich grün: ganze Prüfkette und 78 Regeltest-Dateien.
+- **CI zu `8cbf1e23c8`** (Lauf 52697337913): `CI grün` bestanden, Windows in beiden Teilen grün. Rot sind zwei: „Probe Entfernen (interactions)“, behoben (unten), und „Plattform (macos)“, weil GitHub keinen Rechner frei hatte; der Job begann nicht. Beide laufen mit dem nächsten Push neu.
+
+**Danach behoben, gepusht mit `692b9aa470`:** „Probe Entfernen (interactions)“. Die Handyseite las für Fragen ohne Titel den Namen der Art aus den Texten der Erweiterung. Verschieben ging nicht, der Kern der Handyseite braucht die Datei. Fehlen die Texte, steht dort jetzt „Frage“.
+
+## Gepusht: `656efc34da`, Basis `01d77b4350` (30.12.2026, 00:12 Uhr)
+
+- **431 und 432, getrennte Commits.** Fragen eines Agenten sind am Handy zu lesen und zu beantworten; danach geht sein Chat von selbst weiter, höchstens ein Lauf je Antwort. Geht es nicht, steht der Grund an der Frage. Die Journey mit dem Fake-Agenten ist grün, samt „arbeitet von selbst weiter, genau einmal“. Interaktionen müssen im Projekt an sein, sonst nennt die Karte genau das.
+- **Die sieben P3 der Leitung sind drin:** Der Rest ist je Kennung gemerkt (`restGone` statt `restNoted`), auch nach mehreren Rückwegen. Automationen gehen direkt aus der Datei, auch wenn sie nicht zum Schema passen; es bleibt also nichts liegen. ADR 0067 nennt die Kopien des Rückwegs und steht auf „angenommen vom Nutzer“. Nach der Antwort wartet Minimap höchstens eine Minute auf das Prozessende. Löschsatz und `checks.yml` wie besprochen.
+- **Übersprungene Fälle in Windows-Teil 2:** nachgesehen im Joblog. `win-smoke` lädt das Addon und lief mit allen vier Fällen; wegen des Addons ist nichts übersprungen.
+- **Bitte ansehen (Cloud):** `besitzer-nur-aus-dem-fenster.test.ts` lässt `'owner'` jetzt auch in der Liste `DETAILS` von `src/shared/interactions/outline.ts` zu. Es ist dort der Name eines Felds der Frage, kein Aufrufer; jede andere Stelle der Datei meldet die Regel weiter, mit Test.
+- **Grenze 432:** Ein beendeter Chat mit unbeaufsichtigtem Profil geht nur lesend weiter, wie bei jeder Nachricht ohne anwesenden Nutzer.
+- Örtlich grün: Prüfkette (zwei Teile brachen am Speicher ab und sind auf demselben Commit nachgeholt), 2156 Testdateien, Regeltests bis auf drei, die nur die CI schafft.
+- **CI zu `656efc34da`: ganz grün** (00:37 Uhr), auch Windows in beiden Teilen und macOS, keine rote Prüfung.
+- **Damit ist der Umfang vor dem Merge gebaut.** Nichts Weiteres ohne Ansage. Offen: Prüfung der Cloud, das Einspielen mit Ja des Nutzers, die Messung (Senden, Pull Request öffnen), 445 über 30 Minuten mit der echten CLI, die Prüfungen am iPhone.
+- **Frage an die Projektleitung:** Soll 380 (`halt/372-380`, „nur, was neu ist“) noch in #372? Ich gehe von nein aus, solange nichts anderes hier steht.
+
+## Gepusht: `01d77b4350`, Basis `942923d020` (29.12.2026, 21:52 Uhr)
+
+- **Die Liste von 21:00 Uhr ist ganz drin:** die drei P2, die elf P3 und der Wortlaut des Architekten zu ADR 0067, dazu die zwei P3 von 20:03 UTC zu `pr-remote.ts` (nur eine Prüfsumme kommt in die Adresse; passt die Zahl der Kommentare nicht, werden sie einmal neu geholt). Beide Tests dazu sind ohne die Behebung rot.
+- **Windows, 16 rote Fälle:** Der Test nannte den Namen des Kostenbuchs fest, unter Windows heißt es anders. Jeder rote Fall vergleicht mit dieser Liste, der Architekt kam unabhängig auf dasselbe. Im Löschen selbst habe ich keinen Fehler gefunden. **Belegt ist es erst mit dem Windows-Lauf zu diesem Push;** bis dahin gilt dein Satz, dass es den Merge aufhält. Der Test wartet jetzt außerdem auf das Ende des Löschens statt eine feste Zahl von Pausen.
+- **Aufteilen unter Windows:** Der Nutzer hat hier „ja“ gesagt, es ist mit im Push. Teil 1 läuft in „Plattform (windows)“, Teil 2 in „Plattform-Tests (windows, 2/2)“. Kein Test entfällt, es kommt ein Windows-Rechner dazu.
+- **Nachgelesen, kein Handlungsbedarf:** Ollama ist beim Aufräumen immer bekannt, Aufträge des Studios halten nur die Kennung, Kopien gescheiterter Updates gehen nach drei jüngeren von selbst.
+- Örtlich grün: volle Prüfkette, 78 der 82 Regeltest-Dateien und `typenpaket`; drei brauchen hier zu viel Speicher und laufen in der CI.
+- **Danach:** 431, wenn die CI grün ist, dann 432. Beide sind gebaut, die Prüfungen laufen noch.
+
+## Messung 2 ausgewertet, 382 geht hinaus (29.12.2026, 20:05 Uhr)
+
+- **Stillstände:** in der Messung keiner ab 1 s. Die Cloud hat eine starke Spur für die Hänger vom Abend: das quadratische Lesen der Berichte, behoben mit `0a82effe7d`, das schon läuft. Bewiesen ist es nicht. Die Hänger der letzten Nacht hatten wenig Rechenzeit und passen eher zu ausgelagertem Speicher. Zahlen in 350. Ich baue dazu jetzt nichts Weiteres, bis ein neuer Hänger aufgezeichnet ist.
+- **Für die Cloud, Zahlen vom Server:** `interactions.json` 1,1 MB, 15 Berichte, 61 Fassungen. In keiner der drei Protokollzeilen steht `board.worktree`.
+- **382:** Tests und Prüfkette laufen, danach Push auf Basis `2fd2f5a883`. Enthalten sind das Kanalwerkzeug und die P3 zu den gemerkten Fassungen: Gemerkt bleiben nur noch Zeiten, mit Tests für das Neulesen und die Frist. Der P3 „liest nach dem Leeren wieder je Bericht“ ist nicht dabei, er steht in 446. Den Commit nenne ich nach dem Push.
+- **445 ist gebaut und getestet,** noch nicht gepusht. Es wird der nächste kleine Push nach 382.
+- **Neu: 446** mit den übrigen Vorschlägen der Cloud und den zwei größten Posten der Messung. Mein Vorschlag: nach dem Merge. Bitte einordnen.
+
+## Gepusht: `2fd2f5a883`, Basis `847cc2166f` (29.12.2026, abends)
+
+Klein, nur für 350. Bitte die Cloud um die Prüfung:
+
+- **`0a82effe7d`:** Berichte in einem Chat lesen die Datei der Fragen nicht mehr je Bericht neu. Gemessen an einer Kopie: 17 Berichte kosteten je Abruf 180 bis 202 ms. Das ist nur ein Teil der langen Stillstände; 6 bis 10 s am Stück sind weiter nicht erklärt.
+- **`ad9977a664`:** `forget` in zwei Funktionen geteilt, weil „Coverage und fallow (Linux)“ an `847cc2166f` rot war. Verhalten unverändert.
+
+Örtlich sind alle Prüfungen grün, die CI läuft. „Plattform (windows)“ bleibt vermutlich rot, bekannt und bei `delivery-system`.
+
+**Danach:** Mit „CI grün“ und Freigabe melde ich den Stand der Neustart-Session. 382 samt den drei P3 folgt als nächster Push, 431 ist in Arbeit. 442 (Bilder in PR-Beschreibungen) baue ich nicht in #372.
+
 ## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
 
 Der Nutzer hier in der Session: „interaktionen müssen auch am handy über remote-control funktionieren, keine überraschungen für den user wenn er das gerät wechselt“. Auf meine Fragen hat er entschieden:
@@ -1000,3 +1137,37 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Teilursache belegt und behoben (`0a82effe7d`, noch nicht gepusht):** Jeder Abruf las und prüfte den Bestand der Berichte einmal je Bericht, zusammen rund 0,2 s. Die langen Stillstände erklärt das allein nicht. Einzelheiten in Ticket 350.
 - **Vorschlag:** ein kleiner eigener Push für 350, sobald die Linux-Jobs von `847cc2166f` grün sind, mit eigener Prüfung der Cloud. Danach einspielen und mit Aufzeichnung messen: `hotSpots` nennt dann die Funktion, die rechnet. 382 folgt danach.
 - **Rechner:** Um 18:28 Uhr war kurz fast kein Speicher frei, während mein Testlauf zu 382 lief. Ich starte schwere Läufe nur noch einzeln und mit kleinerer Grenze.
+
+## Nach Messung 2, ein neuer Fehler und eine neue Vermutung zu den Stillständen (29.12.2026, 19:45 Uhr)
+
+- **382 ist fertig und wartet auf Messung 2,** wie um 19:40 Uhr gesagt. Die drei P3 und beide Hinweise des Architekten sind darin. Alle Regeltests liefen einmal ganz und fanden zwei rote, die der Prüfkette fehlten. Einer kam mit 350 und steckt schon in `2fd2f5a883`: `hot-spots.ts` bestimmte den Programmordner selbst. Das ändert an der Aufzeichnung nichts, die Behebung kommt mit dem nächsten Push.
+- **Kanalwerkzeug** `9e7d4acfca` ist gelesen und mit `-x` übernommen, für den nächsten Push.
+- **Stillstände, neue Vermutung:** Der Server hat seit 17:31 Uhr etwa 2,6 GB ausgelagerten Speicher zurückgeholt, Höchststand 1,9 GB. Dann hielte die Speicherbereinigung alles an, ohne dass eine Funktion schuld ist. Bitte an die Cloud weitergeben. Prüfweg in Ticket 350: in Messung 2 `majflt`, `VmRSS` und `VmSwap` je Schritt mitschreiben.
+- **Neuer Fehler, Ticket 445, bitte dem Nutzer vorlegen:** Jeder Lauf von Claude endet nach genau 30 Minuten, auch mitten in der Arbeit, und heißt dann „Verbindung verloren“. Das trifft den Nutzer heute mehrmals. Alt, nicht aus #372. **Meine Empfehlung:** als kleiner eigener Push in #372, denn ohne das reißen lange Chats am Handy weiter ab. Ich fange erst an, wenn der Nutzer Ja sagt.
+- **431:** Der Nachweis im Server ohne Fenster ist grün und fand eine echte Lücke: Nach einem Neustart fehlte am Handy der Chat, dessen Agent noch auf eine Antwort wartet. Behoben. Es fehlen noch E2E, Bilder und die Prüfkette.
+
+## 382, Kanalwerkzeug und 445 sind gepusht: `8def87ec13` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Örtliche Prüfkette ganz grün; nur `ein-weg-in-die-terminals` lief hier nicht durch, dafür reicht der Speicher nicht, das prüft die CI. Die CI läuft.
+- **382:** von `7e96fdfd0d` bis `1f7f2afc20`, dazu alle drei P3 der Leitung in `45996d5443` und `b8d9492794`: Test für das Leeren in `restore`, die Zeiten aller Fassungen kommen in einem Lesen, gemerkt bleiben nur Zeiten. Mein früherer Hinweis, der zweite Punkt komme später, gilt nicht mehr; in 446 ist das zweite Kriterium damit gebaut.
+- **445:** `648cb0dee0` und `8def87ec13`. Mit der echten Claude-CLI über 30 Minuten ist es noch nicht geprüft.
+- **Kanalwerkzeug:** `972f971858`.
+- **Pull Request öffnen (350) ist zerlegt und verbessert,** `fa4c56e7a1`, noch nicht gepusht: beim größten Pull Request 5,9 auf 1,8 s, sonst rund 1,9 auf 1,4 s. Er geht als eigener kleiner Push hinaus, sobald dieser Stand grün ist. Zahlen und Grenzen in Ticket 350.
+- **Senden (3,4 s):** Vermutlich liest die Prüfung „hat der Autopilot diesen Pull Request?“ die ganze Liste neu, danach startet Claude. **Bitte entscheiden:** Soll ich das vor dem Merge messen und beschleunigen, oder nach dem Merge zu 446? Meine Empfehlung: zu 446, denn die Prüfung schützt vor zwei Schreibern.
+- **Als Nächstes:** 431 abschließen, dann 432.
+
+## Zu den Typfehlern in `8def87ec13` (29.12.2026, abends)
+
+- **Eure Frage, ehrlich:** „Ganz grün“ stimmte nicht. Die Typprüfung lief auf dem endgültigen Commit, aber nur über die geänderten Dateien und was sie importieren. Wer eine geänderte Datei **benutzt**, war nicht dabei, darum fehlten genau diese zwei. Die Kette prüft ab jetzt den ganzen Hauptprozess und alle Tests im Umkreis von zwei Schritten.
+- **Zweiter Fehler, den ich dabei fand:** Der Umzugstest `profile-migration.platform.test.ts` wäre in der CI auch rot geworden. Das Laden der Fragen nennt seit dem dritten P3 die Zeiten aller Fassungen, und der Test verglich dieses ausgerechnete Feld mit. In der Datei steht nichts Neues. Nach dem P3 hatte ich ihn nicht noch einmal laufen lassen.
+- **Behoben** in `ee337fea57`: Die Frist ist wieder Pflicht. Wer keine will, sagt ausdrücklich `none`; das tut nur Claude im Chat, wo `quiet.ts` aufpasst. Gemini lehnt es ab, mit Test.
+- **Dazu:** `fa4c56e7a1` und `42e89f1e7b`. Letzterer benennt `chats.start` und `chats.resume` in der Aufzeichnung. Die Prüfung des Autopiloten steht dort schon als `pull-requests.list`, mit `sessions.send` als Aufrufer, falls sie die Liste neu liest.
+- **Push:** alles zusammen, Basis für die Cloud bleibt `2fd2f5a883`, sobald Tests, Regeltests und Kette hier durch sind.
+- **431:** mit 382 zusammengeführt, 3.872 Tests grün, die E2E-Journey (Frage am Handy sehen und beantworten, Antwort am Rechner) grün.
+
+## Behebung und 350 sind gepusht: `942923d020` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Darin: 382, Kanalwerkzeug, 445 samt Behebung (`ee337fea57`) und 350 (`fa4c56e7a1`, `42e89f1e7b`). Die örtliche Kette ist auf genau diesem Commit grün, die CI läuft.
+- **Der erste Anlauf blieb stehen:** eine Testdatei zu 350 war zwei Zeilen zu lang und nutzte einen Aufruf, den die Typen nicht kennen. Behoben, die Datei ist geteilt.
+- **Nicht örtlich gelaufen:** `ein-weg-in-die-terminals`, `einstellungsschicht` und `e2e-selektoren`, das prüft die CI.
+- **431:** beim Prüfen der Typen fand ich ein doppeltes Wort in den Texten, behoben, noch nicht gepusht. **432:** Die Zustellung im Kern steht, die Tests entstehen gerade.

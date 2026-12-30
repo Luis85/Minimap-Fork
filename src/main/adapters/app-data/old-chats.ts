@@ -2,7 +2,7 @@
  * Der Bestand vor dem Umzug (remote-control/375): alle Chats in einer Datei, ihr neues Ende daneben. Minimap liest ihn nur
  * noch, damit eine ältere App weiterarbeiten kann. Was der Nutzer löscht, verschwindet auch dort.
  */
-import { readJsonFileChecked, writeJsonFile } from './json-file'
+import { readJsonFileChecked, writeJsonFiles } from './json-file'
 import { markOf, withTail, type Row } from './native-history-tail'
 
 export interface OldChatsJob {
@@ -65,8 +65,9 @@ export function dropOldChats({ files, ids, retryBusy }: OldChatsJob): boolean {
     if (!holdsAny(whole.value, tail, ids)) return true
     const next = withoutChats(whole.value, Object.keys(tail).length ? tail : undefined, ids)
     if (!next) return false
-    writeJsonFile(files.whole, next.whole, options)
-    if (next.tail) writeJsonFile(files.tail, { version: 1, ...next.tail }, options)
+    // Das Ende gehört zu genau diesem Stand: Endet Minimap dazwischen, fehlten einer älteren App die letzten Minuten.
+    const tailFile = next.tail ? [[files.tail, { version: 1, ...next.tail }] as const] : []
+    writeJsonFiles([[files.whole, next.whole], ...tailFile], options)
     return true
   } catch {
     return false

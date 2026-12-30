@@ -40,6 +40,7 @@ import {
   boardSetFeatureFastlane,
   boardSetIndependentReview
 } from './operations/decide-about-tickets'
+import { GRANT_REQUEST_OPERATIONS } from './operations/ask-for-a-grant'
 import {
   workflowsActivate,
   workflowsGrant,
@@ -177,6 +178,7 @@ import {
   workflowsWatchStack,
   workflowsWatchTriggers
 } from './operations/read-the-workflow-runs'
+import { WORKFLOW_RUN_LISTS } from './operations/workflow-run-lists'
 import {
   workflowsCatchUp,
   workflowsDeactivate,
@@ -348,6 +350,7 @@ export const KERNEL_OPERATIONS = [
   workflowsWatchRuns,
   workflowsWatchTriggers,
   workflowsWatchStack,
+  ...WORKFLOW_RUN_LISTS,
   workflowsStartableAgents,
   workflowsEffectPlan,
   workflowsRunBasis,
@@ -355,6 +358,7 @@ export const KERNEL_OPERATIONS = [
   workflowsRevoke,
   workflowsSaveSecret,
   workflowsActivate,
+  ...GRANT_REQUEST_OPERATIONS,
   workflowsStart,
   workflowsRepeat,
   workflowsTestService,

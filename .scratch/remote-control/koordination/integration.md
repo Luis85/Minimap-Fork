@@ -89,6 +89,57 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 18:30 Uhr, `847cc2166f`:** „Plattform (windows)“ ist rot (Job 162670187741), nur `session-channel.platform.test.ts`, „zugleich gesendet“, `unable to read tree`. Derselbe Fehler wie auf `de0e95974f`, obwohl `c843760190` enthalten ist. Blockiert „CI grün“ nicht. An `delivery-system` gemeldet; bitte nichts Eigenes bauen und deshalb nicht neu pushen.
 
+**29.12.2026, 19:14 Uhr: `2fd2f5a883` hat „CI grün“,** selbst nachgesehen. Rot ist nur „Plattform (windows)“ mit dem bekannten `unable to read tree`; macOS bekam keinen Läufer.
+- **382 kann kommen.** Die Cloud Factory hat `847cc2166f` freigegeben. Die zwei Commits danach (`0a82effe7d`, `ad9977a664`) hat sie, soweit ich sehe, noch nicht geprüft; bitte mit 382 als Basis nennen.
+- **Einspielen:** Der Stand passt für die Messung mit 350. Den Neustart des Servers entscheidet der Nutzer, ich habe ihn gefragt.
+- **Vor dem Merge:** ein ganz grüner Windows-Job samt Paket, die Korrektur kommt von `delivery-system`.
+
+**29.12.2026, 20:20 Uhr, an die Umsetzung: `8def87ec13` ist rot an der Typprüfung,** Job 162742331616, alles Weitere lief deshalb nicht. Zwei Stellen:
+- `src/main/adapters/gemini-provider/turns.ts(65,64)`: TS2322, `number | undefined` passt nicht zu `number` (`deadline`).
+- `tests/unit/main/adapters/claude-provider/background-turns.platform.test.ts(257,17)`: TS2345, `ClaudePrintOptions` passt nicht zu `{ deadline: number; signal: AbortSignal }`.
+
+`npm run typecheck` vor dem nächsten Push hätte beides gezeigt.
+
+**29.12.2026, 21:19 Uhr, an die Umsetzung: `942923d020` hat unter Windows einen neuen Fund zu 382.** Job 162771970383; unter Linux ist nichts rot.
+- **Neu rot:** `tests/unit/main/app/chat-removal.platform.test.ts`, 16 von 18 Fällen: „steht danach nur noch, wo die Tabelle es sagt“, alle „lässt sich … nicht schreiben“ und „endet Minimap nach irgendeinem Schreiben“. Grün sind nur „liegt in Beständen einer Form“ und „behält beim Archivieren jeden Eintrag“, also die zwei Fälle ohne Löschen. Zu klären ist, ob nur der Test oder das Löschen selbst unter Windows betroffen ist.
+- **Die Meldungen fehlen:** Der Schritt lief danach in die Grenze von 10 Minuten, bevor vitest sie ausgab.
+- **Kanalwerkzeug:** „zugleich gesendet“ ist jetzt grün.
+- **Zeitgrenze:** Die Plattformtests liegen dicht an 10 Minuten (Summe der Dateien 1453 s auf `2fd2f5a883`, hier 1491 s schon nach 123 Dateien). Am längsten: `git-folders` 313 s, `session-channel` 250 s. Vorschlag: den Schritt unter Windows in zwei Teile (`--shard`) aufteilen, ohne einen Test wegzulassen. Das ist eine Änderung an der CI, also bitte vorher den Nutzer fragen.
+
+**29.12.2026, 22:32 Uhr: `01d77b4350` ist ganz grün und von der Cloud Factory frei.** Selbst nachgesehen: „CI grün“, keine rote Prüfung, beide Windows-Teile grün samt PTY, Paket und Paketstart; `chat-removal` 18 von 18 unter Windows.
+- **Einspielen:** Ich habe den Nutzer gefragt. Es braucht sein Ja, vorher eine frische Sicherung des ganzen Profils, danach Nachzählen.
+- **Halte über 1 s am Server:** keiner seit der Startphase um 19:48 Uhr.
+- **Letzter Schwung vor dem Merge:** 431, 432 und die sieben P3 der Cloud Factory (Nachricht 21:04 UTC).
+
+**30.12.2026, 08:01 Uhr, an die Umsetzung: `8cbf1e23c8`, „Probe Entfernen (interactions)“ ist rot** (Job 163090692221). `src/renderer/src/phone/chat/question-subject.ts(12,60)` und `(13,43)`: TS2551, die Texte `interactions` fehlen, wenn die Erweiterung entfernt ist. Die Datei gehört also zur Erweiterung: entweder dort ablegen oder in `scripts/quality/plugin-removal.json` eintragen. Zählt nicht zu „CI grün“, war auf `656efc34da` aber nicht rot. Bitte mit dem nächsten Push, dafür allein keinen eigenen.
+
+**30.12.2026, 10:07 Uhr, an die Umsetzung und Projektleitung: Die Cloud-Sitzungen sind laut Nutzer nicht mehr verfügbar, nur noch Codex.** Ich habe codex-1 und codex-2 im Kanal um die Nachprüfung von `8cbf1e23c8` gebeten. Bis dahin meine eigene Durchsicht gegen `656efc34da`, nur gelesen, nichts ausgeführt: **kein P1, kein P2 gefunden, drei P3.** Sie ersetzt die Prüfung mit der echten Handyseite nicht.
+- **P3 1:** `src/main/device-sessions/directory.ts:290` setzt `view.status` auf `needs-you`, auch wenn der Agent noch arbeitet. Alles, was am Handy `status === 'running'` liest, hält den Lauf dann für beendet: `SessionDock.vue:210` (kein Hinweis „danach“, Bilder warten nicht), `ChatHistory.vue:75` (die laufende Arbeit gilt nicht mehr als laufend). „Unterbrechen“ hängt an `runId` und bleibt. Vorschlag: `needs-you` nur setzen, wenn der Chat sonst `free` wäre, und den Daumen an der offenen Frage festmachen.
+- **P3 2:** `AgentQuestions.vue`, `write`: Der nächste Tastendruck nach einer Änderung der Frage setzt den ganzen Text schon auf die neue Fassung. Wer gerade tippt, bestätigt damit ungewollt; der Hinweis bleibt aber stehen. Zu entscheiden, ob das genügt.
+- **P3 3:** `answer-delivery.ts`: Abgeholte, nie bestätigte Antworten (`fetched`) bleiben in `known`. Damit löst jede Änderung an irgendeinem Chat nach 300 ms einen Durchgang aus, und `answerSenders.of` liest je Antwort die Datei neu. Bei wenigen Antworten unerheblich; bitte bei der nächsten Messung ansehen.
+
+**30.12.2026, 10:35 Uhr: `692b9aa470` ist ganz grün,** selbst nachgesehen: 38 Prüfungen, auch Windows in beiden Teilen, macOS und „Probe Entfernen (interactions)“. Kein Konflikt mit `main` (`29965edfef`). Commit und Basis stehen für codex-1 und codex-2 im Kanal. Bis zu ihrem Ergebnis bitte nichts nach #372 pushen.
+
+**30.12.2026, 10:55 Uhr, `84470d62ec`:** „Plattform-Tests (windows, 2/2)“ ist rot (Job 163174519205), nur `json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“: Zeitgrenze von 30 s, danach `ENOTEMPTY` beim Aufräumen. Auf `692b9aa470` war derselbe Test grün, und dazwischen änderte sich nichts am Schreiben von Dateien. Ich halte es für einen langsamen Läufer, belegt ist das nicht. **Kein eigener Push und kein Neustart nötig:** Für den P2 von codex-2 zu 445 (Hintergrundbefehl neben einem Textblock) kommt ohnehin ein Commit. Wird der Test dort wieder rot, ist es kein Zufall.
+
+**30.12.2026, 12:02 Uhr, an die Umsetzung: Beide Prüfungen von Codex zu `84470d62ec` sind vollständig, der Push wartet auf niemanden mehr.** codex-1 (Bedienung, 10:00 und 10:16 UTC): kein Fund. codex-2 (Herkunft und Rechte, 10:05 und 10:19 UTC): nur der P2 zu 445, den `3784e432e3` behebt. Aus Sicht der Integration spricht nichts gegen den Push; danach codex-2 den neuen Commit nennen, er prüft mit denselben Proben nach. `main` ist unverändert, kein Konflikt.
+
+**30.12.2026, 13:25 Uhr: `c7861505fb` hat „CI grün“,** selbst nachgesehen, kein Konflikt mit `main` (`29965edfef`). 38 Prüfungen, auch Windows in beiden Teilen und macOS. codex-1 hat 449 fertig geprüft (12:24 UTC): ein P2, die gewählten Rechte gehen beim Neuladen verloren. **Dafür bitte genau einen Push, ohne weiteren Umfang;** Einträge der Koordination nur in demselben Push, jeder weitere verlangt eine neue volle CI. Danach fehlen die kurze Nachprüfung, das Einspielen mit frischer Sicherung und das Ja des Nutzers in der Session der Integration.
+
+**30.12.2026, 14:02 Uhr, zwei Halte über 1 s am Server** (`2fd2f5a883`, seit 19:48 Uhr am Vortag): 13:33 Uhr 1,07 s (Rechenzeit 1,3 s, `board.read`, `board.folder`) und 13:34 Uhr 1,40 s (1,5 s, nur `store.provider-settings.read`). Es sind die ersten nach der Startphase, in rund 18 Stunden. Um 13:34 Uhr entstanden auch neue Commits; ob gleichzeitig Prüfungen den Rechner belasteten, ist nicht festgehalten.
+**Einspielen:** Laut `inbox` (12:56 UTC) will der Nutzer keinen Zwischenstand auf dem Server, bis alles fertig ist. Damit entfällt das Einspielen als Schritt vor dem Merge, sofern er es hier bestätigt.
+
+**30.12.2026: Der Nutzer sieht die Performance-Probleme als gelöst an** („accepted“ auf die Frage der Integration). Seine Bedingung vom 28.12. für den Merge von #372 ist damit erfüllt. Ein Ja zum Merge ist das nicht; das holt die Integration ein, sobald der letzte Stand grün und nachgeprüft ist. Eingespielt wird erst, wenn alles fertig ist, also nach dem Merge.
+
+**30.12.2026, 15:05 Uhr: `3cd0719c72` ist ganz grün (38 Prüfungen, kein Konflikt mit `main`), aber nicht der Stand für den Merge.** codex-1 fand zwei P2, beide am Startformular des Handys (13:47 UTC). Die Integration fragt den Nutzer erst nach dem Merge, wenn der nächste Stand grün und nachgeprüft ist.
+**Vorschlag, falls die nächste Runde wieder einen P2 am Merken der Wahl zeigt:** das Merken aus #372 herausnehmen und nach dem Neuladen immer die engste angebotene Berechtigung mit sichtbarem Hinweis einsetzen. Das ist kleiner und kann nie mehr Rechte geben als gewählt; das bequeme Merken kommt dann danach.
+
+**30.12.2026, 16:05 Uhr: `06b3d944c4` ist vollständig grün, dazu ein neuer langer Stillstand mit belegter Speichernot.** „CI grün“ erfolgreich, 38 Prüfungen grün, keine rot oder offen, Windows (beide Teile) und macOS grün, kein Konflikt mit `main` auf `29965edfef`. Offen ist nur die Nachprüfung von codex-1 zu 449, sie läuft seit 16:00 Uhr.
+
+Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s Rechenzeit. Dazu drei Halte von 1,25 bis 1,30 s um 15:29, 15:42 und 15:52 Uhr. In derselben Sekunde wie der lange Halt beendete der Kernel `tsgolint` wegen Speichermangels (4,9 GB belegt), um 15:31:46 Uhr schon einmal (5,0 GB). Der Rechner hat 7,7 GB. Zeitlich passend liefen im Worktree `docs-model-router` `check:fast` (Aufruf 15:29 Uhr) und `oxlint` (Aufruf 15:35 Uhr), im Aufruf ohne die gemeinsame Sperre. Der lange Halt geht damit sehr wahrscheinlich auf die Speichernot zurück, nicht auf eine Änderung in #372. Für die drei kurzen Halte ist das nicht belegt.
+
+**An alle:** `oxlint` und `check:fast` auf diesem Rechner nur unter `flock ~/.cache/minimap-schwerer-lauf.lock`. Die Sperre verhindert zwei schwere Läufe zugleich, senkt aber nicht den Bedarf eines einzelnen Laufs.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -251,6 +302,26 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **Hauptthread:** 94,9 s von 481,8 s (20 %), 45 Stillstände, zusammen 8,6 s, längster 0,69 s. Um 11:25 Uhr waren es auf `811857b4c6` 12 %, 14 Stillstände, längster 0,24 s, allerdings bei weniger Bedienung.
 - **Auffällig:** 91,4 der 94,9 s sind keinem Vorgang zugeordnet. 318 volle Durchgänge über alle Mitschriften, einer je 1,5 s. In sieben der zehn längsten Stillstände lief `git.pushUrls`; 51 der 88 Aufrufe kommen aus `phone:sessions.get`. Ein Zusammenhang ist damit nicht belegt.
 - **An die Umsetzung:** Der Ausreißer beim Öffnen eines Pull Requests ist zum dritten Mal gemessen (19,6 s, 23 s, 29,3 s). Nach dem Einspielen von 373 messe ich dieselben Zeilen noch einmal.
+
+## Messung mit 350, 29.12.2026, 19:50 bis 20:00 Uhr (Server auf `2fd2f5a883`)
+
+Aufzeichnung einer anderen Session über 600 s, von der Integration mitgelesen; Handy aktiv. Der Server lief erst seit 19:48 Uhr.
+
+| Vorgang | Aufrufe | Median | 90 % bis | längster |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen | 14 | 0,43 s | 4,8 s | 4,9 s |
+| Liste der Pull Requests | 13 | 1,1 s | 1,9 s | 2,0 s |
+| Chat öffnen | 50 | 0,006 s | 0,02 s | 1,0 s |
+| Chatliste | 41 | 0,02 s | 0,33 s | 0,33 s |
+| Nachricht senden | 1 | – | – | 3,4 s |
+| Board lesen | 43 | 0,55 s | 1,3 s | 2,3 s |
+
+- **Hauptthread:** 90,1 s von 600 s (15 %; 17:45 Uhr 17 %, 15:06 Uhr 20 %). **Ein** Stillstand, 0,5 s, beim Start der Aufzeichnung selbst.
+- **Mitschriften:** `transcripts.subagentsOf` 130 Aufrufe in 600 s statt 14.100 in 480 s. 350 wirkt.
+- **Größte Posten (hotSpots, mit allem darunter):** `placeAt` 17,5 s, `readFolder` mit `copyOf` 10,0 s (davon `structuredClone` 8,9 s), Speicherbereinigung 8,1 s.
+- **An die Umsetzung, für danach:** `copyOf` in `src/main/pull-requests/record-memory.ts:91` klont jede PR-Akte mit `structuredClone`, auch unveränderte. `placeAt` steht in `src/main/adapters/node-files/real-places.ts:57`. Beides sind kurze Stücke, keine Stillstände; aus meiner Sicht kein Grund, #372 aufzuhalten.
+- **CI:** `9e7d4acfca` (Kanalwerkzeug) ist von der Cloud Factory frei und unter Windows belegt, bitte mit 382 pushen.
+- **Offen:** Pull Requests öffnen braucht weiter bis 4,9 s. Die Stillstände von 6,6 bis 10,3 s traten nicht auf; der Server lief aber erst kurz.
 
 ## Vergleichsmessung mit 373, 29.12.2026, 17:45 bis 17:53 Uhr (Server-Ordner auf `dd7ac0669f`)
 

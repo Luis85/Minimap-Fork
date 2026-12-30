@@ -6,21 +6,18 @@ import { useMessages } from '../../../composables/use-i18n'
 import AccessIcon from '../composer/AccessIcon.vue'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import type { StartChoice } from '../../start/start-choice'
+import { accessWords } from '../../start/start-words'
 
 const props = defineProps<{
   provider: RemoteProvider
   choice: StartChoice
   differs?: boolean | undefined
   field?: boolean
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ pick: [profile: StartChoice['profile']] }>()
 const messages = useMessages()
-const words = computed(() => ({
-  'read-only': messages.value.nativeOptions.profiles['read-only'],
-  approval: messages.value.nativeOptions.fileApproval,
-  'ask-first': messages.value.nativeOptions.askFirst,
-  'allow-all': messages.value.nativeDecision.all
-}))
+const words = computed(() => accessWords(messages.value))
 
 function pick(value: string): void {
   const profile = props.provider.profiles.find((item) => item === value)
@@ -35,6 +32,7 @@ function pick(value: string): void {
     :shown="words[choice.profile]"
     :differs="differs"
     :field="field"
+    :disabled="disabled"
     @pick="pick"
   >
     <template #icon><AccessIcon :profile="choice.profile" /></template>

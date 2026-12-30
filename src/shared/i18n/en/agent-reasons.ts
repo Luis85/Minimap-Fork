@@ -4,6 +4,10 @@ import { callRefusals } from './call-refusals'
 export const agentReasons: Messages['agentReasons'] = {
   // Warum ein Lauf zum Modell gar nicht erst begann; „zu groß“ steht unten für jede Operation gleich.
   ...callRefusals,
+  granted: 'already allowed',
+  declined: 'declined',
+  'too-many-requests': 'too many open requests',
+  incomplete: 'on the computer only',
   'unknown-operation': 'unknown operation',
   'invalid-input': 'invalid input',
   'no-caller': 'unknown caller',
@@ -51,6 +55,7 @@ export const agentReasons: Messages['agentReasons'] = {
   revoked: 'Access revoked',
   'connection-lost': 'Connection lost',
   gone: 'No longer available',
+  uncertain: 'may have arrived',
   closed: 'Project closed',
   unsuited: 'Input not available',
   within: 'Already below it',
@@ -97,7 +102,6 @@ export const agentReasons: Messages['agentReasons'] = {
   'not-own': 'proposal of another agent',
   'no-own-chat': 'no chat of its own',
   pending: 'still open',
-  declined: 'declined',
   'read-only': 'read-only chat',
   'is-branch': 'branch of an agent',
   'too-many-branches': 'too many branches',

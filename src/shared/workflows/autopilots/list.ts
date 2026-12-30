@@ -7,7 +7,8 @@ import { haltOf } from '../halt'
 import type { HoldReason } from '../journal'
 import type { WorkflowDefinition } from '../model'
 import { newestPublished } from '../newest-version'
-import { carriesPull } from '../trigger-events'
+import { onPullEvents } from '../pull-events'
+import { carriesPull, isCoreName } from '../trigger-events'
 import { automaticQuestion, triggerOf, type Trigger } from '../triggers'
 import type { Entry } from './library'
 
@@ -31,6 +32,8 @@ export interface Autopilot {
   /** Die neueste veröffentlichte Fassung. */
   readonly entry: Entry
   readonly trigger: Trigger
+  /** Worauf er hört: sein Auslöser, bei Pull Requests mit den Ereignissen, die ein Mensch wählte (checks/05). */
+  readonly hears: Trigger
   readonly draft: Entry | undefined
   readonly activation: Activation | undefined
   /** `halted`: Minimap hält seinen Lauf für eine Fastlane an (workflows/90); `paused` heißt ausgesetzt. */
@@ -112,6 +115,11 @@ function stateOf(
   return { state: run?.phase === 'running' || run?.phase === 'halted' ? run.phase : 'waiting' }
 }
 
+function heard(trigger: Trigger, activation: Activation | undefined): Trigger {
+  const events = activation?.events?.filter(isCoreName)
+  return (events?.length && onPullEvents(trigger, events)) || trigger
+}
+
 /**
  * Jeder Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat, nach Namen. Ein
  * archivierter Entwurf nimmt ihn heraus: So entfernt die Ansicht einen.
@@ -125,10 +133,12 @@ export function listAutopilots(
   const rows = [...ids].flatMap((id): Autopilot[] => {
     const entry = newestPublished(items, id)
     const draft = items.find((item) => item.id === id && !item.version)
-    if (!entry?.trigger || entry.trigger.kind === 'manual' || draft?.archived) return []
+    if (!entry?.trigger || draft?.archived) return []
     const activation = activations.find((row) => row.id === id)
+    const hears = heard(entry.trigger, activation)
+    if (hears.kind === 'manual') return []
     const run = currentRun(id, runs)
-    return [{ id, entry, trigger: entry.trigger, draft, activation, run, ...stateOf(entry, activation, run) }]
+    return [{ id, entry, trigger: entry.trigger, hears, draft, activation, run, ...stateOf(entry, activation, run) }]
   })
   return rows.sort((a, b) => a.entry.name.localeCompare(b.entry.name))
 }

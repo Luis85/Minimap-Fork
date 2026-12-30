@@ -4,11 +4,12 @@
  * `rename`, damit nie ein halber Inhalt und nie eine Datei mit weiteren Rechten dasteht; mit `fsync` für Datei und Ordner,
  * damit ein Stromausfall keinen gespeicherten Entzug zurücknimmt (agenten-zugriff/59). Unter Windows gelten die
  * Rechte des Benutzerprofils. Bestände, die sofort und der Reihe nach stehen müssen, schreibt `app-data/json-file.ts`;
- * ein Regeltest hält andere Schreiber fern (`tests/lint/schreibwege.test.ts`).
+ * ein Regeltest hält andere Schreiber fern (`tests/lint/schreibwege.test.ts`). Bricht das Schreiben ab, etwa mit der App,
+ * bleibt der Entwurf liegen; das nächste Schreiben oder Löschen derselben Datei nimmt ihn mit (remote-control/382).
  */
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, open, stat, unlink } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { chmod, mkdir, open, readdir, rm, stat, unlink } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import type { WriteFailure } from '../ports/write-failure'
 import { renameWithRetry } from './rename-with-retry'
 
@@ -57,6 +58,51 @@ async function syncFolder(folder: string): Promise<void> {
   await handle?.close().catch(() => undefined)
 }
 
+/** Was hinter dem Namen einer Datei steht, wenn es ihr Entwurf ist; `.part` schrieben ältere Fassungen. */
+const DRAFT = /\.(?:part|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/
+/** Jüngere kann noch jemand schreiben, auch ein zweites Minimap. */
+const LEFT_MS = 60 * 60 * 1000
+
+/** Wie `removeLeft`, für die Entwürfe der Dateien, die `isOwn` nennt. */
+export const removeDrafts = (
+  folder: string,
+  isOwn: (file: string) => boolean,
+  olderThanMs = LEFT_MS
+): Promise<boolean> => removeLeft(folder, (name) => DRAFT.test(name) && isOwn(name.replace(DRAFT, '')), olderThanMs)
+
+/**
+ * Entfernt in diesem Ordner, was `isDraft` nennt, sobald es älter als `olderThanMs` ist. `false`: Vielleicht liegt noch
+ * etwas da.
+ */
+export async function removeLeft(
+  folder: string,
+  isDraft: (name: string) => boolean,
+  olderThanMs = LEFT_MS
+): Promise<boolean> {
+  const isLeft = async (path: string): Promise<boolean> =>
+    Date.now() - (await stat(path).catch(() => ({ mtimeMs: 0 }))).mtimeMs >= olderThanMs
+  try {
+    for (const name of await readdir(folder)) {
+      if (!isDraft(name)) continue
+      const path = join(folder, name)
+      if (olderThanMs === 0 || (await isLeft(path))) await rm(path, { force: true })
+    }
+    return true
+  } catch (error) {
+    // Ohne Ordner liegt auch nichts da.
+    return systemCode(error).code === 'ENOENT'
+  }
+}
+
+/** Entfernt die Datei samt allen ihren Entwürfen. `false`: Vielleicht liegt noch etwas da. */
+export async function removePrivateFile(file: string): Promise<boolean> {
+  const isGone = await rm(file, { force: true }).then(
+    () => true,
+    () => false
+  )
+  return (await removeDrafts(dirname(file), (name) => name === basename(file), 0)) && isGone
+}
+
 /** Schreibt `content` ganz oder gar nicht; sonst der Code, mit dem Ordner, Datei oder `rename` scheiterte. */
 export async function writePrivateFile(
   file: string,
@@ -68,6 +114,7 @@ export async function writePrivateFile(
     await writeThrough(temp, content)
     await renameWithRetry(temp, file)
     await syncFolder(dirname(file))
+    await removeDrafts(dirname(file), (name) => name === basename(file))
     return { ok: true }
   } catch (error) {
     await unlink(temp).catch(() => undefined)

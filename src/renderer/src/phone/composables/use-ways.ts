@@ -7,6 +7,7 @@ import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import type { AgentPlace, MenuStep, Picture, Route } from '../route'
+import { useCheckWays } from './use-check-ways'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -112,6 +113,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Die Agenten stehen unter den Einstellungen. */
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
   const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
+  const ofChecks = useCheckWays({ route, go, propose: (text) => suggest(orders, '', text) })
   const openPages = (): void => go({ tab: 'home', pages: true })
   /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht; `from`: die Zeile, wenn nicht seine eigene. */
   const openPage = (page: RemotePageRow, from?: string): void =>
@@ -174,6 +176,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closeMap,
     suggestStart,
     openInbox,
+    ofChecks,
     openAgents,
     openAgent,
     openPages,

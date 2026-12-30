@@ -32,7 +32,7 @@ import type { InteractionEvent } from '../../shared/interactions/events'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { isOpen, type Interaction } from '../../shared/interactions/interaction'
 import { RETENTION_LIMIT_MS, type PageRetention } from '../../shared/interactions/retention'
-import type { StoredVersion } from '../../shared/interactions/versions'
+import type { StoredVersion, VersionTime } from '../../shared/interactions/versions'
 
 /**
  * - `unavailable`: Die Datei ließ sich nicht lesen oder schreiben; nichts hat sich geändert.
@@ -78,6 +78,8 @@ export type SessionLives = (sessionId: SessionId) => boolean
 /** Was über die Aufbewahrung entscheidet (remote-control/256). */
 export interface PageKeeping {
   lives: SessionLives
+  /** Ob jemand die Session ausdrücklich löschte: Auf ihre Fragen und Antworten wartet niemand mehr (remote-control/382). */
+  isDeleted?: SessionLives
   /** Die Wahl des Nutzers; `undefined`, wenn sie sich nicht lesen lässt: Dann fällt nichts nach Frist weg. */
   retention(): PageRetention | undefined
   /** Diese Interaktionen stehen nicht mehr in der Datei. */
@@ -104,19 +106,22 @@ const isAwaited = ({ state, mode }: Interaction, jobs: readonly DeliveryJob[]): 
  * Ist die Frist eines Eintrags um? Sie zählt ab der letzten Änderung (Stand, Versuch, Zustellung) und gilt auch für
  * offene Berichte. Wer auf eine Antwort wartet, bleibt. Mit der Wahl `session` bleibt alles, solange es die Session
  * gibt, und ein offener Bericht auch danach: Ob es eine Session im Terminal noch gibt, weiß Minimap nicht. Ohne
- * Session gilt für Erledigtes höchstens `RETENTION_MS`.
+ * Session gilt für Erledigtes höchstens `RETENTION_MS`, und ist sie gelöscht, für jeden Bericht. Mit ihr endet auch das
+ * Warten.
  */
 export function outlived(
   latest: Restored,
   jobs: readonly DeliveryJob[],
   now: number,
-  { lives, retention }: { lives: SessionLives; retention: PageRetention | undefined }
+  { lives, isDeleted, retention }: Pick<PageKeeping, 'lives' | 'isDeleted'> & { retention: PageRetention | undefined }
 ): boolean {
   const { interaction, savedAt } = latest
+  const isOwnerDeleted = isDeleted?.(interaction.owner.sessionId) === true
+  if (isAwaited(interaction, jobs) && isOwnerDeleted) return true
   if (retention === undefined || isAwaited(interaction, jobs)) return false
   const idle = now - Math.max(savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
   if (retention !== 'session' && idle > RETENTION_LIMIT_MS[retention]) return true
-  const settled = retention !== 'session' || !isOpen(interaction.state)
+  const settled = retention !== 'session' || isOwnerDeleted || !isOpen(interaction.state)
   return settled && idle > RETENTION_MS && !lives(interaction.owner.sessionId)
 }
 
@@ -147,7 +152,8 @@ export interface Loss {
 }
 
 interface EnvironmentRecords {
-  interactions: Restored[]
+  /** `times`: die gemerkten Fassungen, die älteste zuerst; so liest eine Liste nicht je Interaktion die ganze Datei. */
+  interactions: (Restored & { times: VersionTime[] })[]
   pending: PendingDelivery[]
   losses: Loss[]
   /** Was die Frist aus Sessions entfernt hat, die es noch gibt. */

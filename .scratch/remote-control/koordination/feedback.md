@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 18:09 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 30.12.2026, 14:54 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -158,10 +158,23 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-148 | 29.12.2026 | Bug | Koppeln: Die Codefelder springen bei jeder Eingabe | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
 | FB-149 | 29.12.2026 | Bug | Koppeln: Ein kopierter Code lässt sich nicht einfügen | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
 | FB-150 | 29.12.2026 | Verbesserung | Unter „Berichte“ nur Berichte, keine Dokumente und Clickdummys | stört | remote-control/436 | übergeben (angenommen: nach #372, vor 0.1.0) |
-| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.1, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
-| FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben |
-| FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben |
-| FB-154 | 29.12.2026 | Verbesserung | Eingabefeld auf der Startseite, um ein neues Projekt zu beginnen | stört | remote-control/338 (ergänzt) | übergeben (338: Grundlagen über Karten, ohne Session und KI, eigenes Recht; 441: danach übernimmt ein Chat; Frage beim Nutzer: auf Tipp oder von selbst?) |
+| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.2, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
+| FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben (angenommen, 0.1.2; gemeinsamer Entwurf mit 439 zuerst) |
+| FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben (angenommen, 0.1.2; gemeinsamer Entwurf mit 438 zuerst) |
+| FB-154 | 29.12.2026 | Verbesserung | Eingabefeld auf der Startseite, um ein neues Projekt zu beginnen | stört | remote-control/338 (ergänzt) | übergeben (angenommen, 0.1.2; gemeinsamer Clickdummy für 338 und 441 zuerst, mit 351 geplant) |
+| FB-155 | 29.12.2026 | Bug | Bilder in PR-Beschreibungen von GitHub fehlen am Handy | stört | remote-control/442 | übergeben (angenommen, 0.1.2; Bilder aus dem lokalen Repository, fehlende per Git) |
+| FB-156 | 29.12.2026 | Verbesserung | Agent erfährt die Seite vor dem Chat und den Klickpfad, um die Bedienung gemeinsam zu verbessern | stört | remote-control/443, 444 | übergeben (angenommen, 0.1.2; nach 353 und 384; 444 mit Sicherheitsprüfung) |
+| FB-157 | 29.12.2026 | Verbesserung | Mindmap: Plus an allen vier Seiten des aktiven Knotens beginnt dort eine neue Session | stört | remote-control/447 | übergeben (angenommen, 0.1.2 nach 281, zuerst Clickdummy; Nutzer: Vorwissen je nach Richtung) |
+| FB-158 | 30.12.2026 | Verbesserung | Nachricht sofort in den laufenden Turn geben statt einreihen, einstellbar | stört | remote-control/450 | übergeben (angenommen, 0.1.2; Probe mit Claude direkt nach dem Merge von #372) |
+| FB-159 | 30.12.2026 | Verbesserung | Meilensteine im Backlog anlegen, verwalten und verknüpfen, als eigene Ansicht im Umschalter | stört | remote-control/451, 452 | übergeben (angenommen, Clickdummy in 0.1.2, Bau danach; Nutzer: Meilensteine sind etwas Eigenes) |
+| FB-160 | 30.12.2026 | Verbesserung | Umsetzungspläne im Backlog erstellen, verwalten und verknüpfen, als eigene Ansicht im Umschalter | stört | remote-control/451, 453 | übergeben (angenommen, Clickdummy in 0.1.2, Bau danach) |
+| FB-161 | 30.12.2026 | Verbesserung | Idee-Knopf im Backlog je Ansicht einstellbar: Zeichen und Workflow, startet im Eingabefeld | stört | remote-control/454 | übergeben (angenommen, Clickdummy in 0.1.2, danach zuerst gebaut) |
+| FB-162 | 30.12.2026 | Verbesserung | Workflows in den Einstellungen am Handy bearbeiten und verwalten | stört | remote-control/455 | übergeben (angenommen, Clickdummy in 0.1.2, Bau nach 454 und Sicherheitsprüfung) |
+| FB-163 | 30.12.2026 | Verbesserung | Releases als eigene Ansicht im Backlog am Handy | stört | remote-control/456, 451 (ergänzt) | übergeben (angenommen, mit in den Clickdummy für 451 bis 455, Bau nach releases/14 und 15) |
+| FB-164 | 30.12.2026 | Verbesserung | Minimap für Agenten verständlich und sparsam machen (MCP, CLI, Server), Werkzeuge nur über Minimap | stört | remote-control/457, 458, 460 (dazu agentenrechte, gab es schon) | übergeben (angenommen, 457 nach 0.1.0; 460 in 0.1.2; alle ziehen später nach `agent-experience`) |
+| FB-165 | 30.12.2026 | Verbesserung | Epic „Experiences“ mit User, Developer und Agent Experience | stört | remote-control/459 | übergeben (angenommen, mit dem Schnitt nach Epics nach #372; Nutzer: Developer Experience meint beide) |
+| FB-166 | 30.12.2026 | Verbesserung | Gesamtleiter auf der Startseite: alle Projekte überblicken und steuern | stört | remote-control/463, 464 | übergeben (angenommen, Clickdummy in 0.1.2, 463 nach 457, 464 zuletzt; Nutzer: jede Wirkung bestätigen) |
+| FB-167 | 30.12.2026 | Bug | Über der Liste im Backlog steht wieder die Zeile zum Abgleich | stört | remote-control/465 | übergeben (freigegeben, direkt nach dem Merge von #372, vor 0.1.0) |
 
 ## Retro 27.12.2026
 
@@ -180,8 +193,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-152 und FB-153:** Neue Wünsche, nicht für #372. 99 % der gespeicherten Befehle haben mehrere Teile, im Median 613 Zeichen; es betrifft also fast jeden Aufruf. Vorschlag: zuerst ein gemeinsamer Entwurf, dann 438, danach 439 mit eigener Sicherheitsprüfung. Einordnung: 0.1.1, sofern der Nutzer es nicht vorzieht. Passt das, und genügt in 439 die lückenlose Liste der Schritte für die Regel aus 235?
-- **FB-154:** Neu geschnitten nach den Vorgaben des Nutzers, zwei Tickets. 338: Eingabefeld auf der Startseite, feste Karten klären die Grundlagen, danach „Anlegen“, alles ohne Session und KI, mit eigenem Recht „Projekte anlegen“ je Gerät. 441 (neu): Danach übernimmt ein Chat als richtige Session, nur mit dem Recht, Sessions zu starten. Nicht für #372. Vorschlag: vor dem Bau ein gemeinsamer Clickdummy für beide, 338 zusammen mit 351 planen. Passt das?
+- **FB-166:** Antwort des Nutzers: Er bestätigt jede Wirkung des Gesamtleiters. In 463 steht jetzt, dass Zahlen und Listen aus derselben Quelle kommen wie bei `projekt-dashboard`. Von mir ist nichts offen.
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

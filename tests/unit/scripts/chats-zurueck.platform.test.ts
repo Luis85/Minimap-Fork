@@ -137,6 +137,65 @@ it('nennt nach einem zweiten Rückweg weiter die Kopie von vor dem Umzug', async
   expect(shared(copy)).toEqual(before)
 })
 
+it('nimmt beim zweiten Rückweg auch aus der ersten Kopie, was dazwischen gelöscht wurde', async () => {
+  const { grown, fresh } = await moved()
+  const [gone, kept] = [grown, fresh].map(({ conversation }) => conversation.snapshot.sessionId)
+  run('.', '--einspielen')
+  const { history } = opened()
+  history.remove([gone!])
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const { out } = run('.', '--einspielen')
+  const copies = readdirSync(folder).filter((name) => name.startsWith('native-sessions.json.vor-rueckweg-'))
+  expect(copies).toHaveLength(2)
+  for (const copy of copies) expect(readFileSync(join(folder, copy), 'utf8')).not.toContain(gone)
+  expect(copies.some((copy) => readFileSync(join(folder, copy), 'utf8').includes(kept!))).toBe(true)
+  expect(out).not.toContain('Nicht bereinigt')
+})
+
+it('nennt eine Kopie, die sich nicht bereinigen lässt, und lässt sie liegen', async () => {
+  await moved()
+  const broken = 'native-sessions.json.vor-rueckweg-2026-01-01T00-00-00-000Z'
+  writeFileSync(join(folder, broken), '{"entries":')
+  expect(run('.', '--einspielen').out).toContain(`Nicht bereinigt, darin können gelöschte Chats stehen: ${broken}`)
+  expect(readFileSync(join(folder, broken), 'utf8')).toBe('{"entries":')
+})
+
+it('nennt die älteste Kopie, auch wenn Beta 9 die jüngere ebenso liest', async () => {
+  const entry = chat(0, 2)
+  data().update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [entry] }))
+  const before = shared()
+  const { history } = opened()
+  answer(entry, 'seitdem')
+  expect(history.save(entry)).toEqual({ value: true })
+  run('.', '--einspielen')
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  const { out } = run('.', '--einspielen')
+  const copies = readdirSync(folder).filter((name) => name.startsWith('native-sessions.json.vor-rueckweg-'))
+  expect(copies.map((name) => isReadBy('Beta 9', shared(name), DEV))).toEqual([true, true])
+  const [, copy] = /^ {2}(\S+) umbenennen in/m.exec(out)!
+  expect(shared(copy)).toEqual(before)
+})
+
+it('startet jemand Minimap während des Zurückschreibens, steht danach wieder der alte Bestand da', async () => {
+  if (process.platform === 'win32') return
+  await moved()
+  const text = () => readFileSync(join(folder, 'native-sessions.json'), 'utf8')
+  const before = text()
+  const { exitCode, err } = runChatsBack(['.', '--einspielen'], folder, {
+    write: (path, value, options) => {
+      const size = writeJsonFile(path, value, options)
+      if (!existsSync(join(folder, 'gestartet'))) {
+        writeFileSync(join(folder, 'gestartet'), '')
+        symlinkSync(`${hostname()}-${process.pid}`, join(folder, 'SingletonLock'))
+      }
+      return size
+    }
+  })
+  expect(exitCode).toBe(1)
+  expect(err).toContain('wurde währenddessen gestartet')
+  expect(text()).toBe(before)
+})
+
 it('nennt keinen Weg zu Beta 9, wenn sie keine Kopie liest', async () => {
   const entry: NativeEntry = { ...chat(0, 2), allowsAll: true }
   data().update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [entry] }))

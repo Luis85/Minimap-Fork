@@ -35,6 +35,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Die gemerkten Chats an die Listen der Handys und Fenster; ein Zustand in den App-Daten.',
   'src/main/remote-control/shares.ts':
     'Ob die eine Freigabe läuft und wer sie eingeschaltet hat, an das Terminal von serve --remote; ein Zustand des Kerns.',
+  'src/main/device-sessions/share-sources.ts':
+    'Dass eine Freigabe begann, an die Zustellung wartender Antworten; ein Zustand der Freigabe.',
   'src/main/device-sessions/chat-reads.ts':
     'Welche Chats Ungelesenes haben, an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/groups.ts':

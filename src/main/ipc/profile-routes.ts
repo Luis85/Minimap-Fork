@@ -11,6 +11,7 @@ export interface ProfileRoutes extends Pick<
   | 'chatOrder'
   | 'pullOrder'
   | 'heldMessages'
+  | 'answerSenders'
   | 'phoneKey'
   | 'chatWakes'
   | 'chatLinks'

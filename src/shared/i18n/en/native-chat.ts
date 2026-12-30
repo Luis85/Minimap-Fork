@@ -61,7 +61,8 @@ export const nativeChat = {
     'next-start': () => 'Older chats will be imported at the next start.',
     'copy-left': () => 'Deleted. A copy remains in the old chat file.',
     'not-imported': () => 'Changes from an older version are still missing. Minimap retries at the next start.',
-    'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.'
+    'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.',
+    'list-broken': () => 'Favorites, groups and order were damaged. An older state applies.'
   },
   nativeManagement: {
     close: 'End agent session',
@@ -69,7 +70,7 @@ export const nativeChat = {
     interruptFirst: 'Interrupt the current task first.',
     deleteHistory: 'Delete local history',
     deleteHistoryHint:
-      'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Provider data and working folder files will stay intact.',
+      'The chat will be permanently deleted, with waiting messages, wake-ups and automations. Reports from it stay for up to 30 days. Backup copies may still contain it. Files in the working folder and data at the provider stay.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
     archiveBusy: 'You can archive the session once it has ended.',
@@ -199,6 +200,7 @@ export const nativeChat = {
     'step-limit': 'Step limit reached',
     'context-full': 'Context full',
     'output-limit': 'Output too large. Your next message continues the chat.',
+    timeout: 'The agent did not respond for too long. Your next message continues the chat.',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },
   claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',

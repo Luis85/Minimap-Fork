@@ -9,6 +9,7 @@ import { workflowCommit } from './confirmed-commit'
 import { markdownPath } from '../../../shared/markdown-draft'
 import { reviewPath } from '../../../shared/git/review-diff'
 import { isSafeRefName } from '../../../shared/git/ref-name'
+import { isRelativeInside } from '../../../shared/path-containment'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
 import { createOneAtATime } from '../../../shared/util/one-at-a-time'
 import type { GitCli, GitRun } from '../../ports/git-cli'
@@ -45,6 +46,10 @@ const WORKTREE = ['-c', 'core.longpaths=true', 'worktree'] as const
 
 /** Ein voller Hash in Kleinbuchstaben, wie `worktree list` ihn nennt (SHA-1 oder SHA-256). */
 const FULL_HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
+
+/** Vor dem Lesen aus einem Commit: nichts nachladen und keinen ersetzten Commit nehmen. */
+const COMMITTED = ['--no-lazy-fetch', '--no-replace-objects', '--literal-pathspecs'] as const
+const readable = (commit: string, path: string) => FULL_HASH.test(commit) && isRelativeInside(path)
 
 /** Ein Name, den `git` als Option lesen könnte, startet kein `git` (`ref-name.ts`). */
 const REFUSED: GitRun = { reason: 'refused' }
@@ -164,6 +169,14 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
             [...isolated, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', commit ?? '@{upstream}'],
             WORKTREE_WRITE_TIMEOUT_MS
           ),
+    namesAt: (repo, commit, folder) =>
+      readable(commit, folder)
+        ? inRepo(repo, [...COMMITTED, 'ls-tree', '-z', '--name-only', commit, '--', folder + '/'])
+        : Promise.resolve(REFUSED),
+    textAt: (repo, commit, path) =>
+      readable(commit, path)
+        ? inRepo(repo, [...COMMITTED, 'cat-file', '--filters', commit + ':./' + path])
+        : Promise.resolve(REFUSED),
     effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
     pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
     pushConfig: (repo, remote) =>

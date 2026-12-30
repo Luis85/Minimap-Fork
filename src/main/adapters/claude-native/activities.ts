@@ -23,6 +23,7 @@ type Tool = v.InferOutput<typeof tool>
  * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
  * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
  * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ * `silent`: Der Lauf rührte sich zu lange nicht (`quiet.ts`).
  */
 export type Discard =
   | 'line'
@@ -40,6 +41,7 @@ export type Discard =
   | 'exit'
   | 'empty'
   | 'waiting'
+  | 'silent'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -122,6 +124,7 @@ const commandOutput = v.object({
   exitCode: v.optional(v.unknown()),
   exit_code: v.optional(v.unknown())
 })
+const inBackground = v.object({ backgroundTaskId: v.pipe(v.string(), v.nonEmpty()) })
 type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
@@ -224,6 +227,8 @@ export function activities(hooks: OutputHooks | undefined) {
   const entries = new Map<string, Entry>()
   let blocked = false
   let lastResult: Tool['status'] | undefined
+  /** Ein Befehl ging in den Hintergrund; wann er endet, meldet die CLI nicht. */
+  let isBackground = false
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
@@ -293,6 +298,10 @@ export function activities(hooks: OutputHooks | undefined) {
     }
     return finish(entry, parsed.output.is_error ? 'failed' : 'completed')
   }
+  /** Gilt dem ganzen Lauf, auch wenn die Ausgabe zu keinem Werkzeug eindeutig gehört. */
+  function observe(rawOutput: unknown) {
+    if (v.is(inBackground, rawOutput)) isBackground = true
+  }
   function denied(data: unknown) {
     const parsed = v.safeParse(denial, data)
     if (!parsed.success) return
@@ -310,5 +319,10 @@ export function activities(hooks: OutputHooks | undefined) {
     }
     return true
   }
-  return { initialize, use, result, denied, settle, last: () => lastResult, blocked: () => blocked }
+  /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
+  const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
+  return {
+    ...{ initialize, use, result, observe, denied, settle, working },
+    ...{ hasBackground: () => isBackground, last: () => lastResult, blocked: () => blocked }
+  }
 }

@@ -22,8 +22,11 @@ import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
+import { remoteAnswer } from '../../../shared/remote/question'
 import { remoteSeen } from '../../../shared/remote/seen'
 import { remoteSight } from '../../../shared/remote/sight'
+import { decideAccess, orderCheck } from './checks'
+import { decideGrant } from './grants'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 
@@ -174,6 +177,17 @@ async function markRead(input: unknown, scope: RequestScope) {
   scope.finish(kept ? 204 : 404)
 }
 
+/** Die Antwort auf die Frage eines Agenten (431): dasselbe Recht wie eine Freigabe, am Tor noch einmal geprüft. */
+async function answerQuestion(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteAnswer, input)
+  if (!order.success) return scope.finish(400)
+  if (!scope.devices.controls(scope.token)) return scope.finish(403)
+  const answered = await scope.chat.answer(order.output)
+  // Ging das Recht verloren, während sie unterwegs war, fehlt es, nicht die Frage.
+  if ('reason' in answered && !scope.devices.controls(scope.token)) return scope.finish(403)
+  reply(scope, answered)
+}
+
 /** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */
 async function show(input: unknown, scope: RequestScope) {
   const sight = v.safeParse(remoteSight, input)
@@ -243,6 +257,7 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.rank, rank],
   [remotePaths.sight, show],
   [remotePaths.seen, markRead],
+  [remotePaths.answer, answerQuestion],
   [remotePaths.outcome, askOutcome],
   [remotePaths.sync, (_input, scope) => syncPulls(scope)],
   [remotePaths.start, startSession],
@@ -252,6 +267,9 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.handover, (input, scope) => begin(remoteHandover, input, scope, scope.chat.pulls.hand)],
   [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act)],
   [remotePaths.agents, orderAgents],
+  [remotePaths.grants, decideGrant],
+  [remotePaths.checks, orderCheck],
+  [remotePaths.access, decideAccess],
   [remotePaths.prompt, sendPrompt]
 ])
 

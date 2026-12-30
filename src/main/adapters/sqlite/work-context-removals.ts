@@ -33,7 +33,8 @@ const RECORDED: ReadonlySet<WorkContextRequest['op']> = new Set([
   'delete-context',
   'revoke',
   'revoke-source',
-  'unlink-source'
+  'unlink-source',
+  'forget-sessions'
 ])
 export const recordsRemovals = (op: WorkContextRequest['op']) => RECORDED.has(op)
 

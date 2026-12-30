@@ -68,7 +68,10 @@ function setup(platform: 'linux' | 'win32' = 'linux') {
     registry,
     own
   })
-  const granting = { grant: parts.window.grant, preGrant: access.preGrant }
+  const granting = {
+    ...{ grant: parts.window.grant, list: parts.window.list },
+    ...{ preGrant: access.preGrant, decline: access.decline }
+  }
   const operations = accessGate({ granting }, registry)
   const route = routeHarness<Page>((router) => routeAgentAccess(router, parts, operations))
   return { access, route }

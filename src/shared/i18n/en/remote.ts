@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
@@ -11,6 +12,7 @@ import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -56,7 +58,7 @@ export const remote = {
   reply: 'Reply',
   ownAnswer: 'Your own answer',
   recommended: 'Recommended',
-  deny: 'Deny',
+  deny: 'Decline',
   approve: 'Approve once',
   held: {
     'credential-file': (count: number, names: string) =>
@@ -237,6 +239,8 @@ export const remote = {
   target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
@@ -332,10 +336,18 @@ export const remote = {
     diverged: 'The worktree cannot be brought up to date with GitHub.',
     'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
+    begun: 'The first attempt already started a chat. Your new input was not sent.',
     slow: 'One step did not respond in time.',
     cancelled: 'The start was cancelled.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
+  },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `“${was}” is no longer available. “${now}” applies now.`,
+    project: (now: string): string => `The project you chose is no longer open. “${now}” applies now.`,
+    accept: 'Accept',
+    attached: 'The attachments did not survive the reload. Attach them again.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
@@ -360,5 +372,6 @@ export const remote = {
       uncertain: 'Unconfirmed.'
     }
   },
+  checks: remoteChecks,
   pulls: remotePulls
 }

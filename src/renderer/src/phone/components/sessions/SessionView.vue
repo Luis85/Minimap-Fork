@@ -29,6 +29,7 @@ import DraftView from './DraftView.vue'
 import IdeaBars from './IdeaBars.vue'
 import NextSession from './NextSession.vue'
 import PausedBar from './PausedBar.vue'
+import AgentQuestions from '../chat/AgentQuestions.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionOver from './SessionOver.vue'
@@ -85,7 +86,6 @@ const {
   fresh,
   failed,
   refresh,
-  archive,
   history,
   loading,
   loadEarlier,
@@ -107,7 +107,8 @@ const tree = useBranches(props, view)
 const status = computed(() => view.value?.status ?? props.session.status)
 const locked = computed(() => busy.value || !online.value || props.starting)
 const { underway, told } = answers
-const { request, requestKey, more, guard } = useAsked(view, answers)
+const asking = useAsked(view, answers)
+const { request, requestKey, more, guard } = asking
 /** Nach der letzten Antwort hier geht es bei der nächsten Session weiter. */
 const upcoming = computed(() => (decided.value && !request.value && !told.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
@@ -120,11 +121,12 @@ const { complete, linked, shownDraft } = idea
 /** Auch einer, den die Zeile des Chats noch nicht nennt. */
 const known = computed(() => linked.value ?? dock.value?.work.found)
 const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
-  archive,
+  archive: orders.archive,
   archived: () => emit('archived'),
   leads: () => !!known.value || tree.others !== undefined
 })
-const { word, heading, question, verdict, spoken } = useSessionWords({ view, history, status, complete, request, told })
+const words = useSessionWords({ view, history, status, complete, told, ...asking })
+const { word, heading, question, verdict, spoken } = words
 const settled = computed(() => fresh.value && !request.value)
 const offersDraft = computed(() => complete.value && !request.value)
 /** Unter der letzten Antwort stehen die Daumen. */
@@ -134,14 +136,8 @@ const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
 const problem = useRefusal(refused)
 
-const { unseen, requestBelow, offersEnd, onScroll, toEnd, toRequest } = useChatScroll({
-  atEnd,
-  view,
-  history,
-  requestKey,
-  sending,
-  showsDraft
-})
+const scroll = useChatScroll({ atEnd, view, history, sending, showsDraft, ...asking })
+const { unseen, requestBelow, below, offersEnd, onScroll, toLast, toRequest } = scroll
 watch(requestKey, (_now, before) => {
   choice.value = ''
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
@@ -151,7 +147,6 @@ async function withdraw(message: RemoteQueued['messages'][number]): Promise<void
   if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
 useChatSeen(props, { view, fresh, status, atEnd, over: [showsDraft, about, menu] })
-const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
 </script>
 
 <template>
@@ -205,6 +200,7 @@ const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"
         />
+        <AgentQuestions :session="session.id" :view="view" :locked="locked" :fresh="fresh" @answered="refresh" />
         <RequestCard
           v-if="request?.kind === 'question'"
           ref="card"
@@ -218,7 +214,7 @@ const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
           {{ t.idea.show }}
         </UButton>
       </ScreenContent>
-      <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="toLast" />
+      <ToEnd v-if="offersEnd" :waits="below" :unseen="unseen" @click="toLast" />
     </template>
     <SessionOver
       :covered="!!(about || menu)"

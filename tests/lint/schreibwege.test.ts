@@ -18,10 +18,15 @@ const OWN_WAY: Readonly<Record<string, string>> = {
   'adapters/app-data/inbox-identity.ts': 'legt die Kennung nur an, wenn es noch keine gibt',
   'adapters/app-data/inbox-journal.ts': 'kürzt eine halb geschriebene letzte Zeile und verdichtet unter seiner Sperre',
   'adapters/app-update-request.ts': 'ein leeres Zeichen, nur ob es die Datei gibt, zählt',
+  'adapters/device-journal/index.ts': 'hängt je Ereignis eine Zeile an',
   'adapters/electron/diagnostics.ts': 'neue Dateien im Ordner einer Aufzeichnung',
   'adapters/electron/dialog.ts': 'der Nutzer wählt das Ziel im Speicherdialog',
+  'adapters/event-journal/index.ts': 'hängt je Ereignis eine Zeile an',
   'adapters/git-cli/sandbox.ts': 'eine Datei von Git in einer Kopie, die gerade entsteht',
-  'app/minimap-cli.ts': 'der Nutzer nennt das Ziel auf der Kommandozeile'
+  'adapters/grant-journal/index.ts': 'hängt je Ereignis eine Zeile an',
+  'adapters/run-archive/index.ts': 'hängt je Familie beendeter Läufe eine Zeile an und nimmt einzelne wieder heraus',
+  'app/minimap-cli.ts': 'der Nutzer nennt das Ziel auf der Kommandozeile',
+  'diagnostics/logger.ts': 'hängt an das Protokoll an und legt ein volles beiseite'
 }
 
 /** Der Aufruf ab seinem Namen bis zur schließenden Klammer. */
@@ -36,15 +41,20 @@ function callAt(code: string, start: number): string {
 const callsOf = (code: string, name: RegExp): string[] =>
   [...code.matchAll(name)].map(({ index }) => callAt(code, index))
 
-const WRITES = /(?<![.\w])(?:writeFile|writeFileSync|createWriteStream)\(/g
-const OPENS = /(?<![.\w])(?:open|openSync)\(/g
-const REPLACES = /(?<![.\w])(?:rename|renameSync|renameWithRetry|replaceWith|copyFile|copyFileSync)\(/
+/** Der Aufruf allein oder am Modul (`fs.`, `fsp.`, `promises.`); an anderem heißt derselbe Name etwas anderes. */
+const calling = (names: string, flags = ''): RegExp =>
+  new RegExp(String.raw`(?<![.\w])(?:(?:fs|fsp|promises|fsPromises)\.){0,2}(?:${names})\(`, flags)
+const WRITES = calling('writeFile|writeFileSync|appendFile|appendFileSync|createWriteStream', 'g')
+const OPENS = calling('open|openSync', 'g')
+const REPLACES = calling('rename|renameSync|renameWithRetry|replaceWith|copyFile|copyFileSync')
+/** Zum Schreiben geöffnet, als Zeichen oder als Konstante von Node. */
+const TO_WRITE = /'(?:(?:w|a)x?\+?|r\+)'|O_(?:TRUNC|WRONLY|RDWR|APPEND|CREAT)/
 /** Legt nur an, was es noch nicht gibt. */
-const createsOnly = (call: string): boolean => /'wx\+?'/.test(call)
+const createsOnly = (call: string): boolean => /'wx\+?'|O_EXCL/.test(call)
 
 /** Überschreibt eine Datei an ihrem Platz, oder schreibt daneben und ersetzt sie dann selbst. */
 function writesItself(code: string): boolean {
-  const opened = callsOf(code, OPENS).filter((call) => /'(?:w|wx|r)\+?'/.test(call) && !/'r'/.test(call))
+  const opened = callsOf(code, OPENS).filter((call) => TO_WRITE.test(call))
   const writes = [...callsOf(code, WRITES), ...opened]
   return writes.some((call) => !createsOnly(call)) || (writes.length > 0 && REPLACES.test(code))
 }
@@ -63,6 +73,12 @@ it.each([
   ["const handle = await open(draft, 'wx')\nawait handle.write(text)\nawait rename(draft, file)", true],
   ['writeFileSync(file, JSON.stringify(value))', true],
   ["await open(file, 'r+')", true],
+  ['fs.writeFileSync(file, text)', true],
+  ['await fs.promises.writeFile(file, text)', true],
+  ['await fsp.appendFile(file, line)', true],
+  ['openSync(file, constants.O_WRONLY | constants.O_TRUNC)', true],
+  ['openSync(file, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY)', false],
+  ['await editor.open(file)', false],
   ["await writeFile(file, '', { flag: 'wx' })", false],
   ["await open(file, 'r')\nawait rename(file, aside)", false],
   ['await writePrivateFile(file, text)', false]

@@ -200,12 +200,26 @@ it('ist nicht zu erfahren, ob es einen alten Bestand gibt, gilt er nicht als lee
   expect(disk.files.size).toBe(0)
 })
 
-it('entsteht ein gelöschter Chat neu, kommen Reste seiner Dateien nicht hinzu', () => {
+it('entsteht ein gelöschter Chat neu, kommen Reste seiner Dateien nicht hinzu', async () => {
   const { disk, history, entry } = setup(true)
-  // Das Aufräumen läuft erst danach.
+  history.clearRest(async () => [])
   history.remove([entry.conversation.snapshot.sessionId])
   const again = chat(0, 1)
+  // Erst räumt Minimap auf.
+  expect(history.save(again)).toEqual(REFUSED)
+  await new Promise((resolve) => setTimeout(resolve, 5))
   expect(history.save(again)).toEqual(SAVED)
   expect(disk.files.has(`${chatName(idOf(entry))}.1.jsonl`)).toBe(false)
   expect(afterwards(disk).entries).toEqual([again])
+})
+
+it('ein neuer Chat, dessen erste Sicherung als abgelehnt gilt, kommt auch beim nächsten Start nicht hervor', () => {
+  const disk = memoryDisk()
+  const { history } = opened(disk)
+  let steps = 0
+  // Die Datei steht schon da, als das Schreiben scheitert.
+  disk.failWhen(() => steps++ === 0 && 'nachher')
+  expect(history.save(chat(0, 2))).toEqual(REFUSED)
+  expect(afterwards(disk).entries).toEqual([])
+  disk.failWhen(undefined)
 })

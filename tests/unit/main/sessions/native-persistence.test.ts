@@ -62,3 +62,17 @@ it('schreibt einen Chat nicht mehr, der inzwischen weg ist', () => {
   vi.advanceTimersByTime(60_000)
   expect(write).not.toHaveBeenCalled()
 })
+
+it('schreibt am Ende noch einmal und lässt danach keine Uhr laufen, auch wenn es scheitert', () => {
+  const { refuse, kept, write, points } = setup()
+  const [stuck, late] = [chat(0, 1), chat(1, 1)]
+  refuse.add(stuck)
+  points.save(stuck)
+  points.save(late, { later: true })
+  points.dispose()
+  expect(kept.has(late)).toBe(true)
+  expect(vi.getTimerCount()).toBe(0)
+  write.mockClear()
+  vi.advanceTimersByTime(120_000)
+  expect(write).not.toHaveBeenCalled()
+})

@@ -64,6 +64,43 @@ async function openPull() {
 }
 const titles = (page: VueWrapper) => page.findAll('[data-slot=row-title]').map((row) => row.text())
 
+it('zeigt die Checks des Rechners über denen der Plattform, aufgeklappt mit Ausgabe (checks/06)', async () => {
+  const part = { title: 'Lint', state: 'failed', output: '2 Fehler', cut: true } as const
+  csv({
+    ...github,
+    projectChecks: [
+      { title: 'Lint', required: true, state: 'failed', commit: 'abc1234', ms: 45_000, parts: [part] },
+      { title: 'Links', required: false, state: 'stale', because: 'commit', commit: 'def5678' }
+    ]
+  })
+  const page = await openPull()
+  await click(page, 'Prüfungen')
+  const text = page.text().replace(/\s+/g, ' ')
+  expect(text).toContain('0 von 1 Pflicht-Checks bestanden')
+  expect(text).toContain('Commit abc1234 · 45 s')
+  expect(text).toContain('Commit def5678, nicht der neueste')
+  expect(page.get('details pre').text()).toBe('2 Fehler')
+  expect(text).toContain('Unit-Tests')
+})
+
+it('eine Sichtprüfung sagt, dass sie auf dich wartet, und danach, dass ein Mensch sie entschied', async () => {
+  const sight = { required: true, manual: true, commit: 'abc1234', ms: 0 } as const
+  csv({
+    ...github,
+    projectChecks: [
+      { ...sight, title: 'Startseite', state: 'held' },
+      { ...sight, title: 'Menü', state: 'passed' }
+    ]
+  })
+  const page = await openPull()
+  await click(page, 'Prüfungen')
+  const text = page.text().replace(/\s+/g, ' ')
+  expect(text).toContain('1 von 2 Pflicht-Checks bestanden')
+  expect(text).toContain('Wartet auf deine Prüfung')
+  expect(text).toContain('Entscheiden kannst du unter „Einstellungen“, „Checks“.')
+  expect(text).toContain('Commit abc1234 · Von einem Menschen geprüft')
+})
+
 describe('Liste', () => {
   it('fehlt ohne die Erweiterung und verschwindet, wenn sie am Rechner ausgeht', async () => {
     csv()

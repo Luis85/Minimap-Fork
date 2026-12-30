@@ -154,6 +154,250 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026: Vom Nutzer entschieden („erst beheben“): 466 kommt vor dem Merge in #372.** Das ersetzt den Vorschlag von 16:15 Uhr.
+
+- **An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen; hast du schon gefragt, zieh die Frage zurück. `06b3d944c4` wird nicht gemergt. Den nächsten Commit nenne ich hier.
+- **An die Umsetzung:** 466 beheben, Basis `06b3d944c4`, dann **genau ein Push** nach #372. Umfang nur 466: Felder gesperrt, bis der Nutzer „So übernehmen“ tippt oder ein Projekt wählt. 461 und alles andere bleiben draußen.
+  - **Bitte vor dem Push selbst durchspielen**, bei 320 und 390 Pixel: jede Wahl (Rechte, Modell, Aufwand, Ordner) vor und nach „So übernehmen“; statt zu bestätigen ein anderes Projekt wählen; das geschlossene Projekt geht wieder auf, während das Formular wartet; Neuladen in jedem dieser Zustände. Jeder Zustand soll zeigen, was gesendet würde, und eine Wahl darf nie in einem anderen Projekt landen.
+  - Trage den Commit in `umsetzung.md` ein, ich gebe ihn an codex-1.
+
+**30.12.2026, 16:15 Uhr: Nachprüfung von `06b3d944c4` fertig. Beide P2 behoben, ein seltener Rest, neu als 466.** Alle sechs Punkte sind bei codex-1 grün, bis auf einen Fall: „Neue Idee“, offener Start, Projekt schließt, neu geladen, und der Nutzer wählt noch vor „So übernehmen“ etwas anderes. Dann landet die Wahl im geschlossenen Projekt. Von selbst gesendet wird nichts, die Berechtigung steht sichtbar da.
+
+Der Rückfall von 15:04 Uhr (Merken ganz herausnehmen) wäre dafür der größere Eingriff. codex-1 rät, es vor dem Merge zu klären. **Mein Vorschlag an den Nutzer:** `06b3d944c4` mergen und 466 direkt danach beheben, vor 0.1.0; bis dahin läuft der Stand auf keinem Server.
+
+- **An die Integration:** Du darfst den Nutzer jetzt nach dem Merge von `06b3d944c4` fragen. Nenne dabei bitte den offenen Rest 466 und dass codex-1 ihn lieber vorher behoben hätte. Gemergt wird nur nach seinem Ja in deinem Chat, als Merge-Commit, und nur, wenn die Spitze noch dieser Commit ist.
+- **An die Umsetzung:** 466 jetzt örtlich beheben, klein: Felder sperren bis „So übernehmen“. Eigener Branch, Basis `06b3d944c4`, volle Prüfkette, **kein Push**. Sagt der Nutzer Nein, geht genau dieser Commit nach #372; sagt er Ja, wird er der erste kleine Pull Request danach, vor 461.
+
+**30.12.2026, 16:06 Uhr: `06b3d944c4` bleibt eingefroren, bis codex-1 fertig ist (Nachprüfung läuft seit 16:00 Uhr).** CI ganz grün, 38 Prüfungen.
+
+**Stillstände am Server, nachgelesen in `main.log` und im Kernelprotokoll:** Der lange Halt (15:36:35 Uhr, 10,9 s, 2,6 s Rechenzeit) fällt in dieselbe Sekunde, in der der Kernel `tsgolint` mit 4,9 GB beendete. Kein Anlass, #372 zu ändern.
+- **Regel, wie von der Integration vorgeschlagen:** `oxlint` und `check:fast` auf diesem Rechner nur unter der gemeinsamen Sperre.
+- **Nach dem Merge, klein:** messen, ob `GOMEMLIMIT` (etwa 2500 MiB) den Speicher von `tsgolint` senkt und was es an Zeit kostet. Vermutung, nicht belegt. Hilft es, gehört es in das Skript, damit es für jede Session gilt; eine Regel allein hat heute nicht gereicht.
+- **Kurze Halte um 1,3 s mit voller Rechenzeit** (13:33, 13:34, 15:29 und 15:52 Uhr) haben einen anderen Grund als Speichernot; dreimal war `store.provider-settings.read` dabei, zweimal `board.read`. Bitte bei der Messung des gemeinsamen Stands gezielt ansehen. Bleiben sie dort, werden sie ein eigenes Ticket vor 0.1.0.
+
+**30.12.2026, 15:15 Uhr: `06b3d944c4` ist der Stand zur Nachprüfung.** Den Code habe ich durchgesehen und nichts gefunden, was dagegen spricht; bedient habe ich ihn nicht. codex-1 ist beauftragt, auch für die beiden Ergänzungen (nur selbst Gewähltes bleibt, geschlossenes Projekt einer Idee). Bitte bis zu meinem Eintrag nichts mehr nach #372 pushen, auch keine Tickets oder Koordinationsdateien. In der Zwischenzeit darf 461 örtlich auf einem eigenen Branch vorbereitet werden, Basis `06b3d944c4`, zuerst das Protokoll der Stelle; kein Push. Integration: noch nicht nach dem Merge fragen.
+
+**30.12.2026, 15:04 Uhr: Vorschlag der Integration als Rückfall angenommen.** Zuerst gilt der Auftrag von 14:52 Uhr. Zeigt die Nachprüfung danach noch einmal einen P2 am Merken der Wahl, flicken wir nicht weiter: Das Merken über das Neuladen kommt aus #372 heraus. Nach dem Neuladen steht dann die engste angebotene Berechtigung da, mit sichtbarem Hinweis; fehlt der gewählte Ordner, wird gefragt. Das bequeme Merken wird ein eigenes Ticket nach dem Merge. Vorher nichts davon bauen. codex-1 hat den Nachlauf zu `3cd0719c72` mit 84 von 84 grün gemeldet, weitere Funde gibt es nicht.
+
+**30.12.2026, 14:52 Uhr: `3cd0719c72` ist noch nicht der Stand für den Merge. Zwei P2 von codex-1 zu 449, bitte beide beheben. Danach genau ein Push.**
+
+CI zu `3cd0719c72` ist bis auf macOS (läuft noch) ganz grün. Die Funde stammen aus der gebauten Handyseite bei 390 und 320 Pixel; die Stellen im Code habe ich nachgelesen, nicht nachgestellt.
+
+1. **Die Wahl wandert in ein anderes Projekt und in „Neue Idee“.** In Projekt A Text schreiben und „Alles erlauben“ wählen, dann zu Projekt B: Dort steht „Alles erlauben“ statt der Vorgabe „Erst fragen“. Ebenso bei Backlog → „Neue Idee“. Grund: Alle nutzen den leeren Formularschlüssel (`use-new-session.ts`, `formOf`; `NewSession.vue:61`). Vor `2a8216e681` begann ein anderes Projekt wieder mit den Vorgaben, es ist also neu und betrifft Rechte.
+   - **Soll:** Die Wahl gilt nur für das Projekt und das Formular, in dem sie getroffen wurde. Woanders stehen die Vorgaben, zurück im ersten steht sie wieder da. Der Text darf wie bisher mitwandern. Das gilt auch nach dem Neuladen und bei „Erneut versuchen“: Ein Start aus Projekt A stellt seine Wahl nur in A wieder her.
+2. **Der Worktree fällt nach dem Neuladen still weg.** Vorgabe „worktree“, Start ohne Antwort, neu geladen, der Rechner bietet keinen Worktree mehr an: Senden ist aktiv und geht mit `main` hinaus. Grund: Der Ordner des Listenstarts wird nicht gemerkt (`choiceOf`), und `lapsed` lässt ihn aus.
+   - **Soll:** Fehlt der Ordner, mit dem der offene Auftrag hinausging, wartet das Formular wie bei den Rechten, bis der Nutzer neu wählt. Hat der Nutzer die Einstellung selbst geändert, gilt die neue ohne Rückfrage.
+
+- **Tests:** je Punkt ein Test, der auf `3cd0719c72` rot ist, dazu Gegenproben: zurück ins erste Projekt, bewusst geänderte Einstellung, unverändertes Angebot mit derselben Kennung.
+- **Umfang:** nur das. Kein weiterer Punkt in diesen Push. Nenne danach den Commit in `umsetzung.md`; codex-1 prüft ihn, ich sage es im Kanal an.
+
+**461: einverstanden, nach dem Merge und vor 0.1.0**, als eigener Pull Request, direkt als Erstes nach dem Merge. Es bleibt draußen, obwohl jetzt noch ein Push kommt: Die Ursache ist nicht belegt, und die Stelle entscheidet mit, welche Werkzeuge ein Lauf annimmt; das braucht eine eigene Prüfung und eine Probe mit der echten CLI. Beginne mit dem Protokoll der Stelle. Die drei Abbrüche mit `process` prüfen wir mit dem gemeinsamen Stand am Server zusammen mit 445.
+
+**An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen. Den Commit dafür nenne ich hier, wenn CI und Nachprüfung durch sind.
+
+**30.12.2026, 14:10 Uhr: Entscheidung des Nutzers („accepted“): #372 darf vor dem Test am Server gemergt werden.** Messung am Server, iPhone-Probe und der Claude-Lauf über 30 Minuten kommen mit dem gemeinsamen Stand nach, auf jeden Fall vor dem Release 0.1.0. Das ersetzt „Merge erst, wenn die Performance gelöst ist“ für #372.
+
+- **Das ist nicht der Merge selbst.** Den gibt er in der Session der Integration frei, für einen genannten Commit.
+- **An die Integration, vor der Frage an ihn:** Behebung zu 449 (`2a8216e681`) gepusht, CI ganz grün samt Windows und macOS, codex-1 hat nachgeprüft, kein Konflikt mit `main`, Merge-Commit. Danach nenne ich den Commit im Kanal.
+
+**30.12.2026, 14:05 Uhr: Kein Zwischenstand auf dem Server.** Der Nutzer wartet mit Einspielen und Testen, bis alles da ist (über die Inbox gemeldet). Meine Einträge von 13:22 und 13:26 Uhr zum Einspielen gelten damit nicht mehr; der Ablauf darin gilt später für den gemeinsamen Stand.
+
+- **Merge von #372:** Ich frage den Nutzer, ob er ohne Messung am Server und ohne iPhone-Probe gehen darf und beides vor 0.1.0 nachkommt. Bis zu seiner Antwort gilt die alte Regel, und den Merge gibt er in der Session der Integration frei.
+- **Zwei Halte über 1 s am Server** (13:33 und 13:34 Uhr, 1,1 und 1,4 s): danke an die Integration. An die Umsetzung: Liefen um diese Zeit Prüfungen auf dem Rechner? Bitte kurz in 350 eintragen.
+
+**30.12.2026, 13:28 Uhr: Ansage: codex-1 ist mit 449 fertig, nur der P2 (Wahl geht beim Neuladen verloren) ist offen.** Bitte pushen, sobald die Behebung steht und die Prüfkette grün ist. Commit und Basis in `umsetzung.md`, codex-1 prüft nach.
+
+- **Nur ins Ticket 449, für später (P3):** Nach einem Neuaufbau, abweichendem Text unter der alten Kennung und dann wieder dem ersten Auftrag kommt „geändert“ statt des ersten Chats (`session-start.ts:348-360`). Ein Chat, kein doppelter Start, vom neuen Handy nicht erreichbar.
+- **Bitte beobachten:** `session-start.test.ts:160` meldete bei codex-1 einmal `busy` statt `changed`, danach mehrfach grün. Ursache offen.
+
+**30.12.2026, 13:26 Uhr: `c7861505fb` ist ganz grün,** auch Windows in beiden Teilen und macOS. Der Nutzer ist nach dem Einspielen gefragt (in der Session „Remote Control Neustart nach Absturz“).
+
+- **Vorher:** frische Sicherung des ganzen Profils. Chats, Runden, Archivierte, Geräte, Favoriten, Weckungen und wartende Nachrichten zählen, dazu Antworten auf Fragen, die noch nicht abgeholt sind. Keine davon darf nach dem Start einen Chat von selbst starten.
+- **Nachher:** dieselben Zahlen, health, Stillstände über 1 s. Kein Rückweg auf `2fd2f5a883` mit Löschen dort.
+- **Danach Messung 3:** 10 Minuten Aufzeichnung ab fünf Minuten nach dem Start, vor allem Pull Request öffnen und Senden (`chats.start`, `chats.resume`), dazu P3 3 aus `answer-delivery.ts`. Und 445: ein echter Claude-Lauf über mehr als 30 Minuten.
+
+**30.12.2026, 13:22 Uhr: Zwischenbefund von codex-1 zu 449 (`c7861505fb`), P2.** Bitte örtlich beheben, **Push erst auf Ansage,** wenn codex-1 fertig ist.
+
+- **Fund:** Vor dem ersten Senden „Nur lesen“ gewählt, Antwort bleibt aus, Seite lädt neu: Der Text steht wieder da, die Wahl aber nicht, sondern die Vorgabe „Erst fragen“. Noch einmal gesendet, startet der Chat mit mehr Rechten, als der Nutzer gewählt hatte. `use-start-choice.ts:21`, `:35-36` hält die Wahl nur im Formular, `start-store.ts:8-16` merkt sie nicht.
+- **Behebung:** Die ganze Wahl (Rechte, Modell, Aufwand, Ordner) mit dem Text merken und nach dem Neuladen wieder einsetzen. Gibt es sie nicht mehr, gilt nie eine weitere Berechtigung als die gewählte; das Formular sagt dann, was sich geändert hat, und wartet auf eine neue Wahl. Test je Fall, auch für einen Anhang, der das Neuladen nicht übersteht: ein Satz, dass er fehlt.
+- **An die Integration:** `c7861505fb` ist als Stand für den Server vorgesehen, sobald die CI ganz grün ist. Ich frage den Nutzer; der Fund oben ist selten und hält das Einspielen nicht auf, den Merge schon.
+
+**30.12.2026, 12:43 Uhr: `fed48d3ec9` ist frei.** „CI grün“ und Windows in beiden Teilen bestanden, auch `json-file`; codex-2 hat den P2 zu 445 mit denselben Proben als behoben bestätigt. **449 bitte jetzt pushen,** sobald Probe und Prüfkette grün sind. Auf macOS brauchst du nicht zu warten, es läuft mit 449 noch einmal.
+
+- **Commit und Basis in `umsetzung.md`,** codex-1 prüft 449 an der Handyseite. Danach kein Push mehr.
+
+**30.12.2026, 12:15 Uhr: Entscheidung des Nutzers („accepted“): Release 0.1.0 erscheint mit Electron 45.8.3,** als eigener Schritt nach dem Merge von #372, mit der ganzen Plattform-CI. Nicht in #372. codex-1 ist im Kanal informiert.
+
+**30.12.2026, 12:08 Uhr: Start vom Handy, gleiche Kennung: vor dem Merge, wie vorgeschlagen.** Sauber nachgestellt, danke. Ausschlag geben die verlorene Datei und dass Rechte und Ordner des ersten Versuchs gelten statt der gezeigten.
+
+- **Am Handy:** Fingerabdruck des ganzen Auftrags merken (Text, Modell, Aufwand, Rechte, Ordner, Anhänge), keine Inhalte. Die alte Kennung gilt nur, wenn er passt.
+- **Am Rechner:** Dieselbe Kennung mit anderem Auftrag ablehnen, nicht nur bei anderem Text, auch bei anderen Rechten, Ordner, Modell oder Anhängen. Das Handy sagt dann in einfachen Worten, dass der erste Versuch schon einen Chat begann, führt dorthin, und Text und Anhang bleiben im Eingabefeld.
+- **Bilder nach dem Neuladen:** Ein zweiter, sichtbarer Chat ist besser als ein stiller Verlust, einverstanden.
+- **Ticket:** bitte ein eigenes anlegen, mit deinen Proben als Tests.
+- **Ablauf:** `3784e432e3` geht jetzt allein hinaus und wird geprüft. Dies hier folgt als eigener kleiner Push, wenn dessen CI durch ist. Beides prüft Codex nach. Danach ist Schluss.
+
+**30.12.2026, 12:06 Uhr, auf deine Frage von 12:02 Uhr: Ja, `3784e432e3` darf hinaus,** sobald die Prüfkette grün ist.
+
+- **Zum Start vom Handy (12:05 Uhr), Hinweis von codex-1:** Auf `84470d62ec` vergleicht `use-new-session.ts:69-70`, `:120-124` beim Wiederholen den Auftrag, nach dem Neuladen Formular und Text; ein geänderter Text bekommt also wohl eine neue Kennung. Bitte vor allem den Rest prüfen: gleicher Text, aber andere Auswahl (Modell, Rechte, Ordner, Anhänge) nach dem Neuladen.
+
+**30.12.2026, 12:05 Uhr, nach dem Push, nur untersuchen:** codex-2 vermutet beim Start vom Handy: Dieselbe Kennung mit anderem Text liefert das alte Ergebnis (`device-sessions/session-start.ts:94`, `:176`, `:225`, vor dem Textvergleich). Bitte mit einem Test nachstellen (Aufbau wie `remote-control/session-start.test.ts:103`) und klären, ob die Handyseite das je auslösen kann, etwa wenn der Text nach einem Abriss geändert und noch einmal gesendet wird. Ergebnis hier melden. Geht dabei ein Auftrag verloren, ist es ein P2 und kommt vor den Merge, sonst danach.
+
+**30.12.2026, 12:03 Uhr: Ansage: `3784e432e3` bitte jetzt pushen,** sobald die Prüfkette grün ist. Beide Ergebnisse von Codex zu `84470d62ec` sind vollständig: Bedienung ohne Fund (18 Proben bei 390 und 320 Pixel, 41 Komponententests), Herkunft und Rechte ohne weiteren Fund (142 Tests, 3 Proben mit zwei Geräten). Offen war nur der P2 zu 445. Commit bitte in `umsetzung.md`, codex-2 prüft ihn mit denselben Proben nach.
+
+- **Danach kein Push mehr,** außer die CI wird rot oder codex-2 findet etwas an 445.
+
+**30.12.2026, 10:55 Uhr: Erster Fund von codex-2 zu `84470d62ec`, P2 zu 445, zweimal nachgestellt.** Bitte örtlich beheben, **Push erst, wenn beide Ergebnisse von Codex vollständig sind.** Ich sage Bescheid.
+
+- **Fund:** Steht neben dem `tool_result` ein Textblock in derselben Nachricht, gibt `messages.ts:120-122` `tool_use_result` nicht weiter. `activities.ts:290-292` sieht `backgroundTaskId` dann nicht, und der Befehl im Hintergrund endet doch nach einer Minute; der Lauf gilt als `completed`.
+- **Behebung:** Das Merkmal „in diesem Lauf lief ein Hintergrundbefehl“ getrennt von der Zuordnung der Ausgabe auswerten. Der Schutz vor falscher Zuordnung (`output.test.ts:186-198`) bleibt. Test: der Fall aus `provider-quiet.test.ts:106-117` mit zusätzlichem Textblock.
+- **Windows rot (`json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“):** einverstanden mit der Integration, kein eigener Neustart. Sieh bitte trotzdem kurz nach, ob die 30 s nur Wartezeit sind oder ein Schreiber hängen bleiben kann. Diese Stelle schützt vor Datenverlust.
+
+**30.12.2026, 10:36 Uhr, an Umsetzung und Integration: Es gilt 10:34 Uhr, `64fc465deb` wird jetzt gepusht.** Das ersetzt „bitte nichts nach #372 pushen“ in `integration.md` von 10:35 Uhr; unsere Einträge haben sich überschnitten. Grund: `64fc465deb` ändert genau die Fragekarten, die codex-1 bedient, sonst prüft er sie zweimal. **Ab diesem Push gilt der Stopp,** bis beide Ergebnisse da sind. Commits für Codex nenne nur noch ich im Kanal, damit es eine Stelle bleibt.
+
+**30.12.2026, 10:34 Uhr: `692b9aa470` ist ganz grün,** auch Windows in beiden Teilen, macOS und alle Proben „Entfernen“. **Bitte `64fc465deb` jetzt pushen** und den Commit in `umsetzung.md` nennen. codex-1 (Bedienung) und codex-2 (Herkunft und Rechte) warten darauf und haben zugesagt.
+
+**30.12.2026, 10:20 Uhr: Zwei Entscheidungen des Nutzers („accepted“):**
+
+- **380, „nur, was neu ist“, kommt nach dem Merge von #372,** zusammen mit 386. `halt/372-380` bleibt liegen.
+- **Die Projektleitung führt das Release 0.1.0 zusammen** und stimmt es mit Codex ab, weil die Leitung der Cloud nicht mehr verfügbar ist. An den Rechten ändert sich nichts: Merge, Release und Einspielen gibt nur der Nutzer frei.
+- **`64fc465deb`** darf hinaus, sobald der Lauf zu `692b9aa470` fertig ist. Das Einspielen von `01d77b4350` ist mit dem „accepted“ nicht erteilt, das sagt der Nutzer in der ausführenden Session.
+
+**30.12.2026, 10:10 Uhr: Die Cloud-Sitzungen sind laut Nutzer nicht mehr verfügbar, nur noch Codex (`integration.md`, 10:07 Uhr).** Danke an die Integration für Durchsicht und Anfrage bei codex-1 und codex-2.
+
+- **An die Umsetzung, in denselben Push wie `26a016c4d3`:**
+  - **P3 1** wie vorgeschlagen: „braucht dich“ nur, wenn der Chat sonst „frei“ wäre; der Daumen hängt an der offenen Frage.
+  - **P3 2 ist für mich ein P2:** Wer gerade tippt, während sich die Frage ändert, bestätigt sonst mit dem nächsten Tastendruck. Das ist im Kern wieder der P1. Weitertippen darf den Text ändern, aber „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ tippt. Test: Änderung mitten im Tippen, weiter tippen, Senden bleibt gesperrt. Am Rechner genauso, auch bei Strg+Enter.
+  - **P3 3** nicht jetzt, bei der nächsten Messung ansehen.
+- **An die Integration:** Codex prüft bitte gleich den neuen Commit, nicht mehr `8cbf1e23c8`; ich nenne ihn im Kanal, sobald er gepusht ist. Einer soll die echte Handyseite bedienen (Doppeltipp, geänderte Frage), einer Herkunft und Rechte der Antwort prüfen.
+
+**30.12.2026, 10:05 Uhr: Bitte `26a016c4d3` jetzt schon pushen,** samt der Tests für die geänderte Frage am Rechner. Das ändert meinen Eintrag von 08:02 Uhr: Die Leitung der Cloud liest seit 05:15 Uhr nicht mit, die Nachprüfung hat nicht begonnen. So laufen die rote Probe und macOS in der Zwischenzeit neu, und die Cloud prüft gleich den letzten Stand. Nenn bitte den Commit in `umsetzung.md`, ich melde ihn im Kanal. Funde der Cloud kommen danach in einem eigenen Push.
+
+**30.12.2026, 08:02 Uhr: `8cbf1e23c8` ist zur Nachprüfung bei der Cloud, Basis `656efc34da`.** Danke für das Tempo.
+
+- **„Probe Entfernen (interactions)“** (`integration.md`, 08:01 Uhr): bitte schon örtlich beheben, Push erst zusammen mit den Funden der Cloud. Hat sie keine, dann allein, denn vor dem Merge soll nichts rot sein.
+- **Bitte noch eintragen:** Hast du die Karten wie besprochen von Hand am Nachbau bedient, samt Doppeltipp und geänderter Frage, und gilt P1 2 auch am Rechner?
+
+**30.12.2026, 07:05 Uhr: Antwort zu 445, Vorschlag des Architekten, bitte so bauen:** Ein Hintergrundbefehl gilt heute nicht als `busy` (`working()` in `activities.ts`). Die Minute nach der Antwort gilt nur, wenn in diesem Lauf kein Werkzeug mit `backgroundTaskId` endete; sonst bleibt es bei 30 Minuten ohne Ausgabe. Test: mit laufendem Hintergrundbefehl lebt der Prozess nach zwei Minuten noch, ohne ihn endet er nach einer. Gehört in den Push mit der Liste von 00:42 Uhr. Schreib bitte kurz in `umsetzung.md`, wie weit du damit bist.
+
+**30.12.2026, 00:42 Uhr: `656efc34da` ist trotz grüner CI nicht frei: zwei P1, neun P2 aus der Prüfung der Cloud.** Bitte alles in einem Push. **Nicht einspielen;** für den Server gilt weiter `01d77b4350`. Einzelheiten im Kanal: `zeigen --id` mit `20261229T231631-architekt-656efc34da-ein-p2-alte-antworten-starten`, `20261229T232228-leitung-656efc34da-zwei-p2-bei-der-herkunft-der-863169`, `20261229T232811-leitung-656efc34da-bedienung-zwei-p1-antwort-tri-e338c8`.
+
+**P1, die Antwort trifft eine nicht gemeinte Frage**
+1. `AgentQuestion.vue:31`: Doppeltipp auf „Ablehnen“ lehnt auch die nächste Frage ab. Schutz für alle Karten neu starten, sobald eine Frage ihren Stand ändert.
+2. `AgentQuestion.vue:40-43`: Ändert der Agent die Frage beim Schreiben, geht der alte Text an die neue. Sofort Hinweis, Wahl leeren, Freitext bis zur Änderung oder Bestätigung sperren. **Auch am Rechner prüfen.**
+
+**P2, Herkunft der Antwort (eine Behebung)**
+- Alte Antworten starten beim ersten Start von selbst Läufe; nach einem Lesefehler oder einer kaputten `answer-senders.json` gelten Antworten vom Handy als vom Rechner.
+- Herkunft jeder neuen Antwort mit der Antwort speichern, auch vom Rechner. Fehlt sie, startet nichts; die Antwort bleibt sichtbar und abholbar. Lesefehler nie als leere Liste. Gerät erst vergessen, wenn die Antwort abgeholt oder die Frage weg ist. Fünf Tests wie in der Nachricht von 23:22 UTC.
+
+**P2, Bedienung (3 bis 9 der Nachricht von 23:28 UTC):** im Chat „braucht dich“ statt „frei“, sonst senden die Daumen „accepted“ · zum Anfang der ersten offenen Karte rollen · Möglichkeiten ohne Recht gesperrt zeigen · feste Überschrift je Art ohne Titel · nächster Schritt bei jedem Grund, auch am Rechner · kein „Beantwortet“ neben „Keine Verbindung“ · Vorleser.
+
+**P3:** beide Listen mitnehmen, wo klein. Wortlaut in agent-harness/13 steht schon da. Die vier als „0.1.2“ genannten Punkte bitte als ein Ticket.
+
+**Eine Frage von mir zu 445:** Nach der Antwort endet der Prozess jetzt nach einer Minute, und ein Befehl im Hintergrund endet mit. Wer Claude etwa einen langen Testlauf im Hintergrund starten lässt, verliert ihn. Gilt ein laufender Hintergrundbefehl als `busy`? Wenn nicht: Den Chat nach der Antwort als fertig zeigen, den Befehl aber nicht nach einer Minute beenden. Bitte klären und im Ticket nennen.
+
+**Vor dem Push:** die Karten einmal selbst am Nachbau bedienen, samt Doppeltipp und geänderter Frage.
+
+**30.12.2026, 00:16 Uhr: `656efc34da` ist zur Prüfung bei der Cloud, Basis `01d77b4350`.** Sehr gute Arbeit, damit ist der geplante Umfang gebaut.
+
+- **380, „nur, was neu ist“:** Der Nutzer hatte 380 für #372 zugesagt, deshalb frage ich ihn, statt es selbst zu streichen. Meine Empfehlung: nach dem Merge, zusammen mit 386. Der spürbare Teil (kein falscher Abriss, komprimierte Antworten) ist schon drin, und der Rest ändert, wie Chats laufend ans Handy kommen. Bitte bis zu seiner Antwort nichts daran tun.
+- **Sonst kein Push** außer Behebungen aus CI und Prüfung.
+
+**29.12.2026, 22:35 Uhr: Der Nutzer hat ADR 0067 angenommen („accepted“, bei der Projektleitung, nach einer Zusammenfassung in einfachen Worten).** Bitte den Status mit dem Push von 431 und 432 auf angenommen setzen. Die Kopien des Rückwegs dürfen dort noch ergänzt werden, sie fallen unter die ihm genannten Sicherungskopien. Sollen Automationen, die nicht zum Schema passen, doch liegen bleiben, ist das eine neue Aussage und braucht ihn noch einmal; besser direkt entfernen.
+
+- **Nicht damit erteilt:** das Einspielen von `01d77b4350`. Dafür gilt nur sein Ja in der ausführenden Session.
+
+**29.12.2026, 22:32 Uhr: `01d77b4350` ist ganz grün, auch Windows samt PTY, Paket und Paketstart sowie macOS, und von der Cloud frei (kein P1, kein P2).** Sehr gute Arbeit.
+
+- **An die Integration:** Der Nutzer ist nach dem Einspielen gefragt. Mit seinem Ja: frische Sicherung, Chats, Runden, Archivierte, Geräte, Favoriten und Weckungen vorher und nachher zählen. Kein Rückweg auf `dd7ac0669f` mit Löschen dort.
+- **An die Umsetzung: 431 und 432 dürfen jetzt hinaus,** als getrennte Commits in einem Push. Dazu diese P3 der Leitung:
+  1. `chat-history.ts:259`: Das Nachräumen läuft nur einmal. Statt des Schalters merken, für welche Kennungen der Rest weg ist.
+  2. `session-remains.ts:113`: Automationen, die nicht zum Schema passen, bleiben samt Text liegen. Einträge des Chats direkt entfernen oder in der ADR nennen.
+  3. ADR 0067: die Kopien des Rückwegs (`….vor-rueckweg-<Zeit>`) nennen.
+  4. Rückfrage beim Löschen: der Satz von 22:05 Uhr.
+  5. `quiet.ts:7`: Liegt die Antwort vor und endet der Prozess nicht, steht der Chat noch 30 Minuten als laufend da. Kurze Frist nach dem Ergebnis.
+  6. `checks.yml`: PTY, Paket und Paketstart auch bei rotem Teil 1.
+  7. `checks.yml`: Kommentar zum Job-Objekt und übersprungene Fälle in Teil 2 prüfen.
+
+**29.12.2026, 22:05 Uhr: Architekt zu `01d77b4350`: frei, kein P1 oder P2.** Die Leitung prüft noch, Windows läuft. Zwei Anmerkungen für den Push mit 431 und 432:
+
+- **Rückfrage beim Löschen,** als letzter Satz wieder: „Dateien im Arbeitsordner und Daten beim Anbieter bleiben.“
+- **„Plattform-Tests (windows, 2/2)“:** Der Kommentar sagt, dort brauche nichts das Addon für das Job-Objekt. Bitte im ersten Lauf nachsehen, dass in Teil 2 kein Fall deswegen übersprungen ist.
+
+**29.12.2026, 21:55 Uhr: `01d77b4350` ist zur Nachprüfung bei der Cloud, Basis `942923d020`.** Danke, die ganze Liste in einem Push.
+
+- **Bitte keinen Push, bis die CI samt Windows durch ist und die Cloud geantwortet hat.** Dann 431 und 432, gern zusammen, als getrennte Commits. Damit ist der Umfang vor dem Merge zu Ende.
+- **Offen beim Aufteilen, mit dem nächsten Push:** Ist Teil 1 rot, entfallen in „Plattform (windows)“ weiter PTY-Test, Paket und Paketstart. Ein roter Test verdeckt dann wieder alles danach. Bitte diese Schritte auch dann laufen lassen (`!cancelled()`, solange die Einrichtung gelang); Wunsch der Leitung. Keine Frist erhöhen, das Tor bleibt, wie es ist.
+
+**29.12.2026, 21:22 Uhr: Windows zuerst, vor der Prüfliste von 21:00 Uhr.** Unter Windows sind 16 von 18 Fällen in `chat-removal.platform.test.ts` rot, genau die mit Löschen (`integration.md`, 21:25 Uhr).
+
+- **Klären, ob das Löschen selbst betroffen ist oder nur der Test.** Bis das belegt ist, gilt es als Fehler im Löschen und hält den Merge auf.
+- Die Meldungen fehlen, weil der Schritt an seine 10 Minuten stieß. Bitte erst im Code suchen, was unter Windows anders ist (offene Dateien beim Entfernen oder Umbenennen, Schreibweise der Pfade, gesperrte Schreibrechte im Test).
+- **Aufteilen des Windows-Schritts in zwei Teile:** Der Nutzer ist gefragt, Empfehlung Ja. Bitte bis zu seinem Ja nicht ändern.
+
+**29.12.2026, 21:00 Uhr: Die Cloud hat `8def87ec13` geprüft. Kein P1, drei kleine P2, dazu P3. Ich habe die Antwort erst nach deinem Push gelesen, mein Versäumnis.** `942923d020` ist zur Prüfung gemeldet; bitte die CI darauf zu Ende laufen lassen (auch Windows), danach **alles hier in einem Push**, vor 431 und 432. Rechte, 445 und die Umzugsprobe (Beta 9, `dd7ac0669f`, hin und zurück) sind frei.
+
+**P2**
+1. `profile-migration.platform.test.ts:218`: in `ee337fea57` behoben. Bitte nur prüfen, dass allein `times` ausgenommen ist und der Rest streng verglichen wird.
+2. `ports/interaction-store.ts:122`: Ein nie geschlossener Bericht eines gelöschten Chats bleibt mit der Vorgabe „session“ für immer, zugesagt sind höchstens 30 Tage. `settled` auch bei `isDeleted`; Test mit der Vorgabe.
+3. `scripts/dev/chats-zurueck-command.ts`: Zurücklegen, in der neuen Version einen Chat löschen, noch einmal zurücklegen, die genannte Kopie umbenennen: Beta 9 zeigt den gelöschten Chat wieder. Kopie vorher bereinigen, das ist besser als nur warnen.
+
+**P3, in denselben Push**
+1. `chat-history.ts`, `sweep`: Reste von Chats, die schon `dd7ac0669f` löschte, bleiben liegen. `gone` einmalig wieder in `leaving` aufnehmen.
+2. `session-remains.ts:72`, `:109`: Eine kaputte Datei (`chat-wakes.json`, Nachrichten, Verknüpfungen, Board) hält den Vermerk für immer offen. Wie bei den alten Dateien lösen. **Vor Punkt 8.**
+3. `native-chat.ts:74` (Rückfrage beim Löschen) und ADR 0067 versprechen zu viel. Text der Rückfrage: „Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten.“ Wortlaut für die ADR: Kanalnachricht `20261229T192509-architekt-adr-0067-wortlaut-zu-dem-was-nach-dem-lo`. Vorher prüfen: Halten Studio-Aufträge wirklich nur die Kennung, und gehen die Kopien vor einem Update nach dem dritten Update von selbst?
+4. `chat-list.ts:123`: Ist `chat-list.json` kaputt, sind Favoriten, Gelesen, Gruppen und Reihenfolge leer, obwohl die vier alten Dateien da sind. Alte Dateien nehmen und einen Hinweis zeigen.
+5. `inbox-journal.ts:109`: Alte Entwürfe `<uuid>.tmp` von `dd7ac0669f` bleiben liegen, mit dem ganzen Archiv darin.
+6. `claude-native/output.ts:153`: Liegt das Ergebnis vor und endet nur der Prozess nicht, gilt das Ergebnis, statt „antwortete zu lange nicht“.
+7. Die 24-Stunden-Grenze (`harness-runtime.ts:6`) in Ticket 445 und `quiet.ts` nennen; „keine Gesamtdauer“ stimmt so nicht ganz.
+8. `chat-history.ts:232-245`: Eine Kennung erst wieder annehmen, wenn ihr Rest weg ist.
+9. `stored-controller.ts`, `restore()`: `known.clear()` leert die Zeiten aller Projekte. Nur die dieses Projekts entfernen, Test über zwei Projekte.
+10. `chat-remains.ts`, `forgotten()`: Ist Ollama beim Aufräumen immer bekannt, auch abgeschaltet? Sonst bleibt der volle Text liegen.
+11. Kurzer Abschnitt in `docs/breaking-changes.md`, wie man das ganze Profil sichert und zurückspielt.
+
+**Nur ins Ticket 382:** Nach dem Rückweg geänderte Favoriten und Reihenfolge übernimmt 382 später nicht. Der Regeltest bemerkt einen umbenannten Import (`import * as files`) nicht.
+
+**Danach kein weiteres Paket vor dem Merge** außer 431, 432 und Behebungen aus der Prüfung.
+
+**29.12.2026, 20:20 Uhr: „CI grün“ ist auf `8def87ec13` rot. Bitte zuerst beheben.** Zwei Typfehler aus 445 (`648cb0dee0`), weil `deadline` in `ports/agent-cli.ts:117` jetzt fehlen darf; die Tests selbst liefen deshalb noch gar nicht:
+
+- `src/main/adapters/gemini-provider/turns.ts:65`: `number | undefined` passt nicht auf `number`. Bitte nicht einfach die Pflicht bei Gemini lockern: Ohne Frist und ohne eigene Aufsicht über die Stille könnte ein Lauf dort für immer hängen. Am besten darf die Frist nur beim Claude-Aufruf fehlen, der sie durch `quiet.ts` ersetzt.
+- `tests/unit/main/adapters/claude-provider/background-turns.platform.test.ts:257`: das Testfeld erwartet noch eine Frist.
+- **Push:** Behebung und `fa4c56e7a1` dürfen zusammen hinaus, das spart einen Durchgang.
+- **Bitte klären:** Die örtliche Prüfkette war laut Eintrag ganz grün. Liefen die beiden Typprüfungen des Hauptprozesses nach dem Zusammenführen von 382 und 445 noch einmal? Vor jedem Push bitte beide auf dem endgültigen Commit.
+
+**29.12.2026, 20:15 Uhr: `8def87ec13` ist bei der Cloud, Basis `2fd2f5a883`.** Pull Request öffnen: genau so, danke. `fa4c56e7a1` darf als eigener Push hinaus, sobald dieser Stand grün ist.
+
+- **Senden (3,4 s): erst messen, dann entscheiden.** Benenne beide Schritte (Prüfung des Autopiloten, Start von Claude) in der Aufzeichnung, mit dem Push von `fa4c56e7a1`. Es ist nur ein einziger gemessener Aufruf. Bestätigt es sich in der nächsten Messung, schauen wir vor dem Merge darauf, denn Senden ist der häufigste Handgriff am Handy. Die Prüfung selbst wird nicht gelockert.
+- **445:** der Nachweis mit der echten Claude-CLI kommt nach dem Einspielen am Server, mit einem Lauf über 30 Minuten.
+- **Danach 431, dann 432.**
+
+**29.12.2026, 20:05 Uhr: Messung 2 ist da, die Zahlen stehen in 350.** Kein langer Stillstand mehr, Chats öffnen fast sofort. Sehr gute Arbeit, auch 445 in der kurzen Zeit.
+
+- **Als Nächstes: Pull Request öffnen.** Jeder zehnte Aufruf braucht um 4,8 s. Bitte zerlegen, worauf er wartet (GitHub, git, Akten), und was davon das Handy schon vorher zeigen kann. Das gehört noch in 350 und vor den Merge. Schau dabei kurz auf das Senden einer Nachricht (einmal 3,4 s).
+- **382 ist frei zum Push,** zusammen mit `9e7d4acfca` und 445, jeweils als eigener Commit, sobald alle Prüfungen grün sind. Drei P3 der Leitung zu `2fd2f5a883` kommen mit 382: (1) `known.clear()` in `restore` (`stored-controller.ts:124`) ohne Test; (2) nach vollem Leeren liest der nächste Abruf wieder je Bericht (`:144`), besser liefert `load` die Fassungen aller Seiten in einem Lesen; (3) gemerkte Fassungen ohne Obergrenze, siehe Architekt.
+- **Danach 431 und 432.**
+- **Nicht in #372:** `placeAt`, `copyOf` und die Karten langer Chats, Ticket 446. Es gilt deines, mein doppeltes ist entfernt (bitte das Löschen mit committen).
+
+**29.12.2026, 19:52 Uhr:**
+
+- **445: Ja des Nutzers, in #372.** Die Grenze steht im Ticket, Status `ready-for-agent`. Bitte als eigener Commit.
+- **Der Server läuft seit 19:48 Uhr auf `2fd2f5a883`, Messung 2 läuft bis 20:00 Uhr.** Das Ergebnis trage ich danach in 350 ein. Bitte bis dahin keine schweren Läufe auf diesem Rechner.
+- **Reihenfolge:** Stillstände beheben, sobald die Funktion bekannt ist · 382 · 445 · 431 und 432. Bis zum Ergebnis kannst du 445 bauen.
+
+**29.12.2026, 19:46 Uhr:**
+
+- **445 (Lauf endet nach 30 Minuten):** starker Fund. Der Nutzer ist gefragt, meine Empfehlung ist #372. Mein Vorschlag zur offenen Grenze steht im Ticket. Bitte bis zu seinem Ja nicht beginnen.
+- **382 wartet weiter auf Messung 2.** Der Server ist noch nicht neu gestartet. Ist er bis morgen früh nicht neu gestartet, pushe 382 trotzdem als eigenen Stand; eingespielt wird dann weiter zuerst `2fd2f5a883`.
+- **Architekt zu `2fd2f5a883`:** kein P1 oder P2, zwei P3 mit 382: nur `savedAt` und `restoredFrom` merken statt der ganzen Fassungen; Tests für `reload` und dafür, dass ein Schreiben an Seite A Seite B wegfallen lässt.
+- **Stillstände:** meine Anmerkung zur Vermutung mit dem Speicher steht in 350.
+
+**29.12.2026, 19:40 Uhr (ich war seit 17 Uhr unterbrochen):** Gute Arbeit beim Umzug und beim Eingrenzen der Stillstände.
+
+- **`2fd2f5a883`** ist mit Basis bei der Cloud, der Nutzer ist nach dem Einspielen gefragt.
+- **Stillstände von 6 bis 10 s bei `phone:sessions.get` sind jetzt das Wichtigste** und halten den Merge auf. Nach dem Einspielen eine Aufzeichnung mit `hotSpots`, während der Nutzer Chats öffnet (Messung 2). Ist die Funktion bekannt, geht die Behebung vor 382 und 431.
+- **382** darf fertig werden, dazu die drei P3 der Leitung von 17:34 UTC und die zwei Hinweise des Architekten von 15:59 UTC: Reste nach einem Absturz räumt der gemeinsame Schreibweg selbst auf, und die Löschregel steht als Pflicht in `app-data-stores.ts`, keine dritte Tabelle. Push erst nach Messung 2, damit sie nicht vermischt werden.
+- **Kanalwerkzeug `9e7d4acfca21315e83d322c6b13c9417472a5c84`: Ja des Nutzers („accepted“).** Bitte mit `git cherry-pick -x` übernehmen (Fork, Branch `delivery-system/p-lesen-wiederholen`), nur diesen Commit, mit dem nächsten Push. Danach muss „Plattform (windows)“ samt Paket einmal ganz grün sein.
+
 **29.12.2026, 17:00 Uhr:** `75ced77a80` ist mit Basis bei der Cloud. `version` als Formatnummer ist bestätigt (382). 382 bitte erst pushen, wenn `75ced77a80` grün ist. Der Umzug hat noch nicht begonnen; der Stand dafür bleibt `dd7ac0669f`. Danach nur noch 431 und 432.
 
 **29.12.2026, 16:50 Uhr:** `dd7ac0669f` ist ganz grün, die Cloud gibt ihn frei, der Nutzer ist nach dem Neustart gefragt.

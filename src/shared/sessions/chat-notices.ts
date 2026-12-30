@@ -9,7 +9,8 @@ import * as v from 'valibot'
  * übernimmt es sie beim nächsten Start (`next-start`). `copy-left`: Ein gelöschter Chat steht noch im alten Bestand, weil
  * der sich nicht ändern ließ; hier kommt er nicht zurück. `not-imported`: Der Abgleich mit einer
  * älteren App gelang nicht ganz und folgt beim nächsten Start. `not-moved`: Der Umzug in eigene Dateien scheitert, darum
- * lassen sich alle Chats lesen, aber nicht sichern.
+ * lassen sich alle Chats lesen, aber nicht sichern. `list-broken`: Favoriten, Gelesen, Gruppen und Reihenfolge waren nicht
+ * zu lesen, darum gilt ihr älterer Stand.
  */
 export const chatNoticeReasons = [
   'corrupt',
@@ -21,7 +22,8 @@ export const chatNoticeReasons = [
   'next-start',
   'copy-left',
   'not-imported',
-  'not-moved'
+  'not-moved',
+  'list-broken'
 ] as const
 const reason = v.picklist(chatNoticeReasons)
 

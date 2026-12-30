@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Möglichkeiten einer Frage, eine je Zeile und so hoch wie ein Finger. */
+import { useId } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 defineProps<{
@@ -9,12 +10,14 @@ defineProps<{
 }>()
 const chosen = defineModel<string>({ required: true })
 const t = useRemoteText()
+// Je Frage ein eigener Name: Sonst nähme die Wahl in einer die in der anderen weg.
+const name = useId()
 </script>
 
 <template>
   <div class="choices" role="radiogroup" :aria-label="label">
     <label v-for="choice in choices" :key="choice.value"
-      ><input v-model="chosen" type="radio" name="answer" :value="choice.value" :disabled="disabled" /><span
+      ><input v-model="chosen" type="radio" :name="name" :value="choice.value" :disabled="disabled" /><span
         >{{ choice.label }}<small v-if="choice.recommended" class="recommended">{{ t.recommended }}</small
         ><small v-if="choice.detail">{{ choice.detail }}</small></span
       ></label

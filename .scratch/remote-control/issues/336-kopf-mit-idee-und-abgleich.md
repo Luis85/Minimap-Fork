@@ -48,3 +48,4 @@ Der Nutzer am 28.12.2026: „idee icon und sync indicator sollen auf jeder Seite
 
 - 28.12.2026, Feedback: Annahme: „Hauptseiten“ sind die fünf Reiter der unteren Leiste, „Projektseiten“ davon alle außer der Startseite. Der Abgleich behält hier zunächst sein Verhalten aus 280; was er künftig anzeigt und öffnet, steht in 337.
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau früh und zusammen mit 335. Betrifft nur die Handyseite, nicht den App-Rahmen am Rechner.
+- 30.12.2026, Feedback: Der Nutzer möchte den Knopf im Backlog je Ansicht einstellen (454). Hier bleibt es bei „Idee“ auf jeder Hauptseite; beim Bau bitte Zeichen und Ziel als Angabe je Seite führen, damit 454 nur die Angabe für das Backlog ändert.

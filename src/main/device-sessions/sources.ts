@@ -25,6 +25,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { HeldMessages } from '../ports/held-messages'
+import type { AnswerSenders } from '../ports/answer-senders'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { MentionPlaces } from '../ports/mention-places'
@@ -53,6 +54,7 @@ export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 export type InboxChats = ImplOf<'inbox-chats', 'main'>
 export type AgentProfiles = ImplOf<'agent-profiles', 'main'>
 export type AgentPages = ImplOf<'agent-pages', 'main'>
+export type AgentQuestions = ImplOf<'agent-questions', 'main'>
 
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
@@ -145,6 +147,8 @@ export interface RemoteSources {
   pullOrder: PullOrder
   /** Die wartenden Nachrichten, auch nach dem Ende der Freigabe (157). */
   heldMessages: HeldMessages
+  /** Das Gerät je Antwort, die ihr Agent noch nicht hat (432). */
+  answerSenders: AnswerSenders
   phoneKey: PhoneKey
   /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
   wakes: ChatWakes
@@ -218,6 +222,8 @@ export interface RemoteSources {
   agentProfiles: () => AgentProfiles | undefined
   /** Wer die Berichte der Projekte kennt (remote-control/143), ebenso. */
   agentPages: () => AgentPages | undefined
+  /** Was Agenten den Nutzer fragen (431); fehlt, solange die Erweiterung aus ist. */
+  agentQuestions: () => AgentQuestions | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */

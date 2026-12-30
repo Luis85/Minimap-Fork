@@ -14,6 +14,7 @@ import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteAbouts } from './about'
 import { remoteAgents } from './agents'
+import { holdsAnswer } from './answer-hold'
 import { linkedChats } from './chat-links'
 import { chatReferences } from './chat-references'
 import { connectedChats } from './connected'
@@ -28,6 +29,7 @@ import { groupAccess } from './groups'
 import { remoteOrder } from './order'
 import { controlsOf, deviceOf } from './order-right'
 import { imageModels } from './image-models'
+import { inputKind } from './input-kind'
 import { goesOn, type GoesOn } from './resting'
 import { fileFinder } from './file-finder'
 import { remoteMentions } from './mentions'
@@ -40,6 +42,7 @@ import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
 import { decoratedHistory } from './decorated-history'
 import { remotePages } from './pages'
+import { questionsForDevice } from './questions'
 import { pullFeatures } from './pull-features'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
@@ -59,6 +62,7 @@ export type SharedChat = RemoteChat &
   Disposable & {
     /** Das Wecken, solange die Freigabe läuft und dieses Projekt offen ist. */
     wakesOf(root: string): Wakes | undefined
+    answerHold: ReturnType<typeof holdsAnswer>
     known(): Promise<unknown>
   }
 
@@ -73,7 +77,8 @@ export function directory(
   const { now } = sources.clock
   const waiting = messageQueue(sources)
   /** Auch ein beendeter Chat, dem eine Nachricht fehlt, bleibt stehen, bis der Nutzer über sie entscheidet. */
-  const stays: GoesOn = (item) => waiting.isOpen(item) || goesOn(item, sources.wakes)
+  const stays: GoesOn = (item) =>
+    waiting.isOpen(item) || questions.isAwaiting(item.snapshot.sessionId) || goesOn(item, sources.wakes)
   const remote = remoteSessions(sessions, sources, stays)
   const reading = remoteReading(sessions, sources, remote, stays)
   const nameOf = phoneNames(sources.phoneKey.read())
@@ -94,25 +99,7 @@ export function directory(
   const groups = groupAccess(sources.groups, sessionOf, current)
   const order = remoteOrder(sources.order, sessionOf, current)
   const chatsOf = knownChats(sessions, knownId)
-  function kind(id: string) {
-    const row = targetOf(id)
-    // Gleich nach dem Start der App fragt das Handy nach seinem offenen Chat, bevor jemand die Liste las (154).
-    if (!row || row.open !== remote.isOpen(row.environment.path)) return 'refresh'
-    if (!writable(row)) return
-    if (row.session.kind === 'native') return 'native'
-    const owner = sources.terminals.terminalOwner(row.session.id)
-    if (
-      owner &&
-      !owner.isClosed() &&
-      !sources.terminals.isChanging(row.session.id) &&
-      sources.registry
-        .environmentPages()
-        .some(({ page, environment }) => page.id === owner.id && environment.path === row.environment.path) &&
-      sources.terminals.terminalForInput(row.session.id)
-    )
-      return 'screen'
-    return undefined
-  }
+  const kind = inputKind({ sources, remote, targetOf, writable })
   const terminal = terminalService(sources, targetOf)
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
@@ -156,9 +143,17 @@ export function directory(
     platform: sources.pathPlatform,
     now
   })
+  const questions = questionsForDevice({
+    senders: sources.answerSenders,
+    ...{ source: sources.agentQuestions, events: sources.events, current },
+    targetOf(id) {
+      const target = targetOf(id)
+      return target && writable(target) ? target : undefined
+    }
+  })
   const { list, begun, seen } = sessionRows({
     ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
-    ...{ targetOf, reads: sources.reads },
+    ...{ targetOf, reads: sources.reads, questionsIn: questions.waitingIn },
     ids: { idOf, knownId, keepOnly }
   })
   const references = projectReferences({
@@ -289,6 +284,10 @@ export function directory(
         ? await reading.read(target)
         : await readable(id)?.read()
     if (target && view?.history) view.history = await carded(target, view.history)
+    const asked = target?.open && view ? await questions.ofChat(target) : []
+    if (view && asked.length) view.questions = asked
+    // Wartet eine Frage, ist der Chat nicht frei, und unter ihm steht kein Daumen. Ein laufender Agent arbeitet weiter.
+    if (view?.status === 'free' && asked.some(({ state }) => state === 'open')) view.status = 'needs-you'
     if (!target || !view || !continuable(target, view)) return view
     const project = projects.idOf(target.environment.path)
     return project === undefined ? view : { ...view, continueIn: project }
@@ -317,11 +316,11 @@ export function directory(
       const parts = item
         ? [
             item.subscribe(changed, changed),
-            ...[publisher, waiting, wakes, pages, named].map((own) => own.onChanged(changed))
+            ...[publisher, waiting, wakes, pages, questions, named].map((own) => own.onChanged(changed))
           ]
         : [
             sources.list.onListed(changed),
-            ...[sessions.overview, favorites, sources.reads, groups, order, waiting].map((own) =>
+            ...[sessions.overview, favorites, sources.reads, groups, order, waiting, questions].map((own) =>
               own.onChanged(changed)
             )
           ]
@@ -387,6 +386,7 @@ export function directory(
     targets: {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
       sessionId: (id) => targetOf(id)?.session.id,
+      answer: questions.answer,
       seen,
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
@@ -407,6 +407,7 @@ export function directory(
     ...chats,
     wakesOf: (root) => (current() && remote.isOpen(root) ? wakes : undefined),
     known: list,
+    answerHold: holdsAnswer({ sessions, remote, isHeld: pullSessions.isHeld, current }),
     dispose() {
       projectsChanged.dispose()
       waiting.dispose()

@@ -26,3 +26,4 @@ Gehört zu 430, kommt in 0.1.1.
 - 29.12.2026, Umsetzung: angelegt nach den Entscheidungen des Nutzers in 430.
 - 29.12.2026, Projektleitung: Freigegeben.
 - 29.12.2026, Projektleitung: **Kommt in 0.1.1, nicht in #372.** Entscheidung des Nutzers in der Session der Integration, im Wortlaut: „warten“. Vorher nicht beginnen.
+- 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.

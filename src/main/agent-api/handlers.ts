@@ -32,6 +32,9 @@ import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sess
 import type { probeOperations } from './probe-operations'
 import { arrangePullHandler } from './devices/arrange-pull-handler'
 import { rankBacklogHandler } from './devices/rank-backlog-handler'
+import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
+import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
+import { answerQuestionHandler } from './devices/answer-question-handler'
 import { markReadHandler } from './devices/mark-read-handler'
 import { reportViewHandler } from './devices/report-view-handler'
 import { createPhoneViews } from './view/phone-views'
@@ -50,6 +53,7 @@ import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from '.
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflows/skill-handlers'
 import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
+import { grantRequestHandlers } from './workflows/request-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
 import { recordingHandlers } from './core/recording-handlers'
@@ -89,6 +93,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
+  CheckHandlerParts &
   WorkflowAssistantHandlerParts &
   WorkflowWritingHandlerParts &
   WorkflowSkillHandlerParts &
@@ -140,6 +145,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowReadingHandlers(parts),
       ...workflowRunHandlers(parts),
       ...workflowRightsHandlers(parts),
+      ...grantRequestHandlers({ services: parts.services, nameOf: parts.autopilots.nameOf }),
       ...workflowStartHandlers(parts),
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),
@@ -153,6 +159,9 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...rankBacklogHandler(),
       ...reportViewHandler(phones),
       ...markReadHandler(),
+      ...answerQuestionHandler(),
+      ...checkDeviceHandlers(parts),
+      ...accessRequestDeviceHandlers(parts),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

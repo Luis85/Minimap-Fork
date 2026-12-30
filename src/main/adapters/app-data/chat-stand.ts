@@ -4,6 +4,8 @@
  * nennt Gelöschtes, damit es aus dem alten Bestand nie zurückkommt.
  */
 import * as v from 'valibot'
+import { providerId, threadId } from '../../../shared/sessions/native-values'
+import { chatNotice } from '../../../shared/sessions/chat-notices'
 import type { ChatFiles } from '../../ports/chat-files'
 import type { NativeReply } from '../../ports/native-agent-provider'
 
@@ -20,10 +22,24 @@ const fields = {
   seen: v.record(v.string(), v.object({ there: v.string(), here: v.number() })),
   /** Gelöschte Chats. Sie bleiben gemerkt. */
   gone: ids,
-  /** Gelöschte Chats, von denen noch etwas dasein kann. */
+  /** Die aus `gone`, zu denen irgendwo noch etwas dasein kann. Solange entsteht unter ihrer Kennung nichts Neues. */
   leaving: ids,
+  /**
+   * Die aus `gone`, von denen auch außerhalb der Chats nichts mehr daliegt. Fehlt eine, löschte sie eine Fassung, die nur
+   * die Chats selbst aufräumte.
+   */
+  restGone: v.optional(ids),
+  /** Zu denen aus `leaving` das Gespräch beim Anbieter: Die Datei, in der es stand, geht vor ihm. */
+  threads: v.optional(v.record(v.string(), v.object({ providerId, threadId }))),
   /** Beschädigte Chats, an denen eine ältere App weiterarbeitete. Der Abgleich folgt, sobald sie wieder zu lesen sind. */
   waits: v.optional(ids),
+  /** Was der laufende Abgleich dem Nutzer sagen will. Bricht er ab, sagt es der nächste Start. */
+  says: v.fallback(
+    v.optional(
+      v.array(v.object({ ...chatNotice.entries, id: v.optional(v.string()), environment: v.optional(v.string()) }))
+    ),
+    undefined
+  ),
   /** Der Umzug läuft: Die Dateien daneben sind Abschriften, der alte Bestand gilt noch. */
   moving: v.optional(v.literal(true)),
   /** Der vorige Stand ging verloren: Ob im alten Bestand noch ein Chat fehlt oder gelöscht ist, weiß nur der Nutzer. */
@@ -45,7 +61,7 @@ export function readStand(files: Pick<ChatFiles, 'read'>): NativeReply<Stand | u
     const parsed = v.safeParse(stand, value)
     if (!parsed.success) return { reason: 'corrupt' }
     const { format: _format, ...rest }: Known = parsed.output
-    return { value: rest }
+    return { value: { ...rest, leaving: rest.leaving.filter((id) => rest.gone.includes(id)) } }
   } catch {
     return { reason: 'corrupt' }
   }
@@ -53,3 +69,17 @@ export function readStand(files: Pick<ChatFiles, 'read'>): NativeReply<Stand | u
 
 export const writeStand = (files: Pick<ChatFiles, 'write'>, stand: Stand): NativeReply<true> =>
   files.write(STAND, JSON.stringify({ format: 1, ...stand }))
+
+/** Der Stand, wenn zu diesen gelöschten Chats nichts mehr daliegt; `gone` nennt sie weiter. */
+export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
+  const others = <T>(all: Readonly<Record<string, T>>) =>
+    Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id)))
+  const threads = others(stand.threads ?? {})
+  return {
+    ...stand,
+    threads: Object.keys(threads).length ? threads : undefined,
+    seen: others(stand.seen),
+    restGone: stand.gone.filter((id) => ids.has(id) || stand.restGone?.includes(id)),
+    leaving: stand.leaving.filter((id) => !ids.has(id))
+  }
+}

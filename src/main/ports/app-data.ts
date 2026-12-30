@@ -49,18 +49,19 @@ export const APP_FILES = {
   agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
-  /** Die Favoriten unter den Sessions (remote-control/96). */
+  /** Favorit, Gelesen, Gruppe und Reihenfolge der Chats (remote-control/382). */
+  chatList: 'chat-list.json',
+  /** Die vier bis remote-control/382. Niemand schreibt sie mehr, nur Gelöschtes geht heraus. */
   sessionFavorites: 'session-favorites.json',
-  /** Bis wohin jeder Chat gelesen ist (remote-control/294). */
   chatReads: 'chat-reads.json',
-  /** Die eigenen Gruppen für Chats (remote-control/120). */
   chatGroups: 'chat-groups.json',
-  /** Die eigene Reihenfolge der Chats (remote-control/210). */
   chatOrder: 'chat-order.json',
   pullOrder: 'pull-order.json',
   remoteIds: 'remote-ids.json',
   /** Die Nachrichten vom Handy, die noch warten oder verfallen sind (remote-control/157). */
   heldMessages: 'held-messages.json',
+  /** Das Gerät je Antwort, die ihr Agent noch nicht hat (remote-control/432). */
+  answerSenders: 'answer-senders.json',
   /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
   chatWakes: 'chat-wakes.json',
   /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */
@@ -88,6 +89,7 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   /** Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft (workflows/78). */
   workflowProposals: 'workflow-proposals.json',
+  workflowGrantRequests: 'workflow-grant-requests.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
   /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */

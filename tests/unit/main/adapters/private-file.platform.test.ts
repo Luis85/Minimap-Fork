@@ -2,11 +2,11 @@
  * Dateien nur für den eigenen Nutzer (`src/main/adapters/private-file.ts`): ganz oder gar nicht geschrieben, ohne
  * übrige Zwischendatei, Rechte 0600 unter macOS und Linux.
  */
-import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { tightenPrivateFile, writePrivateFile } from '@src/main/adapters/private-file'
+import { removePrivateFile, tightenPrivateFile, writePrivateFile } from '@src/main/adapters/private-file'
 
 const posix = process.platform !== 'win32'
 let root: string
@@ -39,6 +39,37 @@ describe('writePrivateFile', () => {
     await writeFile(join(root, 'belegt'), '')
     const failed = await writePrivateFile(join(root, 'belegt', 'token.json'), 'x')
     expect(failed).toEqual({ reason: 'write-failed', code: expect.stringMatching(/^E[A-Z]+$/) })
+  })
+})
+
+describe('Entwürfe nach einem Absturz', () => {
+  const id = '0b8f6a52-3f3e-4a53-9d0e-7a3a6d1c2b4f'
+  /** Liegt da, als wäre das Schreiben vor zwei Stunden (`old`) oder gerade eben abgebrochen. */
+  async function left(name: string, old: boolean) {
+    await writeFile(join(root, name), 'geheim')
+    const at = new Date(Date.now() - (old ? 2 * 60 * 60 * 1000 : 0))
+    await utimes(join(root, name), at, at)
+  }
+
+  it('nimmt das nächste Schreiben mit, aber nur eigene und nur alte', async () => {
+    await left(`chat.json.${id}`, true)
+    await left('chat.json.part', true)
+    await left(`chat.json.${id.replace('0b', '1c')}`, false)
+    await left(`anderer.json.${id}`, true)
+    await left('chat.json.bak', true)
+    await writePrivateFile(join(root, 'chat.json'), 'neu')
+    expect((await readdir(root)).toSorted()).toEqual(
+      [`anderer.json.${id}`, 'chat.json', 'chat.json.bak', `chat.json.${id.replace('0b', '1c')}`].toSorted()
+    )
+  })
+
+  it('nimmt das Löschen alle mit, auch frische', async () => {
+    await left(`chat.json.${id}`, false)
+    await left('chat.json', false)
+    await left(`anderer.json.${id}`, true)
+    expect(await removePrivateFile(join(root, 'chat.json'))).toBe(true)
+    expect(await readdir(root)).toEqual([`anderer.json.${id}`])
+    expect(await removePrivateFile(join(root, 'fehlt', 'chat.json'))).toBe(true)
   })
 })
 

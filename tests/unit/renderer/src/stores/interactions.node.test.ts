@@ -146,6 +146,17 @@ describe('Store der Custom-Fragen', () => {
     expect(ids[2]).toBe(ids[1])
   })
 
+  it('verbraucht den eigenen Entwurf erst, wenn die Antwort angekommen ist', async () => {
+    const store = useInteractionsStore()
+    store.draftOwn('i1', 'Beides ')
+    api.answer(interactions.send, () => ({ reason: 'unavailable' }))
+    await store.act(item, 'own', 'Beides')
+    expect(store.ownDrafts).toEqual({ i1: 'Beides ' })
+    api.answer(interactions.send, () => ({ ...item, state: 'answered' }))
+    await store.act(item, 'own', 'Beides')
+    expect(store.ownDrafts).toEqual({})
+  })
+
   it('sendet die gezeigte Auswahl mit; eine andere Auswahl bekommt eine neue eventId', async () => {
     api.answer(interactions.send, () => ({ reason: 'unavailable' }))
     const store = useInteractionsStore()

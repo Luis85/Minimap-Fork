@@ -18,6 +18,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
     act: async () => ({ reason: 'gone' }),
     show: async () => false,
     markRead: async () => false,
+    answer: async () => ({ reason: 'gone' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
     groups: { list: () => [], order: () => ({ reason: 'gone' }) },
     update: () => ({}),
@@ -57,6 +58,14 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       file: async () => undefined,
       ticket: async () => undefined,
       allow: async () => ({ reason: 'missing' })
+    },
+    grants: { list: async () => [], decide: async () => ({ reason: 'gone' }) },
+    checks: {
+      list: async () => [],
+      content: async () => ({ reason: 'gone' }),
+      access: async () => [],
+      order: async () => ({ reason: 'gone' }),
+      decideAccess: async () => ({ reason: 'gone' })
     },
     watch: () => ({ dispose: () => {} }),
     ...part

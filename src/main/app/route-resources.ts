@@ -26,6 +26,7 @@ export function profileRoutes(profile: Profile, log: Logger): ProfileRoutes {
     chatOrder: profile.chatOrder,
     pullOrder: profile.pullOrder,
     heldMessages: profile.heldMessages,
+    answerSenders: profile.answerSenders,
     phoneKey: profile.phoneKey,
     chatWakes: profile.chatWakes,
     chatLinks: profile.chatLinks,

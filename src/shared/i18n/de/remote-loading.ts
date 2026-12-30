@@ -11,6 +11,7 @@ export const remoteLoading = {
   inbox: 'Inbox kommt vom Rechner',
   projects: 'Projekte kommen vom Rechner',
   agents: 'Agenten kommen vom Rechner',
+  projectChecks: 'Checks kommen vom Rechner',
   pages: 'Berichte kommen vom Rechner',
   page: 'Bericht kommt vom Rechner',
   changes: 'Änderungen kommen vom Rechner',

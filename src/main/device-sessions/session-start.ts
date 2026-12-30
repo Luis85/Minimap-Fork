@@ -46,6 +46,10 @@ export interface FirstMessage {
 interface SessionStart extends RemoteChoice {
   /** Die Kennung des Aufrufs. Dieselbe beginnt nie eine zweite Session, auch nicht nach einem Neustart der App. */
   request: string
+  /** Fingerabdruck des ganzen Auftrags: Dieselbe Kennung mit einem anderen gilt nicht als Wiederholung. */
+  print?: string | undefined
+  /** Der Text, wie er im Verlauf steht; fehlt, wo der Rechner ihn erst zusammensetzt. */
+  written?: string | undefined
   root: AbsolutePath
   provider: string
   place: StartPlace
@@ -63,7 +67,12 @@ interface SessionStart extends RemoteChoice {
   link?: ((session: SessionId) => Promise<boolean>) | undefined
 }
 
-type Started = { value: SessionId; unlinked?: true } | RemoteStartRefusal
+/** Unter derselben Kennung begann schon ein anderer Auftrag, in dieser Session. */
+interface Begun {
+  reason: 'begun'
+  first: SessionId
+}
+type Started = { value: SessionId; unlinked?: true } | RemoteStartRefusal | Begun
 type Opened = { key: string | undefined; branch?: string; path?: string }
 
 interface StartParts {
@@ -114,7 +123,7 @@ export function sessionStarter({
   promptText,
   log
 }: StartParts) {
-  const requests = new Map<string, { root: AbsolutePath; started: Promise<Started> }>()
+  const requests = new Map<string, { root: AbsolutePath; print: string | undefined; started: Promise<Started> }>()
   const finished: string[] = []
 
   /** Protokolliert, warum ein Start misslang. */
@@ -129,6 +138,22 @@ export function sessionStarter({
     if ('reason' in entries) return
     return entries.value.find(({ conversation }) => conversation.history.some((turn) => turn.commandId === request))
       ?.conversation.snapshot.sessionId
+  }
+
+  /** Nach einem Neustart kennt der Rechner vom ersten Auftrag nur noch, was im Verlauf steht: den Text. */
+  function repeated({ root, request, written }: SessionStart, session: SessionId): Started {
+    const found = sessions.find(root, session)
+    const turn =
+      'value' in found
+        ? found.value.entry.conversation.history.find(({ commandId }) => commandId === request)
+        : undefined
+    const isOther = written !== undefined && turn !== undefined && turn.prompt !== written
+    return isOther ? { reason: 'begun', first: session } : { value: session }
+  }
+  /** Ein anderer Auftrag unter einer bekannten Kennung: Er beginnt nichts und erfährt, was der erste begann. */
+  async function mistaken(started: Promise<Started>): Promise<Started> {
+    const first = await started
+    return 'value' in first ? { reason: 'begun', first: first.value } : { reason: 'changed' }
   }
 
   async function keyOf(root: AbsolutePath, path: string): Promise<string | undefined> {
@@ -251,7 +276,7 @@ export function sessionStarter({
     const before = stopped()
     if (before || !owner) return before ?? { reason: 'closed' }
     const known = alreadyStarted(root, input.request)
-    if (known) return { value: known }
+    if (known) return repeated(input, known)
     const provider = await providers.find(root, input.provider)
     if (!provider) return { reason: 'changed' }
     if (provider.state !== 'ready') return { reason: provider.state }
@@ -319,7 +344,8 @@ export function sessionStarter({
       cancelled?: AbortSignal
     ): Promise<Started> {
       const running = requests.get(input.request)
-      if (running) return running.root === input.root ? running.started : Promise.resolve({ reason: 'changed' })
+      if (running && running.root !== input.root) return Promise.resolve({ reason: 'changed' })
+      if (running) return running.print === input.print ? running.started : mistaken(running.started)
       const watch = startWatch(firstSteps(input.place.kind === 'new-worktree'), report, cancelled)
       const started = watch
         .outcome(run(input, authorized, watch))
@@ -331,7 +357,7 @@ export function sessionStarter({
           finished.push(input.request)
           if (finished.length > REMEMBERED) requests.delete(finished.shift()!)
         })
-      requests.set(input.request, { root: input.root, started })
+      requests.set(input.request, { root: input.root, print: input.print, started })
       return started
     }
   }

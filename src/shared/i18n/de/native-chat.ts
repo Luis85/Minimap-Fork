@@ -63,7 +63,8 @@ export const nativeChat = {
     'copy-left': () => 'Gelöscht. In der alten Chatdatei blieb eine Kopie.',
     'not-imported': () => 'Neues aus einer älteren Version fehlt noch. Nächster Versuch beim Start.',
     'not-moved': () =>
-      'Chats lassen sich gerade nicht speichern. Der Umzug in eigene Dateien scheiterte; Minimap versucht ihn weiter.'
+      'Chats lassen sich gerade nicht speichern. Der Umzug in eigene Dateien scheiterte; Minimap versucht ihn weiter.',
+    'list-broken': () => 'Favoriten, Gruppen und Reihenfolge waren beschädigt. Es gilt ein älterer Stand.'
   },
   nativeManagement: {
     close: 'Agenten-Session beenden',
@@ -71,7 +72,7 @@ export const nativeChat = {
     interruptFirst: 'Unterbrich zuerst den laufenden Auftrag.',
     deleteHistory: 'Verlauf lokal löschen',
     deleteHistoryHint:
-      'Minimap löscht die Session und ihren Verlauf auf diesem Gerät endgültig. Es gibt keine Kopie im Archiv. Daten beim Anbieter und Dateien im Arbeitsordner bleiben erhalten.',
+      'Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten. Dateien im Arbeitsordner und Daten beim Anbieter bleiben.',
     busy: 'Beende die Session und schließe ihre Gesprächsfelder in allen Fenstern.',
     failed: 'Die Aktion ist fehlgeschlagen. Versuche es erneut.',
     archiveBusy: 'Archivieren geht erst, wenn die Session beendet ist.',
@@ -206,6 +207,7 @@ export const nativeChat = {
     'step-limit': 'Schrittgrenze erreicht',
     'context-full': 'Kontext voll',
     'output-limit': 'Ausgabe zu groß. Die nächste Nachricht setzt den Chat fort.',
+    timeout: 'Der Agent antwortete zu lange nicht. Die nächste Nachricht setzt den Chat fort.',
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },
   closed: 'Session beendet',

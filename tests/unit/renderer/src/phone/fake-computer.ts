@@ -4,7 +4,6 @@ import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
   idIn,
-  remoteHeaders,
   remoteItems,
   remotePaths,
   type RemoteAction,
@@ -16,6 +15,8 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteGrantRefusal } from '@src/shared/remote/grants'
+import { remoteHeaders } from '@src/shared/remote/headers'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
@@ -40,8 +41,11 @@ import type { RemoteSeen } from '@src/shared/remote/seen'
 import type { RemoteSight } from '@src/shared/remote/sight'
 import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeGroups } from './fake-groups'
+import { fakeChecks } from './fake-checks'
+import { fakeGrants } from './fake-grants'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
+import { fakeQuestions } from './fake-questions'
 
 export interface Sent {
   path: string
@@ -83,6 +87,8 @@ export function fakeComputer() {
     control: false,
     start: false,
     pulls: false,
+    /** Warum eine Entscheidung über eine Freigabe nicht gilt. */
+    refuseGrant: undefined as RemoteGrantRefusal | undefined,
     inbox: false,
     /** Die Fassung der Seite, die er ausliefert; die Seite im Test ist „alt“. */
     page: 'alt',
@@ -243,8 +249,15 @@ export function fakeComputer() {
     else delete row?.favorite
   }
   const { groups, order: group } = fakeGroups(rows, () => state.control)
+  const { grants, ...granting } = fakeGrants(state)
+  const { checks, ...checking } = fakeChecks(state)
+  const questions = fakeQuestions(views, () => state.control)
   const orders: Record<string, (body: never) => Response> = {
     [remotePaths.groups]: group,
+    [remotePaths.grants]: granting.decide,
+    [remotePaths.checks]: checking.order,
+    [remotePaths.access]: checking.decide,
+    [remotePaths.answer]: questions.answer,
     [remotePaths.switcher]: openProject,
     [remotePaths.sync]: sync,
     [remotePaths.handover]: hand,
@@ -349,6 +362,9 @@ export function fakeComputer() {
   const lists: Record<string, () => Response> = {
     [remotePaths.sessions]: () => Response.json(rows),
     [remotePaths.groups]: () => Response.json(groups),
+    [remotePaths.grants]: granting.list,
+    [remotePaths.checks]: checking.list,
+    [remotePaths.access]: checking.listAccess,
     [remotePaths.projects]: () => found(state.start && projects, 403),
     [remotePaths.switcher]: () => Response.json(known()),
     [remotePaths.update]: () => Response.json(state.update)
@@ -370,7 +386,7 @@ export function fakeComputer() {
     reads.push(path)
     const list = lists[path]
     if (list) return list()
-    const special = pages.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
+    const special = pages.read(path) ?? checking.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
     if (special) return special
     for (const [prefix, answer] of kept) {
       const id = idIn(prefix, path)
@@ -402,18 +418,13 @@ export function fakeComputer() {
   }
 
   return {
+    ...{ grants, checks },
     rows,
     groups,
     views,
-    histories,
-    abouts,
-    linked,
-    pictures,
-    marks,
-    arrived,
-    waits,
+    ...{ histories, abouts, linked, pictures, marks, arrived, waits },
     sent,
-    ...{ sights, seen },
+    ...{ sights, seen, answered: questions.answered },
     state,
     inbox,
     pages,

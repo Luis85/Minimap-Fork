@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
@@ -11,6 +12,7 @@ import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -255,6 +257,8 @@ export const remote = {
   target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
@@ -354,10 +358,18 @@ export const remote = {
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
+    begun: 'Der erste Versuch hat schon einen Chat begonnen. Deine neue Eingabe ist nicht gesendet.',
     slow: 'Ein Schritt antwortete nicht rechtzeitig.',
     cancelled: 'Der Start ist abgebrochen.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
+  },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `„${was}“ steht nicht mehr zur Wahl. Jetzt gilt „${now}“.`,
+    project: (now: string): string => `Das gewählte Projekt ist nicht mehr geöffnet. Jetzt gilt „${now}“.`,
+    accept: 'So übernehmen',
+    attached: 'Die Anhänge haben das Neuladen nicht überstanden. Hänge sie neu an.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
@@ -382,5 +394,6 @@ export const remote = {
       uncertain: 'Unbestätigt.'
     }
   },
+  checks: remoteChecks,
   pulls: remotePulls
 }

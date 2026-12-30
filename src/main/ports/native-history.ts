@@ -13,6 +13,7 @@ import { cwd, identifier, nativeReason, options } from '../../shared/sessions/na
 import type { ChatNotice } from '../../shared/sessions/chat-notices'
 import type { SessionId } from '../../shared/brands'
 import type { NativeReply } from './native-agent-provider'
+import type { GoneThread } from './session-remains'
 
 export const nativeHistoryEntry = v.strictObject({
   omittedDiffs: v.optional(
@@ -57,17 +58,31 @@ export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry>
 
 /** Ein Hinweis mit dem Chat, den er meint, soweit bekannt; ohne Chat gilt er für alle. */
 export interface StoredChatNotice extends ChatNotice {
-  id?: string
-  environment?: string
+  id?: string | undefined
+  environment?: string | undefined
 }
+
+/**
+ * Räumt alles übrige zu gelöschten Chats auf und nennt, was dabei scheiterte. Ohne Gespräch ist nicht bekannt, bei welchem
+ * Anbieter der Chat lief. `part`: `last` erst, wenn der alte Bestand die Chats nicht mehr nennt.
+ */
+export type RestOfChats = (
+  chats: ReadonlyMap<SessionId, GoneThread | undefined>,
+  part: 'first' | 'last'
+) => Promise<readonly string[]>
 
 /** Der Speicher der Chats, je Chat einer (remote-control/375). `value` heißt: Es liegt sicher auf der Platte. */
 export interface NativeHistory {
   load(): NativeReply<NativeEntry[]>
   /** Sichert genau diesen Chat; die anderen bleiben unberührt. */
   save(entry: NativeEntry): NativeReply<true>
-  /** Entfernt die Chats zusammen oder keinen. Danach kehren sie auch nach einem Abbruch nicht zurück. */
-  remove(ids: readonly SessionId[]): NativeReply<true>
+  /**
+   * Entfernt die Chats zusammen oder keinen. Danach kehren sie auch nach einem Abbruch nicht zurück. Sie bleiben vermerkt,
+   * bis auch der Rest (`clearRest`) weg ist.
+   */
+  remove(ids: readonly SessionId[], threads?: Readonly<Record<string, GoneThread>>): NativeReply<true>
+  /** Wer den Rest aufräumt; vor `load` zu nennen. Er beginnt nie im selben Zug wie Laden oder Löschen. */
+  clearRest(rest: RestOfChats): void
   /**
    * Warum es einen Chat nicht gibt: `deleted` nur, wenn ihn jemand ausdrücklich löschte, `unreadable`, wenn seine Datei
    * sich nicht lesen lässt oder fehlt, obwohl der Stand ihn nennt. `undefined`: Mehr ist nicht bekannt.

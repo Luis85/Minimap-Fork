@@ -16,7 +16,8 @@ import {
   promptCompletion,
   taskSettingsSchema,
   type TaskSettings,
-  type WorkflowField
+  type WorkflowField,
+  type NamedOutputs
 } from './settings'
 
 type FindingCode =
@@ -271,6 +272,16 @@ function checkTriggerInputs(id: string, settings: TaskSettings, startFields: Wor
     report(id, 'triggerInputs')
 }
 
+/** Das benannte Ergebnis nimmt nur Ausgaben von Schritten, je Feld mit einem Typ. */
+function checkResult(def: WorkflowDefinition, result: NamedOutputs, fields: Fields, report: Report) {
+  const steps = new Set(def.nodes.map(({ id }) => id))
+  for (const { from } of result) {
+    const types = from.map((name) => (steps.has(name.slice(0, name.indexOf('.'))) ? fields.get(name) : undefined))
+    if (types.includes(undefined)) report(def.id, 'invalidReference')
+    else if (new Set(types).size > 1) report(def.id, 'typeMismatch')
+  }
+}
+
 function checkSettings(def: WorkflowDefinition, report: Report) {
   const fields: Fields = new Map()
   const settings = v.safeParse(definitionSettingsSchema, def.settings ?? {})
@@ -289,6 +300,7 @@ function checkSettings(def: WorkflowDefinition, report: Report) {
     if (settings.success) checkTriggerInputs(id, task, settings.output.startFields, report)
   }
   checkConditions(def, fields, report)
+  if (settings.success && settings.output.result) checkResult(def, settings.output.result, fields, report)
 }
 
 /** Reine Modellprüfung. Speichern eines Entwurfs erfordert nur readWorkflow. Rechte prüft der Hauptprozess. */

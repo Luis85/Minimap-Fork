@@ -24,15 +24,18 @@ afterEach(() => {
 /** Was über die Aufbewahrung entscheidet, im Test gestellt. */
 function choices() {
   let kept = false
+  let isDeleted = false
   let retention: PageRetention | undefined = 'session'
   const removed: string[] = []
   const keeping: PageKeeping = {
     lives: () => kept,
+    isDeleted: () => isDeleted,
     retention: () => retention,
     removed: (ids) => void removed.push(...ids)
   }
   const controls = {
     keepSession: (on: boolean) => void (kept = on),
+    deleteSession: () => void (isDeleted = true),
     keepFor: (value: PageRetention | undefined) => void (retention = value),
     removed
   }

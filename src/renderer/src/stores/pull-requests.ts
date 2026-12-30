@@ -104,6 +104,20 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (version === inspectionRead) inspecting.value = false
     }
   }
+  /** Nur die Checks dieses Rechners, während ihre Läufe weitergehen; scheitert es, bleibt der gezeigte Stand. */
+  async function refreshProjectChecks() {
+    const target = id.value
+    const shown = inspection.value
+    if (!target || !shown) return
+    try {
+      const { head, base } = shown
+      const reply = await requestClient(api).projectChecks({ id: target, head, base })
+      // Inzwischen steht ein anderer Vergleich da.
+      if (inspection.value === shown && 'value' in reply) inspection.value = { ...shown, projectChecks: reply.value }
+    } catch (error) {
+      reportError('Checks am Pull Request', error)
+    }
+  }
   async function load() {
     const version = ++read
     loading.value = true
@@ -227,6 +241,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     open,
     showList,
     inspect,
+    refreshProjectChecks,
     query,
     filter,
     context,

@@ -10,9 +10,112 @@ export const prCheckSchema = v.object({
   runId: v.exactOptional(v.string())
 })
 export type PrCheck = v.InferOutput<typeof prCheckSchema>
-export function passed(checks: readonly PrCheck[]) {
+export function passed(checks: readonly Pick<PrCheck, 'required' | 'state'>[] | readonly ProjectCheck[]) {
   return checks.every((check) => !check.required || check.state === 'passed')
 }
+
+/**
+ * `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
+ * `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
+ * Ergebnis; `unavailable`: nicht zu ermitteln.
+ */
+const PROJECT_CHECK_STATES = [
+  'passed',
+  'failed',
+  'running',
+  'held',
+  'approval',
+  'cancelled',
+  'broken',
+  'stale',
+  'missing',
+  'unavailable'
+] as const
+/**
+ * Warum ein Ergebnis veraltet ist: `commit`, es gilt einem anderen; `definition`, einer anderen Fassung des Checks als der
+ * des Ziel-Branches; `uncommitted`, der Ordner hatte auch Änderungen, die in keinem Commit stehen.
+ */
+const STALE_REASONS = ['commit', 'definition', 'uncommitted'] as const
+
+/** Ein Check des Projekts beim Pull Request (checks/06). Ob es ihn gibt und ob er Pflicht ist, sagt der Ziel-Branch. */
+export const projectCheckSchema = v.object({
+  name: v.string(),
+  title: v.string(),
+  required: v.boolean(),
+  /** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
+  manual: v.exactOptional(v.literal(true)),
+  state: v.picklist(PROJECT_CHECK_STATES),
+  because: v.exactOptional(v.picklist(STALE_REASONS)),
+  /** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
+  run: v.exactOptional(v.string()),
+  commit: v.exactOptional(v.string()),
+  durationMs: v.exactOptional(v.number()),
+  /** Unter dieser Datei steht seine Fassung bei den Workflows; fehlt, wenn es sie in diesem Ordner nicht gibt. */
+  file: v.exactOptional(v.string())
+})
+export type ProjectCheck = v.InferOutput<typeof projectCheckSchema>
+
+const PART_STATES = ['passed', 'failed', 'running', 'held', 'cancelled', 'broken', 'not-run'] as const
+/** Was ein Lauf eines Checks ergab: ein Skript als ein Teil, eine Gruppe mit jedem ihrer Skripte der Reihe nach. */
+export const checkOutcomeSchema = v.object({
+  /** Ob das Laufjournal dieses Ordners den Lauf führt; sonst das des Ordners, in dem der Branch liegt. */
+  here: v.boolean(),
+  parts: v.array(
+    v.object({
+      title: v.string(),
+      state: v.picklist(PART_STATES),
+      durationMs: v.exactOptional(v.number()),
+      /** Das Ende dessen, was das Skript schrieb; `cut`: Der Anfang fehlt. */
+      output: v.exactOptional(v.string()),
+      cut: v.exactOptional(v.literal(true))
+    })
+  )
+})
+export type CheckOutcome = v.InferOutput<typeof checkOutcomeSchema>
+
+/** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
+export const NO_NOTE = '-'
+
+/** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
+export const CHECK_STARTS = [
+  'pull-requests.opened',
+  'pull-requests.commit-pushed',
+  'pull-requests.ready-for-review'
+] as const
+export type CheckStart = (typeof CHECK_STARTS)[number]
+
+const RUN_STATES = ['passed', 'failed', 'running', 'held', 'cancelled', 'broken'] as const
+/**
+ * Ein Check, wie ihn die Übersicht eines Projekts zeigt (checks/14). `approval`: `changed` heißt, eine andere Fassung lief
+ * schon; `unavailable`, dass sich die Freigabe gerade nicht lesen lässt.
+ */
+const checkOverviewRow = v.object({
+  name: v.string(),
+  title: v.string(),
+  required: v.boolean(),
+  /** Die Ereignisse, die seine Datei nennt. */
+  on: v.array(v.picklist(CHECK_STARTS)),
+  workflow: v.object({ id: v.string(), version: v.string(), file: v.string() }),
+  /** Bei einer Sichtprüfung: was anzusehen ist. */
+  confirm: v.exactOptional(v.string()),
+  /** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
+  asks: v.array(v.object({ run: v.string(), pull: v.exactOptional(v.string()), commit: v.exactOptional(v.string()) })),
+  approval: v.picklist(['granted', 'missing', 'changed', 'unavailable']),
+  /** Der Mittelwert der bestandenen Läufe der letzten 30 Tage. */
+  typicalMs: v.exactOptional(v.number()),
+  /** Die jüngsten zuerst. */
+  runs: v.array(
+    v.object({ run: v.string(), state: v.picklist(RUN_STATES), startedAt: v.number(), durationMs: v.number() })
+  )
+})
+/** `broken`: Dateien, die kein gültiger Check sind. */
+export const checkOverviewSchema = v.object({ checks: v.array(checkOverviewRow), broken: v.array(v.string()) })
+export type CheckOverview = v.InferOutput<typeof checkOverviewSchema>
+export const checkOverviewEntries = checkOverviewRow.entries
+
+/** Die Pflicht-Checks, die noch fehlen; einer ohne Namen ließ sich nicht lesen. */
+export const openRequired = (checks: readonly ProjectCheck[] = []): ProjectCheck[] =>
+  checks.filter(({ required, state }) => required && state !== 'passed')
 
 /**
  * Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps

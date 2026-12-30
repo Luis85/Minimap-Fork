@@ -34,11 +34,13 @@ const { online } = useConnection()
 const { allowed, project, offer: listed, failed, hint, load } = useOffer({ fixed: props.project })
 
 const offer = computed(() => listed.value && writing(listed.value))
-const { choice, differs, pick } = useStartChoice(offer)
+const { choice, differs, lapsed, pick, accept } = useStartChoice(offer, { at: props.pull.id, settled: true })
 const { images, attached } = useStartImages(props.pull.id, offer, choice, project)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
-const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)
+const ready = computed(
+  () => online.value && !props.starting && !lapsed.value.length && !!choice.value && !!message.value
+)
 
 function submit(): void {
   if (!ready.value || !choice.value) return
@@ -49,7 +51,16 @@ function submit(): void {
 
 <template>
   <div class="flex-none px-4">
-    <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
+    <OfferState
+      v-if="allowed"
+      :hint="missing"
+      :offer="offer"
+      :chosen="!!choice"
+      :failed="failed"
+      :lapsed="{ parts: lapsed }"
+      @accept="accept"
+      @retry="load"
+    />
   </div>
   <StartProgress docked :starting="starting" :problem="problem" :text="message" :images="images" @retry="submit" />
   <ComposerDock

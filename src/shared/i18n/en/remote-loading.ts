@@ -13,6 +13,7 @@ export const remoteLoading: typeof german = {
   inbox: 'The inbox is coming from your computer',
   projects: 'Projects are coming from your computer',
   agents: 'Agents are coming from your computer',
+  projectChecks: 'Checks are coming from your computer',
   pages: 'Reports are coming from your computer',
   page: 'The report is coming from your computer',
   changes: 'Changes are coming from your computer',

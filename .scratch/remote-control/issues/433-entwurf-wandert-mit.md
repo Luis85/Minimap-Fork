@@ -29,3 +29,4 @@ Der Teil zum Lesen, Wählen und Senden wird aus `interaction-frame/frame.ts` gel
 - 29.12.2026, Projektleitung: Freigegeben.
 - 29.12.2026, Projektleitung: Aus dem Kanal übernommen: ein Entwurf je Frage, mit Nummer. Wer einen älteren Stand speichert, überschreibt den neueren nicht. Die Cloud prüft auf Verlust von Entwürfen und fremde Geräte.
 - 29.12.2026, Projektleitung: **Kommt in 0.1.1, nicht in #372.** Entscheidung des Nutzers in der Session der Integration, im Wortlaut: „warten“. Vorher nicht beginnen.
+- 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.

@@ -12,6 +12,7 @@ export const remoteEnding = {
     'step-limit': 'Step limit reached',
     'context-full': 'Context full',
     'output-limit': 'Output too large',
+    timeout: 'Agent did not respond for too long',
     'server-crashed': 'Ollama crashed'
   }
 }
