@@ -6,7 +6,7 @@
 
 **Status:** needs-triage
 
-Meldung: FB-170 · Verwandt: 472 (Journale ansehen), 238 und 239 (eigenen Chat verknüpfen), 272 (Eventlog in der Inbox), 458 und 460 (sparsame Werkzeuge), 463 (Gesamtleiter), 470 (Nudges), agent-inbox (Unterhaltungen in `.minimap/chats/`)
+Meldung: FB-170 · Verwandt: 472 (Journale ansehen), 473 (eigenes Schema), 474 (Faden in der Inbox), 238 und 239 (eigenen Chat verknüpfen), 272 (Eventlog in der Inbox), 458 und 460 (sparsame Werkzeuge), 463 (Gesamtleiter), 470 (Nudges), agent-inbox (Unterhaltungen in `.minimap/chats/`)
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -44,12 +44,13 @@ Der Nutzer am 30.12.2026: „ich möchte an einer session ein journal konfigurie
 
 **Werkzeuge:** Journale auflisten; Einträge suchen (Text, Art, Feld, Zeitraum, „geändert seit“); einen Eintrag oder das Schema ansehen; im eigenen Journal anlegen, ändern, ergänzen und löschen. MCP und CLI bieten dasselbe.
 
-## Offen beim Nutzer
+**Umfang der ersten Fassung:** Vorlagen „Logbuch“ und „Feedback“; anlegen, ändern, löschen, suchen mit „geändert seit“ und lesen; Pfad einstellbar. Eigenes Schema und „Koordination“ folgen in 473. Die Ablage trägt das Schema von Anfang an, damit dafür nichts umgewandelt werden muss.
 
-Sollen Journale mit ins Git-Repository?
+**Abgrenzung zum Kanal zwischen Sessions** (Skill `session-channel`): Der Kanal verschickt Nachrichten, Aufträge und einen Stand je Rolle über einen Git-Branch, auch zwischen Rechnern. Das Journal hält fest, was eine Session gesammelt hat, und stellt nichts zu. Überschneiden kann sich der Stand je Rolle; der ADR klärt, ob er später aus dem Journal kommt.
 
-- **a (Empfehlung, Annahme bis zur Antwort):** Nein, sie bleiben auf dem Rechner, im Hauptordner des Projekts. Einträge sind sofort für alle Sessions da, auch aus anderen Worktrees, und nichts Privates gelangt in ein öffentliches Repository. Je Journal lässt sich das umstellen.
-- **b:** Ja, sie werden mit committet. Das Team sieht sie, aber andere Worktrees erst nach dem Merge.
+## Entscheidung
+
+Der Nutzer am 30.12.2026 („accepted“ zur Empfehlung): Journale kommen nicht ins Git-Repository. Sie bleiben auf dem Rechner, im Hauptordner des Projekts, und sind dort sofort für alle Sessions da, auch aus anderen Worktrees. Je Journal lässt sich das umstellen. Auch die zwei Schritte sind bestätigt: zuerst die fertigen Vorlagen, danach das eigene Schema (473).
 
 ## Annahmen
 
@@ -59,8 +60,12 @@ Sollen Journale mit ins Git-Repository?
 
 ## Abnahmekriterien
 
-- [ ] An einer Session richtet der Nutzer am Rechner und am Handy ein Journal ein: Titel, Zweck, Vorlage und Pfad, vorbelegt mit `.minimap/journals`. Das Schema lässt sich vor und nach dem Anlegen ändern.
+- [ ] Vor dem Bau: Ein ADR für 471 bis 474 legt fest: Ablage und Ausnahme von Git, wer schreibt und wer liest, dass fremde Einträge Daten sind, und die Grenze beim direkten Dateizugriff.
+  - Prüfung: critical · ADR · Nutzer
+- [ ] An einer Session richtet der Nutzer am Rechner und am Handy ein Journal ein: Titel, Zweck, Vorlage und Pfad, vorbelegt mit `.minimap/journals`.
   - Prüfung: standard · Komponententest · Nutzer
+- [ ] Ein neues Journal ist von Git ausgenommen, auch bei eigenem Pfad. Stellt der Nutzer es um, sagt Minimap vorher, dass die Einträge mit dem Repository öffentlich werden können.
+  - Prüfung: critical · Integrationstest · Nutzer
 - [ ] Der Pfad liegt im Projekt. Verweise nach außen, auch über symbolische Links, und Ordner mit eigener Bedeutung in Minimap werden mit Grund abgelehnt.
   - Prüfung: critical · Unit- und Integrationstest · manual
 - [ ] Nach dem Einrichten weiß der Agent ohne weiteren Prompt, dass er ein Journal führt, wozu und mit welchem Schema. Das gilt auch nach Neustart und Verdichten des Verlaufs.
@@ -77,15 +82,16 @@ Sollen Journale mit ins Git-Repository?
   - Prüfung: critical · Unit-Test · manual
 - [ ] Suchen liefert Kennung, Titel und Stand in Seiten, den vollen Text nur auf Anfrage. Bei 1.000 Einträgen bleibt eine Antwort unter 4.000 Zeichen.
   - Prüfung: review · Messung · manual
-- [ ] Ändert der Nutzer das Schema, bleiben alle Einträge lesbar. Was nicht mehr passt, ist gekennzeichnet und wird nie still verändert.
-  - Prüfung: critical · Unit-Test · manual
 - [ ] Eine von außen geänderte oder beschädigte Datei erscheint mit ihrem Grund, statt zu verschwinden.
   - Prüfung: review · Integrationstest · manual
 - [ ] Ein Agent kann ein fremdes Journal abonnieren und wird bei neuen oder geänderten Einträgen mit deren Kennung geweckt, unter derselben Erlaubnis wie bei Dateien.
   - Prüfung: standard · Integrationstest · manual
-- [ ] Löschen von Session, Worktree oder Verknüpfung löscht kein Journal.
+- [ ] Beim Löschen eines Chats mit Journal sagt die Rückfrage, dass das Journal bleibt, und bietet an, es mitzulöschen. Der Speicher ist in `app-data-stores.ts` beschrieben (ADR 0067).
+  - Prüfung: critical · Integrationstest · Nutzer
+- [ ] Ohne diese Wahl löscht das Löschen von Session, Worktree oder Verknüpfung kein Journal.
   - Prüfung: critical · Integrationstest · manual
 
 ## Comments
 
 - 30.12.2026, Feedback: Angelegt. Probe aufs Exempel wäre `koordination/feedback.md`: Passt es ohne Verlust in die Vorlage „Feedback“, reicht das Schema.
+- 30.12.2026, Feedback: Nach den Vorgaben der Projektleitung ADR, Löschen und kleinere erste Fassung ergänzt; eigenes Schema nach 473. `koordination/` bleibt, bis sich das Journal an `feedback.md` bewährt hat. Vorschlag der Projektleitung: nach 0.1.2.

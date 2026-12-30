@@ -21,11 +21,11 @@ Der Nutzer am 30.12.2026: „Das journal kann zum Beispiel von einem Feedback Ka
 ## Annahmen
 
 - Der Nutzer darf Einträge ändern und löschen, auch wenn die Session beendet ist. Das Ticket verlangt zuerst nur Lesen und Ändern einzelner Felder, etwa des Stands.
-- Wo die Liste aller Journale steht, entscheidet ein Clickdummy.
+- Der Einstieg zu allen Journalen ist die Inbox: Dort hat jedes Journal einen Faden (474). Der Faden zeigt, was neu ist; die Ansicht hier ordnet, filtert und sucht.
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau: Ein Clickdummy zeigt bei 320 px Breite Liste, Eintrag und Einstieg aus dem Chat, mit den Vorlagen „Logbuch“ und „Feedback“.
+- [ ] Vor dem Bau: Ein Clickdummy zeigt bei 320 px Breite Liste, Eintrag und Einstieg aus Chat und Inbox, zusammen mit dem Faden aus 474, mit den Vorlagen „Logbuch“ und „Feedback“.
   - Prüfung: review · Clickdummy · Nutzer
 - [ ] Hat eine Session ein Journal, führt aus dem Chat ein Tipp dorthin, und vom Journal einer zurück zur Session.
   - Prüfung: standard · Komponententest · Nutzer
@@ -41,3 +41,4 @@ Der Nutzer am 30.12.2026: „Das journal kann zum Beispiel von einem Feedback Ka
 ## Comments
 
 - 30.12.2026, Feedback: Angelegt.
+- 30.12.2026, Feedback: Nach FB-171 ist die Inbox der Einstieg.

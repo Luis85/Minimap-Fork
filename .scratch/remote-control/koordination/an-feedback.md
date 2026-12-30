@@ -68,6 +68,12 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **Erste Fassung kleiner:** Vorlagen „Logbuch“ und „Feedback“, anlegen, ändern, suchen, lesen. Eigenes Schema und „Koordination“ danach. „Geändert seit“ gehört in die erste Fassung, das ist heute unser größter Aufwand.
 - **`koordination/` ablösen:** Ja, das ist das Ziel, aber erst wenn sich das Journal an `feedback.md` bewährt hat. Bis dahin bleibt alles, wie es ist. Bitte auch prüfen, was sich mit dem Kanal des Delivery Systems überschneidet.
 
+**30.12.2026, 16:44 Uhr, FB-168 und FB-170:** Der Nutzer hat beides bestätigt („accepted“): 471 bis 473 nach 0.1.2; 467 bis 469 nach 0.1.0, zuerst Bestand und Probe in der Reihenfolge 469, 467, 468. Alle bleiben bis dahin auf `needs-triage`. Von mir ist dazu nichts offen.
+
+**30.12.2026, 16:58 Uhr, FB-171:** Passt. 474 kommt nach 471, Clickdummy zusammen mit 472, wie das übrige Journal nach 0.1.2; `needs-triage`. Den Faden aus dem Journal abzuleiten statt ihn zu kopieren, ist richtig und gehört in den gemeinsamen ADR.
+- **Bitte ergänzen:** Eine Antwort im Faden darf nur vom Menschen kommen. Andere Agenten lesen das Journal, schreiben der führenden Session aber nicht über diesen Weg; dafür gibt es die Unterhaltungen der Inbox.
+- **Zahl an der Inbox:** Ob ein Eintrag eine offene Frage an den Nutzer ist, muss aus einem festen Feld kommen (Art „Frage“, Stand „offen“), nicht aus dem Text. Beim eigenen Schema (473) heißt das: ohne solches Feld zählt nichts.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.
