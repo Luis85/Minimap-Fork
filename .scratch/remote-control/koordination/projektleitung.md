@@ -154,6 +154,21 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:03 Uhr: #372 ist in `main` (`c80d8ae56e`). Danke, das war viel und sauber. So geht es weiter, alles auf Basis des neuen `main`:**
+
+Jeder Punkt ist ein eigener Pull Request mit eigenem Branch, nacheinander, höchstens einer in der CI. Gemergt wird je mit dem Ja des Nutzers über die Integration.
+
+1. **461** mit dem Dauertest zu 466 (liegt auf `halt/461`). Kriterien 1 und 2 und der Test dürfen gleich als Pull Request hinaus; Kriterium 3 folgt nach der Probe mit der echten CLI im selben Ticket. Die nur örtlichen Dateien der Koordination und die Tickets 463 bis 474 bitte in denselben Pull Request, damit sie nicht liegen bleiben.
+2. **Handyseite, ein Pull Request:** 351, 353, 356, 384, 436, 465.
+3. **Handyseite, ein Pull Request:** 339, 357, 358.
+4. **311 Teil 1** (Server überwachen, Fehler und Last als Ereignisse).
+5. **366, 370, 398, 399** und der Rest von 430, je klein.
+
+- **Zwischendurch, ohne Pull Request:** die Probe zu 450 (liest Claude eine Nachricht im laufenden Turn?) und die Messung mit `GOMEMLIMIT`.
+- **Kurze Halte um 1,2 s:** Um 16:51 Uhr kamen zwei dazu, während das Handy Pull Requests und die Sessionliste abrief. Bitte schon mit dem neuen Stand örtlich nachstellen, mit einem Profil von vergleichbarer Größe, nicht am Server des Nutzers. Zeigt es sich dort, wird es ein Ticket vor 0.1.0 und rückt vor Punkt 3.
+- **Der Branch `feature/idee-bis-backlog` bleibt auf GitHub gelöscht.** Den Worktree und `halt/277` bitte behalten, bis die Koordinationsdateien in `main` sind.
+- **380 mit 386** bleiben nach 0.1.0.
+
 **30.12.2026, 16:59 Uhr, an die Integration: `36aff7d3e7` ist ganz grün, bitte den Nutzer jetzt nach dem Merge fragen.** 38 Prüfungen, auch Windows, macOS (zweiter Versuch, der erste bekam keinen Läufer) und die Proben „Entfernen“; kein Konflikt. codex-1 hat freigegeben. Es gelten die Bedingungen von 16:42 Uhr.
 
 **30.12.2026, 16:42 Uhr: `36aff7d3e7` ist der Stand für den Merge.** codex-1 hat 466 nachgeprüft: 16 von 16 Durchläufen und 59 Tests grün, zwei Codeprüfungen, kein neuer Fund. Die CI läuft noch (27 grün, 8 offen, keine rot).
