@@ -21,12 +21,8 @@ export function useFeedbackFocus({ dialog, reserved, focusContent, focusSaved }:
     return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
   })
   const reading = computed(() => feedback.activity === 'reading')
-  // Erst nach dem Versand und dem Nachlesen steht fest, ob der Editor wieder bedienbar ist.
-  const waiting = computed(
-    () =>
-      feedback.activity === 'publishing' ||
-      (!visiblePost.value && feedback.locked && (feedback.blocked || feedback.sending))
-  )
+  // Nach einer Ablehnung ist der Editor erst nach dem Nachlesen wieder bedienbar.
+  const waiting = computed(() => feedback.activity === 'publishing' || (!visiblePost.value && feedback.locked))
 
   async function focusText(keepFocus = false) {
     await nextTick()
@@ -43,9 +39,10 @@ export function useFeedbackFocus({ dialog, reserved, focusContent, focusSaved }:
       if (disabled && before instanceof HTMLElement) before.focus()
       return
     }
-    if (waiting.value) return
-    if (!visiblePost.value && feedback.verifying) return focusSaved()
-    if (!before.isConnected || !reading.value) focusContent()
+    // Die Endemeldung kann vor dem Beginn des Nachlesens eintreffen. Erst nach
+    // dem Rendern ist klar, ob nur noch die gesicherte Fassung bedienbar ist.
+    if (!visiblePost.value && feedback.verifying && !feedback.sending && !feedback.blocked) return focusSaved()
+    if (!waiting.value && (!before.isConnected || !reading.value)) focusContent()
   }
 
   // Die Liste ist auch bei sichtbarem Beitrag während des Nachlesens gesperrt.
