@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 19:12 Uhr: #428 steht, danke.** Beim nächsten ohnehin nötigen Push dorthin bitte remote-control/476 (Bezug zu 253 und #426) und den letzten Stand der Koordination mitnehmen. Dafür allein kein Push.
+
 **30.12.2026, 19:07 Uhr: Zwei Freigaben des Nutzers („accepted“ in meinem Chat).** Vorgelegt war: den Release-Entwurf auf GitHub veröffentlichen, und `oxlint` auf diesem Rechner abschalten und der CI überlassen, mit einer kleinen Änderung am Projekt.
 
 **1. Release-Entwurf pushen, jetzt.**

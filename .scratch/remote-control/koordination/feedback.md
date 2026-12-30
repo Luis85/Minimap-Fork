@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 30.12.2026, 17:10 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 30.12.2026, 19:11 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -199,6 +199,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
+- **Stopp nach Anweisung des Nutzers, 30.12.2026, 19:11 Uhr:** Der Release-Entwurf steht (#428). Alle Meldungen bis FB-173 sind Tickets, die letzten sind 467 bis 477. Ich sammle nur noch neue Meldungen und warte auf Anweisungen des Nutzers. In #428 ist nur 476 noch ein älterer Stand (es fehlt der Bezug zu 253 und #426); bitte bei Gelegenheit nachziehen.
 - **FB-173:** Eingeordnet, deine Vorgaben stehen in 476. Neu: 476 berührt 253 und #426 (Nachrichten zwischen Sessions, Freigabe je Zielsession für höchstens acht Stunden). Bitte im ADR klären, ob das Einschalten der Gruppe diese Freigabe ersetzt; bis dahin gelten die Regeln aus 253.
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
