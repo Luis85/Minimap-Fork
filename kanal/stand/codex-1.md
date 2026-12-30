@@ -1,1 +1,1 @@
-(2026-12-30 19:45 UTC) 06ac6f2f17 im Fork, CI 52819839802 noch in Warteschlange. Rote Gegenprobe bbefd35735 separat gesichert. Lokal f15e2e6db4 mit f8e507fa65, fc56375ea5 Nachträge, 1a84a252c5 behebt 490 samt Planzeile. 148, 1627 und 53 Tests grün. Pushprüfung läuft.
+(2026-12-30 20:05 UTC) Übergabe a60edd48fe auf arbeit/codex1-release-gemeinsam mit f8e507fa65 und 490. bbefd35735 separat gesichert. Lokale Prüfungen grün, CI 52829592433 eingereiht. Warte auf Gegenprüfung und Freigabe.
