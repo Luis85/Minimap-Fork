@@ -3,21 +3,63 @@ schema_version: 3
 id: "pr-fix-claude-lauf-unbekannte-d6cd526"
 title: "Chats mit Claude brechen bei Unbekanntem nicht mehr ab"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T16:03:02.007Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/claude-lauf-unbekannte-ereignisse"
 base: "main"
 worktree: ".claude/worktrees/halt-372-proben"
 created_at: "2026-12-30T16:03:02.007Z"
-updated_at: "2026-12-30T16:03:02.007Z"
-github: null
+updated_at: "2026-12-30T18:42:43.556Z"
+github:
+  number: 431
+  url: "https://github.com/MichaelKayos/Minimap/pull/431"
+  node_id: "PR_kwDOWAAyNc8AAAABbn5GAA"
+  state: "open"
+  draft: false
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "dc243d610c1facc44cea983a75bfbf49094d8b5c"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 31
+    failing_names: []
+  additions: 431
+  deletions: 49
+  changed_files: 11
+  commits: 5
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:42:38Z"
+  updated_at: "2026-12-30T18:42:41Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:42:43.556Z"
 ---
+
+# Chats mit Claude brechen bei Unbekanntem nicht mehr ab
+
+`pr-fix-claude-lauf-unbekannte-d6cd526` · [#431](https://github.com/MichaelKayos/Minimap/pull/431) · Stufe: in-review
 
 ## Worum es geht
 
@@ -71,5 +113,7 @@ nichts
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-claude-lauf-unbekannte-d6cd526 -->
 
 ## Kommentare
