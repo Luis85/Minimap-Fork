@@ -133,6 +133,7 @@ it.each([de.refresh, de.close])('bel√§sst nach zwei Lesefehlern den Fokus auf ‚Ä
   await flushPromises()
   expect(title().element.disabled).toBe(true)
   expect(refresh.disabled).toBe(false)
+  expect(document.activeElement).toBe(refresh)
 
   const end = await beginRead(false)
   const chosen = destination === de.close ? button(de.close).element : undefined

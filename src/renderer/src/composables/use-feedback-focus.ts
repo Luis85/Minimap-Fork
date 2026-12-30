@@ -33,8 +33,12 @@ export function useFeedbackFocus({ dialog, reserved, focusContent }: FocusTarget
     const disabled = before.matches(':disabled')
     await nextTick()
     if (!root.isConnected || reserved() || focusedControl(root)) return
-    if (!before.isConnected || (!reading.value && before.matches(':disabled'))) return focusContent()
-    if (disabled && before instanceof HTMLElement) before.focus()
+    // Die Liste kann nach einem Lesefehler schon wieder bedienbar sein, obwohl der Editor noch gesperrt ist.
+    if (before.isConnected && !before.matches(':disabled')) {
+      if (disabled && before instanceof HTMLElement) before.focus()
+      return
+    }
+    if (!waiting.value && (!before.isConnected || !reading.value)) focusContent()
   }
 
   // Die Liste ist auch bei sichtbarem Beitrag während des Nachlesens gesperrt.
@@ -47,7 +51,7 @@ export function useFeedbackFocus({ dialog, reserved, focusContent }: FocusTarget
     pending = undefined
     if (reserved() || !root || !before || (active && !root.contains(active))) return
     if (reading.value || waiting.value) pending = before
-    if (!waiting.value) return restore(root, before)
+    return restore(root, before)
   })
 
   return { visiblePost, focusText }
