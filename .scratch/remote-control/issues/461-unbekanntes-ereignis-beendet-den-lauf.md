@@ -34,3 +34,4 @@ Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt.
 ## Comments
 
 - 30.12.2026, Umsetzung: Angelegt auf den Hinweis der Session „Remote Control Neustart nach Absturz“. Vorschlag: nicht mehr in #372, denn der Fehler ist schon im Stand am Server, und jede Änderung am Leser braucht eine neue volle CI und eine neue Prüfung. Danach früh, vor 0.1.0, weil er laufende Arbeit abbricht.
+- 30.12.2026, Nachtrag nach der Session „Remote Control Neustart nach Absturz“ (nur gelesen): Vor keinem der drei Abbrüche steht ein Profilwechsel in den Mitschriften, der Modus war in den fünf Stunden davor stets `default`. Ein Wechsel als Auslöser ist damit unwahrscheinlich; ein nicht angekündigtes Werkzeug aus anderem Grund bleibt möglich. In zwei der drei Fälle liefen direkt davor mehrere Aufrufe nebeneinander, darunter der Server `minimap`; der dritte Fall passt nicht dazu. Die Ursache ist offen, darum zuerst das Protokoll (erstes Kriterium).
