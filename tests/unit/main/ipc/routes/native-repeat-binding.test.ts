@@ -4,7 +4,7 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { MAX_ATTACHMENTS, unchanged } from '@src/main/work-contexts/sessions'
 import { native, type NativeDraft } from '@src/shared/contract/native'
-import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
+import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 import { CONTINUATION_ATTACHMENT } from '@src/shared/work-contexts/continuations'
 import { sourceAttachment } from '@src/shared/work-contexts/sources'
 import { deferred } from '@tests/support/deferred'
@@ -295,80 +295,135 @@ it('verliert bei gleichzeitiger Wiederholung mit Anhang auch nach belegter Abrec
   }
 })
 
-it.each([
-  { settlement: 'belegter Abrechnung und Neustart', outcome: 'unclear' },
-  { settlement: 'verspäteter Bestätigung', outcome: 'sent' }
-])('behält nach $settlement die neu angehängte Revision mit gleicher Prüfsumme', async ({ outcome }) => {
-  const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
-  const store = workContextClient(async (request) => execute(structuredClone(request)))
-  const entered = deferred<void>()
-  const release = deferred<void>()
-  const settle = store.settleContext.bind(store)
-  const delayed = vi.spyOn(store, 'settleContext')
-  try {
-    const { a, call, projectId, provider, draft, accountId } = await setupWithStore(store)
-    const { sessionId: session, commandId, workContext } = draft
-    const { id, revision, digest } = workContext
-    const first = { session, contextId: id, commandId, revision }
-    const start = vi.spyOn(provider, 'start')
-    const restart = outcome === 'unclear'
-    if (restart) delayed.mockResolvedValueOnce({ reason: 'busy' })
-    else
-      delayed.mockImplementationOnce(async (...args) => {
-        entered.resolve()
-        await release.promise
-        return settle(...args)
-      })
-    const pending = call(native.start, draft, a)
-    if (restart) await pending
-    else await Promise.race([entered.promise, pending])
-    expect(delayed).toHaveBeenCalledExactlyOnceWith(projectId, id, session, commandId, 'sent')
-    expect(start).toHaveBeenCalledOnce()
-    expect(start.mock.calls[0]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
-
-    const title = 'Neue Git-Leiste'
-    const updated = await store.update(projectId, id, {
-      operationId: crypto.randomUUID(),
-      title,
-      provenance: { origin: 'user' },
-      base: revision,
-      changes: []
-    })
-    if ('reason' in updated) throw new Error(updated.reason)
-    const attached = { revision: updated.value.revision, digest }
+/** Liest die neue Auswahl so nach, wie sie das Fenster zur Bestätigung anbietet. */
+async function changedAttachment(
+  { store, projectId, draft }: Awaited<ReturnType<typeof setup>>,
+  field: 'title' | 'section',
+  name: string
+) {
+  const { id, revision, digest } = draft.workContext
+  const updated =
+    field === 'section'
+      ? await store.setSection(projectId, id, { section: goal.section, name, hidden: false, base: true })
+      : await store.update(projectId, id, {
+          operationId: crypto.randomUUID(),
+          title: name,
+          provenance: { origin: 'user' },
+          base: revision,
+          changes: []
+        })
+  if ('reason' in updated) throw new Error(updated.reason)
+  const read = await store.read(projectId, id)
+  const structure = await store.structure(projectId, id)
+  const access = await store.access(projectId, id)
+  if (!('value' in read && 'value' in structure && 'value' in access)) throw new Error('nicht lesbar')
+  const base = baseContext(read.value.entries, structure.value, access.value.sections)
+  const attached = { revision: read.value.revision, digest: baseDigest(base) }
+  if (field === 'section') {
+    expect(attached.revision).toBe(revision)
+    expect(attached.digest).not.toBe(digest)
+  } else {
+    expect(updated.value).toMatchObject({ revision: attached.revision })
     expect(attached.revision).toBeGreaterThan(revision)
-    const link = { session, instance: 'fake', account: accountId, attached, origin: false }
-    expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
-    const links = [{ session, contextId: id, attached }]
-    expect(await store.sessionLinks(projectId)).toMatchObject({
-      value: { links, uses: [{ ...first, outcome: 'pending' }] }
-    })
-
-    release.resolve()
-    expect(await pending).toHaveProperty('value')
-    if (restart) expect(execute({ op: 'close' })).toBe(true)
-    expect.soft(await store.sessionLinks(projectId)).toMatchObject({
-      value: { links, uses: [{ ...first, outcome }] }
-    })
-
-    const next = { ...draft, commandId: 'two', workContext: { id, ...attached } }
-    expect(await call(native.start, next, a)).toHaveProperty('value')
-    expect(start).toHaveBeenCalledTimes(2)
-    expect(start.mock.calls[1]![0].contents?.[0]?.text).toContain(title)
-    const after = await store.sessionLinks(projectId)
-    expect(after).toMatchObject({
-      value: {
-        links: [{ session, contextId: id }],
-        uses: [
-          { ...first, outcome },
-          { session, contextId: id, commandId: 'two', revision: attached.revision, outcome: 'sent' }
-        ]
-      }
-    })
-    expect(after).not.toHaveProperty('value.links.0.attached')
-  } finally {
-    release.resolve()
-    delayed.mockRestore()
-    await store.close()
+    expect(attached.digest).toBe(digest)
   }
+  return attached
+}
+
+describe.each([
+  { field: 'title', name: 'Neue Git-Leiste', change: 'neuer Revision und gleicher Prüfsumme' },
+  { field: 'section', name: 'Neues Arbeitsziel', change: 'gleicher Revision und neuer Prüfsumme' }
+] as const)('Grundkontext mit $change', ({ field, name }) => {
+  it.each([
+    { settlement: 'belegter Abrechnung und Neustart', outcome: 'unclear' },
+    { settlement: 'verspäteter Bestätigung', outcome: 'sent' }
+  ])('übergibt die neue Auswahl nach $settlement genau einmal', async ({ outcome }) => {
+    const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
+    const store = workContextClient(async (request) => execute(structuredClone(request)))
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const settle = store.settleContext.bind(store)
+    const delayed = vi.spyOn(store, 'settleContext')
+    try {
+      const app = await setupWithStore(store)
+      const { a, call, projectId, provider, draft, accountId } = app
+      const { sessionId: session, commandId, workContext } = draft
+      const { id, revision, digest } = workContext
+      const first = { session, contextId: id, commandId, revision }
+      const start = vi.spyOn(provider, 'start')
+      const restart = outcome === 'unclear'
+      if (restart) delayed.mockResolvedValueOnce({ reason: 'busy' })
+      else
+        delayed.mockImplementationOnce(async (...args) => {
+          entered.resolve()
+          await release.promise
+          return settle(...args)
+        })
+      const pending = call(native.start, draft, a)
+      if (restart) await pending
+      else await Promise.race([entered.promise, pending])
+      expect(delayed).toHaveBeenCalledExactlyOnceWith(projectId, id, session, commandId, 'sent')
+      expect(start).toHaveBeenCalledOnce()
+      expect(start.mock.calls[0]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+
+      const original = start.mock.calls[0]![0].contents?.[0]?.text
+      expect(original).toContain(goal.text)
+      expect(original).not.toContain(name)
+      const attached = await changedAttachment(app, field, name)
+      const link = { session, instance: 'fake', account: accountId, attached, origin: false }
+      const links = [{ session, contextId: id, attached }]
+      const uses = [{ ...first, outcome: 'pending' }]
+      if (field === 'section') {
+        const before = await store.sessionLinks(projectId)
+        expect(before).toMatchObject({
+          value: { links: [{ session, contextId: id, attached: { revision, digest } }], uses }
+        })
+        expect(await store.attachSession(projectId, id, link)).toEqual({ reason: 'busy' })
+        expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+      } else {
+        expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
+        expect(await store.sessionLinks(projectId)).toMatchObject({ value: { links, uses } })
+      }
+
+      release.resolve()
+      expect(await pending).toHaveProperty('value')
+      if (restart) expect(execute({ op: 'close' })).toBe(true)
+      if (field === 'section') {
+        const settled = await store.sessionLinks(projectId)
+        expect(settled).toMatchObject({
+          value: { links: [{ session, contextId: id }], uses: [{ ...first, outcome }] }
+        })
+        expect(settled).not.toHaveProperty('value.links.0.attached')
+        expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
+      }
+      expect.soft(await store.sessionLinks(projectId)).toMatchObject({
+        value: { links, uses: [{ ...first, outcome }] }
+      })
+
+      expect(start).toHaveBeenCalledOnce()
+      const next = { ...draft, commandId: 'two', workContext: { id, ...attached } }
+      const accepted = await call(native.start, next, a)
+      expect(accepted).toHaveProperty('value')
+      expect(await call(native.start, next, a)).toEqual(accepted)
+      expect(start).toHaveBeenCalledTimes(2)
+      const sent = start.mock.calls[1]![0].contents?.[0]?.text
+      expect(sent).toContain(name)
+      expect(sent).toContain(goal.text)
+      const after = await store.sessionLinks(projectId)
+      expect(after).toMatchObject({
+        value: {
+          links: [{ session, contextId: id }],
+          uses: [
+            { ...first, outcome },
+            { session, contextId: id, commandId: 'two', revision: attached.revision, outcome: 'sent' }
+          ]
+        }
+      })
+      expect(after).not.toHaveProperty('value.links.0.attached')
+    } finally {
+      release.resolve()
+      delayed.mockRestore()
+      await store.close()
+    }
+  })
 })
