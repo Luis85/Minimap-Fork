@@ -6,6 +6,8 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, fünfzehnter:** 476 und 477 (Gruppenchat des Projekts und sein Journal) nach 0.1.2, nach 471 und 473. Einordnung der Projektleitung, dem Nutzer genannt.
+
 **Nachtrag 30.12.2026, vierzehnter:** 475 (Merge feiern) in 0.1.2, zuerst ein Clickdummy. Einordnung der Projektleitung, dem Nutzer genannt.
 
 **Nachtrag 30.12.2026, dreizehnter:** #372 ist in `main` (`c80d8ae56e`). Weg zu 0.1.0: codex-1 führt den Release-Stand mit `main` zusammen, danach Electron 45.8.3; codex-2 liefert 122, dann 08 und 123. Daneben im Hauptprojekt: 461, Handyseite (351, 353, 356, 384, 436, 465; danach 339, 357, 358). 311 Teil 1, 366, 370, 398 und 399 nach dem gemeinsamen Stand, soweit sie dieselben Dateien berühren.
