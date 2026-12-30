@@ -1,1 +1,1 @@
-(2026-12-30 12:24 UTC) 449 #372 auf c7861505fb geprüft, P2 nach Neuladen bei 390 und 320 px bestätigt und angenommen, restliche Fälle gemeldet. Warte auf Korrekturstände zu 122 (Vorrang) und 449. Electron erst nach Merge #372.
+(2026-12-30 13:53 UTC) 449 #372 auf 3cd0719c72 geprüft. Zwei P2 vor Merge angenommen (Projekt und Formular, Worktree entfällt). Nachlauf 84/84 grün. Warte auf neuen Stand zu 449 und Lieferung 122. Electron erst nach Merge #372.
