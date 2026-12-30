@@ -46,20 +46,22 @@ function finished(item: NativeItem) {
 const saidIn = ({ entry, turns }: KnownTalk, text: PromptTextOf): HistoryEntry[] =>
   chatHistory({ entry: { cwd: entry.cwd, conversation: { history: turns } } }, text)
 
-/** Eine Seite des Verlaufs, bei einem Zweig mit dem geerbten Teil davor. */
-export function treePage(
+/** Eine Stelle im Verlauf und der Auftrag dazu. */
+type Mark = { at: number; turn: string }
+
+/** Der ganze Verlauf, wo darin fertige Aufträge enden (`turns`), wo Bilder stehen und wo der eigene Teil beginnt. */
+function wholeHistory(
   sessions: Find & Pick<NativeSessions, 'providerFor'>,
   item: NativeItem,
-  text: PromptTextOf,
-  before?: number
-): RemoteHistory {
+  text: PromptTextOf
+): { entries: HistoryEntry[]; turns: Mark[]; pictures: Mark[]; begins: number } {
   const { entry } = item
   const inherited = inheritedTalks(entryIn(sessions, entry.environment), entry)
   const own: KnownTalk = { entry, turns: entry.conversation.history }
   const done = new Set(finished(item))
   const entries: HistoryEntry[] = []
-  const turns: { at: number; turn: string }[] = []
-  const pictures: { at: number; turn: string }[] = []
+  const turns: Mark[] = []
+  const pictures: Mark[] = []
   let begins = 0
   for (const talk of [...inherited, own]) {
     if (talk === own) begins = entries.length
@@ -69,12 +71,23 @@ export function treePage(
       if (talk !== own || done.has(turn)) turns.push({ at: entries.length, turn: turn.commandId })
     }
   }
+  return { entries, turns, pictures, begins }
+}
+
+/** Eine Seite des Verlaufs, bei einem Zweig mit dem geerbten Teil davor. */
+export function treePage(
+  sessions: Find & Pick<NativeSessions, 'providerFor'>,
+  item: NativeItem,
+  text: PromptTextOf,
+  before?: number
+): RemoteHistory {
+  const { entries, turns, pictures, begins } = wholeHistory(sessions, item, text)
   const page = historyPage(entries, before)
   const end = page.from + page.entries.length
   const ends = turns.filter(({ at }) => at > page.from && at <= end)
   const seen = pictures.filter(({ at }) => at >= page.from && at < end)
   const [request] = openRequests(item.snapshot)
-  const asked = new Set(request && waitingCall({ entry }, request, text))
+  const asked = new Set(request && waitingCall(item, request, text))
   const waits = entries.flatMap((one, at) => (asked.has(one) && at >= page.from && at < end ? [at] : []))
   return {
     ...page,

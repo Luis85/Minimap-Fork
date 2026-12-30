@@ -1,16 +1,22 @@
 /**
- * Pull Requests lesen, abgleichen und dem Autopiloten übergeben. Sonst ändert das Handy daran nichts, außer dass der Rechner eine
+ * Pull Requests lesen, abgleichen, ordnen und dem Autopiloten übergeben. Sonst ändert das Handy daran nichts, außer dass der Rechner eine
  * dort gestartete Session mit dem Pull Request verknüpft (`starts.ts`).
  */
 import * as v from 'valibot'
 import type { HandoverRefusal } from '../../../../shared/pull-request-handover'
+import type { PullCheckRefusal } from '../../../../shared/pr-checks'
+import { remotePullCheckDone, type RemotePullCheckOrder } from '../../../../shared/remote/pull-checks'
 import { remoteItems, remotePaths } from '../../../../shared/remote'
+import { remoteRanked, type RankingRefusal, type RemoteRanking } from '../../../../shared/remote/ranking'
 import {
+  remoteArranged,
   remoteHanded,
   remotePullAnswer,
   remotePullList,
   remotePullSessions,
   remoteWaiting,
+  type ArrangementRefusal,
+  type RemoteArrangement,
   type RemoteHandover,
   type RemotePullAnswer,
   type RemotePullList,
@@ -18,10 +24,17 @@ import {
   type RemoteWaiting
 } from '../../../../shared/remote/pulls'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
-export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
-  return read(remotePullList, await patient(() => send(remotePaths.pulls)))
+/** `features`: dazu Epics und Features. */
+export async function listPulls(send: Send, features: boolean): Promise<RemotePullList | Unread> {
+  const path = features ? remotePaths.pullFeatures : remotePaths.pulls
+  return read(remotePullList, await patient(() => send(path)))
+}
+
+/** Eine Seite der erledigten je Projekt, ab der Stelle `from`. */
+export async function listPastPulls(send: Send, from: number): Promise<RemotePullList | Unread> {
+  return read(remotePullList, await patient(() => send(remoteItems.pastPulls + from)))
 }
 
 /** Welche auf eine Antwort warten; dafür liest der Rechner kaum etwas von GitHub. */
@@ -61,4 +74,42 @@ export async function handOver(send: Send, order: RemoteHandover): Promise<Hando
   if (status === 403) return 'missing'
   const done = 'text' in answer && v.safeParse(v.pipe(v.string(), v.parseJson(), remoteHanded), answer.text)
   return status === 200 && done && done.success ? done.output.reason : 'uncertain'
+}
+
+/** `forbidden`: Dem Gerät fehlt das Recht. `uncertain`: Ob es gespeichert ist, zeigt erst die nächste Liste. */
+export type NotArranged = ArrangementRefusal | 'forbidden' | 'uncertain'
+
+export type NotRanked = RankingRefusal | 'forbidden' | 'uncertain'
+
+/** Ordnet ein Epic oder Feature am Rechner; gespeichert nennt er den Stand danach. */
+export async function rankBacklog(
+  send: Send,
+  order: RemoteRanking
+): Promise<{ revision: string } | { reason: NotRanked }> {
+  const answer = await send(remotePaths.rank, order)
+  if ('status' in answer && answer.status === 403) return { reason: 'forbidden' }
+  const done = await read(remoteRanked, answer)
+  if (!('reason' in done)) return done
+  return { reason: done.reason === 'offline' ? 'uncertain' : done.reason }
+}
+
+/** Setzt ihn am Rechner an eine andere Stelle; ohne Rückgabe ist es gespeichert. */
+export async function arrangePull(send: Send, order: RemoteArrangement): Promise<NotArranged | undefined> {
+  const answer = await send(remotePaths.arrange, order)
+  if ('status' in answer && answer.status === 403) return 'forbidden'
+  const done = await read(remoteArranged, answer)
+  return done.reason === 'offline' ? 'uncertain' : done.reason
+}
+
+export type NotChanged = PullCheckRefusal | 'forbidden' | 'uncertain'
+/** Ändert einen eigenen Check eines Pull Requests; `pushed`: Der Commit ist auch beim Git-Server. */
+export async function changePullCheck(
+  send: Send,
+  order: RemotePullCheckOrder
+): Promise<{ pushed: boolean } | { reason: NotChanged }> {
+  const answer = await send(remotePaths.pullChecks, order)
+  if ('status' in answer && answer.status === 403) return { reason: 'forbidden' }
+  const done = await read(remotePullCheckDone, answer)
+  if (!('reason' in done)) return done
+  return { reason: done.reason === 'offline' ? 'uncertain' : done.reason }
 }

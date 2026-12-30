@@ -31,6 +31,11 @@ function generalEntries(t: Messages, labels: ReturnType<typeof inboxLabels>): Se
       section: 'general' as const,
       setting: `context-threshold-${index}`
     })),
+    ...[w.credentials.title, w.credentials.patterns, w.credentials.exceptions].map((label) => ({
+      label,
+      section: 'general' as const,
+      setting: 'credential-files'
+    })),
     ...(labels
       ? [
           {
@@ -137,11 +142,20 @@ function inboxEntries(t: ReturnType<typeof inboxLabels>): SettingEntry[] {
   ]
 }
 
-/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner. */
-function interactionEntries(t: Messages): SettingEntry[] {
+/** Nur der Text der Aufbewahrung; ihn bringt die Erweiterung `interactions` mit. */
+interface InteractionLabels {
+  interactionAccess: { retention: { label: string } }
+}
+
+/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner und die Aufbewahrung. */
+function interactionEntries(t: Messages & Partial<InteractionLabels>): SettingEntry[] {
+  const retention = t.interactionAccess?.retention.label
   return [
     { label: t.settingsPage.groups.interactions, section: 'interactions', setting: 'interactions' },
-    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' }
+    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' },
+    ...(retention === undefined
+      ? []
+      : [{ label: retention, section: 'interactions' as const, setting: 'interactions-retention' }])
   ]
 }
 

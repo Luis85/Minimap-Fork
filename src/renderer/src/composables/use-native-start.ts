@@ -1,3 +1,4 @@
+import { isOccupied } from '../../../shared/sessions/native-reason'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef } from 'vue'
 import type { NativeDraft } from '../../../shared/contract/native'
@@ -234,7 +235,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     if ('reason' in result) {
       if (result.reason !== 'unclear') delete item.commandId
       // Nur hier heißt `busy` der Ordner: Beim Verbinden meint derselbe Grund eine laufende Anmeldung.
-      if (result.reason === 'busy') error.value = words.value.folderBusy
+      if (isOccupied(result.reason)) error.value = words.value.folderBusy
       else report(result.reason)
       return false
     }

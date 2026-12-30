@@ -13,7 +13,7 @@ import type { BugRequest } from '../../shared/workflow/review-bug'
 import type { ReviewNoteChange, ReviewNotes } from '../../shared/workflow/review-notes'
 import type { RunbookReply, RunbookStep } from '../../shared/workflow/runbook'
 
-type Closed = Refused<'outside-scope'>
+type Closed = Refused<'outside-scope' | 'credential-file'>
 
 export interface ReviewWriting {
   /** Legt das Bug-Ticket an; dieselbe `requestId` ergibt noch einmal dasselbe. `asset`: Ein Beleg ist nicht lesbar. */

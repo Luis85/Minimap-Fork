@@ -24,6 +24,8 @@ export async function workflowProject(name: string) {
     draft: draft.file,
     published: published.file,
     revision: draft.revision,
+    publishedRevision: published.revision,
+    definition: draft.definition,
     /** Der Text des Entwurfs. */
     xml: texts[`.minimap/workflows/${draft.file}`] ?? '',
     /** Der Ordner des Skills. */

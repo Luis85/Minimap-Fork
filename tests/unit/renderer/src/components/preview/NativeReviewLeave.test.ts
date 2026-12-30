@@ -86,6 +86,26 @@ it('verwirft nach ausdrücklicher Wahl nur die ungesicherte Fassung ohne erneute
   expect(api.native.start).not.toHaveBeenCalled()
 })
 
+it('bricht eine weitere Ansicht das Schließen ab, gilt „Verwerfen“ beim Ende der Seite nicht mehr (native-agent-sessions/118)', async () => {
+  const { api, view, editing, close } = await openDraft()
+  editing.addLeaveCheck(
+    async () => false,
+    () => false
+  )
+  api.native.saveDraft.mockResolvedValue({ reason: 'storage' })
+  await close()
+  editing.asking!.resolve('discard')
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenCalledWith({ requestId: 1, allowed: false })
+  api.native.saveDraft.mockClear()
+  window.dispatchEvent(new Event('pagehide'))
+  await flushPromises()
+  expect(api.native.saveDraft).toHaveBeenCalledWith(
+    expect.objectContaining({ draft: expect.objectContaining({ text: 'Meine Ergänzung' }) })
+  )
+  view.unmount()
+})
+
 it('verwirft keine Eingabe, die nach der Verlustwarnung hinzukam', async () => {
   const { api, view, editing, close, draft } = await openDraft()
   api.native.saveDraft.mockResolvedValue({ reason: 'storage' })

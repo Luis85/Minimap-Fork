@@ -1,10 +1,11 @@
 /**
  * Was dieses Gerät vom Backlog behält: den letzten Stand (remote-control/213), damit die Liste nach dem Neuladen sofort
- * dasteht, und wonach sie gefiltert und sortiert ist (215). Im `localStorage` neben dem Zugang; mit ihm verschwindet es.
+ * dasteht, wonach sie gefiltert und sortiert ist (215) und was zugeklappt ist (317). Im `localStorage` neben dem Zugang; mit ihm verschwindet es.
  */
 import * as v from 'valibot'
 import { remotePull, remotePullList, type RemotePullList } from '../../../shared/remote/pulls'
-import { lanes, noFilter, pullSorts, type PullFilter } from './pulls/pull-list'
+import { noFilter, type PullFilter } from './pulls/pull-list'
+import { treeSorts } from './tree-list'
 
 /** `at`: wann das Gerät die Liste bekam, nach seiner eigenen Uhr. */
 const keptPulls = v.object({ list: remotePullList, at: v.number() })
@@ -33,12 +34,19 @@ export function storePulls(value: KeptPulls): void {
 export const forgetPulls = (): void => remove(KEY)
 
 const FILTER = 'minimap-pull-filter'
+const folds = v.fallback(
+  v.object({ shut: v.array(v.string()), before: v.fallback(v.optional(v.array(v.string())), undefined) }),
+  () => ({ shut: [] })
+)
 /** Was sich nicht lesen lässt oder nicht mehr gibt, gilt wie nicht gewählt. */
 const pullFilter = v.object({
-  lane: v.fallback(v.optional(v.picklist(lanes)), undefined),
-  stage: v.fallback(v.optional(remotePull.entries.stage.wrapped), undefined),
-  ci: v.fallback(v.optional(remotePull.entries.ci.wrapped), undefined),
-  sort: v.fallback(v.picklist(pullSorts), noFilter().sort)
+  waiting: v.fallback(v.optional(v.literal(true)), undefined),
+  stage: v.fallback(v.optional(v.union([remotePull.entries.stage.wrapped, v.literal('done')])), undefined),
+  sort: v.fallback(v.picklist(treeSorts), noFilter().sort),
+  folds,
+  stackFolds: folds,
+  view: v.fallback(v.optional(v.literal('features')), undefined),
+  featureFolds: folds
 })
 
 export function storedFilter(): PullFilter {
@@ -76,6 +84,14 @@ function remove(key: string): void {
 export function agedPulls(list: RemotePullList, ms: number): RemotePullList {
   const later = (age: number | undefined) => (age === undefined ? undefined : age + Math.max(0, ms))
   return {
+    ...list,
+    ...(list.features && {
+      features: list.features.map((one) => ({
+        ...one,
+        waitingMs: later(one.waitingMs),
+        quietMs: later(one.quietMs)
+      }))
+    }),
     rows: list.rows.map((row) => ({ ...row, quietMs: later(row.quietMs) })),
     branches: list.branches.map((branch) => ({ ...branch, quietMs: later(branch.quietMs) })),
     projects: list.projects.map((project) => ({

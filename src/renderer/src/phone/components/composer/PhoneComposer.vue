@@ -1,24 +1,26 @@
 <script setup lang="ts">
 /**
  * Das Eingabefeld der Handyseite, überall dasselbe (remote-control/231): in Ruhe eine Kapsel mit einer Zeile, beim
- * Schreiben ein breiterer Kasten mit Ort und Auswahl. Der Knopf zum Anhängen steht immer ganz links. Enter beginnt eine
+ * Schreiben ein breiterer Kasten mit Ort und Auswahl. Der Knopf zum Anhängen steht immer ganz links, daneben der Weg
+ * zwischen Chat und Mindmap (`way`). Enter beginnt eine
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { ArrowUp, Plus, Square } from '@lucide/vue'
+import { Plus } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useImageNote } from '../../composables/use-image-note'
 import { useAttach } from '../../composables/use-attach'
+import { useFittingWords } from '../../composables/use-fitting-words'
 import { useGrowth } from '../../composables/use-growth'
 import type { ImageInput } from '../../composables/use-images'
-import { usePressed } from '../../composables/use-asked'
 import { useReading } from '../../composables/use-reading'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import AttachMenu from './AttachMenu.vue'
 import ComposerImages from './ComposerImages.vue'
+import GoButton from './GoButton.vue'
 import MentionSheet from '../mentions/MentionSheet.vue'
 
 /** Ab hier steht die Länge da. */
@@ -31,6 +33,8 @@ const props = defineProps<{
   ready: boolean
   /** Ein Auftrag ist unterwegs: Text und Auswahl stehen fest. */
   locked?: boolean
+  /** Der Chat lädt noch oder ist nicht bereit: Statt „Senden“ dreht sich das Ladezeichen. */
+  waits?: boolean
   /** Was der Knopf tut, wenn er nicht „Senden“ heißt. */
   action?: string | undefined
   /** Der Knopf nennt sein Wort, statt nur den Pfeil zu zeigen. */
@@ -48,7 +52,8 @@ const props = defineProps<{
   imagesWait?: boolean
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
-const slots = defineSlots<{ place?(): unknown; options?(): unknown }>()
+/** `way`: der Weg zwischen Chat und Mindmap, direkt vor „Senden“. */
+const slots = defineSlots<{ way?(): unknown; place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
@@ -77,11 +82,6 @@ const { problem, note, spoken } = useImageNote(
 const attached = computed(() => !!(props.images?.count || props.images?.mentions.list.length))
 /** „Unterbrechen“ und „Senden“ teilen sich einen Platz: Im Lauf geht Senden vor, solange jemand hier schreibt. */
 const stops = computed(() => !!props.interruptible && !(active.value && text.value.trim()))
-const pressed = usePressed<'stop'>(() => !!props.locked)
-function stop(): void {
-  pressed.value = 'stop'
-  emit('interrupt')
-}
 /** Was am gemeinsamen Platz eben erst erschien, nimmt noch nichts an. „Senden“ nach dem Tippen gilt sofort. */
 const fresh = useTapGuard(() => stops.value)
 const ended = ref(false)
@@ -92,6 +92,7 @@ const ready = computed(() => {
 })
 const open = computed(() => !props.rests || active.value || !!text.value || attached.value || !!props.images?.reading)
 useGrowth(box, line, () => open.value)
+useFittingWords(box)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
@@ -203,10 +204,12 @@ onMounted(() => {
       :pastes="pastes"
       :picks="picks"
       :finds="!!images?.mentions.scope"
+      :sees="!!images?.mentions.sees"
       :reason="reason"
       @paste="pasteNow"
       @pick="pickNow"
       @find="find(true)"
+      @see="(closeMenu(), images?.mentions.see?.())"
       @close="closeMenu"
     />
     <MentionSheet
@@ -220,29 +223,18 @@ onMounted(() => {
       <slot name="options" />
       <small v-if="length" class="length">{{ length }}</small>
     </div>
-    <button
-      v-if="stops"
-      type="button"
-      class="round go interrupt"
-      :aria-label="t.interruptRun"
-      :title="t.interruptRun"
-      :disabled="locked || fresh"
-      :aria-busy="pressed === 'stop' && locked"
-      @click="stop"
-    >
-      <Square aria-hidden="true" />
-    </button>
-    <button
-      v-else-if="!silent"
-      class="round go send"
-      :class="{ worded: labelled }"
-      :aria-label="labelled ? undefined : name"
-      :title="labelled ? undefined : name"
-      :disabled="!ready"
-    >
-      <template v-if="labelled">{{ name }}</template>
-      <ArrowUp v-else aria-hidden="true" />
-    </button>
+    <div v-if="slots.way" class="beside"><slot name="way" /></div>
+    <GoButton
+      :stops="stops"
+      :silent="silent"
+      :labelled="labelled"
+      :name="name"
+      :ready="ready"
+      :locked="!!locked"
+      :waits="!!(waits || locked)"
+      :fresh="fresh"
+      @interrupt="$emit('interrupt')"
+    />
   </form>
 </template>
 
@@ -255,8 +247,8 @@ onMounted(() => {
   display: grid;
   flex: 1 1 100%;
   grid-template:
-    'notes notes notes notes' auto
-    'add text options go' auto / auto minmax(0, 1fr) auto auto;
+    'notes notes notes notes notes' auto
+    'add text options beside go' auto / auto minmax(0, 1fr) auto auto auto;
   align-content: end;
   align-items: end;
   box-sizing: border-box;
@@ -277,10 +269,10 @@ onMounted(() => {
 
 .open:not(.single) {
   grid-template:
-    'notes notes notes notes' auto
-    'place place place place' auto
-    'text text text text' auto
-    'add options options go' auto / auto minmax(0, 1fr) auto auto;
+    'notes notes notes notes notes' auto
+    'place place place place place' auto
+    'text text text text text' auto
+    'add options options beside go' auto / auto minmax(0, 1fr) auto auto auto;
 }
 
 /* Beim Tippen genügt die Schreibmarke; wer mit der Tab-Taste kommt, sieht das Feld deutlich. */
@@ -348,6 +340,10 @@ textarea::placeholder {
   grid-area: add;
 }
 
+.beside {
+  grid-area: beside;
+}
+
 .go {
   grid-area: go;
 }
@@ -355,7 +351,7 @@ textarea::placeholder {
 .options {
   display: flex;
   grid-area: options;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
   min-width: 0;
 }

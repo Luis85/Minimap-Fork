@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { sessionStatuses } from '../session'
 import { minimapItemKind } from '../sessions/minimap-item'
+import { phoneView, type PhoneView } from '../sessions/minimap-view'
 
 /** So viele Einträge trägt eine Nachricht. */
 export const MAX_MENTIONS = 10
@@ -12,8 +13,21 @@ export const MAX_MENTIONS = 10
 export const MAX_FIND = 200
 
 /** `id`: bei der Session ihre Kennung fürs Handy, bei Ticket und Datei der Pfad im Projekt, sonst die eigene Kennung. */
-const mentionRef = { kind: minimapItemKind, id: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1000)) }
-export type RemoteMentionRef = { kind: v.InferOutput<typeof minimapItemKind>; id: string }
+const itemRef = { kind: minimapItemKind, id: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1000)) }
+/** Dazu die Ansicht am Handy (remote-control/291), höchstens eine; sie steht ganz in `view`. */
+const mentionKind = v.picklist([...minimapItemKind.options, 'view'])
+export type MentionKind = v.InferOutput<typeof mentionKind>
+const mentionRef = { ...itemRef, kind: mentionKind, view: v.exactOptional(phoneView) }
+export type RemoteMentionRef = { kind: MentionKind; id: string; view?: PhoneView }
+/** So hängt eine Ansicht an einer Nachricht. */
+export const viewMention = (view: PhoneView): RemoteMention => ({
+  kind: 'view',
+  id: String(view.at),
+  title: view.title,
+  view
+})
+/** Was zum Rechner geht: nie der Titel eines Eintrags. */
+export const refOf = ({ kind, id, view }: RemoteMentionRef): RemoteMentionRef => ({ kind, id, ...(view && { view }) })
 
 /** Worin gesucht wird: im Projekt eines Chats oder in dem, wo einer beginnen soll. */
 export type FindScope = { session: string } | { project: string }
@@ -22,10 +36,16 @@ export const mentionKey = ({ kind, id }: RemoteMentionRef): string => `${kind} $
 
 export const remoteMentionRefs = v.optional(
   v.pipe(
-    v.array(v.strictObject(mentionRef)),
+    v.array(
+      v.pipe(
+        v.strictObject(mentionRef),
+        v.check(({ kind, view }) => (kind === 'view') === !!view)
+      )
+    ),
     v.minLength(1),
     v.maxLength(MAX_MENTIONS),
-    v.check((all) => new Set(all.map(mentionKey)).size === all.length)
+    v.check((all) => new Set(all.map(mentionKey)).size === all.length),
+    v.check((all) => all.filter(({ kind }) => kind === 'view').length < 2)
   )
 )
 
@@ -38,7 +58,7 @@ export const missingRef = v.object(mentionRef)
 
 const part = v.object({ text: v.string(), match: v.boolean() })
 const found = v.object({
-  ...mentionRef,
+  ...itemRef,
   /** Der Titel, die Stellen zur Eingabe markiert. */
   parts: v.array(part),
   /** Die Nummer eines Tickets. */

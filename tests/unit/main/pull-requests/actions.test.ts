@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { absolutePath, childEntry, entryPath, ROOT_ENTRY } from '@src/shared/brands'
 import { deferred } from '@tests/support/deferred'
 import { githubOnly } from '@tests/fakes/pull-request-git'
+import type { ProjectCheck } from '@src/shared/pr-checks'
 import type { PrAction, PrInspection, PrResult, PullRequest } from '@src/shared/pull-requests'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
@@ -143,6 +144,15 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect((await perform({ kind: 'schedule', id, tickets: [b] })).scheduledTickets).toEqual([b])
     expect((await perform({ kind: 'assign', id, contextId: null })).scheduledTickets).toEqual([])
   })
+  it('ändert die Features, ohne die Beschreibung anzufassen, und behält sie sonst (remote-control/324)', async () => {
+    const { perform } = setup()
+    const { title, description, tickets } = await perform({ kind: 'stage', id, stage: 'design' })
+    const same = { kind: 'edit', id, title, description, tickets } as const
+    const set = await perform({ ...same, features: ['kosten', 'gibt-es-nicht', 'kosten'] })
+    expect(set).toMatchObject({ features: ['kosten', 'gibt-es-nicht'], description, tickets })
+    expect((await perform({ ...same, title: 'Neu' })).features).toEqual(['kosten', 'gibt-es-nicht'])
+    expect((await perform({ ...same, features: [] })).features).toEqual([])
+  })
   it('bewahrt Entwurf, Verlauf und ausgewählte Tickets getrennt von einer neuen Stufe', async () => {
     const { perform, change } = setup()
     const tickets = ['.scratch/example/issues/01-csv.md']
@@ -157,6 +167,20 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(await change({ kind: 'assign', id, contextId: 'missing' })).toEqual({ reason: 'missing' })
     expect((await perform({ kind: 'link-session', id, session: 'chat' })).sessions).toEqual(['chat'])
     expect((await perform({ kind: 'link-session', id, session: 'chat' })).sessions).toEqual(['chat'])
+  })
+  it('schreibt eine verknüpfte Session nie in die Akte im Repository (remote-control/238)', async () => {
+    const { perform, parts } = setup()
+    const record = () => new TextDecoder().decode(parts.files.contents().get(`.minimap/pull-requests/${id}.md`))
+    const before = record()
+    expect((await perform({ kind: 'link-session', id, session: 'geheime-session' })).sessions).toEqual([
+      'geheime-session'
+    ])
+    expect(record()).toBe(before)
+    // Auch wenn die Akte danach aus anderem Grund neu geschrieben wird.
+    await perform({ kind: 'stage', id, stage: 'design' })
+    expect(record()).not.toBe(before)
+    for (const bytes of parts.files.contents().values())
+      expect(new TextDecoder().decode(bytes)).not.toContain('geheime-session')
   })
   it('bindet Diskussion, Antworten und Freigabe an den Stand und trennt sie vom Merge', async () => {
     const { perform, change, dispose, parts } = setup()
@@ -174,6 +198,51 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(dispose).toHaveBeenCalledOnce()
     expect(value(await createPullRequests(parts).list(root)).items[0]?.merged).toBe(true)
     expect(await change(merge)).toEqual({ reason: 'blocked' })
+  })
+  it('ein Pflicht-Check des Projekts sperrt Freigabe und Merge, auch ohne Ticket', async () => {
+    const { pr, parts } = setup()
+    const check = { name: 'lint', title: 'Lint', required: true, state: 'stale' } as ProjectCheck
+    const standing = vi.fn(async () => ({ value: [check, { ...check, name: 'links', required: false }] }))
+    const outcome = vi.fn(async () => ({ value: { here: true, parts: [] } }))
+    const service = createPullRequests({
+      ...parts,
+      projectChecks: () => ({
+        standing,
+        outcome,
+        overview: vi.fn(),
+        began: vi.fn(),
+        change: vi.fn(),
+        document: vi.fn(),
+        saveGroup: vi.fn()
+      })
+    })
+    const change = async (action: PrAction) => service.change(root, value(await service.list(root)).revision, action)
+    expect(pr.tickets).toEqual([])
+    expect(await change(approve)).toEqual({ reason: 'blocked' })
+    expect(standing).toHaveBeenLastCalledWith({
+      pull: id,
+      environment: root,
+      checkout: root,
+      head,
+      base: 'main',
+      baseHead: base
+    })
+
+    expect(await service.projectChecks(root, id, { head, base })).toMatchObject({ value: [{ name: 'lint' }, {}] })
+    expect(await service.checkOutcome(root, id, 'lauf')).toEqual({ value: { here: true, parts: [] } })
+    expect(outcome).toHaveBeenLastCalledWith({ environment: root, checkout: root, run: 'lauf' })
+    expect(await service.checkOutcome(root, 'fehlt', 'lauf')).toEqual({ reason: 'missing' })
+
+    check.state = 'passed'
+    value(await change(approve))
+    // Zwischen Freigabe und Merge startete ihn jemand neu: Es zählt, was dann gilt.
+    check.state = 'running'
+    expect(await change(merge)).toEqual({ reason: 'blocked' })
+    // Ohne Antwort ist nichts bestanden.
+    standing.mockResolvedValueOnce({ reason: 'unavailable' } as never)
+    expect(await change(merge)).toEqual({ reason: 'blocked' })
+    check.state = 'passed'
+    expect(value(await change(merge)).items[0]?.merged).toBe(true)
   })
   it('verweigert alte, schmutzige, nicht lesbare und extern blockierte Stände', async () => {
     const { change, remote } = setup()

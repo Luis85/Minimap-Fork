@@ -261,6 +261,29 @@ describe('Hauptbündel als MCP-Server „folder“ (agent-inbox/17)', () => {
     expect(code, errors()).toBe(0)
   }, 60_000)
 
+  it('liest die Liste der Dateien mit Zugangsdaten aus dem Profil der App, bei jedem Aufruf neu (agenten-zugriff/73)', async () => {
+    const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
+    projects.push(project)
+    const data = join(project, 'daten-4c1e')
+    await mkdir(data)
+    await writeFile(join(project, '.env'), 'TOKEN=GEHEIM')
+    await writeFile(join(project, 'werte.txt'), 'TOKEN=GEHEIM')
+    const { child, request, endInput, errors } = started(project, 'folder', appFolders(data))
+    const exited = once(child, 'close')
+    await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} })
+    const read = async (path: string) =>
+      JSON.stringify(await request('tools/call', { name: 'read_file', arguments: { path } }))
+    expect(await read('.env')).toContain('"reason":"credential-file"')
+    expect(await read('werte.txt')).toContain('GEHEIM')
+    const list = { patterns: ['werte.*'], exceptions: [] }
+    await writeFile(join(data, 'setting-values.json'), JSON.stringify({ 'core.credentialFiles': list }))
+    expect(await read('.env')).toContain('GEHEIM')
+    expect(await read('werte.txt')).toContain('"reason":"credential-file"')
+    endInput()
+    const [code] = await exited
+    expect(code, errors()).toBe(0)
+  }, 60_000)
+
   it('endet ohne den Datenordner vor der ersten Antwort', async () => {
     const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
     projects.push(project)

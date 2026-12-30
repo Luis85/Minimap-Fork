@@ -37,6 +37,7 @@ function answerOf<T extends object, R extends string>(
   const { reason: said, entry } = answer
   const named = Object.entries(WORKFLOW_FILE_REASONS).find(([, plain]) => plain === said)?.[0] ?? said
   const own = (Object.keys(reasons) as R[]).find((one) => one === named)
+  if (said === 'credential-file') return { reason: said }
   const reason = said === 'outside' ? ('outside-scope' as const) : (own ?? other)
   return entry === file ? { reason, detail: { path: WORKFLOW_FILE_FIELD } } : { reason }
 }

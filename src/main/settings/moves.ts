@@ -106,6 +106,15 @@ export const MOVES = [
   }
 ] as const satisfies readonly SettingsMove<MovableKey>[]
 
+/**
+ * Einstellungen, die es in `settings.json` nie gab (agenten-zugriff/73): Name im Vertrag der Fenster → Schlüssel der
+ * Definition. Ohne Schritt, denn es gibt nichts zu holen. Ein Schritt mit Rechten hielte sie außerdem für unlesbar,
+ * sobald die alte Datei es ist. Was unter dem Namen doch in `settings.json` steht, zählt nicht.
+ */
+export const NEW_KEYS = {
+  credentialFiles: 'core.credentialFiles'
+} as const satisfies Partial<Record<SettingKey, keyof CoreSettings>>
+
 type MovableKey = {
   [K in keyof CoreSettings]: CoreSettings[K] extends { kind: 'secret' } ? never : K
 }[keyof CoreSettings]

@@ -5,6 +5,12 @@
 import { computed, type Component } from 'vue'
 import AgentList from '../components/agents/AgentList.vue'
 import OpenAgent from '../components/agents/OpenAgent.vue'
+import CheckApproval from '../components/checks/CheckApproval.vue'
+import CheckList from '../components/checks/CheckList.vue'
+import OpenAccess from '../components/checks/OpenAccess.vue'
+import OpenCheck from '../components/checks/OpenCheck.vue'
+import OpenDocument from '../components/checks/OpenDocument.vue'
+import OpenGrant from '../components/grants/OpenGrant.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
 import ProjectList from '../components/projects/ProjectList.vue'
@@ -12,7 +18,10 @@ import OpenPage from '../components/pages/OpenPage.vue'
 import OpenLink from '../components/pages/OpenLink.vue'
 import OpenTicket from '../components/pages/OpenTicket.vue'
 import PageList from '../components/pages/PageList.vue'
+import OpenFeature from '../components/pulls/OpenFeature.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
+import { accessKey, checkKey } from '../checks/check-rows'
+import { featureRow } from '../pulls/feature-tree'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
 import OpenSession from '../components/sessions/OpenSession.vue'
@@ -55,13 +64,41 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
   { view: OpenForm, key: ({ opened }) => opened.form.value },
   {
     view: OpenMap,
-    key: ({ navigation, opened }) => {
-      const id = opened.session.value?.id
-      return navigation.route.value.map && id ? `${id} map` : undefined
+    // Welcher Chat darin aktiv ist, wechselt; die Karte bleibt stehen (remote-control/308).
+    key: ({ navigation, opened }) => (navigation.route.value.map && opened.session.value ? 'map' : undefined)
+  },
+  { view: OpenGrant, key: ({ navigation }) => navigation.route.value.grant?.request.id },
+  { view: OpenSession, key: ({ opened }) => opened.session.value?.id },
+  // Ein eigener Check liegt über seinem Pull Request (checks/23).
+  {
+    view: CheckApproval,
+    key: ({ navigation }) => {
+      const { check, approving } = navigation.route.value
+      return check && approving && `approving ${checkKey(check)}`
     }
   },
-  { view: OpenSession, key: ({ opened }) => opened.session.value?.id },
+  {
+    view: OpenDocument,
+    key: ({ navigation }) => {
+      const { check } = navigation.route.value
+      return check?.commit && `${check.commit} ${checkKey(check)}`
+    }
+  },
+  {
+    view: OpenCheck,
+    key: ({ navigation }) => {
+      const { check } = navigation.route.value
+      return check && checkKey(check)
+    }
+  },
   { view: OpenPull, key: ({ opened }) => opened.pull.value?.id },
+  {
+    view: OpenFeature,
+    key: ({ navigation }) => {
+      const { feature } = navigation.route.value
+      return feature && featureRow(feature)
+    }
+  },
   { view: OpenInbox, key: ({ opened }) => opened.inbox.value?.id },
   {
     view: OpenAgent,
@@ -71,6 +108,14 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
     }
   },
   { view: AgentList, key: ({ navigation }) => (navigation.route.value.agents ? 'agents' : undefined) },
+  {
+    view: OpenAccess,
+    key: ({ navigation }) => {
+      const { access } = navigation.route.value
+      return access && accessKey(access)
+    }
+  },
+  { view: CheckList, key: ({ navigation }) => (navigation.route.value.checks ? 'checks' : undefined) },
   { view: PageList, key: ({ navigation }) => (navigation.route.value.pages ? 'pages' : undefined) }
 ]
 

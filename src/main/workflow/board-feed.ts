@@ -135,10 +135,13 @@ function boardFeed(
     told?.read(snapshot, known)
     return snapshot
   }
+  /** Das erste Lesen gilt vielleicht jemandem, der nur einmal fragt: Es liest alles frisch. */
+  let follows = false
   async function readNow(): Promise<WorkflowSnapshot> {
     const { root } = await workflowConfigOf({ boardConfig, files }, environment)
     try {
-      const snapshot = await board.read(environment, root, listed)
+      const snapshot = await board.read(environment, root, listed, { follows })
+      follows = true
       const reviewSince = await board.reviewSince?.(environment, snapshot, connections !== undefined).catch((error) => {
         log.error('Wartezeiten der Prüfliste lesen', error)
         return undefined

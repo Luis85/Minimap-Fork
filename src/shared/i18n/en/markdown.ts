@@ -32,6 +32,7 @@ export const markdown: typeof de = {
   imageProblem: {
     missing: 'File not found',
     'not-a-file': 'Not a file',
+    'credential-file': 'File with credentials',
     outside: 'Target outside the environment or blocked',
     'too-large': 'Image too large or image limit reached',
     type: 'Unsupported or mismatched image type',

@@ -56,6 +56,14 @@ Der Nutzer: „die app muss auch fehler und debug events für die agents zur sub
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Die Fehlertexte gelten beim Agenten als Angabe von außen, nicht als Anweisung.
   - Prüfung: critical · Unit-Test
+- [ ] Hängt der Hauptprozess, kommt ein Ereignis mit Dauer und Rechenzeit, in der App und unter `minimap serve` ohne Fenster.
+  - Prüfung: critical · Test für App und Server
+- [ ] Dauerlast des Hauptprozesses und wenig freier Speicher melden sich je einmal am Anfang und einmal am Ende; Startwerte über 80 % für 30 s und unter 600 MB frei.
+  - Prüfung: critical · Unit-Test mit gestellter Uhr, auch ohne Fenster
+- [ ] Dauert eine Anfrage länger als die Wartezeit des Fragenden, am Handy 8 s, nennt ein Ereignis den Namen des Vorgangs und die Dauer.
+  - Prüfung: standard · Unit-Test
+- [ ] Riss die Verbindung am Handy ab, meldet es das nach dem Wiederverbinden als eigenes Ereignis, nicht als Fehler; nach einem Neustart des Rechners keines.
+  - Prüfung: critical · Test je Fall
 
 ## Comments
 
@@ -63,3 +71,13 @@ Der Nutzer: „die app muss auch fehler und debug events für die agents zur sub
 - 27.12.2026, Feedback: Lässt sich teilen: zuerst Ereignis und Lesen für Fehler, dann die Handyseite, zuletzt die ausführliche Diagnose. Die Kennung „derselbe Fehler“ braucht feste Namen für Vorgänge; zu prüfen, ob systemmonitor/06 dafür schon genügt.
 - 27.12.2026, Projektleitung: Freigegeben sind **Teil 1** (Ereignis und Lesen) und **Teil 2** (Handyseite), nach 298 Teil 1. Der Nachtrag zu ADR 0027 deckt 298 und 311 gemeinsam ab. **Teil 3**, die ausführliche Diagnose, wartet: Erst zeigt sich, ob Teil 1 im Alltag genügt; danach frage ich den Nutzer. Vor dem Bau bitte mit systemmonitor/06, 10 und 13 abgleichen und nichts doppelt anlegen.
 - 27.12.2026, Projektleitung: Erster Nutzer bin ich selbst: Nach jedem Update sehe ich heute von Hand im Protokoll nach. Bei der Handyseite zählt auch „Verbindung verloren“ nicht als Fehler, sonst meldet jeder Neustart einen.
+- 29.12.2026, Umsetzung: **Ergänzung, über die Session „Remote Control Neustart nach Absturz“ gemeldet.** Der Nutzer dort, wörtlich: „gibt es die möglichkeit den server zu überwachen auf errors oder probleme oder bestimmte events? Also einen diagnose port der einfach angeschaltet werden kann und ein agent kann auf die events subscriben?“ und auf den Vorschlag, 311 zu ergänzen und nach der Pull-Request-Ansicht zu bauen: „ja, gib das weiter und 311 vorziehen“. Kein eigener Port; Ereignisse über `events.subscribe` und die vorhandene Tür. Alles gilt auch unter `minimap serve` ohne Fenster. Dazu kommen:
+  1. **Hauptprozess hängt.** Gemessen wird es schon (`main-thread.blocked` im Protokoll); Dauer und Rechenzeit unterscheiden Rechnen von Warten.
+  2. **Dauerlast und wenig freier Speicher,** je mit einem Ereignis fürs Ende. Startwerte: über 80 % für 30 s, unter 600 MB frei. Zu prüfen: ob `system-monitor.pressure-changed` am Server ohne Fenster läuft.
+  3. **Langsame Anfrage,** etwa vom Handy länger als dessen Wartezeit von 8 s, mit dem Namen des Vorgangs.
+  4. **Abbruch der Verbindung am Handy:** Das Handy meldet ihn nach dem Wiederverbinden. Das weicht vom Hinweis der Projektleitung vom 27.12. ab, „Verbindung verloren“ nicht als Fehler zu zählen. Vorschlag: eigenes Ereignis statt Fehler, und keines, wenn der Rechner in der Zeit neu gestartet wurde.
+
+  Die Regeln oben bleiben. Nicht hier: Einen Absturz des Servers meldet er nicht selbst; das gehört zu 366. Als Kriterien trage ich die vier Punkte ein, sobald die Projektleitung sie freigibt.
+- 29.12.2026, Projektleitung: **Die vier Ergänzungen sind freigegeben,** bitte als Kriterien eintragen. Zu 4 gilt dein Vorschlag: eigenes Ereignis, kein Fehler, und keines nach einem Neustart des Rechners. Die Schwellen für Last und Speicher sind Startwerte; sie sollen im Alltag dieses Nutzers nicht dauernd wecken. Kein eigener Port. **Platz:** Der Nutzer will 311 vorziehen. Ich lege ihm vor: direkt nach dem Merge von #372, vor 0.1.0, zuerst Teil 1 mit den vier Punkten, unabhängig von #383. Bis zu seiner Antwort nicht beginnen.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“):** direkt nach dem Merge von #372, vor 0.1.0, zuerst Teil 1 mit den vier Punkten, als eigener Pull Request und unabhängig von #383. Vorher braucht es den Nachtrag zu ADR 0027.
+- 29.12.2026, Projektleitung: Der Architekt hat den Nachtrag zu ADR 0027 und fünf Hinweise zum Bau geliefert: Kanal, `20261229T021234-architekt-311-…`, vor dem Bau ganz lesen. Wichtig: Die Kennung „derselbe Fehler“ ist zufällig, nicht aus dem Text berechnet; Namen von Vorgängen enthalten teils Pfade und dürfen nicht hinaus; Zustände melden nur Beginn und Ende, keine Messwerte; „Dauerlast“ meint Minimap selbst, `system-monitor.pressure-changed` den Speicher des ganzen Rechners. Reihenfolge: erst Fehler, dann Zustände. Den Absatz zu Meldungen von Agenten weglassen, solange 298 fehlt. Den Wortlaut nimmt der Nutzer mit dem Pull Request an.

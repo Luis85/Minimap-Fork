@@ -128,6 +128,9 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         ...RIBBON_AREAS.map((area) => `ribbon-${area}`),
         // Die Kontexthinweise im nativen Chat (M15, D41).
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
+        // Je Muster und Ausnahme der Vorgabe ein Feld, dazu eines für Neues (agenten-zugriff/73).
+        ...[...Array(15).keys()].map((index) => `credential-patterns-${index}`),
+        ...[...Array(5).keys()].map((index) => `credential-exceptions-${index}`),
         // Abgesicherter Modus von Claude Code (agenten-zugriff/11).
         'claude-safe-mode',
         'extension-system-monitor',
@@ -145,6 +148,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         // Seit erweiterungen/36 eine Kern-Erweiterung mit Schalter, frisch an.
         'extension-design-studio',
         'extension-diagrams',
+        'extension-checks',
         // Seit erweiterungen/31 eine Kern-Erweiterung mit Schalter, frisch an.
         'extension-studio-assistants',
         'mcp-with-app',

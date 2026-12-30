@@ -124,6 +124,18 @@ it('nimmt mehrere, auch gleich benannte, lässt sie einzeln entfernen und schick
   expect(chosen(page)).toEqual([])
 })
 
+it('entfernt einen Eintrag, ohne die Tastatur zu schließen (remote-control/383)', async () => {
+  const page = await chat()
+  await choose(page, 'Alpha', 'index.ts')
+  page.get<HTMLElement>('textarea').element.focus()
+  const press = new MouseEvent('mousedown', { cancelable: true, bubbles: true })
+  button(page, 'index.ts entfernen').element.dispatchEvent(press)
+  expect(press.defaultPrevented).toBe(true)
+  await click(page, 'index.ts entfernen')
+  expect(chosen(page)).toEqual(['Suche'])
+  expect(document.activeElement?.tagName).toBe('TEXTAREA')
+})
+
 it('nimmt höchstens zehn', async () => {
   computer.finds.set(
     'viele',
@@ -227,4 +239,26 @@ it('gibt sie einer neuen Session mit und nennt, was beim Start fehlt', async () 
   await submit(page, 'Los')
   expect(computer.sent.at(-1)?.body).toMatchObject({ prompt: 'Los', mentions: [refOf(alpha)] })
   expect(page.findAll('.mentions .gone')).toHaveLength(1)
+})
+
+const kinds: [string, Partial<Pick<RemoteFound, 'sessions' | 'tickets' | 'files'>>][] = [
+  ['session', { sessions: [hit('session', OTHER, 'Etikett')] }],
+  ['ticket', { tickets: [hit('ticket', '.scratch/a/issues/01-a.md', 'Etikett')] }],
+  ['feature', { tickets: [hit('feature', '.scratch/a', 'Etikett')] }],
+  ['epic', { tickets: [hit('epic', 'bau', 'Etikett')] }],
+  ['file', { files: [hit('file', 'src/etikett.ts', 'Etikett')] }]
+]
+it.each(kinds)('nimmt die Art „%s“, zeigt sie mit Zeichen und Titel und schickt ihre Kennung', async (kind, some) => {
+  computer.finds.set('', found(some))
+  const page = await chat()
+  await choose(page, 'Etikett')
+  const line = page.get('.mentions li')
+  expect(chosen(page)).toEqual(['Etikett'])
+  expect(line.find('svg').exists()).toBe(true)
+  const { id } = Object.values(some).flat()[0]!
+  await submit(page)
+  expect(computer.sent.at(-1)?.body).toMatchObject({ mentions: [{ kind, id }] })
+  await choose(page, 'Etikett')
+  await click(page, 'Etikett entfernen')
+  expect(chosen(page)).toEqual([])
 })

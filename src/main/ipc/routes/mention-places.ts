@@ -4,8 +4,7 @@ import { listFiles } from '../../explorer'
 import type { MentionPlaces } from '../../ports/mention-places'
 import type { RecentItems } from '../../ports/recents'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import { workflowConfigOf } from '../../workflow'
-import type { WorkflowParts } from './workflow'
+import { workflowConfigOf, type BoardFeaturesParts } from '../../workflow'
 
 /** Mehr Dateinamen hält der Rechner für ein Handy nicht im Speicher; es fehlen die tiefsten. */
 const MOST_FILES = 200_000
@@ -13,14 +12,14 @@ const MOST_FILES = 200_000
 const BURIED = /(^|\/)(\.git|node_modules)$/
 
 export function mentionPlaces(
-  parts: Pick<WorkflowParts, 'board' | 'boardConfig'> & { files: EnvironmentFiles },
+  parts: Pick<BoardFeaturesParts, 'board' | 'boardConfig'> & { files: EnvironmentFiles },
   recents: Pick<RecentItems, 'list'>
 ): MentionPlaces {
   const { files } = parts
   return {
     async board(root) {
       const { root: folder, epics } = await workflowConfigOf(parts, root)
-      const { tickets, features, problem } = await parts.board.read(root, folder)
+      const { tickets, features, problem } = await parts.board.read(root, folder, undefined, { follows: true })
       return { epics, tickets, features, unread: !!problem }
     },
     files: (root, report, signal) =>

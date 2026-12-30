@@ -9,10 +9,12 @@ import { sessionCommands } from './sessions/commands'
  */
 import { sessionHandlers, type SessionReaders } from './sessions/handlers'
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
+import { boardImportHandlers, type BoardImportHandlerParts } from './board/import-handlers'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardChangeHandlers, type BoardChangeHandlerParts } from './board/change-handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
+import { boardDecisionHandlers, type BoardDecisionHandlerParts } from './board/decision-handlers'
 import { boardFeatureHandlers, type BoardFeatureHandlerParts } from './board/feature-handlers'
 import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
 import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
@@ -28,6 +30,15 @@ import { deviceOperations, deviceViews } from './devices/views'
 import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
 import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
 import type { probeOperations } from './probe-operations'
+import { arrangePullHandler } from './devices/arrange-pull-handler'
+import { pullCheckHandler } from './devices/pull-check-handler'
+import { rankBacklogHandler } from './devices/rank-backlog-handler'
+import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
+import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
+import { answerQuestionHandler } from './devices/answer-question-handler'
+import { markReadHandler } from './devices/mark-read-handler'
+import { reportViewHandler } from './devices/report-view-handler'
+import { createPhoneViews } from './view/phone-views'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
@@ -41,8 +52,12 @@ import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflows/skill-handlers'
+import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
+import { grantRequestHandlers } from './workflows/request-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { recordingHandlers } from './core/recording-handlers'
 import { workflowRunHandlers } from './workflows/run-handlers'
 import { workflowStartHandlers } from './workflows/start-handlers'
 import { workflowSteerHandlers } from './workflows/steer-handlers'
@@ -66,18 +81,23 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
   BoardChangeHandlerParts &
+  BoardDecisionHandlerParts &
   BoardFeatureHandlerParts &
   BoardSettingsHandlerParts &
   EventHandlerParts &
   ProjectKitHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
+  BoardImportHandlerParts &
   BoardReviewHandlerParts &
   BoardReviewWriteHandlerParts &
   TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
+  CheckHandlerParts &
   WorkflowAssistantHandlerParts &
+  WorkflowWritingHandlerParts &
+  WorkflowSkillHandlerParts &
   AccessHandlerParts &
   DeviceHandlerParts & {
     sessionReaders?: SessionReaders | undefined
@@ -96,39 +116,54 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       { ...deviceSessionHandlers, ...deviceWriteHandlers }
     )
   }
+  const phones = createPhoneViews(parts.now ?? (() => new Date()))
   return withViews<KernelOperations, typeof deviceOperations>(
     {
       ...sessionHandlers(parts.sessionReaders),
       ...sessionCommands(parts.sessionReaders),
       ...turnHandlers(parts.sessionReaders),
       ...preflightHandlers(parts.sessionReaders),
-      ...viewHandlers(parts),
+      ...viewHandlers({ ...parts, phones }),
       ...showHandlers(parts),
       ...ecsHandlers(parts),
       ...ecsDecisionHandlers,
       ...autopilotHandlers(parts.autopilots),
       ...ownChatHandlers(parts.chats),
       ...coreHandlers(parts),
+      ...recordingHandlers(parts),
       ...catalogHandlers(parts),
       ...boardHandlers(parts),
       ...boardChangeHandlers(parts),
       ...boardFeatureHandlers(parts),
+      ...boardDecisionHandlers(parts),
       ...boardSettingsHandlers(parts),
       ...boardWatchHandlers(parts),
       ...boardLookUpHandlers(parts),
+      ...boardImportHandlers(parts),
       ...boardReviewHandlers(parts),
       ...boardReviewWriteHandlers(parts),
       ...ticketCopyHandlers(parts),
       ...workflowReadingHandlers(parts),
       ...workflowRunHandlers(parts),
       ...workflowRightsHandlers(parts),
+      ...grantRequestHandlers({ services: parts.services, nameOf: parts.autopilots.nameOf }),
       ...workflowStartHandlers(parts),
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),
+      ...workflowWritingHandlers(parts),
+      ...workflowSkillHandlers(parts),
       ...accessHandlers(parts),
       ...deviceHandlers(parts),
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
+      ...arrangePullHandler(),
+      ...pullCheckHandler(parts),
+      ...rankBacklogHandler(),
+      ...reportViewHandler(phones),
+      ...markReadHandler(),
+      ...answerQuestionHandler(),
+      ...checkDeviceHandlers(parts),
+      ...accessRequestDeviceHandlers(parts),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

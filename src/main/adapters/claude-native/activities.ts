@@ -1,5 +1,6 @@
 import type { RunMeter } from '../../../shared/sessions/native-meter'
 import * as v from 'valibot'
+import type { Fault, Faults } from './fault'
 import {
   actionId,
   requestSubject,
@@ -23,6 +24,7 @@ type Tool = v.InferOutput<typeof tool>
  * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
  * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
  * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ * `silent`: Der Lauf rührte sich zu lange nicht (`quiet.ts`).
  */
 export type Discard =
   | 'line'
@@ -40,6 +42,7 @@ export type Discard =
   | 'exit'
   | 'empty'
   | 'waiting'
+  | 'silent'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -68,8 +71,8 @@ export interface OutputHooks {
   refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
-  /** Der Ausgang bleibt offen, aus diesem Grund; ohne Inhalte, für das Protokoll (remote-control/223). */
-  discarded?(reason: Discard): void
+  /** Der Ausgang bleibt offen, aus diesem Grund und an dieser Stelle; ohne Inhalte, für das Protokoll (remote-control/223, 461). */
+  discarded?(reason: Discard, at?: Fault): void
 }
 const initialization = v.object({
   tools: v.array(v.string()),
@@ -100,7 +103,7 @@ function reportServer({ mcp_servers, tools }: v.InferOutput<typeof initializatio
   const seen = connected && tools.some((name) => isInteractionsTool(name.slice(SESSION_SERVER_PREFIX.length)))
   hooks.interactionsSeen?.(seen ? 'connected' : 'missing')
 }
-const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
+const call = v.object({ id: actionId, name: v.pipe(v.string(), v.nonEmpty()), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
 const bash = v.object({ command: requestSubject })
 const search = v.object({ pattern: subject })
@@ -122,6 +125,7 @@ const commandOutput = v.object({
   exitCode: v.optional(v.unknown()),
   exit_code: v.optional(v.unknown())
 })
+const inBackground = v.object({ backgroundTaskId: v.pipe(v.string(), v.nonEmpty()) })
 type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
@@ -190,7 +194,23 @@ function describe(name: string, input: unknown): Described {
     : { action: 'file', target }
 }
 
-type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean }
+/** `foreign`: Der Lauf hat dieses Werkzeug nicht; erwartet wird nur die Absage der CLI. */
+type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean; foreign?: boolean }
+
+/** Diese gibt es mit einem anderen Profil. */
+const byProfile = ['Bash', 'Edit', 'Write']
+/** Diese ändern etwas oder starten einen Unteragenten. Kündigt Claude eines an, das der Lauf nicht hat, endet er sofort. */
+const changing = [...byProfile, 'MultiEdit', 'NotebookEdit', 'PowerShell', 'Agent', 'Task']
+/**
+ * Belegt an der echten CLI 2.1.358 (remote-control/461): Ein Werkzeug, das der Lauf nicht hat, führt sie nicht aus und
+ * antwortet so. Jede andere Antwort hieße, dass doch etwas lief.
+ */
+const refusedByCli = /^(?:<tool_use_error>)?Error: No such tool available: /
+function isRefusedByCli({ is_error, content }: v.InferOutput<typeof answer>, name: string) {
+  if (!is_error || typeof content !== 'string' || !refusedByCli.test(content)) return false
+  const refused = content.replace(refusedByCli, '')
+  return refused.startsWith(name) && !/^[\w-]/.test(refused.slice(name.length))
+}
 
 function commandText(output: ShellOutput, content: unknown) {
   if (output.isImage) return ''
@@ -219,11 +239,13 @@ function commandStatus(output: ShellOutput, failed: boolean): Tool['status'] {
 }
 
 /** Der angefangene Stream-Block kündigt nur die ID an. Erst der vollständige Aufruf enthält das Ziel. */
-export function activities(hooks: OutputHooks | undefined) {
+export function activities(hooks: OutputHooks | undefined, fault: Faults) {
   const names = new Set<string>()
   const entries = new Map<string, Entry>()
   let blocked = false
   let lastResult: Tool['status'] | undefined
+  /** Ein Befehl ging in den Hintergrund; wann er endet, meldet die CLI nicht. */
+  let isBackground = false
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
@@ -238,20 +260,23 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   function use(data: unknown, partial: boolean) {
     const parsed = v.safeParse(call, data)
-    if (!parsed.success) return false
+    if (!parsed.success) return fault.tool('form')
     const { id, name, input } = parsed.output
     // Geht eine Erweiterung im Lauf an, kommen Werkzeuge von `minimap` dazu, die das init noch nicht nannte.
-    if (!names.has(name) && !ownTool(name, hooks)) {
+    const foreign = !names.has(name) && !ownTool(name, hooks)
+    if (foreign && changing.includes(name)) {
       // Nach einem Profilwechsel kann der Modellkontext noch frühere Werkzeuge nennen.
-      blocked = ['Bash', 'Edit', 'Write'].includes(name) && !permitted(name, hooks)
-      return false
+      blocked = byProfile.includes(name) && !permitted(name, hooks)
+      return fault.tool('unlisted')
     }
-    const entry: Entry = entries.get(id) ?? { name }
-    if (entry.name !== name) return false
+    const entry: Entry = entries.get(id) ?? { name, foreign }
+    if (entry.name !== name) return fault.tool('renamed')
+    // Nach der Absage käme unter derselben Kennung ein neuer Aufruf.
+    if (entry.foreign && entry.done) return fault.tool('retargeted')
     entries.set(id, entry)
     if (partial) return true
-    const detail = describeTool(name, input)
-    if (entry.running) return entry.running.target === detail.target
+    const detail: Described = foreign ? { action: 'other', target: name.slice(0, 200) } : describeTool(name, input)
+    if (entry.running) return entry.running.target === detail.target || fault.tool('retargeted')
     entry.running = {
       ...detail,
       actionId: id,
@@ -278,9 +303,10 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   function result(data: unknown, rawOutput: unknown) {
     const parsed = v.safeParse(answer, data)
-    if (!parsed.success) return false
+    if (!parsed.success) return fault.tool('form')
     const entry = entries.get(parsed.output.tool_use_id)
-    if (!entry) return false
+    if (!entry?.running) return fault.tool('unmatched')
+    if (entry.foreign && !isRefusedByCli(parsed.output, entry.name)) return fault.tool('unlisted')
     if (isDenied(entry)) return finish(entry, 'declined')
     if (entry.name === 'Bash') {
       const read = v.safeParse(commandOutput, rawOutput)
@@ -293,6 +319,10 @@ export function activities(hooks: OutputHooks | undefined) {
     }
     return finish(entry, parsed.output.is_error ? 'failed' : 'completed')
   }
+  /** Gilt dem ganzen Lauf, auch wenn die Ausgabe zu keinem Werkzeug eindeutig gehört. */
+  function observe(rawOutput: unknown) {
+    if (v.is(inBackground, rawOutput)) isBackground = true
+  }
   function denied(data: unknown) {
     const parsed = v.safeParse(denial, data)
     if (!parsed.success) return
@@ -304,11 +334,18 @@ export function activities(hooks: OutputHooks | undefined) {
     for (const entry of entries.values()) {
       // Nur begonnen: Der Aufruf riss ab, bevor die CLI ihn ausführen konnte (remote-control/223).
       if (entry.done || !entry.running) continue
+      // Ohne die Absage der CLI ist offen, ob es lief, auch wenn der Lauf mit einem Fehler endet.
+      if (entry.foreign) return false
       if (isDenied(entry)) finish(entry, 'declined')
       else if (error) finish(entry, 'failed')
       else return false
     }
     return true
   }
-  return { initialize, use, result, denied, settle, last: () => lastResult, blocked: () => blocked }
+  /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
+  const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
+  return {
+    ...{ initialize, use, result, observe, denied, settle, working },
+    ...{ hasBackground: () => isBackground, last: () => lastResult, blocked: () => blocked }
+  }
 }

@@ -5,6 +5,7 @@
  */
 import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { CREDENTIAL_FILE } from '../../../../shared/credential-files'
 import {
   MARKDOWN_HEAD_REASONS,
   REMOVE_ENTRIES_READ_REASONS,
@@ -17,19 +18,20 @@ import type { GitStreams, WorktreeReadings } from '../../../git'
 import type { HandlersOf } from '../core-operations'
 
 type Said = { ok: true } | { ok: false; reason: string }
-/** Die eigenen Gründe einer Antwort; `outside-scope` heißt überall gleich. */
-type WordOf<Answer> = Answer extends { ok: false; reason: infer Word extends string }
-  ? Exclude<Word, 'outside-scope'>
-  : never
+/** Diese zwei Gründe heißen überall gleich. */
+type Shut = 'outside-scope' | typeof CREDENTIAL_FILE
+const isShut = (reason: string): reason is Shut => reason === 'outside-scope' || reason === CREDENTIAL_FILE
+/** Die eigenen Gründe einer Antwort, ohne `Shut`. */
+type WordOf<Answer> = Answer extends { ok: false; reason: infer Word extends string } ? Exclude<Word, Shut> : never
 
 /** Der Wert oder sein Grund in den Worten des Katalogs (`words`). */
 function said<Answer extends Said, Words extends Readonly<Record<WordOf<Answer>, string>>>(
   answer: Answer,
   words: Words
-): { ok: true; value: Extract<Answer, { ok: true }> } | { reason: Words[WordOf<Answer>] | 'outside-scope' } {
+): { ok: true; value: Extract<Answer, { ok: true }> } | { reason: Words[WordOf<Answer>] | Shut } {
   if (answer.ok) return { ok: true, value: answer as Extract<Answer, { ok: true }> }
   const { reason } = answer
-  return { reason: reason === 'outside-scope' ? reason : words[reason as WordOf<Answer>] }
+  return { reason: isShut(reason) ? reason : words[reason as WordOf<Answer>] }
 }
 
 /** Für Fragen, deren Gründe schon die des Katalogs sind. */
@@ -90,7 +92,7 @@ export function worktreeHandlers({
         const answer = await ask(call).markdownHead(call.input.path)
         if (!('reason' in answer)) return { ok: true, value: answer }
         const { reason } = answer
-        return { reason: reason === 'outside-scope' ? reason : MARKDOWN_HEAD_REASONS[reason] }
+        return { reason: isShut(reason) ? reason : MARKDOWN_HEAD_REASONS[reason] }
       }
     },
     'git.setup-approval': { scope, run: async (call) => ({ ok: true, value: ask(call).setupApproval() }) },

@@ -3,17 +3,17 @@
 import { computed, ref } from 'vue'
 import { Folder } from '@lucide/vue'
 import type { InboxProblem } from '../../api/inbox'
+import { COMPOSER_PLACES } from '../../composer/composer-places'
 import { useConnection } from '../../composables/use-connection'
 import { useInboxOrder } from '../../composables/use-inbox-order'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
-import StartDock from '../start/StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import ContactChoice from './ContactChoice.vue'
 
-/** Unter dieser Kennung steht der nicht abgeschickte Text. */
-const DRAFT = 'inbox'
+const DRAFT = COMPOSER_PLACES.letter.draft()
 const t = useRemoteText()
 const { online } = useConnection()
 const { navigation, inbox, sessions, project: filter } = usePhone()
@@ -21,12 +21,8 @@ const { act, acting } = useInboxOrder()
 const problem = ref<InboxProblem>()
 const projects = computed(() => (inbox.list.value?.projects ?? []).filter(({ contacts }) => contacts?.length))
 const picked = ref({ project: '', to: '' })
-const project = computed(
-  () =>
-    projects.value.find(({ id }) => id === picked.value.project) ??
-    projects.value.find(({ name }) => name === filter.value) ??
-    projects.value[0]
-)
+const usual = computed(() => projects.value.find(({ name }) => name === filter.value) ?? projects.value[0])
+const project = computed(() => projects.value.find(({ id }) => id === picked.value.project) ?? usual.value)
 const contacts = computed(() => project.value?.contacts ?? [])
 const to = computed(() => contacts.value.find(({ address }) => address === picked.value.to) ?? contacts.value[0])
 const text = computed({ get: () => sessions.draftOf(DRAFT), set: (value) => sessions.drafts.set(DRAFT, value) })
@@ -55,20 +51,27 @@ async function submit(): Promise<void> {
 <template>
   <template v-if="project && to">
     <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
-    <StartDock v-model="text" allowed rests :ready="ready" :starting="acting" :hint="t.inbox.begin" @send="submit">
-      <template #place>
+    <ComposerDock v-model="text" at="letter" :ready="ready" :locked="acting" @send="submit">
+      <template v-if="projects.length > 1" #project>
         <ComposerChoice
-          v-if="projects.length > 1"
           :label="t.project"
           :value="project.id"
           :shown="project.name"
+          :differs="project.id !== usual?.id"
           @pick="picked = { project: $event, to: '' }"
         >
           <template #icon><Folder aria-hidden="true" /></template>
           <option v-for="item in projects" :key="item.id" :value="item.id">{{ item.name }}</option>
         </ComposerChoice>
-        <ContactChoice :contacts="contacts" :to="to" @pick="picked = { project: project.id, to: $event }" />
       </template>
-    </StartDock>
+      <template #contact>
+        <ContactChoice
+          :contacts="contacts"
+          :to="to"
+          :usual="contacts[0]"
+          @pick="picked = { project: project.id, to: $event }"
+        />
+      </template>
+    </ComposerDock>
   </template>
 </template>

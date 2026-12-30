@@ -18,9 +18,10 @@ describe('unterer Rand einer Session', () => {
     expect(dockOf('native', { ...waiting, control: false })).toBe('right')
   })
 
-  it('bedient ein Terminal mit dem Recht oder bei freier Eingabe', () => {
+  it('bedient ein Terminal nur mit dem Recht, auch bei freier Eingabe (remote-control/368)', () => {
     expect(dockOf('terminal', view({ terminal, control: true }))).toBe('terminal')
-    expect(dockOf('terminal', view({ terminal, writable: true }))).toBe('terminal')
+    expect(dockOf('terminal', view({ terminal, writable: true, control: true }))).toBe('terminal')
+    expect(dockOf('terminal', view({ terminal, writable: true, control: false }))).toBe('right')
     expect(dockOf('terminal', view({ terminal, control: false }))).toBe('right')
   })
 
@@ -34,6 +35,11 @@ describe('unterer Rand einer Session', () => {
     expect(dockOf('native', view({ ...closed, status: 'needs-you' }))).toBe('closed')
     expect(dockOf('native', view({ closed: true, status: 'running' }))).toBe('closed')
     expect(dockOf('terminal', view(closed))).toBe('closed')
+  })
+
+  it('liest nur, wo der Chat ohne Rückfrage handelt und dem Gerät das Recht für Freigaben fehlt', () => {
+    expect(dockOf('native', view({ unasked: true }))).toBe('right')
+    expect(dockOf('native', view({ unasked: true, status: 'running' }))).toBe('right')
   })
 
   it('schreibt in einen Chat und hält das Feld im Lauf für danach bereit', () => {

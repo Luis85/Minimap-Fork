@@ -39,7 +39,16 @@ const all =
 
 type Api<A extends Area, M extends keyof NonNullable<ExtensionApi[A]>> = NonNullable<ExtensionApi[A]>[M]
 
-const READ = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
+const READ = [
+  'not-open',
+  'missing',
+  'not-a-file',
+  'outside',
+  'too-large',
+  'not-text',
+  'credential-file',
+  'failed'
+] as const
 const WRITE = ['expect-required', 'blocked', 'locked', 'changed', 'exists', 'denied', 'no-space', 'read-only'] as const
 const TICKET = [
   'not-open',

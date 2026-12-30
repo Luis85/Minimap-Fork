@@ -115,3 +115,24 @@ it('öffnet die Mindmap; „Zurück“ führt in den Chat', async () => {
   })
   expect(sheet(page).exists()).toBe(false)
 })
+
+it('schließt mit der Tastatur über Esc und lässt die Leseposition, wo sie war', async () => {
+  const page = await pairedPage()
+  await open(page)
+  const reading = page.get('.view .scroll').element
+  Object.defineProperties(reading, { scrollHeight: { value: 3000 }, clientHeight: { value: 600 } })
+  reading.scrollTop = 420
+  reading.dispatchEvent(new Event('scroll'))
+  ;(opener(page).element as HTMLElement).focus()
+  await openMenu(page)
+  // Vorleser beginnen am Titel des Blatts, von dort führt die Tab-Taste zu den Aktionen.
+  expect(document.activeElement).toBe(sheet(page).get('h2').element)
+  expect(sheet(page).attributes('aria-labelledby')).toBe(sheet(page).get('h2').attributes('id'))
+  for (const item of sheet(page).findAll('[data-slot="way"]')) expect(item.element.tagName).toBe('BUTTON')
+  await sheet(page).trigger('cancel')
+  await settle()
+  await settle()
+  expect(sheet(page).exists()).toBe(false)
+  expect(page.get('.view .scroll').element.scrollTop).toBe(420)
+  expect(document.activeElement).toBe(opener(page).element)
+})

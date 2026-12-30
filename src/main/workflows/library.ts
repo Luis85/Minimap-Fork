@@ -1,11 +1,19 @@
+import { contributedFile } from '../../shared/workflows/contributed'
 import { workflowCall } from '../../shared/workflows/service'
 import { archived, frozenName, publicationFile, readWorkflowFile, workflowSummary } from '../../shared/workflows/file'
 import type { AbsolutePath } from '../../shared/brands'
-import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
+import {
+  WORKFLOW_FOLDER,
+  type LibraryProblem,
+  type WorkflowDocument,
+  type WorkflowListing
+} from '../../shared/contract/workflows'
 import { writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
 import { triggerOf } from '../../shared/workflows/triggers'
 import { validateWorkflow } from '../../shared/workflows/validation'
+import type { ContributedWorkflows } from '../ports/contributed-workflows'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createWorkflowFiles } from './files'
 import { boundDefinition, uniqueVersion } from './publications'
@@ -17,8 +25,6 @@ interface Library {
   documents: WorkflowDocument[]
   problems: LibraryProblem[]
 }
-/** Der Ordner der Bibliothek, wie eine Ablehnung ihn nennt. */
-export const WORKFLOW_FOLDER = '.minimap/workflows'
 const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem => ({ entry, reason })
 
 /** Die Zeile der Bibliothek: dazu der Auslöser. Er steht nicht in `workflowSummary`, sonst trüge das Projekt-Kit den Ereigniskatalog. */
@@ -27,12 +33,41 @@ function summary(document: WorkflowDocument) {
   return { ...workflowSummary(document), ...(trigger && { trigger }) }
 }
 
-/** Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. */
-export function createWorkflowLibrary(files: EnvironmentFiles, environment: AbsolutePath) {
+const contributedName = (file: string) => frozenName(file) && file.includes('@')
+
+/** Eine beigetragene Fassung als Dokument; ihr Name sagt, dass nichts sie ändern darf. */
+function contributedDocument(definition: WorkflowDefinition): WorkflowDocument[] {
+  const { id, version } = definition
+  if (!version) return []
+  const file = contributedFile({ id, version })
+  return [{ file, revision: version, definition, metadata: { targetNamespace: 'http://minimap.dev/workflows' } }]
+}
+
+/**
+ * Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. `contributed`:
+ * Fassungen aus Erweiterungen (ADR 0068), gelesen mit denselben Dateien wie die des Projekts. `worktrees`: Eine genau
+ * genannte Fassung, die der Ordner der Umgebung nicht enthält, findet sich auch dort (checks/13); `list` nennt sie nicht.
+ */
+export function createWorkflowLibrary(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  contributed: ContributedWorkflows = () => [],
+  worktrees: () => readonly AbsolutePath[] = () => []
+) {
   const entries = createWorkflowFiles(files, environment)
   const snapshotName = (text: string) => publicationFile(files.hash.sha256OfText(text))
 
+  async function contributions(folder = environment): Promise<WorkflowDocument[]> {
+    // Auch aus ihnen werden Aufträge: Minimaps Datenordner bleibt außen vor, wie bei `createWorkflowFiles`.
+    const read = await Promise.all(contributed().map((of) => of(agentView(files), folder)))
+    return read.flat().flatMap(contributedDocument)
+  }
+
   async function read(file: string): Promise<DocumentRead> {
+    if (contributedName(file)) {
+      const found = (await contributions()).find((one) => one.file === file)
+      if (found) return found
+    }
     const item = await entries.read(file)
     if ('reason' in item) return failed(file, item.reason)
     const doc = readWorkflowFile(file, item.text, files.hash.sha256OfText)
@@ -43,7 +78,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function scan(): Promise<Library | LibraryProblem> {
     const names = await entries.list()
     if (!Array.isArray(names)) return failed(WORKFLOW_FOLDER, names.reason)
-    const result: Library = { documents: [], problems: [] }
+    const result: Library = { documents: await contributions(), problems: [] }
     // Gleichzeitig: Nacheinander stünde jede Datei einzeln hinter dem Lesen der Tickets an, das Einschalten Minuten.
     for (const item of await Promise.all(names.map(read))) {
       if ('reason' in item) result.problems.push(item)
@@ -61,10 +96,20 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function version({ id, version }: { id: string; version: string }): Promise<DocumentRead> {
     const all = await scan()
     if ('reason' in all) return all
-    const item = uniqueVersion(all.documents, id, version)
-    if (!item) return failed(WORKFLOW_FOLDER, 'binding')
+    const found = uniqueVersion(all.documents, id, version)
+    if (found) return startable(found, all.documents)
+    const filed = all.documents.filter(({ file }) => !contributedName(file))
+    for (const folder of worktrees()) {
+      const documents = [...filed, ...(await contributions(folder))]
+      const item = uniqueVersion(documents, id, version)
+      if (item) return startable(item, documents)
+    }
+    return failed(WORKFLOW_FOLDER, 'binding')
+  }
+
+  function startable(item: WorkflowDocument, documents: WorkflowDocument[]): DocumentRead {
     if (archived(item.definition) || !validateWorkflow(item.definition).canStart) return failed(item.file, 'invalid')
-    return boundDefinition(item.definition, all.documents) ? item : failed(item.file, 'binding')
+    return boundDefinition(item.definition, documents) ? item : failed(item.file, 'binding')
   }
 
   async function open({ file }: { file: string }): Promise<DocumentRead> {
@@ -126,7 +171,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
     if ('reason' in item) return item
     if (frozenName(input.next)) return failed(input.next, 'immutable')
     const moved = await entries.rename(item.file, input.next, item.revision)
-    if ('reason' in moved) return { ...moved, entry: input.file }
+    if ('reason' in moved) return moved
     return { ...item, file: input.next, revision: moved.version }
   }
 

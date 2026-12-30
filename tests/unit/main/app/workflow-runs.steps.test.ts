@@ -1,4 +1,5 @@
 /** Aufträge ohne Fensterbedarf in einer Umgebung ohne Fenster, mit den Ausführern des Zusammenbaus (workflow-board/78). */
+import { listedWorktrees } from '@tests/fakes/worktree-files'
 import { expect, it, vi } from 'vitest'
 import { withWorkflowActors } from '@src/main/app/workflow-actors'
 import { gitWorkflow } from '@src/main/git'
@@ -46,7 +47,7 @@ it('Befehl, externer Aufruf und Git-Schritt laufen mit den Ausführern der App o
         workflows: { workspaces: { read: () => ({ value: undefined }), change: () => 'saved' } },
         claudeReady: {},
         git: {
-          workflow: gitWorkflow(cli),
+          workflow: gitWorkflow(cli, listedWorktrees()),
           checkout: {
             status: async () => ({ value: { changes: 0, conflicts: 0, operation: null, ahead: 0, behind: 0 } })
           }

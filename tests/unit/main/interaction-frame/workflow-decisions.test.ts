@@ -58,6 +58,14 @@ describe('Entscheidungen für Workflows', () => {
     expect(answeredAt).toHaveBeenCalledWith(expect.objectContaining({ id: 'i7' }), 'e1')
   })
 
+  it('sagt, ob der lesbare Speicher die Frage vergaß; ungelesen heißt nur „nicht zu finden“', async () => {
+    const isGone = vi.fn((_environment: string, id: string) => id === 'i7')
+    const decisions = createWorkflowDecisions({ interactionsOf: () => [], isGone, awaited })
+    expect(await decisions.verdict(ENV, 'i7', release)).toEqual({ kind: 'open', cause: 'gone' })
+    expect(await decisions.verdict(ENV, 'i8', release)).toEqual({ kind: 'open', cause: 'missing' })
+    expect(isGone).toHaveBeenCalledWith(ENV, 'i7')
+  })
+
   it('merkt je Umgebung den ganzen Stand, worauf Läufe warten, und meldet nur Änderungen', () => {
     const own = createAwaitedAnswers(createStateSource())
     const decisions = createWorkflowDecisions({ interactionsOf: () => [], awaited: own })

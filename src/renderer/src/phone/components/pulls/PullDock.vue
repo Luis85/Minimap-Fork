@@ -12,7 +12,7 @@ import { useOffer } from '../../composables/use-offer'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartChoice } from '../../composables/use-start-choice'
 import { useStartImages } from '../../composables/use-start-images'
-import StartDock from '../start/StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import { writing } from '../../start/start-choice'
 import OfferState from '../start/OfferState.vue'
 import StartOptions from '../start/StartOptions.vue'
@@ -34,11 +34,13 @@ const { online } = useConnection()
 const { allowed, project, offer: listed, failed, hint, load } = useOffer({ fixed: props.project })
 
 const offer = computed(() => listed.value && writing(listed.value))
-const { choice, pick } = useStartChoice(offer)
+const { choice, differs, lapsed, pick, accept } = useStartChoice(offer, { at: props.pull.id, settled: true })
 const { images, attached } = useStartImages(props.pull.id, offer, choice, project)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
-const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)
+const ready = computed(
+  () => online.value && !props.starting && !lapsed.value.length && !!choice.value && !!message.value
+)
 
 function submit(): void {
   if (!ready.value || !choice.value) return
@@ -49,22 +51,31 @@ function submit(): void {
 
 <template>
   <div class="flex-none px-4">
-    <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
+    <OfferState
+      v-if="allowed"
+      :hint="missing"
+      :offer="offer"
+      :chosen="!!choice"
+      :failed="failed"
+      :lapsed="{ parts: lapsed }"
+      @accept="accept"
+      @retry="load"
+    />
   </div>
   <StartProgress docked :starting="starting" :problem="problem" :text="message" :images="images" @retry="submit" />
-  <StartDock
+  <ComposerDock
+    at="pull-question"
     :model-value="starting ? '' : prompt"
     :allowed="allowed"
     :images="starting ? undefined : images"
-    rests
     :ready="ready"
-    :starting="starting"
-    :label="t.ownAnswer"
-    :action="t.reply"
+    :locked="starting"
     @update:model-value="prompt = $event"
     @device="$emit('device')"
     @send="submit"
   >
-    <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
-  </StartDock>
+    <template v-if="offer" #start
+      ><StartOptions :offer="offer" :choice="choice" :differs="differs" @pick="pick"
+    /></template>
+  </ComposerDock>
 </template>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chosen } from '@src/renderer/src/phone/start/start-choice'
+import { chosen, deviations } from '@src/renderer/src/phone/start/start-choice'
 import type { RemoteOffer, RemoteProvider } from '@src/shared/remote'
 
 const ready = (part: Partial<RemoteProvider> = {}): RemoteProvider => ({
@@ -50,5 +50,29 @@ describe('Auswahl für eine neue Session', () => {
     expect(chosen(offer(ready()), { ...wanted, effort: 'max' })).toMatchObject({ effort: 'low' })
     expect(chosen(offer(ready()), { ...wanted, model: 'weg' })).toMatchObject({ model: 'm', effort: 'low' })
     expect(chosen(offer(ready({ profiles: ['read-only'] })), wanted)).toMatchObject({ profile: 'read-only' })
+  })
+})
+
+describe('Abweichung von der Vorgabe', () => {
+  const both = offer(
+    ready({
+      models: [
+        { id: 'm', efforts: ['low', 'high'], defaultEffort: 'low' },
+        { id: 'n', efforts: ['high', 'max'], defaultEffort: 'max' }
+      ]
+    })
+  )
+  const usual = chosen(both)!
+
+  it('nennt nur, was jemand anders wählte', () => {
+    expect(deviations(both, usual, usual)).toEqual({ model: false, effort: false, profile: false })
+    expect(deviations(both, { ...usual, profile: 'read-only' }, usual)).toMatchObject({ profile: true, effort: false })
+    expect(deviations(both, { ...usual, effort: 'high' }, usual)).toMatchObject({ model: false, effort: true })
+  })
+
+  it('zählt den Aufwand, den ein anderes Modell mitbringt, nicht mit', () => {
+    const other = { ...usual, model: 'n', effort: 'max' }
+    expect(deviations(both, other, usual)).toEqual({ model: true, effort: false, profile: false })
+    expect(deviations(both, { ...other, effort: 'high' }, usual)).toMatchObject({ effort: true })
   })
 })

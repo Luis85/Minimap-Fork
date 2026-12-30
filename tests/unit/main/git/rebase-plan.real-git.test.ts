@@ -8,6 +8,7 @@ import { readInspection } from '@src/main/git/git-inspect'
 import type { GitBarSources } from '@src/main/git/git-bar-sources'
 import { matchesPlan, validOrder, type RebasePlan, type RebaseRow } from '@src/shared/git/rebase-plan'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/git/window-git-runs'
 import { sendTag } from '@src/main/git/administration'
 import type { PanelRun } from '@src/main/git/panel-run'
 import { fakePtyPort } from '@tests/fakes/pty'
@@ -33,13 +34,16 @@ async function example() {
   const plan: RebasePlan = { mode: 'plan', branch: 'main', head, base, rows }
   const platform = process.platform === 'win32' ? 'win32' : 'posix'
   const sources: GitBarSources = { cli, files: nodeGitFiles, platform, readText: async () => undefined }
-  const actions = createGitActions({
-    cli,
-    files: nodeGitFiles,
-    visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined, quietMs: 10 },
-    refresh: () => {},
-    platform
-  })
+  const actions = windowGitRuns(
+    createGitActions({
+      authorize: async () => ({ dispose: () => undefined }),
+      cli,
+      files: nodeGitFiles,
+      visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined, quietMs: 10 },
+      refresh: () => {},
+      platform
+    })
+  )
   const run = (action: GitAction, confirm = async () => true) =>
     actions.run(absolutePath(repo), action, { page: 1, requestId: 1, confirm, output: () => {}, prompt: () => {} })
   return { repo, cli, git, plan, tip, run, sources }
@@ -62,7 +66,11 @@ describe('Interaktiver Rebase über den Schreibdienst', () => {
         validate: async () => true,
         uncertain: () => {},
         pendingReview: new Map(),
-        confirm: async () => true,
+        confirm: () => true,
+        answers: [],
+        made: undefined,
+        committed: () => {},
+        wantedInput: () => false,
         launch: async (args, verify) => {
           if (!(await verify())) return { reason: 'refused' }
           calls.push(args)
@@ -73,7 +81,8 @@ describe('Interaktiver Rebase über den Schreibdienst', () => {
       expect(await sendTag(run, input)).toEqual({ ok: true })
       expect(calls[0]?.slice(-3)).toEqual(['--', 'tags', plan.head + ':refs/tags/v1'])
       expect(await sendTag(run, { ...input, previous: 'file:///tmp' })).toEqual({ ok: false, reason: 'refused' })
-      run.confirm = async () => {
+      // Nach der ersten Prüfung zeigt der Remote woanders hin.
+      run.validate = async () => {
         await git('remote', 'set-url', 'tags', url + '2')
         return true
       }

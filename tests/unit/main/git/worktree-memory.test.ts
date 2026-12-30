@@ -215,6 +215,19 @@ describe('Entfernte Worktrees (worktree-management/11)', () => {
     expect(memory.removedOf('/repo')).toEqual([])
   })
 
+  it('nennt Git den Pfad wieder, fehlt er danach nicht unbemerkt; erst eine vollständige Liste klärt es', () => {
+    const { memory, setKey } = memoryOf({ '/repo': { '/repo.worktrees/a': { removed: true } } })
+    expect(memory.knowsOther('/repo', [])).toBe(false)
+    memory.seenSince('/repo', ['/repo.worktrees/a'], 7)
+    expect(memory.knows('/repo', '/repo.worktrees/a')).toBe(true)
+    expect(memory.knowsOther('/repo', [])).toBe(true)
+    // Begann der Blick nur vor dem Entfernen, bleibt „entfernt“ gemerkt, und niemand fragt noch einmal.
+    memory.keepOnly('/repo', [])
+    expect(setKey).toHaveBeenLastCalledWith('worktrees.json', '/repo', { '/repo.worktrees/a': { removed: true } })
+    expect(memory.removedOf('/repo')).toEqual(['/repo.worktrees/a'])
+    expect(memory.knowsOther('/repo', [])).toBe(false)
+  })
+
   it('ein fremder Worktree gehört Minimap nicht', () => {
     const { memory } = memoryOf({ '/repo': { '/repo.worktrees/b': { commitsOn: 'x' } } })
     expect(memory.isOwn('/repo', '/repo.worktrees/b')).toBe(false)

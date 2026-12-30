@@ -24,6 +24,12 @@ export const pageContext: Messages['sidebar']['pageContext'] = {
       branch: 'against the branch'
     }
   },
+  phone: {
+    heading: 'Open on the phone:',
+    'other-page': 'No session',
+    'other-project': 'Another project',
+    since: (time: string): string => `Since: ${time}`
+  },
   pages: {
     grid: 'All sessions',
     file: 'File',

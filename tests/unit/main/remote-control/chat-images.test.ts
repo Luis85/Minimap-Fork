@@ -1,9 +1,15 @@
 /** Gesendete Bilder im Verlauf (remote-control/227): was das Handy davon erfährt und was es öffnen darf. */
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { imagePath, type RemoteStart } from '@src/shared/remote'
 import type { SentImage, SentImageQuery } from '@src/main/ports/native-agent-provider'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { pairedDevice } from '../adapters/remote-control/paired-device'
 import { route, shared, startable } from './computer'
+
+const cleanups: (() => unknown)[] = []
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
+})
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
 const stored: SentImage = { type: 'image/png', data: 'iVBORw0KGgo=' }
@@ -76,6 +82,19 @@ it('öffnet nur, was in diesem Chat gesendet wurde: kein fremder Chat, Auftrag o
     expect(await statusOf(`/image/${mine.id}/${bad}/0`)).toBeGreaterThanOrEqual(400)
   expect(read).not.toHaveBeenCalled()
   expect(await statusOf(imagePath(mine.id, turn, 0))).toBe(200)
+})
+
+it('antwortet so, dass der Browser nichts behält, und nach dem Entkoppeln gar nicht mehr', async () => {
+  const { chat, begin } = await computer(async () => stored)
+  const { id, history } = await begin([png])
+  const { call, devices, id: device, headersOf } = await pairedDevice(chat, cleanups)
+  const path = imagePath(id, history.pictures![0]!.turn, 0)
+  expect(await headersOf(path)).toMatchObject({ 'cache-control': 'no-store' })
+  expect((await call(path)).status).toBe(200)
+  await devices.revoke(device)
+  const refused = await call(path)
+  expect(refused.status).toBe(401)
+  expect(refused.data).not.toContain(stored.data)
 })
 
 it('gibt nichts heraus, was kein Bild vom Handy sein kann, und nichts, was es nicht mehr gibt', async () => {

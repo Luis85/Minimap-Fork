@@ -65,7 +65,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
     typeof extensions.grant
   >[1])
   worktrees.save(root, { [`${folderKey(root, platform)}.worktrees/ast`]: { portBase: 4000 } })
-  worktrees.approve(root, ['npm install'])
+  worktrees.saveApprovals(root, [['npm install']])
   studio.assignments.assign(root, 'prototyp', sid(`studio-${name}`))
   studio.selectRule(root, { gap: 4, revision: 1, definition: 'x' })
   studio.remember(sid(`tool-${name}`), { key: 'a', environment: root, root })
@@ -120,6 +120,8 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.markdownDrafts, tuple('entwurf.md'), { a: 1 })
   list(f.workflowTriggers, 'entries', { id: name, environment: root })
   list(f.workflowProposals, 'entries', { id: name, environment: root })
+  list(f.workflowGrantRequests, 'requests', { id: name, environment: root })
+  list(f.workflowGrantRequests, 'approvals', { workflow: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })
@@ -163,6 +165,8 @@ async function fillFiles(root: AbsolutePath, name: string) {
   await writeFile(file('inbox-roots', sha(root)), JSON.stringify(binding))
   await mkdir(file('studio-captures', sha(root)), { recursive: true })
   await writeFile(file('studio-captures', sha(root), 'a.png'), 'png')
+  await mkdir(file('workflow-runs', sha(root)), { recursive: true })
+  await writeFile(file('workflow-runs', sha(root), '2026-12-29.jsonl'), JSON.stringify({ ids: ['a'], runs: [root] }))
   const locks = autopilotLocks(file('autopilot-locks'))
   expect(locks.acquire(root)).toBe(true)
   locks.dispose()
@@ -288,4 +292,19 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(update).toHaveBeenCalled()
     expect(await readFile(file('layouts.json'), 'utf8')).toBe(before)
   })
+})
+
+it('nimmt mit einem Ordner auch die unlesbaren Zeilen des Registers und ihre Zuordnungen fort (sessions/102)', async () => {
+  const [gone, stays] = [absolutePath(join(temp, 'weg')), absolutePath(join(temp, 'bleibt'))]
+  const { data, folders } = stores()
+  const raw = { id: 'fremd', lifecycle: 'paused' }
+  const both = <T>(value: T) => ({ [gone]: value, [stays]: value })
+  data.update(APP_FILES.sessionRegister, () => ({
+    ...{ format: 1, byEnvironment: both([raw]), turnOwners: both({ fremd: 5, hosts: {} }) }
+  }))
+  expect(await (await folders.plan([gone]))()).toEqual({ failed: [] })
+  expect(data.read(APP_FILES.sessionRegister)).toMatchObject({
+    value: { byEnvironment: { [stays]: [raw] }, turnOwners: { [stays]: { fremd: 5, hosts: {} } } }
+  })
+  expect(JSON.stringify(data.read(APP_FILES.sessionRegister))).not.toContain(JSON.stringify(gone).slice(1, -1))
 })

@@ -4,6 +4,10 @@
  * derselbe, ein anderer Exit-Code heißt `exit`.
  */
 import { changedFilesOf } from '../../shared/git/worktree-details'
+import { everyWorktreeListed, type AdminFacts } from '../../shared/git/worktree-completeness'
+import { parseWorktreeList } from '../../shared/git/worktree-output'
+import type { PathPlatform } from '../../shared/path-containment'
+import { pathRulesFor } from '../platform'
 import type { GitInbox, GitReason, GitResult, GitWorkflow } from '../ports/git'
 import type { ConfirmedIndex, GitCli, GitRun } from '../ports/git-cli'
 
@@ -29,8 +33,12 @@ type WorkflowCommands = Pick<
   | 'fetchBranch'
   | 'advanceBranch'
   | 'fastForward'
+  | 'namesAt'
+  | 'textAt'
   | 'workflowIndex'
   | 'workflowCommit'
+  | 'committable'
+  | 'publishFile'
   | 'workflowMerge'
   | 'workflowRebase'
   | 'isMerged'
@@ -43,7 +51,10 @@ type WorkflowCommands = Pick<
 /** Eine Einstellung des Rechners, des Kontos oder des Aufrufs, nicht des Repos (`git config --show-scope`). */
 const OUTSIDE_REPO = /^(?:system|global|command)\t/
 
-export function gitWorkflow(cli: WorkflowCommands): GitWorkflow {
+export function gitWorkflow(
+  cli: WorkflowCommands,
+  { files, platform }: { files: AdminFacts; platform: PathPlatform }
+): GitWorkflow {
   return {
     async safe(repo) {
       const run = await cli.workflowSafe(repo)
@@ -65,10 +76,19 @@ export function gitWorkflow(cli: WorkflowCommands): GitWorkflow {
     fetchBranch: read((repo: string, branch: string) => cli.fetchBranch(repo, 'origin', branch)),
     advanceBranch: read((repo: string, branch: string) => cli.advanceBranch(repo, 'origin', branch)),
     fastForward: read((folder: string, commit: string) => cli.fastForward(folder, commit)),
+    async namesAt(repo, commit, folder) {
+      const listed = stdoutOf(await cli.namesAt(repo, commit, folder))
+      if ('reason' in listed) return listed
+      const paths = listed.value.split('\0').filter(Boolean)
+      return { value: paths.map((path) => path.slice(path.lastIndexOf('/') + 1)) }
+    },
+    textAt: read((repo: string, commit: string, path: string) => cli.textAt(repo, commit, path)),
     index: read((repo: string, head: string) => cli.workflowIndex(repo, head)),
     commit: read((repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>) =>
       cli.workflowCommit(repo, message, index, allowed)
     ),
+    committable: (folder) => cli.committable(folder),
+    publishFile: (folder, file) => cli.publishFile(folder, file),
     merge: read((repo: string, hash: string) => cli.workflowMerge(repo, hash)),
     rebase: read((repo: string, hash: string) => cli.workflowRebase(repo, hash)),
     async isMerged(repo, branch, base) {
@@ -86,6 +106,8 @@ export function gitWorkflow(cli: WorkflowCommands): GitWorkflow {
     },
     status: read((folder: string) => cli.status(folder)),
     listWorktrees: read((repo: string) => cli.listWorktrees(repo)),
+    listsAll: (listing) =>
+      everyWorktreeListed(parseWorktreeList(listing) ?? [], files, pathRulesFor(platform), platform),
     listIgnored: read((folder: string) => cli.listIgnored(folder))
   }
 }

@@ -292,3 +292,38 @@ it('schickt mit einem Daumen keine Anhänge des Entwurfs mit und lässt sie steh
   expect(order).not.toHaveProperty('images')
   expect(shown(page)).toEqual([url('EINS')])
 })
+
+it('schließt das Menü am Plus mit „Zurück“ über demselben Chat; Text, Schreibmarke und Fokus bleiben (remote-control/243)', async () => {
+  const page = await chat()
+  const field = page.get<HTMLTextAreaElement>('textarea')
+  field.element.focus()
+  await field.setValue('Halb fertig')
+  field.element.setSelectionRange(4, 4)
+  await click(page, 'Hinzufügen')
+  expect(page.find('[role=menu]').exists()).toBe(true)
+  history.back()
+  await vi.waitFor(async () => {
+    await settle()
+    expect(page.find('[role=menu]').exists()).toBe(false)
+  })
+  const after = page.get<HTMLTextAreaElement>('textarea').element
+  expect(after).toBe(field.element)
+  expect([after.value, after.selectionStart, document.activeElement === after]).toEqual(['Halb fertig', 4, true])
+  // Der Verlauf steht wieder am Chat: Das nächste „Zurück“ verlässt ihn.
+  await vi.waitFor(async () => {
+    await settle()
+    expect(history.state).toEqual({ place: 2 })
+  })
+  history.back()
+  await vi.waitFor(async () => {
+    await settle()
+    expect(page.find('.view').exists()).toBe(false)
+  })
+})
+
+it('nennt im Menü am Plus den Grund, wenn das Modell keine Bilder liest; Dateien gehen weiter (remote-control/243)', async () => {
+  const page = await chat({ images: false })
+  await click(page, 'Hinzufügen')
+  expect(page.get('[role=menu]').text()).toContain('Dieses Modell liest keine Bilder.')
+  expect(button(page, 'Foto oder Datei').attributes('disabled')).toBeUndefined()
+})

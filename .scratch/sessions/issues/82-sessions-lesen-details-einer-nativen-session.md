@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/54, agenten-zugriff/38, workflow-board/68, 81
+**Blocked by:** agenten-zugriff/54, agenten-zugriff/38, workflow-board/68, 81, 109, 112, 113, 117, 119, 121, 124
 
 **Status:** ready-for-agent
 
@@ -38,3 +38,4 @@ Einträge (14): `native.mail`, `native.files`, `native.inventory`, `native.folde
 ## Comments
 
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
+- 2026-12-28 (Schnitt zu Paket 20): Der Session-Kern kommt vor 82 bis 91 (E375). Die Zeile der Blocker nennt die letzten Tickets seiner Stränge; 83 bis 91 hängen über 82 daran. 104, 114, 116 und agent-inbox/72 halten nichts auf.

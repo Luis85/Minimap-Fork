@@ -59,7 +59,7 @@ export function routeWorkContexts(
   const own = () => contexts.as(owner)
   const inWindow = windowEnvironment(registry)
   /** Meldet eine geschriebene Revision; Fenster anderer Projekte kennen die ID nicht und übergehen sie. */
-  function announce(reply: WorkContextAccess<WorkContext>) {
+  function announce<T extends WorkContext>(reply: WorkContextAccess<T>) {
     if ('value' in reply) {
       const { id, revision } = reply.value
       for (const { page } of registry.environmentPages()) publish(page, entries.changed, { id, revision })
@@ -141,8 +141,8 @@ export function routeWorkContexts(
       ),
     drafts: ({ id }, sender) => inWindow(sender, (environment) => own().drafts(environment, id)),
     saveDraft: ({ id, draft }, sender) => inWindow(sender, (environment) => own().saveDraft(environment, id, draft)),
-    discardDraft: ({ id, draftId }, sender) =>
-      inWindow(sender, (environment) => own().discardDraft(environment, id, draftId)),
+    discardDraft: ({ id, draftId, draftSaved }, sender) =>
+      inWindow(sender, (environment) => own().discardDraft(environment, id, draftId, draftSaved)),
     access: ({ id }, sender) => inWindow(sender, (environment) => contexts.access(environment, id)),
     setSectionRight: ({ id, right }, sender) =>
       inWindow(sender, async (environment) =>

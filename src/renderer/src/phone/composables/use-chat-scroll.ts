@@ -1,6 +1,6 @@
 /**
  * Wohin der Verlauf rollt: Wer unten liest, folgt dem Ende; wer weiter oben liest, bleibt dort und erfährt nur, dass unten
- * etwas ist (remote-control/28). Eine eigene Nachricht führt immer ans Ende (263). Eine neue Frage liest man von oben; eine
+ * etwas ist (remote-control/28). Eine eigene Nachricht führt immer ans Ende (263). Eine offene Frage liest man von oben; eine
  * Freigabe steht nicht im Verlauf, sondern am unteren Rand. Nur hier entscheidet sich das, wodurch der Inhalt auch wächst
  * (remote-control/218); solange ein Finger rollt, gar nicht.
  */
@@ -21,8 +21,12 @@ interface Shown {
   history: Readonly<Ref<RemoteHistory | undefined>>
   /** Welche Anfrage offen ist; leer ohne. */
   requestKey: Readonly<Ref<string>>
+  /** Welche Frage eines Agenten offen ist; sie steht als Karte mit `data-open` im Verlauf (431). Eine Anfrage geht vor. */
+  questionKey: Readonly<Ref<string>>
   /** Die eigene Nachricht, solange sie unterwegs ist. */
   sending: Readonly<Ref<object | undefined>>
+  /** Statt des Gesprächs steht der Entwurf da. */
+  showsDraft: Readonly<Ref<boolean>>
 }
 
 /** Ändert sich, sobald unten etwas dazukommt, auch wenn nur die letzte Antwort wächst. */
@@ -33,10 +37,17 @@ function lastOf(history: RemoteHistory | undefined): string {
 }
 
 /** Braucht in der Ansicht die Referenzen `scroller` und `card`. */
-export function useChatScroll({ atEnd, view, history, requestKey, sending }: Shown) {
+export function useChatScroll({ atEnd, view, history, requestKey, questionKey, sending, showsDraft }: Shown) {
   const content = useTemplateRef<{ $el: HTMLElement }>('scroller')
   const scroller = computed(() => content.value?.$el)
   const card = useTemplateRef<{ $el: HTMLElement }>('card')
+  /** Was gerade eine Antwort braucht; leer ohne. */
+  const askedKey = computed(() => requestKey.value || questionKey.value)
+  /** Seine Karte im Verlauf; eine Freigabe hat keine. */
+  const asked = (): HTMLElement | undefined => {
+    if (card.value) return card.value.$el
+    return (!requestKey.value && scroller.value?.querySelector<HTMLElement>('[data-question][data-open]')) || undefined
+  }
   /** Unten kam etwas dazu, während man weiter oben liest. */
   const unseen = ref(false)
   /** Die offene Anfrage steht unterhalb des Bildes. */
@@ -60,7 +71,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     line.note(box)
     atEnd.value = isAtEnd(box)
     if (atEnd.value) unseen.value = false
-    const element = card.value?.$el
+    const element = asked()
     requestBelow.value =
       !!element && height > 0 && element.getBoundingClientRect().top > box.getBoundingClientRect().bottom - 4 * MARGIN
   }
@@ -81,7 +92,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   }
   function toRequest(): void {
     const box = scroller.value
-    const element = card.value?.$el
+    const element = asked()
     // Eine Freigabe steht am unteren Rand: Dann zählt das Ende des Verlaufs.
     if (!element) return toEnd()
     if (!box) return
@@ -133,9 +144,9 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   })
 
   /** Die Anfrage, zu der zuletzt gerollt wurde; wechselt sie, bestimmt sie allein, wohin es geht. */
-  let reached = requestKey.value
+  let reached = askedKey.value
   watch(view, async (now, before) => {
-    if (requestKey.value !== reached) return
+    if (askedKey.value !== reached) return
     const follows = !before || atEnd.value
     await nextTick()
     if (now?.terminal) return
@@ -160,18 +171,34 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     await nextTick()
     toEnd()
   })
-  watch(requestKey, async (key, before) => {
+  watch(askedKey, async (key, before) => {
     // Eine beantwortete Anfrage stand im Bild; danach geht es am Ende weiter.
     const follows = atEnd.value || (!!before && !requestBelow.value)
     await nextTick()
     reached = key
     // Der untere Rand hat gewechselt. Stand der Fokus dort, geht er auf das, was jetzt zu lesen ist.
     if (document.activeElement === document.body)
-      ((follows && card.value?.$el) || scroller.value)?.focus({ preventScroll: true })
+      ((follows && asked()) || scroller.value)?.focus({ preventScroll: true })
     if (!follows) hold()
-    else if (key && card.value) toRequest()
+    else if (key && asked()) toRequest()
     else toEnd()
   })
 
-  return { unseen, requestBelow, onScroll: scrolled, toEnd, toRequest }
+  /** Liegt die offene Anfrage im Bild, ist sie das Ziel, nicht das Ende darunter. */
+  const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !askedKey.value))
+  watch(showsDraft, async (shown) => {
+    await nextTick()
+    if (!shown) (askedKey.value ? toRequest : toEnd)()
+  })
+  /** Auf Wunsch des Lesers; der Knopf dafür verschwindet, darum geht der Fokus mit. */
+  function showRequest(): void {
+    toRequest()
+    asked()?.focus({ preventScroll: true })
+  }
+  return {
+    ...{ unseen, requestBelow, offersEnd, onScroll: scrolled, toRequest: showRequest },
+    /** Was unter dem Bild wartet. */
+    below: computed(() => (requestBelow.value ? (requestKey.value ? 'request' : 'question') : undefined)),
+    toLast: (): void => (requestBelow.value ? showRequest() : toEnd())
+  }
 }

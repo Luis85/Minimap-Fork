@@ -16,10 +16,11 @@ import type { WorkflowRuns } from '../../ports/workflow-runs'
 import type { MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { RunsView, TriggersView } from '../../../shared/workflows/runs-view'
 import { triggerOf } from '../../../shared/workflows/triggers'
-import { createWorkflowLibrary, WORKFLOW_FOLDER } from '../../workflows'
+import { WORKFLOW_FOLDER } from '../../../shared/contract/workflows'
+import { createWorkflowLibrary } from '../../workflows'
 import { closedTicketPart } from '../closed-ticket'
 import type { RunMonitor } from './monitor'
-import type { RunParts } from './run-parts'
+import { worktreesOf, type RunParts } from './run-parts'
 
 type Seen = Pick<WorkflowRuns, 'preview' | 'basis' | 'repeat'>
 type Unseen = Pick<RunMonitor, 'preview' | 'basis' | 'list'> & Pick<WorkflowRuns, 'repeat'>
@@ -27,13 +28,16 @@ type Unseen = Pick<RunMonitor, 'preview' | 'basis' | 'list'> & Pick<WorkflowRuns
 const changed = { reason: 'changed' } as const
 
 export function librarySeenBy(
-  { files, board }: Pick<RunParts, 'files' | 'board'>,
+  parts: Pick<RunParts, 'files' | 'board' | 'contributions' | 'worktrees'>,
   caller: ServiceViewer,
   environment: AbsolutePath,
   { preview, basis, list, repeat }: Unseen
 ): Seen {
+  const { files, board, contributions } = parts
   if (isOwner(caller)) return { preview, basis, repeat }
-  const library = createWorkflowLibrary(agentView(files, caller), environment)
+  const seen = agentView(files, caller)
+  const trees = worktreesOf(parts, environment)
+  const library = createWorkflowLibrary(seen, environment, contributions?.workflowDefinitions, trees)
   /** Prüft auch die Fassungen, die sie aufruft. */
   const hidden = async (version: { id: string; version: string }) => 'reason' in (await library.version(version))
   /** Was kein Eintrag der Umgebung ist, steht auf keinem Board; das sagt die Wiederholung selbst. */

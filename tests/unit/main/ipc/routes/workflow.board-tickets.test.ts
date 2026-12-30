@@ -18,6 +18,7 @@ import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createBoard, createBoardTickets } from '@src/main/workflow'
+import type { BoardTicketsParts } from '@src/main/workflow/board-tickets'
 import { boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
@@ -88,7 +89,7 @@ function setup({
     settings: {},
     platform: { id: platform === 'posix' ? 'linux' : platform }
   } as unknown as Parameters<typeof extensionApiParts>[0])
-  return { route, windowOf, refreshed, board, api, service: createBoardTickets(parts) }
+  return { route, windowOf, refreshed, board, api, service: createBoardTickets(parts as unknown as BoardTicketsParts) }
 }
 
 const issuesOf = async (folder: string) => (await readdir(join(folder, '.scratch', 'karten', 'issues'))).toSorted()

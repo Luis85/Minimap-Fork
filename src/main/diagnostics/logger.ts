@@ -14,9 +14,11 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Disposable } from '../ports/disposable'
-import type { Logger } from '../ports/logger'
+import type { Logger, WatchedLogger } from '../ports/logger'
 import { UNLIMITED_ATTEMPT } from '../ports/remote-control'
 import type { rateLimit } from './rate-limit'
+import { v8Sampler } from './hot-spots'
+import { createMainThreadWatch } from './main-thread'
 import { createTraceStore } from './trace-store'
 import { createRequestContext } from './request-context'
 import { reportEnvNotes, type EnvReading } from '../../shared/env-catalog'
@@ -30,6 +32,9 @@ const FRAME_LIMIT = 8
  * kann, verdrängt `main.log` nicht.
  */
 const fileOf = (operation: string) => (operation === UNLIMITED_ATTEMPT ? 'pairing' : 'main')
+
+/** Die laufende Datei `name` des Protokolls in `folder`. */
+export const logFileIn = (folder: string, name = 'main'): string => join(folder, `${name}.log`)
 
 /** Die Stufen, die `MINIMAP_LOG_LEVEL` kennt (`shared/env-catalog.ts`). */
 type LogLevel = 'error' | 'warn' | 'info' | 'debug'
@@ -82,7 +87,7 @@ export function errorLine(operation: string, error: unknown, at: Date, requestId
  */
 function append(directory: string, name: string, line: string): void {
   mkdirSync(directory, { recursive: true })
-  const file = join(directory, `${name}.log`)
+  const file = logFileIn(directory, name)
   let size = 0
   try {
     size = statSync(file).size
@@ -197,19 +202,28 @@ export function folderLog(
  * Das eine Protokoll des Prozesses mit dem Kontext der Vorgänge, den der Router
  * bekommt (architecture/120). Die Stufe kommt aus `MINIMAP_LOG_LEVEL` (ohne Katalog:
  * `info`). Es beginnt mit der Zeile `app.start`, `start` sind Werte der App wie
- * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`).
+ * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`). `mainThread` misst erst nach `start()`.
+ * Das Protokoll trägt `during` mit: So hat jede Ablage, die es bekommt, ihren Namen in der Messung (remote-control/381).
  */
 export function processLog(
   folder: string | undefined,
   env: EnvReading | undefined,
   start: Record<string, unknown>,
-  stdout = true
+  stdout = true,
+  /** Der Ordner des Programms: Nur Dateien darunter nennt eine Aufzeichnung (`hot-spots.ts`). */
+  program?: string
 ) {
   const requests = createRequestContext()
-  const log = folderLog(folder, { stdout, level: env?.values.MINIMAP_LOG_LEVEL ?? 'info', requestId: requests.current })
+  const lines = folderLog(folder, {
+    stdout,
+    level: env?.values.MINIMAP_LOG_LEVEL ?? 'info',
+    requestId: requests.current
+  })
+  const mainThread = createMainThreadWatch(lines, undefined, v8Sampler(program))
+  const log = { ...lines, during: mainThread.during } satisfies WatchedLogger
   log.info('app.start', start)
   reportEnvNotes(log, env?.notes ?? [])
-  return { log, requests, traces: createTraceStore(requests.current) }
+  return { log, requests, traces: createTraceStore(requests.current), mainThread }
 }
 
 /**

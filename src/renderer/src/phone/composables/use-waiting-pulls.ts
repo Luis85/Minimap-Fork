@@ -1,6 +1,6 @@
 /**
  * Wie viele Pull Requests dich brauchen, auch wenn das Backlog nicht offen ist: für die Zahl am Reiter. Eine Meldung gibt
- * es nur für eine Frage des Autopiloten, nicht für rote CI. Der Rechner meldet Pull Requests nicht über seinen Strom, darum fragt das Handy hier selbst nach.
+ * es nur für eine Frage des Autopiloten, nicht für die übrigen Gründe. Der Rechner meldet Pull Requests nicht über seinen Strom, darum fragt das Handy hier selbst nach.
  */
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { pullNeedsYou, type RemotePull } from '../../../../shared/remote/pulls'
@@ -17,19 +17,19 @@ export function useWaitingPulls(listed: () => readonly RemotePull[] | undefined)
   const { send, paired, device } = useConnection()
   const { report } = useNotifications()
   const waiting = ref<string[]>([])
-  const red = ref(0)
+  const others = ref(0)
   let next: ReturnType<typeof setTimeout> | undefined
   let disposed = false
   const active = (): boolean => !disposed && paired.value && device.value.pulls
 
-  function take(ids: string[], failed: number): void {
+  function take(ids: string[], rest: number): void {
     report([...waiting.value, ...ids], ids, 'pull')
     waiting.value = ids
-    red.value = failed
+    others.value = rest
   }
   const load = oneAtATime(async () => {
     const read = await listWaiting(send)
-    if (active() && !('reason' in read)) take(read.pulls, read.red.length)
+    if (active() && !('reason' in read)) take(read.pulls, read.others.length)
   }, active)
   async function look(): Promise<void> {
     clearTimeout(next)
@@ -45,7 +45,7 @@ export function useWaitingPulls(listed: () => readonly RemotePull[] | undefined)
       if (on) void look()
       else {
         waiting.value = []
-        red.value = 0
+        others.value = 0
       }
     },
     { immediate: true }
@@ -60,5 +60,5 @@ export function useWaitingPulls(listed: () => readonly RemotePull[] | undefined)
     disposed = true
     clearTimeout(next)
   })
-  return computed(() => waiting.value.length + red.value)
+  return computed(() => waiting.value.length + others.value)
 }

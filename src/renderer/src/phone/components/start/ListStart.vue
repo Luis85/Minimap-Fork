@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** Das Eingabefeld unter jeder Liste, außer der der Projekte: Die erste Nachricht beginnt einen neuen Chat, unter der Inbox eine Unterhaltung. */
+import { COMPOSER_PLACES } from '../../composer/composer-places'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
-import { useRemoteText } from '../../composables/use-remote-text'
 import LetterStart from '../inbox/LetterStart.vue'
 import SessionStart from './SessionStart.vue'
 
-const t = useRemoteText()
+const LIST = COMPOSER_PLACES.list.draft()
 const { device } = useConnection()
 const { navigation, opened, project, starts, groups, target } = usePhone()
 const { shown: linked } = target
@@ -23,12 +23,11 @@ const { composing, named, starting, problem } = starts
   <SessionStart
     v-else-if="route.tab !== 'home' && composing && !editing"
     :key="project"
-    :model-value="starts.written('')"
+    :model-value="starts.written(LIST)"
     :named="named"
-    :placeholder="t.newChat"
     :starting="starting"
     :problem="problem"
-    @update:model-value="starts.write('', $event)"
+    @update:model-value="starts.write(LIST, $event)"
     @start="starts.start"
   />
 </template>

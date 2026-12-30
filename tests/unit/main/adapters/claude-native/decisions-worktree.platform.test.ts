@@ -18,7 +18,7 @@ describe('Dateien in einem Worktree des Projekts (remote-control/200)', () => {
     const file = join(cwd, place, 'notiz.md')
     await mkdir(join(cwd, place), { recursive: true })
     channel.control(request(name, inputFor(file)))
-    expect(channel.card()).toMatchObject({ kind: 'file', subject: file, files: [`${place}/notiz.md`] })
+    expect(channel.card()).toMatchObject({ kind: 'file', subject: file, files: [{ path: `${place}/notiz.md` }] })
     expect(await channel.answer(answer(channel.card(), 'approve'))).toEqual({ value: true })
     expect(channel.response()).toEqual(allowed(inputFor(file)))
     expect(channel.refusal(actionId)).toBeUndefined()

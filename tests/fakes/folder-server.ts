@@ -1,4 +1,5 @@
 /** Ein Aufruf beim echten MCP-Server der Ordnerwerkzeuge (agent-inbox/17), im selben Prozess statt über einen Start. */
+import { CREDENTIAL_FILES } from '../../src/shared/credential-files'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { runFolderToolsServer } from '@src/main/adapters/folder-tools/server-run'
@@ -27,7 +28,13 @@ export async function folderCall(env: Record<string, string>, name: string, inpu
     answered()
   }
   const done = runFolderToolsServer({ env: { ...ELSEWHERE, ...env }, stdin, write }, (hooks, places) => {
-    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles: [], ...places })
+    const dataFolder = createDataFolder({
+      credentialFiles: () => CREDENTIAL_FILES,
+      places: realPlaces,
+      platform: pathPlatform,
+      personalFiles: [],
+      ...places
+    })
     const files = { ...environmentFiles, dataFolder }
     return createToolRegistry([
       ...folderTools({ files, search: ripgrepFolderSearch }),

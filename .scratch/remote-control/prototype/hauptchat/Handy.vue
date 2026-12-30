@@ -64,6 +64,7 @@ const text = ref('')
         :interruptible="false"
         :locked="false"
         :allows-all="false"
+        :chats="1"
         @send="text = ''"
       />
     </div>

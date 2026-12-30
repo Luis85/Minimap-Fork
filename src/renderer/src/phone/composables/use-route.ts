@@ -22,8 +22,11 @@ function indexIn(state: unknown): number {
 const STEP_MS = 300
 const MOST_JUMPS = 50
 
-/** `moved` folgt auf die Zurück- oder Vor-Geste, mit dem, was vorher offen war. */
-export function useRoute(restored: Route[], moved: (before: Route) => void) {
+/**
+ * `moved` folgt auf die Zurück- oder Vor-Geste, mit dem, was vorher offen war. `over` schließt ein Menü oder Blatt über der
+ * Ansicht.
+ */
+export function useRoute(restored: Route[], moved: (before: Route) => void, over: () => (() => void) | undefined) {
   const saved = restored[indexIn(history.state)]
   const trail = shallowRef<Trail>(
     saved ? { routes: restored, index: indexIn(history.state) } : { routes: [home()], index: 0 }
@@ -68,19 +71,25 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     const depth = depthOf(next)
     const besides = !over && depth <= 2 && depthOf(route.value) > depth
     const before = same < 0 && besides ? passed.findLastIndex((one) => depthOf(one) < depth) + 1 : same
-    if (before >= 0 && before < index) {
-      trail.value = { routes: routes.with(before, next), index: before }
-      history.go(before - index)
-      settleAt(before, route.value.page ? MOST_JUMPS : 0)
-    } else {
-      const deeper = over || depthOf(next) > depthOf(route.value)
-      const at = deeper ? index + 1 : index
-      if (deeper || !samePlace(next, route.value)) forgetFrom(at)
-      trail.value = { routes: [...routes.slice(0, at), next], index: at }
-      if (deeper) history.pushState({ place: at }, '')
-      else history.replaceState({ place: at }, '')
-    }
+    if (before >= 0 && before < index) goBackTo(before, next)
+    else goOn(next, over || depth > depthOf(route.value))
     route.value = next
+  }
+  /** Die Stelle lag schon auf dem Weg: Der Verlauf geht dorthin zurück. */
+  function goBackTo(at: number, next: Route): void {
+    const { routes, index } = trail.value
+    trail.value = { routes: routes.with(at, next), index: at }
+    history.go(at - index)
+    settleAt(at, route.value.page ? MOST_JUMPS : 0)
+  }
+  /** Weiter nach vorn, `deeper` mit eigenem Eintrag im Verlauf. */
+  function goOn(next: Route, deeper: boolean): void {
+    const { routes, index } = trail.value
+    const at = deeper ? index + 1 : index
+    if (deeper || !samePlace(next, route.value)) forgetFrom(at)
+    trail.value = { routes: [...routes.slice(0, at), next], index: at }
+    if (deeper) history.pushState({ place: at }, '')
+    else history.replaceState({ place: at }, '')
   }
   /** Öffnet `next` gleich über der Liste `under`, wo man auch steht; gelesen wird an `place` weiter. */
   function reopen(under: Route, next: Route, place: ScrollPlace): void {
@@ -103,6 +112,12 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     // Den eigenen Weg zurück hat `go` schon gezeigt.
     if (!next || at === index || (stepping && at > index)) return
     const before = route.value
+    // Ein Menü ohne eigene Stelle geht zu, und der Verlauf wieder dorthin, wo die Ansicht noch steht (243).
+    const close = at < index && !before.menu && !before.about && !before.picture ? over() : undefined
+    if (close) {
+      history.go(index - at)
+      return close()
+    }
     trail.value = { routes, index: at }
     route.value = next
     moved(before)

@@ -22,7 +22,8 @@ beforeEach(async () => {
 
 const rule = (part: object = {}) =>
   ideaWrites({ cwd, environment, idea: { area: 'export' }, ...part } as never, { checkReference })
-const change = (files: string[] | undefined, kind = 'file') => ({ kind, files }) as never
+const change = (files: string[] | undefined, kind = 'file') =>
+  ({ kind, files: files?.map((path) => ({ path })) }) as never
 
 describe('Ohne Rückfrage', () => {
   it('liest `ls` nur, was auch hinter einem Verweis im Arbeitsordner liegt', async () => {
@@ -43,6 +44,17 @@ describe('Ohne Rückfrage', () => {
     await symlink(join(environment, 'fehlt'), join(cwd, 'leer'), link)
     for (const path of ['../main/a.md', 'docs/../../main/a.md', join(environment, 'a.md'), 'heraus/a.md', 'leer'])
       expect(await rule().allowed(change(['docs/da.md', path])), path).toBe(false)
+  })
+
+  it('liest volle Pfade ab dem Arbeitsordner und bei einer Umbenennung auch den alten Namen', async () => {
+    expect(await rule().allowed(change([join(cwd, 'docs', 'da.md')]))).toBe(true)
+    const moved = (previous: string) => ({ kind: 'file', files: [{ path: 'docs/neu.md', previous }] }) as never
+    expect(await rule().allowed(moved('docs/da.md'))).toBe(true)
+    expect(await rule().allowed(moved('.mcp.json'))).toBe(false)
+  })
+
+  it.skipIf(process.platform === 'win32')('nie mit einem Namen, den ein anderes System anders läse', async () => {
+    expect(await rule().allowed(change(['docs\\da.md']))).toBe(false)
   })
 
   it('nie, was Git oder einen Agenten einstellt', async () => {

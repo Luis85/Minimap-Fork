@@ -11,7 +11,8 @@
  * kosten/07 fragen bis zu einmal je Sekunde, und die Datei ist einige MB groß.
  * Was dazwischen nicht gespeichert ist, liest der Port nach einem Absturz noch
  * einmal, denn Stelle und Summen stehen immer zusammen in der Datei. `flush`
- * (beim Abbau) schreibt den Rest.
+ * schreibt den Rest. Geschrieben werden nur die geänderten Sessions, beim Abbau
+ * kommt alles in den Bestand (remote-control/381, `adapters/app-data/cost-book-store.ts`).
  *
  * Ist die Datei kaputt, wird sie aus den Transkripten neu aufgebaut, mit
  * `rebuiltAt` für den Hinweis; die kaputte bleibt als Sicherung (Port `CostProfile`).
@@ -29,7 +30,7 @@ import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { CostProfile, SessionLinks, CostBookContent } from '../ports/cost-profile'
 import type { Logger } from '../ports/logger'
 import type { UsageTranscripts } from '../ports/usage-transcripts'
-import { sameReading } from './same-reading'
+import { changedSessions } from './same-reading'
 
 /**
  * `stored`: Der Stand steht im Kostenbuch (oder kommt beim nächsten Schreiben
@@ -52,7 +53,7 @@ export interface CostBookRead {
 }
 
 interface CostBookParts {
-  costProfile: Pick<CostProfile, 'readBook' | 'saveBook'>
+  costProfile: Pick<CostProfile, 'readBook' | 'saveBook' | 'settleBook'>
   usage: UsageTranscripts
   /** Die Ordner der Worktrees der Umgebung, auch entfernter: Ihre Transkripte zählen mit. */
   worktreesOf(environment: string): readonly string[]
@@ -75,6 +76,8 @@ interface Book {
   links: Record<string, SessionLinks>
   rebuiltAt?: string
   dirty: boolean
+  /** Was sich seit dem letzten Speichern änderte; fehlt, wenn alles neu geschrieben werden muss. */
+  changed?: Set<string>
   /** Der Ordner ist weg (`forget`): Auch ein Lesen, das noch läuft, schreibt nichts mehr. */
   forgotten?: true
   savedAt?: number
@@ -137,19 +140,24 @@ export function createCostBook(parts: CostBookParts) {
     book.state = { sessions: content.sessions }
     book.links = { ...content.links, ...book.links }
     if (content.rebuiltAt !== undefined) book.rebuiltAt = content.rebuiltAt
-    if (!dropped) return
+    if (!dropped) {
+      book.changed = new Set()
+      return
+    }
     log.info('cost-book.rebuilt', { reason })
     book.rebuiltAt = now().toISOString()
     book.dirty = true
   }
 
+  const contentOf = (book: Book): CostBookContent => ({
+    sessions: book.state.sessions,
+    links: book.links,
+    ...(book.rebuiltAt === undefined ? {} : { rebuiltAt: book.rebuiltAt })
+  })
+
   function save(book: Book): void {
     if (book.forgotten || book.status !== 'stored' || !book.dirty) return
-    const result = costProfile.saveBook(book.environment, {
-      sessions: book.state.sessions,
-      links: book.links,
-      ...(book.rebuiltAt === undefined ? {} : { rebuiltAt: book.rebuiltAt })
-    })
+    const result = costProfile.saveBook(book.environment, contentOf(book), book.changed)
     if (result === 'io') {
       log.warn('cost-book.save', { reason: 'io' })
       return
@@ -159,7 +167,16 @@ export function createCostBook(parts: CostBookParts) {
       return
     }
     book.dirty = false
+    book.changed = new Set()
     book.savedAt = now().getTime()
+  }
+
+  /** Merkt sich, was ein Lesen änderte. */
+  function note(book: Book, changed: string[] | undefined): void {
+    if (changed?.length === 0) return
+    book.dirty = true
+    if (!changed) delete book.changed
+    else for (const id of changed) book.changed?.add(id)
   }
 
   function saveWhenDue(book: Book): void {
@@ -192,7 +209,7 @@ export function createCostBook(parts: CostBookParts) {
     const next = await usage.read(scope, previous)
     // Kam inzwischen der gespeicherte Stand (`noteLinks` las die Datei), gilt dieses Lesen nicht.
     if (book.state !== previous) return view(book, scope)
-    if (!sameReading(previous, next)) book.dirty = true
+    note(book, changedSessions(previous, next))
     book.state = next
     saveWhenDue(book)
     return view(book, scope)
@@ -235,9 +252,17 @@ export function createCostBook(parts: CostBookParts) {
         books.delete(key)
       }
     },
-    /** Schreibt, was noch nicht gespeichert ist; auch beim Abbau. */
+    /** Schreibt, was noch nicht gespeichert ist. */
     flush,
-    dispose: flush
+    dispose(): void {
+      flush()
+      for (const book of books.values()) {
+        // Nur ein gelesener und ganz gesicherter Stand ersetzt den Bestand.
+        if (book.forgotten || !book.loaded || book.dirty || book.status !== 'stored') continue
+        if (costProfile.settleBook(book.environment, contentOf(book)) === 'io')
+          log.warn('cost-book.save', { reason: 'io' })
+      }
+    }
   }
 
   function flush(): void {

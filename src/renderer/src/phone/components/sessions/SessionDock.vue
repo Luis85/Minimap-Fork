@@ -21,17 +21,16 @@ import { useImages } from '../../composables/use-images'
 import type { ChatPlace } from '../../composables/use-branches'
 import { useWork, type LinkedPull } from '../../composables/use-work'
 import type { useTreeStart } from '../../composables/use-tree-start'
-import { answerKey } from '../../composables/use-drafts'
+import { answerKey } from '../../composer/composer-places'
 import type { useSession } from '../../composables/use-session'
 import type { Continuation } from '../../route'
 import { dockOf, readOnlyReason } from '../../sessions/session-dock'
-import ComposeDock from './ComposeDock.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
 import HaltDock from './HaltDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
-import WorkBar from './WorkBar.vue'
+import WriteDock from './WriteDock.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
@@ -49,8 +48,12 @@ const props = defineProps<{
   locked: boolean
   /** Der gezeigte Stand kommt vom Rechner, nicht aus dem Gedächtnis der Seite. */
   fresh: boolean
-  /** Die Anfrage ist schon beantwortet; sie steht nur da, bis die nächste kommt. */
-  settled: boolean
+  /** Der Stand ließ sich nicht laden. */
+  failed: boolean
+  /** Eine Antwort auf die Anfrage ist unterwegs; bis zur Zusage bleibt sie stehen. */
+  answering: boolean
+  /** Wie viele hinter ihr warten, und wie lange sie noch keinen Tipper annimmt. */
+  turn: { more: number; guard: () => number }
   /** Die Anfrage steht unterhalb des Bildes: Erst ansehen, dann entscheiden. */
   below: boolean
   /** Was sich an die Session schicken lässt. */
@@ -70,6 +73,7 @@ const emit = defineEmits<{
   device: []
   continue: [from: Continuation]
   look: []
+  map: []
   spot: [spot: undefined]
   withdraw: [message: RemoteQueued['messages'][number]]
 }>()
@@ -83,23 +87,22 @@ const messages = useMessages()
 const { online } = useConnection()
 
 const dock = computed(() => {
-  if (props.settled) return 'decision'
+  if (props.answering) return 'decision'
   return props.view && dockOf(props.session.kind, props.view)
 })
+/** Die Anfrage, die hier zu entscheiden ist. */
+const pending = computed(() => (dock.value === 'decision' ? props.request : undefined))
+/** Der Stand, solange hier ein Terminal zu bedienen ist. */
+const terminal = computed(() => (dock.value === 'terminal' ? props.view : undefined))
 /** Antworten gelten nur dem, was gerade wirklich offen ist. */
-const held = computed(() => props.locked || !props.fresh || props.settled)
+const held = computed(() => props.locked || !props.fresh)
 const readOnly = computed(() => readOnlyReason(dock.value))
+const haltable = computed(() => props.session.kind === 'native' && !props.view?.closed && !!props.view?.runId)
 /** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
 const composes = computed(() => {
   const { kind, closed } = props.session
   return dock.value === 'compose' || (!props.view && kind === 'native' && !closed && props.status !== 'needs-you')
 })
-const composer = computed(() => ({
-  text: props.sending ? '' : draft.value,
-  writable: props.fresh && !!(props.view?.writable || props.view?.queues),
-  interruptible: !!props.view?.runId,
-  allowsAll: props.view?.allowsAll
-}))
 const images = useImages(
   () => props.session.id,
   () => props.view?.images,
@@ -122,6 +125,7 @@ function continueChat(): void {
   if (projectId) emit('continue', { projectId })
 }
 const { halting, halt, confirm, cancel } = useHalt(() => props.view, props.orders.interrupt)
+const submit = (): Promise<void> => (props.tree.spot ? branchOff() : sendMessage())
 const sendMessage = (): Promise<void> =>
   sendDraft((text) => images.handOver((attached, lost) => props.orders.prompt(text, attached, lost)))
 /** Die Nachricht beginnt einen eigenen Chat ab der gewählten Antwort; dieser bleibt, wie er ist. */
@@ -141,9 +145,8 @@ function regain({ text, mentions = [] }: RemoteQueued['messages'][number]): void
 }
 async function sendReply(): Promise<void> {
   const text = reply.value
-  if (props.request && (await props.orders.reply(props.request, answer.value))) {
-    props.delivered(answerKey(props.session.id), text)
-  }
+  if (!props.request || !(await props.orders.reply(props.request, answer.value))) return
+  props.delivered(answerKey(props.session.id), text)
 }
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
@@ -165,27 +168,28 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
   <ScreenDock v-else-if="showsDraft && request" choice>
     <UButton @click="showsDraft = false">{{ toRequest }}</UButton>
   </ScreenDock>
-  <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
+  <ScreenDock v-else-if="pending && below" choice>
     <UButton @click="$emit('look')">{{ t.toRequest }}</UButton>
   </ScreenDock>
   <DecisionDock
-    v-else-if="dock === 'decision' && request"
+    v-else-if="pending"
     :key="requestKey"
-    :request="request"
+    :request="pending"
     v-model:answer="reply"
     :answered="answered"
     :allowable="view?.allowsAll === false"
     :interruptible="!!view?.runId"
     @interrupt="halt"
+    v-bind="turn"
     :locked="held"
-    @decide="orders.decide(request, $event)"
-    @allow-all="orders.allowAll(true)"
+    @decide="orders.decide(pending, $event)"
+    @allow-all="orders.allowAll(true, pending)"
     @reply="sendReply"
   />
   <TerminalDock
-    v-else-if="dock === 'terminal' && view"
+    v-else-if="terminal"
     v-model="draft"
-    :view="view"
+    :view="terminal"
     :locked="held"
     @press="orders.press"
     @type="sendDraft(orders.type)"
@@ -199,34 +203,35 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @confirm="allowAll"
     @cancel="confirming = false"
   />
-  <template v-else-if="composes">
-    <WorkBar v-if="work.open && work.available" :work="work" :locked="locked" />
-    <ComposeDock
-      :model-value="composer.text"
-      :writable="composer.writable"
-      :running="status === 'running'"
-      :queues="!!view?.queues"
-      :interruptible="composer.interruptible"
-      :allows-all="composer.allowsAll"
-      :images="images"
-      :locked="locked"
-      :pull="work.available ? { blocked: !!work.refusal, count: work.count ?? 0 } : undefined"
-      :spot="tree.spot?.text"
-      @send="tree.spot ? branchOff() : sendMessage()"
-      @pull="work.toggle(!work.open)"
-      @end="$emit('spot', undefined)"
-      @update:model-value="draft = $event"
-      @interrupt="halt"
-      @allow-all="setAllowAll"
-    />
-  </template>
+  <WriteDock
+    v-else-if="composes"
+    :model-value="draft"
+    :view="view"
+    :running="status === 'running'"
+    :sending="sending"
+    :fresh="fresh"
+    :loads="!fresh && !failed"
+    :locked="locked"
+    :images="images"
+    :work="work"
+    :tree="tree"
+    @send="submit"
+    @map="$emit('map')"
+    @end="$emit('spot', undefined)"
+    @update:model-value="draft = $event"
+    @interrupt="halt"
+    @allow-all="setAllowAll"
+  />
   <ReadOnlyDock
     v-else-if="readOnly"
     :reason="readOnly"
+    :text="draft"
     :project="session.project"
     :place="view?.place ?? session.place"
     :continuable="!!view?.continueIn"
     :locked="!online"
+    :interruptible="haltable"
+    @interrupt="halt"
     @device="$emit('device')"
     @continue="continueChat"
   />

@@ -2,27 +2,30 @@
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { MessageCircle } from '@lucide/vue'
-import { computed, nextTick, onUnmounted } from 'vue'
+import { computed, nextTick, onUnmounted, shallowRef } from 'vue'
 import { useChatMoves } from '../../composables/use-chat-moves'
 import { useChatOrder } from '../../composables/use-chat-order'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { groupSpot, projectsOf, sessionGroups } from '../../sessions/session-groups'
+import { groupSpot, projectsOf, rowSpot, sessionGroups, type RowPart } from '../../sessions/session-groups'
 import { treesOf, type ChatTree } from '../../sessions/tree'
+import GrantList from '../grants/GrantList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
 import OrderHint from './OrderHint.vue'
+import RowSheet from './RowSheet.vue'
 import SessionGroup from './SessionGroup.vue'
+import StartingRow from './StartingRow.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, sessions, project, starts, groups: own } = usePhone()
-const { starting } = starts
+const { starting, elsewhere: begun } = starts
 const { editing } = own
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
 const { rows, failed } = sessions
@@ -57,6 +60,20 @@ async function closeEditing(): Promise<void> {
   const spot = (from && document.getElementById(groupSpot(from))) ?? document.getElementById(groupSpot({}))
   spot?.focus({ preventScroll: true })
 }
+/** Was gerade über der Übersicht offen ist. */
+const looked = shallowRef<{ id: string; part: RowPart }>()
+const looks = computed(() => {
+  const { id, part } = looked.value ?? {}
+  const row = rows.value?.find((one) => one.id === id)
+  return row && part && { row, part }
+})
+/** Der Fokus geht zurück an die Zeile. */
+async function closeLook(): Promise<void> {
+  const { id } = looked.value ?? {}
+  looked.value = undefined
+  await nextTick()
+  if (id !== undefined) document.getElementById(rowSpot(id))?.focus({ preventScroll: true })
+}
 function sortOwn(): void {
   order.value = { ...order.value, sort: 'own' }
   stuck.value = undefined
@@ -81,9 +98,10 @@ onUnmounted(() => own.edit(undefined))
       />
     </template>
     <ScreenContent>
-      <LoadingState v-if="!rows" :failed="failed" @retry="sessions.refresh" />
+      <GrantList />
+      <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty
-        v-else-if="!groups.length && !starting"
+        v-else-if="!groups.length && !starting && begun === undefined"
         :icon="MessageCircle"
         :title="t.chats.empty"
         :text="device.start ? t.chats.first : t.chats.forbidden"
@@ -92,6 +110,7 @@ onUnmounted(() => own.edit(undefined))
           t.toDevice
         }}</UButton>
       </ViewEmpty>
+      <StartingRow v-if="begun !== undefined" :text="begun" />
       <SessionGroup
         v-for="group in groups"
         :key="group.key"
@@ -106,8 +125,10 @@ onUnmounted(() => own.edit(undefined))
         @hold="hold"
         @move="(from, to) => move(group, from, to)"
         @step="(from, by) => step(group, from, by)"
+        @show="(row, part) => (looked = { id: row.id, part })"
       />
       <span class="visually-hidden" role="status">{{ said }}</span>
+      <RowSheet v-if="looks" :key="looks.row.id" v-bind="looks" @close="closeLook" />
     </ScreenContent>
     <template #footer>
       <OrderHint v-if="stuck" :why="stuck" @close="stuck = undefined" @sort="sortOwn" />

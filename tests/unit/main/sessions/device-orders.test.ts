@@ -1,4 +1,5 @@
 /** Die PTY hat einen eigenen Weg. Hier schreibt das Gerät als Besitzer in eine native Session (agenten-zugriff/61). */
+import { savedChats } from '@tests/fakes/native-history'
 import { expect, it, vi } from 'vitest'
 import { writeClient } from '@src/main/agent-api/device-write-client'
 import { absolutePath } from '@src/shared/brands'
@@ -192,7 +193,7 @@ it('speichert einen wartenden Auftrag nicht: Mit dem Ende der App ist er weg', a
   expect(await phone.send('Nur im Speicher', (await phone.read())!.sequence)).toEqual({ value: true })
   registry.dispose()
   expect(start).toHaveBeenCalledOnce()
-  expect(JSON.stringify(data.read('native-sessions.json'))).not.toContain('Nur im Speicher')
+  expect(savedChats(data)).not.toContain('Nur im Speicher')
 })
 
 it('behält beim Unterbrechen des eigenen Laufs einen bereits angenommenen Auftrag des zweiten Geräts', async () => {

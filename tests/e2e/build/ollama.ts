@@ -26,12 +26,12 @@ if (ollamaE2E)
   }).then((server) => (port = server.port))
 
 /** Die Einstellungen mit dem Port des Ersatzes statt `ollamaPort`. */
-export function withFakeOllamaPort(settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>) {
+export function withFakeOllamaPort(settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers' | 'credentialFiles'>) {
   if (!settings) return undefined
-  return (): Pick<OpenedSettings, 'get' | 'ollamaServers'> => {
+  return (): Pick<OpenedSettings, 'get' | 'ollamaServers' | 'credentialFiles'> => {
     const real = settings()
     const get = ((key: Parameters<Settings['get']>[0]) =>
       key === 'ollamaPort' ? port : real.get(key)) as Settings['get']
-    return { get, ollamaServers: (folder) => real.ollamaServers(folder) }
+    return { get, ollamaServers: (folder) => real.ollamaServers(folder), credentialFiles: () => real.credentialFiles() }
   }
 }

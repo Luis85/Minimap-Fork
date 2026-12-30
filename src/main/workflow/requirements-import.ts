@@ -232,6 +232,10 @@ async function writeEpics(plan: ImportPlan, hooks: ImportWriteHooks, tally: Tall
   return { ...plan, features }
 }
 
+/** So viele Dateien nimmt sich der Plan vor: je neuem Feature `spec.md`, dazu die Tickets. */
+export const filesOf = (plan: ImportPlan): number =>
+  plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
+
 /**
  * Schreibt den Plan: erst die neuen Epics, dann je Feature Ordner, `spec.md`
  * und Tickets. Fehlt der Basisordner, entsteht er (`ensureRoot`). Nie über
@@ -243,8 +247,7 @@ export async function writeImport(
   labels: ImportFileLabels,
   hooks: ImportWriteHooks
 ): Promise<ImportWriteResult> {
-  const total = plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
-  const tally = new Tally(total, hooks.progress)
+  const tally = new Tally(filesOf(plan), hooks.progress)
   const writable = await writeEpics(plan, hooks, tally)
   const root = relativePath(write.config.root)
   const refused = root === undefined ? undefined : await ensureRoot(write.files, write.environmentPath, root, [])

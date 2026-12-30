@@ -1,0 +1,21 @@
+# 114: E2E „Schließt das Terminal bei offenem Fenster“ wackelt unter Windows
+
+**What to build:** Geklärt ist, warum der gestartete Prozess unter Windows manchmal nicht innerhalb von 30 Sekunden endet, wenn sein Terminal schließt; der Fall ist danach verlässlich.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+## Befund
+
+CI-Lauf 52312176986 im Fork, Commit `b74d841333`, „Windows / Electron (1/3)“: `eigenschaften/kern-ohne-fenster.e2e.mjs:422`, „Schließt das Terminal bei offenem Fenster, läuft der Kern weiter und endet mit dem Fenster“. Nach `terminal.close()` liefert `terminal.exitCode` 30 Sekunden lang nichts. Einzeln wiederholt war der Fall grün, ebenso im selben Zeitraum in Lauf 52312073470 (Commit `628e1aad0b`, enthält denselben Kern).
+
+Ursache offen. Es kann an der Last auf dem Runner liegen oder daran, dass unter Windows ein Prozess nach dem Schließen des Terminals übrig bleibt.
+
+## Abnahmekriterien
+
+- [ ] Die Ursache ist nachgestellt oder aus dem Trace eines roten Laufs belegt.
+- [ ] Bleibt ein Prozess übrig, wird das in der App behoben.
+- [ ] Liegt es am Test, wartet er auf einen beobachtbaren Zustand; die Frist wird nicht verlängert.
+
+## Comments

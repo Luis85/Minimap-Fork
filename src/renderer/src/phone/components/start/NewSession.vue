@@ -2,14 +2,15 @@
 /**
  * Ein neuer Chat, noch leer: eine Idee oder eine Session, die eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../../shared/remote'
 import type { HandoverParts } from '../../../../../shared/sessions/session-handover'
 import { useMessages } from '../../../composables/use-i18n'
 import type { StartProblem } from '../../api/starts'
+import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartForm } from '../../composables/use-start-form'
-import StartDock from './StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import type { Continuation } from '../../route'
 import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
@@ -38,17 +39,39 @@ const emit = defineEmits<{
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, crowded, ready, order, images } =
-  useStartForm({
-    form: props.source?.id ?? '',
-    fixed: props.source?.projectId,
-    named: props.named,
-    source: props.source,
-    idea: props.idea,
-    starting: () => props.starting,
-    prompt
-  })
-const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
+const {
+  allowed,
+  offer,
+  failed,
+  hint,
+  load,
+  choose,
+  choice,
+  differs,
+  lapsed,
+  pick,
+  accept,
+  shown,
+  place,
+  crowded,
+  ready,
+  order,
+  images
+} = useStartForm({
+  form: props.source?.id ?? '',
+  fixed: props.source?.projectId,
+  named: props.named,
+  source: props.source,
+  idea: props.idea,
+  starting: () => props.starting,
+  prompt
+})
+const { choices } = usePhone().starts
+const FORM = props.source?.id ?? ''
+const parts = computed({
+  get: (): HandoverParts => choices.get(FORM)?.parts ?? { ask: true, latest: true, files: false },
+  set: (value) => choices.set(FORM, { ...choices.get(FORM), parts: value })
+})
 const ideal = computed(() => !props.source && choice.value?.folder === 'idea')
 const greeting = computed(() => (ideal.value && !props.starting ? t.value.idea.welcome : undefined))
 const title = computed(() => {
@@ -77,26 +100,31 @@ function submit(): void {
           :chosen="!!choice"
           :failed="failed"
           :crowded="crowded && !idea"
+          :lapsed="lapsed"
+          @accept="accept"
           @retry="load"
         />
         <StartProgress :starting="starting" :problem="problem" :text="prompt.trim()" :images="images" @retry="submit" />
       </template>
     </ScreenContent>
     <template #footer>
-      <StartDock
+      <ComposerDock
+        at="form"
         :model-value="starting ? '' : prompt"
         :allowed="allowed"
         :ready="ready"
-        :starting="starting"
+        :locked="starting"
         :images="starting ? undefined : images"
         :focused="!source"
         @update:model-value="prompt = $event"
         @device="$emit('device')"
         @send="submit"
       >
-        <template v-if="idea" #place><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
-        <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
-      </StartDock>
+        <template v-if="idea" #folder><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
+        <template v-if="shown" #start
+          ><StartOptions :offer="shown" :choice="choice" :differs="differs" :disabled="place.unsettled" @pick="pick"
+        /></template>
+      </ComposerDock>
     </template>
   </ScreenView>
 </template>

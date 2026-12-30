@@ -14,6 +14,13 @@ export const remoteAsks = {
   forChat: 'Für diesen Chat erlauben',
   forProject: 'Für dieses Projekt erlauben',
   halt: 'Lauf anhalten',
+  /** Weitere Anfragen, die nach dieser kommen. */
+  more: (count: number): string => `noch ${count} weitere`,
+  /** Nach der Zusage des Rechners, vor dem, was es betraf. */
+  allowed: 'Erlaubt',
+  denied: 'Abgelehnt',
+  allAllowed: 'Alles erlaubt',
+  replied: 'Antwort gesendet',
   /** Unter einem Ausschnitt, der noch weitergeht; ein Tipp blättert. */
   rest: (lines: number): string => (lines === 1 ? 'noch 1 Zeile' : `noch ${lines} Zeilen`)
 }

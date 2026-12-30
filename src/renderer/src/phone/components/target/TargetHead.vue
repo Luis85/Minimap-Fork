@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Über dem verknüpften Eingabefeld, immer zwei Zeilen: Name und Stand der Session, darunter was sie zuletzt sagte. */
+/** Über einem Eingabefeld, das in eine andere Session schreibt, immer zwei Zeilen: Name und Stand der Session, darunter was sie zuletzt sagte. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { X } from '@lucide/vue'
 import type { RemoteRow } from '../../../../../shared/remote'
@@ -15,8 +15,12 @@ defineProps<{
   line: string
   /** Der Chat lässt sich öffnen. */
   opens: boolean
+  /** Die Verknüpfung lässt sich hier lösen. */
+  releases?: boolean
+  /** Was weiterhilft, wenn sie gerade nichts annimmt. */
+  help?: string | undefined
 }>()
-defineEmits<{ open: []; release: [] }>()
+defineEmits<{ open: []; release: []; help: [] }>()
 const t = useRemoteText()
 </script>
 
@@ -32,11 +36,19 @@ const t = useRemoteText()
       <span class="flex items-center gap-2">
         <span class="sr-only">{{ t.target.to }}</span>
         <span data-slot="target-title" class="truncate text-sm font-semibold">{{ title }}</span>
-        <StateWord v-if="status" :look="chatLooks[status]" :text="sessionStatusWord(status)" />
+        <!-- Auf dem schmalsten Handy geht der Name vor; den Stand sagt dann auch der Knoten. -->
+        <StateWord
+          v-if="status"
+          :class="help && 'max-[350px]:hidden'"
+          :look="chatLooks[status]"
+          :text="sessionStatusWord(status)"
+        />
       </span>
       <span data-slot="target-line" class="block h-5 truncate text-sm text-muted">{{ line }}</span>
     </button>
+    <UButton v-if="help" class="flex-none" variant="soft" @click="$emit('help')">{{ help }}</UButton>
     <UButton
+      v-if="releases"
       square
       :icon="X"
       color="neutral"

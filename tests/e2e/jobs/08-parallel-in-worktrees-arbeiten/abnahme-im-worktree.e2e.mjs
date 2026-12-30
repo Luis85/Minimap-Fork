@@ -98,7 +98,7 @@ nordlicht(({ openProject, startPage }) => {
             stdout: ':100644 100644 1111111 2222222 M\0' + file + '\0' + '1\t1\t' + file + '\0'
           },
           {
-            args: ['--literal-pathspecs', ...flags, '-M', range, '--', file],
+            args: ['--literal-pathspecs', ...flags, '--submodule=short', '-M', range, '--', file],
             cwd: project,
             stdout: '@@ -1 +1 @@\n-alt\n+neu\n'
           }
@@ -206,6 +206,9 @@ nordlicht(({ openProject, startPage }) => {
           async function quick() {
             await expect(page().getByRole('main')).toContainText(/1 nachgewiesen/)
             await expect(page().getByRole('main')).toContainText(/0 Dateien/)
+            // Bis alle Belege geladen sind, fragt die Abnahme über den Dialog (testarchitektur/113).
+            // ohne Namen: Die Leiste der Entscheidung trägt den Ladezustand, sie hat keine eigene Rolle.
+            await expect(find('.ticket-decisions')).toHaveAttribute('aria-busy', 'false')
             await byRole('button', 'Abnehmen').click()
             await expect(title).toHaveText(/Fremd/)
           }

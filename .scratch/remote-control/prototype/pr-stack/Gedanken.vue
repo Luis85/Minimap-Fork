@@ -17,8 +17,8 @@ import {
   GitBranch,
   Check
 } from '@lucide/vue'
-import ScreenHeader from '../hauptchat/ScreenHeader.vue'
-import '@src/renderer/src/phone/phone.css'
+import ScreenHeader from '../teile/ScreenHeader.vue'
+import '../teile/phone.css'
 import { sample, tree, type Note } from './baum'
 import Karte from './Karte.vue'
 import Pfad from './Pfad.vue'

@@ -1,18 +1,19 @@
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { idIn, NOT_SERVED, remoteItems, remotePaths } from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { draftCards, type DraftCards } from './draft-cards'
 import { draftHeaders, readDraft } from './drafts'
 import { manifest, worker } from './install'
 import { post } from './orders'
+import { finishResponse } from './finish'
 import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
-import type { Devices, Finish, RequestScope } from './scope'
-import { servedWay } from './served-ways'
+import type { Devices, Finish, RequestScope, Unfetched } from './scope'
 import { limitPerSender } from './sender-limit'
-import { addresses, identity, privateAddress } from './identity'
+import { approvedIdentity } from './approved-identity'
+import { addresses, privateAddress } from './identity'
 import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -45,32 +46,26 @@ const policyFor = (origin: string) =>
  * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
  * derselben Kennung nach. Kürzer als die Leerlaufgrenze der Verbindung (`server.setTimeout`) und das Zeitlimit der Seite.
  */
-const PATIENCE_MS = 6000
+const PATIENCE_MS = 4000
 
-function finishResponse(response: ServerResponse, headers: Record<string, string>): Finish {
-  return (status, data = '', kind = 'text/plain') => {
-    response.writeHead(status, {
-      'Content-Type': /^(image|font)\//.test(kind) ? kind : kind + '; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      ...headers
-    })
-    response.end(data)
-  }
-}
+/**
+ * So lange bleibt eine ruhende Verbindung offen: länger als die 15 s, in denen das Handy in Ruhe nachfragt (`use-live.ts`).
+ * Mit der Vorgabe von Node (5 s) schloss der Rechner sie gerade dann, wenn ein Auftrag kam (remote-control/380). Nicht viel
+ * länger: Was ein schlafendes Handy offen lässt, zählt gegen `CONNECTIONS_PER_SENDER`.
+ */
+const IDLE_MS = 25_000
+
 /** Die Seite selbst, die der Server ohne Anmeldung und ohne Daten aus Sessions liefert, und wie lange er wartet. */
 interface Serving {
   page: PageFiles
   icons?: Icons | undefined
   /** Ohne Angabe `PATIENCE_MS`. */
   patienceMs?: number | undefined
-  /** Für `minimap serve --remote`: Nur was `served-ways.ts` nennt, gibt es. */
-  served?: boolean | undefined
 }
 /** Dazu, was für die ganze Freigabe gleich bleibt. */
 interface Served extends Serving {
   outcomes: Outcomes
+  unfetched: Unfetched
   cards: DraftCards
   version: string
 }
@@ -107,6 +102,9 @@ function trusted(request: IncomingMessage, host: string) {
   return request.method !== 'POST' || request.headers.origin === 'https://' + host
 }
 
+const tokenOf = ({ authorization }: IncomingMessage['headers']): string =>
+  authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
+
 async function respond(
   request: IncomingMessage,
   response: ServerResponse,
@@ -119,31 +117,38 @@ async function respond(
   const origin = 'https://' + host
   const drawn = idIn(remoteItems.draft, url) !== undefined
   const finish = finishResponse(
+    request,
     response,
     drawn ? draftHeaders(url, origin) : { 'Content-Security-Policy': policyFor(origin) }
   )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
-  const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version, served = false } = serving
-  if (method === 'GET' && drawn && !served) return readDraft(url, { cards, chat, devices, finish })
+  const { patienceMs = PATIENCE_MS, outcomes: kept, unfetched, cards, version } = serving
+  if (method === 'GET' && drawn) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
-  const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const scope = {
+  const token = tokenOf(headers)
+  return answer(request, response, {
     token,
     // Ab hier sieht und ändert die Anfrage nur, was das Tor diesem Token erlaubt.
     chat: chat.withToken(token),
     devices,
     finish,
     patienceMs,
+    asked: token + ' ' + url,
+    unfetched,
     outcomes: kept,
     cards,
     version,
-    served,
     allowed: () => chat.current() && devices.allows(token)
-  }
+  })
+}
+
+/** Beantwortet, was nur mit einem Token geht: das Koppeln und danach jeden Weg der Handyseite. */
+async function answer(request: IncomingMessage, response: ServerResponse, scope: RequestScope) {
+  const { method, url = '' } = request
+  const { finish } = scope
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (served && !servedWay(method, url)) return finish(404, NOT_SERVED, 'application/json')
   if (method === 'GET')
     return read(url, response, scope).catch(() => {
       if (response.headersSent) return response.destroy()
@@ -161,37 +166,6 @@ export interface RemotePlace {
   /** Die Adressen zur Wahl, die beste zuerst. */
   addresses: string[]
   port: number
-  /** Die Freigabe von `minimap serve --remote`; die App lässt es weg. */
-  served: boolean
-}
-
-/**
- * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues legt der Kern über `keep` ab, auch wenn es auf die
- * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
- */
-async function approved(trust: CertificateTrust, folder: string, ips: string[]) {
-  const presented = await identity(folder, ips)
-  if (!presented) return { reason: 'certificate' } as const
-  const { fingerprint, custom, replaces, keep } = presented
-  const answer = await trust.check({
-    ...{ fingerprint, custom },
-    ...(replaces !== undefined && { replaces }),
-    ...(keep && { keep })
-  })
-  return 'reason' in answer ? answer : presented
-}
-
-/** Die letzte Prüfung eines Zertifikats; siehe `inTurn`. */
-let lastCheck: Promise<unknown> = Promise.resolve()
-
-/**
- * Nacheinander: Wer aus- und gleich wieder einschaltet, hat zwei Starts zugleich. Erzeugten beide ein Zertifikat, läge am
- * Ende das eine im Ordner und das andere wäre bekannt.
- */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const turn = lastCheck.then(work)
-  lastCheck = turn.catch(() => undefined)
-  return turn
 }
 
 /** Was der Kern der Freigabe mitgibt; `log` und `invites` wie bei `RemoteControl`. */
@@ -216,10 +190,10 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await inTurn(() => approved(certificate, folder, ips))
+    const credentials = await approvedIdentity(certificate, folder, ips)
     if ('reason' in credentials) return credentials
     devices = pairing(paired, chat.id, log, invites)
-    return await listen(chat, credentials, devices, { icons, page, served: place.served }, port, platform)
+    return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
     devices?.close()
@@ -235,7 +209,13 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const serves = { ...serving, outcomes: outcomes(), cards: draftCards(), version: pageVersion(serving.page) }
+  const serves = {
+    ...serving,
+    outcomes: outcomes(),
+    unfetched: new Map(),
+    cards: draftCards(),
+    version: pageVersion(serving.page)
+  }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
@@ -245,6 +225,7 @@ export function listen(
   server.maxConnections = 64
   limitPerSender(server)
   server.setTimeout(15000)
+  server.keepAliveTimeout = IDLE_MS
   function dispose(cause?: 'forgotten') {
     devices.close(cause)
     server.close()

@@ -39,29 +39,29 @@ it.each([
 ] as const)(
   'nennt in Liste und Ansicht eine Akte, an der nichts speicherbar ist (%s, %s)',
   async (language, damage, text) => {
-    const unpublished = language === 'de' ? 'Unveröffentlicht' : 'Unpublished'
+    const unpublished = language === 'de' ? 'Nur auf dem Rechner' : 'On the computer only'
     const row = computer.addPull({ id: 'b', title: 'CSV', damage })
     computer.pullViews.set('b', { row, view: local })
     setLanguage(language)
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('[data-slot=row-meta] .text-error').text()).toBe(text)
-    const meta = page.get('[data-slot=row-meta]').text()
-    if (damage === 'unsavable') expect(meta).toContain(unpublished)
-    else expect(meta).not.toContain(unpublished)
+    expect(page.get('[data-slot=row-note].text-error').text()).toBe(text)
+    const status = page.get('[data-slot=pull-status]').attributes('aria-label')
+    if (damage === 'unsavable') expect(status).toBe(unpublished)
+    else expect(status).not.toBe(unpublished)
     await open(page)
     expect(page.get('[data-slot=pull-state] .text-error').text()).toBe(text)
   }
 )
 
 it.each([
-  ['de', 'Datensatz in zwei Fassungen, nichts speicherbar', 'Unveröffentlicht'],
-  ['en', 'Record in two versions, nothing can be saved', 'Unpublished']
+  ['de', 'Datensatz in zwei Fassungen, nichts speicherbar', 'Nur auf dem Rechner'],
+  ['en', 'Record in two versions, nothing can be saved', 'On the computer only']
 ] as const)('nennt zwei Fassungen einer gelesenen Akte nicht beschädigt (%s)', async (language, text, unpublished) => {
   computer.addPull({ id: 'b', title: 'CSV', damage: 'copies' })
   setLanguage(language)
   const page = await pairedPage()
   await click(page, 'Backlog')
-  expect(page.get('[data-slot=row-meta] .text-error').text()).toBe(text)
-  expect(page.get('[data-slot=row-meta]').text()).toContain(unpublished)
+  expect(page.get('[data-slot=row-note].text-error').text()).toBe(text)
+  expect(page.get('[data-slot=pull-status]').attributes('aria-label')).toBe(unpublished)
 })

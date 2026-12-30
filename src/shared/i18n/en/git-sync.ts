@@ -20,6 +20,7 @@ export const gitSync: GitSyncMessages = {
   justNow: 'just now',
   terminalLabel: 'Git terminal',
   commitKept: 'Commit kept',
+  commitStays: 'The commit is created either way.',
   changed: {
     title: 'Reviewed the changed commit?',
     body: (commit, target) => commit + ' differs from the original selection.\nPush to ' + target + '?',

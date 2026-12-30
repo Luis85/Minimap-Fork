@@ -142,6 +142,7 @@ const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   'wrong-type': undefined,
   'no-template': undefined,
   'no-move': undefined,
+  'worktrees-unreadable': undefined,
   'worktree-unavailable': undefined,
   'worktree-failed': undefined,
   'prepare-failed': undefined,

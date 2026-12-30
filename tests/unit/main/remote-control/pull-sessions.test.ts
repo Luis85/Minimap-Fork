@@ -2,6 +2,7 @@
  * Sessions zu einem Pull Request (remote-control/13): was der Rechner beim direkten Aufruf selbst prüft. Der Anbieter ist
  * nachgestellt; der Kern kennt keine Erweiterung.
  */
+import { noPast } from '@tests/fakes/pull-views'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
@@ -46,6 +47,7 @@ async function computer() {
   }
   const state = { on: true }
   const views: ImplOf<'pull-request-view', 'main'> = {
+    past: noPast,
     refresh: async () => ({ value: {} }),
     list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
     read: async () => ({ reason: 'busy' })
@@ -122,6 +124,26 @@ describe('Laufende Sessions', () => {
     expect(await linked()).toEqual({ darin: pull, nachbar: undefined, haupt: undefined })
     state.on = false
     expect((await linked())['darin']).toBeUndefined()
+  })
+
+  it('stehen am Pull Request: arbeitet einer daran, oder wartet einer auf dich', async () => {
+    const { rows, chat, places, clock } = await computer()
+    const state = async () => {
+      clock.advance(10_000)
+      return (await chat.pulls.list()).rows.find(({ project }) => project === 'A')!.chat
+    }
+    places.mockClear()
+    rows.push(at('fertig', one, { worktree: one, status: 'ended' }))
+    expect(await state()).toBeUndefined()
+    expect(places).not.toHaveBeenCalled()
+    rows.push(at('nachbar', ten, { worktree: ten, status: 'running' }))
+    expect(await state()).toBeUndefined()
+    rows.push(at('darin', one, { worktree: one, status: 'running' }))
+    expect(await state()).toBe('running')
+    rows.push(at('fragt', one, { worktree: one, status: 'needs-you' }))
+    expect(await state()).toBe('waiting')
+    places.mockResolvedValue({ reason: 'unavailable' })
+    expect(await state()).toBeUndefined()
   })
 
   it('halten die Liste nicht auf: Dauert es, gilt der letzte Stand weiter', async () => {

@@ -28,7 +28,7 @@ async function answeredOnce() {
   const expiresAt = new Date(Date.now() + DEADLINE).toISOString()
   const asked = { requestKey: 'k1', content: { type: 'choice', question: 'Freigeben?', options }, expiresAt }
   const interactionId = idOf(await connectedRun(app, asked).ask())
-  const world = setup(() => app.contributions.workflowDecisions())
+  const world = setup(() => app.contributions.workflowDecisions(), Date.now)
   const runs = () => world.store.list(project)
   const phase = async (id: typeof first) => (await runs()).find((run) => run.sessionId === id)?.phase
   const ticks = () => vi.advanceTimersByTimeAsync(9_000)
@@ -89,4 +89,18 @@ it('nach der Frist gibt es den Weg nicht mehr, und der Lauf ist mit der Frist al
   expect((await runs())[1]).toMatchObject({ phase: 'refused', refused: 'expired' })
   expect((await runs())[0]).toMatchObject({ phase: 'resumed' })
   expect(world.sessions.resume).toHaveBeenCalledOnce()
+})
+
+it('gibt der Mensch vor der Frist frei und wird die Session erst danach frei, geht der Lauf weiter (E357)', async () => {
+  const { world, phase, runs, ticks, again } = await answeredOnce()
+  expect(await again()).not.toHaveProperty('reason')
+  // Der Nutzer weckte die Session inzwischen; ihr Zug endet erst nach der Frist.
+  world.state(second, { state: 'busy' })
+  await ticks()
+  await vi.advanceTimersByTimeAsync(DEADLINE)
+  expect(await phase(second)).toBe('active')
+  world.free(second)
+  await ticks()
+  expect((await runs())[1]).toMatchObject({ phase: 'resumed', released: { eventId: 'antwort-2' } })
+  expect(world.sessions.resume).toHaveBeenCalledTimes(2)
 })

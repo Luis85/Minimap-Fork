@@ -86,14 +86,16 @@ describe('Lauf', () => {
   })
 
   it.each([
-    [true, 'Die nächste Nachricht setzt den Chat fort.'],
-    [false, undefined]
-  ])('nennt eine zu große Ausgabe als Grund (153, schreibbar: %s)', async (writable, words) => {
-    computer.add({ id: ID }, { writable, ending: { kind: 'failed', reason: 'output-limit' } })
+    ['output-limit', 'Ausgabe zu groß', true, 'Die nächste Nachricht setzt den Chat fort.'],
+    ['output-limit', 'Ausgabe zu groß', false, undefined],
+    ['timeout', 'Agent antwortete zu lange nicht', true, 'Die nächste Nachricht setzt den Chat fort.'],
+    ['timeout', 'Agent antwortete zu lange nicht', false, undefined]
+  ] as const)('nennt den Grund, aus dem Minimap abbrach (153, 445): %s', async (reason, name, writable, words) => {
+    computer.add({ id: ID }, { writable, ending: { kind: 'failed', reason } })
     computer.histories.set(ID, [user('Los')])
     const page = await pairedPage()
     await open(page)
-    expect(page.get('.ending').text()).toBe('Auftrag fehlgeschlagen · Ausgabe zu groß')
+    expect(page.get('.ending').text()).toBe(`Auftrag fehlgeschlagen · ${name}`)
     expect(page.find('.afterwards').exists() ? page.get('.afterwards').text() : undefined).toBe(words)
   })
 
@@ -167,6 +169,18 @@ describe('Lauf', () => {
     expect(computer.actions()).toMatchObject([{ decision: 'withdraw', message: 'm' }])
     expect(page.get('textarea').element.value).toBe('Danach\n\nNeu')
     expect(page.find('section[aria-label="Wartende Nachrichten"]').exists()).toBe(false)
+  })
+
+  it('nennt den Arbeitsordner als Grund, ohne zu pausieren oder etwas zu fragen (remote-control/330)', async () => {
+    const messages = [{ id: 'm', text: 'Danach' }]
+    computer.add({ id: ID, status: 'running' }, { writable: false, queues: true, waiting: { messages, folder: true } })
+    const page = await pairedPage()
+    await open(page)
+    const waiting = page.get('section[aria-label="Wartende Nachrichten"]')
+    expect(waiting.text()).toContain('Wartet auf den Arbeitsordner')
+    expect(page.find('.paused').exists()).toBe(false)
+    expect(() => button(page, 'Jetzt senden')).toThrow()
+    expect(button(page, 'Zurücknehmen').attributes('disabled')).toBeUndefined()
   })
 
   // remote-control/244

@@ -9,7 +9,7 @@ import type {
   devicesSetRights
 } from '../../shared/agent-api/operations/manage-paired-devices'
 import type { OperationAnswer } from '../../shared/contract/operation-request'
-import type { RemoteDevice, RemoteUnsaved } from '../../shared/remote/settings'
+import type { RemoteDevice, RemoteLeft, RemoteUnsaved } from '../../shared/remote/settings'
 import type { CertificateTrust, PairedDevices, RemoteControl, RemoteChat } from '../ports/remote-control'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
@@ -51,6 +51,11 @@ interface ShareLaunch {
   readonly opened?: Promise<unknown> | undefined
   wait(ms: number): Promise<unknown>
 }
+/** Gemerkte Erlaubnisse, deren Gerät sie nicht mehr geben dürfte (`left-allowances.ts`). */
+interface LeftAllowances {
+  list(): RemoteLeft[]
+  takeBack(session: string): boolean
+}
 export interface RemoteSources {
   host?: RemoteControl | undefined
   devices?: RemoteDeviceStock | undefined
@@ -58,4 +63,5 @@ export interface RemoteSources {
   log: Pick<Logger, 'info' | 'warn' | 'error'>
   gate: ShareGate
   launch?: ShareLaunch | undefined
+  allowances?: LeftAllowances | undefined
 }

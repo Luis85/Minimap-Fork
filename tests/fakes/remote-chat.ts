@@ -16,6 +16,9 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
     find: async () => undefined,
     send: async () => ({ reason: 'gone' }),
     act: async () => ({ reason: 'gone' }),
+    show: async () => false,
+    markRead: async () => false,
+    answer: async () => ({ reason: 'gone' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
     groups: { list: () => [], order: () => ({ reason: 'gone' }) },
     update: () => ({}),
@@ -26,12 +29,17 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
     pulls: {
       available: () => false,
       list: async () => ({ rows: [], branches: [], projects: [] }),
-      waiting: async () => ({ pulls: [], red: [] }),
+      withFeatures: async () => ({ rows: [], branches: [], projects: [] }),
+      past: async () => ({ rows: [], branches: [], projects: [] }),
+      waiting: async () => ({ pulls: [], others: [] }),
       read: async () => undefined,
       readAtOnce: async () => undefined,
       sessions: async () => undefined,
       sync: async () => ({}),
-      hand: async () => ({ reason: 'missing' })
+      hand: async () => ({ reason: 'missing' }),
+      arrange: async () => ({ reason: 'gone' }),
+      changeCheck: async () => ({ reason: 'gone' }),
+      rank: async () => ({ reason: 'gone' })
     },
     inbox: {
       available: () => false,
@@ -51,6 +59,17 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       file: async () => undefined,
       ticket: async () => undefined,
       allow: async () => ({ reason: 'missing' })
+    },
+    grants: { list: async () => [], decide: async () => ({ reason: 'gone' }) },
+    checks: {
+      list: async () => [],
+      content: async () => ({ reason: 'gone' }),
+      document: async () => ({ reason: 'gone' }),
+      ofPull: async () => ({ reason: 'gone' }),
+      access: async () => [],
+      order: async () => ({ reason: 'gone' }),
+      saveGroup: async () => ({ reason: 'gone' }),
+      decideAccess: async () => ({ reason: 'gone' })
     },
     watch: () => ({ dispose: () => {} }),
     ...part

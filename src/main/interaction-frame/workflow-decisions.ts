@@ -15,6 +15,8 @@ interface DecisionParts {
   interactionsOf(environmentId: string): readonly Interaction[]
   /** Wann eine Antwort gespeichert wurde (`answeredAt` des Controllers). */
   answeredAt?(interaction: Interaction, eventId: string): number | undefined
+  /** Kennt der lesbare Speicher die Interaktion nicht (`isGone` des Controllers)? */
+  isGone?(environmentId: string, interactionId: string): boolean
   /** Merkt, auf welche neuen Antworten Läufe warten, für den Rahmen. */
   awaited: Pick<AwaitedAnswers, 'report'>
   now?: () => number
@@ -36,7 +38,8 @@ export function createWorkflowDecisions(parts: DecisionParts): WorkflowDecisions
         .find((item) => item.id === interactionId && item.owner.environmentId === environment)
       const time = now()
       const verdict = decisionVerdict(found, release, time)
-      if (!found || verdict.kind !== 'released') return verdict
+      if (!found) return parts.isGone?.(environment, interactionId) ? { kind: 'open', cause: 'gone' } : verdict
+      if (verdict.kind !== 'released') return verdict
       const at = parts.answeredAt?.(found, verdict.eventId)
       return {
         ...verdict,

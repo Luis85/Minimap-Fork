@@ -1,13 +1,23 @@
 /**
  * Die Kopie der Chats vor einem Update der App (remote-control/129). Ein neuer Stand kann ihr Format erweitern, und der
  * vorige liest sie dann nicht mehr; beim Rückfall setzt der Dienst darum die Kopie ein. Beides nur, während keine App
- * läuft; die Probe einer Kopie geht auch daneben, weil die App ihre Dateien nur im Ganzen ersetzt.
+ * läuft. Neben ihr zeigt eine Probe nur, ob das Kopieren gelingt: Die App schreibt weiter, und eingesetzt wird sie nie.
  */
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** Was zu den Chats gehört, unter den App-Daten: die Ansicht (`APP_FILES.nativeSessions`) und der Kontext von Ollama. */
-const CHATS = ['native-sessions.json', 'ollama']
+/**
+ * Was zu den Chats gehört, unter den App-Daten: je Chat eine Datei (remote-control/375), der alte gemeinsame Bestand samt
+ * Ende, Wahl und Gerät, und der Kontext von Ollama. Alles zusammen: Der Stand des Umzugs passt nur zu seinem Bestand.
+ */
+const CHATS = [
+  'native-chats',
+  'native-sessions.json',
+  'native-sessions-tail.json',
+  'native-owner-options.json',
+  'native-allowed-by.json',
+  'ollama'
+]
 /** So viele Kopien bleiben liegen, und ebenso viele Stände gescheiterter Fassungen. */
 export const KEPT = 3
 
@@ -45,8 +55,18 @@ function replace(from, to) {
   rmSync(old, { recursive: true, force: true })
 }
 
+/**
+ * Bringt ein Einsetzen zu Ende, das zwischen den beiden Umbenennungen abbrach: Das Neue lag da schon vollständig daneben.
+ * Ohne das fände die App keinen Ordner und finge mit dem alten Bestand von vorn an.
+ */
+function finish(to) {
+  const [next, old] = [`${to}.neu`, `${to}.alt`]
+  if (!kindOf(to) && kindOf(old) && kindOf(next)) renameSync(next, to)
+}
+
 /** `data`: der Ordner der App-Daten · `folder`: wo die Kopien liegen · `now`: die Uhr für ihre Namen. */
 export function chatCopies({ data, folder, now }) {
+  for (const name of CHATS) finish(join(data, name))
   const stamp = () => new Date(now()).toISOString().replaceAll(/[:.]/g, '-')
   const place = (kind, target) => join(folder, `${kind}-${stamp()}-${target.slice(0, 10)}`)
   const all = (kind) =>

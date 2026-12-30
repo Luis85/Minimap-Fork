@@ -12,11 +12,14 @@ import {
   parseWorktreeList,
   type WorktreeEntry
 } from '../../shared/git/worktree-output'
+import { everyWorktreeListed } from '../../shared/git/worktree-completeness'
 import { linkedWorktrees, worktreeState, type WorktreeState } from '../../shared/git/worktrees'
 import { sameContentOf, squashPathsOf } from '../../shared/git/worktree-squash'
 import type { PathPlatform } from '../../shared/path-containment'
+import { pathRulesFor } from '../platform'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
+import type { StatusMemory, WorktreeStatus } from './worktree-status'
 import type { WorktreeMemory } from './worktree-memory'
 
 /** Ein Blick, der nichts zeigt: Der Ordner ist nicht der Hauptordner des Repos. */
@@ -35,15 +38,21 @@ export async function worktreesAvailable(
   return gitSilent(version, head) ? undefined : gitAvailability(version, head) === 'present'
 }
 
+/** Was ein Blick auf die Liste braucht. */
+interface ListSources {
+  cli: Pick<GitCli, 'listWorktrees'>
+  files: WorktreeFiles
+  platform: PathPlatform
+}
+
 /**
- * Ein Blick: der Hauptordner und seine verknüpften Worktrees. `undefined`: Git
- * sagte gerade nichts Lesbares. Verglichen werden die echten Pfade beider
+ * Ein Blick: der Hauptordner und seine verknüpften Worktrees. `complete` sagt,
+ * ob Git dabei jeden Worktree nannte (worktree-management/36); erst die Frage
+ * liest dafür Dateien. Wer aus dem Fehlen in der Liste etwas ändert, muss sie
+ * stellen, wer nur anzeigt, nicht. `undefined`: Git sagte gerade nichts Lesbares. Verglichen werden die echten Pfade beider
  * Seiten, so zählt ein Fenster über eine Verknüpfung als derselbe Ordner.
  */
-export async function listOf(
-  environmentPath: string,
-  { cli, files, platform }: { cli: Pick<GitCli, 'listWorktrees'>; files: WorktreeFiles; platform: PathPlatform }
-) {
+export async function listOf(environmentPath: string, { cli, files, platform }: ListSources) {
   const run = await cli.listWorktrees(environmentPath)
   if ('reason' in run || run.exitCode !== 0) return undefined
   const entries = parseWorktreeList(run.stdout)
@@ -53,7 +62,14 @@ export async function listOf(
   const [mainPath, environment] = await Promise.all([main && real(main.path), real(environmentPath)])
   const resolved = main && mainPath !== undefined ? [{ ...main, path: mainPath }, ...rest] : entries
   const linked = linkedWorktrees(resolved, environment, platform)
-  return linked ? { main, linked } : NOT_MAIN
+  const complete = () => everyWorktreeListed(entries, files, pathRulesFor(platform), platform)
+  return linked ? { main, linked, complete } : NOT_MAIN
+}
+
+/** Ein frischer Blick, der nur gilt, wenn Git jeden Worktree nannte: vor allem, was aus dem Fehlen in der Liste folgt. */
+export async function completeListOf(environmentPath: string, sources: ListSources) {
+  const list = await listOf(environmentPath, sources)
+  return typeof list === 'object' && (await list.complete()) ? list : undefined
 }
 
 /**
@@ -61,11 +77,7 @@ export async function listOf(
  * Konflikte, auch neue Dateien) und ihre Pfade relativ zum Worktree.
  * `null` bei einem Fehler, nie „keine“.
  */
-async function statusIn(
-  folder: string,
-  cli: GitCli,
-  purpose?: 'removal'
-): Promise<{ changes: number; paths: string[] } | null> {
+async function statusIn(folder: string, cli: GitCli, purpose?: 'removal'): Promise<WorktreeStatus> {
   const run = await cli.status(folder, purpose)
   if ('reason' in run || run.exitCode !== 0) return null
   const counts = parseCheckoutStatus(run.stdout)
@@ -104,6 +116,26 @@ async function aheadOf(
   }
   cache.set(entry.path, { key, ahead })
   return ahead
+}
+
+/**
+ * Die Commits der Basen für einen Blick, je Basis höchstens einmal gefragt (remote-control/350): So gilt die gemerkte
+ * Zahl auch gegen `origin/main` oder einen festen Commit. `null`: Git nannte keinen.
+ */
+export function baseTips(environmentPath: string, cli: Pick<GitCli, 'remoteTip' | 'workflowTip'>) {
+  const known = new Map<string, Promise<string | null>>()
+  const read = async (base: string): Promise<string | null> => {
+    if (/^[0-9a-f]{40,64}$/.test(base)) return base
+    const run = await (base.startsWith('origin/')
+      ? cli.remoteTip(environmentPath, 'origin', base.slice('origin/'.length))
+      : cli.workflowTip(environmentPath, base))
+    return 'reason' in run || run.exitCode !== 0 ? null : run.stdout.trim() || null
+  }
+  return (base: string): Promise<string | null> => {
+    const asked = known.get(base) ?? read(base)
+    known.set(base, asked)
+    return asked
+  }
 }
 
 /** Frischer Squash-Vergleich für den Zustand und vor jedem Löschen des Branches (Q37). */
@@ -198,13 +230,17 @@ export async function committedIn(
  * Was der Zustand eines Worktrees braucht: die Umgebung, der Hauptordner und
  * was schon bekannt ist. Das Aufräumen gibt einen leeren `cache`: Es zählt frisch.
  */
-export interface StateInputs {
+interface StateInputs {
   purpose?: 'removal'
   environmentPath: string
   main: WorktreeEntry | undefined
   cli: GitCli
   memory: Pick<WorktreeMemory, 'recall' | 'rememberCommits'>
   cache: AheadCache
+  /** Der Commit einer Basis, die nicht der Branch des Hauptordners ist (`baseTips`); ohne Angabe unbekannt, dann zählt jeder Blick neu. */
+  tipOf?: (base: string) => Promise<string | null>
+  /** Der Beobachter fragt nur bei einem Anlass; ohne Angabe immer frisch. */
+  statuses?: Pick<StatusMemory, 'of'>
 }
 
 /**
@@ -216,14 +252,15 @@ export async function stateOf(
   entry: WorktreeEntry,
   folder: boolean,
   base: string | null,
-  { environmentPath, main, cli, memory, cache, purpose }: StateInputs
+  { environmentPath, main, cli, memory, cache, purpose, statuses, tipOf }: StateInputs
 ): Promise<{ state: WorktreeState | null; changed: string[] | null }> {
   if (!folder) return { state: { kind: 'missing' }, changed: null }
-  const baseHead = base === main?.branch ? (main?.head ?? null) : null
+  const head = base === main?.branch ? (main?.head ?? null) : base && tipOf ? await tipOf(base) : null
   // Unabhängig voneinander: `status` im Worktree, `rev-list` im Hauptordner.
+  const ask = () => statusIn(entry.path, cli, purpose)
   const [status, ahead] = await Promise.all([
-    statusIn(entry.path, cli, purpose),
-    aheadOf(environmentPath, entry, { name: base, head: baseHead }, cli, cache)
+    statuses ? statuses.of(entry, ask) : ask(),
+    aheadOf(environmentPath, entry, { name: base, head }, cli, cache)
   ])
   const gained = typeof ahead === 'number' && ahead > 0
   if (gained && entry.branch) memory.rememberCommits(environmentPath, entry.path, entry.branch)
@@ -240,4 +277,18 @@ export async function stateOf(
 export async function linkedFolders(root: string, sources: Parameters<typeof listOf>[1]) {
   const list = await listOf(root, sources)
   return typeof list === 'object' ? list.linked.map((item) => item.path) : []
+}
+
+/**
+ * Jeder Worktree der Umgebung (worktree-management/36). `undefined`: Git nannte vielleicht nicht jeden, oder die Liste
+ * ließ sich nicht lesen; dann heißt Fehlen nicht „keiner“. Leer, wenn Git dort sicher nicht taugt, etwa ohne Repository.
+ */
+export async function everyLinkedFolder(
+  root: string,
+  sources: ListSources & Parameters<typeof worktreesAvailable>[1]
+): Promise<string[] | undefined> {
+  const list = await listOf(root, sources)
+  if (list === undefined) return (await worktreesAvailable(root, sources)) === false ? [] : undefined
+  if (list === NOT_MAIN) return []
+  return (await list.complete()) ? list.linked.map((item) => item.path) : undefined
 }

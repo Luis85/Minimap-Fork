@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ImplOf } from '@src/shared/capabilities'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { remotePages } from '@src/main/device-sessions/pages'
+import { projectReferences } from '@src/main/device-sessions/references'
 import { fakeClock } from '@tests/fakes/clock'
 
 type Pages = ImplOf<'agent-pages', 'main'>
@@ -24,7 +25,7 @@ function computer() {
   const open = [{ name: 'shop', path: root }]
   const id = crypto.randomUUID() as string
   const state = { current: true, on: true, folder: tree }
-  const list = vi.fn<Pages['list']>(async () => ({ value: { access: 'on', pages: [older, glance] } }))
+  const list = vi.fn<Pages['list']>(async () => ({ value: { access: 'on', pages: [older, glance], gone: [] } }))
   const read = vi.fn<Pages['read']>(async ({ id: page }) =>
     page === 'stand'
       ? { value: { page: glance, folder: state.folder, report } }
@@ -49,16 +50,19 @@ function computer() {
   }
   const pull = { id: 'p12', number: 12, project: 'shop' }
   const emit = { changed: (_event: { name: string }) => {} }
+  const { now } = fakeClock(1_000_000)
+  const pullsIn = async () => new Map([['p12', pull]])
+  const parts = { files, pullsIn, repositoryOf: undefined, now } as unknown as Parameters<typeof projectReferences>[0]
   const pages = remotePages({
     source: () => (state.on ? { list, read, file, allow } : undefined),
     files,
     events: { every: (heard: typeof emit.changed) => ((emit.changed = heard), () => {}) },
     remote: { openProjects: () => [...open], isOpen: (path: string) => open.some((one) => one.path === path) },
     projects: { idOf: () => id, projectOf: (asked: string) => (asked === id ? open[0] : undefined) },
-    pullsIn: async () => new Map([['p12', pull]]),
+    references: projectReferences(parts),
     linkedTo: async (folder: string, ticket: string) => (folder === root && ticket === 'shop/07' ? ['chat'] : []),
     current: () => state.current,
-    now: fakeClock(1_000_000).now
+    now
   } as unknown as Parameters<typeof remotePages>[0])
   return { pages, open, state, id, list, read, file, allow, files, tickets, emit }
 }
@@ -102,7 +106,7 @@ describe('Berichte', () => {
     const page = await pages.read('stand')
     expect(page).toMatchObject({ report })
     expect(page && 'links' in page && page.links).toEqual({
-      'shop/7': { kind: 'ticket', ticket: 'shop/7' },
+      'shop/7': { kind: 'ticket', ticket: 'shop/07' },
       '#12': { kind: 'pull', pull: { id: 'p12', number: 12, project: 'shop' } }
     })
   })
@@ -153,6 +157,24 @@ describe('Berichte', () => {
     emit.changed({ name: 'interactions.changed' })
     emit.changed({ name: 'git.head-moved' })
     expect(changed).toHaveBeenCalledOnce()
+  })
+
+  it('nennt im Chat, was die Frist entfernt hat, ohne Titel, und in der Liste nur die Frist (remote-control/256)', async () => {
+    const { pages, list } = computer()
+    const remains = { id: 'weg', purpose: 'report' as const, session, createdAt: 700_000, savedAt: [700_000, 710_000] }
+    const others = { ...remains, id: 'fremd', session: 'andere' }
+    list.mockResolvedValue({
+      value: { access: 'on', pages: [glance], gone: [remains, others], retention: '30-days' }
+    })
+    const own = await pages.ofChat({ path: root, name: 'shop' }, session)
+    expect(own.map(({ page }) => [page.id, page.gone])).toEqual([
+      ['stand', undefined],
+      ['weg', true]
+    ])
+    expect(own[1]).toMatchObject({ createdAt: 700_000, savedAt: [], page: { title: '' } })
+    const listed = await pages.list()
+    expect(listed.retention).toBe('30-days')
+    expect(listed.rows.map((row) => row.id)).toEqual(['stand'])
   })
 
   it('fehlt, solange das Projekt zu ist, und meldet sich, wenn es aufgeht', async () => {

@@ -4,9 +4,10 @@
  * Verbindung. Umgesetzt in `src/main/environment/environment-services.ts`, gebaut in
  * `src/main/app/environment-service-parts.ts`; dort und in `KernelServices` kommt ein neuer Dienst dazu.
  */
-import type { Caller, HeldCaller, PluginCaller } from '../../shared/agent-api/caller'
+import type { Caller, HeldCaller, Owner, PluginCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import type { BoardDecisions } from './board-decisions'
 import type { BoardFeatures } from './board-features'
 import type { BoardFeed } from './board-feed'
 import type { BoardLookup } from './board-lookup'
@@ -24,11 +25,14 @@ import type { TicketImages } from './ticket-images'
 import type { WorkflowAssistant } from './workflow-assistant'
 import type { WorkflowReading } from './workflow-reading'
 import type { WorkflowRuns } from './workflow-runs'
+import type { WorkflowWriting } from './workflow-writing'
 
 /** Die Dienste des Kerns mit ihrem Namen. */
 export interface KernelServices {
   /** Die Tickets des Boards (workflow-board/67). */
   board: BoardTickets
+  /** Abnehmen, zurückgeben und die unabhängige Prüfung schalten (workflow-board/86). */
+  boardDecisions: BoardDecisions
   /** Features und Epics schreiben (workflow-board/80). */
   boardFeatures: BoardFeatures
   /** Board, Konfiguration und Vorlagen als Stand mit Änderungen (workflow-board/71). */
@@ -55,6 +59,8 @@ export interface KernelServices {
   workflowAssistant: WorkflowAssistant
   /** Bibliothek, Fassungen und Export der Workflows und ihr Zustand als Skill (workflow-board/73). */
   workflowReading: WorkflowReading
+  /** Workflows anlegen, ändern, veröffentlichen und löschen (workflow-board/85). */
+  workflowWriting: WorkflowWriting
   /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */
   workflowRuns: WorkflowRuns
 }
@@ -64,9 +70,9 @@ export type ServiceCaller = Pick<Exclude<Caller, PluginCaller>, 'kind'> | Pick<P
 
 /**
  * Wer vor einem Dienst steht. Für eine Regel über Dateien reicht die Art (`PathCaller`); wer etwas für genau diesen
- * Aufrufer hält, liest seine Kennung: die von Agent, Client oder Erweiterung.
+ * Aufrufer hält, liest seine Kennung: die von Agent, Client oder Erweiterung, beim Besitzer die seines Fensters.
  */
-export type ServiceViewer = PathCaller | HeldCaller | { readonly kind: 'extension'; readonly id: string }
+export type ServiceViewer = PathCaller | HeldCaller | Owner | { readonly kind: 'extension'; readonly id: string }
 
 /** Für wen und für welche Umgebung; ohne Umgebung gibt es nur, was für das ganze Profil gilt (E217). */
 export interface ServiceTarget {

@@ -24,15 +24,15 @@ import { observeGitActions, type NativeObserver } from './native-observer'
 import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
 import { nativeAllowances } from './native-allowance'
 import { nativeCompactions } from './native-compactions'
+import type { SaveEntry } from './native-persistence'
 
 type Conversation = NativeEntry['conversation']
-type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
   entry: NativeEntry,
   provider: NativeAgentProvider,
-  save: Save,
+  store: SaveEntry,
   folders: NativeFolders,
   changed: (root: NativeEntry['environment']) => void,
   ownership: SessionOwnership,
@@ -43,6 +43,7 @@ export function createNativeConversation(
   sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
+  const save = () => store(entry)
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
@@ -68,7 +69,7 @@ export function createNativeConversation(
     resume,
     idle: () => idling(),
     refusal: () => (allowed() ? undefined : denied()),
-    save: () => save()
+    save
   })
   /** Ein laufender Auftrag endet normal, auch wenn sein Konto inzwischen aus ist (mehrere-konten/19). */
   const approvalAllowed = (state: NativeSnapshot) =>
@@ -82,7 +83,7 @@ export function createNativeConversation(
     before: (run, action, proposal) =>
       inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
     approvalAllowed,
-    ...nativeAllowances(entry, () => save(), contextFiles)
+    ...nativeAllowances(entry, save, contextFiles)
   })
 
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
@@ -106,7 +107,7 @@ export function createNativeConversation(
     if (next.phase === 'free' && !starting) writer.finish()
     if (next.phase !== 'active') release()
     if (!transient) entry.lastActivity = Date.now()
-    save(transient, entry)
+    store(entry, { later: transient, event: true })
     if (!transient) changed(entry.environment)
     events.publish(event)
     answers.follow(next)
@@ -173,30 +174,27 @@ export function createNativeConversation(
     attached = true
     void reconnect(interrupted, true)
   }
+  /** Gehört nicht zum erwarteten oder laufenden Auftrag, oder der verbindet sich gerade neu. */
+  function strays(event: NativeEvent, state: NativeSnapshot): boolean {
+    if (event.kind === 'started' && event.runId !== expected) return true
+    if (state.phase !== 'active') return false
+    return ('runId' in event && event.runId !== state.runId) || state.control === 'reconnecting'
+  }
   function receive(raw: NativeEvent, source = 0): void {
     if (!attached || source !== generation) return
     const event = answers.arriving(raw)
     const state = current()
-    if (event.kind === 'started' && event.runId !== expected) return
-    if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
-    if (state.phase === 'active' && state.control === 'reconnecting') return
+    if (strays(event, state)) return
     if (event.kind === 'completed') answers.withdraw()
     const next = applyNativeEvent(current(), event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
       return
     }
-    if (
-      state.phase === 'active' &&
-      event.kind === 'connection-lost' &&
-      provider.recover &&
-      !state.control &&
-      !closing
-    ) {
-      return void reconnect(state)
-    }
-    if (state.phase === 'active' && state.control === 'interrupting' && event.kind === 'completed') {
-      return lost()
+    if (state.phase === 'active') {
+      if (event.kind === 'connection-lost' && provider.recover && !state.control && !closing)
+        return void reconnect(state)
+      if (event.kind === 'completed' && state.control === 'interrupting') return lost()
     }
     advance(event, next)
   }

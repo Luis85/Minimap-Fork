@@ -571,8 +571,8 @@ const allowedCalls = {
     globals: ['localStorage', 'sessionStorage', 'indexedDB'],
     in: ['src/renderer/**'],
     // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort ihren Zugang (remote-control/03)
-    // ihre Vorgaben für neue Chats (remote-control/45), ihre letzte Arbeit (remote-control/131) und, nur für den Tab, wo
-    // sie stand (remote-control/18).
+    // ihre Vorgaben für neue Chats (remote-control/45), ihre letzte Arbeit (remote-control/131), einen laufenden
+    // Start (remote-control/296) und, nur für den Tab, wo sie stand (remote-control/18).
     allowed: [
       'token-store',
       'defaults-store',
@@ -580,6 +580,7 @@ const allowedCalls = {
       'pulls-store',
       'last-store',
       'target-store',
+      'start-store',
       'frame/keyboard-store'
     ].map((name) => `src/renderer/src/phone/${name}.ts`),
     message: (name) =>
@@ -743,7 +744,7 @@ export default tseslint.config(
     // tests/lint/typenpaket.test.ts); dort bleibt von einer Konstante, die nur ein Typ nennt, `declare const` übrig.
     // fixtures/erweiterungen/entfernen-probe ist ein Mini-Projekt für die Probe „Entfernen“ (erweiterungen/22).
     ignores:
-      'out out-e2e out-e2e-real out-e2e-impact dist artifacts coverage reports .vitest .stryker-tmp .tsbuildinfo .fallow .scratch .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
+      'out out-e2e out-e2e-real out-e2e-impact dist artifacts coverage reports .vitest .stryker-tmp .tsbuildinfo .fallow .scratch .minimap/checks .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
         .split(' ')
         .map((folder) => `${folder}/**`)
         // Erzeugt mit `npm run diagrams:build`.

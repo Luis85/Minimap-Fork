@@ -16,7 +16,7 @@ import type { SettingReading } from '../../shared/setting-definitions/read'
 import type { SettingChange, SettingKey, SettingValues, UnreadableSetting } from '../../shared/settings'
 import { maySetRights, type SettingCaller, type SettingsStanding, type SettingsStore } from '../ports/settings-store'
 import type { WorktreeLinks } from '../ports/project-places'
-import { MOVES, type CoreSettings, type CoreSettingsLayer, type SettingsMove } from './moves'
+import { MOVES, NEW_KEYS, type CoreSettings, type CoreSettingsLayer, type SettingsMove } from './moves'
 import type { OllamaServerLists } from './server-lists'
 import type { ServerLists } from './stored-server-lists'
 import { mainsWithoutEntry, withoutEffect, withWorktrees } from './worktree-values'
@@ -38,10 +38,10 @@ type Layer = Pick<
   | 'watch'
 >
 
-/** Alter und neuer Name jeder umgezogenen Einstellung, aus allen Schritten. */
+/** Alter und neuer Name jeder umgezogenen Einstellung, aus allen Schritten; für Neues der Name im Vertrag. */
 const namesOf = (target: SettingsMove['target']) =>
   MOVES.filter((step: SettingsMove) => step.target === target).flatMap(({ keys }) => Object.entries(keys))
-const APP_NAMES = namesOf(undefined) as [SettingKey, AppKey][]
+const APP_NAMES = [...namesOf(undefined), ...Object.entries(NEW_KEYS)] as [SettingKey, AppKey][]
 const FOLDER_NAMES = namesOf('folders') as [SettingKey, FolderKey][]
 const SERVERS = { ollamaMcpServers: 'app', ollamaFolderMcpServers: 'folders' } as const
 type ServerKey = keyof typeof SERVERS

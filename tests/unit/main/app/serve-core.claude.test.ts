@@ -37,6 +37,7 @@ async function serving(first: Partial<Account>) {
     held: chain.core,
     end,
     serverOn: true,
+    logFile: '/logs/main.log',
     requests: { watch() {}, answer: () => 'gone' }
   })
   run.doorChanged({ state: 'open' })

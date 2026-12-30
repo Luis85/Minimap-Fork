@@ -9,7 +9,8 @@
 import { nameIndex, nameKey, parentLink, type ParentLink } from './links'
 import type { ImportMapping } from './mapping'
 import { typeTarget } from './mapping'
-import type { ImportExisting, ImportOutcome, ImportedPlace, PlannedSource } from './plan-model'
+import type { ImportExisting, ImportedPlace, PlannedSource } from './plan-model'
+import type { ImportOutcome } from './preview-model'
 import { fieldValue, importPath, originFields, type ImportEntry } from './source'
 
 type Level = 'epic' | 'feature' | 'ticket'

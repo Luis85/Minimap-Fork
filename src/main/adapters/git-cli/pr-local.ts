@@ -4,6 +4,7 @@ import { isSafeRefName } from '../../../shared/git/ref-name'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import type { PrWrite, PrReply } from '../../ports/pull-request-git'
 import type { PullRequestPlatform } from '../../ports/pull-request-platform'
+import { namesEveryWorktree } from './every-worktree'
 import { ready } from './publish-access'
 import { oid, type GitCall } from './publish-status'
 
@@ -36,9 +37,18 @@ async function resolve(run: GitCall, env: string, branch: string, space = 'refs/
   return value && oid.test(value) ? value : undefined
 }
 
-/** Kopf und Basis; ein Pull Request aus einem nicht ausgecheckten Branch nennt seinen Kopf selbst (ADR 0061). */
-async function ends(run: GitCall, env: string, pr: BranchPair) {
+/**
+ * Kopf und Basis; ein Pull Request aus einem nicht ausgecheckten Branch nennt seinen Kopf selbst (ADR 0061). `shown`: zum
+ * Ansehen. Dann gilt, was von der Plattform zuletzt geholt wurde: Der Branch auf dem Rechner kann älter sein oder Commits
+ * haben, die dort niemand kennt (remote-control/312). Bei einem Fork heißt unter `origin` vielleicht ein anderer so.
+ */
+async function ends(run: GitCall, env: string, pr: BranchPair, shown: boolean) {
   const own = resolve(run, env, pr.base)
+  if (shown && pr.platform) {
+    const fetched = (branch: string) => resolve(run, env, branch, 'refs/remotes/origin/')
+    const [head, base] = await Promise.all([pr.platform.fork ? undefined : fetched(pr.branch), fetched(pr.base)])
+    return [head ?? pr.commit ?? (await resolve(run, env, pr.branch)), base ?? (await own)]
+  }
   if (pr.local || !pr.commit) return Promise.all([resolve(run, env, pr.branch), own])
   return [pr.commit, (await resolve(run, env, pr.base, 'refs/remotes/origin/')) ?? (await own)]
 }
@@ -51,13 +61,16 @@ export async function tipsOf(run: GitCall, env: string, { branch, base }: PullRe
   return (await run(env, ['for-each-ref', '--format=%(refname) %(objectname)', ...refs])) ?? ''
 }
 
+/** Zum Anzeigen genügt, was Git nennt; vor dem Schreiben muss seine Liste vollständig sein (worktree-management/36). */
+type Purpose = 'show' | 'write'
+
 // Die Arbeitskopien stammen ausschließlich aus der bestätigten Git-Familie, nie aus dem Record.
-async function tree(run: GitCall, env: string, branch: string) {
+async function tree(run: GitCall, env: string, branch: string, purpose: Purpose) {
   const list = await run(env, ['worktree', 'list', '--porcelain'])
   const rows = list && parseWorktreeList(list)
   if (!rows) return
   const hit = rows.filter((t) => t.branch === branch)
-  if (hit.length === 0) return null
+  if (hit.length === 0) return purpose === 'show' || (await namesEveryWorktree(rows)) ? null : undefined
   if (hit.length !== 1) return
   const first = hit[0]!
   if (first.prunable) return
@@ -85,7 +98,7 @@ async function integratedHead(run: GitCall, env: string, head: string, base: str
 }
 
 // Feste Vorsätze: Eigene Einstellungen des Nutzers (`diff.noprefix`) ändern sonst die Pfade im Diff.
-const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/']
+const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/']
 
 /** Diff und Commits zwischen zwei lokal vorhandenen Commits; `undefined`, wenn einer fehlt. */
 export async function changesBetween(run: GitCall, env: string, head: string, base: string) {
@@ -98,15 +111,17 @@ export async function changesBetween(run: GitCall, env: string, head: string, ba
   return { diff, commits: log.split(/\r?\n/).filter(Boolean) }
 }
 
+/** Der Vergleich auf dem Rechner. Ohne `shown` genau die lokalen Branches: So prüft es jedes Schreiben. */
 export async function compare(
   run: GitCall,
   env: string,
   pr: BranchPair,
-  platforms: readonly PullRequestPlatform[]
+  platforms: readonly PullRequestPlatform[],
+  { shown = false, purpose = 'show' }: { shown?: boolean; purpose?: Purpose } = {}
 ): Promise<PrReply<PrInspection>> {
   const [[head, base], folder, origin] = await Promise.all([
-    ends(run, env, pr),
-    tree(run, env, pr.branch),
+    ends(run, env, pr, shown),
+    tree(run, env, pr.branch, purpose),
     remote(run, env, platforms)
   ])
   if (!head || !base) return { reason: 'missing' }
@@ -169,7 +184,7 @@ export async function localMerge(
   pr: BranchPair,
   action: PrWrite
 ): Promise<PrReply<PullRequest>> {
-  const target = await tree(run, env, pr.base)
+  const target = await tree(run, env, pr.base, 'write')
   if (target === undefined) return { reason: 'busy' }
   if (!(await mergeAllowed(policy, target ?? env))) return { reason: 'unsupported' }
   if (target && !(await clean(run, target))) return { reason: 'dirty' }
@@ -188,7 +203,7 @@ async function integrateCommit(
   const [head, base, checkedOut] = await Promise.all([
     resolve(run, env, pr.branch),
     resolve(run, env, pr.base),
-    tree(run, env, pr.base)
+    tree(run, env, pr.base, 'write')
   ])
   if (head !== action.head || base !== action.base || target !== checkedOut) return { reason: 'stale' }
   if (target && !(await clean(run, target))) return { reason: 'dirty' }

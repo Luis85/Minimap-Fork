@@ -36,8 +36,8 @@ afterEach(() => {
 type Page = Awaited<ReturnType<typeof pairedPage>>
 /** Element und Text, auf dem der Fokus steht. */
 const focused = () => {
-  const { tagName, textContent } = document.activeElement!
-  return `${tagName} ${textContent.trim()}`
+  const at = document.activeElement!
+  return `${at.tagName} ${at.getAttribute('aria-label') ?? at.textContent.trim()}`
 }
 async function openRow(page: Page, title: string): Promise<void> {
   const row = page.findAll<HTMLElement>('[data-slot=row]').find((item) => item.text().includes(title))!

@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { remoteProfile } from '../../../shared/remote'
 import { chatGroupings, chatSorts, usualOrder, type ChatOrder } from './sessions/session-groups'
 
-const startDefaults = v.object({
+export const startDefaults = v.object({
   provider: v.exactOptional(v.string()),
   model: v.exactOptional(v.string()),
   /** `null`: Anbieterstandard. */
@@ -56,6 +56,26 @@ export function storeOrder(value: ChatOrder): void {
     localStorage.setItem(ORDER, JSON.stringify(value))
   } catch {
     // Behält der Browser nichts, gilt sie bis zum Neuladen.
+  }
+}
+
+/** Ob dieses Gerät mitteilt, welche Session offen steht (remote-control/252); gespeichert wird nur ein Nein. */
+const SILENT = 'minimap-silent-view'
+
+export function storedTelling(): boolean {
+  try {
+    return localStorage.getItem(SILENT) === null
+  } catch {
+    return true
+  }
+}
+
+export function storeTelling(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(SILENT)
+    else localStorage.setItem(SILENT, 'true')
+  } catch {
+    // Behält der Browser nichts, gilt die Wahl bis zum Neuladen.
   }
 }
 

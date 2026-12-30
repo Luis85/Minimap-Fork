@@ -4,7 +4,7 @@
  * `EnvironmentServices` unter `boardFeatures`, mit den Dateien, wie sein Aufrufer sie sieht.
  */
 import type { SessionId } from '../../shared/brands'
-import type { CreateResult, FeatureEditResult, SunsetResult } from '../../shared/workflow/model'
+import type { CreateResult, FeatureEditResult, FeatureMark, SunsetResult } from '../../shared/workflow/model'
 
 /** Ein Ergebnis, an dessen Erfolg der Stand der `spec.md` nach dem Schreiben steht; leer, wenn es keine gibt. */
 export type Revised<Result extends { kind: string }> = Result extends { kind: 'saved' | 'created' }
@@ -42,6 +42,15 @@ export interface BoardFeatures {
   assignEpic(
     epic: string,
     features: readonly { feature: string; hash: string }[]
+  ): Promise<{ feature: string; result: FeatureWrite }[]>
+  /**
+   * Setzt oder entfernt eine Marke an den genannten Features oder an jedem aktiven eines Epics, für den Stand beim
+   * Schreiben; ein Fehler hält die anderen nicht auf. Dass nur der Mensch sie setzt, prüft das Tor.
+   */
+  mark(
+    mark: FeatureMark,
+    on: boolean,
+    target: { features: readonly string[] } | { epic: string }
   ): Promise<{ feature: string; result: FeatureWrite }[]>
   /** Offene Tickets werden `wontfix`, dann ist das Feature eingestellt. */
   sunset(feature: string, reason: string): Promise<Revised<SunsetResult>>

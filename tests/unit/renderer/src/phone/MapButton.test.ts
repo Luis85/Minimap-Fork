@@ -1,4 +1,4 @@
-/** Der Weg zur Mindmap im Kopf von Chat, Pull Request und Ticket (remote-control/274). */
+/** Der Weg zur Mindmap: im Eingabefeld des Chats (remote-control/307), im Kopf von Pull Request und Ticket (274). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteRow } from '@src/shared/remote'
@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   narrow()
   computer = fakeComputer()
-  computer.state.pulls = true
+  Object.assign(computer.state, { pulls: true, start: true })
   computer.projects.push({ id: P, name: 'minimap' })
   vi.stubGlobal('fetch', computer.fetch)
 })
@@ -39,20 +39,93 @@ async function back(page: VueWrapper): Promise<void> {
   await settle()
 }
 
-it('steht im Chat erst da, wenn sein Gespräch mehrere Chats hat, und führt hin und zurück', async () => {
+const way = (page: VueWrapper) => page.find('.view .phone-composer .beside .way')
+const field = (page: VueWrapper) => page.get<HTMLTextAreaElement>('.view textarea')
+async function cross(page: VueWrapper): Promise<void> {
+  await way(page).trigger('click')
+  await settle()
+}
+
+/** Die Knöpfe des Eingabefelds, wie Vorleser und Tab-Taste sie treffen. */
+const row = (page: VueWrapper) =>
+  page
+    .get('.view .phone-composer')
+    .findAll('button, select')
+    .map((one) => one.attributes('aria-label')?.replace(/[:,].*/, ''))
+
+it('steht direkt vor „Senden“, „PR erstellen“ und „Abzweigen“ davor', async () => {
+  chat(P, 'Export')
+  Object.assign(computer.state, { control: true })
+  computer.places.set(P, { repository: 'example/minimap', isPublic: true })
+  computer.works.set(P, { title: 'Export', files: ['a.ts'], total: 1, version: 'a'.repeat(64) })
+  computer.histories.set(P, [{ kind: 'message', role: 'assistant', text: 'Fertig.' }])
+  const page = await pairedPage()
+  await open(page)
+  await settle()
+  expect(row(page).slice(-2)).toEqual(['PR erstellen', 'Senden'])
+  chat('b', 'Format', P)
+  computer.changed()
+  await settle(10_000)
+  expect(row(page).slice(-3)).toEqual(['PR erstellen', 'Mindmap', 'Senden'])
+  await field(page).trigger('focusin')
+  await field(page).setValue('Weiter')
+  expect(row(page).slice(-3)).toEqual(['PR erstellen', 'Mindmap', 'Senden'])
+  await cross(page)
+  expect(row(page).slice(-3)).toEqual(['Abzweigen', 'Zurück zum Chat', 'Senden'])
+})
+
+it('steht im Eingabefeld des Chats erst da, wenn sein Gespräch mehrere Chats hat, und führt hin und zurück', async () => {
   chat('a', 'Export')
   const page = await pairedPage()
   await open(page)
-  expect(knob(page).exists()).toBe(false)
+  expect(way(page).exists()).toBe(false)
+  expect(page.find('.view .beside').exists()).toBe(false)
   chat('b', 'Format', 'a')
   computer.changed()
   await settle(10_000)
-  expect(knob(page).attributes('aria-label')).toBe('Mindmap: 2 Chats')
-  await tap(page)
+  expect(knob(page).exists()).toBe(false)
+  expect(way(page).attributes('aria-label')).toBe('Mindmap: 2 Chats')
+  await field(page).trigger('focusin')
+  expect(way(page).exists()).toBe(true)
+  await cross(page)
   expect(page.findAll('[data-slot=node]')).toHaveLength(2)
-  await back(page)
+  expect(way(page).attributes('aria-label')).toBe('Zurück zum Chat: Export')
+  await cross(page)
   expect(heading(page)).toBe('Export')
-  expect(page.find('textarea').exists()).toBe(true)
+  expect(page.find('[data-slot=node]').exists()).toBe(false)
+})
+
+it('füllt den Verlauf beim Hin und Her nicht, und beide Felder teilen sich den Entwurf', async () => {
+  chat('a', 'Export')
+  chat('b', 'Format', 'a')
+  const page = await pairedPage()
+  await open(page)
+  const title = heading(page)
+  await field(page).setValue('Für den Chat')
+  const before = history.length
+  await cross(page)
+  expect(field(page).element.value).toBe('Für den Chat')
+  await field(page).setValue('Von der Karte')
+  await cross(page)
+  expect(field(page).element.value).toBe('Von der Karte')
+  await cross(page)
+  await cross(page)
+  expect(history.length).toBeLessThanOrEqual(before + 1)
+  await back(page)
+  expect(page.find('.view h1').exists() && heading(page) === title).toBe(false)
+  expect(page.find('[data-slot=node]').exists()).toBe(false)
+})
+
+it('fehlt in der Mindmap, solange man Zweige auswählt; „Abbrechen“ bringt ihn wieder', async () => {
+  chat('a', 'Export')
+  chat('b', 'Format', 'a')
+  const page = await pairedPage()
+  await open(page)
+  await cross(page)
+  await click(page, 'Zusammenführen')
+  expect(way(page).exists()).toBe(false)
+  await click(page, 'Abbrechen')
+  expect(way(page).exists()).toBe(true)
 })
 
 async function pullWith(sessions: string[]): Promise<VueWrapper> {

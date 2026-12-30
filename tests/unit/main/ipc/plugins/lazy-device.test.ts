@@ -45,7 +45,10 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     session: () => undefined,
     project: (key) => (key === project ? U : undefined),
     hasWindow: () => true,
-    pulls: { list, inspect }
+    pulls: {
+      ...{ list, inspect, recordOf: async () => undefined },
+      ...{ arrange: async () => ({ reason: 'gone' }), rank: async () => ({ reason: 'gone' }) }
+    }
   })
   const read = () => phone.call('pull-requests.list', { project })
   let enabled = false
@@ -71,12 +74,12 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     ok: true,
     value: { sessions: { sessions: ['eine'] } }
   })
-  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal))
+  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal), undefined)
   real.dispose()
   expect(await read()).toEqual({ reason: 'no-access' })
   register('fremd')
   expect(await read()).toEqual({ reason: 'no-access' })
-  expect(list).toHaveBeenCalledExactlyOnceWith(project)
+  expect(list).toHaveBeenCalledExactlyOnceWith(project, { project })
   expect(make).not.toHaveBeenCalled()
 })
 

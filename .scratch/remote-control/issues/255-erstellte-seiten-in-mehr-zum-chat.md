@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 255: „Mehr zum Chat“ listet, was der Agent erstellt hat
 
 **What to build:** Das Blatt „Mehr zum Chat“ bekommt einen Abschnitt „Erstellt“ mit allen Berichten und Seiten dieser Session. Sie bleiben dort dauerhaft zu finden und öffnen mit einem Tipp.
@@ -30,13 +34,13 @@ Der Nutzer am 27.12.2026: „In der more about this chat modal sollten die erste
   - Prüfung: standard · Unit-Test, Komponententest
 - [ ] Ein Tipp öffnet den neuesten Stand, „Zurück“ führt wieder ins Blatt an dieselbe Stelle. Was sich nur am Rechner öffnen lässt, sagt das.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Die Liste ist nach Neuladen, Neustart der App und App-Update vollständig, ebenso nach dem Beenden der Session und nach Archivieren und Wiederherstellen.
+- [x] Die Liste ist nach Neuladen, Neustart der App und App-Update vollständig, ebenso nach dem Beenden der Session und nach Archivieren und Wiederherstellen.
   - Prüfung: critical · Integrationstest
 - [x] Ein Bericht verschwindet nicht durch die Frist von 30 Tagen, solange es die Session gibt, auch wenn der Agent ihn geschlossen hat.
   - Prüfung: critical · Unit-Test mit gestellter Uhr
 - [ ] Bei mehr als fünf Seiten stehen die neuesten fünf da, der Rest öffnet sich mit einem Tipp. Ohne Seiten fehlt der Abschnitt. Kontingent und Kontext bleiben oben ohne Rollen sichtbar.
   - Prüfung: review · Komponententest, Bilder bei 390 und 320 px · Nutzer
-- [ ] Ein Zweig zeigt nur seine eigenen Seiten. Es erscheinen nur Seiten aus Projekten, die dieses Gerät sehen darf.
+- [x] Ein Zweig zeigt nur seine eigenen Seiten. Es erscheinen nur Seiten aus Projekten, die dieses Gerät sehen darf.
   - Prüfung: critical · Unit-Test
 
 ## Comments
@@ -49,3 +53,5 @@ Der Nutzer am 27.12.2026: „In der more about this chat modal sollten die erste
   - **Grenze:** Das gilt für Chats aus Minimap. Seiten fremder Sessions behalten die 30 Tage, und dort gibt es kein „Erstellt“.
   - „Zurück“ aus einer Seite führt in denselben Reiter auf dieselbe Zeile.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 4 belegt. Offen: 3: Integrationstest. 6: Test der Liste an einem Zweig. 2, 5: Nutzer.
+- 28.12.2026, Umsetzung: Fehlende Tests ergänzt (`chat-doings.test.ts`): Erstellte Seiten nach dem Ende, einem Neustart und dem Archiv (3) und am Zweig (6). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 3,6. Der Rest braucht das iPhone oder VoiceOver.

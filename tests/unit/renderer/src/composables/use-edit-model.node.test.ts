@@ -1,27 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { deferred } from '@tests/support/deferred'
+import { describe, expect, it } from 'vitest'
 import type { FilePreview, FileSaveResult } from '@src/shared/explorer'
-import { createEditModel } from '@src/renderer/src/composables/use-edit-model'
 import { toLf } from '@src/shared/text-shape'
-
-const text = (content: string, hash: string, truncated = false): FilePreview => ({
-  kind: 'text',
-  text: content,
-  truncated,
-  hash
-})
-
-function setup(save?: (...args: unknown[]) => Promise<FileSaveResult>, path = 'a.txt') {
-  const shown: FilePreview[] = []
-  const saveFile = vi.fn(save ?? (async () => ({ ok: true as const, hash: 'neu' })))
-  const confirmOverwrite = vi.fn(async () => true)
-  const model = createEditModel({
-    path,
-    save: saveFile as never,
-    confirmOverwrite,
-    show: (preview) => shown.push(preview)
-  })
-  return { model, shown, saveFile, confirmOverwrite }
-}
+import { setup, text } from './use-edit-model.testutil'
 
 /** Eine Datei ist geladen, und der Nutzer hat getippt. */
 function edited(content = 'eins') {
@@ -325,6 +306,19 @@ describe('Speichern', () => {
 })
 
 describe('neue Datei (native-agent-sessions/57)', () => {
+  it('meldet beim Anlegen ohne Eingabe keine ungespeicherte Änderung', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.startNew()
+    const saved = model.save()
+    await Promise.resolve()
+    expect(model.saving.value).toBe(true)
+    expect(model.dirty.value).toBe(false)
+    write.resolve({ ok: true, hash: 'leer' })
+    expect(await saved).toBe(true)
+    expect(model.dirty.value).toBe(false)
+  })
+
   it('beginnt leer und erwartet beim Speichern keine Datei; über einen bekannten Stand nicht', async () => {
     const { model, saveFile } = setup()
     expect(model.startNew()).toBe(true)

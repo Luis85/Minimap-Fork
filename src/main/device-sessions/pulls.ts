@@ -8,16 +8,29 @@ import type { AbsolutePath } from '../../shared/brands'
 import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
 import type { PrGlance } from '../../shared/pull-request-view'
 import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
-import { pullNeedsYou, type RemoteHanded, type RemotePull, type RemotePullList } from '../../shared/remote/pulls'
+import {
+  pullNeedsYou,
+  type RemoteArranged,
+  type RemoteArrangement,
+  type RemoteHanded,
+  type RemotePull,
+  type RemotePullList
+} from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import { pullViews } from './pull-views'
+import type { PullOrder } from '../ports/pull-order'
+import { moved, openAbove, type OwnOrder } from '../../shared/remote/own-order'
 import type { RemotePulls } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
+import type { ListedFeatures } from './pull-features'
 import type { PullHandover, PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
 type Listed = Awaited<ReturnType<PullViews['list']>>
 type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
+
+/** Pull Requests, an denen ein Chat arbeitet oder auf dich wartet; alle anderen fehlen. */
+export type PullChats = ReadonlyMap<string, NonNullable<RemotePull['chat']>>
 
 interface PullsParts {
   source: () => PullViews | undefined
@@ -26,8 +39,14 @@ interface PullsParts {
   renewed: (target: PullTarget) => Promise<HandoverRefusal | undefined>
   /** Lässt den Autopiloten daran, wenn hier niemand mehr arbeitet (`pull-sessions.ts`). */
   handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
-  /** Ob dort gerade eine Session arbeitet. */
-  worked: (target: Pick<PullTarget, 'root' | 'pull'>) => Promise<boolean>
+  /** Wie es den Chats zu den Pull Requests einer Arbeitskopie geht, nach der Kennung des Rechners. */
+  chatsOn: (root: AbsolutePath) => Promise<PullChats>
+  /** Die Epics und Features einer Arbeitskopie; `undefined`, wenn sie sich nicht lesen lassen. */
+  featuresIn?:
+    | ((environment: OpenEnvironment, rows: readonly RemotePull[]) => Promise<ListedFeatures | undefined>)
+    | undefined
+  /** Die eigene Ordnung je Projekt. */
+  own: PullOrder
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -68,7 +87,7 @@ const LIST_FRESH_MS = 5_000
 const GLANCE_MS = 5 * 60_000
 
 export function remotePulls(parts: PullsParts) {
-  const { source, handover, renewed, handToAutopilot, worked, remote, current, nameOf, now } = parts
+  const { source, handover, renewed, handToAutopilot, chatsOn, featuresIn, own, remote, current, nameOf, now } = parts
   const ids = new Map<string, string>()
   const copies = new Map<AbsolutePath, Copy>()
   const readAfresh = () => ({
@@ -82,6 +101,8 @@ export function remotePulls(parts: PullsParts) {
   let syncing: Promise<object> | undefined
   /** Übergaben, die gerade laufen: Wer erneut fragt, wartet auf dieselbe. */
   const handing = new Map<string, Promise<RemoteHanded>>()
+  /** Je Projekt der letzte Schritt an der eigenen Ordnung, für „Rückgängig“ (318). */
+  const steps = new Map<string, { pull: string; before: OwnOrder; after: OwnOrder }>()
 
   function copyOf(root: AbsolutePath, repo: string): Copy {
     const known = copies.get(root)
@@ -187,8 +208,8 @@ export function remotePulls(parts: PullsParts) {
     }
   }
 
-  /** Die Liste einer Arbeitskopie. */
-  async function listAt(path: AbsolutePath, name: string): Promise<RemotePullList> {
+  /** Die Liste einer Arbeitskopie. `withFeatures`: dazu ihre Features, und unter welcher Kennung sich das Projekt ordnen lässt. */
+  async function listAt(path: AbsolutePath, name: string, withFeatures?: { project: string }): Promise<RemotePullList> {
     const offer = source()
     if (!offer || !current() || !remote.isOpen(path)) return nothing()
     const listed = await readList(offer, path)
@@ -200,13 +221,52 @@ export function remotePulls(parts: PullsParts) {
     }
     const { project, items, branches = [] } = listed.value
     const known: Copy['listed'] = new Map()
-    const rows = items.map((glance) => rowOf(project, { path, name }, glance, known))
+    const chats: PullChats = await chatsOn(path).catch(() => new Map())
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
+    const listedRows = new Map(items.map((one) => [one.id, rowOf(project, { path, name }, one, known)]))
+    const mine = own.of(project)
+    const places = new Map(mine.order.map((id, place) => [id, place]))
+    const rows = [...listedRows].map(([id, row]) => {
+      const chat = chats.get(id)
+      const above = openAbove(mine, id, (one) => listedRows.has(one))
+      const under = above === undefined ? undefined : listedRows.get(above)?.id
+      const place = places.get(id)
+      return { ...row, ...(chat && { chat }), ...(under && { under }), ...(place !== undefined && { place }) }
+    })
+    const sorted = withFeatures && (await featuresIn?.({ path, name }, rows).catch(() => undefined))
+    const { revision, ...board } = sorted ?? {}
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
     Object.assign(copyOf(path, project), { listed: known, unread: false })
     return {
-      rows: await Promise.all(rows.map((row) => marked(row, known.get(row.id)))),
+      rows,
+      ...board,
       branches: branches.map((branch) => branchRow(name, branch, now())),
-      projects: [projectRow(name, listed.value)]
+      projects: [
+        {
+          ...projectRow(name, listed.value),
+          ...(withFeatures && revision !== undefined && { ranking: { ...withFeatures, revision } })
+        }
+      ]
     }
+  }
+
+  /** Eine Seite der erledigten einer Arbeitskopie. Ohne Abgleich und ohne Gedächtnis: Danach fragt nur, wer sie sehen will. */
+  async function pastAt(path: AbsolutePath, name: string, from: number): Promise<RemotePullList> {
+    const offer = source()
+    if (!offer || !current() || !remote.isOpen(path)) return nothing()
+    const read = await offer.past({ root: path, from }).catch(() => unavailable)
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
+    if ('reason' in read) return { ...nothing(), projects: [{ name, problem: read.reason }] }
+    const { project, items, next } = read.value
+    const { past } = copyOf(path, project)
+    const rows = items.map((one) => rowOf(project, { path, name }, one, past))
+    return { ...nothing(), rows, projects: [{ name, ...(next !== undefined && { next }) }] }
+  }
+
+  /** Das Projekt der Arbeitskopie, wenn sich ihre letzte Liste lesen ließ. */
+  function readRepo(root: AbsolutePath): string | undefined {
+    const copy = copies.get(root)
+    return copy?.unread ? undefined : copy?.repo
   }
 
   /** Mehrere Arbeitskopien desselben Projekts ergeben auf dem Handy nur einen Eintrag, auch wenn ihre Listen leer sind. */
@@ -215,14 +275,13 @@ export function remotePulls(parts: PullsParts) {
     const result = nothing()
     for (const { root, value } of lists) {
       if (!current() || !remote.isOpen(root) || !value.projects.length) continue
-      const copy = copies.get(root)
-      const repo = copy?.unread ? undefined : copy?.repo
-      if (repo !== undefined) {
-        if (seen.has(repo)) continue
-        seen.add(repo)
-      }
+      const repo = readRepo(root)
+      if (repo !== undefined && seen.has(repo)) continue
+      if (repo !== undefined) seen.add(repo)
       result.rows.push(...value.rows)
       result.branches.push(...value.branches)
+      for (const key of ['epics', 'features'] as const)
+        if (value[key]) Object.assign(result, { [key]: [...(result[key] ?? []), ...value[key]] })
       result.projects.push(...value.projects)
     }
     return result
@@ -231,12 +290,6 @@ export function remotePulls(parts: PullsParts) {
   async function list(): Promise<RemotePullList> {
     const lists = remote.openProjects().map(async ({ path, name }) => ({ root: path, value: await listAt(path, name) }))
     return combine(await Promise.all(lists))
-  }
-
-  /** Nur bei roter CI zählt, ob schon jemand daran arbeitet; nur dann wird danach gefragt. */
-  async function marked(row: RemotePull, at: PullTarget | undefined): Promise<RemotePull> {
-    const target = pullNeedsYou(row) && row.handover === undefined ? at : undefined
-    return target && (await worked(target).catch(() => false)) ? { ...row, worked: true } : row
   }
 
   /**
@@ -298,7 +351,44 @@ export function remotePulls(parts: PullsParts) {
     return { reason: !done || done.reason === 'unavailable' ? 'github' : done.reason }
   }
 
+  /** Nimmt den letzten Schritt zurück; änderte seitdem ein anderes Gerät etwas, bleibt dessen Stand. */
+  function takeBack(repo: string, pull: string): RemoteArranged {
+    const step = steps.get(repo)
+    if (step?.pull !== pull || JSON.stringify(own.of(repo)) !== JSON.stringify(step.after)) return { reason: 'changed' }
+    if (!own.save(repo, step.before)) return { reason: 'failed' }
+    steps.delete(repo)
+    return {}
+  }
+
+  /** Ändert nur die eigene Ordnung, in einem Zug: Was ein anderes Gerät inzwischen legte, zählt schon mit. */
+  function arrange({ pull, spot, seen }: RemoteArrangement, authorized: () => boolean): RemoteArranged {
+    const target = authorized() ? targetOf(pull) : undefined
+    const copy = target && copies.get(target.root)
+    if (!target || !copy) return { reason: 'gone' }
+    const { repo } = copy
+    if (spot.how === 'back') return takeBack(repo, target.pull)
+    const known = (id: string) => copy.listed.get(id)?.pull
+    const open = new Set([...copy.listed.values()].map((one) => one.pull))
+    const at = spot.how === 'top' ? undefined : known(spot.at)
+    if (!open.has(target.pull) || (spot.how !== 'top' && at === undefined)) return { reason: 'gone' }
+    const before = own.of(repo)
+    const after = moved(
+      before,
+      target.pull,
+      spot.how === 'top' || at === undefined ? { how: 'top' } : { how: spot.how, at },
+      {
+        seen: seen.flatMap((id) => known(id) ?? []),
+        isOpen: (id) => open.has(id)
+      }
+    )
+    if (!after) return { reason: 'within' }
+    if (!own.save(repo, after)) return { reason: 'failed' }
+    steps.set(repo, { pull: target.pull, before, after: own.of(repo) })
+    return {}
+  }
+
   return {
+    arrange,
     handedIn,
     hand({ pull, move }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
       const key = pull + move
@@ -313,10 +403,11 @@ export function remotePulls(parts: PullsParts) {
     targetOf,
     at,
     /** Zeigt jemand die Liste, holt der Rechner für sie Neues. */
-    listAt(root: AbsolutePath, name: string) {
+    listAt(root: AbsolutePath, name: string, withFeatures?: { project: string }) {
       refresh([root])
-      return listAt(root, name)
+      return listAt(root, name, withFeatures)
     },
+    pastAt,
     readAt,
     combine,
     available: () => current() && !!source(),
@@ -332,7 +423,7 @@ export function remotePulls(parts: PullsParts) {
       const asks = rows.filter(pullNeedsYou)
       const idsOf = (question: boolean) =>
         asks.filter(({ handover: state }) => (state === 'question') === question).map(({ id }) => id)
-      return { pulls: idsOf(true), red: idsOf(false) }
+      return { pulls: idsOf(true), others: idsOf(false) }
     },
     read: (id: string) => at(id, (target) => readAt(id, target, lasting())),
     readAtOnce: (id: string) => at(id, (target) => readAt(id, target, lasting(), 'atOnce'))

@@ -4,11 +4,11 @@
  * als Zeile. Zuerst steht, was am wenigsten erlaubt; „Lauf anhalten“ steht getrennt darunter.
  */
 import { computed, onMounted, useTemplateRef } from 'vue'
-import { Square } from '@lucide/vue'
+import { LoaderCircle, Square } from '@lucide/vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
 import DiffTable from '../../../components/ui/DiffTable.vue'
 import { useMessages } from '../../../composables/use-i18n'
-import { askWords } from '../../chat/ask-words'
+import { askWords, heldWords } from '../../chat/ask-words'
 import { changeSides, changeView } from '../../chat/change-view'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ExactText from '../chat/ExactText.vue'
@@ -17,10 +17,12 @@ import ScreenDock from '../frame/ScreenDock.vue'
 type Answer = 'approve' | 'approve-session' | 'all' | 'deny' | 'halt'
 const props = defineProps<{
   request: RemoteRequest
-  /** Nimmt gerade nichts an: eben erschienen, beantwortet oder unterwegs. */
+  /** Nimmt gerade nichts an: eben erschienen oder unterwegs. */
   inert: boolean
   /** Diese Antwort ist unterwegs. */
   pressed: Answer | undefined
+  /** So viele Anfragen warten dahinter. */
+  more?: number
   /** Ob sich hier alles Weitere erlauben lässt. */
   allowable: boolean
   interruptible: boolean
@@ -29,6 +31,7 @@ defineEmits<{ answer: [answer: Answer] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const words = computed(() => askWords(props.request, t.value.approval))
+const held = computed(() => heldWords(props.request, t.value.held))
 /** Wie lange das einfache Ja gilt; bei einem Zweig, was dann geschieht. */
 const once = computed(() => {
   const { begin, forChat, forProject } = t.value.approval
@@ -61,6 +64,7 @@ onMounted(() => {
   <ScreenDock>
     <section ref="box" class="approval" role="group" tabindex="-1" :aria-label="words.sentence">
       <h2>{{ words.sentence }}</h2>
+      <p v-if="more" class="more">{{ t.approval.more(more) }}</p>
       <ExactText v-if="change" class="part" :label="t[request.kind]" code>
         <span class="path">{{ change.path }}</span>
         <DiffTable :view="change.view" :sides="change.sides" wrap />
@@ -72,6 +76,7 @@ onMounted(() => {
         :code="words.exact.look === 'code'"
         ><small v-if="words.exact.look === 'quote'">{{ t.approval.byAgent }}</small>{{ words.exact.text }}</ExactText
       >
+      <p v-if="held" class="held">{{ held }}</p>
       <div class="ways">
         <button
           v-for="(way, index) in ways"
@@ -84,6 +89,11 @@ onMounted(() => {
           @click="$emit('answer', way.answer)"
         >
           {{ way.word }}
+          <LoaderCircle
+            v-if="pressed === way.answer"
+            class="animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
         </button>
       </div>
       <button v-if="interruptible" type="button" class="way halt" :disabled="inert" @click="$emit('answer', 'halt')">
@@ -124,6 +134,19 @@ h2 {
   flex: 0 1 auto;
   min-height: 62px;
   margin: 10px 14px 0;
+}
+
+.more {
+  flex: none;
+  margin: 2px 16px 0;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.held {
+  flex: none;
+  margin: 10px 16px 0;
+  overflow-wrap: anywhere;
 }
 
 .path {
@@ -177,7 +200,10 @@ small {
   font-weight: 650;
 }
 
+/* Was gewählt ist, steht deutlich da, während es unterwegs ist. */
 .way[aria-busy='true'] {
+  font-weight: 650;
+  opacity: 1;
   background: var(--hover);
 }
 
@@ -188,7 +214,7 @@ small {
   border-top: 8px solid var(--base);
 }
 
-.halt svg {
+.way svg {
   width: 16px;
   height: 16px;
 }

@@ -16,14 +16,21 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { setup } from './native-session-setup'
 
 /** Ein Chat für Geräte, ohne Ideen, Weckungen und Einträge. */
-export function deviceAccess(registry: NativeSessions, item: NativeItem) {
-  const waiting = messageQueue({ heldMessages: jsonHeldMessages(memoryAppData().appData) })
+export function deviceAccess(
+  registry: NativeSessions,
+  item: NativeItem,
+  isCredential = async (_path: string) => false
+) {
+  const waiting = messageQueue({
+    heldMessages: jsonHeldMessages(memoryAppData().appData),
+    log: { info: () => {}, warn: () => {}, error: () => {} }
+  })
   const arrivals = remoteArrivals()
   const parts = {
     ...{ promptText: catalogueTexts('de'), files: {}, publisher: {}, links: {}, waiting, arrivals },
     ...{ readsImages: async () => undefined, wakes: { viewOf: () => ({}) } },
     mentions: { resolve: async () => ({ value: { items: [], named: [] } }) },
-    ...{ goesOn: () => false, held: async () => false, pathsAllowed: async () => true, served: false }
+    ...{ goesOn: () => false, held: async () => false, pathsAllowed: async () => true, isCredential }
   }
   function open(current: () => boolean, order?: DeviceOrder) {
     const { send, ...access } = nativeAccess(registry, item, current, { ...parts, order } as never)
@@ -34,7 +41,8 @@ export function deviceAccess(registry: NativeSessions, item: NativeItem) {
   return { open, waiting }
 }
 
-export async function chat() {
+/** `isCredential`: ob eine Datei Zugangsdaten enthält (agenten-zugriff/73); ohne Angabe keine. `control`: „Zusatzrechte“. */
+export async function chat({ isCredential = async (_path: string) => false, control = false } = {}) {
   const parts = await setup()
   const { item, registry, provider, draft, sessionId } = parts
   provider.capabilities = async () => ({
@@ -52,11 +60,11 @@ export async function chat() {
       }
     }
   })
-  const { open, waiting } = deviceAccess(registry, item)
-  const access = { open: true, connected: true, paired: true }
+  const { open, waiting } = deviceAccess(registry, item, isCredential)
+  const access = { open: true, connected: true, paired: true, approves: true }
   const expired = vi.fn()
   function device(id: string) {
-    const order: DeviceOrder = { id, valid: () => access.paired, expired }
+    const order: DeviceOrder = { id, valid: () => access.paired, approves: () => access.approves, expired }
     return open(() => access.open && access.connected, order)
   }
   async function begin(profile: NativeProfile = 'read-only', by = 'interactive') {
@@ -71,7 +79,7 @@ export async function chat() {
   }
   const gate = createAgentApiGate({
     devices: {
-      recognize: (id) => (access.paired ? { id, control: false, start: false } : undefined),
+      recognize: (id) => (access.paired ? { id, control, start: false } : undefined),
       onChange: () => () => {}
     },
     operations: deviceWriteOperations,

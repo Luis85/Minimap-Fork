@@ -68,6 +68,31 @@ function harness() {
 }
 
 describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
+  it('nur der Aufrufer erfährt bei der Wiederholung auch die damalige Revision (121)', async () => {
+    const route = harness()
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [entry] },
+      page(1)
+    )
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    const { id } = made.value
+    const first = edit(id, 1, 'zwei')
+    await route.call(workContexts.update, first, page(1))
+    const current = await route.call(workContexts.update, edit(id, 2, 'drei'), page(1))
+    if (!('value' in current)) throw new Error('nicht geändert')
+    expect(current.value.revision).toBe(3)
+    const before = route.sent.length
+    expect(await route.call(workContexts.update, first, page(1))).toEqual({
+      value: { ...current.value, operationRevision: 2 }
+    })
+    expect(route.sent.slice(before)).toEqual(
+      [1, 2].map((target) => ({ page: target, channel: 'work-contexts.changed', value: { id, revision: 3 } }))
+    )
+    expect(await route.call(workContexts.read, { id }, page(1))).toEqual(current)
+    expect(await route.call(workContexts.update, first, page(2))).toEqual({ reason: 'not-found' })
+  })
+
   it('liest und schreibt nur im Projekt des Fensters', async () => {
     const route = harness()
     const made = await route.call(
@@ -100,10 +125,15 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
       value: { entries: [entry] }
     })
     const draft = { id: crypto.randomUUID(), base: 2, operationId: crypto.randomUUID(), changes: [] }
-    expect(await route.call(workContexts.saveDraft, { id, draft }, page(1))).toMatchObject({ value: draft })
+    const kept = await route.call(workContexts.saveDraft, { id, draft }, page(1))
+    expect(kept).toMatchObject({ value: draft })
     expect(await route.call(workContexts.drafts, { id }, page(2))).toEqual({ reason: 'not-found' })
     expect(await route.call(workContexts.drafts, { id }, page(1))).toMatchObject({ value: [draft] })
-    expect(await route.call(workContexts.discardDraft, { id, draftId: draft.id }, page(1))).toEqual({ value: true })
+    const draftSaved = 'value' in kept ? kept.value.saved : undefined
+    const discard = { id, draftId: draft.id }
+    // Eine Anfrage ohne Sicherungsstand löscht nichts (Ticket 118).
+    expect(await route.call(workContexts.discardDraft, discard, page(1))).toEqual({ reason: 'newer-draft' })
+    expect(await route.call(workContexts.discardDraft, { ...discard, draftSaved }, page(1))).toEqual({ value: true })
     expect(await route.call(workContexts.list, undefined, page(1))).toMatchObject({ value: [{ id, revision: 2 }] })
     expect(await route.call(workContexts.list, undefined, page(2))).toEqual({ value: [] })
   })

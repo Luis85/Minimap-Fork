@@ -42,6 +42,22 @@ const rules = Object.freeze<Record<string, Rule>>({
   'sessions.steer': { target: 'session', window: true, right: 'paired', prompt: true },
   'pull-requests.list': { target: 'project', window: true, right: 'paired' },
   'pull-requests.inspect': { target: 'project', window: true, right: 'paired' },
+  // Was der Mensch am Rechner freigibt, gibt auch frei, wer dort Freigaben erteilen darf (checks/11).
+  'remote.grants': { target: 'project', window: true, right: 'control' },
+  'remote.decide-grant': { target: 'project', window: true, right: 'control' },
+  'remote.checks': { target: 'project', window: true, right: 'paired' },
+  'remote.check-content': { target: 'project', window: true, right: 'control' },
+  'remote.check-document': { target: 'project', window: true, right: 'paired' },
+  'remote.order-check': { target: 'project', window: true, right: 'control' },
+  'remote.save-check-group': { target: 'project', window: true, right: 'control' },
+  'remote.access-requests': { target: 'project', window: true, right: 'control' },
+  'remote.decide-access': { target: 'project', window: true, right: 'control' },
+  'remote.arrange-pull': { target: 'project', window: true, right: 'control' },
+  'remote.change-pull-check': { target: 'project', window: true, right: 'control' },
+  'remote.rank-backlog': { target: 'project', window: true, right: 'control' },
+  'remote.report-view': { target: 'profile', window: false, right: 'paired' },
+  'remote.mark-read': { target: 'session', window: false, right: 'paired' },
+  'remote.answer-question': { target: 'session', window: true, right: 'control' },
   'remote.screen': { target: 'session', window: true, right: 'paired' },
   'remote.input': { target: 'session', window: true, right: 'input' },
   'sessions.answer': { target: 'session', window: true, right: 'control' },
@@ -76,13 +92,13 @@ function budget(limit: number) {
   }
 }
 
-/** Bei einer Ansicht bleiben die schon gezeigten Felder geschützt. Schreiben benötigt nur das jeweilige Recht. */
-function permissionFor(
-  right: Rule['right'],
-  sendsPrompt: boolean,
-  initial: PairedDevice
-): (current: PairedDevice) => boolean {
-  if (sendsPrompt) return () => true
+/**
+ * Bei einer Ansicht bleiben die schon gezeigten Felder geschützt. Schreiben benötigt nur das jeweilige Recht; ein Auftrag
+ * an einen Chat nur die Kopplung, was er dort auslösen darf, prüft der Chat selbst (remote-control/368). Im Terminal ist
+ * ein Auftrag Text mit Enter und kann eine Rückfrage beantworten: Er braucht das Recht wie jede andere Eingabe.
+ */
+function permissionFor({ right, prompt }: Rule, initial: PairedDevice): (current: PairedDevice) => boolean {
+  if (prompt) return () => true
   switch (right) {
     case 'either':
       return (current) => current.control || current.start
@@ -104,7 +120,7 @@ function accessFor(operation: string, input: unknown, device: PairedDevice) {
   const { right } = rule
   if (right === 'native' && field(input, 'kind') !== 'native') return
   const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
-  const permits = permissionFor(right, !!sendsPrompt, device)
+  const permits = permissionFor(rule, device)
   return permits(device) ? { rule, sendsPrompt, permits } : undefined
 }
 

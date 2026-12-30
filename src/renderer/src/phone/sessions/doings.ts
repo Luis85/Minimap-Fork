@@ -5,6 +5,8 @@ import { currentLocale } from '../../composables/use-i18n'
 
 /** Wohin eine Zahl führt: zu den Chats des Gesprächs oder zu den Abos. */
 export type DoingsPlace = 'map' | 'events'
+/** Die Reiter von „Mehr zum Chat“. */
+export type FactsTab = 'state' | 'history' | 'setup'
 interface DoingRow {
   name: string
   value: string | undefined

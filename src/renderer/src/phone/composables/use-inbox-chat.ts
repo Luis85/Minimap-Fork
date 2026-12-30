@@ -1,10 +1,11 @@
-/** Eine geöffnete Unterhaltung der Inbox und was sich in ihr tun lässt. Lebt so lange wie ihre Ansicht. */
-import { onScopeDispose, ref, shallowRef } from 'vue'
+/** Eine geöffnete Unterhaltung der Inbox und was sich in ihr tun lässt. Lebt so lange wie ihre Ansicht; ihr Inhalt steht beim Wiederkommen sofort da. */
+import { onScopeDispose, ref } from 'vue'
 import type { InboxMove } from '../../../../shared/inbox-view'
 import type { RemoteInboxChat } from '../../../../shared/remote/inbox'
 import { readInboxChat, type InboxProblem } from '../api/inbox'
 import { useConnection } from './use-connection'
 import { useInboxOrder } from './use-inbox-order'
+import { useRecent } from './use-recent'
 import { useRepeat } from './use-repeat'
 import { useSureGone } from './use-sure-gone'
 
@@ -16,7 +17,7 @@ const QUIET_MS = 15_000
 export function useInboxChat(id: string, on: { gone(): void; changed(): void }) {
   const { send, paired } = useConnection()
   const { act, acting } = useInboxOrder()
-  const chat = shallowRef<RemoteInboxChat>()
+  const { value: chat, fresh, take, forget } = useRecent<RemoteInboxChat>('inbox', id)
   /** Der letzte Versuch brachte nichts; Gelesenes bleibt stehen. */
   const failed = ref(false)
   const problem = ref<InboxProblem>()
@@ -30,14 +31,17 @@ export function useInboxChat(id: string, on: { gone(): void; changed(): void }) 
     if (reason === 'gone') return missing()
     if ('reason' in read) return
     found()
-    chat.value = read
+    take(read)
   }
   const refresh = useRepeat(
     () => paired.value && !left.signal.aborted,
     () => (chat.value?.orders.length ? BUSY_MS : QUIET_MS),
     load
   )
-  const { missing, found } = useSureGone(on.gone, refresh)
+  const { missing, found } = useSureGone(() => {
+    forget()
+    on.gone()
+  }, refresh)
   /** Ob es gelang. Danach steht der neue Stand da, auch wenn es nicht ging. */
   async function move(next: InboxMove): Promise<boolean> {
     problem.value = undefined
@@ -49,5 +53,5 @@ export function useInboxChat(id: string, on: { gone(): void; changed(): void }) 
     return !reason
   }
   onScopeDispose(() => left.abort())
-  return { chat, failed, problem, acting, refresh, move }
+  return { chat, fresh, failed, problem, acting, refresh, move }
 }

@@ -3,7 +3,7 @@
  * Repository und Gedächtnis des Ordners (native-agent-sessions/57), Erweiterungen, Index, Besitz der Checkouts und
  * die Anbieter Codex und Claude. Der Zusammenbau (`host-parts.ts`) reicht Plattform und GitHub herein.
  */
-import { remoteHost } from './remote-host'
+import { probePlace, remoteHost } from './remote-host'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeFolderFactsReader } from '../adapters/node-files/native-folder-facts'
 import { nativeExtensions } from '../adapters/extensions'
@@ -23,9 +23,6 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { GitHubClient } from '../ports/github-client'
 import type { AppParts } from './app-parts'
 
-/** Neben dem Port der App (47831): Beide können zugleich laufen, etwa in zwei Profilen. */
-const SERVED_PORT = 47832
-
 export function nativeHostParts(
   platform: HostPlatform,
   github: GitHubClient,
@@ -37,9 +34,7 @@ export function nativeHostParts(
   const files = { ...platform, claudeDir }
   return {
     remote: (chat, devices, certificate, log, invites) =>
-      remoteHost(chat, devices, certificate, log, undefined, invites),
-    servedRemote: (folder) => (chat, devices, certificate, log, invites) =>
-      remoteHost(chat, devices, certificate, log, { folder, port: SERVED_PORT, served: true }, invites),
+      remoteHost(chat, devices, certificate, log, probePlace(process.argv), invites),
     ideaPublish: ideaPublish(platform, github),
     workPublish: workPublish(platform, github),
     inventory: nativeInventory(files, environmentFiles),

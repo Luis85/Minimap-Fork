@@ -10,7 +10,8 @@ export const listens = (wake: ChatWake | undefined): boolean =>
 /**
  * Ob ein beendeter Chat mit der nächsten Nachricht weitergeht: jeder im Gesprächsbaum, der einer Idee, jeder, den Minimap
  * weckt (remote-control/124, 138, 139), jeder, dessen Lauf abriss (remote-control/55), und jeder, bei dem offen ist, ob sein
- * letzter Auftrag ankam (remote-control/244). Den hat niemand beendet; ohne das verschwände er vom Handy.
+ * letzter Auftrag ankam (remote-control/244). Den hat niemand beendet; ohne das verschwände er vom Handy. Ein Chat, dessen
+ * Agent eine Frage stellte, kommt in `directory.ts` dazu (431).
  */
 export const goesOn = (
   { entry, snapshot }: Pick<NativeItem, 'entry' | 'snapshot'>,

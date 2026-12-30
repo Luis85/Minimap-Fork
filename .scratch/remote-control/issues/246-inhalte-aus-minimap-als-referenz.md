@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 246: Inhalte aus Minimap über die Suche als Referenz mitgeben
 
 **What to build:** Am Handy öffnet das Plus-Menü die Suche von Minimap als Auswahl. Jeder Treffer lässt sich einer Session als Referenz mitgeben, etwa Datei, Ticket, Feature, Epic, Session oder Worktree.
@@ -46,7 +50,7 @@ Der Nutzer am 27.12.2026: „wir müssen ausserdem auch files und items von mini
 
 - [ ] „Aus Minimap“ öffnet die Suche mit Feld, Reitern je Art und den zuletzt verwendeten Einträgen. Dieselbe Eingabe ergibt dieselben Treffer in derselben Folge wie am Rechner, ohne Aktionen.
   - Prüfung: standard · Unit-Test auf gemeinsamer Suche, E2E
-- [ ] Jede Art der Tabelle lässt sich wählen. Mehrere Referenzen stehen als kurze Zeilen mit Zeichen und Titel am Eingabefeld und lassen sich einzeln entfernen.
+- [x] Jede Art der Tabelle lässt sich wählen. Mehrere Referenzen stehen als kurze Zeilen mit Zeichen und Titel am Eingabefeld und lassen sich einzeln entfernen.
   - Prüfung: standard · Komponententest je Art
 - [x] Der Agent erhält jede Referenz eindeutig, bei Claude, Codex und Ollama (Gemini läuft nur im Terminal, dort gibt es „Aus Minimap“ nicht). Zwei gleich benannte Einträge sind unterscheidbar.
   - Prüfung: critical · Unit-Test je Anbieter
@@ -82,3 +86,5 @@ Der Nutzer am 27.12.2026: „wir müssen ausserdem auch files und items von mini
   - **Offen:** E2E, VoiceOver und Tastatur am iPhone, ein echter Lauf mit einem Anbieter.
   - **Mitbehoben:** Das Feld „Umbenennen“ stand mit 14 px da; Safari vergrößert die Seite dann beim Antippen. Jetzt 16 px.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 5, 6, 7, 8, 9, 10 belegt. Stufe 1. 2: Komponententest für jede Art, nicht nur Ticket und Datei. 1, 4, 11: E2E und iPhone.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`Mentions.test.ts`): Session, Ticket, Feature, Epic und Datei lassen sich wählen, stehen mit Zeichen und Titel da und einzeln entfernen (2). „Zurück“ schließt jetzt die Suche statt des Chats, siehe 243. Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 2. Der Rest braucht das iPhone oder VoiceOver.

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Markdown einer Nachricht auf dem Handy, ohne den Arbeits-Thread der App. HTML darin ist Text, Verweise und Bilder
- * bleiben inaktiv (`inertHtml`), nichts lädt aus dem Internet nach.
+ * bleiben inaktiv (`inertHtml`), nichts lädt aus dem Internet nach. Nur ein Ticket oder Pull Request, das der Rechner im
+ * Projekt fand, öffnet ein Tipp (remote-control/275).
  */
 import { computed, useTemplateRef } from 'vue'
 import CodeCopy from '../../../components/sessions/CodeCopy.vue'
@@ -9,18 +10,32 @@ import { currentLanguage } from '../../../composables/use-i18n'
 import { renderMessageMarkdown } from '../../../preview/markdown-message'
 import { inertHtml } from '../../../sessions/native-block-view'
 import { copyText } from '../../clipboard'
+import { linkedHtml, REFERENCE } from '../../chat/linked-html'
+import { useReferences } from '../../composables/use-references'
+import { useInnerFocus } from '../../composables/use-view-focus'
 
 const props = defineProps<{
   text: string
   /** Der Text wächst noch; ein halber Codeblock lässt sich nicht kopieren. */
   grows?: boolean
+  /** Die Nachricht, in der er steht. */
+  place?: number | undefined
 }>()
 const root = useTemplateRef('root')
-const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentLanguage())))
+const { leads, idOf, open } = useReferences(() => props.place)
+const inert = computed(() => inertHtml(renderMessageMarkdown(props.text, currentLanguage())))
+const html = computed(() => linkedHtml(inert.value, leads, props.grows))
+const links = () => [...(root.value?.querySelectorAll<HTMLElement>(`[${REFERENCE}]`) ?? [])]
+const textOf = (link: HTMLElement) => link.getAttribute(REFERENCE) ?? ''
+useInnerFocus(root, (id) => links().find((link) => idOf(textOf(link)) === id))
+function tapped({ target }: Event): void {
+  const link = links().find((one) => target instanceof Node && one.contains(target))
+  if (link) open(textOf(link))
+}
 </script>
 
 <template>
-  <div ref="root" class="text" v-html="html"></div>
+  <div ref="root" class="text" @click="tapped" @keydown.enter="tapped" v-html="html"></div>
   <CodeCopy :root="root" :html="html" :grows="grows" :write="copyText" />
 </template>
 
@@ -128,8 +143,10 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
   border-left: 1px solid var(--line-strong);
 }
 
+/* Was nichts öffnet, sieht auch nicht so aus. */
 .text :deep(a) {
-  color: var(--accent);
+  color: inherit;
+  text-decoration: none;
 }
 
 .text :deep(.image-note) {

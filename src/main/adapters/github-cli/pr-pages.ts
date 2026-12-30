@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { allPassed, type PlatformCheck } from '../../../shared/pr-checks'
 import type { PrFile, PrMessage, PrRun } from '../../../shared/pull-requests'
+import { mapLimited } from '../../../shared/util/map-limited'
 import { oid } from '../git-cli/publish-status'
 
 type Read = (path: string) => Promise<unknown>
@@ -41,28 +42,48 @@ const combined = v.object({ total_count: count, sha, statuses: v.array(status) }
 const counts = v.object({ changed_files: count, commits: count, additions: count, deletions: count })
 const comments = v.object({ comments: count, review_comments: count })
 
+const pageOf = (path: string, page: number) => path + '?per_page=100&page=' + page
+
+/** Was jeder geöffnete Pull Request braucht: die Prüfungen am Commit `head` und beide Teile der Diskussion. */
+export const firstPages = (root: string, number: number, head: string): string[] => [
+  pageOf(root + 'commits/' + head + '/check-runs', 1),
+  pageOf(root + 'commits/' + head + '/status', 1),
+  pageOf(root + 'issues/' + number + '/comments', 1),
+  pageOf(root + 'pulls/' + number + '/comments', 1)
+]
+
+/** So viele Seiten einer Liste kommen nebeneinander: 25 nacheinander brauchten 18 s (remote-control/373). */
+const PAGES_AT_ONCE = 6
+
 // GitHub begrenzt PR-Dateien und Commitlisten auch mit Paginierung. Eine abgeschnittene
 // oder doppelte Seite ist kein gültiger Nachweis für eine Prüfung.
-async function pages<T>(
-  read: (page: number) => Promise<T[] | undefined>,
-  key: (x: T) => string | number,
-  max: number,
-  expected?: number
-) {
-  if (expected !== undefined && expected > max) return
+async function pages<T>(read: (page: number) => Promise<T[] | undefined>, key: (x: T) => string | number, max: number) {
   const seen = new Map<string | number, T>()
   for (let page = 1; seen.size <= max; page++) {
     const rows = await read(page)
-    if (!rows) return
-    if (!appendPage(rows, key, seen)) return
-    if (rows.length < 100 || seen.size === expected) break
+    if (!rows || !appendPage(rows, key, seen)) return
+    if (rows.length < 100) break
   }
-  return completePages(seen, max, expected)
+  return seen.size > max ? undefined : [...seen.values()]
 }
 
-function completePages<T>(seen: Map<string | number, T>, max: number, expected?: number) {
-  if (seen.size > max || seen.size !== (expected ?? seen.size)) return
-  return [...seen.values()]
+/** Eine Liste, deren Länge GitHub schon nannte: Ihre Seiten stehen fest und kommen nebeneinander. */
+async function countedPages<T>(
+  read: (page: number) => Promise<T[] | undefined>,
+  key: (x: T) => string | number,
+  expected: number
+) {
+  const numbers = Array.from({ length: Math.max(1, Math.ceil(expected / 100)) }, (_, index) => index + 1)
+  let failed = false
+  const lists = await mapLimited(numbers, PAGES_AT_ONCE, async (page) => {
+    // Fehlt eine Seite, gilt keine: Der Rest muss nicht mehr kommen.
+    const rows = failed ? undefined : await read(page)
+    failed ||= !rows
+    return rows
+  })
+  const seen = new Map<string | number, T>()
+  for (const rows of lists) if (!rows || !appendPage(rows, key, seen)) return
+  return seen.size === expected ? [...seen.values()] : undefined
 }
 function appendPage<T>(rows: T[], key: (x: T) => string | number, seen: Map<string | number, T>) {
   if (rows.length > 100) return false
@@ -78,13 +99,13 @@ function collection<T extends v.GenericSchema>(
   expected: number,
   max: number
 ) {
-  return pages(
+  if (expected > max) return
+  return countedPages(
     async (page) => {
-      const data = v.safeParse(v.array(schema), await read(path + '?per_page=100&page=' + page))
+      const data = v.safeParse(v.array(schema), await read(pageOf(path, page)))
       return data.success ? data.output : undefined
     },
     key,
-    max,
     expected
   )
 }
@@ -130,16 +151,24 @@ function fileOf(file: v.InferOutput<typeof changed>): PrFile {
 }
 const sum = (files: PrFile[], key: 'added' | 'removed') => files.reduce((total, file) => total + file[key], 0)
 
-/** Fehlt ein Patch oder passen die Zeilenzahlen nicht, ist der Diff trotzdem lesbar, aber kein Nachweis (`incomplete`). */
+/** Mehr nennt GitHub zu einem Pull Request nicht. */
+const MAX_FILES = 3000
+const MAX_COMMITS = 250
+
+/** Mehr Dateien, als GitHub nennt: Danach zu fragen, brächte nur einen Teil. */
+export const tooManyFiles = (row: { changed_files?: number | undefined }) => (row.changed_files ?? 0) > MAX_FILES
+
+/** Fehlt ein Patch oder ein Commit, oder passen die Zeilenzahlen nicht, ist der Diff lesbar, aber kein Nachweis (`incomplete`). */
 export async function remoteDiff(read: Read, path: string, row: unknown) {
   if (!v.is(counts, row)) return
   const [files, history] = await Promise.all([
-    collection(read, path + '/files', changed, (f) => f.filename, row.changed_files, 3000),
-    collection(read, path + '/commits', commit, (c) => c.sha, row.commits, 250)
+    collection(read, path + '/files', changed, (f) => f.filename, row.changed_files, MAX_FILES),
+    collection(read, path + '/commits', commit, (c) => c.sha, Math.min(row.commits, MAX_COMMITS), MAX_COMMITS)
   ])
   if (!files || !history) return
   const listed = files.map(fileOf)
   const complete =
+    history.length === row.commits &&
     listed.every((file) => file.complete) &&
     sum(listed, 'added') === row.additions &&
     sum(listed, 'removed') === row.deletions
@@ -155,7 +184,7 @@ async function checkPages(read: Read, root: string, head: string) {
   let total: number | undefined
   const data = await pages<v.InferOutput<typeof run>>(
     async (page) => {
-      const value = await read(root + '/check-runs?per_page=100&page=' + page)
+      const value = await read(pageOf(root + '/check-runs', page))
       if (!v.is(results, value)) return
       total ??= value.total_count
       if (total !== value.total_count || value.check_runs.some((r) => r.head_sha !== head)) return
@@ -171,7 +200,7 @@ async function statusPages(read: Read, root: string, head: string) {
   let total: number | undefined
   const data = await pages<v.InferOutput<typeof status>>(
     async (page) => {
-      const value = await read(root + '/status?per_page=100&page=' + page)
+      const value = await read(pageOf(root + '/status', page))
       if (!v.is(combined, value) || value.sha !== head) return
       total ??= value.total_count
       if (total !== value.total_count) return

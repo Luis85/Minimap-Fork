@@ -47,3 +47,4 @@ Der Nutzer: „wenn das aktive element keine session ist, bleibt die zuletzt gew
 
 - 27.12.2026, Feedback: Annahme zum Umfang: nur, was mit einer Session der Karte verknüpft ist, ohne Branches, Worktrees und Dateien, sonst wird die Karte unlesbar. Erstellte Seiten (255) und Arbeitsstände könnten später folgen.
 - 27.12.2026, Projektleitung: Freigegeben, nach 248: Erst steht fest, welche Sessions die Karte behält, dann kommen weitere Knoten dazu. Der Umfang bleibt wie angenommen, ohne Branches, Worktrees und Dateien. Ob Pull Requests als Eintrag mitgehen können, klärt die Umsetzung vor dem Bau und meldet es, falls es deutlich größer wird.
+- 27.12.2026, Projektleitung: **Sprache, vom Nutzer entschieden:** Auch in Chat und Mindmap heißt es „Arbeit“ statt „PR“ oder „Pull Request“, wie im Backlog (323). Das gilt für alle Beschriftungen aus diesem Ticket; Wörter in Anführungszeichen oben sind entsprechend zu lesen. Den genauen Wortlaut zeigt der Clickdummy.

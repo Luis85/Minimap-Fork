@@ -3,10 +3,11 @@
  * das Handy macht nur antippbar, was `links` nennt, jede andere Nummer oder Adresse bleibt Text.
  */
 import * as v from 'valibot'
+import { PAGE_RETENTIONS } from '../interactions/retention'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { remoteItems } from './index'
+import { remotePageLinks } from './page-link'
 import { remotePageRow } from './page-row'
-import { remotePull } from './pulls'
 
 const uuid = v.pipe(v.string(), v.uuid())
 /** `ask`: Noch hat niemand entschieden, ein Agent fragt selbst. */
@@ -16,15 +17,11 @@ export const remotePageList = v.object({
   /** Die zuletzt geänderte zuerst. */
   rows: v.array(remotePageRow),
   /** Je offenem Projekt, ob seine Chats Berichte anlegen dürfen. */
-  projects: v.array(v.object({ id: v.string(), name: v.string(), access }))
+  projects: v.array(v.object({ id: v.string(), name: v.string(), access })),
+  /** Wie lange der Rechner sie aufbewahrt (remote-control/256); ändern lässt es sich nur dort. */
+  retention: v.optional(v.picklist(PAGE_RETENTIONS))
 })
 export type RemotePageList = v.InferOutput<typeof remotePageList>
-
-const link = v.variant('kind', [
-  v.object({ kind: v.literal('pull'), pull: remotePull }),
-  v.object({ kind: v.literal('ticket'), ticket: v.string() })
-])
-export type RemotePageLink = v.InferOutput<typeof link>
 
 const remotePage = v.object({
   row: remotePageRow,
@@ -32,8 +29,7 @@ const remotePage = v.object({
   report: v.optional(reportFrameSchema),
   /** Eine eigene Seite: wo der Rahmen sie lädt. Mit einer neuen Fassung ändert sich die Adresse. */
   draft: v.optional(v.pipe(v.string(), v.regex(/^\/draft\/[0-9a-f]{64}\/[\w.-]+$/))),
-  /** Je Textstelle, wohin sie führt. */
-  links: v.record(v.string(), link)
+  links: remotePageLinks
 })
 export type RemotePage = v.InferOutput<typeof remotePage>
 /** Die Erweiterung antwortet nicht. */

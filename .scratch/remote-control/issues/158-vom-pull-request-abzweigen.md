@@ -36,3 +36,4 @@ Teil 1b der Etappe „Chatbaum“, vom Nutzer am 27.12.2026 als zweite Lieferung
 ## Comments
 
 - 27.12.2026, Projektleitung: Angelegt und freigegeben für Etappe 1, Lieferung 1b, nach 250.
+- 27.12.2026, Projektleitung: **Sprache, vom Nutzer entschieden:** Auch in Chat und Mindmap heißt es „Arbeit“ statt „PR“ oder „Pull Request“, wie im Backlog (323). Das gilt für alle Beschriftungen aus diesem Ticket; Wörter in Anführungszeichen oben sind entsprechend zu lesen. Den genauen Wortlaut zeigt der Clickdummy.

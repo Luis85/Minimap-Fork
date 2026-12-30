@@ -4,7 +4,16 @@ import * as v from 'valibot'
 import { absolutePathSchema } from '../../shared/brands'
 import type { remoteText } from '../../shared/i18n/remote'
 import { createStateSource } from '../page/state-source'
-import { createDevices, sessionClient, writeClient, startClient, pullClient, type AgentApiGate } from '../agent-api'
+import {
+  createDevices,
+  sessionClient,
+  writeClient,
+  startClient,
+  pullClient,
+  checkClient,
+  grantClient,
+  type AgentApiGate
+} from '../agent-api'
 import type { RemoteHistory, RemoteReceipt } from '../../shared/remote'
 import type { RemoteChat } from '../ports/remote-control'
 import { composeProbeGate } from './agent-api-parts'
@@ -24,8 +33,24 @@ function probeDevices() {
 /** Die Probe hat weder Bilder noch Projekte, Ideen, Inbox oder Berichte; hier nimmt sie nichts an und liefert nichts. */
 const nothing: Pick<
   RemoteChat,
-  'image' | 'find' | 'abouts' | 'projects' | 'groups' | 'update' | 'inbox' | 'agents' | 'pages' | 'ideas' | 'works'
+  | 'show'
+  | 'markRead'
+  | 'answer'
+  | 'image'
+  | 'find'
+  | 'abouts'
+  | 'projects'
+  | 'groups'
+  | 'update'
+  | 'inbox'
+  | 'agents'
+  | 'pages'
+  | 'ideas'
+  | 'works'
 > = {
+  show: async () => true,
+  markRead: async () => true,
+  answer: async () => ({ reason: 'gone' }),
   image: async () => undefined,
   find: async () => undefined,
   abouts: { read: async () => undefined, readAtOnce: async () => undefined, linked: async () => undefined },
@@ -119,12 +144,14 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
         ...writeClient(gate, () => 'sessions.send'),
         starts: startClient(gate),
         ...nothing,
+        grants: grantClient(gate),
+        checks: checkClient(gate),
         pulls: {
           ...pullClient(gate, () => false, {
             project: () => undefined,
             combine: () => ({ rows: [], branches: [], projects: [] })
           }),
-          waiting: async () => ({ pulls: [], red: [] }),
+          waiting: async () => ({ pulls: [], others: [] }),
           sync: async () => ({}),
           readAtOnce: async () => undefined,
           hand: async () => ({ reason: 'missing' })

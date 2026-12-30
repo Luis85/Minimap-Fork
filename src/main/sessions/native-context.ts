@@ -66,7 +66,8 @@ export async function fileContent(
 }
 
 /** Sie nennen nur, was der Nutzer meint; der Anbieter liest dafür nichts. */
-const isStated = ({ kind }: Ref): boolean => kind === 'quote' || kind === 'review-line' || kind === 'minimap-item'
+const stated: readonly Ref['kind'][] = ['quote', 'review-line', 'minimap-item', 'minimap-view']
+const isStated = ({ kind }: Ref): boolean => stated.includes(kind)
 
 async function permitted(provider: NativeAgentProvider, { references: refs, options }: NativeDraft) {
   if (refs.every(isStated)) return true

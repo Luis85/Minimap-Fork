@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 280: Backlog: Alter des Abgleichs klein im Kopf, Abgleichen und Idee als zwei Symbole
 
 **What to build:** Die eigene Zeile zum Abgleich über der Liste entfällt. Ihr Alter steht klein und grau im Kopf des Backlogs unter dem Titel, der Knopf zum Abgleichen rechts neben dem Knopf für eine Idee. Beide Knöpfe zeigen nur ihr Symbol.
@@ -25,15 +29,15 @@ Der Nutzer: „die last sync row im backlog muss anders. Das soll in den titel, 
 
 ## Abnahmekriterien
 
-- [ ] Über der Liste steht keine Zeile zum Abgleich mehr. Das Alter steht klein und grau in der Zeile unter dem Titel und wird wie bisher von selbst älter.
+- [x] Über der Liste steht keine Zeile zum Abgleich mehr. Das Alter steht klein und grau in der Zeile unter dem Titel und wird wie bisher von selbst älter.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Rechts im Kopf stehen Abgleichen und Idee nebeneinander, beide nur als Symbol, gleich groß, mittig und je mindestens 44 px groß.
+- [x] Rechts im Kopf stehen Abgleichen und Idee nebeneinander, beide nur als Symbol, gleich groß, mittig und je mindestens 44 px groß.
   - Prüfung: standard · Test im Browser bei 390 und 320 px · Nutzer
-- [ ] Beide Knöpfe haben für Vorleser weiterhin ihren Namen.
+- [x] Beide Knöpfe haben für Vorleser weiterhin ihren Namen.
   - Prüfung: standard · Komponententest
-- [ ] Während des Abgleichs dreht sich das Symbol, und der Knopf nimmt keinen zweiten Tipp an. Ohne Verbindung sind beide Knöpfe gesperrt. Mit „Bewegung reduzieren“ dreht sich nichts.
+- [x] Während des Abgleichs dreht sich das Symbol, und der Knopf nimmt keinen zweiten Tipp an. Ohne Verbindung sind beide Knöpfe gesperrt. Mit „Bewegung reduzieren“ dreht sich nichts.
   - Prüfung: standard · Komponententest
-- [ ] Der Kopf ist mit und ohne Alter, vor, während und nach dem Abgleich gleich hoch; Titel und Knöpfe bewegen sich nicht.
+- [x] Der Kopf ist mit und ohne Alter, vor, während und nach dem Abgleich gleich hoch; Titel und Knöpfe bewegen sich nicht.
   - Prüfung: standard · Test im Browser · Nutzer
 - [ ] Wird es eng, bleibt der Hinweis auf andere Projekte lesbar und das Alter wird zuerst gekürzt, auch bei 320 px und auf Englisch.
   - Prüfung: standard · Test im Browser mit langem Projektnamen · manual
@@ -45,3 +49,8 @@ Der Nutzer: „die last sync row im backlog muss anders. Das soll in den titel, 
 - 27.12.2026, Feedback: Annahmen: „nur icon kein text button“ gilt auch für die Idee, denn nur dieser Knopf hat heute ein Wort. „Im Titel“ heißt die kleine graue Zeile unter dem Projektnamen. Fehler bleiben über der Liste, weil sie in den Kopf nicht passen.
 - 27.12.2026, Feedback: Vorschlag: zusammen mit 279, beide ändern dieselbe Ansicht.
 - 27.12.2026, Projektleitung: Freigegeben, zusammen mit 279 in einem Push. Die Annahmen gelten.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
+- 27.12.2026, Umsetzung: **Gebaut mit 279, 280 und 315, noch nicht gepusht** (`halt/372-279`), kommt nach 312. Im Browser bei 390 und 320 px gemessen: Beide Knöpfe 44 × 44 px, Kopf und Knöpfe bewegen sich vor, während und nach dem Abgleich nicht.
+  - **Eine Folge, bitte ansehen:** Wartet in einem anderen Projekt etwas, ist unter 440 px kein Platz für beides. Dann steht der Hinweis ganz da, und das Alter fehlt, statt als „Abge…“ dazustehen. Unter 380 px weicht auch das Wort „Backlog“.
+- 27.12.2026, Feedback: Durch das erweiterte Konzept (FB-118) kommt links neben Abgleichen und Idee ein dritter Knopf „Alles zuklappen“ dazu. Er gehört zu 317, weil es vorher nichts zuzuklappen gibt. Dieses Ticket bleibt gültig, nur der Platz im Kopf wird knapper.
+- 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Offen: der enge Kopf auf Englisch bei 320 px ohne Bild, dazu die Fehlerzeile am Gerät.

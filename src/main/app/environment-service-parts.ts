@@ -4,11 +4,13 @@
  */
 import { createEnvironmentServices } from '../environment'
 import type { AbsolutePath } from '../../shared/brands'
+import type { ContributedWorkflows } from '../ports/contributed-workflows'
 import type { KernelServices, ServiceDefinitions, ServiceViewer, SharedService } from '../ports/environment-services'
 import { createProjectMaps, type ProjectMapParts } from '../project-map'
 import { createProjectKits, type ProjectKitParts } from '../setup'
 import {
   createAgentBoard,
+  createBoardDecisions,
   createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
@@ -19,22 +21,36 @@ import {
   createReviewWriting,
   createTicketImages,
   followUnattended,
+  type BoardDecisionsParts,
   type BoardFeaturesParts,
   type BoardSettingsParts,
   type EnvironmentRuns,
   type ReviewReadingParts
 } from '../workflow'
 import { readAgentProfile } from '../agent-profiles'
-import { createWorkflowAssistants, createWorkflowReadings, type WorkflowAssistantParts } from '../workflows'
+import {
+  createWorkflowAssistants,
+  createWorkflowReadings,
+  createWorkflowWritings,
+  type WorkflowAssistantParts,
+  type WorkflowWritingParts
+} from '../workflows'
 
 interface ServiceSources {
-  board: BoardFeaturesParts & BoardSettingsParts & Parameters<typeof createBoardFeeds>[0]
+  board: BoardFeaturesParts &
+    BoardSettingsParts &
+    Pick<BoardDecisionsParts, 'registry' | 'workflows'> &
+    Parameters<typeof createBoardFeeds>[0]
   projectKit: ProjectKitParts
   projectMap: ProjectMapParts
   reviewReading: ReviewReadingParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
   /** Anbieter und Leasing des Assistenten der Workflows; sie entstehen erst mit den Routen. */
   assistant: WorkflowAssistantParts['runtime']
+  /** Die Warteschlange je Projekt für Bibliothek, Skills und Einrichtung. */
+  projectWrites: WorkflowWritingParts['projectWrites']
+  /** Die Workflows aus Erweiterungen (ADR 0068). */
+  contributedWorkflows: ContributedWorkflows
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
   workflowRuns: EnvironmentRuns['create']
 }
@@ -48,12 +64,15 @@ const hasAgent: WorkflowAssistantParts['hasAgent'] = async (files, environment, 
 function kernelServices({
   assistant,
   board,
+  contributedWorkflows,
   projectKit,
   projectMap,
+  projectWrites,
   requirementsImport,
   reviewReading,
   workflowRuns
 }: ServiceSources): ServiceDefinitions<KernelServices> {
+  const createImports = createRequirementsImports(requirementsImport)
   /** Die Worktrees der Umgebung gelten auch ohne Fenster, solange der Dienst lebt (workflow-board/71). */
   const withWorktrees = <T>(environment: AbsolutePath, seen: (caller: ServiceViewer) => T): SharedService<T> => {
     const worktrees = board.board.state.followWorktrees?.(environment)
@@ -75,6 +94,11 @@ function kernelServices({
   return {
     // Hält selbst nur die Worktrees: Gedächtnis und Warteschlange der Nummern gehören dem Board.
     board: { create: (environment) => withWorktrees(environment, createAgentBoard(board)) },
+    // Hält auch nur die Worktrees; entschieden wird in der Warteschlange der Prüfung.
+    boardDecisions: {
+      create: (environment) =>
+        withWorktrees(environment, createBoardDecisions({ ...reviewReading, ...board }, environment))
+    },
     // Hält ebenso nur die Worktrees; geschrieben wird in der Warteschlange des Boards.
     boardFeatures: { create: (environment) => withWorktrees(environment, createBoardFeatures(board, environment)) },
     // Folgt dem Board, solange die Umgebung offen ist: Ereignisse und Prüfläufe brauchen es auch ohne Fenster.
@@ -95,14 +119,28 @@ function kernelServices({
     },
     // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },
-    // Hält die gelesenen Quellen, bis ihr Import fertig ist.
-    requirementsImport: { create: createRequirementsImports(requirementsImport) },
+    // Hält die gelesenen Quellen, bis ihr Import fertig ist, und die Worktrees, aus denen importiert werden darf.
+    requirementsImport: {
+      create(environment) {
+        const imports = createImports(environment)
+        const followed = withWorktrees(environment, (caller) => imports.for(caller))
+        return {
+          for: followed.for,
+          dispose() {
+            followed.dispose?.()
+            imports.dispose?.()
+          }
+        }
+      }
+    },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
     quickAcceptance: { create: createQuickAcceptances(board) },
     // Hält nichts: Jede Frage ist ein eigener Lauf, der mit ihrem Aufrufer endet.
     workflowAssistant: { create: createWorkflowAssistants({ files: board.files, runtime: assistant, hasAgent }) },
     // Hält nichts: Jede Frage liest die Bibliothek neu.
-    workflowReading: { create: createWorkflowReadings(board) },
+    workflowReading: { create: createWorkflowReadings({ files: board.files, contributed: contributedWorkflows }) },
+    // Hält nichts; geschrieben wird in der Warteschlange des Projekts.
+    workflowWriting: { create: createWorkflowWritings({ files: board.files, projectWrites, hasAgent }) },
     // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.
     workflowRuns: { fromOpening: true, create: workflowRuns }
   }

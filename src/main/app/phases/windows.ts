@@ -4,6 +4,7 @@
  */
 import { lookupSession, nativeHistory, terminalHistory } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
+import { createSerially } from '../../../shared/util/serially'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
 import { worksInFolder } from '../../quit'
@@ -19,6 +20,7 @@ import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { createPreviewFields } from '../preview-fields'
 import { createTicketCopyViews } from '../ticket-copy-views'
+import { rememberOpenProjects } from '../open-projects'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
@@ -46,18 +48,24 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   let extensions: RunningExtensions = { running: () => false }
   /** Wie viele Aufträge der Workflow-Läufe unterwegs sind; vor den Routen keiner. */
   let workflowJobs = (): number => 0
-  /** Unabhängige Prüfung, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
+  /** Unabhängige und laufende Prüfungen, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
   let review: ReviewSources | undefined
   /** Der Anbieter der Assistenten und die Vorschau je Fenster; ebenso erst mit den Routen. */
   let assistant: AssistantRuntime | undefined
   let previews: PreviewWatch | undefined
+  // Bibliothek der Workflows, Skills und Einrichtung schreiben je Projekt nacheinander, über Fenster und CLI.
+  const projectWrites = createSerially()
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
       {
         board: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
-          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          registry: {
+            environmentPages: () => late.get('windows').registry.environmentPages(),
+            environmentOf: (page) => late.get('windows').registry.environmentOf(page)
+          },
+          workflows: profile.workflows,
           costProfile: profile.costs,
           pathPlatform: pathPlatformFor(platform.id)
         },
@@ -83,9 +91,15 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           markdownSource: parts.workflowPorts.markdownSource,
           importPlanner: parts.workflowPorts.importPlanner,
+          async worktreesOf(environment) {
+            await core.board.state.worktreesLooked?.(environment)
+            return late.get('git').worktrees.rootsOf(environment)
+          },
           pathPlatform: pathPlatformFor(platform.id)
         },
+        projectWrites,
         assistant: () => assistant,
+        contributedWorkflows: core.contributions.workflowDefinitions,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
@@ -98,10 +112,17 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       }
     )
   )
+  /** Für `minimap serve --remote` ohne `--folder`. */
+  const rememberOpen = rememberOpenProjects({
+    projects: profile.openProjects,
+    open: () => late.get('opener').chosenEnvironments(),
+    quitting: () => late.get('quitting').isQuitting()
+  })
   /** Eine Umgebung ist offen, mit Fenster oder ohne: Der Status der Sessions wird gefragt, Quellen und Dienste beginnen. */
   function environmentOpened(): void {
     late.get('sessions').watchStatus()
     services.environmentOpened()
+    rememberOpen.changed()
   }
   const windows = parts.windows(
     {
@@ -119,7 +140,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         const shown = core.windowOpened(root)
         // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen. Zuerst enden Quellen und
         // Dienste, wenn niemand sonst die Umgebung offen hält.
-        return disposeAll([shown, { dispose: () => services.environmentClosed() }], log)
+        return disposeAll(
+          [shown, { dispose: () => services.environmentClosed() }, { dispose: rememberOpen.changed }],
+          log
+        )
       },
       events,
       log,
@@ -147,6 +171,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
+      during: base.mainThread.during,
       endpoint: base.mcpEndpoint,
       sessionReaders: {
         list: (root) => late.get('sessions').environmentList(root),
@@ -185,14 +210,15 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       deviceJournal: headless ? undefined : parts.deviceJournal(appFiles, log),
       deviceFile: headless ? undefined : parts.deviceFile(appFiles),
       certificateFile: headless ? undefined : parts.certificateFile(appFiles),
-      servedPairing: serve?.remote ? parts.servedPairing?.(appFiles) : undefined,
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
       ticketCopies: createTicketCopyViews(previewFields),
+      projectChecks: () => core.capabilities.get('project-checks'),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
+        recording: base.mainThread.recording,
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()
       },
@@ -224,7 +250,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...(serve && {
         doorChanged: (state) => serve.doorChanged(state),
         stop: (gone) => serve.stopAsked(gone),
-        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted)
+        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted, 'client')
       })
     }
   )
@@ -236,7 +262,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     {
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
-      recents: profile.recents.environments,
+      recents: rememberOpen.forgetting(profile.recents.environments),
       unseen: {
         // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
         openedWithoutWindow: environmentOpened,
@@ -274,8 +300,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     services.environmentOpened()
   }
   return {
-    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, previewFields },
-    ...{ sandboxes, opener, diagnostics },
+    ...{ windows, registry, services, projectWrites, connectWorkflowRuns, images, agentApi },
+    ...{ previewFields, sandboxes, opener, diagnostics },
     workflowJobs: () => workflowJobs(),
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
     connectReview: (sources: ReviewSources) => void (review = sources),

@@ -43,13 +43,12 @@ interface Reply {
   data: string
 }
 
-/** `patienceMs`: wie lange der Server auf ein Angebot oder einen Start wartet. `cleanups` räumt der Aufrufer nach dem Test in umgekehrter Reihenfolge ab. `served`: wie an `minimap serve --remote`. */
+/** `patienceMs`: wie lange der Server auf ein Angebot oder einen Start wartet. `cleanups` räumt der Aufrufer nach dem Test in umgekehrter Reihenfolge ab. */
 export async function pairedDevice(
   chat: RemoteChat,
   cleanups: (() => unknown)[],
   rights?: Partial<DeviceRights>,
-  patienceMs?: number,
-  served?: boolean
+  patienceMs?: number
 ) {
   const folder = await mkdtemp(join(tmpdir(), 'minimap-device-'))
   cleanups.push(() => rm(folder, { recursive: true, force: true }))
@@ -63,7 +62,7 @@ export async function pairedDevice(
   const launch = async (host: RemoteChat, invite: boolean) => {
     invitation = pairing(devices, host.id)
     if (invite && devices.any()) invitation.invite()
-    const result = await listen(host, keys, invitation, { page: new Map(), patienceMs, served }, 0)
+    const result = await listen(host, keys, invitation, { page: new Map(), patienceMs }, 0)
     if ('reason' in result) throw Error(result.reason)
     return result
   }
@@ -113,6 +112,16 @@ export async function pairedDevice(
     grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
     send: (path: string, body: object) => send(path, token, body),
     call: (path: string, body?: object) => call(path, token, body),
+    /** Die Kopfzeilen einer Antwort. */
+    headersOf: (path: string) =>
+      new Promise<Record<string, unknown>>((resolve, reject) => {
+        const sent = send(path, token)
+        sent.on('error', reject)
+        sent.on('response', (response) => {
+          response.resume()
+          resolve(response.headers)
+        })
+      }),
     /** Koppelt ein zweites Gerät und gibt seine Aufrufe. */
     async another() {
       invitation.invite()

@@ -9,6 +9,7 @@
 import * as v from 'valibot'
 import { sessionIdFrom, type SessionId } from '../brands'
 import type { Session } from '../session'
+import { asObject } from '../util/as-object'
 
 /** Die gespeicherte Datei: ein Objekt mit der Liste unter `ids`; alles andere gilt als leer. */
 const storedSchema = v.fallback(v.object({ ids: v.array(v.unknown()) }), { ids: [] })
@@ -16,6 +17,15 @@ const storedSchema = v.fallback(v.object({ ids: v.array(v.unknown()) }), { ids: 
 /** Die gemerkten IDs in ihrer Reihenfolge, die älteste zuerst; ein Eintrag, der keine ID ist, fällt weg. */
 export function automaticIdsFrom(stored: unknown): SessionId[] {
   return v.parse(storedSchema, stored).ids.flatMap((entry) => sessionIdFrom(entry) ?? [])
+}
+
+/**
+ * Der neue Inhalt der Datei mit `ids`. Was `stored` außerdem trägt und diese Fassung nicht kennt, bleibt stehen: Felder und
+ * Einträge der Liste (sessions/102). Geschrieben hat sie eine andere Fassung; hier kommt keiner dazu.
+ */
+export function withAutomaticIds(stored: unknown, ids: readonly SessionId[]): Record<string, unknown> {
+  const foreign = v.parse(storedSchema, stored).ids.filter((entry) => sessionIdFrom(entry) === undefined)
+  return { ...asObject(stored), ids: [...foreign, ...ids] }
 }
 
 /**

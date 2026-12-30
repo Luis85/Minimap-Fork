@@ -56,9 +56,15 @@ export function groupOf({ root, members }: ChatTree, groups: readonly RemoteGrou
   return known(root) ?? members.map(known).find((group) => group !== undefined)
 }
 
+/** Was sich über der Übersicht zu einer Session öffnet (remote-control/285). */
+export type RowPart = 'name' | 'setup'
+
+/** Der Knopf im Dokument, der das Menü dieser Session öffnet. */
+export const rowSpot = (id: string): string => 'group-of-' + id
+
 /** Der Knopf im Dokument, an dem eine Gruppe entsteht, sich ändert oder an dem ein Gespräch hineinkommt. */
 export function groupSpot({ group, tree }: { group?: RemoteGroup; tree?: ChatTree }): string {
-  if (tree) return 'group-of-' + tree.root.id
+  if (tree) return rowSpot(tree.root.id)
   return 'group-' + (group?.id ?? 'new')
 }
 

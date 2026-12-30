@@ -16,7 +16,7 @@ const gitDir = join(project, '.git')
 const TOP = 'c'.repeat(40)
 const ROOT = 'b'.repeat(40)
 const READ = ['--no-optional-locks', '--no-replace-objects']
-const DIFF = ['--no-color', '--no-ext-diff', '--no-textconv']
+const DIFF = ['--no-color', '--no-ext-diff', '--no-textconv', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/']
 const MERGES = ['-c', 'log.diffMerges=separate']
 const SHOW = ['show', ...DIFF, '--no-show-signature', '--root', '-m', '--first-parent']
 /** Der Kopf von `git status`: `main`, gleichauf mit `origin/main`, `notiz.md` im Arbeitsordner geändert. */

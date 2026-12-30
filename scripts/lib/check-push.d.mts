@@ -9,11 +9,16 @@ export declare function eslintSteps(
   changed: string[],
   exists: (file: string) => boolean
 ): Step[]
+export declare function checkPushOptions(args: string[]): {
+  full: boolean
+  base: string | undefined
+  unknown: string[]
+}
 export declare function checkPushLanes(
   node: string,
   root: string,
   npmCli: string,
   changed: string[],
   exists: (file: string) => boolean,
-  options?: { full?: boolean }
+  options?: { full?: boolean; small?: boolean }
 ): Step[][][]

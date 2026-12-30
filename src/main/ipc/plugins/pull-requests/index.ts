@@ -24,6 +24,7 @@ import {
   sourcePlatform,
   type PrParts
 } from '../../../pull-requests'
+import { workflowConfigOf } from '../../../workflow'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
@@ -100,6 +101,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       ...core,
       fetches,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
+      projectChecks: () => core.capabilities?.get('project-checks'),
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
     const claims = createPullRequestClaims({
@@ -119,7 +121,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
       })
     )
-    const features = createRecordFeatures(core)
+    const features = createRecordFeatures({
+      ...{ files: core.files, git: core.git },
+      backlogOf: async (root) => (await workflowConfigOf(core, root)).root
+    })
     const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
@@ -189,6 +194,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           // Erst mit dem neuen Lesen gilt sie für die Autopiloten; die Antwort wartet darauf.
           if ('value' in outcome) await service.watch.readNow(path)
           return outcome
+        },
+        projectChecks: ({ id, ...at }, sender) => {
+          const path = root(sender)
+          return path ? service.projectChecks(path, id, at) : Promise.resolve(absent)
+        },
+        checkOutcome: ({ id, run }, sender) => {
+          const path = root(sender)
+          return path ? service.checkOutcome(path, id, run) : Promise.resolve(absent)
         },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)

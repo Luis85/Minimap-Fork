@@ -12,11 +12,11 @@ const S1 = sessionIdFrom('s1')!
 const OTHER: WorktreeOwner = { kind: 'ticket', feature: 'anderes', number: '01' }
 
 /** Fragt nach einem Ticket in `Beta_Zwei`; der einzige Worktree gehört `owner` und hat eine offene Änderung. */
-function ask(owner: WorktreeOwner, over: Partial<Ticket> = {}) {
+function ask(owner: WorktreeOwner, over: Partial<Ticket> = {}, hidden = false) {
   const sources = {
     trees: {
       viewsOf: () => [{ path: TREE, owner, state: null, since: 1 }],
-      linkedFolders: async () => [TREE],
+      everyLinkedFolder: async () => (hidden ? undefined : [TREE]),
       details: async () => ({ ok: true, files: [], uncommitted: [{ path: 'package.json', from: null }] })
     },
     sessions: async () => [session({ id: S1, worktree: TREE })]
@@ -38,4 +38,8 @@ it('der Worktree, dessen Fassung gilt, zählt, gleich wem er gehört', async () 
 it('das Feature aus einem Branch heißt wie sein Slug', async () => {
   expect(await ask({ kind: 'feature', feature: 'beta-zwei' })).toBe(true)
   expect(await ask({ kind: 'feature', feature: 'gamma' })).toBe(false)
+})
+
+it('verschweigt Git einen Worktree oder die Liste, ist offen, ob die Arbeit begann (worktree-management/36)', async () => {
+  expect(await ask(OTHER, {}, true)).toBeUndefined()
 })

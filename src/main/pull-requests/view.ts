@@ -10,14 +10,15 @@ import {
   type PrFileView,
   type PrGlance,
   type PrView,
-  type PrViewProblem
+  type PrViewProblem,
+  type ProjectCheckView
 } from '../../shared/pull-request-view'
 import { questionTexts } from '../../shared/autopilot/check-red'
 import { handoverOf, mayHandOver } from '../../shared/pull-request-handover'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
-import type { PlatformCheck } from '../../shared/pr-checks'
+import { touchedBy, type CheckOutcome, type ProjectCheck, type PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -29,6 +30,9 @@ const MAX_NAME = 500
 const MAX_DESCRIPTION = 20_000
 const MAX_QUESTION = 4_000
 const MAX_CHECKS = 300
+/** So viele Teile eines Checks, mit so viel vom Ende ihrer Ausgabe. */
+const MAX_PARTS = 20
+const MAX_OUTPUT = 4_000
 const MAX_COMMENTS = 100
 const MAX_COMMENT = 4_000
 const MAX_FILES = 300
@@ -37,6 +41,8 @@ const MAX_FILE_CHARS = 20_000
 const MAX_DIFF_CHARS = 300_000
 /** So viele Commits nennt der lokale Vergleich höchstens (`compare`). */
 const LOCAL_COMMITS = 100
+/** So viele nennt GitHub höchstens; dann kommen auch die Dateien von dort. */
+const GITHUB_COMMITS = 250
 
 const name = (text: string): string => startOf(text, MAX_NAME)
 
@@ -68,9 +74,52 @@ export function questionIn(tickets: readonly PrTicket[], config: WorkflowConfig)
   return undefined
 }
 
+/** Sagt die Plattform ein anderes Ziel als der Datensatz, gilt sie. */
+const targetOf = ({ target, base }: PullRequest): string | null => target ?? base
+
+/** Der Branch eines Forks fehlt: Er kann heißen wie einer von hier. */
+function branchesOf(pr: PullRequest): Pick<PrGlance, 'branch' | 'base'> {
+  const base = targetOf(pr)
+  return { ...(pr.branch && !pr.platform?.fork && { branch: pr.branch }), ...(base && { base }) }
+}
+
+/** Wann er übernommen oder geschlossen wurde; ohne diese Angabe seine letzte Änderung. */
+function endOf({ endedAt, mergedAt, updatedAt }: PullRequest): number | undefined {
+  // Azure DevOps nennt die Zeit nur als Text.
+  const merged = Date.parse(mergedAt ?? '')
+  return endedAt ?? (Number.isNaN(merged) ? updatedAt : merged)
+}
+export const isSettled = ({ merged, closed }: PullRequest): boolean => merged || closed
+/** Die neuesten zuerst; wovon keine Zeit bekannt ist, am Ende. */
+export const lastDone = (items: readonly PullRequest[]): PullRequest[] =>
+  items.filter(isSettled).toSorted((a, b) => (endOf(b) ?? 0) - (endOf(a) ?? 0))
+
+/** Was von einem erledigten noch gilt: Was jemand tun müsste oder könnte, fehlt. */
+function doneGlance(pr: PullRequest, open: PrGlance): PrGlance {
+  const { id, number, platform, url, title, stage, branch, base, progress, damage } = open
+  const at = endOf(pr)
+  return {
+    ...{ id, title, stage, draft: false, review: false, blocked: false, blockers: [] },
+    done: pr.merged ? 'merged' : 'closed',
+    ...(number !== undefined && { number }),
+    ...(platform && { platform }),
+    ...(url && { url }),
+    ...(branch && { branch }),
+    ...(base && { base }),
+    ...(progress && { progress }),
+    ...(damage && { damage }),
+    ...(at !== undefined && { updatedAt: at })
+  }
+}
+
 export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
+  const open = openGlance(pr, tickets, config)
+  return isSettled(pr) ? doneGlance(pr, open) : open
+}
+
+function openGlance(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
   const { platform, updatedAt } = pr
-  const ci = platform?.signals?.ci
+  const { ci, conflict } = platform?.signals ?? {}
   const handover = handoverOf(pr)
   const { progress } = progressOf(tickets, config)
   const question = handover === 'question' ? questionIn(tickets, config) : undefined
@@ -79,6 +128,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
   return {
     id: pr.id,
     ...(platform && { number: platform.number, platform: platform.kind }),
+    ...(platform?.url.startsWith('https://') && { url: platform.url }),
     title: name(pr.title),
     stage: pr.stage,
     draft: platform?.draft ?? false,
@@ -90,6 +140,8 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
+    ...(conflict !== undefined && { conflict }),
+    ...branchesOf(pr),
     ...(progress && { progress }),
     ...(handover && { handover }),
     ...(question && { question }),
@@ -146,6 +198,52 @@ function checksOf(inspection: PrInspection): Pick<PrView, 'checks'> {
   }
 }
 
+/** Womit ihn das Handy einordnet: Kategorie, Labels und seine offene Gruppe (checks/18, 25). */
+const placed = ({ name, category, labels, open, group }: ProjectCheck) => ({
+  ...(category !== undefined && { category }),
+  ...(labels && { labels }),
+  ...(open && { open: name }),
+  ...(group !== undefined && { group })
+})
+
+/** Die Checks des Projekts; `outcomes` sind die gelesenen Läufe nach ihrer Kennung. */
+function projectChecksIn(
+  { projectChecks = [], files, head }: PrInspection,
+  outcomes: ReadonlyMap<string, CheckOutcome>
+): Pick<PrView, 'projectChecks'> {
+  if (!projectChecks.length) return {}
+  const touching = new Set(projectChecks.filter((check) => touchedBy(check, files)))
+  // Was diese Änderung betrifft, steht oben.
+  const ordered = [...touching, ...projectChecks.filter((check) => !touching.has(check))]
+  return {
+    projectChecks: ordered.slice(0, MAX_CHECKS).map((check): ProjectCheckView => {
+      const { required, manual, remote, state, because, commit, durationMs, run, own, does, revision } = check
+      const parts = run === undefined ? undefined : outcomes.get(run)?.parts
+      return {
+        ...{ title: name(check.title), required, state },
+        ...(because && { because }),
+        ...(manual && { manual }),
+        ...(remote !== undefined && { remote: name(remote) }),
+        ...(own && { own }),
+        ...(touching.has(check) && { touches: true as const }),
+        ...(does && { does }),
+        ...placed(check),
+        ...(revision !== undefined && { edit: { name: check.name, revision } }),
+        ...(does?.kind === 'document' && { document: { name: check.name, commit: head } }),
+        ...(commit !== undefined && { commit: commit.slice(0, 7) }),
+        ...(durationMs !== undefined && { ms: Math.round(durationMs) }),
+        ...(parts && { parts: parts.slice(0, MAX_PARTS).map(shortPart) })
+      }
+    })
+  }
+}
+
+function shortPart({ title, output, ...part }: CheckOutcome['parts'][number]): CheckOutcome['parts'][number] {
+  if (output === undefined) return { ...part, title: name(title) }
+  const long = output.length > MAX_OUTPUT
+  return { ...part, title: name(title), output: long ? output.slice(-MAX_OUTPUT) : output, ...(long && { cut: true }) }
+}
+
 function commentsOf(messages: PrMessage[] | undefined): Pick<PrView, 'comments'> {
   if (!messages) return {}
   const items = [...messages]
@@ -187,8 +285,7 @@ function filesOf({ diff, files }: PrInspection): Pick<PrView, 'files'> {
   return { files: { items, total: all.length, added: sum('added'), removed: sum('removed') } }
 }
 
-const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
-  differs: 'differs',
+const NAMED: Partial<Record<PrReason, PrViewProblem>> = {
   offline: 'offline',
   'signed-out': 'signed-out',
   stale: 'stale',
@@ -199,17 +296,21 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
   unsupported: 'unsupported'
 }
 
-function inspected(result: PrResult<PrInspection>): Partial<PrView> {
+function inspected(result: PrResult<PrInspection>, outcomes: ReadonlyMap<string, CheckOutcome>): Partial<PrView> {
   if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
-  const { head, commits, files, remoteProblem, messages, diffMissing } = result.value
+  const { head, commits, files, remoteProblem, messages, diffMissing, apart, incomplete } = result.value
+  // Genau so viele, wie GitHub höchstens nennt, sind nur dann mehr, wenn etwas fehlt.
+  const isCapped = files ? !!incomplete && commits.length >= GITHUB_COMMITS : commits.length >= LOCAL_COMMITS
   return {
     ...(head && { head }),
     ...(!diffMissing && {
-      commits: { count: commits.length, more: !files && commits.length >= LOCAL_COMMITS },
+      commits: { count: commits.length, more: isCapped },
       ...filesOf(result.value)
     }),
     ...checksOf(result.value),
+    ...projectChecksIn(result.value, outcomes),
     ...commentsOf(messages),
+    ...(apart && { apart }),
     ...(remoteProblem && { problem: NAMED[remoteProblem] ?? 'unavailable' })
   }
 }
@@ -228,9 +329,10 @@ export function viewOf(
   pr: PullRequest,
   tickets: readonly PrTicket[],
   config: WorkflowConfig,
-  result: PrResult<PrInspection>
+  result: PrResult<PrInspection>,
+  outcomes: ReadonlyMap<string, CheckOutcome> = new Map()
 ): PrView {
-  const { assignees, branch, base, platform } = pr
+  const { assignees, branch, platform } = pr
   // Die Liste der Plattform kann den Text kürzen; ohne eigenen Datensatz gilt der volle aus den Einzelheiten.
   const full = pr.local || 'reason' in result ? undefined : result.value.description
   const description = full ?? pr.description
@@ -240,11 +342,12 @@ export function viewOf(
     author: name(platform?.author ?? ''),
     assignees: assignees.slice(0, 20).map(name),
     branch,
-    base,
+    base: targetOf(pr),
     tickets: {
       items: tickets.map((ticket) => ticketView(ticket, config)),
       total: Math.max(pr.tickets.length, tickets.length)
     },
-    ...inspected(result)
+    ...inspected(result, outcomes),
+    ...('value' in result && result.value.projectChecks && pr.local && !pr.closed && { checksOpen: true as const })
   }
 }

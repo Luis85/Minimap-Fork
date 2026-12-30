@@ -1,16 +1,20 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
-import { FileText, Image } from '@lucide/vue'
 import type { SentMention } from '../../mentions-store'
+import { computed } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
-import SentImage from './SentImage.vue'
+import MessageTime from './MessageTime.vue'
+import SentFiles from './SentFiles.vue'
 import SentMentions from '../mentions/SentMentions.vue'
+import PageText from '../pages/PageText.vue'
 
-defineProps<{
+const props = defineProps<{
   text: string
   author?: string | undefined
+  /** Wann der Agent sie bekam oder begann; ohne steht nichts da. */
+  at?: number | undefined
   /** Eine weitere Antwort desselben Agenten: Der Name ist nur noch vorgelesen. */
   follows?: boolean
   /** Der Agent schreibt noch daran; kopieren lässt sie sich erst danach. */
@@ -33,41 +37,34 @@ defineProps<{
   mentions?: readonly SentMention[] | undefined
   /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
   recorded?: boolean
+  /** Ihre Stelle im Verlauf; dorthin führt „Zurück“ von einem Verweis darin. */
+  place?: number | undefined
 }>()
 /** Was mit einem Ergebnis noch geht; `state`: wie es um deine Nachricht steht, in der Zeile des Knopfs zum Kopieren. */
 defineSlots<{ default?(): unknown; state?(): unknown }>()
 const t = useRemoteText()
+/** Der Name ist nur vorgelesen. */
+const unnamed = computed(() => !props.author || props.follows)
 </script>
 
 <template>
   <div class="message" :class="{ own: !author, follows, pending, waits }">
-    <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
+    <div class="head" :class="{ 'visually-hidden': unnamed }">
+      <h2 class="author">{{ author ?? t.you }}</h2>
+      <MessageTime v-if="author && at !== undefined" :at="at" :spoken="follows" />
+    </div>
     <div v-if="author" class="body">
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
       <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
       <span v-else class="beside place" />
-      <MessageText :text="text" :grows="grows" />
+      <MessageText :text="text" :grows="grows" :place="place" />
     </div>
-    <p v-else class="text">{{ text }}</p>
-    <div v-if="sent && images" class="pictures">
-      <SentImage
-        v-for="nth in images"
-        :key="nth"
-        :session="sent.session"
-        :picture="{ turn: sent.turn, index: nth - 1, count: images }"
-      />
-    </div>
-    <div v-else-if="previews?.length" class="pictures" role="img" :aria-label="t.images.attached(previews.length)">
-      <img v-for="(preview, nth) in previews" :key="nth" :src="preview" alt="" />
-    </div>
-    <span v-else-if="images" class="images text-muted"
-      ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
-    >
-    <span v-for="name in files" :key="name" class="images text-muted"
-      ><FileText :size="14" aria-hidden="true" />{{ name }}</span
-    >
+    <p v-else class="text"><PageText :text="text" :place="place" /></p>
+    <SentFiles :images="images" :sent="sent" :previews="previews" :files="files" />
     <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
-    <div v-if="!author" class="under"><slot name="state" /><CopyAnswer :text="text" bare /></div>
+    <div v-if="!author" class="under">
+      <slot name="state" /><MessageTime v-if="at !== undefined" :at="at" /><CopyAnswer :text="text" bare />
+    </div>
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
@@ -85,10 +82,21 @@ const t = useRemoteText()
 }
 
 .message .author {
+  overflow: hidden;
+  min-width: 0;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wird es eng, kürzt sich der Name, nicht die Zeit. */
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
 }
 
 /* Fingerbreit neben der ersten Zeile; der Rand nimmt der Nachricht die zusätzliche Höhe wieder. */
@@ -119,28 +127,15 @@ const t = useRemoteText()
   white-space: pre-wrap;
 }
 
+.own .text :deep(.page-text) {
+  white-space: inherit;
+}
+
 /* Noch nicht beim Agenten: gestrichelt; das Wort dazu steht darunter. */
 .waits .text {
   color: var(--muted);
   background: transparent;
   border: 1px dashed var(--field-line);
-}
-
-/* Eine Vorschau unterwegs ist so groß wie die spätere (`SentImage.vue`). */
-.pictures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-.pictures > img {
-  box-sizing: border-box;
-  width: 88px;
-  height: 88px;
-  object-fit: cover;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-l);
 }
 
 /* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */
@@ -180,14 +175,5 @@ const t = useRemoteText()
     height: 1px;
     clip-path: inset(50%);
   }
-}
-
-.images {
-  overflow-wrap: anywhere;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  justify-self: end;
-  font-size: var(--text-s);
 }
 </style>

@@ -187,6 +187,7 @@ export const failures = {
     denied: 'Dafür fehlen die Rechte.',
     noSpace: 'Es ist kein Speicherplatz mehr frei.',
     readOnly: 'Das Laufwerk ist nur lesbar.',
+    credentialFile: 'Die Datei steht in der Liste „Dateien mit Zugangsdaten“.',
     failed: 'Das ging nicht.',
     /** `entry`: relativ zur Umgebung; `problem`: einer der Sätze oben. */
     at: (entry: string, problem: string) => `${entry}: ${problem}`,

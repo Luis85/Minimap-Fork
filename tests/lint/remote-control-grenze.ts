@@ -81,8 +81,11 @@ const fields: Readonly<Record<string, readonly string[]>> = {
     'certificate?: RemoteCertificateStock | undefined',
     "log: Pick<Logger,'info'|'warn'|'error'>",
     'gate: ShareGate',
-    'launch?: ShareLaunch | undefined'
+    'launch?: ShareLaunch | undefined',
+    'allowances?: LeftAllowances | undefined'
   ],
+  // Nennt übrige Erlaubnisse ohne berechtigtes Gerät und nimmt sie zurück; geben kann darüber niemand etwas (remote-control/368).
+  LeftAllowances: ['list(): RemoteLeft[]', 'takeBack(session: string): boolean'],
   // Nur Zeit: ob die App nach einem Update ihre Projekte wieder geöffnet hat, und eine Frist (remote-control/121).
   ShareLaunch: ['readonly opened?: Promise<unknown> | undefined', 'wait(ms:number): Promise<unknown>'],
   ShareGate: ['connect(stopped:AbortSignal):RemoteChat', 'prepare?(): Promise<unknown>', 'keepWatching():Disposable'],
@@ -103,7 +106,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
     'revokeAll():Promise<OperationAnswer<typeof devicesRevokeAll>>',
     'acceptCertificate(fingerprint:string):Promise<OperationAnswer<typeof devicesAcceptCertificate>>'
   ],
-  RemotePlace: ['pageRoot:string', 'folder:string', 'addresses:string[]', 'port:number', 'served:boolean'],
+  RemotePlace: ['pageRoot:string', 'folder:string', 'addresses:string[]', 'port:number'],
   RemoteParts: [
     'chat:RemoteChat',
     'devices:PairedDevices',

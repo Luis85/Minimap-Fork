@@ -14,7 +14,11 @@ import ChatMessage from './ChatMessage.vue'
 const props = defineProps<{ waiting: RemoteQueued | undefined; sending: Message | undefined; locked: boolean }>()
 defineEmits<{ withdraw: [message: RemoteQueued['messages'][number]] }>()
 const t = useRemoteText()
-const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t.value.waiting.queued))
+const state = computed(() => {
+  const { paused, folder, queued } = t.value.waiting
+  if (props.waiting?.paused) return paused
+  return props.waiting?.folder ? folder : queued
+})
 </script>
 
 <template>

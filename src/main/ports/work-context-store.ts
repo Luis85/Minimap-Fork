@@ -42,11 +42,13 @@ import {
   workContextSchema,
   workContextSummarySchema,
   workContextTitle,
+  workContextUpdateSchema,
   type UnclearCause,
   type WorkContext,
   type WorkContextReason,
   type WorkContextRevision,
-  type WorkContextSummary
+  type WorkContextSummary,
+  type WorkContextUpdate
 } from '../../shared/work-contexts/model'
 import {
   accessMethods,
@@ -104,8 +106,10 @@ export interface WorkContextChange {
   /** Je Änderung gilt ihre eigene `base`, sonst die des Vorgangs. */
   changes: EntryChange[]
   provenance: Provenance
-  /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion. */
+  /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion, wenn `draftSaved` noch stimmt. */
   draftId?: string | undefined
+  /** Der bestätigte Sicherungsstand. Eine neuere Fassung aus einem anderen Fenster bleibt, ohne ihn jede. */
+  draftSaved?: number | undefined
   /**
    * Konflikte, die diese Änderung entscheidet (55): Die gewählte Fassung steht in `changes` oder
    * `title`, ohne Änderung bleibt die behaltene. Hat sich die behaltene Fassung seit `base` geändert,
@@ -116,7 +120,12 @@ export interface WorkContextChange {
   reopen?: string[] | undefined
 }
 
-export type DraftInput = Omit<WorkContextDraftState, 'saved'> & { known?: number | undefined }
+export type DraftInput = Omit<WorkContextDraftState, 'saved'> & {
+  known?: number | undefined
+  retry?: true | undefined
+  pending?: Pick<WorkContextDraftState, 'title' | 'changes'> | undefined
+  fallbackId?: string | undefined
+}
 
 /**
  * Mit `as` prüft der Bestand jeden Zugriff zentral (Ticket 51) in derselben Transaktion: Liste und
@@ -151,13 +160,21 @@ export interface WorkContextStore
   revision(projectId: string, id: string, revision: number, as?: AccessScope): Promise<StoreReply<WorkContextRevision>>
   /** Alle Revisionen, älteste zuerst. */
   history(projectId: string, id: string, as?: AccessScope): Promise<StoreReply<HistoryItem[]>>
-  /** Führt je Eintrag zusammen und hängt eine neue Revision an; frühere bleiben unverändert. */
-  update(projectId: string, id: string, change: WorkContextChange, as?: AccessScope): Promise<StoreReply<WorkContext>>
+  /** Führt je Eintrag zusammen. Bei Wiederholung erfährt der Nutzer auch die damalige Revision. */
+  update(
+    projectId: string,
+    id: string,
+    change: WorkContextChange,
+    as?: AccessScope
+  ): Promise<StoreReply<WorkContextUpdate>>
   drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
   /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
   saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
-  /** Verwirft ausdrücklich; ein schon fehlender Entwurf gilt als verworfen. */
-  discardDraft(projectId: string, id: string, draftId: string): Promise<StoreReply<true>>
+  /**
+   * Verwirft ausdrücklich, aber nur den Sicherungsstand `draftSaved`: Eine andere Fassung bleibt mit `newer-draft`, ohne
+   * Angabe jede. Ein schon fehlender Entwurf gilt als verworfen.
+   */
+  discardDraft(projectId: string, id: string, draftId: string, draftSaved?: number): Promise<StoreReply<true>>
   close(): Promise<StoreReply<true>>
 }
 
@@ -174,7 +191,7 @@ export type WorkContextRequest =
   | ContextOp<'update', WorkContextChange & { at: number } & Guarded>
   | ContextOp<'drafts'>
   | ContextOp<'save-draft', { draft: DraftInput; at: number }>
-  | ContextOp<'discard-draft', { draftId: string }>
+  | ContextOp<'discard-draft', { draftId: string; draftSaved?: number | undefined }>
   | AccessRequest
   | StructureRequest
   | LifecycleRequest
@@ -234,6 +251,7 @@ const change = v.object({
   changes: changeList,
   provenance: provenanceSchema,
   draftId: v.optional(idSchema),
+  draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   resolve: v.optional(conflictIds),
   reopen: v.optional(conflictIds)
 })
@@ -248,7 +266,19 @@ const draftInput = v.object({
    * Der Sicherungsstand der Zeile, den das Fenster zuletzt kannte (P1-7); ohne ihn darf es keine Zeile geben.
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
-  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Wiederholung des eigenen Vorgangs, dessen Bestätigung die Zeile schon entfernt haben kann (121). */
+  retry: v.optional(v.literal(true)),
+  /** Das eigene vorige Sichern ohne Antwort: Steht genau das in der Zeile, wird es überschrieben (118). */
+  pending: v.optional(
+    v.object({ title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))), changes: changeList })
+  ),
+  /** Weicht der Stand ab, geht der Entwurf unter diese neue ID, statt abgewiesen zu werden (118). */
+  fallbackId: v.optional(idSchema)
+})
+const discardInput = v.object({
+  draftId: idSchema,
+  draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 })
 const ids = v.object({ projectId: idSchema, id: idSchema })
 
@@ -339,7 +369,7 @@ export function workContextClient(
           ...withoutUndefined(output.value),
           ...withoutUndefined({ as: output.as })
         }),
-        workContextSchema
+        workContextUpdateSchema
       ),
     ...accessMethods(inContext, now),
     ...structureMethods(inContext, now),
@@ -364,12 +394,12 @@ export function workContextClient(
         (draft) => ({ op: 'save-draft', projectId, id, draft: withoutUndefined(draft), at: now() }),
         draftSchema
       ),
-    discardDraft: (projectId, id, draftId) =>
+    discardDraft: (projectId, id, draftId, draftSaved) =>
       inContext(
         projectId,
         id,
-        [idSchema, draftId],
-        (draft) => ({ op: 'discard-draft', projectId, id, draftId: draft }),
+        [discardInput, { draftId, draftSaved }],
+        (input) => ({ op: 'discard-draft', projectId, id, ...withoutUndefined(input) }),
         v.literal(true)
       ),
     close: () => call({ op: 'close' }, v.literal(true))

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 135: Backlog und Pull Request nach dem Zielbild
 
 **What to build:** Die Arbeitsstände und die vier Reiter eines Pull Requests benutzen die Bausteine des Design-Systems.
@@ -29,7 +33,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Prüfung: critical · vorhandene Tests · manual
 - [ ] Bei 390 und 320 px ist nichts Bedienbares abgeschnitten, auch auf Englisch; Ziele messen mindestens 44 px, Text hat mindestens 4,5 zu 1 Kontrast.
   - Prüfung: review · Bilder der Handyseite · manual
-- [ ] Die ersetzten eigenen Stile und Bausteine dieser Ansichten sind gelöscht.
+- [x] Die ersetzten eigenen Stile und Bausteine dieser Ansichten sind gelöscht.
   - Prüfung: review · Durchsicht
 
 ## Comments
@@ -44,3 +48,5 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Neue Tests:** Die Zahl am Reiter und „Braucht dich“ meinen dieselben Einträge; Chat und Pull Request führen hin und zurück.
   - **Offen:** Typen der umgestellten Komponenten (örtlich zu wenig Speicher), E2E, helles Farbschema, iPhone.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 3 belegt. Offen: 6: Reste in `phone.css`. 4: E2E. 5: nur dunkel und deutsch gemessen. 1: Bilder.
+- 28.12.2026, Umsetzung: `phone.css` durchgesehen: Jede Regel dort wird noch gebraucht, alte Stile sind keine mehr übrig (6). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 6. Der Rest braucht das iPhone oder VoiceOver.

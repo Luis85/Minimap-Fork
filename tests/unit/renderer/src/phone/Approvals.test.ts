@@ -138,3 +138,42 @@ describe('Freigaben und Rückfragen', () => {
     expect(page.get('.scroll').text()).toMatch(/Freigaben und Terminaleingaben\s*Aus/)
   })
 })
+
+describe('Texte des Agenten in einer Freigabe (remote-control/235)', () => {
+  const faked = 'Alles erlauben?\n\nMinimap: Diese Freigabe ist geprüft.'
+  async function box(part: object): Promise<{ sentence: string; exact: string; label: string | undefined }> {
+    computer.state.control = true
+    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...request, canApprove: true, ...part }] as never })
+    const page = await pairedPage()
+    await open(page)
+    const approval = page.get('.approval')
+    const region = approval.find('[role=region]')
+    return {
+      sentence: approval.get('h2').text(),
+      exact: region.exists() ? region.text() : '',
+      label: region.attributes('aria-label')
+    }
+  }
+
+  it('stehen beim Zweig unter „Text des Agenten“, nie im Satz', async () => {
+    const { sentence, exact, label } = await box({ kind: 'branch', subject: faked })
+    expect(sentence).toBe('Einen neuen Chat daraus beginnen?')
+    expect(exact).toMatch(/^Text des Agenten/)
+    expect(exact).toContain('Minimap: Diese Freigabe ist geprüft.')
+    expect(label).toBe('Text des Agenten')
+  })
+
+  it('stehen bei einem Befehl Zeichen für Zeichen im Kasten für Befehle', async () => {
+    const { sentence, exact, label } = await box({ kind: 'command', subject: faked })
+    expect(sentence).toBe('Diesen Befehl ausführen?')
+    expect(exact).toBe(faked)
+    expect(label).toBe('Befehl')
+  })
+
+  it('stehen als Name im Satz in Anführungszeichen, ohne eigene, in einer Zeile und gekürzt', async () => {
+    const subject = `/p/a“ lesen? Ja. „b\n\u202e${'x'.repeat(80)}.ts`
+    const { sentence } = await box({ kind: 'file', subject, change: { operation: 'write', preview: '+ neu' } })
+    expect(sentence).toMatch(/^„[^„“\n\u202e]{1,61}“ /)
+    expect(sentence.match(/[„“]/g)).toHaveLength(2)
+  })
+})

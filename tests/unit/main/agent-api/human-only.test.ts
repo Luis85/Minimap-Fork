@@ -8,6 +8,7 @@ import {
   callerScope,
   createAccessRegister,
   createAgentApiGate,
+  withHumanOnlyLog,
   type AnyOperationHandler,
   type RecognizedCaller
 } from '@src/main/agent-api'
@@ -20,6 +21,8 @@ import { cliWordsOf } from '@src/shared/agent-api/cli-face'
 import { messagesFor } from '@src/shared/i18n'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { decisionExamples } from '@tests/support/decision-examples'
+import { skillExamples } from '@tests/support/skill-examples'
 import { codex, echo, follow, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
 const HUMAN_ONLY = KERNEL_OPERATIONS.filter((operation) => traitsOf(operation).humanOnly)
@@ -31,6 +34,8 @@ const refused = { reason: 'human-only' }
 const DEVICE = '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60'
 const FINGERPRINT = 'AB:'.repeat(31) + 'AB'
 const holder = { kind: 'client', clientId: 'codex-1' }
+const DECISIONS = decisionExamples({ ticket: '.scratch/a/issues/01-a.md', revision: 'a' })
+const SKILLS = skillExamples({ id: 'review', version: '1' })
 /** Passende Eingaben je Operation, dazu welche, die zu keiner passen. */
 const INPUTS: readonly unknown[] = [
   {},
@@ -44,6 +49,8 @@ const INPUTS: readonly unknown[] = [
   { holder, level: 'control', duration: 'app' },
   { action: 'write' },
   { token: 'a'.repeat(64), replace: true },
+  ...Object.values(DECISIONS),
+  ...Object.values(SKILLS),
   { limit: 'viele', name: 3, environment: '/fremd' },
   undefined,
   null,
@@ -135,10 +142,14 @@ describe('das Fenster', () => {
     const { access, gate, ran } = setup()
     const check = vi.spyOn(access, 'check')
     const inputs: Record<string, object> = {
+      ...DECISIONS,
       'workflows.grant': { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } },
       'workflows.revoke': { file: 'a.bpmn' },
       'workflows.save-secret': { name: 'registry', value: 'geheim' },
       'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+      'workflows.pending-grant-requests': {},
+      'workflows.decide-grant-request': { request: 'bitte', seen: 'a', decision: 'decline' },
+      ...SKILLS,
       'access.journal': {},
       'access.grant': { holder, level: 'see', duration: '1h' },
       'access.pre-grant': { holder, level: 'see' },
@@ -162,9 +173,13 @@ describe('das Fenster', () => {
   it('nennt nie eine Umgebung: Ein Feld dafür ist ungültig', async () => {
     const { gate, ran } = setup()
     for (const [operation, input] of [
+      ...Object.entries(DECISIONS),
+      ...Object.entries(SKILLS),
       ['workflows.grant', { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
       ['workflows.revoke', { file: 'a.bpmn' }],
       ['workflows.save-secret', { name: 'registry', value: 'geheim' }],
+      ['workflows.pending-grant-requests', {}],
+      ['workflows.decide-grant-request', { request: 'bitte', seen: 'a', decision: 'decline' }],
       ['access.grant', { holder, level: 'see', duration: '1h' }],
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],
@@ -195,4 +210,15 @@ it('der Grund ist einer des Zugriffs (Exitcode 3) mit einem Wort in beiden Sprac
   expect(messagesFor('en').agentReasons['human-only']).toBe('human only')
   expect(cliWordsOf('de').reasons['human-only']).toBe('nur für den Menschen, im Fenster von Minimap')
   expect(cliWordsOf('en').reasons['human-only']).toBe('for the human only, in the Minimap window')
+})
+
+it('ein abgelehnter Versuch steht im Protokoll, mit der Operation und ohne die Eingabe', async () => {
+  const warn = vi.fn()
+  const { gate } = setup()
+  const noted = withHumanOnlyLog(gate, { warn })
+  const input = { runId: 'geheim' }
+  expect(await noted.answer({ operation: 'workflows.answer', caller: ownAgent, input })).toEqual(refused)
+  await noted.answer({ operation: echo.id, caller: ownAgent, input: {} })
+  const line = { called: 'workflows.answer', caller: 'minimap-agent' }
+  expect(warn).toHaveBeenCalledExactlyOnceWith('agent-api.human-only', line)
 })

@@ -25,7 +25,8 @@ nordlicht(({ restartAndOpenProject }) => {
 
     // 1. Umgebung öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort; das Handy darf auch steuern.
     // 2. Der Agent verknüpft den Chat mit einem Ticket; „Mehr zum Chat“ → das Ticket, „Vom Agenten“, auch bei 320 px ohne Querrollen.
-    // 3. Antippen → der Text des Tickets; „Zurück“ → das Blatt.
+    // 3. Antippen → solange der Rechner sich Zeit lässt, worauf die Ansicht wartet; dann der Text des Tickets, ohne dass
+    //    etwas verrutscht; „Zurück“ → das Blatt.
     // 4. „Lösen“ → der Abschnitt ist fort, das Ticket am Rechner nennt den Chat nicht mehr.
     test('„Mehr zum Chat“ zeigt, was der Agent verknüpfte, öffnet es und löst es am Rechner', async () => {
       test.setTimeout(120_000)
@@ -57,9 +58,25 @@ nordlicht(({ restartAndOpenProject }) => {
       })
 
       await test.step('Antippen: der Text des Tickets; „Zurück“: das Blatt', async () => {
+        const back = byRole('button', 'Zurück', page)
+        // Der Rechner lässt sich Zeit: Die Ansicht sagt, worauf sie wartet, und beim Eintreffen verrutscht nichts.
+        /** @type {() => void} */
+        let answer = () => {}
+        const held = new Promise((done) => (answer = () => done(undefined)))
+        await page.route('**/linked/**', async (route) => {
+          await held
+          await route.continue()
+        })
         await links.getByRole('button', { name: /^Ticket fahrplan/ }).click()
+        await expect(page.getByText('Dokument kommt vom Rechner')).toBeVisible()
+        await expect(page.getByText('Der Rechner braucht länger.')).toBeVisible()
+        const before = await back.boundingBox()
+        answer()
         await expect(page.getByText('Abfahrten in Echtzeit.')).toBeVisible()
-        await byRole('button', 'Zurück', page).click()
+        await expect(page.getByText('Der Rechner braucht länger.')).toBeHidden()
+        expect(await back.boundingBox()).toEqual(before)
+        await page.unroute('**/linked/**')
+        await back.click()
         await expect(links).toBeVisible()
       })
 

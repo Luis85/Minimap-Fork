@@ -13,6 +13,7 @@ import { composeAccounts } from '../account-parts'
 import { composeContributions } from '../contribution-parts'
 import { environmentEventSources } from '../event-sources'
 import { createGuests } from '../guest-parts'
+import { namedTranscripts } from '../named-transcripts'
 import { composeProviders } from '../provider-registry'
 import { sessionServerWiring } from '../session-servers'
 import { schemeParts } from '../scheme-parts'
@@ -69,7 +70,11 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, policy } = provided
   // Jeder Start und jedes Fortsetzen von Claude geht über dieses `cli` und fragt dort nach dem Konto im Projekt;
   // nur hier ergänzt, damit die späteren Phasen und die Routen kein `cli` ohne die Frage bekommen.
-  const session = { ...ofProvider, cli: { ...ofProvider.cli, accountStop: policy.accountStop } }
+  const session = {
+    ...ofProvider,
+    data: namedTranscripts(ofProvider.data, base.mainThread),
+    cli: { ...ofProvider.cli, accountStop: policy.accountStop }
+  }
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -115,11 +120,16 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     profile.editor.writeDraft(root, { path, expected: revision, draft: null })
   })
   const quit = createQuit(leave)
-  const board = createReviewBoard(
+  const reviewBoard = createReviewBoard(
     parts,
-    { reviewProfile, boardConfig, boardSessions, log, localTemplates: localTemplatesFolder({ appFiles }) },
+    {
+      ...{ reviewProfile, boardConfig, boardSessions, log, during: base.mainThread.during },
+      localTemplates: localTemplatesFolder({ appFiles })
+    },
     () => late.get('git')
   )
+  // Es liest alle Tickets aller Worktrees (remote-control/313).
+  const board = base.mainThread.named(reviewBoard, { read: 'board.read', inFiles: 'board.read' })
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
   const sources = own(environmentEventSources({ watcher, files, boardConfig, events, board, log }))
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.

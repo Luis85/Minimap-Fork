@@ -14,6 +14,7 @@ import ScreenView from '../frame/ScreenView.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import PageAccess from './PageAccess.vue'
+import PageRetention from './PageRetention.vue'
 import PageRow from './PageRow.vue'
 
 const t = useRemoteText()
@@ -29,6 +30,8 @@ const rows = computed(() =>
 const projects = computed(() =>
   (list.value?.projects ?? []).filter(({ name }) => !chosen.value || name === chosen.value)
 )
+const locked = computed(() => saving.value || !online.value)
+const problemOf = (project: string) => (problem.value?.project === project ? problem.value.reason : undefined)
 </script>
 
 <template>
@@ -39,7 +42,7 @@ const projects = computed(() =>
       </ScreenTop>
     </template>
     <ScreenContent>
-      <LoadingState v-if="!list" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!list" :text="t.waits.pages" form="rows" :failed="failed" @retry="refresh" />
       <template v-else>
         <UEmpty v-if="!rows.length" :icon="FileText" :title="t.reports.empty" variant="naked" />
         <ul v-else class="-mx-2 my-0 list-none p-0">
@@ -54,11 +57,12 @@ const projects = computed(() =>
             :key="project.id"
             :project="project"
             :changeable="device.control"
-            :locked="saving || !online"
-            :problem="problem?.project === project.id ? problem.reason : undefined"
+            :locked="locked"
+            :problem="problemOf(project.id)"
             @allow="allow(project.id, $event)"
           />
         </section>
+        <PageRetention :retention="list.retention" />
       </template>
     </ScreenContent>
   </ScreenView>

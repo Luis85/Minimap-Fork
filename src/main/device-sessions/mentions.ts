@@ -14,7 +14,8 @@ import { nameParts } from '../../shared/search/name-parts'
 import { visibleName } from '../../shared/search/visible-name'
 import type { Session } from '../../shared/session'
 import { sessionTitle } from '../../shared/session-title'
-import type { MinimapItem } from '../../shared/sessions/minimap-item'
+import type { MinimapItem, MinimapItemKind } from '../../shared/sessions/minimap-item'
+import type { MinimapView, PhoneView } from '../../shared/sessions/minimap-view'
 import { findSessions, type SessionHit } from '../../shared/sessions/session-hits'
 import { startOf } from '../../shared/util/cut-text'
 import { sessionContexts } from '../../shared/workflow/session-contexts'
@@ -31,7 +32,7 @@ const TITLE_CHARS = 200
 
 /** Die Einträge für den Anbieter und wie das Handy sie nennt, oder welche es nicht mehr gibt. */
 export type Mentioned =
-  | { value: { items: MinimapItem[]; named: RemoteMention[] } }
+  | { value: { items: (MinimapItem | MinimapView)[]; named: RemoteMention[] } }
   | { reason: 'no-item'; missing: RemoteMentionRef[] }
 
 /** Ein Eintrag, wie ihn der Agent bekommt. */
@@ -47,6 +48,8 @@ interface MentionParts {
   /** Alle Sessions, die das Handy jetzt sieht. */
   collect(): Promise<Iterable<RemoteTarget>>
   idOf(target: RemoteTarget): string
+  /** Der Ordner eines offenen Projekts nach seiner Kennung am Handy. */
+  projectRoot(id: string): AbsolutePath | undefined
   now(): number
 }
 
@@ -76,7 +79,7 @@ function ticketHit({ kind, key, ticket, parts, byNumber, faded }: TicketHit): Re
 
 export type Mentions = ReturnType<typeof remoteMentions>
 
-export function remoteMentions({ places, finder, collect, idOf, now }: MentionParts) {
+export function remoteMentions({ places, finder, collect, idOf, projectRoot, now }: MentionParts) {
   const untitled = (): string => messages().environment.common.untitled
 
   async function targetsIn(root: AbsolutePath): Promise<RemoteTarget[]> {
@@ -147,15 +150,42 @@ export function remoteMentions({ places, finder, collect, idOf, now }: MentionPa
     }
   }
 
+  /**
+   * Die Ansicht am Handy, wie der Agent dieses Projekts sie bekommt. Gehört sie zu einem anderen, bleiben nur Seite, Titel
+   * und der Name des Projekts: keine Kennung und kein Ordner, mit denen er dort etwas suchte. Sie fehlt nie; was es nicht
+   * mehr gibt, hatte der Nutzer trotzdem vor sich.
+   */
+  function viewIn(
+    root: AbsolutePath,
+    { project, at, title, item, ...place }: PhoneView,
+    targets: readonly RemoteTarget[]
+  ): MinimapView {
+    const own = project?.id !== undefined && projectRoot(project.id) === root
+    function itemIn({ id, ...shown }: NonNullable<PhoneView['item']>): NonNullable<MinimapView['item']> {
+      const bare = { kind: shown.kind, title: titled(shown.title, shown.kind) }
+      if (!own) return bare
+      if (shown.kind !== 'session') return { ...shown, ...bare, ...(id !== undefined && { id }) }
+      const session = targets.find((target) => idOf(target) === id)?.session
+      return session ? { ...bare, id: session.id, title: titled(sessionTitle(session, untitled()), session.id) } : bare
+    }
+    return {
+      ...{ kind: 'minimap-view', device: 'phone', title: titled(title, place.page), ...place },
+      ...(item && { item: itemIn(item) }),
+      seenAt: new Date(at).toISOString(),
+      ...(own && { project: root }),
+      ...(project && !own && { otherProject: titled(project.name, '–') })
+    }
+  }
+
   /** Was hinter den Kennungen steht, jetzt gelesen. */
   async function resolve(root: AbsolutePath, wanted: readonly RemoteMentionRef[] = []): Promise<Mentioned> {
     if (!wanted.length) return { value: { items: [], named: [] } }
     const has = (...kinds: RemoteMentionRef['kind'][]) => wanted.some(({ kind }) => kinds.includes(kind))
     const [targets, board] = await Promise.all([
-      has('session') ? targetsIn(root) : [],
+      has('session', 'view') ? targetsIn(root) : [],
       has('ticket', 'feature', 'epic') ? places.board(root) : undefined
     ])
-    const reads: Record<RemoteMentionRef['kind'], (id: string) => Named | undefined | Promise<Named | undefined>> = {
+    const reads: Record<MinimapItemKind, (id: string) => Named | undefined | Promise<Named | undefined>> = {
       async file(id) {
         return (await places.isFile(root, id)) ? { id, title: id.slice(id.lastIndexOf('/') + 1), path: id } : undefined
       },
@@ -170,7 +200,8 @@ export function remoteMentions({ places, finder, collect, idOf, now }: MentionPa
         return ticket && { id: `${ticket.feature}/${ticket.number}`, title: ticket.title, path: ticket.path }
       }
     }
-    async function itemOf({ kind, id }: RemoteMentionRef): Promise<MinimapItem | undefined> {
+    async function itemOf({ kind, id, view }: RemoteMentionRef): Promise<MinimapItem | MinimapView | undefined> {
+      if (kind === 'view') return view && viewIn(root, view, targets)
       const found = await reads[kind](id)
       if (!found) return undefined
       const { path } = found

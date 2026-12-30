@@ -7,7 +7,7 @@
  * Oberfläche landen (`npm run budget`).
  */
 import * as v from 'valibot'
-import { COMMON_REASONS, defineOperation } from '../../agent-api/define-operation'
+import { COMMON_REASONS, CREDENTIAL_WORDS, defineOperation } from '../../agent-api/define-operation'
 import { discardProof, discardSelection, folderSessions } from '../../contract/git-actions'
 import {
   branchesInfo,
@@ -86,7 +86,7 @@ export const gitDiff = defineOperation({
   description:
     'The patch of one file. "target.kind": commit (with "hash"), staged, unstaged, untracked or stash (with "hash" ' +
     'and "index" from git.stashes). "from" is the old path of a renamed file as the lists name it, else null. ' +
-    `"truncated": the patch was too long. ${PATHS}not-found: that file did not change there. ${SHUT}${GIT_WORDS}`,
+    `"truncated": the patch was too long. ${PATHS}not-found: that file did not change there. ${SHUT}${CREDENTIAL_WORDS}${GIT_WORDS}`,
   example: { target: { kind: 'commit', hash: HASH, path: 'src/main.ts', from: null } }
 })
 
@@ -99,7 +99,7 @@ export const gitCompare = defineOperation({
   description:
     'Compares two states of the repository: the files that differ, and with "path" the patch of that file. "base" ' +
     'and "tip" are HEAD, a commit hash or a full ref name such as refs/heads/main. ' +
-    `${PATHS}not-found: no such state, or that file does not differ. ${SHUT}${GIT_WORDS}`,
+    `${PATHS}not-found: no such state, or that file does not differ. ${SHUT}${CREDENTIAL_WORDS}${GIT_WORDS}`,
   example: { base: 'refs/heads/main', tip: 'HEAD' }
 })
 
@@ -113,7 +113,7 @@ export const gitInspect = defineOperation({
     'One question about the repository, answered as text. "query.kind": file (its content in the commit "hash"), ' +
     'index, working, blame, unmerged (all with "path"), tree (the paths of a commit, separated by NUL), ignored ' +
     '(likewise), refs, reflog, tagObject, published, mergeBase or address (the URL of a remote). "truncated": the ' +
-    `text was too long. ${PATHS}not-found: no such file, or not a text. ${SHUT}${GIT_WORDS}`,
+    `text was too long. ${PATHS}not-found: no such file, or not a text. ${SHUT}${CREDENTIAL_WORDS}${GIT_WORDS}`,
   example: { query: { kind: 'file', hash: HASH, path: 'src/main.ts' } }
 })
 

@@ -1,4 +1,5 @@
 /** Je Aufruf genau ein geprüftes Projekt. Weitere Worktrees dürfen die Prüfung nicht ausweiten. */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import { phoneNames, projectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
 import { createPullBackend } from '@src/main/device-sessions/pull-backend'
@@ -39,9 +40,16 @@ function setup() {
   }))
   sources.registry = { environmentPages: () => pages }
   const blocked = new Set<string>()
-  sources.dataFolder = { closed: async (path) => blocked.has(path) }
+  sources.dataFolder = { ...noCredentials, closed: async (path) => blocked.has(path) }
   const list = vi.fn<PullViews['list']>(async ({ root }) => ({
     value: { project: root === '/repo2' ? 'other' : 'same', items: [glance], syncedAt: null }
+  }))
+  const past = vi.fn<PullViews['past']>(async ({ root, from }) => ({
+    value: {
+      project: root === '/repo2' ? 'other' : 'same',
+      items: [{ ...glance, id: 'alt' + from, done: 'merged' }],
+      ...(from === 0 && { next: 30 })
+    }
   }))
   const read = vi.fn<PullViews['read']>(async () => ({ value: { glance, view } }))
   const place = vi.fn<PullSessions['place']>(async ({ root }) => ({
@@ -60,11 +68,12 @@ function setup() {
   const current = () => true
   const projects = projectIds(remote, current, phoneNames('schluessel'))
   const pulls = remotePulls({
-    source: () => ({ list, read, refresh: async () => ({ value: {} }) }),
+    source: () => ({ list, past, read, refresh: async () => ({ value: {} }) }),
     handover: () => undefined,
     renewed: async () => undefined,
     handToAutopilot: async (_target, work) => work(),
-    worked: async () => false,
+    chatsOn: async () => new Map(),
+    own: sources.pullOrder,
     remote,
     nameOf: phoneNames('schluessel'),
     current,
@@ -81,9 +90,9 @@ function setup() {
     idOf: ids.idOf,
     projectOf: projects.idOf
   })
-  const backend = createPullBackend(pulls, access, projects)
+  const backend = createPullBackend(pulls, access, projects, undefined)
   const [first, copy, third] = projects.list().map((p) => p.id) as [string, string, string]
-  return { backend, first, copy, third, list, read, place, local, elsewhere, blocked, pages }
+  return { backend, first, copy, third, list, past, read, place, local, elsewhere, blocked, pages }
 }
 
 it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks, Tickets und Sessions', async () => {
@@ -104,6 +113,18 @@ it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks,
   expect(elsewhere).not.toHaveBeenCalled()
   expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr', signal: expect.any(AbortSignal) })
   expect(place).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
+})
+
+it('liest beim Öffnen einmal voll, auch wenn das Handy Einzelheiten und Sessions getrennt holt', async () => {
+  const { backend, first, read, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const ask = (part: 'details' | 'sessions') => backend.inspect(first, id, new AbortController().signal, part)
+  const [details, sessions] = await Promise.all([ask('details'), ask('sessions')])
+  expect(details).not.toHaveProperty('sessions')
+  expect(sessions).not.toHaveProperty('details')
+  await ask('details')
+  expect(read).toHaveBeenCalledOnce()
+  expect(place).toHaveBeenCalledOnce()
 })
 
 it('fasst Arbeitskopien unabhängig von der Lesereihenfolge zusammen und wechselt erst beim nächsten Aufruf', async () => {
@@ -182,4 +203,34 @@ it('beendet bei Entzug nur die eigene Ansicht und den Abruf erst nach dem letzte
   waiting.resolve()
   expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
   expect(read).toHaveBeenCalledTimes(2)
+})
+
+it('nennt Erledigtes seitenweise und je Projekt einmal; lesen lässt es sich danach wie ein offener', async () => {
+  const { backend, first, copy, third, list, past, blocked } = setup()
+  const page = await backend.list(first, { past: 0 })
+  expect(page).toMatchObject({ rows: [{ done: 'merged' }], projects: [{ name: 'Projekt 0', next: 30 }] })
+  expect((await backend.list(first, { past: 30 })).projects).toEqual([{ name: 'Projekt 0' }])
+  expect(past.mock.calls).toEqual([[{ root: '/repo0', from: 0 }], [{ root: '/repo0', from: 30 }]])
+  expect(list).not.toHaveBeenCalled()
+  const joined = backend.combine([
+    { project: first, value: page },
+    { project: copy, value: await backend.list(copy, { past: 0 }) },
+    { project: third, value: await backend.list(third, { past: 0 }) }
+  ])
+  expect(joined.projects.map(({ name }) => name)).toEqual(['Projekt 0', 'Projekt 2'])
+  const { id } = page.rows[0]!
+  expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
+  blocked.add('/repo0')
+  expect((await backend.list(first, { past: 0 })).rows).toEqual([])
+})
+
+it('fragt für die Sessions nicht nach den Einzelheiten von GitHub und umgekehrt', async () => {
+  const { backend, first, read, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const { signal } = new AbortController()
+  expect(Object.keys((await backend.inspect(first, id, signal, 'sessions'))!)).toEqual(['sessions'])
+  expect(read).not.toHaveBeenCalled()
+  place.mockClear()
+  expect(Object.keys((await backend.inspect(first, id, signal, 'details'))!)).toEqual(['details'])
+  expect(place).not.toHaveBeenCalled()
 })

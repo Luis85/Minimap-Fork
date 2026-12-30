@@ -5,6 +5,7 @@ export const nativeReferences = {
   search: { files: 'Search files', skills: 'Search skills' },
   /** Ein Eintrag aus Minimap, vom Handy angehängt. */
   items: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'File' },
+  view: 'View on the phone',
   files: 'Files',
   skills: 'Skills',
   add: 'Add file',
@@ -33,6 +34,7 @@ export const nativeReferences = {
   noPath: 'The local file path is unavailable.',
   missing: 'The selected file is missing. Check your references.',
   outside: 'The file is unavailable in this working folder.',
+  workContextChanged: 'The work context has changed. Check the context and send again.',
   stale: 'The line reference or project instruction is outdated. Select it again.',
   unsupported: 'This input is unavailable in the connected runtime.'
 }

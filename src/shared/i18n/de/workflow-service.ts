@@ -56,6 +56,9 @@ export const workflowService = {
   row: 'Tabellenzeile',
   cwd: 'Arbeitsordner im Projekt',
   timeout: 'Zeitlimit in Millisekunden',
+  exitCode: 'Exit-Code als Ergebnis',
+  exitCodeHint:
+    'Der Schritt endet auch, wenn der Befehl fehlschlägt. Der nächste Schritt entscheidet nach der Ausgabe exitCode. Weitere Ausgaben: output (Text) und truncated (boolean).',
   compensates: 'Kompensation für',
   none: 'Keine Kompensation',
   confirm: 'Die eigene Freigabe und eine gesonderte Bestätigung sind vor der Kompensation erforderlich.',

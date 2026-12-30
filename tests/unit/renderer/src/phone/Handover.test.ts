@@ -54,11 +54,11 @@ describe('am Pull Request', () => {
     expect(has(page, 'An Autopilot geben')).toBe(true)
   })
 
-  it('steht danach im Backlog unter „Wartet auf Autopilot“', async () => {
+  it('steht danach im Backlog mit „Wartet auf Autopilot“', async () => {
     const page = await opened({ ready: true })
     await click(page, 'An Autopilot geben')
     await click(page, 'Zurück')
-    expect(page.get('.master h2').text()).toBe('Wartet auf Autopilot · 1')
+    expect(page.get('.master [data-slot=row-note]').text()).toBe('Wartet auf Autopilot')
   })
 
   it('sagt beim Zurücknehmen, wenn schon ein Rechner angefangen hat', async () => {

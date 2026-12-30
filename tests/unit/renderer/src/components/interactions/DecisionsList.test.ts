@@ -189,6 +189,19 @@ describe('Liste der Seite „Entscheidungen“', () => {
     expect(wrapper.get('[data-test="delivery-pending"]').text()).toBe('· Zustellung ausstehend')
   })
 
+  it('nennt statt „ausstehend“ den Grund, wenn etwas im Weg steht', async () => {
+    const waiting = item('i8', {
+      state: 'answered',
+      sent: { kind: 'answer', optionId: 'side', delivery: 'stored' },
+      pendingDelivery: 'outstanding',
+      deliveryHold: 'handed'
+    })
+    const { wrapper } = await mountView([waiting])
+    expect(wrapper.get('[data-test="delivery-pending"]').text()).toBe(
+      '· Noch nicht zugestellt: Der Autopilot arbeitet an diesem Pull Request'
+    )
+  })
+
   it('führt über den Sessionnamen zur Session', async () => {
     const { wrapper } = await mountView([r3c])
     const link = wrapper.get('[data-test="decision-session-link"]')

@@ -102,7 +102,13 @@ it.each(['read-only', 'approval', 'workspace', 'full'] as const)(
       expect(starts.start).not.toHaveBeenCalled()
     } else {
       expect(result).toHaveProperty('ok', true)
-      expect(starts.start).toHaveBeenCalledWith({ ...order, profile }, expect.any(Function), undefined)
+      expect(starts.start).toHaveBeenCalledWith(
+        { ...order, profile },
+        expect.any(Function),
+        undefined,
+        undefined,
+        'start'
+      )
     }
   }
 )
@@ -114,7 +120,7 @@ it('Ã¼bergibt Worktree, Pull Request und Vorlage mit derselben Operation und prÃ
   for (const fields of [{ folder: 'worktree' as const }, { folder: { pull: crypto.randomUUID() } }, { source }]) {
     const input = { ...order, ...fields }
     expect(await client.start(input, () => true)).toEqual({ reason: 'busy' })
-    expect(starts.start).toHaveBeenCalledWith(input, expect.any(Function), undefined)
+    expect(starts.start).toHaveBeenCalledWith(input, expect.any(Function), undefined, undefined, 'start')
   }
   targets.allowed.mockImplementation(async (type) => type !== 'session')
   expect(await client.start({ ...order, source }, () => true)).toEqual({ reason: 'no-history' })

@@ -16,6 +16,7 @@ import type { RemoteAbouts } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
 import { activityOf } from './chat-activity'
 import type { ChatLinks } from './chat-links'
+import type { ChatReferences } from './chat-references'
 import type { chatWork } from './chat-work'
 import type { NativeItem, RemoteSources } from './sources'
 import type { RemoteTarget } from './visible-sessions'
@@ -26,6 +27,8 @@ interface AboutParts {
   /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   links: Pick<ChatLinks, 'of' | 'look'>
+  /** Liest ein Ticket, das der Chat nennt (275). */
+  named: ChatReferences['ticket']
   /** Was der Agent dieses Chats angelegt hat. */
   pagesOf: (target: RemoteTarget) => Promise<RemotePageRow[]>
   sessions: Pick<NativeSessions, 'relations'>
@@ -93,11 +96,28 @@ function folderOf({ session, environment }: RemoteTarget): Pick<RemoteAbout, 'fo
   return place === undefined ? {} : { folder: 'worktree', worktree: worktreeName(place) }
 }
 
+/** Projekt, Branch und Ordner, und womit der Chat zu tun hat; was fehlt, bleibt weg. */
+function surroundings(
+  target: RemoteTarget,
+  { branch, work, links, pages }: Pick<RemoteAbout, 'branch' | 'work' | 'links'> & { pages: RemotePageRow[] }
+) {
+  return {
+    project: target.environment.name,
+    ...(!target.open && { closed: true as const }),
+    ...(branch && { branch }),
+    ...folderOf(target),
+    ...(work && { work }),
+    ...(links && { links }),
+    ...(pages.length && { pages })
+  }
+}
+
 export function remoteAbouts({
   sources,
   targetOf,
   chatAt,
   links,
+  named,
   pagesOf,
   sessions,
   workOf,
@@ -128,13 +148,7 @@ export function remoteAbouts({
       quota: windows,
       ...(limit && { limit }),
       ...(item && { usage: usageOf(item, now()), activity: activityOf(item, sessions), ...configOf(item) }),
-      project: target.environment.name,
-      ...(!target.open && { closed: true as const }),
-      ...(branch && { branch }),
-      ...folderOf(target),
-      ...(work && { work }),
-      ...(linked && { links: linked }),
-      ...(pages.length && { pages })
+      ...surroundings(target, { branch, work, links: linked, pages })
     }
   }
   return {
@@ -147,7 +161,7 @@ export function remoteAbouts({
     async linked(id, link) {
       const target = targetOf(id)
       const item = target?.open && current() ? chatAt(target) : undefined
-      const found = item && (await links.look(item, link))
+      const found = target && item && ((await links.look(item, link)) ?? (await named(item, target.environment, link)))
       // Das Projekt kann inzwischen zugegangen sein.
       if (!target || !found || !current() || !targetOf(id)?.open) return undefined
       return { ...found.read, sessions: [...new Set([id, ...chatsOf(target.environment.path, found.sessions)])] }

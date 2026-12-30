@@ -20,6 +20,7 @@ import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EnvironmentServices } from '../../ports/environment-services'
+import type { Serially } from '../../../shared/util/serially'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
@@ -31,7 +32,7 @@ import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { SettingsRouteParts } from './settings'
-import type { ExtensionSettings, Settings } from '../../settings'
+import type { ExtensionSettings, OpenedSettings, Settings } from '../../settings'
 import type { Autopilot } from '../../autopilot'
 import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
@@ -63,7 +64,6 @@ import type { AppWindowShell } from './app'
 import type { PluginPorts } from '../plugins'
 import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
-import type { WorkflowParts } from './workflow'
 import type { HostRoutes } from './user-extensions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
@@ -111,10 +111,10 @@ export interface RouteDependencies
   ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
   workPublish?: import('../../ports/work-publish').WorkPublish | undefined
   handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
-  /** Darf die Freigabe mit der App beginnen (`remoteControlAutoStart`)? Nicht mit `serve --remote` (remote-control/85). */
-  sharesAtStart: boolean
-  /** Bei `minimap serve --remote`: der eigene Server (`RemoteSources.serving`). */
-  serving?: import('../../device-sessions').RemoteSources['serving']
+  /** Öffnet ein Projekt für das Handy, am Server ohne Fenster (`RemoteSources.openProject`). */
+  openProject: import('../../device-sessions').RemoteSources['openProject']
+  /** Bei `minimap serve --remote`: nimmt entgegen, womit das Terminal die Freigabe bedient. */
+  serveShare?: import('../../device-sessions').RemoteSources['serveShare']
   /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
   aroundUpdate?:
     | Pick<import('../../device-sessions').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
@@ -128,9 +128,9 @@ export interface RouteDependencies
   /** Ebenso den, auf dem er seinen Chat verknüpft (remote-control/238). */
   linkOwnChat?: import('../../device-sessions').RemoteSources['linkOwnChat']
   /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
-  devices?: import('../../remote-control').RemoteDeviceStock | undefined
+  devices?: import('../../agent-api').Devices | undefined
   /** Das bekannte Zertifikat dazu (agenten-zugriff/63); ohne es lässt sich nichts freigeben. */
-  remoteCertificate?: import('../../remote-control').RemoteCertificateStock | undefined
+  remoteCertificate?: import('../../agent-api').RemoteCertificate | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -139,6 +139,7 @@ export interface RouteDependencies
   /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
   commitTurns: CommitTurns
+  isolatedAssistants: import('../../ports/isolated-assistant').IsolatedAssistants
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
@@ -169,7 +170,7 @@ export interface RouteDependencies
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
-  automaticReview?: WorkflowParts['automaticReview']
+  automaticReview?: ReviewSources['automaticReview']
   /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
   quit: Quit
@@ -188,6 +189,8 @@ export interface RouteDependencies
   images: ImageResources
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: EnvironmentServices
+  /** Bibliothek der Workflows, Skills und Einrichtung schreiben in dieser Warteschlange je Projekt (workflow-board/85). */
+  projectWrites: Serially
   /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
   connectWorkflowRuns(runs: Pick<EnvironmentRuns, 'create' | 'jobs'>): void
   searches: FileSearch
@@ -223,10 +226,10 @@ export interface RouteDependencies
   /** Das Programm je Anbieter (cli-aufrufe/07, 10): gewählt und geprüft, sonst automatisch. */
   programs: import('../../cli-calls').ProgramLookup
   /** Nur lesend: Branch, Basis und Worktrees für die Vorlagenvariablen der Starts (cli-aufrufe/35, 38). */
-  gitCli: import('../../ports/git-reads').ExampleReads
+  gitCli: import('../../ports/git-reads').RouteReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
-  settings: Settings & SettingsRouteParts & { extensions: ExtensionSettings }
+  settings: Settings & SettingsRouteParts & Pick<OpenedSettings, 'credentialFiles'> & { extensions: ExtensionSettings }
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
@@ -272,6 +275,8 @@ export interface RouteDependencies
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
   deviceGate?: import('../../ports/device-gate').DeviceGate | undefined
   agentGate: AgentOperationParts['gate']
+  /** Dasselbe Tor für eine Kern-Erweiterung, die ohne Anfrage ruft (agenten-zugriff/48), etwa für eine Fähigkeit. */
+  extensionGate: import('../../agent-api').AgentApiGate['forExtension']
   /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
   /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */

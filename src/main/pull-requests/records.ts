@@ -3,12 +3,15 @@
  * `src/shared/pull-request-record.ts`; dort stehen die Fassungen und die Blöcke `github` und `azure_devops`.
  */
 import { stringify } from 'yaml'
+import { featureNamesOf } from '../../shared/pull-request-features'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, parseRecord, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
 import { isRecord } from '../../shared/util/as-object'
 
+/** Seine Features kommen aus den Tickets; ohne Tickets bleibt das Feld weg, denn leer hieße „bewusst keinem“. */
 export function newRecord(id: string, input: PrCreate): PullRequest {
+  const features = featureNamesOf(input.tickets)
   return {
     id,
     title: input.title,
@@ -24,6 +27,7 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     closed: false,
     blockers: [],
     tickets: input.tickets,
+    ...(features.length > 0 && { features }),
     favorite: false,
     notes: [],
     approval: null,
@@ -174,6 +178,7 @@ function headFields(item: PullRequest, original: RecordContent | undefined, now:
     branch: item.branch,
     base: item.base,
     arbeitsstand: item.contextId,
+    ...(item.features && { features: item.features }),
     ...(item.merged && !item.platform && { local_merged_at: mergeTime(item, original) ?? now }),
     github: githubFields(item, original),
     azure_devops: azure

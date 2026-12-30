@@ -187,6 +187,8 @@ const keys = [
       v-else-if="request"
       v-model:answer="answer"
       :request="request"
+      :more="0"
+      :guard="() => 0"
       :answered="!!answer.trim()"
       :allowable="false"
       :interruptible="false"
@@ -217,6 +219,7 @@ const keys = [
       v-model="draft"
       writable
       :allows-all="undefined"
+      :chats="1"
       :running="running"
       :interruptible="running"
       :locked="offline"

@@ -8,6 +8,13 @@ import {
   spawnGit
 } from '@src/main/adapters/platform/git-launch'
 
+/** Git räumt nach unseren Aufrufen keinen Worktree weg (worktree-management/36). */
+const keepsWorktrees = {
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: 'maintenance.worktree-prune.auto',
+  GIT_CONFIG_VALUE_0: '0'
+}
+
 describe('findInFolders', () => {
   it('die erste vorhandene Datei', () => {
     const present = new Set(['/b/git', '/c/git'])
@@ -19,6 +26,7 @@ describe('findInFolders', () => {
 describe('gitEnvironment', () => {
   it('ohne Rückfrage und ohne optionale Sperren, der Rest bleibt', () => {
     expect(gitEnvironment({ PATH: '/bin' })).toEqual({
+      ...keepsWorktrees,
       PATH: '/bin',
       GIT_TERMINAL_PROMPT: '0',
       GIT_OPTIONAL_LOCKS: '0'
@@ -81,7 +89,12 @@ describe('findPosixGit', () => {
     const found = await findPosixGit({ PATH: 'relativ:/usr/bin:/opt/homebrew/bin' }, present)
     expect(found).toEqual({
       file: '/opt/homebrew/bin/git',
-      env: { PATH: 'relativ:/usr/bin:/opt/homebrew/bin', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }
+      env: {
+        ...keepsWorktrees,
+        PATH: 'relativ:/usr/bin:/opt/homebrew/bin',
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_OPTIONAL_LOCKS: '0'
+      }
     })
   })
 

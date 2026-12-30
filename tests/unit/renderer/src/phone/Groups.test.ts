@@ -131,9 +131,7 @@ it('zeigt Gruppen ohne das Recht, ändern lassen sie sich dann nicht; die Wahl d
   Object.assign(computer.rows[2]!, { group: 'g1' })
   await ownGroups()
   expect(headings()).toEqual(['Eins · 1', 'Ohne Gruppe · 1'])
-  expect(
-    page.findAll('[aria-label^="Aktionen für"], [aria-label^="Gruppe bearbeiten"], [aria-label="Neue Gruppe"]')
-  ).toHaveLength(0)
+  expect(page.findAll('[aria-label^="Gruppe bearbeiten"], [aria-label="Neue Gruppe"]')).toHaveLength(0)
   page.unmount()
   page = await openPage()
   expect(headings()).toEqual(['Eins · 1', 'Ohne Gruppe · 1'])

@@ -16,6 +16,7 @@ import { workflowDefaults } from '@src/main/workflow/config-store'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isStream } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { de } from '@src/shared/i18n/de'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { servicesOver } from '@tests/fakes/agent-board'
@@ -27,6 +28,8 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
+import { decisionExamples } from '@tests/support/decision-examples'
+import { skillExamples } from '@tests/support/skill-examples'
 import { firstOf } from '@tests/support/stream-reader'
 import { noChats } from '@tests/fakes/own-chat'
 
@@ -45,6 +48,11 @@ const NOTE_ID = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
 const POINT = { pointId: 'criterion:0', revision: 'r1', anchorKey: 'Eins', target: 'point' }
 const ONE_NOTE = { ticket: TICKET, id: NOTE_ID, version: 1 }
 const NOTES = { ticket: TICKET, targets: [{ id: NOTE_ID, version: 1 }] }
+
+const MAPPING = { fields: defaultImportFields, types: {}, statuses: {} }
+
+const DRAFT = { file: 'a.bpmn', revision: 'a' }
+const WORKFLOW = { id: 'a', name: 'A', nodes: [], lanes: [], flows: [] }
 
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
@@ -142,6 +150,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.hand-off-review-notes': NOTES,
   'board.confirm-review-notes': NOTES,
   'board.reopen-confirmed-notes': NOTES,
+  ...decisionExamples({ ticket: TICKET, revision: 'a' }),
   'board.ticket-copy': { ticket: TICKET },
   'board.show-ticket-copy': { ticket: TICKET, slot: 'p1' },
   'workflows.list': {},
@@ -153,6 +162,9 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.watch-runs': {},
   'workflows.watch-triggers': {},
   'workflows.watch-stack': {},
+  'workflows.list-runs': {},
+  'workflows.show-run': { run: 'lauf' },
+  'workflows.list-triggers': {},
   'workflows.startable-agents': {},
   'workflows.effect-plan': { id: 'review', version: '1', file: 'Review.bpmn' },
   'workflows.run-basis': { runId: 'lauf', head: 'a'.repeat(40) },
@@ -160,6 +172,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.revoke': { file: 'Review.bpmn' },
   'workflows.save-secret': { name: 'registry', value: 'geheim' },
   'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+  'workflows.request-grant': { id: 'review', version: '1', file: 'Review.bpmn', reason: 'Prüft den Fix.' },
+  'workflows.list-grant-requests': {},
+  'workflows.withdraw-grant-request': { request: 'bitte' },
+  'workflows.pending-grant-requests': {},
+  'workflows.decide-grant-request': { request: 'bitte', seen: 'a', decision: 'decline' },
   'workflows.start': { id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } },
   'workflows.repeat': {
     path: '.scratch/a/issues/01-a.md',
@@ -195,6 +212,16 @@ const INPUTS: Readonly<Record<string, object>> = {
     instructions: 'Was fehlt?',
     definition: { id: 'd', name: 'D', nodes: [], lanes: [], flows: [] }
   },
+  'workflows.create': { file: 'a.bpmn', definition: WORKFLOW },
+  'workflows.save': { ...DRAFT, definition: WORKFLOW },
+  'workflows.copy': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  'workflows.rename': { ...DRAFT, next: 'b.bpmn' },
+  'workflows.archive': { ...DRAFT, archived: true },
+  'workflows.remove': DRAFT,
+  'workflows.publish': { ...DRAFT, version: '1' },
+  'workflows.restore': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  ...skillExamples({ id: 'review', version: '1' }),
+  'workflows.import-draft': { text: '<a/>', file: 'b.bpmn', id: 'b', mappings: [] },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
@@ -210,6 +237,13 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.request-pages': {},
   'chat.links': {},
   'core.status': {},
+  'core.start-recording': {},
+  'core.stop-recording': {},
+  'core.recording': {},
+  'board.open-import-source': { source: '/quelle' },
+  'board.survey-import': { source: '/quelle', fields: defaultImportFields },
+  'board.preview-import': { source: '/quelle', mapping: MAPPING },
+  'board.run-import': { source: '/quelle', mapping: MAPPING },
   'sessions.start': { kind: 'native', provider: 'codex', prompt: 'Hallo' },
   'sessions.end': { session: '11111111-1111-4111-8111-111111111111' },
   'sessions.rename': { session: '11111111-1111-4111-8111-111111111111', name: 'Plan' },
@@ -241,6 +275,56 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.screen': { session: 's1' },
   'remote.input': { session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 },
   'remote.projects': {},
+  'remote.grants': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.decide-grant': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', request: 'bitte', seen: 'a' },
+    ...{ decision: 'decline', confirmed: true }
+  },
+  'remote.arrange-pull': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+    spot: { how: 'top' }
+  },
+  'remote.change-pull-check': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    order: {
+      pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+      change: { kind: 'remove', name: 'lint', revision: 'r1' },
+      confirmed: true
+    }
+  },
+  'remote.rank-backlog': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    kind: 'epic',
+    id: 'bau',
+    spot: { how: 'top' },
+    revision: 'r1'
+  },
+  'remote.report-view': { shown: true, step: 1 },
+  'remote.mark-read': { session: 's1', sequence: 1 },
+  'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
+  'remote.checks': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.check-content': { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' },
+  'remote.check-document': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod' },
+    commit: 'a'.repeat(40)
+  },
+  'remote.order-check': {
+    project: '72735b70-acda-4680-820c-de02ba3f46b4',
+    name: 'lint',
+    version: '1',
+    order: 'run',
+    confirmed: true
+  },
+  'remote.save-check-group': { project: '72735b70-acda-4680-820c-de02ba3f46b4', title: 'Kriterien', required: true },
+  'remote.access-requests': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.decide-access': {
+    project: '72735b70-acda-4680-820c-de02ba3f46b4',
+    holder: { kind: 'client', clientId: 'codex-1' },
+    since: 1,
+    decision: 'decline',
+    confirmed: true
+  },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
@@ -282,7 +366,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern die acht Operationen aus E268, die zum eigenen Chat und die reinen Geräteoperationen', async () => {
+  it('sind vom Kern die acht Operationen aus E268, die zwei Bitten um eine Freigabe (checks/11), die zum eigenen Chat und die reinen Geräteoperationen', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []
@@ -299,6 +383,8 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'open.ticket',
       'go.back',
       'view.highlight',
+      'workflows.request-grant',
+      'workflows.withdraw-grant-request',
       'autopilots.propose',
       'autopilots.withdraw',
       'chat.rename',
@@ -313,7 +399,22 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'chat.links',
       'remote.screen',
       'remote.input',
-      'remote.projects'
+      'remote.projects',
+      'remote.grants',
+      'remote.decide-grant',
+      'remote.arrange-pull',
+      'remote.change-pull-check',
+      'remote.rank-backlog',
+      'remote.report-view',
+      'remote.mark-read',
+      'remote.answer-question',
+      'remote.checks',
+      'remote.check-content',
+      'remote.check-document',
+      'remote.order-check',
+      'remote.save-check-group',
+      'remote.access-requests',
+      'remote.decide-access'
     ])
   })
 

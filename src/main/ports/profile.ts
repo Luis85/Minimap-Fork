@@ -1,3 +1,4 @@
+import type { SessionFile } from './session-file'
 import type { ReviewProfile } from './review-profile'
 import type { ExtensionProfile } from './extension-profile'
 import type { CostProfile } from './cost-profile'
@@ -15,6 +16,7 @@ import type { AutomationStore } from './automation-store'
 import type { SessionChoices } from './session-choices'
 import type { OpenProjects } from './app-update'
 import type { SessionFavorites } from './session-favorites'
+import type { ChatReadStore } from './chat-reads'
 import type { ChatGroups } from './chat-groups'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
@@ -46,9 +48,12 @@ export interface Profile {
   automations: AutomationStore
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites
+  chatReads: ChatReadStore
   chatGroups: ChatGroups
   chatOrder: import('./chat-order').ChatOrder
+  pullOrder: import('./pull-order').PullOrder
   heldMessages: import('./held-messages').HeldMessages
+  answerSenders: import('./answer-senders').AnswerSenders
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes
   chatLinks: import('./chat-links').LinkMarks
@@ -61,12 +66,12 @@ export interface Profile {
   openProjects: OpenProjects
   lastStand: import('./last-stand').LastStand
   calls: CallFiles
+  sessionRegister: Required<SessionFile>
+  /** Was daraus mit einem gelöschten Chat geht (remote-control/382). */
+  sessionRemains: readonly import('./session-remains').SessionRemains[]
+  /** Favorit, Gelesen, Gruppen und Reihenfolge waren nicht zu lesen; es gilt ihr älterer Stand. */
+  wasChatListBroken: () => boolean
   /** Die Konten der Anbieter (mehrere-konten/02). */
-  sessionRegister: StoredFile & {
-    decorate(
-      row: import('../../shared/sessions/session-record').SessionRecord
-    ): import('../../shared/sessions/session-record').SessionRecord
-  }
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */
   sessionServerFiles: ProfileDocument

@@ -24,7 +24,10 @@ interface NativeStartOptions {
   permission?: (() => boolean) | undefined
   /** Der Blick des eigenen Fensters für einen Verweis „Bild“ im vorbereiteten Auftrag (agenten-zugriff/11). */
   glanceOf?: ((draft: NativeDraft) => GlanceSource | undefined) | undefined
-  /** Ob ein Mensch die Belegung des Ordners sah; nur er teilt ihn mit anderen Schreibern (ADR 0024). */
+  /**
+   * Ob ein Mensch dahintersteht; nur er teilt den Ordner mit anderen Schreibern (ADR 0024). Das gilt auch für eine Nachricht,
+   * die er schrieb und die erst nach dem Lauf davor abgeht (remote-control/330).
+   */
   attended?: boolean
   /** Die Texte des Katalogs: Die erste Nachricht eines Chats im Gesprächsbaum sagt dem Agenten, was dieses Gespräch ist. */
   promptText?: PromptTextOf | undefined
@@ -40,7 +43,7 @@ export async function startNative(
     current,
     permission,
     glanceOf,
-    attended = !input.after,
+    attended = true,
     by = 'interactive',
     profileSource,
     onHandover,

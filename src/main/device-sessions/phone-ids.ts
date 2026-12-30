@@ -6,6 +6,8 @@
 import { createHmac } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import { identityOf } from '../../shared/remote/rows'
+import type { Session } from '../../shared/session'
+import type { NativeSessions } from '../sessions'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 /** Macht aus dem, woran der Rechner etwas erkennt, die Kennung fürs Handy, in der Form einer UUID (Fassung 8). */
@@ -70,6 +72,16 @@ export function sessionIds(nameOf: PhoneNames) {
     }
   }
 }
+
+/** Diese Sessions eines Projekts, auch unter einer früheren Kennung; nur, was das Handy schon kennt. */
+export const knownChats =
+  (sessions: Pick<NativeSessions, 'overview'>, knownId: (session: Session) => string | undefined) =>
+  (root: AbsolutePath, named: readonly string[]): string[] =>
+    sessions.overview
+      .list(root)
+      .sessions.flatMap((session) =>
+        [session.id, ...(session.replaces ?? [])].some((id) => named.includes(id)) ? (knownId(session) ?? []) : []
+      )
 
 /** Ein Projekt behält seine Kennung, wenn sein Fenster auf- oder zugeht. */
 export function projectIds(

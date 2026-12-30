@@ -20,6 +20,10 @@ export const gitCommitSuggest = {
   },
   reasons: {
     'claude-missing': 'Claude Code nicht gefunden',
+    'program-incompatible': 'Claude Code ist zu alt für Vorschläge oder das gewählte Programm ist inkompatibel',
+    'provider-off': 'Claude ist deaktiviert',
+    'git-unusable': 'Git fehlt oder ist zu alt',
+    'not-permitted': 'Eine Ordnerregel verbietet den Vorschlag',
     'account-off': 'Standardkonto in diesem Projekt aus',
     'project-unknown': 'Projekt dieses Worktrees nicht feststellbar',
     'no-repo': 'Kein Git-Repository',

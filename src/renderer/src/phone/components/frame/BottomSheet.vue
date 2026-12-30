@@ -31,7 +31,7 @@ function touch({ target }: PointerEvent): void {
 function leave(): void {
   if (beganAside) emit('close')
 }
-offerWayBack(() => emit('close'))
+offerWayBack(() => emit('close'), true)
 onMounted(() => {
   dialog.value?.showModal()
   // Sonst bekäme der Knopf zum Schließen den Fokus samt Rahmen, und Vorleser begännen dort.

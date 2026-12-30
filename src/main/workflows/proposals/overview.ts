@@ -69,19 +69,21 @@ export async function autopilotOverview(
     queued: entry.deferred?.length ?? 0
   }))
   return {
-    autopilots: listAutopilots(listing.items, active, runs).map(({ id, entry, state, reason, trigger, activation }) => {
-      const definition = definitions.get(entry.file)
-      return {
-        id,
-        name: entry.name,
-        state,
-        ...(reason && { reason }),
-        trigger,
-        parallel: activation?.parallel ?? 1,
-        startsPerDay: activation?.startsPerDay,
-        doneWhen: definition ? doneWhen(definition) : []
+    autopilots: listAutopilots(listing.items, active, runs).map(
+      ({ id, entry, state, reason, hears: trigger, activation }) => {
+        const definition = definitions.get(entry.file)
+        return {
+          id,
+          name: entry.name,
+          state,
+          ...(reason && { reason }),
+          trigger,
+          parallel: activation?.parallel ?? 1,
+          startsPerDay: activation?.startsPerDay,
+          doneWhen: definition ? doneWhen(definition) : []
+        }
       }
-    }),
+    ),
     templates: templates.map(({ id, name, definition }) => sourceOf(id, name, definition)),
     workflows: usableWorkflows(listing.items).flatMap(({ id, name, file }) => {
       const definition = definitions.get(file)

@@ -13,11 +13,15 @@ const certificates = join(e2eRoot, 'remote-control')
 
 /** Was die Fälle im Profil hinterlassen. */
 const leftovers = [
-  'konten-native-sessions.json',
+  'konten-native-chats',
   'konten-layouts.json',
   'session-accounts.json',
   'open-projects.json',
-  'remote-ids.json'
+  'remote-ids.json',
+  // Freigaben und Automatik der Checks; mit einer alten Freigabe zeigte der nächste Fall nur noch, was sich änderte.
+  'workflow-policy.json',
+  'workflow-triggers.json',
+  'workflow-grant-requests.json'
 ]
 
 /** Der Haken „Beim Start von Minimap aktivieren“ gälte sonst auch für die folgenden Fälle. */
@@ -32,7 +36,7 @@ export function useStartState() {
   test.afterEach(async () => {
     await restartApp({
       whileClosed: async () => {
-        for (const name of leftovers) await rm(join(profile, name), { force: true })
+        for (const name of leftovers) await rm(join(profile, name), { recursive: true, force: true })
         // Der Fingerabdruck geht mit dem Zertifikat: Allein fragte der nächste Start nach dem Wechsel (agenten-zugriff/63).
         for (const name of ['devices.json', 'remote-certificate.json'])
           await rm(join(profile, 'agent-api', name), { force: true })
@@ -80,7 +84,7 @@ export const expectChats = (page) =>
  */
 export async function connectPhone({ url, code }) {
   const phone = await openPhone(url)
-  await phone.page.getByLabel('Zugangscode').getByRole('textbox').first().pressSequentially(code)
+  await phone.page.getByLabel('Zugangscode').pressSequentially(code)
   await expect(byRole('heading', 'Projekt wählen', phone.page)).toBeVisible()
   return phone
 }

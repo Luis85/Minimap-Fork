@@ -35,9 +35,15 @@ export type LinkFailure = 'busy' | 'conflict' | 'unavailable'
 export interface LinkPlaces {
   /**
    * Alle Ziele des Projekts, für den Menschen (`human`) oder wie der Agent des Chats sie sehen darf. `unread`: Diese Arten
-   * ließen sich nicht lesen; über sie ist nichts bekannt.
+   * ließen sich nicht lesen; über sie ist nichts bekannt. `follows`: Der Aufrufer sieht regelmäßig wieder nach; dann gilt
+   * für Worktrees, in denen sich nichts tat, der Stand von vorhin.
    */
-  targets(root: AbsolutePath, chat: LinkChat, human: boolean): Promise<{ targets: LinkTarget[]; unread: LinkKind[] }>
+  targets(
+    root: AbsolutePath,
+    chat: LinkChat,
+    human: boolean,
+    options?: { follows?: boolean }
+  ): Promise<{ targets: LinkTarget[]; unread: LinkKind[] }>
   /** Wo der Text eines Ziels steht: in einer Datei oder, beim Epic, in der Konfiguration des Boards. */
   sourceOf(root: AbsolutePath, target: LinkRef): Promise<LinkSource | undefined>
   /** Die Sessions eines Tickets, ohne die übrigen Ziele zu lesen. */

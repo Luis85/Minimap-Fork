@@ -47,7 +47,7 @@ interface AdoptionParts {
 /** Ein Grund des Ports in den Worten des Vertrags. */
 function reasonOf(reason: FileReason): DraftRefusal {
   if (reason === 'changed' || reason === 'exists' || reason === 'missing') return refuse('conflict', '/fileVersion')
-  if (reason === 'outside') return refuse('unauthorized', '/document/path')
+  if (reason === 'outside' || reason === 'credential-file') return refuse('unauthorized', '/document/path')
   if (reason === 'not-text' || reason === 'too-large' || reason === 'not-a-file')
     return refuse('unsupported', '/document/path')
   return refuse('unavailable')

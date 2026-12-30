@@ -66,6 +66,15 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     })
   })
 
+  it('behält das Feld eines Chats, solange einer nicht zu lesen ist (remote-control/375)', async () => {
+    fakeApi().app.layout.mockResolvedValue(legacyEntry(remembered, []))
+    Object.assign(useSessionsStore(), { chatNotices: [{ reason: 'corrupt' }], sessions: [] })
+    void useLayoutMemoryStore().follow()
+    await flushPromises()
+    const shown = useViewPanesStore().arrangementPanes.map(({ content }) => content)
+    expect(shown).toContainEqual(expect.objectContaining({ kind: 'session', id: 'a' }))
+  })
+
   it('nach dem Neuladen kommt das Feld einer Shell zurück, die das Fenster noch hat; das einer anderen fällt weg (terminal/48)', async () => {
     const withShells: StoredLayout = {
       root: {

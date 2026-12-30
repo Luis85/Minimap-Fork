@@ -9,7 +9,8 @@ import type { Attached } from '../api/sessions'
 import { refsOf } from '../api/mentions'
 import { chosen } from '../start/start-choice'
 import { useConnection } from './use-connection'
-import { treeForm, type useNewSession } from './use-new-session'
+import { treeForm } from '../composer/composer-places'
+import type { useNewSession } from './use-new-session'
 import type { Defaults } from './use-start-defaults'
 
 /** Woraus er entsteht, was darin zuerst steht, und ob daraus ein Konzept wird. */

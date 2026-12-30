@@ -30,8 +30,8 @@ import type { GitCli, GitRun } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
-import { listOf, NOT_MAIN, stateOf } from './worktree-list'
-import type { OpenRows } from '../ports/repository-view'
+import { completeListOf, listOf, NOT_MAIN, stateOf } from './worktree-list'
+import type { CredentialRows, OpenRows } from '../ports/repository-view'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
 
@@ -43,6 +43,8 @@ export interface CleanUpSources {
   log: Pick<Logger, 'error'>
   /** Lässt aus Listen weg, was für den Aufrufer zu ist (git/12); ohne Angabe steht alles darin. */
   open?: OpenRows | undefined
+  /** Für wen gelesen wird: Zeilen, deren Inhalt er nicht bekommt (agenten-zugriff/73); ohne Angabe keine. */
+  credentials?: CredentialRows | undefined
 }
 
 /** Was die Rückfrage beim Aufräumen nennt (Q18, Q25); die Sessions kennt die Seite selbst. */
@@ -359,7 +361,10 @@ async function lockAgain(environmentPath: string, path: string, { cli, log }: Cl
   if (!succeeded(locked)) log.error('worktrees.lock-again', locked)
 }
 
-/** Die Einträge, die „Eintrag entfernen …“ entfernt, frisch von Git (Q30). */
+/**
+ * Die Einträge, die „Eintrag entfernen …“ entfernt, frisch von Git (Q30). Verschweigt Git einen, `git`: `prune` nähme
+ * ihn ungefragt mit (worktree-management/36).
+ */
 async function candidatesOf(
   environmentPath: string,
   sources: CleanUpSources,
@@ -368,6 +373,7 @@ async function candidatesOf(
   const list = await listOf(environmentPath, sources)
   if (list === undefined) return { reason: 'git' }
   if (list === NOT_MAIN) return { reason: 'unknown' }
+  if (!(await list.complete())) return { reason: 'git' }
   const entries = await Promise.all(
     list.linked.map(async (entry) => ({
       ...entry,
@@ -410,9 +416,9 @@ export async function removeEntries(
     await lockAll(environmentPath, unlocked, sources)
     return { ok: false, reason: 'git' }
   }
-  const after = await listOf(environmentPath, sources)
-  // Was Git danach nennt, weiß Minimap nicht: Nichts gilt als entfernt.
-  if (typeof after !== 'object') return { ok: false, reason: 'unconfirmed' }
+  const after = await completeListOf(environmentPath, sources)
+  // Was Git danach nennt, weiß Minimap nicht oder nicht ganz: Nichts gilt als entfernt.
+  if (!after) return { ok: false, reason: 'unconfirmed' }
   const still = (path: string) => after.linked.some((entry) => sameFolder(entry.path, path, sources.platform))
   const gone = candidates.filter(({ path }) => !still(path))
   memory.markRemoved(

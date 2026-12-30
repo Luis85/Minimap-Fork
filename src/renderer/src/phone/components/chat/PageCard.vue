@@ -1,5 +1,6 @@
 <script setup lang="ts">
-/** Was der Agent an dieser Stelle angelegt hat. Einen Bericht öffnet ein Tipp, alles andere zeigt nur der Rechner. */
+/** Was der Agent an dieser Stelle angelegt hat. Einen Bericht öffnet ein Tipp, alles andere zeigt nur der Rechner; was
+ * die Aufbewahrungsfrist entfernt hat, bleibt als Zeile ohne Titel (remote-control/256). */
 import { FileText } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
 import type { RemotePageRow } from '../../../../../shared/remote/page-row'
@@ -11,7 +12,7 @@ import PageTime from '../pages/PageTime.vue'
 const props = defineProps<{ page: RemotePageRow }>()
 const t = useRemoteText()
 const { navigation } = usePhone()
-const readable = computed(() => props.page.purpose === 'report')
+const readable = computed(() => props.page.purpose === 'report' && !props.page.gone)
 useRowFocus(useTemplateRef('card'), () => props.page.id)
 </script>
 
@@ -31,7 +32,7 @@ useRowFocus(useTemplateRef('card'), () => props.page.id)
       <span class="facts">
         <span>{{ t.reports.purpose[page.purpose] }}</span>
         <PageTime v-if="readable" :page="page" />
-        <span v-else>{{ t.reports.onComputer }}</span>
+        <span v-else>{{ page.gone ? t.reports.notKept : t.reports.onComputer }}</span>
       </span>
     </span>
   </component>

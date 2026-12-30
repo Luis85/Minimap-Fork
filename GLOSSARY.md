@@ -46,9 +46,9 @@ Ein zusätzlich ausgewählter Arbeitsstand, den die Session nur lesen darf. Die 
 Bestätigte Auswahl aus Ziel, Prioritäten, verbindlichen Entscheidungen, offenen Aufgaben und Kurzfortschritt für den nächsten ausdrücklich gesendeten Auftrag. Details können später gezielt nachgeladen werden.
 
 **Session**:
-Eine dauerhaft identifizierbare Arbeitseinheit in Minimap. Sie kann von außerhalb stammen und mehrere Prozesse überleben. Bisherige Claude-Sessions behalten ihre Verweise.
-_Avoid_: Agent, Chat, Konversation
-_English_: Session. _Not_: Chat, Conversation
+Das technische Objekt hinter einem **Chat**: eine feste Kennung von Minimap um ein Gespräch bei genau einem Anbieter. Sie gehört zu einer Umgebung und einem Agenten, hat beliebig viele **Läufe**, höchstens einen Schreiber und kann Kinder und Nachfolger haben. Die Kennungen des Anbieters sind eine Eigenschaft; nach `/clear` bleibt sie dieselbe. Vier Arten: nativ, Terminal, fremd und Cloud. Im Code und in der Agenten-API das eine Wort dafür. Zielbild in ADR 0066; bis zum Umbau (Paket 20) entsteht sie noch beim Öffnen und endet mit ihrem Prozess.
+_Avoid_: Agent, Konversation; Chat (im Code)
+_English_: Session. _Not_: Conversation
 
 **Agentenanbieter** (_English_: provider):
 Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Ein **Konto** ist eine Anmeldung mit eigenem Konfigurationsordner; zwei Ordner mit derselben Identität sind zwei Konten. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
@@ -71,7 +71,7 @@ Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
 
 **Session-Art** (_English_: interface):
-Terminal oder nativer Chat. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
+Nativ, Terminal, fremd oder Cloud. Nativ und Terminal darf dieselbe Session wechseln, wenn nichts läuft; Agenten mit eigenem Profil gibt es nur nativ. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
 
 **Übergabe zwischen Anbietern** (_English_: handoff):
 Ausgewählter Kontext geht an eine neue verknüpfte Session. Ein Wechsel der Session-Art behält bei bestätigter Übernahme dasselbe Gespräch. Siehe [ADR 0020](docs/adr/0020-agent-provider.md).
@@ -87,9 +87,13 @@ _Avoid_: Agent (allein), Task
 _English_: Subagent. _Not_: Agent (alone), Task
 
 **Fremde Session**:
-Eine Session, die außerhalb der App gestartet wurde, etwa in einem anderen Terminal.
+Eine Session, die ein anderes Programm im Projektordner führt, etwa in einem anderen Terminal. Minimap zeigt sie und liest nur. Nach dem Zielbild (ADR 0066) meldet sie sich über MCP selbst an, wenn der Nutzer das Programm für das Projekt zugelassen hat, und beginnt mit Lesen. Übernimmt er sie, bleibt es derselbe Eintrag. Bis dahin hat sie keinen Agenten in Minimap.
 _Avoid_: externe Session
 _English_: Outside session. _Not_: External session
+
+**Cloud-Session**:
+Ein Verweis auf eine Session in der Cloud, den der Nutzer von Hand anlegt, um den Überblick zu behalten: Titel, Adresse, Notiz, Verknüpfung, offen oder erledigt. Er liegt nur in seinem Profil. Minimap fragt die Cloud nie ab. Noch nicht gebaut (ADR 0066, E389).
+_English_: Cloud session
 
 **Status**:
 Was eine Session gerade tut, aus deiner Sicht. Es gibt genau vier: *braucht dich* (sie kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage), *frei* (sie ist fertig und wartet auf deine nächste Nachricht), *läuft* (sie arbeitet, du musst nichts tun) und *beendet*. Der Status ist unabhängig vom Ort.
@@ -254,9 +258,14 @@ _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog
 _English_: Feature Backlog
 
 **Backlog** (Handyseite):
-Der Reiter mit den offenen Pull Requests der offenen Projekte, gelesen aus den Branches in Git und ergänzt um GitHub, filterbar nach Projekt, Status, Stufe und CI und, solange nichts anderes gewählt ist, gruppiert nach dem, was gerade geschieht: *Braucht dich*, *Autopilot arbeitet*, *Wartet auf Autopilot*, *Zur Prüfung*, *Offen*. Rote CI steht unter *Braucht dich*, solange keine Session und kein Autopilot daran arbeitet. Er zeigt Pull Requests, keine Features.
+Der Reiter mit der offenen *Arbeit* des gewählten Projekts, gelesen aus den Branches in Git und ergänzt um GitHub. Eine Zeile zeigt Status, Titel, Nummer, *Stufe* und letzte Aktivität, darunter höchstens eine Besonderheit; was dich braucht, geht dabei allem anderen vor. Filtern und Sortieren gilt je Gerät.
 _Avoid_: Feature Backlog (die Seite am Rechner), PR-Liste
 _English_: Backlog
+
+**Arbeit** (Backlog der *Handyseite*):
+Ein *Pull Request*, wie ihn das *Backlog* der Handyseite nennt: ein Vorhaben mit Titel, *Stufe* und Stand, zu verstehen ohne Git. Geht sie in ihr Ziel, heißt sie „übernommen“. Nummer, Branch und Ziel stehen in den Einzelheiten. Nur ein Wort der Oberfläche: Chat, *Mindmap*, Rechner, Code und Tickets sagen Pull Request. Nicht gemeint ist der *Arbeitsstand*, der lokale Bestand zu einem Vorhaben, an dem Sessions schreiben.
+_Avoid_: PR, Pull Request (im sichtbaren Text des Backlogs), Arbeitsstand (dafür)
+_English_: Work
 
 **Ticket**:
 Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers (`docs/agents/issue-tracker.md`). Ihr Pfad relativ zur Umgebung identifiziert sie; der *Triage-Status* steht in `Status:`, die Spalte des Boards optional als `stage` im Frontmatter.
@@ -397,9 +406,29 @@ _English_: Orchestrator (Code)
 Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
 _Avoid_: Fabrik, Schwarm
 
+**Integration Manager**:
+Die Sitzung, die einen *PR-Stapel* mergebar hält und *Lieferungen* annimmt (Skill `integrate-stack`). Sie legt fest, in welcher Reihenfolge nachgezogen wird, und sorgt dafür, dass ein Konflikt nur einmal gelöst wird. Einen einzelnen Pull Request nach `main` führt der *Delivery Manager*. Nur in Skills und Doku.
+_Avoid_: Merge-Manager
+
+**PR-Stapel**:
+Offene Pull Requests, die aufeinander aufbauen: Die Basis des einen ist der Branch des anderen, der unterste geht nach `main`. `npm run stapel` zeigt seinen Stand. Nur in Skills und Doku.
+_Avoid_: *Stapel* allein (das ist die Arbeitsliste eines Rechners)
+
+**Lieferung**:
+Ein fertiger, geprüfter Stand, den eine Sitzung auf einem Fork für einen Pull Request bereitlegt (`pr-<nr>/uebertrag`). Übertragen wird er erst mit dem Ja des Nutzers. Nur in Skills und Doku.
+_Avoid_: Übertrag (das ist der Push)
+
 **Delivery Manager**:
 Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
+
+**Solution Architekt**:
+Die Sitzung, die das Architekturdokument mit seinen ADRs und Plänen verantwortet (Skill `steer-architecture`). Sie hält den Code regelmäßig gegen die Zielarchitektur (*Konformitätsprüfung*), schreibt den Verbesserungsplan und lässt das Ziel in *Inkrementen* von *Umsetzern* bauen. Das Ziel selbst entscheidet der Nutzer. Nur in Skills und Doku.
+_Avoid_: Architekt allein, Chefarchitekt
+
+**Konformitätsprüfung**:
+Der regelmäßige Vergleich des Codes mit der Zielarchitektur an einem genannten Commit. Ergebnis ist ein Bericht `docs/review/architektur-soll-ist-<Datum>.md` mit Verbesserungsplan. `npm run architektur` sagt, wann die nächste fällig ist. Nur in Skills und Doku.
+_Avoid_: Architektur-Audit, *Fundament-Review* (der prüft die ganze Codebasis, nicht nur das Ziel)
 
 **Paket**:
 Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
@@ -479,6 +508,11 @@ Ergebnis eines Laufs des *Autopilots*, dessen Frage niemand in der Inbox beantwo
 _Avoid_: blockiert (das ist ein offener Blocker)
 _English_: Question open
 
+**Routine**:
+Eine wiederkehrende Pflicht eines Projekts mit einem Zuständigen (`human:<id>` oder `agent:<id>`): Titel, Rhythmus (`every`, etwa `2w`), Schritte als Markdown-Checkliste und die letzte Erledigung (`last_done`, `last_done_by`), sonst kein Verlauf. Eine Datei `.minimap/routines/<id>.md`, committet mit dem Repository. Ihr Zustand steht als Wort: *fällig*, *überfällig*, *erledigt*, *pausiert*, *ungültig* (vorgeschlagen dazu *geplant*). Eine Routine läuft nie von selbst, auch nicht mit einem Agenten als Zuständigem: Eine Person hakt sie ab oder startet mit einem Klick den Workflow oder die Vorlage, die sie nennt. Das unterscheidet sie von einem Workflow mit Zeitplan-Auslöser, der ohne Menschen startet, und vom *Autopilot*, der einmalige Tickets umsetzt. Ribbon-Bereich „Routinen“ (`routines`). Spec `.scratch/routinen/spec.md`, [ADR 0043](docs/adr/0043-routinen-als-markdown-dateien-in-minimap.md). Claude Code nannte seine geplanten Aufgaben in der Cloud früher ebenfalls „Routinen“; das ist etwas anderes.
+_Avoid_: Aufgabe (allein), Zeitplan, Job, wiederkehrendes Ticket
+_English_: Routine
+
 **Verbrauch** (_English_: usage):
 Die Tokens einer Session, gelesen aus ihrem Transkript von Claude Code auf diesem Rechner, je Modell, Effort und Tag, jede Antwort einmal. Der Verbrauch ist die Grundlage der *Geschätzten Kosten*; Minimap hält ihn nur im Hauptprozess und schreibt nichts in die Transkripte.
 _Avoid_: Nutzung, Konsum
@@ -547,8 +581,8 @@ Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unters
 _English_: Agent
 
 **Minimap-Agent** (Agents):
-Ein **Agent**, den Minimap ausführt: eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht ihn über den Composer an. Mit Minimap arbeitet er über die **Agenten-API**. Er hat Chats, und jeder Chat läuft in einer oder mehreren Sessions. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Mitgeliefert ist der Agent „Minimap“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034.
-_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+Der Name des mitgelieferten **Agenten** (Kennung `assistant`, E380). Alle Agenten, die Minimap ausführt, heißen einfach **Agenten**: je eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht einen Agenten über den Composer an; mit Minimap arbeitet er über die **Agenten-API**. Ein Agent hat Chats, und jeder Chat ist eine Session. Ohne Wahl gehört eine Session dem Standardagenten `minimap`. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Programme von außen heißen „Fremde Programme“. Bis zum Umbau zeigt die Oberfläche noch „Minimap“ und „Minimap-Agenten“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034, ADR 0066.
+_Avoid_: Bot, Assistent; Minimap-Agenten (für die Gruppe); Agent als Wort für eine Session
 _English_: Minimap agent
 
 **Mini-Brain** (Agents):
@@ -699,10 +733,27 @@ Seit ADR 0034 (M9) gehen Agentenprofile in **Minimap-Agenten** auf; bis dahin gi
 _Avoid_: Bot, Assistent; Agent als Wort für eine Session
 _English_: Agent profile
 
-**Chat** (Agent Inbox):
-Ein dauerhaftes Gespräch zwischen dem Menschen und einem oder mehreren *Agenten*. Heute in der Inbox: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Seit ADR 0034 (Q1) ist der Chat das sichtbare Gespräch mit einem **Minimap-Agenten**. Er läuft technisch in einer oder mehreren Sessions; der Inbox-Faden geht darin auf. Ein Chat ist keine Session.
-_Avoid_: Thread (in der Oberfläche), Konversation, Unterhaltung
+**Kontakt** (Kontakte):
+Eine Person oder ein *Agent* im Adressbuch eines Projekts: eine Datei `.minimap/contacts/<id>.md` mit Frontmatter (Art, Name, Rolle, optional E-Mail, Verweis auf ein *Agentenprofil*) und einem Profiltext. Ein Kontakt beschreibt nur und gewährt keine Rechte; Adresse `human:<id>` oder die des verknüpften Profils. Plan in `.scratch/kontakte/spec.md`. Im Code `Contact`.
+_Avoid_: Benutzer, Mitglied (für die Datei)
+_English_: Contact
+
+**Ich-Kontakt** (Kontakte):
+Der *Kontakt*, der in einer Umgebung den Nutzer dieses Rechners darstellt. Die Zuordnung liegt lokal in den App-Daten, nicht im Repository; `human:owner` wird mit ihm angezeigt. Angelegt wird er auf Klick aus „Mein Profil“ in den Einstellungen.
+_English_: Own contact
+
+**Chat**:
+Das Gespräch mit einem Agenten, wie der Nutzer es sieht. Ein Chat ist genau eine **Session**. Er arbeitet, wartet auf den Nutzer oder ruht; er endet nie von selbst, nur der Nutzer archiviert oder löscht ihn. Vor der ersten Nachricht gibt es nur einen Entwurf (ADR 0066, ersetzt Q1 aus ADR 0034). Für Gespräche der Inbox siehe **Faden**.
+_Avoid_: Konversation, Unterhaltung; Session (in der Oberfläche)
 _English_: Chat
+
+**Faden** (Agent Inbox):
+Nachrichten zwischen dem Nutzer und einem oder mehreren Agenten in der **Inbox**: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Ein Faden ist keine Session; jeder Agent antwortet aus seiner eigenen, einer je Faden. In der Oberfläche heißt er bis zum Umbau noch Chat.
+_English_: Thread
+
+**Lauf** (einer Session; _English_: run):
+Ein Auftrag an ein Modell, vom Start bis zum Ergebnis, geführt vom Harness. Er gehört zu einer Session oder steht allein, etwa ein Commit-Vorschlag, eine unabhängige Prüfung oder ein Gedanke ohne Chat. Nicht der Lauf eines Workflows; der heißt Workflow-Lauf.
+_Avoid_: Einzelturn, versteckte Session
 
 **Nachricht** (Agent Inbox):
 Eine unveränderliche Markdown-Datei mit Frontmatter in einem *Chat*, mit Absender, ausdrücklichen Empfängern und Art (Frage, Entscheidung, Auftrag, Übergabe, Antwort, Status). Eine Korrektur ist eine neue Nachricht. Nicht zu verwechseln mit der ersten Nachricht einer Session (*Vorlage*).
@@ -819,6 +870,21 @@ _Avoid_: Design, Variante, Preview
 **Designsystem** (_English_: Design system):
 Die verbindliche Gestaltung, nach der Prototypen im Studio entstehen: eine `DESIGN.md` (Tokens im Frontmatter, Leitlinien als Text) mit erzeugter `tokens.css` und einer Musterseite `preview.html`, abgelegt unter `.minimap/studio/design-systems/ds-<id>/` oder mit einer vorhandenen `DESIGN.md` verknüpft. Im Studio ein Prototyp der Art `design-system` mit eigener Session. Eines ist der *Standard* des Projekts; jeder Prototyp ist mit höchstens einem verknüpft. Plan in `.scratch/design-systems/spec.md`.
 _Avoid_: Theme, Styleguide, Vorlage
+
+**Artefakt** (Studio, _English_: Artifact):
+Etwas, das im Studio als Tab geöffnet, markiert und über Aufträge bearbeitet wird; der Oberbegriff für die Arten `prototype` (**Prototyp**), `design-system` (**Designsystem**), `user-flow`, `architecture` und `decision`. Ein Datensatz `prototypes/pr-<id>.json` mit `kind` und genau einer Session. Flows, Architektur und Entscheidungen sind Markdown mit Frontmatter und Mermaid; Minimap rendert sie mit den IDs der Quelle als Anker. Erfüllt ein **Deliverable**. Plan in `.scratch/studio-methoden/spec.md` (M1–M5).
+_Avoid_: Prototyp (für andere Arten als `prototype`), Dokument, Asset
+
+**Methode** (Studio, _English_: Method):
+Eine Vorlage, nach der ein **Deliverable** entsteht: Name, Zweck, Disziplin, Phase, erzeugte Artefaktart, Startauftrag mit Platzhaltern, vorgeschlagene Abnahmekriterien und eine Folge benannter Schritte, von denen einzelne als Halt auf den Nutzer warten. Sie führt nichts selbst aus, erteilt keine Rechte und bindet keinen Agenten. Mitgelieferte Methoden kommen aus dem Katalog, eigene liegen eingecheckt unter `.minimap/studio/methods/`. Plan in `.scratch/studio-methoden/spec.md` (M6–M9).
+_Avoid_: Skill, Vorlage (allein; das sind die Startvorlagen des Boards), Workflow
+
+**Deliverable** (_English_: Deliverable):
+Ein zugesagtes Ergebnis des Studios: was vorliegen soll, wofür und woran die Abnahme erkennbar ist (etwa ein User Flow, ein Designsystem, eine Architekturentscheidung). Ein Ticket der Art `deliverable` unter `.scratch/<bereich>/issues/` mit den Zeilen `**Art:**` und `**Methode:**`; ein oder mehrere Artefakte in `references` erfüllen es. Seine Zustände *beschrieben*, *in Arbeit*, *zur Prüfung*, *abgenommen* und *verworfen* leitet das Studio aus Status und Spalte des Tickets ab. Die Abnahme fixiert je Artefakt den Inhalts-Hash (`**Abgenommen:**`); Umsetzungstickets verweisen mit `**Grundlage:**` darauf. Das Studio-Backlog ist eine Ansicht auf diese Tickets. Plan in `.scratch/studio-methoden/spec.md` (M17–M23).
+_Avoid_: Arbeitsergebnis (kollidiert mit dem Ergebnis eines Auftrags), Liefergegenstand, Artefakt (das ist die Datei, die es erfüllt)
+
+**Grundlage geändert** (_English_: Basis changed):
+Das Zustandswort an einem **Artefakt**, wenn sich ein Artefakt geändert hat, auf das es sich mit `based_on` stützt, gemessen am Hash, den Minimap in seinem Datensatz merkt. „Übernehmen“ stellt der Session die Änderung als Auftrag zu, „Ignorieren“ lässt den Stand gelten. Wirkt nur eine Stufe weit. Am Umsetzungsticket heißt `**Grundlage:**` dagegen der Verweis auf ein **Deliverable**. Plan in `.scratch/studio-methoden/spec.md` (M13, M15).
 
 **Token-Block** (_English_: Token block):
 Der Block `<style data-design-system="ds-…">` mit den `--ds-*`-Variablen eines **Designsystems** in der Quelle eines damit verknüpften Prototyps. Er gehört Minimap: Es ersetzt nur seinen Inhalt, deterministisch und ohne Auftrag, und schreibt ihn nur ohne Session oder bei *frei*, mit `expect` auf den gelesenen Stand; alles außerhalb bleibt, wie es war. Bis dahin steht der Prototyp auf **Tokens warten**. Im Code `src/shared/studio/token-block.ts`, `src/main/studio/token-blocks.ts`.

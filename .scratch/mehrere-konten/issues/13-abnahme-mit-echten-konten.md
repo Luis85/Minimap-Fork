@@ -30,3 +30,5 @@
 2026-12-24: Dazu von Hand, weil Tests es nur nachbauen: Anmelden im Browser mit eingefügtem Code, in den Einstellungen und im Startdialog; Schlüsselbund je Ordner unter macOS; Codex-Terminal je System (Liste in [15](15-codex-terminal-auf-allen-systemen.md)); ein echtes Limit im Chat, dabei die Transkriptzeile für [17](17-limit-im-terminal.md) anonymisiert aufheben.
 
 2026-12-24: Umfang nach D29: Linux, nach dem Merge von 21 bis 23. Windows und macOS sind [24](24-abnahme-windows-und-macos.md), das echte Limit samt „kein Kontowechsel, Autopilot wartet“ gehört zu [17](17-limit-im-terminal.md). Was scheitert, wird ein eigenes Bug-Ticket.
+
+2026-12-26: Das Anmelden vom Handy gehört nicht zu dieser Abnahme, das prüft [28](28-anmelden-vom-handy.md).

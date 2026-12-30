@@ -56,3 +56,4 @@ Der Knopf erscheint nur, wenn es etwas zu sehen gibt, also ab zwei Chats im Gesp
   - Gemessen: Alle Ziele 44 Pixel; für den Titel bleiben bei 320 Pixel 120 Pixel in zwei Zeilen, bei 390 Pixel 190. Ob das bei 320 Pixel genügt, entscheidet der Nutzer an den Bildern.
   - Den Knopf am Ticket sieht heute, wer es aus einem Chat oder Bericht öffnet; andere Wege zu einem Ticket hat das Handy noch nicht.
 - 27.12.2026, Umsetzung: CI von `a915f23496` ist grün (Lauf 52123978025, `Entwurf grün`). Offen: ob der Titel bei 320 Pixel mit drei Knöpfen genügt; das entscheidet der Nutzer.
+- 28.12.2026, Umsetzung: Mit 307 sitzt der Knopf des Chats im Eingabefeld. Die Frage, ob der Titel bei 320 px neben drei Knöpfen genügt, ist damit erledigt.

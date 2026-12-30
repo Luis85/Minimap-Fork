@@ -1,7 +1,7 @@
 // `npm run check:push` (infrastructure/31): welche Prüfungen zu welchen geänderten Dateien laufen.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { RULE_TESTS, batches, checkPushLanes } from '../../../scripts/lib/check-push.mjs'
+import { RULE_TESTS, batches, checkPushLanes, checkPushOptions } from '../../../scripts/lib/check-push.mjs'
 
 const lanes = (changed: string[], gone: string[] = []) =>
   checkPushLanes('node', '/r', '/npm-cli.js', changed, (file) => !gone.includes(file), { full: true })
@@ -20,6 +20,18 @@ describe('checkPushLanes', () => {
       'npm run format:check',
       'oxlint'
     ])
+  })
+
+  it('lässt auf einem kleinen Rechner nur oxlint aus, auch mit `--voll` (infrastructure/45)', () => {
+    const namesOf = (options: { full: boolean; small: boolean }) =>
+      checkPushLanes('node', '/r', '/npm-cli.js', ['src/main/a.ts'], () => true, options)
+        .flat(2)
+        .map(({ name }) => name)
+    for (const full of [false, true]) {
+      const all = namesOf({ full, small: false })
+      expect(all).toContain('oxlint')
+      expect(namesOf({ full, small: true })).toEqual(all.filter((name) => name !== 'oxlint'))
+    }
   })
 
   it('prüft mit `--voll` ohne Änderung alles, was über das ganze Repo läuft, ohne ESLint und Budget', () => {
@@ -106,5 +118,19 @@ describe('batches', () => {
   it('gibt einer zu langen Datei eine eigene Gruppe und lässt nichts übrig ohne Dateien', () => {
     expect(batches(['a'.repeat(20), 'b'], 10)).toEqual([['a'.repeat(20)], ['b']])
     expect(batches([])).toEqual([])
+  })
+})
+
+describe('checkPushOptions', () => {
+  it('misst ohne Angabe gegen main, mit `--basis=` gegen einen geprüften Stand', () => {
+    expect(checkPushOptions([])).toEqual({ full: false, base: undefined, unknown: [] })
+    expect(checkPushOptions(['--voll', '--basis=pr-369/stand'])).toEqual({
+      ...{ full: true, base: 'pr-369/stand', unknown: [] }
+    })
+  })
+
+  it('nimmt keine Basis, die fehlt oder für git eine Option wäre', () => {
+    const wrong = ['--basis', '--basis=', '--basis=--output=x', '--volll']
+    expect(checkPushOptions(wrong)).toEqual({ full: false, base: undefined, unknown: wrong })
   })
 })

@@ -54,22 +54,32 @@ it('hält die Session nach einem Abriss, bis der alte Prozess nachweislich endet
   expect(await provider.open(input, () => {})).toHaveProperty('value')
 })
 
-it('schreibt den Grund eines offenen Ausgangs ohne Inhalte ins Protokoll (remote-control/223)', async () => {
-  const warn = vi.fn()
-  const { provider, connect, events } = setup(
-    async (_args, _options, stdout) => {
-      stdout(line(init) + line(delta) + 'geheimer Text\n')
-      return exit
-    },
-    undefined,
-    { warn }
-  )
-  await connect()
-  expect(await provider.start(request)).toEqual({ value: true })
-  await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('connection-lost'))
-  const { runId } = request
-  expect(warn.mock.calls).toEqual([['claude-native.discarded', { reason: 'line', sessionId, runId }]])
-})
+it.each([
+  ['geheimer Text', { reason: 'line' }],
+  // remote-control/461
+  [
+    JSON.stringify({ ...delta, event: { type: 'content_block_start', content_block: { type: 'geheimer_tool_use' } } }),
+    { reason: 'stream', place: 'block', kind: 'unknown' }
+  ]
+])(
+  'schreibt den Grund eines offenen Ausgangs ohne Inhalte ins Protokoll (remote-control/223): %s',
+  async (last, why) => {
+    const warn = vi.fn()
+    const { provider, connect, events } = setup(
+      async (_args, _options, stdout) => {
+        stdout(line(init) + line(delta) + last + '\n')
+        return exit
+      },
+      undefined,
+      { warn }
+    )
+    await connect()
+    expect(await provider.start(request)).toEqual({ value: true })
+    await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('connection-lost'))
+    const { runId } = request
+    expect(warn.mock.calls).toEqual([['claude-native.discarded', { ...why, sessionId, runId }]])
+  }
+)
 
 // remote-control/153: Zu große Ausgabe bricht Minimap selbst ab. Der Prozess ist weg, der Chat geht mit dem nächsten Auftrag weiter.
 it('setzt den Chat nach einer zu großen Ausgabe mit der nächsten Nachricht fort', async () => {

@@ -1,6 +1,6 @@
 /**
  * Welche Sessions das Handy sieht (remote-control/08): jede laufende dieses Rechners, die der offenen Projekte und,
- * nur lesbar, die der übrigen; am Server nur die der gewählten Projekte (145). Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
+ * nur lesbar, die der übrigen. Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
  */
 import type { GoesOn } from './resting'
 import { basename } from 'node:path'
@@ -25,7 +25,7 @@ const lineOf = (subject: string): string => startOf(subject.split('\n', 1)[0]!, 
 export interface RemoteTarget {
   /** Das Projekt der Session. */
   environment: OpenEnvironment
-  /** Das Projekt hat ein Fenster. Nur dann nimmt der Rechner für die Session etwas an. */
+  /** Das Projekt ist offen, mit Fenster oder am Server ohne. Nur dann nimmt der Rechner für die Session etwas an. */
   open: boolean
   session: Session
   /** Eine Idee (remote-control/20); sie bleibt auch stehen, wenn ihr Chat gerade nicht läuft. */
@@ -36,6 +36,10 @@ export interface RemoteTarget {
   gist?: string
   origins?: NativeOrigin[]
 }
+
+/** Das Projekt der Session, wenn es offen ist. */
+export const openRootOf = (target: RemoteTarget | undefined): AbsolutePath | undefined =>
+  target?.open ? target.environment.path : undefined
 
 /**
  * Ob ein Gerät diesen Ordner sehen darf. Auch eine Umgebung über dem Datenordner kann einzelne gesperrte Sessions
@@ -66,8 +70,13 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources,
 
   const pages = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
   /** Die Projekte, in denen das Handy arbeiten darf. */
-  const environments = (): readonly OpenEnvironment[] =>
-    sources.served?.() ?? pages().map(({ environment }) => environment)
+  function environments(): readonly OpenEnvironment[] {
+    const shown = pages().map(({ environment }) => environment)
+    // Wessen Fenster gerade schließt, ist nicht mehr offen, auch wenn das Register es noch kennt.
+    const known = new Set(sources.registry.environmentPages().map(({ environment }) => environment.path))
+    const windowless = sources.openEnvironments().filter((path) => !known.has(path))
+    return [...shown, ...windowless.map(projectAt)]
+  }
   const isOpen = (path: string): boolean => environments().some((environment) => environment.path === path)
   /** Die offenen Projekte, jedes einmal, nach dem Namen. */
   const openProjects = (): OpenEnvironment[] =>
@@ -178,7 +187,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources,
     }
     await offerProjects()
     if (only !== undefined) return found
-    if (!sources.served) await offerElsewhere()
+    await offerElsewhere()
     // Ging inzwischen eines auf, etwa gleich nach dem Start der App, stand es in keinem der beiden Teile.
     await offerProjects()
     await Promise.all([...found].map(async ([key, target]) => found.set(key, await withDraft(target))))

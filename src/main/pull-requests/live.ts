@@ -5,6 +5,7 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import { sameRepository } from '../../shared/pr-platform'
 import type { PullRequest } from '../../shared/pull-requests'
+import { untilAborted } from '../../shared/util/until-aborted'
 import type { SyncProblem } from '../../shared/pull-request-view'
 import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket } from '../../shared/workflow/model'
@@ -18,11 +19,20 @@ import { MAX_TICKETS } from './view'
 const EVERY_MS = 25_000
 /** Auf Wunsch sofort, aber kein Dauerfeuer auf GitHub. */
 const ASKED_MS = 3_000
+/** So lange wartet, wer gleich etwas zeigen will: Git auf dem Rechner antwortet darin, GitHub oft nicht (remote-control/373). */
+const GLANCE_MS = 300
 
 /** Ein Ticket am Commit seines Pull Requests; `ticket` fehlt, wenn es dort nicht liegt. */
 interface CommitTicket {
   path: string
   ticket: Ticket | undefined
+}
+
+/** `until`: So lange gilt ein Fehlschlag, damit ein ausgefallenes GitHub nicht jedes Lesen wieder aufhält. */
+interface Tip {
+  commit: string
+  read: Promise<CommitTicket[] | undefined>
+  until?: number
 }
 
 interface Live {
@@ -34,8 +44,10 @@ interface Live {
   fresh?: Pick<ProjectState, 'remote' | 'login'> & { syncedAt: number }
   /** Je Commit: Er ändert sich nie, also wird jeder nur einmal gelesen. */
   tickets: Map<string, CommitTicket[]>
+  /** Ebenso die Features, die der Datensatz dort nennt. */
+  features: Map<string, string[]>
   /** Dasselbe für Branches ohne Stand von GitHub, je Pull Request. */
-  tips: Map<string, { commit: string; tickets: CommitTicket[] }>
+  tips: Map<string, Tip>
   /** Was Minimap selbst eben auf GitHub änderte, bis ein später begonnener Abgleich es auch nennt. */
   written: Map<string, { pull: PullRequest; at: number }>
 }
@@ -49,21 +61,29 @@ function ticketAt({ commit, path }: CommitFile, text: string | undefined): Commi
 }
 
 /** Erst die Datensätze, dann die Tickets, die sie nennen. Ohne Antwort bleibt der Commit für den nächsten Abgleich offen. */
-async function readCommits(pulls: { commit: string; pull: PullRequest }[], texts: Texts, known: Live['tickets']) {
+async function readCommits(
+  pulls: { commit: string; pull: PullRequest }[],
+  texts: Texts,
+  known: Pick<Live, 'tickets' | 'features'>
+) {
   const records = pulls.flatMap(({ commit, pull }) => {
     const path = recordPath(pull.description)
     return path ? [{ commit, path }] : []
   })
   const read = records.length ? await texts(records) : []
   if (!read) return
-  const listed = new Map(records.map(({ commit }, index) => [commit, parseRecord(read[index] ?? '')?.item.tickets]))
+  const listed = new Map(records.map(({ commit }, index) => [commit, parseRecord(read[index] ?? '')?.item]))
   const files = pulls.flatMap(({ commit, pull }) =>
-    (listed.get(commit) ?? ticketsIn(pull.description)).slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
+    (listed.get(commit)?.tickets ?? ticketsIn(pull.description)).slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
   )
   const contents = files.length ? await texts(files) : []
   if (!contents) return
-  for (const { commit } of pulls) known.set(commit, [])
-  for (const [index, file] of files.entries()) known.get(file.commit)?.push(ticketAt(file, contents[index]))
+  for (const { commit } of pulls) {
+    known.tickets.set(commit, [])
+    const features = listed.get(commit)?.features
+    if (features) known.features.set(commit, features)
+  }
+  for (const [index, file] of files.entries()) known.tickets.get(file.commit)?.push(ticketAt(file, contents[index]))
 }
 
 export function createLive(remote: Remote) {
@@ -72,7 +92,8 @@ export function createLive(remote: Remote) {
     const live = projects.get(project) ?? {
       startedAt: -Infinity,
       tickets: new Map<string, CommitTicket[]>(),
-      tips: new Map<string, { commit: string; tickets: CommitTicket[] }>(),
+      features: new Map<string, string[]>(),
+      tips: new Map<string, Tip>(),
       written: new Map<string, { pull: PullRequest; at: number }>()
     }
     projects.set(project, live)
@@ -100,9 +121,27 @@ export function createLive(remote: Remote) {
       pull.platform && !pull.closed && !pull.merged ? [{ commit: pull.platform.head, pull }] : []
     )
     const heads = new Set(open.map(({ commit }) => commit))
-    for (const commit of live.tickets.keys()) if (!heads.has(commit)) live.tickets.delete(commit)
+    for (const read of [live.tickets, live.features])
+      for (const commit of read.keys()) if (!heads.has(commit)) read.delete(commit)
     const missing = open.filter(({ commit }) => !live.tickets.has(commit))
-    if (missing.length) await readCommits(missing, async (files) => remote.texts?.(root, files), live.tickets)
+    if (missing.length) await readCommits(missing, async (files) => remote.texts?.(root, files), live)
+  }
+
+  async function readTip(root: AbsolutePath, pr: PullRequest, commit: string): Promise<CommitTicket[] | undefined> {
+    const files = pr.tickets.slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
+    const texts = files.length ? await remote.texts?.(root, files) : []
+    return texts && files.map((file, index) => ticketAt(file, texts[index]))
+  }
+  /** Jeder Commit wird einmal gelesen, auch wenn mehrere gleichzeitig fragen. */
+  function tipOf(root: AbsolutePath, { tips }: Live, pr: PullRequest, commit: string): Tip['read'] {
+    const before = tips.get(pr.id)
+    if (before?.commit === commit && !(before.until && Date.now() >= before.until)) return before.read
+    const tip: Tip = { commit, read: readTip(root, pr, commit).catch(() => undefined) }
+    tips.set(pr.id, tip)
+    void tip.read.then((read) => {
+      if (!read) tip.until = Date.now() + EVERY_MS
+    })
+    return tip.read
   }
 
   return {
@@ -146,19 +185,22 @@ export function createLive(remote: Remote) {
     },
     problem: (project: string): SyncProblem | undefined => projects.get(project)?.problem,
     fetched: (project: string): Live['git'] => projects.get(project)?.git,
-    async tickets(root: AbsolutePath, project: string, pr: PullRequest): Promise<CommitTicket[] | undefined> {
-      const { tickets, tips } = liveOf(project)
-      const published = pr.platform && tickets.get(pr.platform.head)
+    /** Die Features, die sein Datensatz auf GitHub nennt; `undefined`, wenn er keine nennt oder nicht gelesen ist. */
+    features: (project: string, { platform }: PullRequest): string[] | undefined =>
+      platform ? projects.get(project)?.features.get(platform.head) : undefined,
+    /** `glance`: Wer gleich etwas zeigen will, bekommt nach kurzer Zeit nichts; das Lesen geht weiter und gilt beim nächsten Mal. */
+    async tickets(
+      root: AbsolutePath,
+      project: string,
+      pr: PullRequest,
+      glance = false
+    ): Promise<CommitTicket[] | undefined> {
+      const live = liveOf(project)
+      const published = pr.platform && live.tickets.get(pr.platform.head)
       const { commit } = pr
       if (published?.length || !commit) return published ?? undefined
-      const before = tips.get(pr.id)
-      if (before?.commit === commit) return before.tickets
-      const files = pr.tickets.slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
-      const texts = files.length ? await remote.texts?.(root, files) : []
-      if (!texts) return undefined
-      const read = files.map((file, index) => ticketAt(file, texts[index]))
-      tips.set(pr.id, { commit, tickets: read })
-      return read
+      const read = tipOf(root, live, pr, commit)
+      return glance ? untilAborted(read, AbortSignal.timeout(GLANCE_MS), undefined) : read
     }
   }
 }

@@ -10,9 +10,9 @@ import { waitingMessages } from './waiting-messages'
 
 export type MessageQueue = ReturnType<typeof messageQueue>
 
-export function messageQueue({ heldMessages }: Pick<RemoteSources, 'heldMessages'>) {
+export function messageQueue({ heldMessages, log }: Pick<RemoteSources, 'heldMessages' | 'log'>) {
   const lapsed = lapsedMessages(heldMessages)
-  const waiting = waitingMessages(lapsed)
+  const waiting = waitingMessages(lapsed, log)
   return {
     /** `has` und `any` zählen nur wartende: Eine verfallene hält weder die nächste Nachricht noch ein Update auf. */
     ...waiting,
@@ -24,9 +24,9 @@ export function messageQueue({ heldMessages }: Pick<RemoteSources, 'heldMessages
       const parts = [waiting.onChanged(listener), lapsed.onChanged(listener)]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
-    withdraw(item: NativeItem, id: string, sender?: string): RemoteReceipt {
-      const done = waiting.withdraw(item, id, sender)
-      return 'value' in done ? done : lapsed.withdraw(item, id, sender)
+    withdraw(item: NativeItem, id: string): RemoteReceipt {
+      const done = waiting.withdraw(item, id)
+      return 'value' in done ? done : lapsed.withdraw(item, id)
     },
     statusOf: (item: NativeItem, status: RemoteRow['status']): RemoteRow['status'] =>
       lapsed.statusOf(item, waiting.statusOf(item, status)),

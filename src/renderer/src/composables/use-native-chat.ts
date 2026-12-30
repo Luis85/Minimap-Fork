@@ -11,6 +11,7 @@ import * as messages from '../sessions/native-queue'
 import { beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
 import { accountAllowed } from '../../../shared/accounts/instance'
+import { latest } from '../util/latest'
 import { isProjectStop } from '../../../shared/cli-calls/types'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useSessionsStore } from '../stores/sessions'
@@ -34,20 +35,29 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const feed = useConversation(sessionId, observed, pane)
   const { snapshot } = feed
   const capabilities = shallowRef<NativeCapabilities>()
-  const contextProblem = ref<ReturnType<typeof contextFailure>>()
+  const contextProblem = ref<ReturnType<typeof contextFailure> | 'workContextChanged'>()
   const profileRefused = ref(false)
   const busy = ref(false)
   const refused = ref(false)
   const reason = ref<NativeReason>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value)
-  const available = () =>
+  const connected = () =>
     !disposed &&
     !feed.observing.value &&
-    !busy.value &&
-    !queue.sending &&
     !disconnected.value &&
+    !feed.persisted.readingConflict.value &&
     !feed.persisted.conflict.value
+  // Auch eine bereits entschiedene Entwurfskollision entwertet den früheren Klick.
+  const nextSend = latest()
+  watch(
+    connected,
+    () => {
+      nextSend()
+    },
+    { flush: 'sync' }
+  )
+  const available = () => connected() && !busy.value && !queue.sending
   const canSend = computed(
     () =>
       status.value === 'free' &&
@@ -56,6 +66,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       messages.canPrepare(draft, capabilities.value) &&
       !contexts.blocks(sessionId)
   )
+  /** Der Stand oder die Modelle fehlen noch, oder ein Auftrag geht gerade an die Session. Im Lauf arbeitet sie schon. */
+  const waits = computed(() => {
+    if (feed.observing.value || disconnected.value || snapshot.value?.phase === 'active') return false
+    return busy.value || queue.sending || !snapshot.value || (!capabilities.value && !refused.value)
+  })
   function pause() {
     queue.waiting = null
   }
@@ -111,10 +126,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   }
   watch(snapshot, () => void loadOptions(), { once: true })
 
-  function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>) {
+  function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>, contextChanged: boolean) {
     reason.value = cause
     refused.value = true
-    contextProblem.value = draft.references.length ? contextFailure(cause) : undefined
+    const reference = draft.references.length ? contextFailure(cause) : undefined
+    contextProblem.value = contextChanged ? 'workContextChanged' : reference
     profileRefused.value =
       !contextProblem.value &&
       requested.profile !== 'read-only' &&
@@ -130,37 +146,39 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     reason.value = cause
     refused.value = true
   }
+  /** Beim Klick steht fest, ob der Auftrag einen Anhang mitnimmt. Eine verspätete
+   * Sessionliste darf ihn beim Einlesen der Dateien weder anhängen noch austauschen. */
+  function sendContext(review?: Draft['review']) {
+    const valid = nextSend()
+    return { review, ...contexts.confirmAttachment(sessionId), active: () => valid() && connected() }
+  }
   async function sendMessage(
     message: ReturnType<typeof messages.capture>,
     commandId: string,
     after?: NativeDraft['after'],
-    review?: Draft['review']
+    { review, current, wait, active } = sendContext()
   ) {
     const { attachments } = message
     const pending = review && { review, unchanged: messages.captureContext(draft, attachments) }
     const input = messages.createNativeInput(sessionId, commandId, message, after)
     const contents = await readAttachments(attachments)
     if ('reason' in contents) return { reason: 'invalid' } as const
+    const reading = wait()
+    if (reading && !(await reading)) return { reason: 'wrong-request', contextChanged: true } as const
     if (message.planAction && draft.plan?.commandId !== commandId) return { reason: 'busy' } as const
-    if (disposed || feed.observing.value || disconnected.value || status.value !== 'free')
-      return { reason: 'busy' } as const
+    if (!active() || status.value !== 'free') return { reason: 'busy' } as const
     if (queue.sending && !messages.queueReady(message, draft.options, !!after))
       return { reason: 'permission-required' } as const
     if (attachments.length) input.attachments = contents.value
     // Offene Wahl, geänderter oder widerrufener Anhang: auch kein Folgeauftrag ohne Prüfung (Ticket 58).
-    if (contexts.blocks(sessionId)) return { reason: 'permission-required' } as const
+    if (!current()) return { reason: 'wrong-request', contextChanged: true } as const
     // Eine gebundene Übergabe (Ticket 70) zeigt danach Ausgang oder Sperre.
     if (!pending) return continuations.after(sessionId, () => store.start(input))
     return handoff.send(
       input,
       pending.review,
       () => snapshot.value,
-      () =>
-        !disposed &&
-        !feed.observing.value &&
-        !disconnected.value &&
-        !feed.persisted.conflict.value &&
-        pending.unchanged(),
+      { context: current, wait, draft: () => active() && pending.unchanged() },
       feed.persisted.commit
     )
   }
@@ -233,6 +251,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   async function submit(implement = false) {
     const options = submissionOptions(implement)
     if (!options) return
+    const context = sendContext(draft.review)
     const message = messages.capture(draft, options)
     const commandId = crypto.randomUUID()
     if (implement || draft.planning) {
@@ -243,8 +262,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       if (message.planAction && !(await planSaved(commandId, options))) return
-      const result = await sendMessage(message, commandId, undefined, draft.review)
-      if ('reason' in result) return rejected(result.reason, options)
+      const result = await sendMessage(message, commandId, undefined, context)
+      if ('reason' in result) return rejected(result.reason, options, 'contextChanged' in result)
       reason.value = undefined
       refused.value = false
       if (!implement) messages.consume(draft, message)
@@ -314,6 +333,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   )
   return {
     snapshot,
+    /** Bis hierhin war der Verlauf im Fenster zu sehen (remote-control/294). */
+    seen: (sequence: number) => store.seen(sessionId, sequence),
     draftConflict: feed.persisted.conflict,
     observing: feed.observing,
     draft,
@@ -328,6 +349,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     refused,
     canSend,
     busy,
+    waits,
     grants: feed.grants,
     submit: () => submit(),
     implement: () => submit(true),

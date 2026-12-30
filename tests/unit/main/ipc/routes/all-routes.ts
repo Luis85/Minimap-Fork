@@ -3,6 +3,7 @@ import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { onTestFinished } from 'vitest'
+import { createSerially } from '@src/shared/util/serially'
 import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -30,10 +31,13 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       boardConfig: profile.boardConfig,
       recentItems: profile.recents.items,
       sessionFavorites: profile.sessionFavorites,
+      chatReads: profile.chatReads,
       chatGroups: profile.chatGroups,
       chatOrder: profile.chatOrder,
+      pullOrder: profile.pullOrder,
       chatWakes: profile.chatWakes,
       heldMessages: profile.heldMessages,
+      answerSenders: profile.answerSenders,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},
@@ -87,6 +91,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       opener: {},
       // Den Auflöser der Dienste gibt es hier nicht; die Läufe melden sich nur an (workflow-board/77).
       connectWorkflowRuns: () => {},
+      projectWrites: createSerially(),
       // Melden sich beim Zusammenbau an (Tickets 62, 58): Meldung neuer Fakten und erledigter Versände.
       workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus, auch die standardmäßig aus (erweiterungen/32).

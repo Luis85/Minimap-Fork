@@ -16,7 +16,7 @@ const emit = defineEmits<{ hold: [on: boolean]; move: [from: number, to: number]
 const t = useRemoteText()
 const { drag, start, shiftOf } = useRowDrag(useTemplateRef('list'), {
   held: (on) => emit('hold', on),
-  drop: (from, to) => emit('move', from, to)
+  drop: (from, { gap }) => emit('move', from, gap)
 })
 </script>
 

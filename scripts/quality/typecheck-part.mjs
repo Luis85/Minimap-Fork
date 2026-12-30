@@ -4,6 +4,7 @@
 // mit `--extendedDiagnostics` Dateien, Typen und Speicher wie `tsc`. Exit 1 bei Typfehlern, 2 bei falschem Aufruf.
 import { dirname } from 'node:path'
 import ts from 'typescript'
+import { harnessErrors } from '../lib/harness-ports.mjs'
 import { globalTypeErrors, isFromPackage, packageTypeErrors } from '../lib/global-types.mjs'
 import { PROJECTS, limitNotice, partFiles, projectOf } from '../lib/typecheck-parts.mjs'
 
@@ -93,6 +94,7 @@ function typeErrors({ builder, mine, strict, everywhere }) {
   return [
     ...packages,
     ...strict.flatMap(globalTypeErrors),
+    ...strict.flatMap((file) => harnessErrors(builder.getProgram().getTypeChecker(), file)),
     ...mine.flatMap((file) => [...builder.getSemanticDiagnostics(file)])
   ]
 }

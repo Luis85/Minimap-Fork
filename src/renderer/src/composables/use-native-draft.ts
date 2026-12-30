@@ -17,6 +17,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   const draft = store.draftFor(sessionId)
   const unsaved = ref(false)
   const conflict = shallowRef<SavedDraft>()
+  const readingConflict = ref(false)
   const editing = useEditingStore()
   let discarded: string | undefined
   const content = () => draftContent(snapshotDraft(draft))
@@ -65,13 +66,20 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     }
   }
   async function refreshConflict() {
-    const result = await api.native.snapshot(sessionId)
-    if ('reason' in result || result.value.observing || disposed) return
-    const stored = result.value.draft
-    if (!stored || stored.revision === revision) return
-    revision = stored.revision
-    saved = draftContent(stored)
-    conflict.value = stored
+    // „busy“ bestätigt bereits eine fremde Fassung. Der alte Sendeklick darf
+    // nicht zwischen dieser Antwort und dem Lesen des fremden Textes starten.
+    readingConflict.value = true
+    try {
+      const result = await api.native.snapshot(sessionId)
+      if ('reason' in result || result.value.observing || disposed) return
+      const stored = result.value.draft
+      if (!stored || stored.revision === revision) return
+      revision = stored.revision
+      saved = draftContent(stored)
+      conflict.value = stored
+    } finally {
+      readingConflict.value = false
+    }
   }
   function restore(
     data: SavedDraft | undefined,
@@ -122,6 +130,8 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
   } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
 
+  onScopeDispose(editing.onStay(() => (discarded = undefined)))
+
   function schedule() {
     discarded = undefined
     dirty = !!saving || draftContent(snapshotDraft(draft)) !== saved
@@ -144,7 +154,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     disposed = true
     leave()
   })
-  return { restore, unsaved, conflict, choose, commit }
+  return { restore, unsaved, conflict, readingConflict, choose, commit }
 }
 
 function draftQuestion(conflict: boolean) {

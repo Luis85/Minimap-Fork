@@ -80,26 +80,30 @@ export function createWorkflowFiles(given: EnvironmentFiles, environment: Absolu
     return files.update(environment, path, () => text, { expect: version === undefined ? 'absent' : { version } })
   }
 
-  /** Nach dem Kopieren bleibt bei Konflikten die Kopie erhalten. Auch sie kann inzwischen bearbeitet sein. */
+  /**
+   * Nach dem Kopieren bleibt bei Konflikten die Kopie erhalten. Auch sie kann inzwischen bearbeitet sein. `entry` nennt
+   * den der beiden Namen, an dem es lag.
+   */
   async function rename(
     name: string,
     next: string,
     version: string
-  ): Promise<TextVersion | (Refused & { created?: string })> {
+  ): Promise<TextVersion | (Refused & { entry: string; created?: string })> {
     const path = definition(name)
-    if (!path || !definition(next)) return outside
+    if (!path) return { ...outside, entry: name }
+    if (!definition(next)) return { ...outside, entry: next }
     const source = await read(name)
-    if ('reason' in source) return source
-    if (source.version !== version) return { reason: 'changed' }
+    if ('reason' in source) return { ...source, entry: name }
+    if (source.version !== version) return { reason: 'changed', entry: name }
     const info = await files.stat(environment, path)
-    if ('reason' in info) return info
-    if (!info.writable) return { reason: 'read-only' }
+    if ('reason' in info) return { ...info, entry: name }
+    if (!info.writable) return { reason: 'read-only', entry: name }
     const copy = await write(next, source.text)
-    if ('reason' in copy) return copy
+    if ('reason' in copy) return { ...copy, entry: next }
     const target = await read(next)
-    if ('reason' in target || target.version !== copy.version) return { reason: 'changed', created: next }
+    if ('reason' in target || target.version !== copy.version) return { reason: 'changed', entry: next, created: next }
     const removed = await remove(name, version)
-    return removed === 'removed' ? target : { ...removed, created: next }
+    return removed === 'removed' ? target : { ...removed, entry: name, created: next }
   }
 
   async function remove(name: string, version: string): Promise<'removed' | Refused> {

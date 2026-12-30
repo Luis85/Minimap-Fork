@@ -3,16 +3,19 @@
  * je Seite gebaut (`main.ts`), jede Ansicht holt sie mit `useConnection`.
  */
 import { computed, inject, ref, type InjectionKey } from 'vue'
-import { NOT_SERVED, remotePaths } from '../../../../shared/remote'
-import { follow, request, type Answer } from '../api/client'
+import { remotePaths } from '../../../../shared/remote'
+import { follow, request, tell, type Answer } from '../api/client'
 import type { Invitation } from '../pairing/invitation'
 import { storedDevice, storedToken, storeDevice, storeToken } from '../token-store'
 
 /** Was beim Koppeln schiefging: Code falsch oder Zugang widerrufen, oder der Rechner antwortet nicht. */
 type PairingProblem = 'denied' | 'offline'
 
-/** Ein kürzeres Funkloch bleibt unerwähnt; beim Lesen fragt die Seite ohnehin gleich noch einmal. */
+/** Ein kürzeres Funkloch bleibt unerwähnt: Die Seite fragt ohnehin gleich noch einmal, beim Lesen und nach einem Auftrag. */
 const GAP_MS = 3_000
+
+/** So lange gilt ein Lebenszeichen des Stroms: zwei seiner Takte und etwas Luft. */
+const ALIVE_MS = 12_000
 
 /** `version`: die Fassung dieser Seite, wie der Rechner sie auslieferte. */
 export function createConnection(scope: string, version = '') {
@@ -28,25 +31,34 @@ export function createConnection(scope: string, version = '') {
   const cut = ref(false)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const unknown = { label: '', control: false, start: false, pulls: false, inbox: false, served: false, page: '' }
+  const unknown = { label: '', control: false, start: false, pulls: false, inbox: false, page: '' }
   const device = ref(unknown)
-  /** Der letzte Auftrag ging an etwas, das der Rechner im Servermodus nicht anbietet (remote-control/146). */
-  const barred = ref(false)
   const streams = ref(0)
   /** So viele Aufträge sind unterwegs; ein Neuladen nähme ihnen die Antwort. */
   const writes = ref(0)
+  /** Wann der Strom zuletzt ein Lebenszeichen gab (ms seit 1970). */
+  let aliveAt = -Infinity
 
   let missing: ReturnType<typeof setTimeout> | undefined
-  /** `awaited`: Jemand wartet auf diese Antwort; dann zählt schon die erste, die ausbleibt. */
-  function heard(answer: Answer, awaited = true): void {
+  /** Beim Koppeln zählt schon die erste Antwort, die ausbleibt; sonst erst eine Lücke, auch bei einem Auftrag (remote-control/380). */
+  function heard(answer: Answer, pairs = false): void {
     cut.value = 'reason' in answer
     if (!cut.value) {
       clearTimeout(missing)
       missing = undefined
       online.value = true
       seenAt.value = Date.now()
-    } else if (awaited || seenAt.value === undefined) online.value = false
+    } else if (pairs || seenAt.value === undefined) online.value = false
     else missing ??= setTimeout(() => (online.value = false), GAP_MS)
+  }
+
+  /**
+   * Beschäftigt ist nicht weg (remote-control/373): Kam eine Antwort nur zu spät und der Strom lebt, zählt sie wie „dauert
+   * noch“, und wer liest, fragt weiter. Bei einem Auftrag bleibt offen, ob er ankam.
+   */
+  function slowly(answer: Answer, order: boolean): Answer {
+    const isLate = 'reason' in answer && answer.late && !order && Date.now() - aliveAt < ALIVE_MS
+    return isLate ? { status: 202, text: '' } : answer
   }
 
   async function send(path: string, body?: unknown, left?: AbortSignal): Promise<Answer> {
@@ -54,12 +66,11 @@ export function createConnection(scope: string, version = '') {
     // Abgemeldet, während ein Auftrag noch nachfragt.
     if (!used) return { reason: 'offline' }
     if (body !== undefined) writes.value++
-    const answer = await request(used, path, body, left)
+    const answer = slowly(await request(used, path, body, left), body !== undefined)
     if (body !== undefined) writes.value--
     // Eine abgebrochene Anfrage sagt nichts über die Verbindung.
     if (used !== token.value || left?.aborted) return answer
-    heard(answer, body !== undefined)
-    if (body !== undefined && 'status' in answer) barred.value = answer.status === 404 && answer.text === NOT_SERVED
+    heard(answer)
     // Abgelaufen oder am Rechner entfernt: neu koppeln.
     if ('status' in answer && answer.status === 401) {
       token.value = ''
@@ -71,13 +82,14 @@ export function createConnection(scope: string, version = '') {
 
   async function followTopic(topic: string, signal: AbortSignal, changed: () => void): Promise<void> {
     let opened = false
+    const alive = () => (aliveAt = Date.now())
     const open = (info: typeof device.value): void => {
       opened = true
       streams.value++
       device.value = info
       storeDevice(scope, info)
     }
-    await follow(token.value, topic, signal, { open, changed })
+    await follow(token.value, topic, signal, { open, alive, changed })
     if (opened) streams.value--
   }
 
@@ -88,7 +100,7 @@ export function createConnection(scope: string, version = '') {
     problem.value = undefined
     const answer = await request(code, remotePaths.pair, {})
     pairing.value = false
-    heard(answer)
+    heard(answer, true)
     if ('reason' in answer) {
       problem.value = answer.reason
       return
@@ -133,7 +145,6 @@ export function createConnection(scope: string, version = '') {
     pairing,
     offered,
     unsaved,
-    barred,
     online,
     cut,
     seenAt,
@@ -141,6 +152,10 @@ export function createConnection(scope: string, version = '') {
     start,
     pair,
     send,
+    /** Ohne Antwort und ohne Folgen für `online`: Darauf wartet niemand. */
+    tell(path: string, body: unknown): void {
+      if (token.value) tell(token.value, path, body)
+    },
     follow: followTopic
   }
 }

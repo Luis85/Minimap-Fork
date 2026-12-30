@@ -121,7 +121,7 @@ const cases: Case[] = [
     },
     kept: () => ({ store: computer.pullViews, id: 'p' }),
     title: 'CSV-Export',
-    lost: 'Dieser Pull Request ist nicht mehr verfügbar.'
+    lost: 'Diese Arbeit ist nicht mehr verfügbar.'
   }
 ]
 const heading = (page: VueWrapper) => page.findAll('h1').at(-1)!.text()

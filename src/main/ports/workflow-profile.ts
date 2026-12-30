@@ -1,5 +1,5 @@
 import { absolutePathSchema, eventIdSchema } from '../../shared/brands'
-import { dailyStarts, parallelRuns, PAUSE_REASONS } from '../../shared/contract/workflow-runs'
+import { dailyStarts, parallelRuns, PAUSE_REASONS, pullEvents } from '../../shared/contract/workflow-runs'
 import * as v from 'valibot'
 import { confirmationSchema } from '../../shared/workflows/confirmation'
 import { usageSchema } from '../../shared/workflows/effects'
@@ -7,6 +7,7 @@ import { triggerSchema } from '../../shared/workflows/triggers'
 import { workflowRunSchema } from '../../shared/workflows/journal'
 import { pullOriginSchema } from '../../shared/workflows/pull-origin'
 import type { AtomicStore } from './atomic-store'
+import type { RunArchive } from './run-archive'
 import { renameStored } from '../../shared/util/rename-stored'
 
 const text = v.pipe(v.string(), v.nonEmpty())
@@ -75,6 +76,8 @@ const activation = v.strictObject({
   startsPerDay: v.optional(dailyStarts),
   /** Die schon passenden Pull Requests fehlen noch im Stapel; sind sie darin, fällt es weg (workflows/86). */
   existing: v.optional(v.literal(true)),
+  /** Bei welchen Ereignissen eines Pull Requests sie startet, wenn ein Mensch es wählte (checks/05); `trigger` sagt es auch. */
+  events: v.optional(pullEvents),
   deferred: v.optional(v.array(deferred)),
   /**
    * Beim Einschalten stand da, dass Agentenschritte ohne Rückfrage starten (workflows/74, Entscheidung 12). Älteren
@@ -110,10 +113,16 @@ export const journal = v.pipe(
 /** Die Zeilen prüft erst `workflows/proposals/storage.ts`: Eine unlesbare fehlt dann, statt die Datei zu sperren. */
 export const proposals = v.strictObject({ entries: v.array(v.unknown()) })
 
+/** Bitten um eine Freigabe und die zuletzt freigegebenen Dateien; geprüft in `workflow/requests/storage.ts` (checks/11). */
+export const grantRequests = v.strictObject({ requests: v.array(v.unknown()), approvals: v.array(v.unknown()) })
+
 export interface WorkflowProfile {
   runs: AtomicStore<v.InferOutput<typeof journal>>
+  /** Die Tagesdateien beendeter Läufe (checks/07); ohne sie bleiben alle in `runs`. */
+  archive?: RunArchive | undefined
   policy: AtomicStore<v.InferOutput<typeof policies>>
   triggers: AtomicStore<v.InferOutput<typeof activations>>
   workspaces: AtomicStore<v.InferOutput<typeof workspaceSlots>>
   proposals: AtomicStore<v.InferOutput<typeof proposals>>
+  requests: AtomicStore<v.InferOutput<typeof grantRequests>>
 }

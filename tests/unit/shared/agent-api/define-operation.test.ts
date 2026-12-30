@@ -75,6 +75,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'chat.request-pages',
       'chat.links',
       'core.status',
+      'core.start-recording',
+      'core.stop-recording',
+      'core.recording',
       'catalog.list',
       'catalog.describe',
       'board.show',
@@ -148,6 +151,16 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.hand-off-review-notes',
       'board.confirm-review-notes',
       'board.reopen-confirmed-notes',
+      'board.decide-ticket',
+      'board.quick-accept-ticket',
+      'board.adopt-independent-review',
+      'board.set-feature-autopilot',
+      'board.set-feature-fastlane',
+      'board.set-independent-review',
+      'board.open-import-source',
+      'board.survey-import',
+      'board.preview-import',
+      'board.run-import',
       'board.ticket-copy',
       'board.show-ticket-copy',
       'workflows.list',
@@ -159,6 +172,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'workflows.watch-runs',
       'workflows.watch-triggers',
       'workflows.watch-stack',
+      'workflows.list-runs',
+      'workflows.show-run',
+      'workflows.list-triggers',
       'workflows.startable-agents',
       'workflows.effect-plan',
       'workflows.run-basis',
@@ -166,6 +182,13 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'workflows.revoke',
       'workflows.save-secret',
       'workflows.activate',
+      'workflows.request-grant',
+      'workflows.list-grant-requests',
+      'workflows.withdraw-grant-request',
+      'workflows.pending-grant-requests',
+      'workflows.decide-grant-request',
+      'remote.grants',
+      'remote.decide-grant',
       'workflows.start',
       'workflows.repeat',
       'workflows.test-service',
@@ -183,6 +206,18 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'workflows.reconcile',
       'workflows.intercept',
       'workflows.ask-assistant',
+      'workflows.create',
+      'workflows.save',
+      'workflows.copy',
+      'workflows.rename',
+      'workflows.archive',
+      'workflows.remove',
+      'workflows.publish',
+      'workflows.restore',
+      'workflows.import-draft',
+      'workflows.skill-write',
+      'workflows.skill-rename',
+      'workflows.skill-remove',
       'access.journal',
       'access.grant',
       'access.pre-grant',
@@ -219,7 +254,20 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'sessions.rename',
       'remote.screen',
       'remote.input',
-      'remote.projects'
+      'remote.projects',
+      'remote.arrange-pull',
+      'remote.change-pull-check',
+      'remote.rank-backlog',
+      'remote.report-view',
+      'remote.mark-read',
+      'remote.answer-question',
+      'remote.checks',
+      'remote.check-content',
+      'remote.check-document',
+      'remote.order-check',
+      'remote.save-check-group',
+      'remote.access-requests',
+      'remote.decide-access'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -244,6 +292,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.accept-certificate',
       'devices.activity',
       'remote.projects',
+      'remote.report-view',
       'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
@@ -300,13 +349,19 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löschen nur Vorlagen, Prüfverlauf und Entwürfe von Notizen endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf, Entwürfe von Notizen und von Workflows (workflow-board/85) und Skill-Ordner (87) endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), Workflows als Skill (87), Abnahme, Marken und unabhängige Prüfung (86) und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
       'board.delete-template',
       'board.delete-local-template',
-      'board.remove-review-note'
+      'board.remove-review-note',
+      'workflows.remove',
+      'workflows.skill-write',
+      'workflows.skill-rename',
+      'workflows.skill-remove',
+      // Die Datei eines Checks (checks/09); Skript und Läufe bleiben.
+      'checks.remove'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
@@ -322,11 +377,22 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'board.hand-off-review-notes',
       'board.confirm-review-notes',
       'board.reopen-confirmed-notes',
+      'board.decide-ticket',
+      'board.quick-accept-ticket',
+      'board.adopt-independent-review',
+      'board.set-feature-autopilot',
+      'board.set-feature-fastlane',
+      'board.set-independent-review',
       'workflows.grant',
       'workflows.revoke',
       'workflows.save-secret',
       'workflows.activate',
+      'workflows.pending-grant-requests',
+      'workflows.decide-grant-request',
       'workflows.answer',
+      'workflows.skill-write',
+      'workflows.skill-rename',
+      'workflows.skill-remove',
       'access.journal',
       'access.grant',
       'access.pre-grant',

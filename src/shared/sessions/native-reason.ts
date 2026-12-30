@@ -38,3 +38,6 @@ export const nativeReason = v.picklist([
   'server-crashed'
 ])
 export type NativeReason = v.InferOutput<typeof nativeReason>
+
+/** Session oder Arbeitsordner sind gerade vergeben; `folder-busy` sagt, dass es am Ordner liegt (remote-control/330). */
+export const isOccupied = (reason: string | undefined): boolean => reason === 'busy' || reason === 'folder-busy'

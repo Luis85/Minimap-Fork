@@ -1,4 +1,5 @@
 import type { interactionAccess as German } from '../de/interaction-access'
+import { retentionChoice } from './page-retention'
 
 export const interactionAccess: typeof German = {
   globalDefault: 'On for all folders',
@@ -14,6 +15,13 @@ export const interactionAccess: typeof German = {
     unsupported: 'Not supported',
     unsaved: 'Not saved'
   },
+  retention: {
+    label: 'Keep reports and pages',
+    choice: retentionChoice,
+    question: (count: number): string =>
+      count === 1 ? 'One page is older and will be deleted now.' : `${count} pages are older and will be deleted now.`,
+    confirm: (count: number): string => (count === 1 ? 'Delete page' : `Delete ${count} pages`)
+  },
   files: {
     heading: 'Files',
     /** Die Art eines Projektinhalts (Ticket 19). */
@@ -28,7 +36,12 @@ export const interactionAccess: typeof German = {
       answer: 'Agent answer'
     },
     decision: { ask: 'Undecided', deny: 'Denied', once: 'Allowed once', interaction: 'Allowed until revoked' },
-    target: { outside: 'Outside the folder', missing: 'Missing', 'too-large': 'Too large' },
+    target: {
+      outside: 'Outside the folder',
+      'credential-file': 'Contains credentials',
+      missing: 'Missing',
+      'too-large': 'Too large'
+    },
     choice: { deny: 'Deny', once: 'Once', interaction: 'Until revoked', revoke: 'Revoke' },
     item: (path: string, purpose: string) => `${path}: ${purpose}`
   },

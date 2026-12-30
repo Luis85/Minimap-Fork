@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 227: Gesendete Bilder lassen sich im Verlauf öffnen
 
 **What to build:** An einer eigenen Nachricht steht jedes mitgeschickte Bild als kleine Vorschau; ein Tipp öffnet es groß.
@@ -35,7 +39,7 @@ Der Nutzer am 26.12.2026: „Was noch fehlt ist, wenn ich ein Bild schicke möch
   - Prüfung: standard · Unit-Test am Vertrag, dazu Test im Browser
 - [x] Der Rechner gibt nur Bilder heraus, die in diesem Chat gesendet wurden, nur an gekoppelte Handys mit Zugriff auf ihn und nur in den Formaten aus 51. Ein Pfad oder Dateiname vom Handy öffnet nichts.
   - Prüfung: critical · Unit-Test mit fremdem Chat, falscher Kennung und Pfad
-- [ ] Bilder bleiben nicht im Speicher des Browsers liegen, wenn das Handy entkoppelt ist.
+- [x] Bilder bleiben nicht im Speicher des Browsers liegen, wenn das Handy entkoppelt ist.
   - Prüfung: critical · Unit- und Komponententest
 - [x] Gibt es das Bild nicht mehr, sagt die Nachricht das an seiner Stelle.
   - Prüfung: standard · Komponententest
@@ -53,3 +57,5 @@ Der Nutzer am 26.12.2026: „Was noch fehlt ist, wenn ich ein Bild schicke möch
   - **Geprüft:** Unit- und Komponententests, darunter fremder Chat, falsche Kennung und Pfad. Im Browser mit 390 und 320 px: Kacheln 88 × 88 px, Höhe des Verlaufs vor und nach dem Laden gleich, geladen wird nur Sichtbares, zwei Finger vergrößern nur das Bild und nicht die Seite, „Zurück“ führt an dieselbe Stelle und auf dieselbe Kachel.
   - **Offen:** iPhone, Vorleser, ein echter Chat mit Bildern.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4, 6 belegt. Offen: 5: Test, dass Bilder nicht im Zwischenspeicher des Browsers bleiben. 1, 2, 7: Neustart, iPhone, Vorleser von Hand.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`chat-images.test.ts`): Der Rechner schickt Bilder mit `no-store`, und nach dem Entkoppeln gibt er keines mehr heraus (5). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 5. Der Rest braucht das iPhone oder VoiceOver.

@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /** Eine Gruppe der Übersicht. Unter einem Chat stehen seine Zweige; neben ihm die Mindmap und das Menü für das ganze Gespräch. */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { ChevronDown, Network, Pencil } from '@lucide/vue'
+import { Network, Pencil } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRowDrag } from '../../composables/use-row-drag'
 import { pullNumber } from '../../pulls/pull-words'
-import { groupSpot, type ChatGroup } from '../../sessions/session-groups'
+import { groupSpot, type ChatGroup, type RowPart } from '../../sessions/session-groups'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { branchRows, SHOWN_BRANCHES, type ChatTree } from '../../sessions/tree'
 import GroupTitle from '../ui/GroupTitle.vue'
+import BranchList from './BranchList.vue'
 import OrderRows from './OrderRows.vue'
 import RowMenu from './RowMenu.vue'
 import SessionRow from './SessionRow.vue'
@@ -36,6 +37,7 @@ const emit = defineEmits<{
   hold: [on: boolean]
   move: [from: number, to: number]
   step: [from: number, by: -1 | 1]
+  show: [row: RemoteRow, part: RowPart]
 }>()
 const { navigation, opened, groups } = usePhone()
 const { selected } = opened
@@ -70,15 +72,23 @@ const waysAt = (at: number): (-1 | 1)[] => {
 }
 const { drag, press, shiftOf, swallow, quiet } = useRowDrag(useTemplateRef('list'), {
   held: (on) => emit('hold', on),
-  drop: (from, to) => emit('move', from, to),
+  drop: (from, { gap }) => emit('move', from, gap),
   ready: () => props.ready()
 })
-/** Nur auf einer Zeile: Die Knöpfe daneben haben ihren eigenen Druck. */
-function pressRow(event: PointerEvent, at: number): void {
-  if (event.target instanceof Element && event.target.closest('[data-slot="row"]')) press(event, at)
+const gripAt = (at: number): '' | undefined => (drag.value?.from === at ? '' : undefined)
+/** Die gezogene Zeile hebt sich ab, die anderen rücken weich zur Seite. */
+function lookAt(at: number): string {
+  if (!drag.value) return ''
+  return drag.value.from === at
+    ? 'relative z-1 bg-accented ring-2 ring-primary'
+    : 'motion-safe:transition-transform motion-safe:duration-150'
 }
 const branches = (tree: ChatTree) => branchRows(tree, unfolded.value.has(tree.root.id) ? undefined : SHOWN_BRANCHES)
-const folds = ({ members }: ChatTree): boolean => members.length - 1 > SHOWN_BRANCHES
+/** Ob unter dem Chat Ungelesenes steckt, das hier gerade nicht steht. */
+function hides(tree: ChatTree): boolean {
+  const shown = new Set(branches(tree).map(({ row }) => row.id))
+  return tree.members.some(({ id, unread }) => unread && id !== tree.root.id && !shown.has(id))
+}
 function fold({ root }: ChatTree): void {
   const now = new Set(unfolded.value)
   if (!now.delete(root.id)) now.add(root.id)
@@ -120,13 +130,10 @@ function fold({ root }: ChatTree): void {
         v-for="(tree, at) in group.trees"
         :key="tree.root.id"
         class="rounded-lg"
-        :class="[
-          drag?.from === at && 'relative z-1 bg-accented ring-2 ring-primary',
-          drag && drag.from !== at && 'motion-safe:transition-transform motion-safe:duration-150'
-        ]"
+        :class="lookAt(at)"
         :style="{ transform: shiftOf(at) }"
-        :data-grip="drag?.from === at ? '' : undefined"
-        @pointerdown="pressRow($event, at)"
+        :data-grip="gripAt(at)"
+        @pointerdown="press($event, at)"
       >
         <div class="flex items-center">
           <SessionRow
@@ -134,6 +141,7 @@ function fold({ root }: ChatTree): void {
             :row="tree.root"
             :without="without(tree.root)"
             :selected="tree.root.id === selected"
+            :hides="hides(tree)"
             @open="navigation.go({ tab: 'chats', session: tree.root })"
           />
           <UButton
@@ -147,43 +155,25 @@ function fold({ root }: ChatTree): void {
             >{{ tree.members.length - 1 }}</UButton
           >
           <RowMenu
-            v-if="device.control"
+            :row="tree.root"
             :tree="tree"
             :grouping="grouping"
             :ways="waysAt(at)"
             @favor="$emit('favor', tree)"
             @step="$emit('step', at, $event)"
+            @show="$emit('show', tree.root, $event)"
           />
         </div>
-        <ul
+        <BranchList
           v-if="tree.members.length > 1"
-          class="mt-0 mr-0 mb-2 ml-5 list-none border-0 border-l-2 border-solid border-accented p-0 pl-1"
-          :aria-label="t.tree.under(tree.root.title)"
-        >
-          <li v-for="{ row, origin, depth } in branches(tree)" :key="row.id" :class="{ 'pl-4': depth > 1 }">
-            <SessionRow
-              :row="row"
-              :origin="origin.title"
-              :without="without(row, true)"
-              :selected="row.id === selected"
-              @open="navigation.go({ tab: 'chats', session: row })"
-            />
-          </li>
-          <li v-if="folds(tree)">
-            <UButton
-              class="group px-3 font-normal text-muted"
-              :icon="ChevronDown"
-              color="neutral"
-              variant="ghost"
-              :ui="{ leadingIcon: 'group-aria-expanded:rotate-180' }"
-              :aria-expanded="unfolded.has(tree.root.id)"
-              @click="fold(tree)"
-              >{{
-                unfolded.has(tree.root.id) ? t.tree.fewer : t.tree.more(tree.members.length - 1 - SHOWN_BRANCHES)
-              }}</UButton
-            >
-          </li>
-        </ul>
+          :tree="tree"
+          :rows="branches(tree)"
+          :unfolded="unfolded.has(tree.root.id)"
+          :without="(row) => without(row, true)"
+          @open="(row) => navigation.go({ tab: 'chats', session: row })"
+          @show="(row, part) => $emit('show', row, part)"
+          @fold="fold(tree)"
+        />
       </li>
     </ul>
   </section>

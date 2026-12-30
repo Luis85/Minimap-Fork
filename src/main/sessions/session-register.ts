@@ -7,23 +7,17 @@ import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence }
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
-import { readSessionRecords, type SessionEndReason, type SessionRecord } from '../../shared/sessions/session-record'
+import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
-import type { StoredFile } from '../ports/call-files'
+import { runningElsewhere, turnOwners } from './session-owners'
+import { startedRecord, type SessionStart } from './session-start'
+import { mergeRows, savedIds, storedRows } from './stored-rows'
+import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
-type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
-  handle?: SessionId
-  provider: string
-  account?: string | undefined
-  terminalId?: string | undefined
-  title?: string | undefined
-  createdAt?: number | undefined
-  origin?: SessionRecord['origin'] | undefined
-}
 type Change = Partial<
   Pick<
     SessionRecord,
@@ -36,6 +30,7 @@ type Change = Partial<
     | 'observers'
     | 'backend'
     | 'origin'
+    | 'own'
     | 'place'
     | 'holder'
   >
@@ -43,16 +38,13 @@ type Change = Partial<
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
-export function createSessionRegister(
-  file: StoredFile & { decorate?(row: SessionRecord): SessionRecord },
-  log: Pick<Logger, 'error'>,
-  now = Date.now
-) {
+export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'error'>, now = Date.now) {
   const read = file.read()
   const data = read.ok ? read.value : undefined
   const writable = read.ok && (data === undefined || data['format'] === FORMAT)
   const records = new Map<SessionId, SessionRecord>()
   const handles = new Map<SessionId, SessionId>()
+  const get = (id: SessionId) => records.get(handles.get(id) ?? id)
   let changes = createStateSource<[row: SessionRecord]>()
   const pendingWriters = new Map<SessionId, NonNullable<SessionRecord['writer']>>()
   function markWriter(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>) {
@@ -76,14 +68,41 @@ export function createSessionRegister(
     seq = Math.max(seq, row.seq)
   }
   const interrupted = new Map<SessionId, number>()
-  const savedRows = Object.values(asObject(data?.['byEnvironment'])).flatMap(readSessionRecords)
+  /** Sessions, deren Zeile in der Datei nicht lesbar ist: unklar, bis eine Fassung sie liest oder der Nutzer sie löscht. */
+  const unread = new Set<SessionId>()
+  const deleted = new Set<SessionId>()
+  const isUnread = (id: SessionId) => unread.has(handles.get(id) ?? id)
+  /** Nimmt den Platz einer Session ein, deren Zeile nicht lesbar ist. Ein eigener Schreiber endet zuerst. */
+  function hold(standIn: SessionRecord) {
+    const known = standIn.backend.handles.flatMap((handle) => get(handle) ?? [])
+    if (known.some((row) => row.writer)) return
+    const row = known.find(({ id }) => unread.has(id)) ?? { ...standIn, seq: Math.max(seq, standIn.seq) + 1 }
+    for (const old of known) {
+      if (old === row) continue
+      unread.delete(old.id)
+      evict(old)
+    }
+    unread.add(row.id)
+    index(row)
+    for (const { backend } of [...known, standIn]) for (const handle of backend.handles) handles.set(handle, row.id)
+    if (!known.includes(row)) changes.emit(row)
+  }
   function restore(row: SessionRecord) {
     if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) return
     stored.add(row.id)
+    if (runningElsewhere(data?.['turnOwners'], row, file.turnProcess)) return index(row)
     if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
     index(afterRestart(file.decorate?.(row) ?? row))
   }
-  if (writable) savedRows.forEach(restore)
+  /** Zuerst die unlesbaren: Nennt eine andere Zeile dieselbe Session, macht sie sie nicht wieder frei. */
+  function restoreAll() {
+    const saved = Object.entries(asObject(data?.['byEnvironment'])).map(([root, items]) =>
+      storedRows(root, Array.isArray(items) ? items : [])
+    )
+    for (const row of saved.flatMap((rows) => rows.unread)) if (row.standIn) hold(row.standIn)
+    for (const { row } of saved.flatMap((rows) => [...rows.known.values()])) restore(row)
+  }
+  if (writable) restoreAll()
 
   function evict(row: SessionRecord) {
     fenceFloor = Math.max(fenceFloor, row.fence)
@@ -104,121 +123,95 @@ export function createSessionRegister(
     return row.origin.singleTurn && interrupted.get(row.id) === row.seq ? afterRestart(row) : row
   }
 
-  /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt. */
-  function grouped(previous: unknown) {
-    const groups = new Map<string, Map<SessionId, SessionRecord>>()
-    for (const [path, items] of Object.entries(asObject(previous))) {
-      groups.set(path, new Map(readSessionRecords(items).map((row) => [row.id, recover(row)])))
-    }
-    for (const id of dirty) {
-      const row = records.get(id)!
-      const path = row.place.environment
-      const group = groups.get(path) ?? new Map<SessionId, SessionRecord>()
-      const existing = group.get(id)
-      if (!existing && stored.has(id)) continue
-      if (existing && (existing.fence > row.fence || existing.seq > row.seq)) continue
-      group.set(id, row)
-      groups.set(path, group)
-    }
-    const removed = excessSessions([...groups.values()].flatMap((items) => [...items.values()]))
-    for (const row of removed) groups.get(row.place.environment)?.delete(row.id)
-    const byEnvironment = Object.fromEntries(
-      [...groups].filter(([, items]) => items.size).map(([path, items]) => [path, [...items.values()]])
-    )
-    return { byEnvironment, removed }
-  }
   function flush() {
     scheduled = false
     if ((!dirty.size && !compact) || !writable) return
     let removed: SessionRecord[] = []
-    const saved = file.update((current) => {
+    let standIns: SessionRecord[] = []
+    let refused: ReturnType<typeof mergeRows>['refused'] = []
+    const written = file.update((current) => {
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
-      const next = grouped(value['byEnvironment'])
-      removed = next.removed
+      const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover })
+      ;({ removed, standIns, refused } = next)
       const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
       return {
         ...value,
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
+        turnOwners: turnOwners(
+          value['turnOwners'],
+          next.groups,
+          (row) => dirty.has(row.id) && !stored.has(row.id),
+          file.turnProcess
+        ),
         byEnvironment: next.byEnvironment
       }
     })
-    if (saved.ok) {
-      for (const id of dirty) stored.add(id)
+    if (written.ok) {
+      for (const id of savedIds(dirty, refused, (text) => log.error('sessions.register', text))) stored.add(id)
       dirty.clear()
       interrupted.clear()
+      deleted.clear()
+      standIns.forEach(hold)
       compact = false
       for (const row of removed) {
         const local = records.get(row.id)
         if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
       }
       oldest = retentionFloor(records.values())
-    } else log.error('sessions.register', saved.reason)
+    } else log.error('sessions.register', written.reason)
+  }
+  function schedule() {
+    if (scheduled) return
+    scheduled = true
+    queueMicrotask(flush)
   }
   function publish(value: SessionRecord, persist: boolean) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
     index(row)
     if (persist && writable) {
       dirty.add(row.id)
-      if (!scheduled) {
-        scheduled = true
-        queueMicrotask(flush)
-      }
+      schedule()
     }
     changes.emit(row)
     return row
   }
-  const get = (id: SessionId) => records.get(handles.get(id) ?? id)
   function change(id: SessionId, patch: Change, persist = true) {
     const before = get(id)
-    if (!before) return
+    if (!before || unread.has(before.id)) return before
     const row = { ...before, ...patch }
     if (row.lifecycle === 'ended') row.origin = endedOrigin(row)
     if (Object.keys(patch).every((key) => Object.is(Reflect.get(before, key), Reflect.get(row, key)))) return before
     return publish(row, persist)
   }
-  function start(input: Start) {
+  /** Ein bekannter Eintrag mit den Bezügen, die seither dazukamen. */
+  function decorated(found: SessionRecord) {
+    const refreshed = file.decorate?.(found)
+    if (
+      refreshed &&
+      (JSON.stringify(refreshed.origin) !== JSON.stringify(found.origin) ||
+        JSON.stringify(refreshed.backend) !== JSON.stringify(found.backend))
+    )
+      return publish(refreshed, true)
+    return found
+  }
+  function start(input: SessionStart) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
     if (found) {
-      const refreshed = file.decorate?.(found)
-      if (
-        refreshed &&
-        (JSON.stringify(refreshed.origin) !== JSON.stringify(found.origin) ||
-          JSON.stringify(refreshed.backend) !== JSON.stringify(found.backend))
-      )
-        return publish(refreshed, true)
-      return found
+      if (unread.has(found.id)) return found
+      // Die Liste des Anbieters war schneller als der Start, oder die Zeile ist älter als das Feld.
+      return decorated((input.own && change(id, { own: true })) || found)
     }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    const { provider, account, terminalId, kind, place, holder } = input
-    return publish(
-      {
-        id,
-        kind,
-        place,
-        holder,
-        backend: { provider, handles: [id], ...(account && { account }), ...(terminalId && { terminalId }) },
-        origin: input.origin ?? {},
-        title: input.title ?? '',
-        createdAt: input.createdAt ?? now(),
-        updatedAt: 0,
-        seq: 0,
-        lifecycle: 'starting',
-        activity: 'unknown',
-        source: kind === 'native' ? 'harness' : 'provider-poll',
-        fence: writer?.fence ?? 0,
-        writer,
-        observers: []
-      },
-      true
-    )
+    return publish(startedRecord(input, { id, writer, at: now() }), true)
   }
   function moved(id: SessionId, handle: SessionId) {
     const row = get(id)
     if (!row || get(handle)) return false
+    if (unread.has(row.id)) handles.set(handle, row.id)
     change(id, { backend: { ...row.backend, catalogueId: undefined, handles: [...row.backend.handles, handle] } })
     return true
   }
@@ -230,6 +223,26 @@ export function createSessionRegister(
       writer: null,
       ...(get(id)?.observers.length && { observers: [] })
     })
+  }
+  /**
+   * Der Nutzer hat die Session gelöscht: Ihre Zeilen gehen, auch unlesbare, die sonst nie gingen. `false`: Sie stehen noch in
+   * der Datei; der nächste Aufruf versucht es wieder.
+   */
+  function forget(id: SessionId): boolean {
+    const row = get(id)
+    if (row) {
+      unread.delete(row.id)
+      dirty.delete(row.id)
+      evict(row)
+      for (const handle of row.backend.handles) deleted.add(handle)
+      // Auch Kennungen aus weiteren Zeilen und Nachfolger, die der Anbieter nannte.
+      for (const [handle, owner] of handles) if (owner === row.id && handles.delete(handle)) deleted.add(handle)
+    }
+    if (deleted.size) {
+      compact = true
+      flush()
+    }
+    return writable && !deleted.has(row?.id ?? id)
   }
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)
@@ -243,9 +256,11 @@ export function createSessionRegister(
     const cwd = v.safeParse(absolutePathSchema, row.cwd)
     if (!cwd.success) return row
     linkPredecessor(row)
-    // Alte Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
-    if (row.status === 'ended' && row.lastActivity <= oldest && !get(row.id) && !pendingWriters.has(row.id)) return row
+    if (isUnread(row.id)) return { ...row, status: undefined, unclear: true }
     const kind = row.kind ?? 'terminal'
+    // Alte fremde Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
+    const old = kind !== 'native' && row.status === 'ended' && row.lastActivity <= oldest
+    if (old && !get(row.id) && !pendingWriters.has(row.id)) return row
     const before = start({
       kind,
       provider: row.providerId ?? DEFAULT_PROVIDER_ID,
@@ -257,6 +272,8 @@ export function createSessionRegister(
         ...(row.worktree && { worktree: v.parse(absolutePathSchema, row.worktree) })
       },
       holder: kind === 'native' ? 'core' : 'external',
+      // Native Chats führt nur Minimap; jede andere, die hier zuerst auftaucht, hat jemand anderes gestartet.
+      own: kind === 'native',
       title: row.title,
       createdAt: row.lastActivity
     })
@@ -330,7 +347,8 @@ export function createSessionRegister(
     const row = start({
       ...entry,
       place: { environment: entry.environment, cwd: v.parse(absolutePathSchema, entry.cwd) },
-      holder: 'core'
+      holder: 'core',
+      ...(entry.kind === 'terminal' && { own: true })
     })
     change(row.id, {
       holder: 'core',
@@ -361,7 +379,8 @@ export function createSessionRegister(
       kind: 'terminal',
       place: { environment: root.output, cwd: cwd.output },
       holder: 'external',
-      origin: { source: 'app' }
+      origin: { source: 'app' },
+      own: true
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
@@ -378,6 +397,7 @@ export function createSessionRegister(
     moved,
     change,
     finish,
+    forget,
     activity,
     subscribe,
     writable,

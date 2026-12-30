@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
-import { metrics, timings } from '../../../../shared/harness/metrics'
+import { metrics, timings, withIncoming } from '../../../../shared/harness/metrics'
 import { api } from '../../app/api'
 import { formatUsd } from '../../costs/format'
 import ReportImage from './ReportImage.vue'
@@ -26,7 +26,7 @@ const report = computed(() => {
     [c.value.files, m.files],
     [c.value.added, m.added],
     [c.value.removed, m.removed],
-    [c.value.input + ' · ' + c.value.tokens, t.inputTokens],
+    [c.value.input + ' · ' + c.value.tokens, withIncoming(t, t.inputTokens, c.value.incomplete)],
     [c.value.output + ' · ' + c.value.tokens, t.outputTokens],
     [c.value.reported, t.costUSD == null ? null : formatUsd(t.costUSD)]
   ]

@@ -17,12 +17,15 @@ import ProjectRow from './ProjectRow.vue'
 import ResumeButton from './ResumeButton.vue'
 
 const t = useRemoteText()
-const { online, device } = useConnection()
+const { online } = useConnection()
 const { navigation, projects, sessions, last } = usePhone()
 const { place, resume } = last
 const { known, failed, open, closed, name: chosen, opening, problem, choose, refresh } = projects
 const waiting = computed(() => treesOf(sessions.rows.value ?? []).filter(({ front }) => front.status === 'needs-you'))
 const waitingIn = (name: string): number => waiting.value.filter(({ front }) => front.project === name).length
+const problemOf = (id: string) => (problem.value?.id === id ? problem.value.reason : undefined)
+/** Es ist gewählt, und kein offenes heißt ebenso. */
+const isChosen = (name: string): boolean => name === chosen.value && !open.value.some((one) => one.name === name)
 
 async function pick(id: string): Promise<void> {
   // Wer beim Öffnen schon weiterging, bleibt dort.
@@ -43,7 +46,7 @@ async function pick(id: string): Promise<void> {
         :disabled="!place.ready || !!opening"
         @resume="resume"
       />
-      <LoadingState v-if="!known" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!known" :text="t.waits.projects" form="rows" :failed="failed" @retry="refresh" />
       <ViewEmpty
         v-else-if="!open.length"
         :icon="Folder"
@@ -63,12 +66,12 @@ async function pick(id: string): Promise<void> {
             :calm="t.projects.calm"
             :disabled="!!opening"
             :opening="opening === id"
-            :problem="problem?.id === id ? problem.reason : undefined"
+            :problem="problemOf(id)"
             @pick="pick(id)"
           />
         </ul>
       </section>
-      <div v-if="open.length && !device.served" class="-mx-2 mt-4">
+      <div v-if="open.length" class="-mx-2 mt-4">
         <RowButton :title="t.reports.title" :icon="FileText" @click="navigation.openPages()" />
       </div>
       <section v-if="closed.length" class="-mx-2" aria-labelledby="closed-projects">
@@ -79,11 +82,11 @@ async function pick(id: string): Promise<void> {
             :key="id"
             :name="name"
             :icon="Folder"
-            :chosen="name === chosen && !open.some((one) => one.name === name)"
+            :chosen="isChosen(name)"
             :calm="t.projects.onTap"
             :disabled="!online || !!opening"
             :opening="opening === id"
-            :problem="problem?.id === id ? problem.reason : undefined"
+            :problem="problemOf(id)"
             @pick="pick(id)"
           />
         </ul>

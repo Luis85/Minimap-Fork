@@ -6,10 +6,12 @@
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remotePageLinks } from './page-link'
 import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
 import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './mentions'
 import { remotePublication } from './publish'
+import { remoteQuestion } from './question'
 import { remotePull } from './pulls'
 import { startRefusal } from './start-refusal'
 import { startStep } from './start-steps'
@@ -33,6 +35,14 @@ export const remotePaths = {
   /** Was zum letzten Update der App zu sagen ist. */
   update: '/update',
   pulls: '/pulls',
+  /** Bitten um eine Freigabe: GET liest sie, POST entscheidet eine (`./grants`). */
+  grants: '/grants',
+  /** Die Checks der Projekte lesen; ein Auftrag dazu geht an dieselbe Adresse (`./checks`). */
+  checks: '/checks',
+  /** Bitten der Agenten um Zugriff: GET liest sie, POST entscheidet eine (`./checks`). */
+  access: '/access',
+  /** Dieselbe Liste, dazu Epics und Features. */
+  pullFeatures: '/pull-features',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
   waiting: '/waiting',
   /** Gleicht das Backlog sofort mit GitHub ab. */
@@ -46,6 +56,18 @@ export const remotePaths = {
   /** Der Draft-PR aus den Änderungen eines Chats. */
   publishWork: '/publish-work',
   handover: '/handover',
+  /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
+  arrange: '/arrange',
+  /** Ein eigener Check eines Pull Requests (`./pull-checks`) und eine offene Gruppe des Projekts (`./checks`). */
+  ...{ pullChecks: '/pull-checks', checkGroups: '/check-groups' },
+  /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
+  rank: '/rank',
+  /** Welche Session das Handy gerade zeigt (`./sight`). */
+  sight: '/sight',
+  /** Bis wohin ein Chat zu sehen war (`./seen`). */
+  seen: '/seen',
+  /** Die Antwort auf die Frage eines Agenten (`./question`). */
+  answer: '/answer',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
@@ -67,10 +89,18 @@ export const remoteItems = {
   place: '/place/',
   /** Was aus den Änderungen eines Chats hineinkäme. */
   work: '/work/',
+  /** Erledigte Pull Requests, ab dieser Stelle. */
+  pastPulls: '/past-pulls/',
   pull: '/pull/',
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
+  /** Projekt und Check, bei einem eigenen auch der Pull Request, wie `checkContentPath` sie schreibt. */
+  checkContent: '/check-content/',
+  /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
+  checksOfPull: '/checks-of-pull/',
+  /** Projekt, Commit und Check, bei einem eigenen auch der Pull Request, wie `checkDocumentPath` sie schreibt. */
+  checkDocument: '/check-document/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',
@@ -104,27 +134,6 @@ export const findPath = (scope: FindScope, query: string): string => {
 export const idIn = (item: string, url: string): string | undefined =>
   url.startsWith(item) ? url.slice(item.length) : undefined
 
-/**
- * Die Antwort (404) auf einen Weg, den `minimap serve --remote` nicht anbietet; die App schickt sie nie.
- * Es geschah sicher nichts, und das Handy kann sagen, warum.
- */
-export const NOT_SERVED = JSON.stringify({ reason: 'not-served' })
-
-/** Was der Strom der Änderungen beim Öffnen über das Gerät und den Rechner sagt. */
-export const remoteHeaders = {
-  device: 'X-Minimap-Device',
-  control: 'X-Minimap-Control',
-  start: 'X-Minimap-Start',
-  /** Ob der Rechner Pull Requests anbietet. */
-  pulls: 'X-Minimap-Pulls',
-  /** Ob er eine Inbox und ihre Agenten anbietet. */
-  inbox: 'X-Minimap-Inbox',
-  /** Er läuft als `minimap serve --remote` und bietet weniger an (remote-control/146). */
-  served: 'X-Minimap-Served',
-  /** Die Fassung der Seite, die der Rechner jetzt ausliefert (remote-control/123). */
-  page: 'X-Minimap-Page'
-} as const
-
 const uuid = v.pipe(v.string(), v.uuid())
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 /** So viele Zeichen nimmt der Rechner in einer Nachricht oder Antwort an. */
@@ -140,7 +149,12 @@ export const remoteCommand = v.strictObject({
   mentions: remoteMentionRefs
 })
 /** `seen`: der Schritt eines Starts, den das Handy schon zeigt; beginnt der nächste, kommt die Antwort sofort. */
-export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()), seen: v.optional(startStep) })
+export const remoteOutcome = v.strictObject({
+  request: v.pipe(v.string(), v.uuid()),
+  seen: v.optional(startStep),
+  /** Bricht den eigenen Start ab, solange der Auftrag noch nicht beim Agenten ist; danach geht er weiter. */
+  cancel: v.optional(v.literal(true))
+})
 /** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
 export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
@@ -220,6 +234,7 @@ export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' |
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
  * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
  * `no-name`: Der neue Name ist leer. `no-item`: Einträge, die mitgehen sollten (`missing`), gibt es nicht mehr.
+ * `forbidden`: Dieser Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht für Freigaben.
  */
 export const remoteRefused = v.object({
   reason: v.picklist([
@@ -233,14 +248,15 @@ export const remoteRefused = v.object({
     'failed',
     'no-file',
     'no-name',
-    'no-item'
+    'no-item',
+    'forbidden'
   ]),
   missing: v.optional(v.array(missingRef))
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | v.InferOutput<typeof remoteRefused>
 /** Warum ein Terminal eine Eingabe nicht annahm; Autopilot, Weckruf, Name und Einträge gibt es nur an Chats der App. */
-export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item'>
+export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item' | 'forbidden'>
 export type TerminalReceipt = { value: true } | { reason: TerminalRefusal }
 
 // Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.
@@ -284,6 +300,8 @@ export const remoteRow = v.object({
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
   group: v.optional(v.string()),
+  /** Der Agent schrieb oder fragte, seit zuletzt jemand das Ende sah (remote-control/294). */
+  unread: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
   /** Der Ordnername ihres Worktrees, nie sein Pfad; fehlt im Hauptordner (remote-control/237). */
@@ -313,6 +331,13 @@ const remoteFrame = v.object({
 })
 export type RemoteFrame = v.InferOutput<typeof remoteFrame>
 
+/**
+ * Warum eine Anfrage ohne Inhalt ankommt und nur am Rechner freizugeben ist (agenten-zugriff/73): `files` stehen in der
+ * Liste „Dateien mit Zugangsdaten“ (`credential-file`), oder der Rechner kann nicht sagen, welche Dateien es sind.
+ */
+const remoteHeld = v.object({ reason: v.picklist(['credential-file', 'unclear-files']), files: v.array(v.string()) })
+export type RemoteHeld = v.InferOutput<typeof remoteHeld>
+
 /** Eine offene Anfrage des Agenten. `preview`: der neue Inhalt (`write`) oder „- alt“ und „+ neu“ je Zeile. */
 const remoteRequest = v.object({
   requestId: v.string(),
@@ -324,7 +349,9 @@ const remoteRequest = v.object({
   /** Ob sich die Aktion auch für die ganze Session erlauben lässt. */
   forSession: v.optional(v.boolean()),
   change: v.optional(v.object({ operation: v.picklist(['write', 'edit', 'replaceAll']), preview: v.string() })),
-  choices: v.optional(v.array(v.string()))
+  choices: v.optional(v.array(v.string())),
+  /** Ein älterer Rechner nennt keinen Grund, ein neuerer vielleicht einen fremden: Beides ist hier keiner. */
+  held: v.fallback(v.optional(remoteHeld), undefined)
 })
 export type RemoteRequest = v.InferOutput<typeof remoteRequest>
 
@@ -342,6 +369,8 @@ export const remoteHistory = v.object({
   pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
   /** Was sein Agent in einem Auftrag anlegte oder änderte (remote-control/254); der Auftrag endet nach dem Eintrag `at`. */
   made: v.optional(v.array(v.object({ at: v.number(), pages: v.array(remotePageRow) }))),
+  /** Welche Verweise auf Tickets und Pull Requests im Text der Nachrichten antippbar sind (remote-control/275). */
+  links: v.optional(remotePageLinks),
   /** Nachrichten, deren Bilder der Rechner noch zeigen kann (remote-control/227): der Eintrag und sein Auftrag. */
   pictures: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
@@ -355,6 +384,8 @@ export const endingReasons = [
   'step-limit',
   'context-full',
   'output-limit',
+  // Der Agent rührte sich zu lange nicht (remote-control/445).
+  'timeout',
   'server-crashed'
 ] as const
 
@@ -382,9 +413,10 @@ export type RemoteContext = v.InferOutput<typeof remoteContext>
 /**
  * Warum wartende Nachrichten pausieren (remote-control/244, 251). `failed`: Zwei Läufe scheiterten nacheinander.
  * `blocked`: Der Chat nimmt sie gerade nicht an; sobald er es wieder kann, geht es von selbst weiter. `missing`: Ein
- * Eintrag, der mitgehen soll, ist nicht mehr da.
+ * Eintrag, der mitgehen soll, ist nicht mehr da. `right`: Der Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht
+ * für Freigaben.
  */
-const remotePause = v.picklist(['failed', 'blocked', 'missing'])
+const remotePause = v.picklist(['failed', 'blocked', 'missing', 'right'])
 export type RemotePause = v.InferOutput<typeof remotePause>
 
 const waitingMessage = v.object({
@@ -395,11 +427,15 @@ const waitingMessage = v.object({
   mentions: v.optional(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })))
 })
 
-/** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
+/**
+ * Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `folder`: Sie warten nur noch darauf, dass der Ordner
+ * frei wird (330). `unclear`: Ob die erste ankam, ist offen.
+ */
 const remoteWaiting = v.object({
   messages: v.array(waitingMessage),
   paused: v.optional(v.literal(true)),
   why: v.optional(remotePause),
+  folder: v.optional(v.literal(true)),
   unclear: v.optional(v.literal(true))
 })
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
@@ -426,10 +462,15 @@ export const remoteView = v.object({
   /**
    * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
+   * `right`: Der Chat handelt ohne Rückfrage, und dem Gerät, das ihn wecken lässt, fehlt inzwischen das Recht (368).
    */
-  wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  wake: v.optional(
+    v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run', 'right'])) })
+  ),
   /** Die tägliche Uhrzeit, zu der Minimap ihn weckt (139); `halted` wie bei `events`. */
-  daily: v.optional(v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run'])) })),
+  daily: v.optional(
+    v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run', 'right'])) })
+  ),
   /**
    * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
    * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
@@ -437,7 +478,7 @@ export const remoteView = v.object({
   events: v.optional(
     v.object({
       allowed: v.boolean(),
-      halted: v.optional(v.picklist(['day', 'run'])),
+      halted: v.optional(v.picklist(['day', 'run', 'right'])),
       /** Seine offene Wiedervorlage (139). */
       again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
       items: v.array(
@@ -474,8 +515,12 @@ export const remoteView = v.object({
   /** Im letzten Auftrag lehnte Minimap eine Rückfrage ab, weil die Freigabe am Server geendet hatte (151). */
   unanswered: v.optional(v.literal(true)),
   requests: v.optional(v.array(remoteRequest)),
+  /** Die Fragen, die sein Agent als eigene Ansicht stellt (431), offene zuerst; auch beantwortete, damit jedes Gerät die Antwort zeigt. */
+  questions: v.optional(v.array(remoteQuestion)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),
+  /** In diesem Chat geht etwas ohne Rückfrage; ein Gerät ohne das Recht für Freigaben schreibt dort nicht (368). */
+  unasked: v.optional(v.literal(true)),
   /** Der Entwurf, wenn die Session eine Idee ist (remote-control/21). */
   draft: v.optional(remoteDraft),
   /** Der Draft-PR dieser Idee (remote-control/22). */

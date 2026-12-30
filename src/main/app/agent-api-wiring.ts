@@ -63,7 +63,6 @@ import { pathPlatformFor, sameFolder, samePath, type PathPlatform } from '../../
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
-import { createServedPairing, eitherStock, type ServedPairing, type ServedPairingFiles } from '../device-sessions'
 
 type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
 type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn' | 'journal'> & {
@@ -87,8 +86,6 @@ interface AgentApiSources {
   onWindowClosed(listener: () => void): () => void
   /** Der Fingerabdruck des bekannten Zertifikats von Remote Control (agenten-zugriff/63); ebenso. */
   certificateFile?: CertificateFile | undefined
-  /** Nur bei `minimap serve --remote`: die eigenen Dateien seiner Kopplung (remote-control/147). */
-  servedPairing?: ServedPairingFiles | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -99,10 +96,15 @@ interface AgentApiSources {
   steering: ShowParts['steering']
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
   ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
+  /** Wer die Checks eines Projekts kennt, für das gekoppelte Handy (checks/14). */
+  projectChecks?: Parameters<typeof composeAgentApi>[0]['projectChecks']
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
-  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen' | 'openEnvironments'>
+  core: Pick<
+    Parameters<typeof composeAgentApi>[0]['core'],
+    'appVersion' | 'windowOpen' | 'openEnvironments' | 'recording'
+  >
   /**
    * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
    * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
@@ -114,6 +116,8 @@ interface AgentApiSources {
   /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
   feed: Parameters<typeof composeAgentApi>[0]['events']
   log: Pick<Logger, 'error' | 'warn'>
+  /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
+  during?: Parameters<typeof composeAgentApi>[0]['during']
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
    * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
@@ -183,8 +187,6 @@ export function composeAgentApiWiring(
   devices: Devices | undefined
   /** Das Zertifikat, mit dem Remote Control startet; ohne Geräte keines. */
   remoteCertificate: RemoteCertificate | undefined
-  /** Die Kopplung von `minimap serve --remote`; sonst nichts. */
-  servedPairing: ServedPairing | undefined
   /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
   connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
@@ -245,16 +247,6 @@ export function composeAgentApiWiring(
       devicesNamed: devices.named,
       onRecorded: () => composed.refresh()
     })
-  const servedPairing =
-    api.servedPairing &&
-    createServedPairing(api.servedPairing, { platform, now, log: api.log, changes: createStateSource() })
-  if (servedPairing)
-    sources.own<Shutdown & Disposable>({
-      name: 'devices.save-served',
-      shutdown: () => servedPairing.devices.save(),
-      dispose() {}
-    })
-  const recognized = eitherStock(devices, servedPairing?.devices)
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
     return !('reason' in read)
@@ -279,6 +271,8 @@ export function composeAgentApiWiring(
     })
   const { gate } = sources.own(
     composeAgentApi({
+      during: api.during,
+      log: api.log,
       sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
@@ -294,12 +288,16 @@ export function composeAgentApiWiring(
       chats: api.chats,
       services: api.services,
       ticketCopies: api.ticketCopies,
+      projectChecks: api.projectChecks,
       boardRoot: api.boardRoot,
       grants: journal,
       deviceJournal: api.deviceJournal,
-      paired: recognized && { recognize: recognized.recognize, onChange: changesOf(recognized, api.onWindowClosed) },
+      paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
-        granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
+        granting: {
+          ...{ grant: composed.agentAccess.window.grant, list: composed.agentAccess.window.list },
+          ...{ preGrant: composed.access.preGrant, decline: composed.access.decline }
+        },
         clientTokens: { tokens: clientTokens, platform },
         devices,
         remoteCertificate
@@ -346,7 +344,6 @@ export function composeAgentApiWiring(
     clientTokens,
     devices,
     remoteCertificate,
-    servedPairing,
     doorVariables: () => door?.variables() ?? {},
     operationsIn: (environment) => operationsOfRun(gate, environment),
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.

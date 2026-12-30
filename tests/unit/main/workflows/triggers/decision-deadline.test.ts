@@ -99,7 +99,38 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
     expect(new Set(usedBy(second))).toEqual(new Set(['e2']))
   })
 
-  it('eine Korrektur von vor der Frist, die bis dahin kein Lauf nutzte, gibt danach nichts frei', async () => {
+  it('kam die Freigabe, als der Schritt schon wartete, gilt sie auch danach, für genau einen Lauf (E357)', async () => {
+    const world = setup(undefined, true)
+    const both = [await world.start(), await world.start()]
+    for (const runId of both) await world.waits(runId)
+    world.decisions.answer('yes')
+    world.decisions.expire()
+    await world.ticks(world.open())
+    expect(world.ran).toHaveLength(1)
+    const first = world.ran[0]!.runId
+    await world.completed(first)
+    expect(new Set(world.usedBy(first))).toEqual(new Set(['e1']))
+    await refusedByDeadline(
+      world,
+      both.find((runId) => runId !== first)!
+    )
+  })
+
+  it('wartet der Schritt erst seit der Antwort, verfällt sie', async () => {
+    const world = setup(undefined, true)
+    const waiting = await world.start()
+    await world.waits(waiting)
+    world.decisions.answer('yes')
+    world.tick()
+    const late = await world.start()
+    await world.waits(late)
+    world.decisions.expire()
+    await world.ticks()
+    await world.completed(waiting)
+    await refusedByDeadline(world, late)
+  })
+
+  it('weiß niemand, wann die Korrektur kam, gibt sie ungenutzt nach der Frist nichts frei', async () => {
     const world = await oneLeft()
     world.decisions.correct('yes')
     world.decisions.expire()

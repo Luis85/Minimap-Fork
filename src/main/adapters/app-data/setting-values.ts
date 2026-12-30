@@ -20,7 +20,9 @@
  * Eigene Angaben neben den Werten beginnen mit `$` und sind darum nie ein Schlüssel.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
+import type { CredentialFiles } from '../../../shared/credential-files'
 import { folderKey, type PathPlatform } from '../../../shared/path-containment'
+import { CREDENTIAL_FILES_KEY, credentialFilesIn } from '../../../shared/setting-definitions/credential-files'
 import { settingKeyParts } from '../../../shared/setting-definitions/key'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
@@ -38,6 +40,7 @@ import type {
 } from '../../ports/setting-values'
 import { writeFailure, type StoredFailure } from '../../ports/stored-content'
 import { ownPart } from './extension-profile'
+import { createAppData } from './index'
 
 /** Diese Datei trat an die Stelle einer kaputten. */
 const REPLACED = '$replaced'
@@ -82,15 +85,40 @@ const isCorruptAt = (data: Pick<AppData, 'read'>, file: AppFile): boolean => {
   return !before.ok && before.reason === 'corrupt'
 }
 
-function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatform) {
+/**
+ * Was `shape` aus der Datei macht, dasselbe Objekt, solange sie sich nicht geändert hat: Rechte und die Liste der
+ * Zugangsdaten fragt der Kern je Datei, die ein Agent oder das Handy liest (remote-control/373).
+ */
+function whileUnchanged<T>(
+  data: Pick<AppData, 'read' | 'stampOf'>,
+  file: AppFile,
+  shape: (stored: ReturnType<AppData['read']>) => T
+): () => T {
+  let last: { stamp: string; value: T } | undefined
+  return () => {
+    // Vor dem Lesen: Ändert jemand sie währenddessen, passt der Stempel beim nächsten Mal nicht mehr.
+    const stamp = data.stampOf?.(file)
+    if (stamp !== undefined && last?.stamp === stamp) return last.value
+    const stored = data.read(file)
+    const value = shape(stored)
+    last = stamp !== undefined && stored.ok ? { stamp, value } : undefined
+    return value
+  }
+}
+
+function profileValues(data: Pick<AppData, 'read' | 'update' | 'stampOf'>, paths: PathPlatform) {
   const spelled = (folder: AbsolutePath) => (folderKey(folder, paths) === folder ? {} : { [SPELLING]: folder })
   const file = ({ storage }: ProfilePlace) => (storage === 'app' ? APP_FILES.settingValues : APP_FILES.folderSettings)
 
+  const forAll = whileUnchanged(data, APP_FILES.settingValues, (stored): StoredSettings =>
+    stored.ok ? storedSettings(stored.value ?? {}) : { reason: stored.reason }
+  )
+
   function read(place: ProfilePlace): StoredSettings {
+    if (place.storage === 'app') return forAll()
     const stored = data.read(file(place))
     if (!stored.ok) return { reason: stored.reason }
     const all = stored.value ?? {}
-    if (place.storage === 'app') return storedSettings(all)
     const own = all[folderKey(place.folder, paths)]
     if (own !== undefined && !isRecord(own)) return { reason: 'corrupt' }
     return storedSettings(own ?? {}, all)
@@ -222,7 +250,7 @@ function projectValues(given: ProjectFiles) {
 }
 
 export function jsonSettingValues(
-  data: Pick<AppData, 'read' | 'update'>,
+  data: Pick<AppData, 'read' | 'update' | 'stampOf'>,
   files: ProjectFiles,
   paths: PathPlatform
 ): SettingValues {
@@ -355,4 +383,20 @@ export function extensionSettingValues(data: Pick<AppData, 'read' | 'update'>, b
       writeProject: (place, key, value) => base.writeProject(place, key, value)
     }
   }
+}
+
+/**
+ * Die Liste „Dateien mit Zugangsdaten“ eines Profils (agenten-zugriff/73), bei jeder Frage neu gelesen, wenn sich die Datei geändert hat: So gilt eine
+ * Änderung ab der nächsten, auch aus einem zweiten Minimap mit demselben Profil und in den Prozessen ohne
+ * Einstellungsschicht (der Server „folder“, das Startprogramm der Inbox). Was sich nicht lesen lässt, ist die Vorgabe.
+ * `pathOf`: die Dateien des Profils, wie `createAppData` sie nimmt.
+ */
+export function credentialFilesAt(pathOf: (file: AppFile) => string): () => CredentialFiles {
+  const data = createAppData(pathOf)
+  return whileUnchanged(data, APP_FILES.settingValues, (stored) => {
+    if (!stored.ok) return credentialFilesIn('unreadable')
+    const all = stored.value ?? {}
+    if (!Object.hasOwn(all, CREDENTIAL_FILES_KEY)) return credentialFilesIn('missing')
+    return credentialFilesIn({ value: all[CREDENTIAL_FILES_KEY] })
+  })
 }

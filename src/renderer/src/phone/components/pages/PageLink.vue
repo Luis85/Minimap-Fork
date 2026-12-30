@@ -1,31 +1,26 @@
 <script setup lang="ts">
-/** Ein Verweis im Bericht; „Zurück“ führt den Fokus wieder auf ihn. */
+/** Ein Verweis im Text; „Zurück“ führt den Fokus wieder auf ihn. Aussehen und Fläche stehen in `phone.css`. */
 import { useTemplateRef } from 'vue'
-import type { RemotePageLink } from '../../../../../shared/remote/pages'
 import { useRowFocus } from '../../composables/use-view-focus'
 
-const props = defineProps<{ text: string; to: RemotePageLink }>()
+const props = defineProps<{
+  text: string
+  /** Woran „Zurück“ ihn wiederfindet. */
+  id: string
+}>()
 defineEmits<{ open: [] }>()
-useRowFocus(useTemplateRef('link'), () => (props.to.kind === 'ticket' ? props.to.ticket : `#${props.to.pull.number}`))
+useRowFocus(useTemplateRef('link'), () => props.id)
 </script>
 
 <template>
-  <button ref="link" type="button" data-slot="page-link" class="page-link" @click="$emit('open')">{{ text }}</button>
+  <span
+    ref="link"
+    role="link"
+    tabindex="0"
+    data-slot="page-link"
+    class="page-link"
+    @click="$emit('open')"
+    @keydown.enter.prevent="$emit('open')"
+    >{{ text }}</span
+  >
 </template>
-
-<style scoped>
-/* Fingerbreit, ohne die Zeile höher zu machen. */
-.page-link {
-  display: inline;
-  margin: -10px -4px;
-  padding: 10px 4px;
-  color: var(--accent);
-  font: inherit;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-</style>

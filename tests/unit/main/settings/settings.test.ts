@@ -1,3 +1,4 @@
+import { credentialFilesDefault } from '@src/shared/credential-files'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -58,6 +59,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       worktreeSections: {},
       remoteControlAutoStart: false,
       agentApiAccess: {},
+      credentialFiles: credentialFilesDefault(),
       nativeCompanions: {},
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
@@ -81,6 +83,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpServerMinimap: true,
       interactionsDefault: false,
       interactionsSkill: false,
+      interactionsRetention: 'session',
       pullRequestsAtOnce: 3,
       pullRequestsInterval: 5,
       ollamaPort: 11434,

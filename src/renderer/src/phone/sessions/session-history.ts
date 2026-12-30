@@ -13,6 +13,10 @@ export const endOf = ({ from, entries }: RemoteHistory): number => from + entrie
 const joined = <T>(before: T[] | undefined, after: T[] | undefined): T[] | undefined =>
   (before || after) && [...(before ?? []), ...(after ?? [])]
 
+/** Wohin die Verweise beider Teile führen; das Neuere gilt. */
+const linksOf = (older: RemoteHistory, newer: RemoteHistory): Pick<RemoteHistory, 'links'> =>
+  older.links || newer.links ? { links: { ...older.links, ...newer.links } } : {}
+
 /** Ob eine Frage noch offen ist, weiß nur das frische Ende. */
 function settled(entry: HistoryEntry): HistoryEntry {
   return entry.kind === 'tool' && entry.questions ? { ...entry, questions: undefined } : entry
@@ -27,6 +31,7 @@ export function withLatest(held: RemoteHistory, latest: RemoteHistory): RemoteHi
   if (latest.from <= held.from) return latest
   return {
     ...latest,
+    ...linksOf(held, latest),
     from: held.from,
     entries: [...held.entries.slice(0, latest.from - held.from).map(settled), ...latest.entries],
     turns: joined(
@@ -49,6 +54,7 @@ export function withEarlier(held: RemoteHistory, page: RemoteHistory): RemoteHis
   if (endOf(page) !== held.from) return held
   return {
     ...held,
+    ...linksOf(page, held),
     from: page.from,
     entries: [...page.entries, ...held.entries],
     turns: joined(page.turns, held.turns),

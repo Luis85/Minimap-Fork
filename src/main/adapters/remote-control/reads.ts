@@ -1,13 +1,16 @@
 /** Die lesenden Wege vom Handy: Sessions, Angebote, Pull Requests und der Strom der Änderungen. */
 import type { ServerResponse } from 'node:http'
 import * as v from 'valibot'
-import { idIn, remoteHeaders, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { remoteHeaders } from '../../../shared/remote/headers'
 import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'
-import { asking, viewFor } from '../../../shared/remote/device-rights'
-import { reply, soon, type RequestScope } from './scope'
+import { viewFor } from '../../../shared/remote/device-rights'
+import { leave, reply, soon, type RequestScope } from './scope'
 import { stream } from './stream'
+import { readAccess } from './checks'
+import { readGrants } from './grants'
 
 /** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
 const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
@@ -17,7 +20,7 @@ const hasInbox = ({ inbox }: RemoteChat) => inbox.available()
 function changes(
   response: ServerResponse,
   id: string,
-  { devices, token, finish, chat, allowed, version, served }: RequestScope
+  { devices, token, finish, chat, allowed, version }: RequestScope
 ) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
   response.setHeader(remoteHeaders.page, version)
@@ -29,10 +32,9 @@ function changes(
   response.setHeader(remoteHeaders.start, String(start))
   const pulls = hasPulls(chat)
   response.setHeader(remoteHeaders.pulls, String(pulls))
-  const inbox = !served && hasInbox(chat)
+  const inbox = hasInbox(chat)
   response.setHeader(remoteHeaders.inbox, String(inbox))
-  response.setHeader(remoteHeaders.served, String(!!served))
-  const same = () => hasPulls(chat) === pulls && (served || hasInbox(chat) === inbox)
+  const same = () => hasPulls(chat) === pulls && hasInbox(chat) === inbox
   const unchanged = () => devices.controls(token) === control && devices.starts(token) === start && same()
   return stream(response, chat, id, { allowed: () => allowed() && unchanged(), onChange: devices.onChange })
 }
@@ -40,33 +42,27 @@ function changes(
 /** Die Session, wie dieses Gerät sie sehen darf. */
 function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const { devices, token } = scope
-  const shown = viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
-  if (scope.served) {
-    // Was über die eine Antwort hinaus gilt, nimmt der Server nicht an (`servedDecision`); die Seite bietet es dann nicht an.
-    delete shown.allowsAll
-    if (shown.requests) shown.requests = shown.requests.map(({ forSession: _, ...request }) => request)
-  }
-  return shown
+  return viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
 }
 
-async function readSession(id: string, scope: RequestScope) {
-  const view = await scope.chat.read(id)
-  reply(scope, view && shownTo(scope, view))
+function readSession(id: string, scope: RequestScope) {
+  return readLater(scope, async () => {
+    const view = await scope.chat.read(id)
+    return () => view && shownTo(scope, view)
+  })
 }
 
 /** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
-  if (project === undefined) return reply(scope, await starts.projects())
+  if (project === undefined) return readSlowly(scope, starts.projects)
   if (!devices.starts(token)) return finish(403)
   const offer = await soon(scope, starts.offer(project))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
-  const { value } = offer
-  // „Alles erlauben“ bietet der Server niemandem an.
-  reply(scope, value && scope.served ? { ...value, providers: asking(value.providers) } : value)
+  reply(scope, offer.value)
 }
 
 /** Die Projekte zur Wahl; die geschlossenen erfährt nur, wer sie auch öffnen darf. */
@@ -75,23 +71,32 @@ function readProjects(scope: RequestScope) {
   reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
 }
 
-/** Was lange dauern kann: Mit 202 fragt das Handy noch einmal. */
-async function readSlowly(scope: RequestScope, work: Promise<unknown>) {
+/** Was lange dauern kann: Mit 202 fragt das Handy noch einmal und bekommt dann, was inzwischen gelesen ist. */
+async function readLater(scope: RequestScope, begin: () => Promise<() => unknown>) {
+  const { unfetched, asked } = scope
+  const work = unfetched.get(asked) ?? begin()
+  unfetched.delete(asked)
   const answer = await soon(scope, work)
-  if (!answer && scope.allowed()) return scope.finish(202)
-  reply(scope, answer?.value)
+  if (answer) return reply(scope, answer.value())
+  if (!scope.allowed()) return scope.finish(401)
+  leave(scope, work)
+  scope.finish(202)
 }
+
+const readSlowly = (scope: RequestScope, read: () => unknown) =>
+  readLater(scope, async () => {
+    const value = await read()
+    return () => value
+  })
 
 /** Was zu einem Draft-PR vorab zu wissen ist: nur mit dem Recht zu starten. */
 async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
   const { devices, token, finish } = scope
-  return devices.starts(token) ? readSlowly(scope, work()) : finish(403)
+  return devices.starts(token) ? readSlowly(scope, work) : finish(403)
 }
 
 /** Die Liste der Sessions; was eine gerade fragt, nennt das Tor nur dem, der antworten darf. */
-async function listSessions(scope: RequestScope) {
-  reply(scope, await scope.chat.list())
-}
+const listSessions = (scope: RequestScope) => readSlowly(scope, scope.chat.list)
 
 /** Die laufenden Sessions eines Pull Requests; ob dort eine beginnen kann, erfährt nur, wer starten darf. */
 async function readPullSessions(id: string, scope: RequestScope) {
@@ -108,9 +113,17 @@ async function readPullSessions(id: string, scope: RequestScope) {
 /** Liest, was eine Erweiterung anbietet; ohne sie, auch wenn sie während des Lesens ausging, gibt es die Adresse nicht. */
 async function readOffered(scope: RequestScope, offer: { available(): boolean }, work: () => Promise<unknown>) {
   if (!offer.available()) return scope.finish(404)
-  const answer = await soon(scope, work())
-  if (!answer && scope.allowed()) return scope.finish(202)
-  reply(scope, offer.available() ? answer?.value : undefined)
+  return readLater(scope, async () => {
+    const value = await work()
+    return () => (offer.available() ? value : undefined)
+  })
+}
+
+/** `rest`: ab welcher Stelle. */
+function readPast(rest: string, scope: RequestScope) {
+  if (!/^\d{1,9}$/.test(rest)) return scope.finish(400)
+  const { pulls } = scope.chat
+  return readOffered(scope, pulls, () => pulls.past(Number(rest)))
 }
 
 /** `rest`: Projekt und Agent, wie `agentPath` sie schreibt. */
@@ -121,18 +134,47 @@ async function readAgent(rest: string, scope: RequestScope) {
   return readOffered(scope, agents, () => agents.read(project, id))
 }
 
+/** `rest`: Projekt und Check, wie `checkContentPath` sie schreibt; den Inhalt sieht nur, wer ihn auch freigeben darf. */
+async function readCheckContent(rest: string, scope: RequestScope) {
+  const [, project, id, pull] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,600})(?:\/([0-9a-f-]{36}))?$/) ?? []
+  const name = decoded(id ?? '')
+  if (!project || !name) return scope.finish(400)
+  const { devices, token, chat } = scope
+  if (!devices.controls(token)) return scope.finish(403)
+  return readLater(scope, async () => {
+    const content = await chat.checks.content(project, name, pull)
+    return () => (devices.controls(token) ? content : { reason: 'gone' })
+  })
+}
+
+/** `rest`: Projekt, Commit und Check, wie `checkDocumentPath` sie schreibt. */
+async function readCheckDocument(rest: string, scope: RequestScope) {
+  const [, project, commit, id, pull] =
+    rest.match(/^([0-9a-f-]{36})\/([0-9a-f]{40,64})\/([^/]{1,600})(?:\/([0-9a-f-]{36}))?$/) ?? []
+  const name = decoded(id ?? '')
+  if (!project || !commit || !name) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.checks.document({ project, commit, name, pull }))
+}
+
+/** `rest`: Projekt und Pull Request, wie `pullChecksPath` sie schreibt. */
+async function readPullChecks(rest: string, scope: RequestScope) {
+  const [, project, pull] = rest.match(/^([0-9a-f-]{36})\/([0-9a-f-]{36})$/) ?? []
+  if (!project || !pull) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.checks.ofPull(project, pull))
+}
+
 /** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
 async function readEarlier(rest: string, scope: RequestScope) {
   const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
   if (!id || !before) return scope.finish(400)
-  reply(scope, await scope.chat.earlier(id, Number(before)))
+  return readSlowly(scope, () => scope.chat.earlier(id, Number(before)))
 }
 
 /** `rest`: Session, Auftrag und Nummer, wie `imagePath` sie schreibt. */
 async function readImage(rest: string, scope: RequestScope) {
   const [, id, turn, index] = rest.match(/^([0-9a-f-]{36})\/([\w-]{1,100})\/(\d)$/) ?? []
   if (!id || !turn || !index) return scope.finish(400)
-  return readSlowly(scope, scope.chat.image(id, turn, Number(index)))
+  return readSlowly(scope, () => scope.chat.image(id, turn, Number(index)))
 }
 
 /**
@@ -155,7 +197,7 @@ async function readFound(rest: string, scope: RequestScope) {
 async function readTicket(rest: string, scope: RequestScope) {
   const [, page, ticket] = rest.match(/^([\w-]{1,100})\/([a-z0-9][a-z0-9-]*\/\d{1,5})$/) ?? []
   if (!page || !ticket) return scope.finish(400)
-  return readSlowly(scope, scope.chat.pages.ticket(page, ticket))
+  return readSlowly(scope, () => scope.chat.pages.ticket(page, ticket))
 }
 
 /** `rest`: Session, Art und Kennung, wie `linkedPath` sie schreibt. */
@@ -163,7 +205,7 @@ async function readLinked(rest: string, scope: RequestScope) {
   const [, session, kind, id] = rest.match(/^([0-9a-f-]{36})\/([a-z-]{1,20})\/([^/]{1,600})$/) ?? []
   const link = v.safeParse(v.object(linkRef), { kind, id: decoded(id ?? '') })
   if (!session || !link.success) return scope.finish(400)
-  return readSlowly(scope, scope.chat.abouts.linked(session, link.output))
+  return readSlowly(scope, () => scope.chat.abouts.linked(session, link.output))
 }
 /** Leer, wenn die Adresse falsch geschrieben ist. */
 function decoded(part: string): string {
@@ -182,64 +224,39 @@ async function readPage(id: string, { chat, cards, token }: RequestScope) {
   return { ...page, draft: cards.address(token, id, drawn) }
 }
 
+type ItemWay = (id: string, scope: RequestScope, response: ServerResponse) => Promise<void> | void
+/** Jede Adresse, hinter der eine Kennung steht. */
+const items: readonly (readonly [item: string, way: ItemWay])[] = [
+  [remoteItems.events, (topic, scope, response) => changes(response, topic, scope)],
+  [remoteItems.chat, readSession],
+  [remoteItems.history, readEarlier],
+  [remoteItems.aboutAtOnce, (id, scope) => readSlowly(scope, () => scope.chat.abouts.readAtOnce(id))],
+  [remoteItems.about, (id, scope) => readSlowly(scope, () => scope.chat.abouts.read(id))],
+  [remoteItems.offer, (project, scope) => readStarts(scope, project)],
+  [remoteItems.place, (id, scope) => readAhead(scope, () => scope.chat.ideas.place(id))],
+  [remoteItems.work, (id, scope) => readAhead(scope, () => scope.chat.works.look(id))],
+  [remoteItems.pullSessions, readPullSessions],
+  [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
+  [remoteItems.agent, readAgent],
+  [remoteItems.checkContent, readCheckContent],
+  [remoteItems.checkDocument, readCheckDocument],
+  [remoteItems.checksOfPull, readPullChecks],
+  [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
+  [remoteItems.pageTicket, readTicket],
+  [remoteItems.linked, readLinked],
+  [remoteItems.find, readFound],
+  [remoteItems.image, readImage],
+  [remoteItems.pastPulls, readPast],
+  [remoteItems.pullAtOnce, (id, scope) => readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(id))],
+  [remoteItems.pull, (id, scope) => readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.read(id))]
+]
+
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { chat: chatOf } = scope
-  const {
-    events,
-    chat,
-    history,
-    about,
-    aboutAtOnce,
-    offer,
-    place: target,
-    work,
-    pull,
-    pullAtOnce,
-    pullSessions,
-    inboxChat,
-    agent,
-    page,
-    pageTicket,
-    linked,
-    image,
-    find
-  } = remoteItems
-  const topic = idIn(events, url)
-  if (topic !== undefined) return changes(response, topic, scope)
-  const session = idIn(chat, url)
-  if (session !== undefined) return readSession(session, scope)
-  const place = idIn(history, url)
-  if (place !== undefined) return readEarlier(place, scope)
-  const known = idIn(aboutAtOnce, url)
-  if (known !== undefined) return reply(scope, await chatOf.abouts.readAtOnce(known))
-  const detailed = idIn(about, url)
-  if (detailed !== undefined) return readSlowly(scope, chatOf.abouts.read(detailed))
-  const project = idIn(offer, url)
-  if (project !== undefined) return readStarts(scope, project)
-  const published = idIn(target, url)
-  if (published !== undefined) return readAhead(scope, () => chatOf.ideas.place(published))
-  const changed = idIn(work, url)
-  if (changed !== undefined) return readAhead(scope, () => chatOf.works.look(changed))
-  const ofPull = idIn(pullSessions, url)
-  if (ofPull !== undefined) return readPullSessions(ofPull, scope)
-  const thread = idIn(inboxChat, url)
-  if (thread !== undefined) return readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(thread))
-  const profile = idIn(agent, url)
-  if (profile !== undefined) return readAgent(profile, scope)
-  const report = idIn(page, url)
-  if (report !== undefined) return readSlowly(scope, readPage(report, scope))
-  const named = idIn(pageTicket, url)
-  if (named !== undefined) return readTicket(named, scope)
-  const connected = idIn(linked, url)
-  if (connected !== undefined) return readLinked(connected, scope)
-  const wanted = idIn(find, url)
-  if (wanted !== undefined) return readFound(wanted, scope)
-  const sent = idIn(image, url)
-  if (sent !== undefined) return readImage(sent, scope)
-  const atOnce = idIn(pullAtOnce, url)
-  if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
-  const id = idIn(pull, url)
-  return id === undefined ? scope.finish(404) : readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.read(id))
+  for (const [item, way] of items) {
+    const id = idIn(item, url)
+    if (id !== undefined) return way(id, scope, response)
+  }
+  return scope.finish(404)
 }
 
 export async function read(url: string, response: ServerResponse, scope: RequestScope) {
@@ -251,9 +268,13 @@ export async function read(url: string, response: ServerResponse, scope: Request
   // Lesen darf das jedes gekoppelte Gerät, wie die Sessions.
   const { pulls, inbox, agents } = scope.chat
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)
+  if (url === remotePaths.pullFeatures) return readOffered(scope, pulls, pulls.withFeatures)
   if (url === remotePaths.waiting) return readOffered(scope, pulls, pulls.waiting)
   if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
-  if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list())
+  if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list)
   if (url === remotePaths.agents) return readOffered(scope, agents, agents.list)
+  if (url === remotePaths.grants) return readGrants(scope)
+  if (url === remotePaths.checks) return readSlowly(scope, scope.chat.checks.list)
+  if (url === remotePaths.access) return readAccess(scope)
   return readItem(url, response, scope)
 }

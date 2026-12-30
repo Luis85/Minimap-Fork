@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ein Ticket, Feature oder Epic, das der Chat verknüpft hat, zum Lesen (remote-control/238). */
+/** Ein Ticket, Feature oder Epic, das der Chat verknüpft hat (remote-control/238) oder nennt (275), zum Lesen. */
 import { linkName } from '../../../../../shared/sessions/chat-links'
 import { useLinked } from '../../composables/use-pages'
 import { usePhone } from '../../composables/use-phone'
@@ -14,7 +14,7 @@ const {
   failed,
   refresh
 } = useLinked(opened.session.value!.id, link, () => {
-  const { link: _link, ...under } = navigation.route.value
+  const { link: _link, spot: _spot, ...under } = navigation.route.value
   navigation.lost(under, t.value.linked.gone)
 })
 </script>

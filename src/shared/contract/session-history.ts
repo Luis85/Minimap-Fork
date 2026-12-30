@@ -6,6 +6,7 @@
 import * as v from 'valibot'
 import type { HistoryEntry } from '../session'
 import { minimapItemKind } from '../sessions/minimap-item'
+import { viewPlace } from '../sessions/minimap-view'
 import { wokenList } from '../sessions/woken-by'
 import { schemaOf } from './define'
 
@@ -16,11 +17,19 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         kind: v.literal('message'),
         role: v.picklist(['user', 'assistant']),
         text: v.string(),
+        at: v.optional(v.number()),
         images: v.optional(v.number()),
         files: v.optional(v.array(v.string())),
         woken: v.optional(wokenList),
         mentions: v.optional(
-          v.array(v.object({ kind: minimapItemKind, id: v.optional(v.string()), title: v.string() }))
+          v.array(
+            v.object({
+              kind: v.picklist([...minimapItemKind.options, 'view']),
+              id: v.optional(v.string()),
+              title: v.string(),
+              view: v.optional(viewPlace)
+            })
+          )
         )
       }),
       v.object({

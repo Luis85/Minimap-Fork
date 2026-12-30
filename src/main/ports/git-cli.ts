@@ -22,6 +22,7 @@
  * (git/06, ADR 0022) liest nur, mit den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
+import type { FilePublish } from './file-publish'
 import type { GitRunReason } from '../../shared/git/git-availability'
 import type { ShellResult } from '../../shared/claude/claude-cli'
 import type { GitWriteCommands } from './git-write'
@@ -64,26 +65,26 @@ export interface GitBarCli {
   /** `git show -s --no-color --no-show-signature -z --format=<MESSAGE_FORMAT> <hash> --`: Nachricht, Autor, Zeit. */
   commitMessage(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git -c log.diffMerges=separate show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -z --raw --numstat -M --format= <hash> --`:
+   * `git -c log.diffMerges=separate show --no-color --no-ext-diff --no-textconv --submodule=short --src-prefix=a/ --dst-prefix=b/ --no-show-signature --root -m --first-parent -z --raw --numstat -M --format= <hash> --`:
    * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts,
    * auch wenn `log.diffMerges`, `log.showRoot` oder `log.showSignature` anderes einstellen.
    */
   commitFiles(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git -c log.diffMerges=separate --literal-pathspecs show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -M --format= <hash> -- <paths…>`:
+   * `git -c log.diffMerges=separate --literal-pathspecs show --no-color --no-ext-diff --no-textconv --submodule=short --src-prefix=a/ --dst-prefix=b/ --no-show-signature --root -m --first-parent -M --format= <hash> -- <paths…>`:
    * der Diff einer Datei des Commits; bei Umbenennung beide Pfade.
    */
   commitPatch(repo: string, hash: string, paths: readonly string[]): Promise<GitRun>
-  /** `git diff [--cached] --no-color --no-ext-diff --no-textconv -z --raw --numstat -M --`: die Zeilen je Datei im Arbeitsordner. */
+  /** `git diff [--cached] --no-color --no-ext-diff --no-textconv --submodule=short --src-prefix=a/ --dst-prefix=b/ -z --raw --numstat -M --`: die Zeilen je Datei im Arbeitsordner. */
   workingFiles(repo: string, staged: boolean): Promise<GitRun>
-  /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
+  /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv --submodule=short --src-prefix=a/ --dst-prefix=b/ -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
   workingPatch(repo: string, staged: boolean, paths: readonly string[]): Promise<GitRun>
-  /** `git diff --cached --no-color --no-ext-diff --no-textconv -M --`: der gesamte vorgemerkte Diff für den Nachrichtenvorschlag (git-integration/07). */
+  /** `git diff --cached --no-color --no-ext-diff --no-textconv --submodule=short --src-prefix=a/ --dst-prefix=b/ -M --`: der gesamte vorgemerkte Diff für den Nachrichtenvorschlag (git-integration/07). */
   stagedDiff(repo: string): Promise<GitRun>
   /** `git stash list -z --no-color --format=<STASH_LIST_FORMAT>`: die Stashes, neueste zuerst (git-integration/10). */
   stashList(repo: string): Promise<GitRun>
   /**
-   * `git stash show --no-color --no-ext-diff --no-textconv -z --raw --numstat -M <hash>`:
+   * `git stash show --no-color --no-ext-diff --no-textconv --submodule=short --src-prefix=a/ --dst-prefix=b/ -z --raw --numstat -M <hash>`:
    * die verfolgten Dateien eines Stashes; die nicht verfolgten liest `commitFiles`
    * an seinem dritten Elter, den Diff einer Datei `commitPatch`.
    */
@@ -109,7 +110,7 @@ export interface ConfirmedIndex {
   stamp: string
 }
 
-export interface GitCli extends GitWriteCommands, GitBarCli {
+export interface GitCli extends GitWriteCommands, GitBarCli, FilePublish {
   /** Nur für den eingeschalteten Autopilot (ADR 0029). */
   checkUpstream(repo: string, remote: string, ref: string): Promise<GitRun>
   upstream(repo: string): Promise<GitRun>
@@ -120,6 +121,10 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   advanceBranch(repo: string, remote: string, branch: string): Promise<GitRun>
   remoteTip(repo: string, remote: string, branch: string): Promise<GitRun>
   fastForward(repo: string, commit?: string): Promise<GitRun>
+  /** `git ls-tree -z --name-only <commit> -- <folder>/`: Pfade ab `repo`, auch in einem Unterordner des Repositorys. */
+  namesAt(repo: string, commit: string, folder: string): Promise<GitRun>
+  /** `git cat-file --filters <commit>:./<path>`: der Text mit den Zeilenenden, die ein Checkout hier schriebe. */
+  textAt(repo: string, commit: string, path: string): Promise<GitRun>
   /** Prüfdiff seit der Abzweigung im Hauptordner, bei Umbenennung mit beiden Pfaden (ADR 0023). */
   branchPatch(repo: string, base: string, branch: string, paths: readonly string[]): Promise<GitRun>
   /** Offene Änderungen im Worktree gegen HEAD, einschließlich vorgemerkter Änderungen. */
@@ -191,9 +196,9 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   changedFiles(repo: string, base: string, branch: string, mode?: 'endpoints'): Promise<GitRun>
   /**
    * Der Diff einer Datei aus der Ansicht eines Worktrees, nur lesend (worktree-management/30):
-   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv --submodule=short -M <base>...<branch> -- <paths…>`
    * im Hauptordner; mit `'HEAD'`
-   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M HEAD -- <paths…>`
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv --submodule=short -M HEAD -- <paths…>`
    * im Ordner `folder`, über den er etwas sagt. Den Diff in einem Commit liest
    * `commitPatch`. Bei Umbenennung beide Pfade; ohne Pfad startet kein `git`.
    */

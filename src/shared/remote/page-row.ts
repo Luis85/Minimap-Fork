@@ -13,6 +13,8 @@ export const remotePageRow = v.object({
   /** So lange gibt es die gezeigte Fassung schon. */
   changedMs: ago,
   /** Es gab schon eine frühere. */
-  revised: v.optional(v.literal(true))
+  revised: v.optional(v.literal(true)),
+  /** Die Aufbewahrungsfrist hat sie entfernt (remote-control/256): Es bleibt nur, dass es sie gab. */
+  gone: v.optional(v.literal(true))
 })
 export type RemotePageRow = v.InferOutput<typeof remotePageRow>

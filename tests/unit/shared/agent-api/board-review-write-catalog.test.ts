@@ -19,11 +19,16 @@ const NOTES = [
 ]
 const HUMAN = ['choose-extra', ...NOTES]
 
-it('hat genau diese Operationen; keine nimmt ein Ticket ab oder gibt es zurück (E124)', () => {
+it('hat genau diese Operationen; ein Ticket abnehmen oder zurückgeben kann nur eine für den Menschen (E124)', () => {
   expect(operations.map(({ id }) => id)).toEqual([...FIRST, ...NOTES].map((verb) => `board.${verb}`))
-  const said = JSON.stringify(KERNEL_OPERATIONS.map(({ id }) => id))
-  for (const verb of ['decide', 'quick-accept"', 'accept-ticket', 'return-ticket', 'adopt-review'])
-    expect(said).not.toContain(`board.${verb}`)
+  const deciding = KERNEL_OPERATIONS.filter(({ id }) =>
+    ['decide', 'quick-accept', 'accept-ticket', 'return-ticket', 'adopt'].some((verb) => id.startsWith(`board.${verb}`))
+  )
+  expect(deciding.map((one) => [one.id, one.useCase, traitsOf(one).humanOnly])).toEqual([
+    ['board.decide-ticket', 'decide-about-tickets', true],
+    ['board.quick-accept-ticket', 'decide-about-tickets', true],
+    ['board.adopt-independent-review', 'decide-about-tickets', true]
+  ])
 })
 
 it('alle verlangen „Steuern“; ein Agent beginnt und behebt Notizen, den Rest daran und die Zusatzänderungen (E318) entscheidet der Mensch', () => {

@@ -6,7 +6,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { listPulls, syncPulls } from '../api/pulls'
-import { noFilter, type PullFilter } from '../pulls/pull-list'
+import { isDone, noFilter, type PullFilter } from '../pulls/pull-list'
 import {
   agedPulls,
   forgetBacklog,
@@ -16,7 +16,11 @@ import {
   storeFilter,
   storePulls
 } from '../pulls-store'
+import { useCalm } from './use-calm'
 import { useConnection } from './use-connection'
+import { usePastPulls } from './use-past-pulls'
+import { usePullOrder } from './use-pull-order'
+import { useRanking } from './use-ranking'
 import { useReturn } from './use-return'
 
 /** Der Rechner gleicht dabei höchstens alle 25 Sekunden ab: Eine Änderung auf GitHub steht so binnen einer Minute da. */
@@ -24,7 +28,14 @@ const REFRESH_MS = 15_000
 
 type Ci = NonNullable<RemotePull['ci']>
 
-export function usePulls(wanted: () => boolean) {
+/** Was an der Liste zu sehen ist, ohne die Zeiten: Sie laufen bei jeder Antwort weiter. */
+const looksOf = ({ rows, features, epics }: RemotePullList): string =>
+  JSON.stringify([rows, features, epics], (key, value: unknown) =>
+    key.endsWith('Ms') && typeof value === 'number' ? 0 : value
+  )
+
+/** `wanted`: ob die Liste gebraucht wird; `seen`: ob sie zu sehen ist und ein neuer Stand darum ruhig ankommen muss. */
+export function usePulls(wanted: () => boolean, seen: () => boolean = () => false) {
   const { send, paired } = useConnection()
   /** Filter und Sortierung; sie bleiben auf diesem Gerät. */
   const filter = shallowRef<PullFilter>(paired.value ? storedFilter() : noFilter())
@@ -47,32 +58,77 @@ export function usePulls(wanted: () => boolean) {
       const newer = checked.get(row.id)
       return newer && newer.at > (synced.get(row.project) ?? -Infinity) ? { ...row, ci: newer.ci } : row
     })
-    return { ...read, rows }
+    return ranking.withRanks({ ...read, rows: order.withPlaces(rows) })
   })
   /** Die Zeilen, wie der Rechner sie zuletzt schickte; sie ändern sich nur mit einer neuen Antwort. */
   const read = () => answer.value?.list.rows
   /** Der letzte Versuch schlug fehl; eine ältere Liste bleibt stehen. */
   const failed = ref(false)
+  /** Der Rechner hat seit dem Öffnen oder der Rückkehr geantwortet; bis dahin steht der letzte Stand da. */
+  const fresh = ref(false)
+  /** Eine Abfrage läuft, gleich wer sie wollte. */
+  const loading = ref(false)
+  /** Zählt die Antworten, mit denen die Liste anders aussieht. */
+  const arrived = ref(0)
+  const calm = useCalm()
   let disposed = false
   let next: ReturnType<typeof setTimeout> | undefined
   let running: Promise<void> | undefined
   const active = (): boolean => !disposed && paired.value && wanted()
 
+  const past = usePastPulls(() => active() && isDone(filter.value))
+
   async function load(): Promise<void> {
-    const read = await listPulls(send)
-    running = undefined
-    if (!active()) return
-    failed.value = 'reason' in read
-    if (!('reason' in read)) {
-      answer.value = { list: read, at: Date.now() }
-      storePulls(answer.value)
+    loading.value = true
+    const byFeature = filter.value.view === 'features'
+    const read = await listPulls(send, byFeature)
+    const at = Date.now()
+    const gone = 'reason' in read
+    if (!gone && active() && seen() && answer.value) await calm()
+    if (active()) {
+      // Ohne Features ist die Ansicht dafür nicht gelesen, die Arbeit schon.
+      failed.value = gone || (byFeature && !!read.projects.length && !read.features)
+      if (!gone) take(read, at)
+      next = setTimeout(() => void refresh(), REFRESH_MS)
     }
-    next = setTimeout(() => void refresh(), REFRESH_MS)
+    running = undefined
+    loading.value = false
+  }
+  function take(read: RemotePullList, at: number): void {
+    // Wer eben wechselte, sieht die Features von vorhin weiter, bis neue da sind.
+    const { epics, features } = answer.value?.list ?? {}
+    const list = { ...(epics && { epics }), ...(features && { features }), ...read }
+    if (seen() && answer.value && looksOf(answer.value.list) !== looksOf(list)) arrived.value++
+    fresh.value = true
+    answer.value = { list, at }
+    storePulls(answer.value)
   }
   function refresh(): Promise<void> {
     clearTimeout(next)
     return (running ??= load())
   }
+
+  const order = usePullOrder(
+    send,
+    read,
+    () => running,
+    (arranged) => {
+      const now = answer.value
+      if (now && arranged) answer.value = { ...now, list: { ...now.list, rows: arranged(now.list.rows) } }
+      if (active()) void refresh()
+    }
+  )
+
+  const ranking = useRanking(
+    send,
+    () => answer.value?.list,
+    () => running,
+    (ranked) => {
+      const now = answer.value
+      if (now && ranked) answer.value = { ...now, list: ranked(now.list) }
+      if (active()) void refresh()
+    }
+  )
 
   /** Jemand will den neuesten Stand jetzt. */
   const syncing = ref(false)
@@ -82,20 +138,27 @@ export function usePulls(wanted: () => boolean) {
     await syncPulls(send)
     // Eine Liste, die schon unterwegs war, kennt den neuen Stand vielleicht noch nicht.
     await running
-    if (active()) await refresh()
+    if (active()) await Promise.all([refresh(), past.renew()])
     syncing.value = false
   }
 
+  /** Jemand kommt zur Liste zurück: Sie ist um die Zeit seitdem gealtert und gilt, bis die neue da ist. */
+  function again(): void {
+    const at = Date.now()
+    if (answer.value) answer.value = { list: agedPulls(answer.value.list, at - answer.value.at), at }
+    fresh.value = false
+    void refresh()
+  }
   watch(
     active,
     (on) => {
-      if (on) void refresh()
+      if (on) again()
       else clearTimeout(next)
     },
     { immediate: true }
   )
   useReturn(() => {
-    if (active()) void refresh()
+    if (active()) again()
   })
   onScopeDispose(() => {
     disposed = true
@@ -108,7 +171,11 @@ export function usePulls(wanted: () => boolean) {
   /** Vergisst alles Gelesene; Filter und Sortierung gelten weiter. */
   function reset(): void {
     answer.value = undefined
+    fresh.value = false
     checked.clear()
+    order.forget()
+    ranking.forget()
+    past.reset()
     forgetPulls()
   }
   /** Das Gerät ist abgemeldet: Auch die Wahl des Filters ist weg. */
@@ -118,8 +185,29 @@ export function usePulls(wanted: () => boolean) {
     forgetBacklog()
   }
   function choose(next: PullFilter): void {
+    const more = next.view === 'features' && filter.value.view !== 'features'
     filter.value = next
     storeFilter(next)
+    // Eine Liste, die schon unterwegs ist, nennt die Features vielleicht nicht.
+    if (more && active()) void Promise.resolve(running).then(refresh)
   }
-  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, reset, forget }
+  return {
+    list,
+    past,
+    filter,
+    choose,
+    read,
+    failed,
+    fresh,
+    refresh,
+    arrived,
+    loading,
+    syncing,
+    sync,
+    arrange: order.arrange,
+    rank: ranking.rank,
+    noteCi,
+    reset,
+    forget
+  }
 }

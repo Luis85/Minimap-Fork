@@ -39,10 +39,12 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'design-studio.tabs': 'many',
       'pull-request-view': 'one',
       'pull-request-sessions': 'one',
+      'project-checks': 'one',
       'pull-request-handover': 'one',
       'inbox-chats': 'one',
       'agent-profiles': 'one',
-      'agent-pages': 'one'
+      'agent-pages': 'one',
+      'agent-questions': 'one'
     })
   })
 
@@ -71,7 +73,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     const spec = capabilities['pull-request-view'] as CapabilitySpec
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-view']).toBe('core')
-    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'refresh', 'read'])
+    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'past', 'refresh', 'read'])
     for (const { sync, writes } of Object.values(spec.main!.methods)) expect([sync, writes]).toEqual([false, undefined])
   })
 
@@ -88,7 +90,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(capabilities['pull-request-handover'].main.methods.hand.sync).toBe(false)
   })
 
-  it.each(['inbox-chats', 'agent-profiles', 'agent-pages'] as const)(
+  it.each(['inbox-chats', 'agent-profiles', 'agent-pages', 'agent-questions'] as const)(
     '%s: nur Kern, ein Anbieter, asynchron (remote-control/80, 81, 143)',
     (name) => {
       const spec = capabilities[name] as CapabilitySpec
@@ -158,6 +160,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'agent-profiles.save': 'uncertain',
       'agent-profiles.approve': 'uncertain',
       'agent-pages.allow': 'unsaved',
+      'agent-questions.answer': 'uncertain',
       'pull-request-source.interact': 'maybe-written',
       'pull-request-source.publish': 'maybe-written',
       'pull-request-source.merge': 'maybe-written'

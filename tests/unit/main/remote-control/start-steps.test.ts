@@ -135,3 +135,69 @@ describe('Ein Schritt, der nicht antwortet', () => {
     expect(watch.signal.aborted).toBe(true)
   })
 })
+
+describe('Abbrechen', () => {
+  it('beendet den Start mit eigenem Grund und lässt das Vorbereiten nicht weiterlaufen', async ({ onTestFinished }) => {
+    const { chat, order, sources } = await computer()
+    let signal: AbortSignal | undefined
+    sources.start.worktrees.create = (_root, input) => {
+      signal = input.signal
+      input.preparing?.()
+      return new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ reason: 'setup', branch: 'minimap/halb' }))
+      })
+    }
+    const cleanups: (() => unknown)[] = []
+    onTestFinished(async () => {
+      for (const clean of cleanups.reverse()) await clean()
+    })
+    const { call } = await pairedDevice(chat, cleanups, { start: true })
+    const wanted = order()
+    const { request } = wanted
+    await call('/start', wanted)
+    await vi.waitFor(() => expect(signal).toBeDefined())
+    expect((await call('/outcome', { request: crypto.randomUUID(), cancel: true })).status).toBe(404)
+    expect(signal?.aborted).toBe(false)
+    const ended = await call('/outcome', { request, cancel: true })
+    expect(signal?.aborted).toBe(true)
+    expect(JSON.parse(ended.data)).toMatchObject({ reason: 'cancelled', step: 'preparing' })
+    // Derselbe Auftrag beginnt danach nicht doch noch.
+    expect(JSON.parse((await call('/start', wanted)).data)).toMatchObject({ reason: 'cancelled' })
+  })
+
+  it('merkt den fertigen Arbeitsordner für den nächsten Versuch vor und schickt dem Agenten nichts', async () => {
+    const { chat, order, sources, sessions } = await computer()
+    const stop = new AbortController()
+    const leave = vi.fn(async () => {})
+    Object.assign(sources.start.worktrees, {
+      leave,
+      create: async () => {
+        stop.abort()
+        return { path: tree, branch: 'minimap/geheim' }
+      }
+    })
+    const before = sessions.overview.list(root).sessions.length
+    const result = await chat.starts.start(
+      order(),
+      () => true,
+      () => {},
+      stop.signal
+    )
+    expect(result).toEqual({ reason: 'cancelled', worktree: 'minimap/geheim' })
+    expect(leave).toHaveBeenCalledExactlyOnceWith(root, { path: tree, branch: 'minimap/geheim' }, undefined)
+    expect(sessions.overview.list(root).sessions).toHaveLength(before)
+  })
+
+  it('kommt zu spät, sobald der Auftrag beim Agenten ist: Der Chat geht auf', async () => {
+    const { chat, order } = await computer()
+    const stop = new AbortController()
+    const started = await chat.starts.start(
+      order('main'),
+      () => true,
+      () => {},
+      stop.signal
+    )
+    stop.abort()
+    expect(started).toHaveProperty('row')
+  })
+})

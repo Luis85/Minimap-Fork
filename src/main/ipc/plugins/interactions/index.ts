@@ -18,7 +18,7 @@ import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { LiveRun } from '../../../agent-api'
 import type { SessionServerFiles } from '../../../ports/session-server-files'
-import { createTemplateLibrary, interactionAccessOf } from '../../../interaction-mcp'
+import { createAnswerHolds, createTemplateLibrary, interactionAccessOf } from '../../../interaction-mcp'
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import {
   createDocumentAdoption,
@@ -32,7 +32,7 @@ import {
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { NativeSessions } from '../../../sessions'
-import type { Settings } from '../../../settings'
+import type { OpenedSettings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
 import { routeInteractionPins } from '../../routes/interaction-pins'
@@ -52,6 +52,7 @@ import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, type InteractionPorts } from './parts'
 import { agentPagesOf } from './agent-pages'
+import { agentQuestionsOf } from './agent-questions'
 import { interactionHandlers, interactionsOn } from './operations'
 import { studioExchangeOf } from './studio-exchange'
 
@@ -65,7 +66,7 @@ interface InteractionParts {
   studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
   /** Solange es eine Session gibt, bleiben ihre Seiten (remote-control/255). */
-  nativeSessions: Pick<NativeSessions, 'exists'>
+  nativeSessions: Pick<NativeSessions, 'holds' | 'isDeleted' | 'onDeleted'>
   log: Logger
   registry: WindowRegistry
   /** Die Läufe mit gültigem Token der Agenten-API. */
@@ -73,8 +74,8 @@ interface InteractionParts {
   /** Gibt es ihn, kann dieser Build den Server `minimap` für eigene Sessions starten. */
   sessionServerFiles?: Pick<SessionServerFiles, 'start'> | undefined
   scopes: Pick<ConnectionScopes, 'scopeOf'>
-  /** Die globale Vorgabe `interactionsDefault` (Ticket 10). */
-  settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die globale Vorgabe `interactionsDefault` (Ticket 10), die Fristen und die geltende Liste der Dateien mit Zugangsdaten. */
+  settings: Pick<OpenedSettings, 'get' | 'onSet' | 'set' | 'readAsStored' | 'isSaved' | 'credentialFiles'>
   /**
    * Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16); Ordner und
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
@@ -104,6 +105,8 @@ function noticesOf(scope: PluginScope<typeof interactionsWithContract>) {
   }
 }
 
+const RETENTION = 'interactionsRetention'
+
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
 function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof interactionsWithContract>) {
   const { own } = scope
@@ -125,15 +128,22 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
-      onDefaultChange: (listener) =>
-        parts.settings.onSet((key) => {
-          if (key === 'interactionsDefault') listener()
-        }),
       library,
-      lives: (id) => parts.nativeSessions.exists(id)
+      lives: (id) => parts.nativeSessions.holds(id),
+      isDeleted: (id) => parts.nativeSessions.isDeleted(id),
+      retention: {
+        get: () => parts.settings.get(RETENTION),
+        set: (value) => parts.settings.set(RETENTION, value),
+        wasRead: () => parts.settings.readAsStored(RETENTION),
+        isSaved: () => parts.settings.isSaved(RETENTION)
+      },
+      credentialFiles: () => parts.settings.credentialFiles()
     }
   )
-  const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
+  own(parts.nativeSessions.onDeleted(() => composed.retention.tidy()))
+  // Was der Kern beim Zustellen einer Antwort findet (remote-control/432), am Rechner und am Handy gleich.
+  const holds = createAnswerHolds(notify.questions)
+  const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions, holds })
   // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10); offene Aufrufe einer
   // Umgebung, die jetzt aus ist, beendet das Tor (R8, `interactionsOn`).
   const changed = notify.access
@@ -209,10 +219,17 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    agentPages: agentPagesOf(composed.controller, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
+    agentPages: agentPagesOf(composed, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
+    agentQuestions: agentQuestionsOf({
+      controller: composed.controller,
+      now: Date.now,
+      enabled: composed.settings.enabled,
+      holds
+    }),
     workflowDecisions: createWorkflowDecisions({
       interactionsOf: (id) => composed.controller.interactionsOf(id),
       answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      isGone: (id, interactionId) => composed.controller.isGone(id, interactionId),
       awaited: composed.awaited
     })
   }
@@ -233,13 +250,13 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionProfile: true,
     studioProfile: { assignments: true },
     appFiles: true,
-    nativeSessions: { exists: true },
+    nativeSessions: { holds: true, isDeleted: true, onDeleted: true },
     log: true,
     registry: true,
     agentRuns: true,
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
-    settings: { get: true, onSet: true },
+    settings: { get: true, onSet: true, set: true, readAsStored: true, isSaved: true, credentialFiles: true },
     files: {
       readText: true,
       update: true,
@@ -277,6 +294,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionAccess: routeInteractionAccess(router, {
       ...core,
       access: provided.access,
+      retention: provided.retention,
       fileGrants: provided.fileGrants,
       networkGrants: provided.networkGrants,
       interactionOf: (id) => provided.controller.book().interactions[id]
@@ -326,7 +344,10 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   }),
   operations: ({ provided }) => interactionHandlers(provided.agentController),
   operationsOn: interactionsOn,
-  capabilities: { 'agent-pages': ({ provided }) => provided.agentPages },
+  capabilities: {
+    'agent-pages': ({ provided }) => provided.agentPages,
+    'agent-questions': ({ provided }) => provided.agentQuestions
+  },
   contributes: {
     isGuest: ({ provided }, page) => provided.frame.isGuest(page),
     // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).

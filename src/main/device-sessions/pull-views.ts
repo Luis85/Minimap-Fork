@@ -47,7 +47,7 @@ function sharedReads(now: () => number) {
     reads.set(key, demand)
     void work.then((read) => {
       const problem = 'value' in read ? read.value.view.problem : read.reason
-      demand.until = now() + (!problem || problem === 'differs' ? FRESH_MS : PROBLEM_FRESH_MS)
+      demand.until = now() + (problem ? PROBLEM_FRESH_MS : FRESH_MS)
     })
     return demand
   }

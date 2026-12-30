@@ -7,7 +7,7 @@
  * Eingabe nennt einen Ort. Rein.
  */
 import * as v from 'valibot'
-import { config } from '../../contract/workflow-board'
+import { boardConfig } from '../../contract/workflow-board'
 import { seedEntries, templateContent, templateId } from '../../contract/workflow-templates'
 import { reviewHistory } from '../../workflow/review-history'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
@@ -39,7 +39,7 @@ export const boardSaveConfig = defineOperation({
   ...change,
   id: 'board.save-config',
   // Streng, damit ein falsch geschriebenes Feld nicht still fehlt und die alte Einstellung verloren geht.
-  input: v.strictObject({ config: v.strictObject(config.entries), revision }),
+  input: v.strictObject({ config: v.strictObject(boardConfig.entries), revision }),
   output: stored,
   reasons: { 'revision-changed': COMMON_REASONS['revision-changed'], 'root-invalid': 'other', ...WRITE_FAILED },
   description:

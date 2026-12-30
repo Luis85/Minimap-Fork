@@ -2,12 +2,11 @@
 /** Ein Befund mit Beleg oder Lücke. Ob die Datei des Belegs noch da ist, prüft nur der Rechner. */
 import { computed } from 'vue'
 import type { ReportFrame } from '../../../../../shared/interactions/quick/report'
-import { useMessages } from '../../../composables/use-i18n'
+import { useReportWords } from '../../composables/use-report-words'
 import PageText from './PageText.vue'
 
 const props = defineProps<{ finding: ReportFrame['findings'][number] }>()
-const messages = useMessages()
-const words = computed(() => messages.value.interactions.report)
+const words = useReportWords()
 const facts = computed(() => {
   const { impact, uncertainty, next, source } = props.finding
   const { value } = words

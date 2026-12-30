@@ -5,7 +5,7 @@
  * der Tastatur drückt, landet auf dem ersten Eintrag. Geht ein Weg nicht, steht sein Grund da.
  */
 import { onMounted, useTemplateRef } from 'vue'
-import { ClipboardPaste, Paperclip, Search } from '@lucide/vue'
+import { ClipboardPaste, Eye, Paperclip, Search } from '@lucide/vue'
 import { useDomEvent } from '../../../composables/use-dom-event'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { offerWayBack } from '../../composables/use-way-back'
@@ -21,10 +21,12 @@ const props = defineProps<{
   picks: boolean
   /** Einträge aus Minimap lassen sich suchen. */
   finds: boolean
+  /** Was gerade zu sehen ist, lässt sich mitgeben. */
+  sees: boolean
   /** Warum etwas nicht geht. */
   reason?: string | undefined
 }>()
-const emit = defineEmits<{ paste: []; pick: []; find: []; close: [] }>()
+const emit = defineEmits<{ paste: []; pick: []; find: []; see: []; close: [] }>()
 const t = useRemoteText()
 const layer = useTemplateRef('layer')
 const { left, top } = props.anchor.getBoundingClientRect()
@@ -35,7 +37,7 @@ function step(by: number): void {
   const at = items.findIndex((item) => item === document.activeElement)
   items.at((at + by) % items.length)?.focus()
 }
-offerWayBack(() => emit('close'))
+offerWayBack(() => emit('close'), true)
 // Dreht jemand das Handy, steht das Plus woanders.
 useDomEvent('window', 'resize', () => emit('close'))
 onMounted(() => {
@@ -63,6 +65,9 @@ onMounted(() => {
       </button>
       <button v-if="finds" type="button" role="menuitem" @click="$emit('find')">
         <Search aria-hidden="true" />{{ t.mentions.pick }}
+      </button>
+      <button v-if="finds" type="button" role="menuitem" :disabled="!sees" @click="$emit('see')">
+        <Eye aria-hidden="true" />{{ t.mentions.view.pick }}
       </button>
       <p v-if="reason">{{ reason }}</p>
     </div>

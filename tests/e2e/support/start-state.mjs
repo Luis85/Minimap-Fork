@@ -1,7 +1,7 @@
 // Die Ausgangslage, die viele Jobs teilen: `agents.json`, wie `seedFixtures` sie anlegt, Sessions im
 // Hintergrund mit dem nachgebauten `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs, schreibt jede
 // Eingabe in `eingabe-<attachId>`) und Einstellungen über die App.
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { seededAgents } from '../fixtures/fixtures.mjs'
 import { e2eRoot, inPage, waitUntil } from './harness.mjs'
@@ -98,6 +98,20 @@ export const storedInLayer = async (key) =>
 /** Liegt nicht unter seinem Namen in `setting-values.json` (app-rahmen/133). */
 const BY_FOLDER = ['agentApiAccess', 'markdownImageAccess', 'ollamaMcpServers', 'ollamaFolderMcpServers']
 
+/** In einem Zug, wie die App selbst: Liest sie gerade, sieht sie die alte oder die neue Datei, nie eine leere. */
+async function replaceFile(file, text) {
+  await writeFile(`${file}.neu`, text)
+  // Windows weist `rename` ab, solange jemand die alte Datei liest (wie `renameWithRetry` der App).
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await rename(`${file}.neu`, file)
+    } catch (error) {
+      if (attempt >= 5) throw error
+      await new Promise((resolve) => setTimeout(resolve, 20 * attempt))
+    }
+  }
+}
+
 /**
  * Setzt Einstellungen auf der Platte, in `settings.json` und, sobald es sie gibt, unter dem neuen Namen in der Datei der
  * Einstellungsschicht: Von dort liest die App, was umgezogen ist; einen Namen ohne Definition übergeht sie. Die laufende App merkt das nicht; ein neuer Start
@@ -108,11 +122,11 @@ export async function writeSettingsFile(values) {
   const own = Object.keys(values).filter((key) => BY_FOLDER.includes(key))
   if (own.length > 0) throw new Error(`${own.join(', ')} liegt je Ordner oder im Schlüsselbund: über die App setzen.`)
   const stored = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}'))
-  await writeFile(settingsFile, JSON.stringify({ ...stored, ...values }))
+  await replaceFile(settingsFile, JSON.stringify({ ...stored, ...values }))
   const layered = await readFile(layerFile, 'utf8').catch(() => undefined)
   if (layered === undefined) return
   const renamed = Object.fromEntries(Object.entries(values).map(([key, value]) => [`core.${key}`, value]))
-  await writeFile(layerFile, JSON.stringify({ ...JSON.parse(layered), ...renamed }))
+  await replaceFile(layerFile, JSON.stringify({ ...JSON.parse(layered), ...renamed }))
 }
 
 /** Was im Profil der Inbox gehört (src/main/adapters/app-data/inbox-host.ts): `inbox-…` und die Zustellungen. */

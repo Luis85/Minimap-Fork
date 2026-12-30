@@ -2,8 +2,9 @@
  * Worktrees, Prüfung und Einrichtung lesen, für jeden Aufrufer (git/12): die Fragen der Ansicht eines Worktrees ohne
  * Fenster, je Umgebung und Aufrufer. Es zählen die Worktrees, die Git jetzt für die Umgebung nennt; jeder andere Pfad ist
  * `unknown`. Was ein anderer als der Besitzer nicht sehen darf, entscheidet `repositoryView`: Es fehlt in Listen, und ein
- * genannter Pfad dorthin ist `outside-scope`.
+ * genannter Pfad dorthin ist `outside-scope`. Der Inhalt einer Datei mit Zugangsdaten ist `credential-file`.
  */
+import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ReviewDiffRequest } from '../../shared/git/review-diff'
 import type { WorktreeDiffTarget } from '../../shared/git/worktree-diff'
@@ -12,6 +13,7 @@ import { agentView, type PathCaller } from '../ports/data-folder'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, WorktreeFiles } from '../ports/git-files'
 import type { FileReviewStore } from '../ports/review-profile'
+import { credentialFile } from './covered-files'
 import { readingFiles } from './git-folders'
 import { readMarkdownHead } from './markdown-head'
 import type { RepositoryView } from '../ports/repository-view'
@@ -54,7 +56,10 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
       const view = await viewed()
       const at = await view?.at(path)
       if (!view || !at || (file !== undefined && (await at.shut(file)))) return outside
-      return read(view.whole ? undefined : { files: readingFiles(files, at.closed), open: at.open }, view)
+      return read(
+        view.whole ? undefined : { files: readingFiles(files, at), open: at.open, credentials: at.credentials },
+        view
+      )
     }
 
     /** Nennt der Kern `path` als Worktree der Umgebung? Nach dem ersten Blick: Vorher kennte er keinen. */
@@ -110,6 +115,8 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
       async markdownHead(path: string) {
         const view = await viewed()
         if (!view || (await view.shutEntry(path))) return outside
+        if (await files.dataFolder?.credentials(join(environment, path), viewer, { projects: [environment] }))
+          return credentialFile
         return readMarkdownHead(files, parts.cli, environment, path)
       },
       /** Die zugelassenen Befehle der Einrichtung aus dem Profil; `null`, solange der Nutzer keine zuließ. */

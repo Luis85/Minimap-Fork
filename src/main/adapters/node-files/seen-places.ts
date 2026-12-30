@@ -7,7 +7,7 @@ import { realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { EntryPath } from '../../../shared/brands'
 import type { Resolved } from '../../ports/environment-files'
-import { isClosed, type Door } from './door'
+import { contentRefusal, isClosed, type Door } from './door'
 import * as at from './read'
 import * as plain from './resolve'
 
@@ -36,6 +36,9 @@ export async function textSeenAt(
   options: { follow?: boolean } = {}
 ): Promise<string | undefined> {
   if (!door.closed) return at.readTextAt(target, maxBytes, options)
+  // Der genannte Pfad sagt nur, ob der Name auf der Liste der Zugangsdaten steht. Ob der Ort zu ist, fragt die Tür am
+  // aufgelösten Ziel: Ein Pfad über einen Verweis sähe unter macOS und Windows sonst aus wie eben getauscht.
+  if ((await contentRefusal(door, target))?.reason === 'credential-file') return undefined
   try {
     const real = options.follow ? await realpath(target) : join(await realpath(dirname(target)), basename(target))
     const text = await door.read(real, (path, opened) => at.readTextAt(path, maxBytes, { opened }))

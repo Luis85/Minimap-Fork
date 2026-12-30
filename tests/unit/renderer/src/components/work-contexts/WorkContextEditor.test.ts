@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
 import { DRAFT_DELAY_MS, useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { workContexts as englishWorkContexts } from '@src/shared/i18n/en/work-contexts'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import WorkContextPage from '@src/renderer/src/components/work-contexts/WorkContextPage.vue'
 
@@ -113,6 +114,42 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 2')
   })
 
+  it.each([
+    ['operation-reused', 'Vorgang schon verwendet'],
+    ['invalid', 'Eingabe ungültig']
+  ] as const)(
+    'bei abgelehnter Bestätigung bleibt die Eingabe sichtbar als Entwurf mit Fehler %s',
+    async (reason, message) => {
+      const { wrapper, api } = await editor(a)
+      await editNotes(wrapper)
+      await textarea(wrapper).setValue('Noch offen')
+      vi.mocked(api.workContexts.update).mockResolvedValueOnce({ reason })
+      await wrapper.get('.actions .button.primary').trigger('click')
+      await flushPromises()
+      expect(textarea(wrapper).element.value).toBe('Noch offen')
+      expect(wrapper.get('.meta').text()).toContain('Entwurf gesichert')
+      expect(wrapper.get('.meta').text()).toContain(message)
+      expect(wrapper.get('.meta').text()).not.toContain('Bestätigt')
+    }
+  )
+
+  it('der sichtbare Knopf bestätigt den gezeigten Text, auch wenn der Store vor dem nächsten Bild weiter ist', async () => {
+    const { wrapper, api } = await editor(a)
+    await editNotes(wrapper)
+    await textarea(wrapper).setValue('Gezeigt')
+    const confirm = wrapper.get<HTMLButtonElement>('.actions .button.primary')
+    const drafts = useWorkContextDraftsStore()
+    drafts.change(a, 1, { kind: 'edit', id: entryA, text: 'Danach' })
+    expect(textarea(wrapper).element.value).toBe('Gezeigt')
+    confirm.element.click()
+    await flushPromises()
+    expect(api.workContexts.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: a, changes: [expect.objectContaining({ id: entryA, text: 'Gezeigt' })] })
+    )
+    expect(textarea(wrapper).element.value).toBe('Danach')
+    expect(drafts.drafts[a]?.changes).toEqual([{ kind: 'edit', id: entryA, text: 'Danach', base: 2 }])
+  })
+
   it('Einträge anlegen und entfernen, Namen ändern: alles im Entwurf, bis bestätigt', async () => {
     const { wrapper } = await editor(a)
     await editNotes(wrapper)
@@ -172,6 +209,85 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     await offered[0]!.get('button').trigger('click')
     await flushPromises()
     expect(textarea(wrapper).element.value).toBe('fremd')
+  })
+
+  it.each([
+    ['Übernehmen', 'neu'],
+    ['Verwerfen', undefined]
+  ])(
+    'sagt nach dem Verwerfen, dass eine neuere Fassung blieb, und lässt den Nutzer entscheiden: %s',
+    async (choice, shown) => {
+      const row = { id: other, base: 1, operationId: other, saved: 5 }
+      const texted = (text: string) => ({ ...row, changes: [{ kind: 'edit' as const, id: entryA, text, base: 1 }] })
+      const stored: Record<string, WorkContextDraftState[]> = { [a]: [texted('alt')] }
+      const { wrapper, api } = await editor(a, stored)
+      vi.mocked(api.workContexts.discardDraft).mockImplementation(({ draftSaved }) => {
+        if (draftSaved !== stored[a]![0]!.saved) return Promise.resolve({ reason: 'newer-draft' })
+        stored[a] = []
+        return Promise.resolve({ value: true })
+      })
+      // Ein anderes Fenster schreibt weiter; dieses kennt nur „alt“.
+      stored[a] = [{ ...texted('neu'), saved: 6 }]
+      await wrapper.get('.actions .button:not(.primary)').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('.meta [role="status"]').text()).toBe('Neuere Fassung aus anderem Fenster')
+      const offered = wrapper.findAll('.others li')
+      expect(offered).toHaveLength(1)
+      expect(offered[0]!.text()).toMatch(/^Neuere Fassung aus anderem Fenster · .+Übernehmen\s*Verwerfen$/)
+      const buttons = offered[0]!.findAll('button')
+      await buttons.find((button) => button.text() === choice)!.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.others').exists()).toBe(false)
+      expect(useWorkContextDraftsStore().drafts[a]?.changes[0]).toEqual(shown && texted(shown).changes[0])
+      expect(wrapper.get('.meta').text()).not.toContain('Neuere Fassung')
+    }
+  )
+
+  it.each(['weitergeschrieben', 'entfernt'])(
+    'nach verlorener Bestätigung ist der Inhalt bestätigt, die Zeile aber %s',
+    async (row) => {
+      const texted = (text: string, saved: number) => ({
+        id: other,
+        base: 1,
+        operationId: other,
+        saved,
+        changes: [{ kind: 'edit' as const, id: entryA, text, base: 1 }]
+      })
+      const stored: Record<string, WorkContextDraftState[]> = { [a]: [texted('eigener Text', 5)] }
+      const { wrapper, api } = await editor(a, stored)
+      const next = row === 'weitergeschrieben'
+      stored[a] = next ? [texted('anderer Text', 6)] : []
+      vi.mocked(api.workContexts.update).mockResolvedValueOnce({ reason: 'storage' })
+      vi.mocked(api.workContexts.saveDraft).mockResolvedValueOnce({ reason: 'newer-draft' })
+      await wrapper.get('.actions .button.primary').trigger('click')
+      await flushPromises()
+      for (const focused of [false, true]) {
+        if (focused) {
+          window.dispatchEvent(new Event('focus'))
+          await flushPromises()
+        }
+        expect(textarea(wrapper).element.value).toBe('eigener Text')
+        expect(wrapper.get('.meta [role="status"]').text()).toBe('Bestätigt · Abgleich ausstehend')
+        expect(wrapper.get('.meta').text()).not.toContain('Nicht gesichert')
+        expect(wrapper.findAll('.others li')).toHaveLength(next ? 1 : 0)
+      }
+      if (!next) return
+      await wrapper.get('.others li button').trigger('click')
+      await flushPromises()
+      expect(textarea(wrapper).element.value).toBe('anderer Text')
+      expect(wrapper.get('.meta [role="status"]').text()).toBe('Entwurf gesichert')
+      expect(wrapper.findAll('.others li')).toHaveLength(0)
+      expect(api.workContexts.update).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('nennt die neuere Fassung auch englisch', () => {
+    const { newerDraft, newerFrom, discardNewer } = englishWorkContexts.editor
+    expect([newerDraft, newerFrom('10:00'), discardNewer]).toEqual([
+      'Newer version from another window',
+      'Newer version from another window · 10:00',
+      'Discard'
+    ])
   })
 
   it('ohne ID die Übersicht mit Anlegen; ein Stand führt in den Editor', async () => {

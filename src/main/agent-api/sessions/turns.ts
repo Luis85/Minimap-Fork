@@ -1,4 +1,5 @@
 /** Native Läufe werden nur über die Session ihrer Umgebung erreicht. Die CLI sendet keine Optionen eines Fensters. */
+import { CREDENTIAL_FILE } from '../../../shared/credential-files'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import {
@@ -21,6 +22,16 @@ import { MAX_PROMPT } from '../../../shared/contract/values'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import { pendingFor, visibleRequest } from './approval'
 import type { SessionReaders } from './handlers'
+
+/**
+ * Ob `after` mitten in einer Antwort liegt, die beim Speichern zusammengefasst wurde (remote-control/371): Dann fehlt dem
+ * Leser ein Teil von ihr, denn der steht unter ihrer ersten Nummer.
+ */
+function isInsideText(events: readonly NativeEvent[], after: number): boolean {
+  const at = events.findLastIndex((event) => event.sequence <= after)
+  const [before, next] = [events[at], events[at + 1]]
+  return before?.kind === 'text-delta' && next?.kind === 'text-delta' && next.sequence > after + 1
+}
 
 export const writerOf = (caller: Caller) =>
   hasHolder(caller) ? holderKey(holderOf(caller)) : caller.kind === 'plugin' ? 'plugin:' + caller.id : 'interactive'
@@ -79,19 +90,23 @@ export function turnHandlers(parts?: SessionReaders) {
     if ('reason' in found) return missing
     return { item: found.value, row, native }
   }
-  async function permitted(caller: Caller, cwd: AbsolutePath, refs: { path: EntryPath }[]) {
-    if (isOwner(caller)) return true
+  /** Warum `caller` eine dieser Dateien nicht mitschicken darf; `undefined`, wenn er es darf. */
+  async function refusedReference(caller: Caller, cwd: AbsolutePath, refs: { path: EntryPath }[]) {
+    if (isOwner(caller)) return undefined
     const files = parts?.files
     for (const ref of refs) {
-      if (!files?.dataFolder) return false
+      if (!files?.dataFolder) return denied
       const full = join(cwd, ref.path)
       if (
         (await files.dataFolder.closed(full, caller)) ||
         (await files.dataFolder.closed(full, caller, { follow: false }))
       )
-        return false
+        return denied
+      // Wer sie mitschickt, bekäme ihren Inhalt in der Antwort des Empfängers (agenten-zugriff/73).
+      if (await files.dataFolder.credentials(full, caller, { projects: [cwd, caller.environment] }))
+        return { reason: CREDENTIAL_FILE } as const
     }
-    return true
+    return undefined
   }
   type Found = Extract<Awaited<ReturnType<typeof find>>, { item: unknown }>
   type Send = Parameters<OperationHandler<typeof sessionsSend>['run']>[0]
@@ -134,7 +149,8 @@ export function turnHandlers(parts?: SessionReaders) {
       const { item, row } = result
       const { sessionId } = item.snapshot
       if (windowTurn) return composer(request, windowTurn, result)
-      if (!(await permitted(caller, row.place.cwd, input.references))) return denied
+      const refused = await refusedReference(caller, row.place.cwd, input.references)
+      if (refused) return refused
       const chosen = await readOnlyModel(caller, result)
       if ('reason' in chosen) return chosen
       const { model } = chosen
@@ -155,7 +171,7 @@ export function turnHandlers(parts?: SessionReaders) {
           by: writerOf(caller),
           // Auch ein generischer Fensteraufruf hat kein Profil gewählt. Den Entwurf nimmt composer oben.
           profileSource: 'preserve',
-          checkReferences: () => permitted(caller, row.place.cwd, input.references)
+          checkReferences: async () => !(await refusedReference(caller, row.place.cwd, input.references))
         }
       )
       if ('reason' in reply) {
@@ -182,7 +198,9 @@ export function turnHandlers(parts?: SessionReaders) {
     const caps = await native.providerFor(providerId)?.capabilities(sessionId)
     if (!caps || 'reason' in caps || caps.value.features.steer !== 'confirmed') return unsupported
 
-    if (!(await permitted(caller, row.place.cwd, message.references))) return denied
+    const refused = () => refusedReference(caller, row.place.cwd, message.references)
+    const before = await refused()
+    if (before) return before
     let text = message.prompt
     for (const ref of message.references) {
       const file = await native.fileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
@@ -190,8 +208,7 @@ export function turnHandlers(parts?: SessionReaders) {
       text += '\n\n' + ref.path + '\n' + file.value
       if (text.length > MAX_PROMPT) return unsupported
     }
-    if (!(await permitted(caller, row.place.cwd, message.references))) return denied
-    return text
+    return (await refused()) ?? text
   }
   async function control({ caller, input, signal }: Control) {
     const result = await find(caller, input.session)
@@ -262,12 +279,11 @@ export function turnHandlers(parts?: SessionReaders) {
           const replay = item.replay(input.after)
           if (details) return { seq: serial, value: { phase, events: [], pending: await pending(), replay } }
           const requests = await pending()
-          const events =
-            'events' in replay
-              ? replay.events
-              : replay.history.flatMap((turn) => turn.events).filter((e) => e.sequence > input.after)
+          const stored = 'events' in replay ? undefined : replay.history.flatMap((turn) => turn.events)
+          const events = 'events' in replay ? replay.events : (stored ?? []).filter((e) => e.sequence > input.after)
           return {
             seq: sequence,
+            ...(stored && isInsideText(stored, input.after) && { missed: true as const }),
             value: { phase, events: events.map((event) => describe(event, requests)), pending: requests }
           }
         },

@@ -12,7 +12,7 @@ const order = { request: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11', prompt: 'Weiter
 async function ask(...answers: Answer[]) {
   const send = vi.fn(async (_path: string, _body?: unknown): Promise<Answer> => answers.shift()!)
   const seen: string[] = []
-  const answer = await settled(send, '/start', order, 0, ({ running }) => seen.push(running))
+  const answer = await settled(send, '/start', order, { onProgress: ({ running }) => seen.push(running) })
   return { answer, seen, bodies: send.mock.calls.map(([, body]) => body) }
 }
 

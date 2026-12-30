@@ -87,7 +87,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     path: inputs.path,
     name: inputs.name,
     save: (request) => edits.savePreview(request),
-    confirmOverwrite: () => edits.askOverwrite(inputs.name),
+    confirmOverwrite: (holds) => edits.askOverwrite(inputs.name, holds),
     show(shown) {
       preview.value = shown
       services.clearFailure()
@@ -98,9 +98,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
-  /** Die lokale Sicherung des aufgenommenen Entwurfs ist geschrieben (`use-markdown-draft.ts` liest erst danach). */
-  let settle: (done: Promise<void>) => void = () => undefined
-  const settled = new Promise<void>((resolve) => (settle = resolve))
+  /** Auch nach dem Start kann das bisherige Feld noch seinen Entwurf übergeben. */
+  const settled = shallowRef<ParkedDraft['settled']>()
 
   // Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
   watch(
@@ -108,7 +107,21 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     (on) => session.autoSaveChanged(on)
   )
 
+  let reading: 'requested' | 'edited' | undefined
+  function checkDisk(): void {
+    reading = 'requested'
+    reload()
+  }
+
   function received(update: FilePreview): void {
+    const edited = reading === 'edited'
+    reading = undefined
+    // Das Nachlesen kann vor einer weiteren Eingabe begonnen haben. Eine ältere Meldung darf
+    // diese Eingabe nicht als schon gesichert bestätigen, auch wenn der Text zufällig passt.
+    if (edited && model.dirty.value && update.kind === 'text' && toLf(update.text) === model.draft.value) {
+      checkDisk()
+      return
+    }
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -118,11 +131,17 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     restoreCaret()
   }
 
-  /** Ein Entwurf derselben Datei, deren altes Feld erst jetzt abhängt: Nur ein unverändertes Feld nimmt ihn auf. */
+  /** Der Wechsel hat die Frist der alten Ansicht beendet. Bei der Rückkehr beginnt sie für offene Änderungen neu. */
+  function resume(draft: ParkedDraft): void {
+    settled.value = draft.settled
+    if (draft.draft === undefined) return
+    session.restore(draft)
+    session.autoSaveChanged(edits.autoSave)
+  }
+
+  /** Nur ein unverändertes Feld übernimmt den Text. Der laufende Abgleich betrifft auch eine neuere Eingabe. */
   function adopted(draft: ParkedDraft): void {
-    if (model.dirty.value) return
-    model.restore(draft)
-    settle(draft.settled)
+    if (draft.draft === undefined || !model.dirty.value) resume(draft)
   }
 
   function start(): void {
@@ -130,11 +149,22 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     // Einhängen, nicht beim Aufbau: Das alte Feld hängt in derselben Runde womöglich erst nach dem Aufbau dieses ab
     // (app-rahmen/100), und die Darstellung des Markdown folgt nur einer Änderung des Textes.
     const parked = edits.takeParked(inputs.path)
-    if (parked) model.restore(parked)
-    settle(parked?.settled ?? Promise.resolve())
+    if (parked) resume(parked)
+    else settled.value = Promise.resolve(undefined)
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),
+      // Auch eine Eingabe mit anschließender Rücknahme ist neuer als die angeforderte Lesung.
+      watch(
+        model.draft,
+        () => {
+          if (reading) reading = 'edited'
+        },
+        { flush: 'sync' }
+      ),
+      watch(model.saving, (saving) => {
+        if (!saving && model.needsRead()) checkDisk()
+      }),
       services.preview.onUpdate((update) => {
         // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
         if (isOwnUpdate(update, { pane: inputs.pane, path: inputs.path })) received(update.preview)

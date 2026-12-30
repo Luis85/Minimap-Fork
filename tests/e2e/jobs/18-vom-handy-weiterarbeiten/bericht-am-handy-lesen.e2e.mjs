@@ -68,16 +68,16 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Karte antippen: der Bericht; ein Ziel außerhalb des Projekts bleibt Text', async () => {
         await card.click()
         await expect(byRole('heading', 'Stand der Arbeit', page)).toBeVisible()
-        await expect(byRole('button', ticket, page)).toBeVisible()
+        await expect(byRole('link', ticket, page)).toBeVisible()
         await expect(page.getByText('fremd/9')).toBeVisible()
-        await expect(byRole('button', 'fremd/9', page)).not.toBeAttached()
+        await expect(byRole('link', 'fremd/9', page)).not.toBeAttached()
       })
 
       await test.step('Ticket antippen und zweimal „Zurück“: der Bericht, dann der Chat', async () => {
-        await byRole('button', ticket, page).click()
+        await byRole('link', ticket, page).click()
         await expect(page.getByText('Abfahrten in Echtzeit.')).toBeVisible()
         await byRole('button', 'Zurück', page).click()
-        await expect(byRole('button', ticket, page)).toBeFocused()
+        await expect(byRole('link', ticket, page)).toBeFocused()
         await byRole('button', 'Zurück', page).click()
         await expect(card).toBeFocused()
         await expect(byRole('log', order, page).getByText(answer)).toBeVisible()

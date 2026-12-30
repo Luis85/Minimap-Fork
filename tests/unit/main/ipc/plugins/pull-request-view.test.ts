@@ -111,6 +111,12 @@ it('öffnet einen Pull Request aus Git, auch wenn GitHub nie antwortet, und beh�
   expect(
     await view()!.read({ root, id: 'pr-csv', local: true, signal: new AbortController().signal })
   ).not.toHaveProperty('value.view.problem')
+  // Ein sehr großer Vergleich hält Beschreibung und Tickets nicht auf.
+  local.mockImplementationOnce(() => new Promise(() => {}))
+  const early = await view()!.read({ root, id: 'pr-csv', local: true, signal: new AbortController().signal })
+  expect(early).toMatchObject({ value: { view: { description: fromGit.description, tickets: fromGit.tickets } } })
+  expect(early).not.toHaveProperty('value.view.problem')
+  expect(early).not.toHaveProperty('value.view.files')
   remote.inspect.mockResolvedValue({ reason: 'signed-out' })
   expect(await view()!.read({ root, id: 'pr-csv', signal: new AbortController().signal })).toMatchObject({
     value: { view: { ...fromGit, problem: 'signed-out' } }
@@ -149,6 +155,7 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
       id: 'pr-suche',
       description: 'Suche',
       platform: null,
+      features: ['suche'],
       tickets: [ticket, ticket.replace('04', '05')]
     })
     const refresh = vi.fn<NonNullable<PullRequestGit['refresh']>>(async () => ({
@@ -166,6 +173,8 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
     expect(listed).toMatchObject({ value: { syncedAt: Date.now() } })
     expect('value' in listed && listed.value.items.find(({ id }) => id === 'github-7')).toMatchObject({
       handover: 'queued',
+      // Die Akte liegt nur auf GitHub.
+      features: ['suche'],
       progress: { built: 1, total: 2 }
     })
     expect(core.prProfile.records.read()).toEqual(before)
@@ -355,4 +364,59 @@ it('bietet nach dem Abschalten nichts mehr an', () => {
   expect([view(), sessions(), handover()]).not.toContain(undefined)
   off()
   expect([view(), sessions(), handover()]).toEqual([undefined, undefined, undefined])
+})
+
+it('nennt Erledigtes für sich, die neuesten zuerst in Seiten, ohne GitHub und ohne etwas, das noch zu tun wäre', async () => {
+  const day = (at: number) => new Date(Date.UTC(2026, 0, at)).toISOString()
+  const more: Record<string, string> = {}
+  for (let at = 1; at <= 30; at++) {
+    const record = newRecord('alt-' + at, {
+      ...{ title: 'Alt ' + at, description: '', branch: 'alt-' + at, base: 'main', tickets: [], contextId: 'a' }
+    })
+    const text = writeRecord({ ...record, stage: 'in-review', closed: true, merged: true, mergedAt: day(at) })
+    more[`.minimap/pull-requests/alt-${at}.md`] = text
+  }
+  const { view, remote } = setup(null, more)
+  const first = await view()!.past({ root, from: 0 })
+  expect(first).toMatchObject({ value: { project: 'projekt', next: 30 } })
+  const { items } = (first as Extract<typeof first, { value: unknown }>).value
+  expect(items).toHaveLength(30)
+  // `pr-alt` schrieb der Aufbau eben erst als übernommen.
+  expect(items.slice(0, 3)).toMatchObject([
+    { id: 'pr-alt' },
+    { title: 'Alt 30', updatedAt: Date.parse(day(30)), done: 'merged' },
+    { title: 'Alt 29' }
+  ])
+  expect(items.every(({ done, handover, ready, review }) => done && !handover && !ready && !review)).toBe(true)
+  const rest = await view()!.past({ root, from: 30 })
+  expect(rest).toHaveProperty('value.items.length', 1)
+  expect(rest).not.toHaveProperty('value.next')
+  const open = await view()!.list({ root })
+  expect(open).toMatchObject({ value: { items: [{ id: 'pr-csv' }, { id: 'pr-ohne' }] } })
+  for (const call of Object.values(remote)) expect(call).not.toHaveBeenCalled()
+})
+
+it('nennt zu jeder Zeile ihre Features: aus der Akte, sonst aus ihren Tickets, nur aus diesem Backlog', async () => {
+  const record = newRecord('pr-mehr', {
+    ...{ title: 'Mehr', description: '', branch: 'mehr', base: 'main', contextId: 'a' },
+    tickets: [ticket]
+  })
+  const { view } = setup(null, {
+    '.minimap/pull-requests/pr-mehr.md': writeRecord({ ...record, features: ['suche', 'karten'] }),
+    '.minimap/pull-requests/pr-keins.md': writeRecord({ ...record, id: 'pr-keins', branch: 'keins', features: [] }),
+    '.minimap/pull-requests/pr-fremd.md': writeRecord({
+      ...{ ...record, id: 'pr-fremd', branch: 'fremd' },
+      features: undefined as never,
+      tickets: ['docs/anderswo/issues/01-a.md']
+    })
+  })
+  const listed = await view()!.list({ root })
+  const found = 'value' in listed ? listed.value.items.map(({ id, features }) => [id, features]) : []
+  expect(Object.fromEntries(found)).toEqual({
+    'pr-csv': ['export'],
+    'pr-ohne': ['export'],
+    'pr-mehr': ['suche', 'karten'],
+    'pr-keins': undefined,
+    'pr-fremd': undefined
+  })
 })

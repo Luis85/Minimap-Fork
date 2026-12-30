@@ -8,8 +8,10 @@
  */
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { appProgramBeside, coreLauncher } from '../adapters/core-launcher'
+import { logTail } from '../adapters/log-tail'
 import { platform } from '../adapters/platform'
 import { terminalInput } from '../adapters/terminal-input'
+import { terminalScreen } from '../adapters/terminal-screen'
 import type { MinimapCliRun } from './minimap-cli'
 import type { ServeParts } from './minimap-serve'
 import { terminalRefusal } from './own-command'
@@ -30,10 +32,14 @@ export function systemService(system: string, pid: number, env: ServeHost['env']
 
 export function hostServe({ env, program, doorFile }: ServeHost): ServeParts {
   const interactive = process.stdin.isTTY && process.stdout.isTTY
+  const answers = !terminalRefusal({ env, interactive })
   return {
     service: systemService(platform.id, process.pid, env),
     linuxRoot: linuxRoot(platform.id, process.geteuid?.()),
-    input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin, platform.id),
+    input: answers ? terminalInput(process.stdin, platform.id) : undefined,
+    // `dumb` kann nur Zeilen, etwa ein Terminal im Editor: Dort bleiben die getippten Befehle.
+    screen: answers && env['TERM'] !== 'dumb' ? terminalScreen(process.stdin, process.stdout, process) : undefined,
+    logTail: logTail(),
     launcher: coreLauncher({
       system: platform.id,
       env,

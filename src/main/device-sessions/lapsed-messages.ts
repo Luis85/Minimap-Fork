@@ -29,7 +29,6 @@ function whyOf({ unclear, restarted }: HeldMessage): RemoteLapsed['why'] {
 interface Resent {
   request: string
   attached: RemoteAttached | undefined
-  sender: string | undefined
 }
 
 export function lapsedMessages(store: HeldMessages) {
@@ -46,11 +45,6 @@ export function lapsedMessages(store: HeldMessages) {
     if (open.length < all.length) store.save(sessionOf(item), open)
     return open.filter(({ active, done }) => !active && !done)
   }
-  /** Am Server gehört sie dem Gerät, das sie schickte; ohne `sender` fragt niemand danach. */
-  const belongs = ({ device }: HeldMessage, sender: string | undefined): boolean =>
-    sender === undefined || device === sender
-  const find = (item: NativeItem, request: string, sender: string | undefined): HeldMessage | undefined =>
-    lapsed(item).find((message) => message.request === request && belongs(message, sender))
   function release(item: NativeItem, request: string): void {
     store.save(sessionOf(item), without(item, request))
   }
@@ -101,13 +95,13 @@ export function lapsedMessages(store: HeldMessages) {
      */
     async resend(
       item: NativeItem,
-      { request, attached, sender }: Resent,
+      { request, attached }: Resent,
       send: (request: string, attached: RemoteAttached | undefined) => Promise<RemoteReceipt>
     ): Promise<RemoteReceipt> {
       const message = store.of(sessionOf(item)).find((one) => one.request === request)
       if (!message || message.active === 'waits') return send(request, attached)
       if (message.done || (!message.active && hasBegun(item, message.id))) return { value: true }
-      if (message.active || !belongs(message, sender)) return { reason: 'changed' }
+      if (message.active) return { reason: 'changed' }
       const id = randomUUID()
       // Stürzt die App jetzt ab, ist danach offen, ob sie ankam.
       replace(item, request, () => ({ ...message, id, unclear: true, active: 'goes' }))
@@ -122,8 +116,8 @@ export function lapsedMessages(store: HeldMessages) {
       changed()
       return result
     },
-    withdraw(item: NativeItem, request: string, sender: string | undefined): RemoteReceipt {
-      if (!find(item, request, sender)) return { reason: 'changed' }
+    withdraw(item: NativeItem, request: string): RemoteReceipt {
+      if (!lapsed(item).some((message) => message.request === request)) return { reason: 'changed' }
       release(item, request)
       changed()
       return { value: true }

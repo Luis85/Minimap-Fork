@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
@@ -10,6 +11,8 @@ import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -19,6 +22,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
 import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -33,6 +37,7 @@ export const remote = {
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
+  sight: { title: 'View', tell: 'Share the open session' },
   notAllowed: 'Not allowed in the browser',
   reconnecting: 'Reconnecting',
   installHelp:
@@ -53,8 +58,13 @@ export const remote = {
   reply: 'Reply',
   ownAnswer: 'Your own answer',
   recommended: 'Recommended',
-  deny: 'Deny',
+  deny: 'Decline',
   approve: 'Approve once',
+  held: {
+    'credential-file': (count: number, names: string) =>
+      `Content not shown: ${count === 1 ? 'file' : 'files'} with credentials${names && ` (${names})`}. Review and approve on the PC.`,
+    'unclear-files': () => 'Content not shown: affected files unclear. Review and approve on the PC.'
+  },
   pairing: 'Checking the local network…',
   custom: 'Custom certificate. Check its address and issuer on the phone.',
   self: 'Local certificate. Compare this fingerprint with the browser certificate before trusting it.',
@@ -85,7 +95,7 @@ export const remote = {
   forget: 'Forget all and stop',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message chats in open projects, including later ones. In idea chats, the agent changes files in its own worktree without asking.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
@@ -111,6 +121,13 @@ export const remote = {
   'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Permissions still in effect',
+    removed: 'Removed device',
+    takeBack: 'Revoke',
+    takeBackFrom: (chat: string): string => `Revoke permissions: ${chat}`
+  },
   notice: {
     unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
     removed: (device: string): string => `Device ${device} is not valid: already removed.`,
@@ -126,8 +143,8 @@ export const remote = {
   unavailable: 'Remote Control is unavailable.',
   pairTitle: 'Connect to your computer',
   code: 'Access code',
-  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
-  codeDigit: 'Digit {index} of {length}',
+  codeMissing: (digits: number): string => (digits === 1 ? 'One digit left' : `${digits} digits left`),
+  codeNotFound: 'There is no six-digit code in it.',
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
@@ -139,6 +156,7 @@ export const remote = {
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
+  waits: remoteLoading,
   mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
@@ -160,7 +178,9 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
-  notServed: 'On a server, this cannot be done from the phone.',
+  cut: 'Offline',
+  since: (time: string): string => `Since ${time}`,
+  byTerminal: 'Turned on at the terminal',
   back: 'Back',
   cancel: 'Cancel',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -180,6 +200,8 @@ export const remote = {
   next: (title: string): string => `Next: ${title}`,
   closedProject: 'Project not open',
   readOnly: 'Read only',
+  unseen: 'Unread',
+  unseenBelow: 'Unread branches',
   earlier: 'Load older',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
@@ -217,6 +239,8 @@ export const remote = {
   target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
@@ -306,15 +330,24 @@ export const remote = {
     empty: `${sessionStart.reasons.empty}.`,
     'too-large': `${sessionStart.reasons['too-large']}.`,
     'no-history': `${sessionStart.reasons['no-history']}.`,
-    'no-pull': 'Pull request no longer available.',
-    'no-worktree': 'Pull request without a worktree.',
+    'no-pull': 'This work is no longer available.',
+    'no-worktree': 'There is no worktree for this work.',
     handed: 'Autopilot has moved on.',
     diverged: 'The worktree cannot be brought up to date with GitHub.',
     'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
+    begun: 'The first attempt already started a chat. Your new input was not sent.',
     slow: 'One step did not respond in time.',
+    cancelled: 'The start was cancelled.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
+  },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `“${was}” is no longer available. “${now}” applies now.`,
+    project: (now: string): string => `The project you chose is no longer open. “${now}” applies now.`,
+    accept: 'Accept',
+    attached: 'The attachments did not survive the reload. Attach them again.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
@@ -328,7 +361,7 @@ export const remote = {
     /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
     problem: {
       busy: 'The agent is still working.',
-      missing: 'This pull request is no longer available.',
+      missing: 'This work is no longer available.',
       open: 'Questions open or no tickets.',
       started: 'A computer has already started.',
       fork: 'The branch is in a fork.',
@@ -339,75 +372,6 @@ export const remote = {
       uncertain: 'Unconfirmed.'
     }
   },
-  pulls: {
-    lanes: {
-      question: 'Needs you',
-      running: 'Autopilot working',
-      queued: 'Waiting for Autopilot',
-      review: 'For review',
-      open: 'Open'
-    },
-    /** Über dem Backlog (`PullFilters.vue`). */
-    filter: { name: 'Filter and sort', lane: 'Status', stage: 'Stage', ci: 'CI', sort: 'Sort', clear: 'Clear filters' },
-    sorts: { status: 'By status', newest: 'Recently updated', oldest: 'Least recently updated' },
-    built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
-    one: 'Pull request',
-    sessions: 'Sessions',
-    noWorktree: 'None',
-    unlinked: 'Session started but not linked to the pull request.',
-    empty: 'No pull requests in the open projects',
-    unread: 'Pull requests could not be read',
-    oneUnread: 'Pull request not readable',
-    worktree: 'Worktree',
-    gone: 'This pull request is no longer available.',
-    neverSynced: 'Not synced yet',
-    noServer: 'On this computer only',
-    fetchFailed: 'Git server unreachable',
-    branches: 'Branches without pull request',
-    distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} ahead, ${behind} behind`,
-    ci: { passed: 'CI passed', failed: 'CI failed', pending: 'CI running' },
-    blocked: 'Blocked',
-    blockedBy: (refs: string): string => `Blocked by ${refs}`,
-    check: {
-      passed: 'Passed',
-      failed: 'Failed',
-      running: 'Running',
-      skipped: 'Skipped',
-      cancelled: 'Cancelled',
-      unknown: 'Unknown'
-    },
-    tickets: 'Tickets',
-    ticketUnread: 'Not readable',
-    details: 'Details',
-    branch: 'Branch',
-    commits: (count: number, more: boolean): string =>
-      count === 1 ? '1 commit' : `${count}${more ? '+' : ''} commits`,
-    files: (count: number): string => (count === 1 ? '1 file' : `${count} files`),
-    cut: 'Shortened',
-    gap: { none: 'No diff', cut: 'Diff shortened', large: 'Diff too large', same: 'No changed lines' },
-    newest: (shown: number, total: number): string => `Latest ${shown} of ${total}`,
-    first: (shown: number, total: number): string => `First ${shown} of ${total}`,
-    failedChecks: (count: number): string => (count === 1 ? '1 check failed' : `${count} checks failed`),
-    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
-    suggestFix: 'Suggest a prompt',
-    fixChecks: (names: string): string => `Fix the failed checks: ${names}`,
-    noChecks: 'No checks',
-    noComments: 'No comments',
-    noDiff: 'No diff available',
-    notRead: 'Nothing read from the platform',
-    without: (parts: string[], reason: string): string =>
-      parts.length ? `Without ${new Intl.ListFormat('en').format(parts)}: ${reason}` : reason,
-    problem: {
-      limited: 'GitHub limit reached',
-      offline: 'Platform not reachable',
-      'signed-out': 'Not signed in',
-      unavailable: 'Unavailable',
-      stale: 'Out of date',
-      differs: 'The platform has a different version',
-      missing: 'Branch not found on the PC',
-      conflict: 'Conflicting records on the PC',
-      busy: 'Another action is running',
-      unsupported: 'Repository not supported'
-    }
-  }
+  checks: remoteChecks,
+  pulls: remotePulls
 }

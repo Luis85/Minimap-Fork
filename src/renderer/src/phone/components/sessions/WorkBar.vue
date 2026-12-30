@@ -17,12 +17,12 @@ const agreed = computed(() => {
   const { shown, place, refusal } = props.work
   if (!shown || !place || refusal) return undefined
   const { idea, work } = t.value
+  const rest = shown.total - shown.files.length
   return {
     title: shown.title,
     target: `${place.repository} · ${place.isPublic ? idea.public : idea.private}`,
     count: work.files(shown.total),
-    files: shown.files,
-    more: shown.total - shown.files.length
+    files: rest ? [...shown.files, work.more(rest)] : shown.files
   }
 })
 const reading = computed(() => !agreed.value && !problem.value)
@@ -30,8 +30,13 @@ const reading = computed(() => !agreed.value && !problem.value)
 const retries = computed(() => !!props.work.failed && !props.work.refusal)
 const next = computed(() => {
   const { create, load } = props.work
-  return { word: retries.value ? t.value.retry : t.value.idea.publish, run: agreed.value ? create : load }
+  return {
+    word: retries.value ? t.value.retry : t.value.idea.publish,
+    run: agreed.value ? create : load,
+    disabled: props.locked || waiting.value || (!agreed.value && !retries.value)
+  }
 })
+const leave = computed(() => (props.work.refusal ? t.value.close : t.value.cancel))
 </script>
 
 <template>
@@ -46,14 +51,13 @@ const next = computed(() => {
         <span>{{ agreed.count }}</span>
         <ul tabindex="0" :aria-label="agreed.count">
           <li v-for="file in agreed.files" :key="file">{{ file }}</li>
-          <li v-if="agreed.more">{{ t.work.more(agreed.more) }}</li>
         </ul>
       </div>
       <div class="actions">
         <UButton color="neutral" variant="outline" @click="work.toggle(false)">
-          {{ work.refusal ? t.close : t.cancel }}
+          {{ leave }}
         </UButton>
-        <UButton v-if="!work.refusal" :disabled="locked || waiting || (!agreed && !retries)" @click="next.run">
+        <UButton v-if="!work.refusal" :disabled="next.disabled" @click="next.run">
           {{ next.word }}
         </UButton>
       </div>

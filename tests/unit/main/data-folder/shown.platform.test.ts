@@ -163,6 +163,29 @@ describe('view.show', () => {
   })
 })
 
+/** Anders als beim Datenordner darf der Name heraus, der Inhalt im Bild nicht (agenten-zugriff/73). */
+describe('Eine Fläche mit einer Datei, die Zugangsdaten enthält', () => {
+  it.each<[string, Shown]>([
+    ['Datei', { subject: { kind: 'file', entry: 'app/.env' } }],
+    ['Diff', { subject: { kind: 'diff', entry: 'app/.env', base: 'head' } }],
+    ['geteiltes Feld', { subject: OPEN, panes: [{ kind: 'file', entry: 'app/.env' }] }]
+  ])('%s: view.show nennt sie, view.capture gibt kein Bild', async (_name, shown) => {
+    const { answer, callers, shots } = await setup('beside', () => shown)
+    for (const caller of callers) {
+      expect(JSON.stringify(await answer('view.show', caller))).toContain('app/.env')
+      expect(await answer('view.capture', caller)).toEqual({ reason: 'private-files-shown' })
+    }
+    expect(shots).toEqual([])
+  })
+
+  it('erscheint sie erst während der Aufnahme, gibt es auch kein Bild; das eigene Fenster bekommt es', async () => {
+    const answers = [CLEAR, { entries: ['app/.env'], other: false }]
+    const { answer, inWindow } = await setup('beside', () => ({ subject: OPEN, answers }))
+    expect(await answer('view.capture')).toEqual({ reason: 'private-files-shown' })
+    expect(await inWindow('view.capture')).toMatchObject({ ok: true })
+  })
+})
+
 /** Ein Feature nennt die Ansicht ohne Pfad (M2-72); der Ordner des Boards macht einen daraus. */
 describe('Das Board mit einem Feature aus dem Datenordner', () => {
   const inData = `${DATA_NAME}/board`

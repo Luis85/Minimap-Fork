@@ -18,8 +18,8 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
   expect(first?.history).toEqual({
     from: 0,
     entries: [
-      { kind: 'message', role: 'user', text: 'Test' },
-      { kind: 'message', role: 'assistant', text: 'Hallo' }
+      { kind: 'message', role: 'user', text: 'Test', at: expect.any(Number) },
+      { kind: 'message', role: 'assistant', text: 'Hallo', at: expect.any(Number) }
     ],
     turns: [{ at: 2, turn: expect.any(String) }],
     arrived: [expect.any(String)]

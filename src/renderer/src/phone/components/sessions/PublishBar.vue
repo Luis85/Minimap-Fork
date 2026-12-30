@@ -28,10 +28,11 @@ const target = computed(() => {
 /** Ohne Ziel bleibt nach einem Fehler nur, noch einmal zu lesen, wohin er ginge. */
 const lost = computed(() => !!props.problem && !props.place)
 const action = computed(() => {
-  if (lost.value) return { word: t.value.retry, primary: false, disabled: false, run: () => emit('load') }
+  const quiet = { color: 'neutral', variant: 'outline' } as const
+  if (lost.value) return { word: t.value.retry, look: quiet, disabled: false, run: () => emit('load') }
   return {
     word: props.problem ? t.value.retry : t.value.idea.publish,
-    primary: props.main && !props.problem,
+    look: props.main && !props.problem ? ({ color: 'primary', variant: 'solid' } as const) : quiet,
     disabled: props.locked || !props.place,
     run: () => emit('publish')
   }
@@ -51,12 +52,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
         ><b v-if="problem" class="problem" role="alert">{{ t.idea.problem[problem] }}</b
         ><span v-if="!lost">{{ target }}</span></span
       >
-      <UButton
-        :color="action.primary ? 'primary' : 'neutral'"
-        :variant="action.primary ? 'solid' : 'outline'"
-        :disabled="action.disabled"
-        @click="action.run"
-      >
+      <UButton v-bind="action.look" :disabled="action.disabled" @click="action.run">
         {{ action.word }}
       </UButton>
     </template>

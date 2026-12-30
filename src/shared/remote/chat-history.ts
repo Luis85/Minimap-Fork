@@ -8,17 +8,29 @@ import type { PromptTextOf } from '../prompts/text-of'
 import type { HistoryEntry } from '../session'
 import { imageNameOf } from '../sessions/native-context'
 import type { MinimapItem } from '../sessions/minimap-item'
+import type { MinimapView } from '../sessions/minimap-view'
 import { toolTarget } from '../sessions/tool-target'
 import type { WokenBy } from '../sessions/woken-by'
 import { withoutFullPaths } from './history-page'
 
-/** Ein Anhang oder ein Eintrag aus Minimap; andere Arten schickt das Handy nicht. */
-type Reference = MinimapItem | { readonly kind: string; readonly name?: string }
+/** Ein Anhang, ein Eintrag aus Minimap oder die Ansicht am Handy; andere Arten schickt das Handy nicht. */
+type Reference = MinimapItem | MinimapView | { readonly kind: string; readonly name?: string }
 const isItem = (ref: Reference): ref is MinimapItem => ref.kind === 'minimap-item'
+const isView = (ref: Reference): ref is MinimapView => ref.kind === 'minimap-view'
+/** Wie der Verlauf sie zeigt; von der Ansicht nur die Stelle, kein Ordner. */
+function mentionOf(ref: Reference) {
+  if (isItem(ref)) return { kind: ref.item, id: ref.id, title: ref.title }
+  if (!isView(ref)) return undefined
+  const { kind: _kind, device: _device, seenAt: _at, project: _project, otherProject: _other, title, ...view } = ref
+  return { kind: 'view' as const, title, view }
+}
 
 interface Turn {
   prompt: string
   events: readonly NativeEvent[]
+  submittedAt?: number | undefined
+  /** Wann der Rechner welches Ereignis sah; alte Aufträge haben es nicht mehr. */
+  observed?: Readonly<Record<string, number>> | undefined
   woken?: WokenBy[] | undefined
   references?: readonly Reference[] | undefined
 }
@@ -58,16 +70,18 @@ interface Call extends Pick<Tool, 'action' | 'status'> {
 
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
 function turnRows(
-  { prompt, events, woken, references = [] }: Turn,
+  { prompt, events, submittedAt, observed = {}, woken, references = [] }: Turn,
   cwd: string,
   promptText: PromptTextOf
 ): { rows: HistoryEntry[]; calls: ReadonlyMap<string, Call> } {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
   const rows: (HistoryEntry | HistoryEntry[])[] = []
-  function say(role: 'user' | 'assistant', text: string): void {
+  /** Eine Antwort trägt die Zeit ihres ersten Stücks. */
+  function say(role: 'user' | 'assistant', { text, sequence }: { text: string; sequence: number }): void {
     const last = rows.at(-1)
+    const at = observed[sequence]
     if (role === 'assistant' && last && 'role' in last && last.role === role) last.text += text
-    else rows.push({ kind: 'message', role, text })
+    else rows.push({ kind: 'message', role, text, ...(at !== undefined && { at }) })
   }
   const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
   const files = references.flatMap((ref) =>
@@ -75,11 +89,12 @@ function turnRows(
       ? [ref.name]
       : []
   )
-  const mentions = references.filter(isItem).map(({ item, id, title }) => ({ kind: item, id, title }))
+  const mentions = references.flatMap((ref) => mentionOf(ref) ?? [])
   rows.push({
     kind: 'message',
     role: 'user',
     text: woken ? prompt : taskOf(prompt, promptText),
+    ...(submittedAt !== undefined && { at: submittedAt }),
     ...(woken && { woken }),
     ...(images && { images }),
     ...(files.length && { files }),
@@ -105,8 +120,8 @@ function turnRows(
     call.entries.push(toolEntry(tool, tool.cwd ?? cwd))
   }
   for (const event of events) {
-    if (event.kind === 'text-delta') say('assistant', event.text)
-    if (event.kind === 'steered') say('user', event.text)
+    if (event.kind === 'text-delta') say('assistant', event)
+    if (event.kind === 'steered') say('user', event)
     if (event.kind === 'tool') use(event.tool)
   }
   return { rows: rows.flat(), calls }

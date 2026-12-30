@@ -11,10 +11,12 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 
 - [Agentenzentrierte Chats](specs/zielbild/system-design/stand-09/implementierungsplan.md) · Hauptchat, gemeinsame Sessions und Archiv am Handy, Tickets 516 bis 524.
 
+- [Remote Control per CLI](specs/cli-server.md) · Server im Kern von #369, Rechte je Projekt und Live-Updates.
+- [Server als Engine](specs/server-als-engine.md): der Server als Kern, App, CLI, Terminals und Handy als Clients, interaktiv oder im Hintergrund.
+- [Gemeinsames Terminal](specs/gemeinsames-terminal.md): eine Shell, die das Handy startet und die auch das Standardterminal am Rechner zeigt.
 - [Zielbild](specs/zielbild/README.md) (Entwurf, #386): Sitemap, Informationsarchitektur und User Flows der Handyseite über alle Entwürfe.
 - [User Feedback](specs/user-feedback.md) · [Clickdummy](prototype/user-feedback/README.md) für den Weg vom Feedback-Chat zum öffentlichen GitHub-Issue.
 - [Backlog](specs/backlog.md) (Entwurf): Feature-Backlog, Planung und Arbeitsstände auf Basis lokaler Markdown-Dateien.
-- [Remote Control per CLI](specs/cli-server.md) · Server im Kern von #369, Rechte je Projekt und Live-Updates.
 - [Ausbau](specs/ausbau.md): alle laufenden Sessions, Pull Requests mit Details, native Sessions starten, bessere Ansicht für Sessions, die nur lesbar sind.
 - [Vom Chat zum PR-Stack](specs/pr-stack.md) · [Clickdummy](prototype/pr-stack/README.md) · #385
 

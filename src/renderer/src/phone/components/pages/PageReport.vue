@@ -2,14 +2,13 @@
 /** Der Bericht zum Lesen: Kurzfassung, Übersichten, Befunde und Prüfungen, in dieser Reihenfolge. */
 import { computed } from 'vue'
 import type { ReportFrame } from '../../../../../shared/interactions/quick/report'
-import { useMessages } from '../../../composables/use-i18n'
+import { useReportWords } from '../../composables/use-report-words'
 import PageFinding from './PageFinding.vue'
 import PageTable from './PageTable.vue'
 import PageText from './PageText.vue'
 
 const props = defineProps<{ report: ReportFrame }>()
-const messages = useMessages()
-const words = computed(() => messages.value.interactions.report)
+const words = useReportWords()
 const checks = computed(() =>
   (props.report.checks ?? []).map(({ id, requirement, test, result }) => ({
     id,

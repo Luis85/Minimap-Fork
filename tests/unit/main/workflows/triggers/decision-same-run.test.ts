@@ -1,6 +1,6 @@
 // Fragt ein Lauf mit mehreren Schritten dieselbe Entscheidung ab, gilt eine Antwort, die er vor der Frist genutzt hat, auch
 // danach für seine weiteren Schritte (E332, workflow-board/96). Für andere Läufe und für Antworten, die er nicht genutzt hat,
-// gilt die Frist (E334, ./decision-deadline.test.ts).
+// gilt die Frist (E334, E357, ./decision-deadline.test.ts).
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import { box, chain, gate, human, next, ok, setup, wait } from './decision-runs.testutil'
@@ -169,11 +169,14 @@ describe('Ein älteres Journal nennt nicht, welche Antwort der erste Schritt nut
     expect(world.ran).toHaveLength(1)
   })
 
-  it.each<[string, boolean, boolean]>([
-    ['kam sie erst danach', true, true],
-    ['ist nicht bekannt, wann sie kam', false, false]
-  ])('%s, ist der zweite abgelehnt', async (_name, timed, correct) => {
-    const world = await old(timed, correct)
+  it('kam sie erst danach, gilt sie für den zweiten auch: Er wartete schon auf sie (E357)', async () => {
+    const world = await old(true, true)
+    await world.completed(world.runId)
+    expect(new Set(world.usedBy(world.runId))).toEqual(new Set(['e2']))
+  })
+
+  it('ist nicht bekannt, wann sie kam, ist der zweite abgelehnt', async () => {
+    const world = await old(false)
     await refusedAtSecond(world, world.runId)
   })
 })

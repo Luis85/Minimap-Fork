@@ -36,3 +36,4 @@ Einträge (1): `gitActions.run`. Einordnung je Eintrag: [Tabelle](../../architec
 ## Comments
 
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-9). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
+- 2026-12-28 (aus dem Gegenlesen von git/10): Der Dienst der Git-Läufe kennt Umgebung und Kennung eines Laufs, aber keinen Besitzer. Wer einen Lauf abbrechen, seine Rückfrage beantworten und seine Ausgabe sehen darf, muss darum das Tor regeln; ohne eigene Regel dürfte es jeder, der die Kennung kennt.

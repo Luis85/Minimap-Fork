@@ -34,8 +34,11 @@ interface QuestionParts {
   /** Strg+C, das nicht als Signal kam. */
   interrupt(): void
   words: Words
-  /** Nimmt Zeilen, solange keine Frage steht, ab `rest` (remote-control/146); ohne ihn liest dann niemand. */
-  idle?: ((text: string) => void) | undefined
+  /**
+   * Liest, solange keine Frage steht, ab `rest`: getippte Befehle (remote-control/146) oder das Menü (482). `end` meldet das
+   * Ende der Eingabe. Ohne ihn liest dann niemand.
+   */
+  idle?: ((end: () => void) => Disposable) | undefined
 }
 
 type AccessEvent = Extract<CoreEvent, { event: `access-${string}` }>
@@ -100,7 +103,7 @@ export function createServeQuestions({ input, say, send, interrupt, words, idle 
   let rests = false
 
   function rest(): void {
-    if (rests && idle && !resting && !over && !current) resting = input.lines({ line: idle, end: ended })
+    if (rests && idle && !resting && !over && !current) resting = idle(ended)
   }
 
   function next(): void {

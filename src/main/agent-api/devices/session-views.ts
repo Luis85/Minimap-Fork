@@ -35,16 +35,26 @@ async function rowsFor(device: DevicePass): Promise<RemoteRow[] | undefined> {
   return device.caller.control ? rows : rows?.map(withoutRequest)
 }
 
+/** Was die Zeilen zeigen. Das Alter wird zum Zeitpunkt: Vergeht nur Zeit, zählt das Handy selbst weiter. */
+function rowsMark(rows: readonly RemoteRow[]): string {
+  const now = Date.now()
+  const since = (quietMs: number | undefined) => quietMs !== undefined && Math.round((now - quietMs) / 1_000)
+  return JSON.stringify(rows.map(({ quietMs, ...row }) => [row, since(quietMs)]))
+}
+
 /** Während der ersten Lesung eingegangene Änderungen folgen ihr. Bei mehreren genügt der neueste ganze Stand. */
 function changes<T>(
   device: DevicePass,
   id: string,
   signal: AbortSignal,
-  read: () => Promise<T | undefined>
+  read: () => Promise<T | undefined>,
+  /** Woran sich ein neuer Stand erkennt; ohne Angabe gilt jeder als neu. */
+  markOf?: (value: T) => string
 ): StreamSource<T, T> {
   let seq = 0
+  let sent: string | undefined
   let pending: Promise<unknown> = Promise.resolve()
-  function snapshot() {
+  function next() {
     const frame = pending.then(async () => {
       if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error()
       const value = await read()
@@ -55,7 +65,11 @@ function changes<T>(
     return frame
   }
   return {
-    snapshot,
+    async snapshot() {
+      const frame = await next()
+      sent = markOf?.(frame.value)
+      return frame
+    },
     subscribe(report, fail) {
       const sessions = device.targets.sessions
       if (!sessions) throw new Error('unavailable')
@@ -71,8 +85,11 @@ function changes<T>(
       async function refresh() {
         dirty = false
         try {
-          const frame = await snapshot()
-          if (active && !signal.aborted) report(frame)
+          const frame = await next()
+          const mark = markOf?.(frame.value)
+          if (!active || signal.aborted || (mark !== undefined && mark === sent)) return
+          sent = mark
+          report(frame)
         } catch {
           if (active && !signal.aborted) fail?.()
         } finally {
@@ -129,7 +146,7 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
     ...atDevice,
     async open({ device, signal }) {
       if (!device?.targets.sessions) return { reason: 'unavailable' }
-      return changes(device, '', signal, () => rowsFor(device))
+      return changes(device, '', signal, () => rowsFor(device), rowsMark)
     }
   },
   'sessions.timeline': {

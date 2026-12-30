@@ -15,6 +15,8 @@ export interface OnwardOptions {
   deviceCurrent?: (() => boolean) | undefined
   /** Erfährt die Schritte eines Starts, den ein Gerät beginnt. */
   onProgress?: ((progress: StartProgress) => void) | undefined
+  /** Das Gerät will diesen Start nicht mehr; anders als `signal` nimmt es ihm kein Recht. */
+  cancelled?: AbortSignal | undefined
   signal?: AbortSignal | undefined
 }
 

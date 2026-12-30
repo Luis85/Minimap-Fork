@@ -9,6 +9,7 @@ import { isFullHash } from '../../shared/git/history'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import { configuredRemoteNames } from '../../shared/git/remotes'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
+import type { GitQuestion } from './git-run'
 import { failure, output, readHead, type PanelRun } from './panel-run'
 
 type PushReader = Pick<GitCli, 'pushUrls' | 'pushConfig' | 'pushTargets'>
@@ -150,6 +151,28 @@ async function unchanged(run: PanelRun, to: Destination, head: string) {
   return local?.branch === to.branch && local.head === (to.checkoutHead ?? head) && run.current()
 }
 
+/** Die Frage vor dem Überschreiben nennt die Spitze, die dabei verschwindet. */
+function overwriteQuestion(to: Destination, head: string, expected: string): GitQuestion {
+  const text = messages().gitSync.force
+  return {
+    title: text.title,
+    body: text.body(to.remote + '/' + to.target, head, expected),
+    action: text.action,
+    overwrites: expected
+  }
+}
+
+/**
+ * Die Spitze, deren Überschreiben genau hier schon bestätigt ist. Dann geht gleich der Push mit dieser Lease hinaus, statt
+ * erst noch einmal abgewiesen zu werden; hat sie sich bewegt, weist die Gegenstelle ihn ab.
+ */
+async function confirmedLease(run: PanelRun, to: Destination, head: string) {
+  if (to.checkoutHead) return
+  const answer = run.answers.find(({ overwrites }) => overwrites !== undefined && isFullHash(overwrites))
+  if (!answer?.overwrites || !run.confirm(overwriteQuestion(to, head, answer.overwrites))) return
+  return (await endpoint(run.cli, run.target.root, to.remote, false)) === to.endpoint ? answer.overwrites : undefined
+}
+
 /** Die Spitze nach Ablehnung ausdrücklich lesen. Ein abweichendes Fetch-Ziel
  * liefert keine belastbare Freigabe. Kein Fetch im Hintergrund. */
 async function retryWithLease(run: PanelRun, to: Destination, head: string): Promise<GitActionOutcome> {
@@ -164,13 +187,7 @@ async function retryWithLease(run: PanelRun, to: Destination, head: string): Pro
     .filter((line) => line.endsWith('\t' + ref))
   const expected = matches[0]?.split('\t')[0]
   if (matches.length !== 1 || !expected || !isFullHash(expected) || !run.current()) return failure('rejected')
-  const text = messages().gitSync.force
-  const confirmed = await run.confirm({
-    title: text.title,
-    body: text.body(to.remote + '/' + to.target, head, expected),
-    action: text.action
-  })
-  if (!confirmed || !run.current()) return failure('rejected')
+  if (!run.confirm(overwriteQuestion(to, head, expected)) || !run.current()) return failure('rejected')
   return send(run, to, head, expected)
 }
 
@@ -183,7 +200,7 @@ async function send(run: PanelRun, to: Destination, head: string, lease?: string
   if ('reason' in end) return failure(publicationFailure(end.reason))
   if (!end.exitCode) return { ok: true }
   if (!pushRejected(end.output)) return failure('failed', lastOutputLine(end.output))
-  if (lease || to.checkoutHead || !run.current()) return failure('rejected')
+  if (lease || to.checkoutHead || !run.current()) return failure('rejected', lastOutputLine(end.output))
   const retry = await retryWithLease(run, to, head)
   return !retry.ok && retry.reason === 'rejected' ? failure('rejected', lastOutputLine(end.output)) : retry
 }
@@ -213,33 +230,39 @@ export async function publishThrough(
   if ('reason' in ancestor || ancestor.exitCode !== 0 || !(await unchanged(run, to, head))) return failure('refused')
   const words = messages().gitSync.through
   if (
-    !(await run.confirm({
+    !run.confirm({
       title: words.title,
       action: words.action,
       body: words.body(through, to.remote + '/' + to.target)
-    }))
+    })
   )
     return failure('cancelled')
   return publishCommit(run, { ...to, checkoutHead: head }, through)
+}
+
+/** Commits, die ein Hook änderte und niemand seither ansah, gehen nur mit Bestätigung hinaus. */
+function confirmChanged(run: PanelRun, to: Destination, pending: readonly string[]) {
+  const text = messages().gitSync.changed
+  return pending.every(
+    (commit) =>
+      run.current() &&
+      run.confirm({ title: text.title, body: text.body(commit, to.remote + '/' + to.target), action: text.action })
+  )
+}
+
+/** Dieselbe Frage vor dem Commit, der gleich mit hinausgeht: Er enthält alles, was `head` enthält. */
+export async function mayPublishAfter(run: PanelRun, to: Destination, head: string): Promise<boolean> {
+  const pending = isFullHash(head) ? await relevantReviews(run, head) : []
+  // Lässt sich das nicht klären, weist das Veröffentlichen es nachher ab.
+  return !pending || confirmChanged(run, to, pending)
 }
 
 export async function publishCommit(run: PanelRun, to: Destination, head: string): Promise<GitActionOutcome> {
   if (!isFullHash(head)) return failure('refused')
   const pending = await relevantReviews(run, head)
   if (!pending) return failure('refused')
-  for (const commit of pending) {
-    const text = messages().gitSync.changed
-    if (
-      !run.current() ||
-      !(await run.confirm({
-        title: text.title,
-        body: text.body(commit, to.remote + '/' + to.target),
-        action: text.action
-      }))
-    )
-      return failure('cancelled')
-  }
-  const result = await send(run, to, head)
+  if (!confirmChanged(run, to, pending)) return failure('cancelled')
+  const result = await send(run, to, head, await confirmedLease(run, to, head))
   if (result.ok) for (const commit of pending) run.pendingReview.get(run.target.repository)?.delete(commit)
   if (!result.ok || !to.first) return result
   return setTracking(run, to, head)

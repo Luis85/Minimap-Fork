@@ -29,3 +29,6 @@ Auf Wunsch der Projektleitung festgehalten (27.12.2026), noch nicht bauen. Mit 1
   - Prüfung: critical · Aufruf aus einer Session und ohne Terminal wird abgewiesen · manual
 
 ## Comments
+
+- 29.12.2026, Projektleitung: Der Nutzer arbeitet jetzt über den Server. Neustart und Updates übernimmt 366; die Kriterien hier gelten dafür mit.
+- 30.12.2026: Hintergrundbetrieb und Geräteverwaltung sind in 510 und 512 zugeschnitten; die Kriterien hier gelten dort mit.

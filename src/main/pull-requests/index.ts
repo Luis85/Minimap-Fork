@@ -9,8 +9,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { FastlaneTarget } from '../../shared/pull-request-claim'
 import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
-import { prChecks } from './checks'
-import { passed } from '../../shared/pr-checks'
+import { allowed, projectCheckReads } from './checks'
 import { samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import {
   checksBeforeResend,
@@ -62,7 +61,7 @@ export type { ReadingReason } from './reading'
 export { sourcePlatform } from './source-platform'
 export { linkedPulls, linkSession, unlinkSessions } from './place'
 export { listedTickets } from './records'
-export { glanceOf, MAX_TICKETS, prTickets, questionIn, viewOf } from './view'
+export { glanceOf, isSettled, lastDone, MAX_TICKETS, prTickets, questionIn, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export { createPullRequestWatch } from './watch'
 export { createPullRequestClaims } from './claims'
@@ -174,8 +173,8 @@ export function createPullRequests(parts: PrParts) {
         if ('reason' in lease) return { reason: 'busy' }
         leases.push(lease.value)
       }
-      if (action.kind === 'merge' && !passed(await prChecks(parts, w.root, p, action.head)))
-        return { reason: 'blocked' }
+      const merges = action.kind === 'merge'
+      if (merges && !(await allowed(parts, w.root, p, action, remote))) return { reason: 'blocked' }
       return await remote.run(w.root, p, action)
     } finally {
       for (const lease of leases) lease.dispose()
@@ -201,7 +200,7 @@ export function createPullRequests(parts: PrParts) {
     if (checked.value.diffMissing) return 'no-diff'
     if (checked.value.incomplete) return 'blocked'
     if (p.platform && !checked.value.checksPassed) return 'blocked'
-    if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
+    if (!(await allowed(parts, w.root, p, action, { inspect: async () => checked }))) return 'blocked'
     p.approvedAt = Date.now()
     p.approval = action.head + ':' + action.base
   }
@@ -383,6 +382,12 @@ export function createPullRequests(parts: PrParts) {
     /** `local`: nur der Vergleich aus lokalen Commits, ohne auf die Plattform zu warten. */
     inspect: (root: AbsolutePath, id: string, signal?: AbortSignal, local = false) =>
       whole.inspect(root, id, local, signal),
+    ...projectCheckReads(parts, (root, id, work) =>
+      using(root, false, async (w) => {
+        const hit = foundIn(w, id)
+        return 'reason' in hit ? hit : work(hit.value)
+      })
+    ),
     /** Holt den Stand vom Git-Server und von GitHub, ohne das Projekt zu sperren oder etwas zu speichern (`live.ts`). */
     async refresh(root: AbsolutePath, asked?: boolean): Promise<PrResult<object>> {
       const now = await using(root, false, async ({ project, state }) => ({ value: { project, known: state.remote } }))
@@ -405,6 +410,7 @@ export function createPullRequests(parts: PrParts) {
     isGone: live.isGone,
     /** Seine Tickets am Commit auf GitHub oder an der Spitze seines Branches. */
     ticketsAt: live.tickets,
+    featuresAt: live.features,
     /** Hält die Sperre des Projekts erst beim Übernehmen, nicht während des Abrufs. */
     sync: (root: AbsolutePath, signal: AbortSignal) =>
       guarded<PrSnapshot>(async () => {

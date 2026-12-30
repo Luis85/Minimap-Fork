@@ -45,3 +45,4 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 - Die Seite am Handy zeigt am Server noch Knöpfe für gesperrte Wege (etwa Umbenennen); ausgeblendet werden sie, sobald der Umbau aus #372 hier ist.
 - **Grenze:** Ist unklar, ob die erste wartende Nachricht ankam, löst das nur ihr Gerät. Wird es vorher entfernt, bleiben die dahinter liegen, bis die Freigabe neu beginnt.
 - Was gesperrt ist, antwortet mit dem Grund `not-served`. Das Handy zeigt dafür bis zur Anpassung der Seite noch „Unbestätigt.“; der verständliche Satz kommt nach dem Merge von #372.
+- 29.12.2026, Nutzer: „ja, am server freischalten“. „Alles erlauben“ geht damit auch am Server, je Chat und nur mit beiden Rechten des Geräts; das ersetzt seine Entscheidung vom 27.12.2026, 15:50 Uhr. Eine vorher in der App getroffene Wahl gilt dort jetzt ebenfalls. „Für diesen Chat erlauben“ bleibt gesperrt.

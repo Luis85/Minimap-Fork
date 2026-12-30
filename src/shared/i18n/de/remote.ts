@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
@@ -10,6 +11,8 @@ import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -19,6 +22,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
 import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -36,6 +40,8 @@ export const remote = {
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
   whileOpen: 'Bei offener Seite',
+  /** Der Schalter dafür, dass ein Agent erfährt, welche Session am Handy offen ist (252). */
+  sight: { title: 'Ansicht', tell: 'Offene Session mitteilen' },
   notAllowed: 'Im Browser nicht erlaubt',
   reconnecting: 'Verbinde erneut',
   installHelp:
@@ -58,6 +64,12 @@ export const remote = {
   recommended: 'Empfohlen',
   deny: 'Ablehnen',
   approve: 'Einmal erlauben',
+  /** Warum eine Änderung ohne Inhalt dasteht; Namen nur, wenn nicht alle Dateien der Anfrage gemeint sind. */
+  held: {
+    'credential-file': (count: number, names: string) =>
+      `Inhalt nicht angezeigt: ${count === 1 ? 'Datei' : 'Dateien'} mit Zugangsdaten${names && ` (${names})`}. Am Rechner prüfen und freigeben.`,
+    'unclear-files': () => 'Inhalt nicht angezeigt: Betroffene Dateien unklar. Am Rechner prüfen und freigeben.'
+  },
   pairing: 'Lokales Netzwerk wird geprüft …',
   custom: 'Eigenes Zertifikat. Adresse und Aussteller am Handy prüfen.',
   self: 'Lokales Zertifikat. Vor dem Vertrauen diesen Fingerabdruck mit dem Zertifikat im Browser vergleichen.',
@@ -88,7 +100,7 @@ export const remote = {
   forget: 'Alle Geräte entfernen und beenden',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Chats der offenen Projekte anschreiben, auch spätere. In Ideen-Chats ändert der Agent Dateien im eigenen Worktree ohne Rückfrage.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
@@ -117,6 +129,13 @@ export const remote = {
   'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Erlaubnisse gelten noch',
+    removed: 'Entferntes Gerät',
+    takeBack: 'Zurücknehmen',
+    takeBackFrom: (chat: string): string => `Erlaubnisse zurücknehmen: ${chat}`
+  },
   /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
   notice: {
     unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
@@ -133,8 +152,8 @@ export const remote = {
   unavailable: 'Remote Control ist nicht verfügbar.',
   pairTitle: 'Mit deinem Rechner verbinden',
   code: 'Zugangscode',
-  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
-  codeDigit: 'Ziffer {index} von {length}',
+  codeMissing: (digits: number): string => (digits === 1 ? 'Noch eine Ziffer' : `Noch ${digits} Ziffern`),
+  codeNotFound: 'Darin steht kein sechsstelliger Code.',
   openInSafari: 'In Safari öffnen',
   connectHere: 'Hier verbinden',
   send: 'Senden',
@@ -146,6 +165,7 @@ export const remote = {
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
+  waits: remoteLoading,
   mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
@@ -168,8 +188,11 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `Stand ${time}`,
   disconnected: 'Verbindung verloren',
-  /** Der Rechner läuft als Server und bietet das vom Handy aus nicht an. */
-  notServed: 'Am Server geht das nicht vom Handy aus.',
+  /** Dasselbe in einem Wort, für die Titelleiste. */
+  cut: 'Getrennt',
+  since: (time: string): string => `Seit ${time}`,
+  /** Die Freigabe läuft, weil ein `minimap serve --remote` offen ist. */
+  byTerminal: 'Am Terminal eingeschaltet',
   back: 'Zurück',
   cancel: 'Abbrechen',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -192,6 +215,10 @@ export const remote = {
   next: (title: string): string => `Nächste: ${title}`,
   closedProject: 'Projekt nicht geöffnet',
   readOnly: 'Nur lesen',
+  /** Ein Chat mit einer Antwort oder Frage, die noch niemand sah; nur für Vorleser, sonst sagt es der kräftige Titel. */
+  unseen: 'Ungelesen',
+  /** Ungelesenes in einem seiner Zweige, die die Liste gerade nicht zeigt. */
+  unseenBelow: 'Zweige mit Ungelesenem',
   earlier: 'Ältere laden',
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
@@ -230,6 +257,8 @@ export const remote = {
   target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
@@ -323,15 +352,24 @@ export const remote = {
     empty: `${sessionStart.reasons.empty}.`,
     'too-large': `${sessionStart.reasons['too-large']}.`,
     'no-history': `${sessionStart.reasons['no-history']}.`,
-    'no-pull': 'Pull Request nicht mehr verfügbar.',
-    'no-worktree': 'Pull Request ohne Worktree.',
+    'no-pull': 'Diese Arbeit ist nicht mehr verfügbar.',
+    'no-worktree': 'Zu dieser Arbeit gibt es keinen Worktree.',
     handed: 'Der Autopilot ist inzwischen weiter.',
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
+    begun: 'Der erste Versuch hat schon einen Chat begonnen. Deine neue Eingabe ist nicht gesendet.',
     slow: 'Ein Schritt antwortete nicht rechtzeitig.',
+    cancelled: 'Der Start ist abgebrochen.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
+  },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `„${was}“ steht nicht mehr zur Wahl. Jetzt gilt „${now}“.`,
+    project: (now: string): string => `Das gewählte Projekt ist nicht mehr geöffnet. Jetzt gilt „${now}“.`,
+    accept: 'So übernehmen',
+    attached: 'Die Anhänge haben das Neuladen nicht überstanden. Hänge sie neu an.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
@@ -345,7 +383,7 @@ export const remote = {
     /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
     problem: {
       busy: 'Der Agent arbeitet noch.',
-      missing: 'Dieser Pull Request ist nicht mehr verfügbar.',
+      missing: 'Diese Arbeit ist nicht mehr verfügbar.',
       open: 'Fragen offen oder keine Tickets.',
       started: 'Ein Rechner hat schon angefangen.',
       fork: 'Der Branch liegt in einem Fork.',
@@ -356,89 +394,6 @@ export const remote = {
       uncertain: 'Unbestätigt.'
     }
   },
-  /** Pull Requests auf dem Handy (remote-control/12); Stufen und Reiter stehen im Katalog der Pull Requests. */
-  pulls: {
-    /** Wie ein PR im Backlog steht (`pull-list.ts`). */
-    lanes: {
-      question: 'Braucht dich',
-      running: 'Autopilot arbeitet',
-      queued: 'Wartet auf Autopilot',
-      review: 'Zur Prüfung',
-      open: 'Offen'
-    },
-    /** Über dem Backlog (`PullFilters.vue`). */
-    filter: {
-      name: 'Filter und Sortierung',
-      lane: 'Status',
-      stage: 'Stufe',
-      ci: 'CI',
-      sort: 'Sortierung',
-      clear: 'Filter zurücksetzen'
-    },
-    sorts: { status: 'Nach Status', newest: 'Zuletzt geändert', oldest: 'Am längsten unverändert' },
-    built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
-    one: 'Pull Request',
-    // Sessions zu einem Pull Request (remote-control/13).
-    sessions: 'Sessions',
-    noWorktree: 'Keiner',
-    unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
-    empty: 'Keine Pull Requests in den offenen Projekten',
-    unread: 'Pull Requests nicht lesbar',
-    oneUnread: 'Pull Request nicht lesbar',
-    worktree: 'Worktree',
-    gone: 'Dieser Pull Request ist nicht mehr verfügbar.',
-    neverSynced: 'Noch nicht abgeglichen',
-    noServer: 'Nur auf diesem Rechner',
-    fetchFailed: 'Git-Server nicht erreichbar',
-    branches: 'Branches ohne Pull Request',
-    distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} voraus, ${behind} zurück`,
-    ci: { passed: 'CI grün', failed: 'CI rot', pending: 'CI läuft' },
-    blocked: 'Blockiert',
-    blockedBy: (refs: string): string => `Blockiert durch ${refs}`,
-    check: {
-      passed: 'Bestanden',
-      failed: 'Fehlgeschlagen',
-      running: 'Läuft',
-      skipped: 'Übersprungen',
-      cancelled: 'Abgebrochen',
-      unknown: 'Unbekannt'
-    },
-    tickets: 'Tickets',
-    ticketUnread: 'Nicht lesbar',
-    details: 'Details',
-    branch: 'Branch',
-    commits: (count: number, more: boolean): string =>
-      count === 1 ? '1 Commit' : `${count}${more ? '+' : ''} Commits`,
-    files: (count: number): string => (count === 1 ? '1 Datei' : `${count} Dateien`),
-    cut: 'Gekürzt',
-    /** Warum an einer Datei Zeilen fehlen (`PrFileView.gap`); `same`: Es gibt keine, etwa beim Umbenennen. */
-    gap: { none: 'Ohne Diff', cut: 'Diff gekürzt', large: 'Diff zu groß', same: 'Ohne geänderte Zeilen' },
-    newest: (shown: number, total: number): string => `Die jüngsten ${shown} von ${total}`,
-    first: (shown: number, total: number): string => `Die ersten ${shown} von ${total}`,
-    failedChecks: (count: number): string =>
-      count === 1 ? '1 Prüfung fehlgeschlagen' : `${count} Prüfungen fehlgeschlagen`,
-    /** Vorschlag für die erste Nachricht; der Nutzer sieht und ändert ihn vor dem Senden. */
-    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
-    suggestFix: 'Auftrag vorschlagen',
-    fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
-    noChecks: 'Keine Prüfungen',
-    noComments: 'Keine Kommentare',
-    noDiff: 'Kein Diff verfügbar',
-    notRead: 'Kein Stand der Plattform',
-    without: (parts: string[], reason: string): string =>
-      parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
-    /** Warum Angaben fehlen (`PrView.problem`). */
-    problem: {
-      limited: 'GitHub-Limit erreicht',
-      offline: 'Plattform nicht erreichbar',
-      'signed-out': 'Nicht angemeldet',
-      unavailable: 'Nicht verfügbar',
-      stale: 'Stand veraltet',
-      differs: 'Auf der Plattform steht ein anderer Stand',
-      missing: 'Branch auf dem Rechner nicht gefunden',
-      conflict: 'Angaben auf dem Rechner widersprechen sich',
-      busy: 'Eine andere Aktion läuft',
-      unsupported: 'Repository nicht unterstützt'
-    }
-  }
+  checks: remoteChecks,
+  pulls: remotePulls
 }

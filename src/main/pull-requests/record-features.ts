@@ -1,12 +1,12 @@
 /**
- * Zu welchen Features ein Pull Request gehört (workflows/88): die Ordner der Tickets, die sein Datensatz nennt. Es gilt der
- * Datensatz im Worktree seines Branches, sonst der im geöffneten Ordner. Gelesen wird im selben Durchgang wie GitHub
+ * Zu welchen Features ein Pull Request nach seinem Datensatz gehört (workflows/88), mit der Regel aus
+ * `src/shared/pull-request-features.ts`. Es gilt der Datensatz im Worktree seines Branches, sonst der im geöffneten Ordner. Gelesen wird im selben Durchgang wie GitHub
  * (`watch.ts`); lässt sich dabei etwas nicht lesen, bleibt das zuletzt Gelesene.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { githubOf, samePullRequest } from '../../shared/pr-platform'
+import { featureFoldersOf } from '../../shared/pull-request-features'
 import type { PullRequest } from '../../shared/pull-requests'
-import { featureFolderOf } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { PullsRead, WatchedPull } from '../ports/pull-request-watch'
@@ -16,10 +16,10 @@ import { recordMemory } from './record-memory'
 interface Parts {
   files: Pick<EnvironmentFiles, 'list' | 'readText' | 'dataFolder' | 'guarded'>
   git: Git
+  /** Der Ordner des Backlogs in diesem Projekt. */
+  backlogOf(root: AbsolutePath): Promise<string>
 }
 type Reading = Pick<PullsRead, 'repository' | 'pulls'>
-
-const foldersOf = ({ tickets }: PullRequest) => [...new Set(tickets.map(featureFolderOf))]
 
 function isFor(pr: PullRequest, { branch, number }: WatchedPull, repository: string) {
   if (!pr.platform) return pr.branch === branch
@@ -27,7 +27,7 @@ function isFor(pr: PullRequest, { branch, number }: WatchedPull, repository: str
   return !!github && samePullRequest(github, { repository, number })
 }
 
-export function createRecordFeatures({ files, git }: Parts) {
+export function createRecordFeatures({ files, git, backlogOf }: Parts) {
   const memory = recordMemory(files)
   const known = new Map<AbsolutePath, ReadonlyMap<number, readonly string[]>>()
 
@@ -44,7 +44,10 @@ export function createRecordFeatures({ files, git }: Parts) {
       const others = new Set(shared.items.flatMap(({ id }) => (id === own?.id ? [] : [id])))
       const apart = tree && tree !== root ? await recordsIn(memory, tree, (id) => !others.has(id)) : undefined
       const found = apart?.items.find(fits) ?? own
-      if (found && !apart?.unread) return foldersOf(found)
+      // Nur Namen brauchen den Ordner des Backlogs: Ohne lesbare Konfiguration zählen die Tickets weiter.
+      const backlog = found?.features?.length ? await backlogOf(root).catch(() => undefined) : ''
+      if (backlog === undefined) return before?.get(pull.number) ?? []
+      if (found && !apart?.unread) return featureFoldersOf(found, backlog)
       return shared.unread || apart?.unread ? (before?.get(pull.number) ?? []) : []
     }
 

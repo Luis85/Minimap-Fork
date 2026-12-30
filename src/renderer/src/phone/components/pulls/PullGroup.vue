@@ -1,36 +1,15 @@
 <script setup lang="ts">
-/** Pull Requests des Backlogs: eine Gruppe mit dem, was mit ihnen geschieht, oder ohne `lane` die ganze Liste. */
+/** Arbeit unter einer Überschrift in etwas Geöffnetem: verwandte Pull Requests (320) und die eines Features (326). */
 import type { RemotePull } from '../../../../../shared/remote/pulls'
-import { useRemoteText } from '../../composables/use-remote-text'
-import type { Lane } from '../../pulls/pull-list'
-import GroupTitle from '../ui/GroupTitle.vue'
 import PullRow from './PullRow.vue'
 
-defineProps<{
-  lane: Lane | undefined
-  rows: RemotePull[]
-  /** Das Projekt, das schon über der Liste steht; leer: keines. */
-  within: string
-  /** Die Kennung des geöffneten Pull Requests. */
-  selected: string | undefined
-}>()
+defineProps<{ title: string; pulls: readonly RemotePull[] }>()
 defineEmits<{ open: [pull: RemotePull] }>()
-const t = useRemoteText()
 </script>
 
 <template>
-  <section class="-mx-2">
-    <GroupTitle v-if="lane">{{ t.pulls.lanes[lane] }} · {{ rows.length }}</GroupTitle>
-    <ul class="m-0 list-none p-0">
-      <li v-for="pull in rows" :key="pull.id">
-        <PullRow
-          :pull="pull"
-          :stated="!lane"
-          :named="pull.project !== within"
-          :aria-current="selected === pull.id || undefined"
-          @click="$emit('open', pull)"
-        />
-      </li>
-    </ul>
+  <section class="mt-5">
+    <h2 class="m-0 mb-1 text-base font-semibold text-highlighted">{{ title }}</h2>
+    <div class="-mx-3"><PullRow v-for="pull in pulls" :key="pull.id" :pull="pull" @click="$emit('open', pull)" /></div>
   </section>
 </template>

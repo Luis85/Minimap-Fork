@@ -6,12 +6,12 @@ import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, innerText, page, restartApp, test } from '../../support/harness.mjs'
+import { nativeChats, removeNativeChats } from '../../support/native-chats.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { agentsFile } from '../../support/start-state.mjs'
 import { sessionId, transcriptOf, useStartState } from './ausgangslage.mjs'
 
 const profile = join(e2eRoot, 'profile')
-const journal = join(profile, 'konten-native-sessions.json')
 const reply = 'Die Gruppierung steht. Sollen angeheftete Projekte zuerst erscheinen?'
 const template = transcriptOf(sessionId(1))
 
@@ -27,7 +27,7 @@ nordlicht(({ restartAndOpenProject }) => {
         whileClosed: async () => {
           for (const name of ['session-accounts.json', 'konten-layouts.json'])
             await rm(join(profile, name), { force: true })
-          await rm(journal, { force: true })
+          await removeNativeChats('konten-')
         }
       })
     })
@@ -73,7 +73,7 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Die Vorlage ist unberührt, der Auftrag ging an eine neue Session', async () => {
         expect(await readFile(template, 'utf8')).toBe(before)
         expect(await readFile(agentsFile, 'utf8')).toBe(agents)
-        const { entries } = JSON.parse(await readFile(journal, 'utf8'))
+        const entries = await nativeChats('konten-')
         expect(entries).toHaveLength(1)
         expect(entries[0].conversation.snapshot.sessionId).not.toBe(sessionId(1))
       })

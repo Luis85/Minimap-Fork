@@ -16,6 +16,7 @@ import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import InboxDock from './InboxDock.vue'
 import InboxThread from './InboxThread.vue'
 
@@ -24,7 +25,7 @@ const { online, device } = useConnection()
 const { navigation, opened, inbox } = usePhone()
 const row = opened.inbox
 const id = row.value?.id ?? ''
-const { chat, failed, problem, acting, refresh, move } = useInboxChat(id, {
+const { chat, fresh, failed, problem, acting, refresh, move } = useInboxChat(id, {
   gone: () => navigation.lost({ tab: 'inbox' }, t.value.inbox.gone),
   changed: () => void inbox.refresh()
 })
@@ -34,6 +35,10 @@ const scrolled = useFollowEnd(
   useTemplateRef<{ $el: HTMLElement }>('content'),
   () => `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`
 )
+const stale = computed(() => failed.value && !fresh.value)
+const locked = computed(() => acting.value || !online.value || !fresh.value)
+/** Was dieses Gerät an der Unterhaltung ändern darf; im Archiv nichts. */
+const allowed = computed(() => device.value.start && !!chat.value && !chat.value.row.archived)
 /** Die gewählte Möglichkeit gilt nur für ihre Frage. */
 const option = ref('')
 watch(
@@ -69,40 +74,34 @@ async function archive(): Promise<void> {
         <span class="truncate">{{ context }}</span>
         <template #end>
           <UButton
-            v-if="device.start && chat && !chat.row.archived"
+            v-if="allowed"
             square
             :icon="Archive"
             color="neutral"
             variant="ghost"
             :aria-label="t.inbox.archiveIt"
-            :disabled="acting || !online"
+            :disabled="locked"
             @click="archive"
           />
         </template>
       </ScreenTop>
     </template>
     <ScreenContent ref="content" chat @scroll.passive="scrolled">
-      <LoadingState v-if="!chat" :failed="failed" @retry="refresh" />
-      <InboxThread
-        v-else
-        v-model:option="option"
-        :chat="chat"
-        :allowed="device.start && !chat.row.archived"
-        :locked="acting || !online"
-        @order="act"
-      />
+      <LoadingState v-if="!chat" :text="t.waits.messages" form="chat" :failed="failed" @retry="refresh" />
+      <InboxThread v-else v-model:option="option" :chat="chat" :allowed="allowed" :locked="locked" @order="act" />
     </ScreenContent>
     <template v-if="chat" #footer>
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
+      <StaleNotice :stale="stale" @retry="refresh" />
       <ConfirmDock
         v-if="asked"
         :question="t.inbox.confirm[asked.action](asked.order.agent)"
         :action="t.inbox.action[asked.action]"
-        :locked="acting || !online"
+        :locked="locked"
         @confirm="confirm"
         @cancel="asked = undefined"
       />
-      <InboxDock v-else :chat="chat" :locked="acting" :option="option" :move="move" />
+      <InboxDock v-else :chat="chat" :locked="acting || !fresh" :option="option" :move="move" />
     </template>
   </ScreenView>
 </template>

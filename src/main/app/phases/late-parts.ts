@@ -9,6 +9,7 @@ import type { AppCommands } from '../../ports/menu-host'
 import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
 import type { ServeShare } from '../../ports/served-share'
+import type { OpenedSettings } from '../../settings'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { AgentBranches, AgentWakes, AskForPages, LinkOwnChat } from '../../device-sessions'
 import type { AppWindows } from '../../windows'
@@ -25,6 +26,8 @@ import type { wireSessions } from '../session-wiring'
 import type { studioRuntimes } from '../studio-parts'
 
 export interface LateParts {
+  /** Die Regel des Datenordners fragt die Liste der Zugangsdaten; die Einstellungen entstehen aus den Teilen, die sie tragen. */
+  settings: Pick<OpenedSettings, 'get' | 'credentialFiles'>
   sessionCommands: import('../../agent-api').SessionCommands
   /** Endpunkt und Einstellungen melden an die Fenster; die Fenster brauchen Sprache, Einstellungen und Tray. */
   windows: AppWindows
@@ -35,7 +38,7 @@ export interface LateParts {
   /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern, und ein Aufruf öffnet den seinen; das Öffnen braucht die Anbieter. */
   opener: Pick<
     ReturnType<typeof composeSandboxes>['opener'],
-    'recentEnvironments' | 'openEnvironments' | 'openWithoutWindow'
+    'recentEnvironments' | 'openEnvironments' | 'chosenEnvironments' | 'openWithoutWindow'
   >
   /** Die Anbieter melden ihre Turns; die Übersicht der Läufe braucht die Anbieter. */
   runtimes: Pick<ReturnType<typeof studioRuntimes>, 'turn'>

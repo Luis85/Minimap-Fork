@@ -8,9 +8,10 @@ import { ACCESS_LEVELS } from '../../shared/agent-api/access'
 import type { SettingKey } from '../../shared/settings'
 import { asObject } from '../../shared/util/as-object'
 
-/** Werte mit Namen darin; `folders`: je Ordner ein solcher. */
-const TABLES: Partial<Record<SettingKey, 'names' | 'folders'>> = {
+/** Werte mit Namen darin; `folders`: je Ordner ein solcher; `lists`: je Feld eine Liste, ein Eintrag zählt wie ein Name. */
+const TABLES: Partial<Record<SettingKey, 'names' | 'folders' | 'lists'>> = {
   pluginSwitches: 'names',
+  credentialFiles: 'lists',
   markdownImageAccess: 'folders',
   agentApiAccess: 'folders'
 }
@@ -25,11 +26,22 @@ const ORDER: Partial<Record<SettingKey, readonly unknown[]>> = {
   agentApiAccess: ['off', undefined, ...ACCESS_LEVELS.filter((level) => level !== 'off')]
 }
 
-/** Ein Name mit seinem Wert, `undefined` für entfernt. Ohne `name` steht er für den Eintrag des Ordners selbst. */
+/** Die Folge zu einem Teil der Einstellung. Ein Muster mehr sperrt mehr, eine Ausnahme mehr öffnet (agenten-zugriff/73). */
+function orderOf(key: SettingKey, { folder }: Partial<Leaf>): readonly unknown[] {
+  if (TABLES[key] === 'lists') return folder === 'exceptions' ? [undefined, true] : [true, undefined]
+  return ORDER[key] ?? [false, true]
+}
+
+/**
+ * Ein Name mit seinem Wert, `undefined` für entfernt. Ohne `name` steht er für den Eintrag des Ordners selbst. Bei
+ * `lists` ist `folder` das Feld, `name` ein Eintrag seiner Liste und `at` seine Stelle darin; ohne
+ * steht er am Ende, auch hinter dem, was inzwischen jemand anders ergänzte.
+ */
 interface Leaf {
   readonly folder?: string
   readonly name?: string
   readonly value: unknown
+  readonly at?: number
 }
 type Leaves = ReadonlyMap<string, Leaf>
 export type Edits = { readonly whole: unknown } | { readonly leaves: Leaves }
@@ -50,6 +62,15 @@ export function createEdits(idOf: (folder: string) => string) {
 
   function leavesOf(key: SettingKey, value: unknown): Leaves {
     if (TABLES[key] === 'names') return new Map(namesIn(value))
+    if (TABLES[key] === 'lists')
+      return new Map(
+        Object.entries(asObject(value) as Record<string, readonly string[]>).flatMap(([field, list]) =>
+          list.map((name, at) => [
+            JSON.stringify([field, name]),
+            { folder: field, name, value: true, ...(at < list.length - 1 && { at }) }
+          ])
+        )
+      )
     return new Map(
       Object.entries(asObject(value)).flatMap(([folder, names]): [string, Leaf][] => [
         [entryId(folder), { folder, value: true }],
@@ -81,13 +102,14 @@ export function createEdits(idOf: (folder: string) => string) {
    * jemand anders setzte, macht sie nur noch enger. `undefined`, wenn nichts bleibt. Nur für Werte mit Rechten.
    */
   function upheld(key: SettingKey, edits: Edits, known: unknown, stored: unknown): Edits | undefined {
-    const order = ORDER[key] ?? [false, true]
-    const holds = (value: unknown, before: unknown, now: unknown) =>
-      same(before, now) || order.indexOf(value) <= order.indexOf(now)
+    const holds = (value: unknown, before: unknown, now: unknown, leaf: Partial<Leaf> = {}) => {
+      const order = orderOf(key, leaf)
+      return same(before, now) || order.indexOf(value) <= order.indexOf(now)
+    }
     if ('whole' in edits) return holds(edits.whole, known, stored) ? edits : undefined
     const [before, now] = [leavesOf(key, known), leavesOf(key, stored)]
     const left = [...edits.leaves].filter(
-      ([id, leaf]) => isEntry(leaf) || holds(leaf.value, before.get(id)?.value, now.get(id)?.value)
+      ([id, leaf]) => isEntry(leaf) || holds(leaf.value, before.get(id)?.value, now.get(id)?.value, leaf)
     )
     if (left.length === edits.leaves.size) return edits
     return left.length > 0 ? { leaves: new Map(left) } : undefined
@@ -104,11 +126,30 @@ export function createEdits(idOf: (folder: string) => string) {
   }
 
   /**
+   * Listen mit den Änderungen: Erst geht, was entfernt ist, dann kommt jeder neue Eintrag an die Stelle, an der ihn der
+   * Wählende sah. So bleibt ein geänderter in seiner Zeile, und die Vorgabe steht wieder in ihrer Folge.
+   */
+  function patchedLists(stored: unknown, leaves: Leaves): unknown {
+    const changes = [...leaves.values()]
+    const added = changes
+      .filter(({ value }) => value !== undefined)
+      .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || 0)
+    const listed = Object.entries(asObject(stored)).map(([field, names]) => {
+      const isGone = (name: string) => changes.some((one) => one.folder === field && one.name === name)
+      const list = (names as readonly string[]).filter((name) => !isGone(name))
+      for (const { folder, name, at = list.length } of added) if (folder === field && name) list.splice(at, 0, name)
+      return [field, list]
+    })
+    return Object.fromEntries(listed)
+  }
+
+  /**
    * `stored` mit den Änderungen. Ein geänderter Ordner hat danach einen eigenen Eintrag, auch einen leeren: Ohne ihn erbte
    * ein Worktree wieder. Darum verschwindet auch keiner.
    */
   function patched(key: SettingKey, stored: unknown, edits: Edits): unknown {
     if ('whole' in edits) return edits.whole
+    if (TABLES[key] === 'lists') return patchedLists(stored, edits.leaves)
     const merged = new Map(leavesOf(key, stored))
     for (const [id, leaf] of edits.leaves) {
       const { folder, value } = leaf

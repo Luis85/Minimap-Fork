@@ -64,11 +64,15 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  chatList: BY_SESSION,
   sessionFavorites: BY_SESSION,
+  chatReads: BY_SESSION,
   chatGroups: BY_SESSION,
   chatOrder: BY_SESSION,
+  pullOrder: { fate: 'kept', because: 'nur Kennungen von Projekten und Pull Requests, kein Ordner' },
   remoteIds: GLOBAL,
   heldMessages: BY_SESSION,
+  answerSenders: BY_SESSION,
   /** Die Datei darin steht ab dem Projekt des Chats. */
   chatWakes: BY_SESSION,
   agentSessions: BY_SESSION,
@@ -81,13 +85,22 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'nach Kennung der Inbox; `folder-data.ts` entfernt sie mit der Inbox'
   },
-  sessionRegister: trace([{ at: ['byEnvironment'] }, { at: ['links', APP_FILES.epicSessions] }]),
+  sessionRegister: trace([
+    { at: ['byEnvironment'] },
+    { at: ['turnOwners'] },
+    { at: ['links', APP_FILES.epicSessions] }
+  ]),
   nativeSessions: {
     fate: 'kept',
-    because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
+    because: 'das Register im Speicher zählt und vergisst sie selbst (`inFolders`); hier steht der alte Bestand'
   },
-  /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
+  nativeSessionsTail: {
+    fate: 'kept',
+    because: 'das Ende von `nativeSessions`, ebenso alter Bestand'
+  },
+  /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeOwnerOptions: BY_SESSION,
+  nativeAllowedBy: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),
@@ -155,7 +168,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   workflowRuns: trace(listOf('runs', 'environment')),
   workflowWorkspaces: trace([{ at: ['slots'], owner: ['path'], empties: true }]),
   interactionComponents: { fate: 'dropped', places: listOf('environments'), because: 'agent-made' },
-  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' }
+  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' },
+  workflowGrantRequests: trace([...listOf('requests', 'environment'), ...listOf('approvals', 'environment')])
 }
 
 /** Eine Datei mit ihrer Zeile. */

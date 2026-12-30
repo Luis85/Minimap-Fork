@@ -1,3 +1,4 @@
+import { credentialFilesDefault } from '@src/shared/credential-files'
 import { describe, expect, it } from 'vitest'
 import { readSettings, settingChange, settingDefaults } from '@src/shared/settings'
 import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
@@ -69,8 +70,10 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       harnessRules: { global: [], projects: [] },
       mcpServerMinimap: true,
       agentApiAccess: {},
+      credentialFiles: credentialFilesDefault(),
       interactionsDefault: false,
       interactionsSkill: false,
+      interactionsRetention: 'session',
       pullRequestsAtOnce: 3,
       pullRequestsInterval: 5,
       ollamaPort: 11434,

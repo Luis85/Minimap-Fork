@@ -72,7 +72,7 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     const decisions = given.contributions.workflowDecisions()
     const release = { field: 'optionId', values: ['a'] }
     expect(await decisions?.verdict(at('/projekt'), interactionId, release)).toEqual({ kind: 'open', cause: 'pending' })
-    expect(await decisions?.verdict(at('/anderes'), interactionId, release)).toEqual({ kind: 'open', cause: 'missing' })
+    expect(await decisions?.verdict(at('/anderes'), interactionId, release)).toEqual({ kind: 'open', cause: 'gone' })
     given.settings.set('pluginSwitches', { interactions: 'off' })
     expect(given.contributions.workflowDecisions()).toBeUndefined()
   })

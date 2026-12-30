@@ -24,6 +24,7 @@ function remove(one: Mention): void {
       <MentionIcon :kind="one.kind" />
       <span class="visually-hidden">{{ t.mentions.kinds[one.kind] }}</span>
       <span class="truncate">{{ one.title }}</span>
+      <span v-if="mentions.foreign(one)" class="gone">{{ t.mentions.view.foreign }}</span>
       <span v-if="one.gone" class="gone">{{ t.mentions.gone }}</span>
       <UButton
         class="flex-none"
