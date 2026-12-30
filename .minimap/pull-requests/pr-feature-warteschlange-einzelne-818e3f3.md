@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-warteschlange-einzelne-818e3f3"
 title: "Einzelne Prüfungen warten aufeinander"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T22:11:32.998Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/warteschlange-einzelne-pruefungen"
 base: "main"
 worktree: ".claude/worktrees/feature-warteschlange-einzelne-pruefungen"
 created_at: "2026-12-30T22:11:32.998Z"
-updated_at: "2026-12-30T22:11:32.998Z"
-github: null
+updated_at: "2026-12-30T22:18:58.148Z"
+github:
+  number: 444
+  url: "https://github.com/MichaelKayos/Minimap/pull/444"
+  node_id: "PR_kwDOWAAyNc8AAAABbrGvYg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "a1a3cded482c3a69e0eef0bf80d2e9bd26db7da1"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 457
+  deletions: 10
+  changed_files: 10
+  commits: 3
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T22:18:55Z"
+  updated_at: "2026-12-30T22:18:57Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T22:18:58.148Z"
 ---
 
 # Einzelne Prüfungen warten aufeinander
 
-`pr-feature-warteschlange-einzelne-818e3f3` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-warteschlange-einzelne-818e3f3` · [#444](https://github.com/MichaelKayos/Minimap/pull/444) · Stufe: in-development
 
 ## Worum es geht
 
@@ -68,3 +106,9 @@ github: null
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-warteschlange-einzelne-818e3f3 -->
+
+## Kommentare
