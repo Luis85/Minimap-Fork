@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-docs-model-router-6b44b87"
 title: "Model-Router und Server in der Zielarchitektur"
-stage: "ideation"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-30T14:44:06.645Z"
@@ -13,7 +13,7 @@ branch: "docs/model-router"
 base: "main"
 worktree: ".claude/worktrees/docs-model-router"
 created_at: "2026-12-30T14:44:06.645Z"
-updated_at: "2026-12-30T14:44:14.062Z"
+updated_at: "2026-12-30T17:45:43.297Z"
 github:
   number: 423
   url: "https://github.com/MichaelKayos/Minimap/pull/423"
@@ -59,7 +59,7 @@ github:
 
 # Model-Router und Server in der Zielarchitektur
 
-`pr-docs-model-router-6b44b87` · [#423](https://github.com/MichaelKayos/Minimap/pull/423) · Stufe: ideation
+`pr-docs-model-router-6b44b87` · [#423](https://github.com/MichaelKayos/Minimap/pull/423) · Stufe: in-review
 
 ## Worum es geht
 
@@ -98,7 +98,8 @@ nichts
 ## Offen
 
 - Was die Web-App über Remote Control hinaus kann.
-- `oxlint` lief lokal nicht durch (abgebrochen, vermutlich zu wenig Speicher); die CI muss es zeigen.
+- Abweichung von `DEFINITION_OF_DONE.md`: Die Tickets stehen nicht in der Prüfspalte, weil dieser PR nur Plan und Tickets liefert.
+- `oxlint` lief lokal nicht durch (Speicher und Zeitgrenze); die CI muss es zeigen. `check:fast` und E2E liefen auf dem letzten Commit nicht.
 
 ## Änderungen
 
@@ -119,7 +120,9 @@ nichts
 
 - [ ] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run quality:change`: keine Befunde
+- [x] `npm run format:check`: bestanden
+- [x] Tests, die Doku und Tickets lesen: 818 bestanden
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
