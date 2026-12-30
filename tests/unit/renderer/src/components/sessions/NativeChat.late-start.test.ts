@@ -114,6 +114,64 @@ it('lässt B nach erneutem Öffnen und der späten Bestätigung von A pausiert',
   paused(reopened, ['B'])
 })
 
+it.each([true, false])(
+  'bewahrt die geänderte Fassung eines unter derselben Kennung gestarteten Auftrags (Änderung hier %s)',
+  async (here) => {
+    const old = task('Vorher', 'x')
+    const changed = task('Nachher', 'x')
+    const { wrapper, start, server, reply, conflict } = await heldStart({ items: [old] })
+    const accepted = started('x', 'Vorher')
+    if (here) {
+      await wrapper.get('section.queue .edit').trigger('click')
+      await wrapper.get('section.queue textarea').setValue('Nachher')
+      await wrapper.get('section.queue .apply').trigger('click')
+    } else {
+      await wrapper.get('.queue .next').trigger('click')
+      await flushPromises()
+      expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'x', prompt: 'Vorher' }))
+      reply.resolve({ value: accepted })
+      await flushPromises()
+    }
+    server.state = accepted
+    await conflict({ text: 'Fremder Entwurf', items: here ? [] : [changed] })
+    expect(wrapper.get('.queue [role="alert"]').text()).toContain('Nachher')
+    await wrapper.get(here ? '.queue .local' : '.queue .stored').trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    paused(wrapper, ['Nachher'])
+    expect(server.saved.items).toEqual([{ ...changed, id: expect.any(String) }])
+    expect(server.saved.items[0]?.id).not.toBe('x')
+    expect(start).toHaveBeenCalledTimes(here ? 0 : 1)
+  }
+)
+
+it('führt einen wiederholten Auftrag bei der Entwurfswahl nicht doppelt ein', async () => {
+  const row = task('Einmal', 'x')
+  const { wrapper, start, api, server, conflict } = await heldStart({ items: [row] })
+  start.mockResolvedValueOnce({ reason: 'busy' }).mockResolvedValueOnce({ reason: 'busy' })
+  for (const count of [1, 2]) {
+    await wrapper.get('.queue .next').trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenCalledTimes(count)
+  }
+  const id = start.mock.calls[1]![0].commandId
+  expect(id).not.toBe('x')
+  await conflict({ text: 'Fremder Text', items: [row] })
+  await wrapper.get('.queue .stored').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(server.saved.items).toEqual([{ ...row, id }])
+  expect.soft(wrapper.findAll('section.queue li')).toHaveLength(1)
+  expect(start).toHaveBeenCalledTimes(2)
+  start.mockImplementationOnce(async ({ commandId }) => ({ value: started(commandId, row.text) }))
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  const { sessionId } = props
+  const active = running.snapshot
+  assert(active.phase === 'active')
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: active.runId, sequence: 2 })
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(3)
+})
+
 it.each([
   { reason: 'permission-required', proof: 'passend', stored: true },
   { reason: 'permission-required', proof: 'passend', stored: false },
