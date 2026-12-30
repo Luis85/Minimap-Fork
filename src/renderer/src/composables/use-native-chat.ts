@@ -199,24 +199,28 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       busy.value = false
     }
   }
-  async function sendQueued(after?: NativeDraft['after']) {
+  function nextQueued(automatic: boolean) {
     const item = queue.items[0]
     if (
       draft.review ||
       !item ||
-      !messages.queueReady(item, draft.options, !!after) ||
+      !messages.queueReady(item, draft.options, automatic) ||
       status.value !== 'free' ||
       !available()
     )
       return
-    // Erst ein ausdrücklich wiederholter, unbestätigter Start erhält eine neue ID.
-    if (queue.failed) item.id = crypto.randomUUID()
-    const commandId = item.id
+    return item
+  }
+  async function sendQueued(after?: NativeDraft['after']) {
+    const item = nextQueued(!!after)
+    if (!item) return
     queue.sending = true
     busy.value = true
-    queue.failed = false
     try {
       const context = sendContext()
+      if (queue.failed && !(await feed.persisted.prepareRetry(item))) return
+      const commandId = item.id
+      queue.failed = false
       const result = await sendMessage(item, commandId, after, context)
       if ('reason' in result) {
         if ('refusedCommandId' in result && result.refusedCommandId === commandId) feed.persisted.refused(commandId)
@@ -232,7 +236,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if (context.active() && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
-      if (queue.items[0]?.id === commandId) queue.failed = true
+      if (queue.items[0]?.id === item.id) queue.failed = true
       feed.disconnected.value = true
     } finally {
       queue.sending = false

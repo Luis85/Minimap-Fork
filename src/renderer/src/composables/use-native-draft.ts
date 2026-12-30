@@ -13,6 +13,7 @@ import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import {
+  currentAttempts,
   draftContent,
   mergeWaiting,
   restoreDraft,
@@ -56,7 +57,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   const sent = shallowReactive(new Map<string, string>())
   const accepted = new Set<string>()
   const waiting = computed(
-    () => conflict.value && mergeWaiting(draft.queue.items, previous, conflict.value.items, sent)
+    () =>
+      conflict.value &&
+      mergeWaiting(draft.queue.items, previous, currentAttempts(draft.queue.items, conflict.value.items), sent)
   )
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -78,6 +81,17 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     await flush()
     while (saving) await saving
     return !disposed && !unsaved.value && !conflict.value && content() === saved
+  }
+  /** Vor einem ausdrücklichen neuen Versuch muss der Entwurf die neue Kennung tragen.
+   * Sonst könnten nach einem Neustart alter Auftrag und neuer Verlauf nebeneinander stehen. */
+  async function prepareRetry(item: (typeof draft.queue.items)[number]) {
+    const old = item.id
+    const id = crypto.randomUUID()
+    item.id = id
+    const ok = await commit()
+    if (ok || previous.some((row) => row.id === id)) item.previousIds = [...(item.previousIds ?? []), old]
+    else item.id = old
+    return ok && draft.queue.items[0]?.id === id
   }
   async function writeDraft() {
     clearTimeout(timer)
@@ -167,8 +181,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (ready || disposed) return
     if (data) {
       historyOf(data, current)
-      const merged = mergeWaiting(draft.queue.items, [], data.items, sent)
-      if (!merged.items || restoreDraft(draft, data, new Set(sent.keys()), accepted)) conflict.value = data
+      const currentItems = currentAttempts(draft.queue.items, data.items)
+      const merged = mergeWaiting(draft.queue.items, [], currentItems, sent)
+      if (!merged.items || restoreDraft(draft, { ...data, items: currentItems }, new Set(sent.keys()), accepted))
+        conflict.value = data
       else {
         baseline(data)
         planHistory = []
@@ -267,6 +283,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   return {
     restore,
     refused,
+    prepareRetry,
     remember,
     append,
     unsaved,

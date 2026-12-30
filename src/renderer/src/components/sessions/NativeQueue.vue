@@ -44,6 +44,7 @@ const conflict = computed(() => {
   return t.value[hint.kind](name) + ' ' + t.value.conflict
 })
 const ready = computed(() => !props.busy && !edit.value && !!actions?.available())
+const showQueue = computed(() => (!draft.review || deciding.value) && queue.items.length > 0)
 const active = computed(() => (props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined))
 const missing = computed(() => missingAttachments(draft))
 const canSend = computed(() => ready.value && !!queue.items[0] && queueReady(queue.items[0], draft.options))
@@ -68,7 +69,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
     </button>
   </div>
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
-  <section v-if="(!draft.review || deciding) && queue.items.length" class="queue" :aria-label="t.title">
+  <section v-if="showQueue" class="queue" :aria-label="t.title">
     <div class="controls">
       <strong>{{ t.title }} ({{ queue.items.length }})</strong>
       <span role="status">{{ status }}</span>

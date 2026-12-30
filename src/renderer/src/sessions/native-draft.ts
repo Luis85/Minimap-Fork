@@ -4,6 +4,20 @@ import type { Draft } from './native-queue'
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
 
+/** Bei der Wahl kann die Gegenseite noch die Kennung von vor einer Wiederholung kennen.
+ * Nur der ausdrückliche Wechsel der Kennung verbindet zwei Einträge, nie gleicher Text. */
+export function currentAttempts(local: LocalQueue, rows: SavedDraft['items']) {
+  const attempts = new Map<string, string>()
+  for (const item of local) {
+    for (const old of item.previousIds ?? []) attempts.set(old, item.id)
+  }
+  if (!attempts.size) return rows
+  return rows.map((row) => {
+    const id = attempts.get(row.id)
+    return id ? { ...row, id } : row
+  })
+}
+
 function localTask(row: Waiting) {
   return { ...row, options: { ...row.options }, references: row.references.map((ref) => ({ ...ref })), attachments: [] }
 }
@@ -27,6 +41,16 @@ function sameItem(left: Waiting | undefined, right: Waiting) {
   )
 }
 
+function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefined, row: Waiting) {
+  if (!mine) {
+    const notice = old && !sameItem(old, row) ? { kind: 'kept' as const, text: row.text } : undefined
+    return { item: localTask(row), notice }
+  }
+  if (sameItem(mine, row) || sameItem(old, row)) return { item: mine }
+  if (sameItem(old, mine)) return { item: localTask(row) }
+  return { notice: { kind: 'changed' as const, text: mine.text, other: row.text } }
+}
+
 /** Die Kennung schützt auch bei gleichem Wortlaut vor erneutem Start. Änderungen
  * vergleichen wir mit der zuletzt bestätigten Fassung, nie mit dem zurückgewiesenen Schreibversuch. */
 export function mergeWaiting(
@@ -48,17 +72,11 @@ export function mergeWaiting(
   let notice: QueueNotice | undefined
   for (const row of stored) {
     if (!waiting(row)) continue
-    const mine = pending.get(row.id)
+    const merged = resolveRow(before.get(row.id), pending.get(row.id), row)
+    if (!merged.item) return { notice: merged.notice }
+    items.push(merged.item)
+    notice ??= merged.notice
     pending.delete(row.id)
-    const old = before.get(row.id)
-    if (!mine) {
-      if (old && !sameItem(old, row)) notice ??= { kind: 'kept', text: row.text }
-      items.push(localTask(row))
-    } else if (sameItem(mine, row) || sameItem(old, row)) {
-      items.push(mine)
-    } else if (sameItem(old, mine)) {
-      items.push(localTask(row))
-    } else return { notice: { kind: 'changed', text: mine.text, other: row.text } }
   }
   for (const mine of pending.values()) {
     const old = before.get(mine.id)
