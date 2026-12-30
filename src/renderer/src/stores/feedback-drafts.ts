@@ -32,6 +32,8 @@ export function createLocalFeedback() {
   const fields = shallowRef<FeedbackFields>(blankFeedback())
   const version = shallowRef('')
   const receipts = shallowReactive(new Map<string, { revision: number; link: Receipt }>())
+  // Auch eine noch nie aufgelistete Kennung kann während der ersten Lektüre schon verschwinden.
+  const removed = new Set<string>()
   const pendingIssues = computed(() => Array.from(receipts.values(), ({ link }) => link.issue))
   const receipt = shallowRef<Receipt>()
   const dirty = shallowRef(false)
@@ -55,12 +57,16 @@ export function createLocalFeedback() {
   }
 
   function forget(id: string) {
+    removed.add(id)
     rows.value = rows.value.filter((row) => row.id !== id)
     receipts.delete(id)
   }
 
   /** Ein anderes Fenster kann den Link sichern oder die Rückmeldung bewusst entfernen. */
   function replaceRows(list: FeedbackRow[]) {
+    const present = new Set(list.map(({ id }) => id))
+    for (const { id } of rows.value) if (!present.has(id)) removed.add(id)
+    for (const id of present) removed.delete(id)
     rows.value = list
     for (const [id, known] of receipts) {
       const current = list.find((entry) => entry.id === id)
@@ -82,6 +88,7 @@ export function createLocalFeedback() {
   }
 
   function remember(row: FeedbackDraft, sending?: true): void {
+    removed.delete(row.id)
     const summary = summaryOf(row)
     const entry = sending ? { ...summary, sending } : summary
     rows.value = [entry, ...rows.value.filter((other) => other.id !== row.id)].sort((a, b) => b.updatedAt - a.updatedAt)
@@ -115,6 +122,7 @@ export function createLocalFeedback() {
   function reset(): void {
     registration.value = undefined
     rows.value = []
+    removed.clear()
     receipts.clear()
     version.value = ''
     waiting = Promise.resolve()
@@ -157,6 +165,14 @@ export function createLocalFeedback() {
     if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
   }
 
+  // Die Antwort zum Beginn kann bereits den Link enthalten. Er gilt auch nach der
+  // Endemeldung, aber niemals nach einer bestätigten Entfernung oder neueren Fassung.
+  function protectRead(reply: Awaited<ReturnType<typeof read>>, listed?: FeedbackRow) {
+    if (!('value' in reply) || !reply.unsaved) return
+    if (!listed || listed.revision < reply.value.revision) remember(reply.value)
+    protectPending(reply.value, reply.unsaved)
+  }
+
   /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
   async function checkEntry(id: string, current: () => boolean | 'retry' = () => true) {
     const active = registration.value
@@ -166,14 +182,10 @@ export function createLocalFeedback() {
     const reply = await read(id)
     if (active !== registration.value) return
     const valid = current()
-    if (!valid) return
+    if (!valid || removed.has(id)) return
     if (receipts.get(id) !== known) return
     const now = rows.value.find((item) => item.id === id)
-    if (valid === 'retry' || now !== listed) {
-      // Noch vor dem zweiten Lesen schützen. Eine Liste enthält den ungesicherten Link nicht.
-      if ('value' in reply && reply.unsaved) protectPending(reply.value, reply.unsaved)
-      return
-    }
+    if (valid === 'retry' || now !== listed) return protectRead(reply, now)
     if ('value' in reply && listed && listed.revision > reply.value.revision) return
     applyEntry(id, reply, !!known)
   }

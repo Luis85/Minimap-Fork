@@ -89,7 +89,8 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   // diese Auswahl unterwegs, gehört das Nachlesen wieder dem ausgewählten Beitrag.
   function background(update: Update) {
     void local.checkEntry(update.id, () => {
-      if (latest.get(update.id) !== update) return false
+      const current = latest.get(update.id)
+      if (current !== update) return current?.revision === update.revision ? 'retry' : false
       if (!activity.value && !selected(update)) return true
       pending.set(update.id, update)
       changes.value++

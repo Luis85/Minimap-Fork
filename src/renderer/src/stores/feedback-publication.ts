@@ -34,6 +34,12 @@ export function createFeedbackPublication(
     return shown?.id === row.id && shown.status.kind === 'draft' && shown.revision === row.revision + 2
   }
 
+  // Wenn gerade die Rückstellung scheitert, bleibt der Versuch im Profil unklar.
+  function applies(row: FeedbackDraft, reason: string) {
+    if (restored(row)) return true
+    return reason === 'feedback-storage' && !local.receipt.value && !selection.unread() && showsAttempt(row)
+  }
+
   /** Eine alte Antwort ist nur Anlass zum Nachlesen. Sie darf keine spätere Auswahl ersetzen. */
   async function reread(row: FeedbackDraft, here: number, reply: Reply) {
     if (here !== dialog.session) return
@@ -46,7 +52,7 @@ export function createFeedbackPublication(
     const previous = selection.notice.value
     if (!(await selection.select(row.id)) || here !== dialog.session) return
     if (previous === 'feedback-gone') selection.notice.value = previous
-    else if ('reason' in reply && restored(row)) {
+    else if ('reason' in reply && applies(row, reply.reason)) {
       selection.notice.value = reply.reason
     }
     return true
