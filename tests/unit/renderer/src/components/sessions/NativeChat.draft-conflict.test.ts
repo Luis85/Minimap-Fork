@@ -229,3 +229,62 @@ it('übernimmt die gelesene Fassung mit ihrem Plan ohne erneutes Speichern', asy
   expect(draft.plan).toEqual(plan)
   expect(api.native.saveDraft).toHaveBeenCalledOnce()
 })
+
+it.each([true, false])(
+  'lässt die lokale Änderung bei widersprüchlicher Bearbeitung stehen und nach Klärung wählen (extern entfernt %s)',
+  async (removed) => {
+    const first = task('same', 'Bisher')
+    const incoming = removed ? [] : [task('same', 'Fremder Text')]
+    const { wrapper, field, saved, choose, conflict, api } = await collision([first], incoming)
+    const edit = async (text: string) => {
+      await wrapper.get('section.queue .edit').trigger('click')
+      await wrapper.get('section.queue textarea').setValue(text)
+      await wrapper.get('section.queue .apply').trigger('click')
+    }
+    await edit('Eigene Änderung')
+    await conflict()
+    await choose(removed)
+    const problem = wrapper.get('.queue [role="alert"]').text()
+    expect(problem).toContain('Eigene Änderung')
+    expect(problem).toContain('wähle')
+    expect(saved()).toMatchObject({ text: 'C', revision: 'r2', items: incoming })
+    expect(api.native.saveDraft).toHaveBeenCalledOnce()
+    expect(field.element.value).toBe('B')
+    expect(wrapper.get('section.queue li p').text()).toBe('Eigene Änderung')
+    if (removed) await wrapper.get('section.queue .remove').trigger('click')
+    else {
+      await wrapper.get('section.queue .edit').trigger('click')
+      await wrapper.get('section.queue textarea').setValue('Fremder Text')
+      expect(wrapper.get<HTMLButtonElement>('.queue .local').element.disabled).toBe(true)
+      expect(wrapper.get<HTMLButtonElement>('.queue .stored').element.disabled).toBe(true)
+      await wrapper.get('section.queue .apply').trigger('click')
+    }
+    expect(field.element.value).toBe('B')
+    await choose(false)
+    expect(wrapper.find('.queue .stored').exists()).toBe(false)
+    expect(field.element.value).toBe('B')
+    expect(saved().text).toBe('B')
+    expect(saved().items).toEqual(incoming)
+  }
+)
+
+it('nennt die überzähligen Aufträge und erlaubt die Wahl nach Entfernen im selben Chat', async () => {
+  const incoming = Array.from({ length: 49 }, (_, n) => task('id-' + n, 'Noch offen ' + n))
+  const { wrapper, field, saved, draft, api, choose, conflict } = await collision([], incoming)
+  for (const id of ['Neu', 'Mehr', 'Noch mehr']) draft.queue.items.push({ ...task(id, id), attachments: [] })
+  await conflict()
+  await choose(true)
+  expect(wrapper.get('.queue [role="alert"]').text()).toContain('2 Aufträge')
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+  expect(saved().items).toEqual(incoming)
+  expect(field.element.value).toBe('B')
+  expect(draft.queue.items).toHaveLength(3)
+  await wrapper.findAll('section.queue .remove')[2]!.trigger('click')
+  await wrapper.findAll('section.queue .remove')[1]!.trigger('click')
+  expect(field.element.value).toBe('B')
+  await choose(false)
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(field.element.value).toBe('B')
+  expect(saved().text).toBe('B')
+  expect(saved().items).toEqual([...incoming, task('Neu', 'Neu')])
+})
