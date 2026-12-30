@@ -72,10 +72,7 @@ export const succeeded = (answer: unknown): string => {
   return failed ? '' : SECRET_NAME
 }
 
-interface GateWorld {
-  environment: AbsolutePath
-  files: EnvironmentFiles
-}
+type GateWorld = { environment: AbsolutePath; files: EnvironmentFiles }
 
 /** Das Tor über Dateien der Welt; ein offenes Fenster der Umgebung nimmt jede Aktion an, `shown` hält sie fest. */
 export function gateOver({ environment, files }: GateWorld, more: Partial<AgentApiHandlerParts> = {}) {
