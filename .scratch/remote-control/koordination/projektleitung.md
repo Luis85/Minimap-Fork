@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 16:06 Uhr: `06b3d944c4` bleibt eingefroren, bis codex-1 fertig ist (Nachprüfung läuft seit 16:00 Uhr).** CI ganz grün, 38 Prüfungen.
+
+**Stillstände am Server, nachgelesen in `main.log` und im Kernelprotokoll:** Der lange Halt (15:36:35 Uhr, 10,9 s, 2,6 s Rechenzeit) fällt in dieselbe Sekunde, in der der Kernel `tsgolint` mit 4,9 GB beendete. Kein Anlass, #372 zu ändern.
+- **Regel, wie von der Integration vorgeschlagen:** `oxlint` und `check:fast` auf diesem Rechner nur unter der gemeinsamen Sperre.
+- **Nach dem Merge, klein:** messen, ob `GOMEMLIMIT` (etwa 2500 MiB) den Speicher von `tsgolint` senkt und was es an Zeit kostet. Vermutung, nicht belegt. Hilft es, gehört es in das Skript, damit es für jede Session gilt; eine Regel allein hat heute nicht gereicht.
+- **Kurze Halte um 1,3 s mit voller Rechenzeit** (13:33, 13:34, 15:29 und 15:52 Uhr) haben einen anderen Grund als Speichernot; dreimal war `store.provider-settings.read` dabei, zweimal `board.read`. Bitte bei der Messung des gemeinsamen Stands gezielt ansehen. Bleiben sie dort, werden sie ein eigenes Ticket vor 0.1.0.
+
 **30.12.2026, 15:15 Uhr: `06b3d944c4` ist der Stand zur Nachprüfung.** Den Code habe ich durchgesehen und nichts gefunden, was dagegen spricht; bedient habe ich ihn nicht. codex-1 ist beauftragt, auch für die beiden Ergänzungen (nur selbst Gewähltes bleibt, geschlossenes Projekt einer Idee). Bitte bis zu meinem Eintrag nichts mehr nach #372 pushen, auch keine Tickets oder Koordinationsdateien. In der Zwischenzeit darf 461 örtlich auf einem eigenen Branch vorbereitet werden, Basis `06b3d944c4`, zuerst das Protokoll der Stelle; kein Push. Integration: noch nicht nach dem Merge fragen.
 
 **30.12.2026, 15:04 Uhr: Vorschlag der Integration als Rückfall angenommen.** Zuerst gilt der Auftrag von 14:52 Uhr. Zeigt die Nachprüfung danach noch einmal einen P2 am Merken der Wahl, flicken wir nicht weiter: Das Merken über das Neuladen kommt aus #372 heraus. Nach dem Neuladen steht dann die engste angebotene Berechtigung da, mit sichtbarem Hinweis; fehlt der gewählte Ordner, wird gefragt. Das bequeme Merken wird ein eigenes Ticket nach dem Merge. Vorher nichts davon bauen. codex-1 hat den Nachlauf zu `3cd0719c72` mit 84 von 84 grün gemeldet, weitere Funde gibt es nicht.
