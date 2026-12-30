@@ -104,7 +104,7 @@ it.each(['unklar', 'abgelehnt', 'ohne Sicherung', 'Fehler'] as const)(
     const here = { registration, id: ref.id }
     const current = attempt()
     if (result === 'ohne Sicherung') {
-      expect(answer).toEqual({ value: { draft: before, unsaved: { issue } } })
+      expect(answer).toEqual({ ok: true, value: { draft: before, unsaved: { issue } } })
       expect(await call(api.read, here, page)).toEqual({ value: before, unsaved: { issue } })
     } else {
       expect(answer).toEqual({ reason: result === 'abgelehnt' ? 'forbidden' : 'unclear' })
@@ -193,6 +193,112 @@ it.each(['überholt', 'abgelehnt', 'Wiederherstellung'] as const)(
     expect(other.send).not.toHaveBeenCalled()
   }
 )
+
+it('zeigt den Versand nach einer Wiederherstellungsanmeldung erst bei erfolgreicher Öffnung', async () => {
+  const { call, publish, reply, store, attempt, open } = await prepared()
+  const other = fakePage(2)
+  vi.spyOn(store, 'read').mockReturnValueOnce({ reason: 'corrupt' })
+  const recovery = await call(api.open, undefined, other)
+  expect(recovery).toMatchObject({ reason: 'feedback-corrupt' })
+  if (!('registration' in recovery)) throw new Error('Anmeldung fehlt')
+  const pending = publish()
+  const row = attempt()
+  const dialog = { registration: recovery.registration }
+  // Das Profil ist inzwischen lesbar. Die bisherige Leseberechtigung bleibt dieselbe.
+  expect(await call(api.read, { ...dialog, id: row.id }, other)).toEqual({ value: row })
+  expect(valueOf(await call(api.list, dialog, other))[0]).not.toHaveProperty('sending')
+  expect(other.send).not.toHaveBeenCalled()
+  const fresh = await open(other)
+  expect(fresh.drafts).toMatchObject([{ ...refOf(row), sending: true }])
+  reply.resolve({ value: issue })
+  await pending
+  expect(other.send).toHaveBeenCalledExactlyOnceWith('feedback.sending', {
+    registration: fresh.registration,
+    ...refOf(row),
+    sending: false
+  })
+})
+
+it('meldet das Ende auch zwischen der Listenaufnahme und der Öffnungsantwort', async () => {
+  const { call, publish, reply, attempt, handlers } = await prepared()
+  const other = fakePage(2)
+  const pending = publish()
+  const ref = refOf(attempt())
+  const listed = deferred<void>()
+  const wait = deferred<void>()
+  const handler = handlers['feedback.list']
+  const run = handler.run
+  handler.run = async (request) => {
+    const snapshot = await run(request)
+    listed.resolve()
+    await wait.promise
+    return snapshot
+  }
+  const opening = call(api.open, undefined, other)
+  await listed.promise
+  reply.resolve({ value: issue })
+  expect(valueOf(await pending).draft.status.kind).toBe('published')
+  expect(other.send).not.toHaveBeenCalled()
+  wait.resolve()
+  const { registration, drafts } = valueOf(await opening)
+  expect(drafts).toMatchObject([{ ...ref, state: 'unclear' }])
+  expect(other.send).toHaveBeenCalledExactlyOnceWith('feedback.sending', { registration, ...ref, sending: false })
+  expect(valueOf(await call(api.read, { registration, id: ref.id }, other)).status.kind).toBe('published')
+})
+
+it('beendet zwei gleichzeitig laufende Versuche unabhängig voneinander in umgekehrter Reihenfolge', async () => {
+  const { call, page, registration, github, publish, reply, open, attempt, feedback } = await prepared()
+  const other = fakePage(2)
+  const second = await open(other)
+  const input = { registration: second.registration, sequence: 1, edit: { fields } }
+  const ref = refOf(valueOf(await call(api.save, input, other)))
+  const { token } = valueOf(await call(api.preview, ref, other))
+  const first = publish()
+  const a = refOf(attempt())
+  const answer = deferred<{ reason: 'unclear' }>()
+  github.create.mockImplementationOnce(async (_post, record) => {
+    if (!record(attemptedAt)) return { reason: 'unavailable' }
+    return answer.promise
+  })
+  const next = call(api.publish, { ...ref, token }, other)
+  const b = refOf(valueOf(feedback.drafts.read(ref.id)))
+  const active = async () =>
+    valueOf(await call(api.list, { registration }, page))
+      .filter((row) => row.sending)
+      .map(refOf)
+  expect(new Set(await active())).toEqual(new Set([a, b]))
+  answer.resolve({ reason: 'unclear' })
+  expect(await next).toEqual({ reason: 'unclear' })
+  expect(await active()).toEqual([a])
+  reply.resolve({ value: issue })
+  expect(valueOf(await first).draft.status.kind).toBe('published')
+  expect(await active()).toEqual([])
+  expect(page.send.mock.calls).toEqual([
+    ['feedback.sending', { registration, ...a, sending: true }],
+    ['feedback.sending', { registration, ...b, sending: true }],
+    ['feedback.sending', { registration, ...b, sending: false }],
+    ['feedback.sending', { registration, ...a, sending: false }]
+  ])
+})
+
+it('lässt einen Ausfall bei der Empfängerprüfung nicht in den Versand durchschlagen', async () => {
+  const { publish, open, reply, attempt } = await prepared()
+  const broken = fakePage(2)
+  const other = fakePage(3)
+  await open(broken)
+  const { registration } = await open(other)
+  vi.spyOn(broken, 'isCrashed').mockImplementationOnce(() => {
+    throw new Error('Das Fenster ist nicht mehr erreichbar')
+  })
+  const pending = publish()
+  const ref = refOf(attempt())
+  reply.resolve({ value: issue })
+  expect(valueOf(await pending).draft.status).toMatchObject({ kind: 'published', issue })
+  expect(other.send.mock.calls).toEqual([
+    ['feedback.sending', { registration, ...ref, sending: true }],
+    ['feedback.sending', { registration, ...ref, sending: false }]
+  ])
+})
 
 it('beendet bei einem fehlerhaften Empfänger trotzdem den POST und liefert an die übrigen Dialoge', async () => {
   const { page, publish, open, reply, attempt, github } = await prepared()
