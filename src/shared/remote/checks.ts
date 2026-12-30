@@ -32,6 +32,14 @@ export const remoteAccessRequest = v.object({
   since: v.number()
 })
 
+/** Die eigenen Checks eines Pull Requests (checks/23). `gone`: Sein Branch liegt in keinem Ordner auf dem Rechner. */
+export const pullChecksPath = (project: string, pull: string): string => `${remoteItems.checksOfPull}${project}/${pull}`
+export const remotePullChecks = v.union([
+  v.object({ overview: remoteCheckOverview }),
+  v.object({ reason: v.picklist(['gone', 'failed']) })
+])
+export type RemotePullChecks = v.InferOutput<typeof remotePullChecks>
+
 const remoteCheckProject = v.object({
   id: uuid,
   name: v.string(),
@@ -47,8 +55,8 @@ export type RemoteAccess = v.InferOutput<typeof remoteAccess>
 export const remoteAccessList = v.array(remoteAccess)
 
 /** Der Inhalt eines Checks vor der Freigabe, in derselben Form wie die Bitte eines Agenten. */
-export const checkContentPath = (project: string, name: string): string =>
-  `${remoteItems.checkContent}${project}/${encodeURIComponent(name)}`
+export const checkContentPath = (project: string, name: string, pull?: string): string =>
+  `${remoteItems.checkContent}${project}/${encodeURIComponent(name)}${pull === undefined ? '' : `/${pull}`}`
 export const remoteCheckContent = v.union([
   v.object({ content: grantRequestSchema }),
   v.object({ reason: v.picklist(['gone', 'granted', 'failed']) })
@@ -60,6 +68,8 @@ export type CheckOrder = (typeof checkOrders)[number]
 /** Was dem Check mehr erlaubt als bisher, und das Urteil, das sich nicht mehr ändern lässt. */
 const twice: readonly CheckOrder[] = ['switch-on', 'approve', 'judge']
 const withEvents: readonly CheckOrder[] = ['switch-on', 'narrow']
+/** Ein eigener Check eines Pull Requests startet nicht von selbst. */
+const switches: readonly CheckOrder[] = [...withEvents, 'switch-off']
 /** Das Urteil des Menschen über eine Sichtprüfung (checks/16): für diesen Lauf, mit dem, was er sah. */
 const verdict = v.strictObject({
   run: key,
@@ -69,10 +79,11 @@ const verdict = v.strictObject({
 export type CheckVerdict = v.InferOutput<typeof verdict>
 /**
  * `version`: die gezeigte Fassung; `events`: bei welchen Ereignissen er ab jetzt startet, bei `narrow` weniger als bisher;
- * `seen` steht beim Freigeben für den gezeigten Inhalt.
+ * `seen` steht beim Freigeben für den gezeigten Inhalt; `pull`: Der Check gehört nur zu diesem Pull Request (checks/23).
  */
 export const checkOrderEntries = {
   project: uuid,
+  pull: v.exactOptional(uuid),
   name: key,
   version: key,
   order: v.picklist(checkOrders),
@@ -86,6 +97,7 @@ export const remoteCheckOrder = v.pipe(
   v.check(({ order, seen }) => (order === 'approve') === (seen !== undefined)),
   v.check(({ order, events }) => withEvents.includes(order) === (events !== undefined)),
   v.check(({ order, verdict }) => (order === 'judge') === (verdict !== undefined)),
+  v.check(({ order, pull }) => pull === undefined || !switches.includes(order)),
   v.check(({ order, confirmed }) => confirmed === true || !twice.includes(order))
 )
 export type RemoteCheckOrder = v.InferOutput<typeof remoteCheckOrder>

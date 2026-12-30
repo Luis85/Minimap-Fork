@@ -40,7 +40,9 @@ export function createPullBackend(
     ])
     if (signal.aborted || (!details && !sessions)) return
     if (!(await projects.checked(project)) || !pulls.available() || !pulls.targetOf(id, root.path)) return
-    return { ...(details && { details }), ...(sessions && { sessions }) }
+    // Die Kennung des Projekts braucht das Handy für Aufträge an seine Checks (checks/23).
+    const known = details && 'view' in details ? { ...details, projectId: project } : details
+    return { ...(known && { details: known }), ...(sessions && { sessions }) }
   }
 
   async function arrange(
@@ -51,6 +53,11 @@ export function createPullBackend(
     const root = await projects.checked(project)
     if (!root || !pulls.targetOf(order.pull, root.path)) return { reason: 'gone' }
     return pulls.arrange(order, authorized)
+  }
+
+  async function recordOf(project: string, id: string): Promise<string | undefined> {
+    const root = await projects.checked(project)
+    return root && pulls.available() ? pulls.targetOf(id, root.path)?.pull : undefined
   }
 
   /** Ordnet Epics und Features eines Projekts; das Tor hat es schon geprüft, zählen muss auch, ob es noch offen ist. */
@@ -68,5 +75,5 @@ export function createPullBackend(
       })
     )
   }
-  return { list, inspect, arrange, rank, project, combine }
+  return { list, inspect, arrange, recordOf, rank, project, combine }
 }

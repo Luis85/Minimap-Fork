@@ -262,6 +262,7 @@ export function fakeComputer() {
     [remotePaths.sync]: sync,
     [remotePaths.handover]: hand,
     [remotePaths.arrange]: arrange,
+    [remotePaths.pullChecks]: checking.change,
     [remotePaths.rank]: rank,
     [remotePaths.start]: () => begin(starts),
     [remotePaths.publish]: () => begin(published),

@@ -5,7 +5,7 @@ import { accessRequestDeviceHandlers } from '@src/main/agent-api/devices/access-
 import type { DeviceConnection } from '@src/main/ports/device-gate'
 import type { RemoteChecks } from '@src/main/ports/remote-control'
 import { absolutePath } from '@src/shared/brands'
-import { checkContentPath } from '@src/shared/remote/checks'
+import { checkContentPath, pullChecksPath } from '@src/shared/remote/checks'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { grantRequest } from '@tests/support/grant-request'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
@@ -52,6 +52,17 @@ describe('am Tor', () => {
     expect(await checks.content(first, 'lint')).toEqual(expected)
   })
 
+  it.each([
+    [{ value: { checks: [], broken: [] } }, { overview: { checks: [], broken: [] } }],
+    [{ reason: 'gone' }, { reason: 'gone' }],
+    [{ reason: 'failed' }, { reason: 'failed' }],
+    [{ value: { fremd: true } }, { reason: 'failed' }]
+  ])('liest die Checks eines Pull Requests: %j', async (answer, expected) => {
+    const { checks, call } = client({ 'remote.checks': () => answer })
+    expect(await checks.ofPull(first, second)).toEqual(expected)
+    expect(call).toHaveBeenCalledExactlyOnceWith('remote.checks', { project: first, pull: second })
+  })
+
   it('ohne Verbindung zum Tor lässt sich kein Inhalt lesen', async () => {
     expect(await checkClient(undefined).content(first, 'lint')).toEqual({ reason: 'failed' })
   })
@@ -84,6 +95,7 @@ describe('über den Server', () => {
   async function phone(rights?: { control: true }) {
     const checks = {
       list: vi.fn<RemoteChecks['list']>(async () => [{ id: first, name: 'laden' }]),
+      ofPull: vi.fn<RemoteChecks['ofPull']>(async () => ({ overview: { checks: [], broken: [] } })),
       content: vi.fn<RemoteChecks['content']>(async () => ({ content: grantRequest() })),
       access: vi.fn<RemoteChecks['access']>(async () => [{ projectId: first, project: 'laden', request }]),
       order: vi.fn<RemoteChecks['order']>(async () => ({ value: true })),
@@ -99,6 +111,15 @@ describe('über den Server', () => {
     expect((await call('/access')).status).toBe(403)
     expect(checks.content).not.toHaveBeenCalled()
     expect(checks.access).not.toHaveBeenCalled()
+  })
+
+  it('die eigenen Checks eines Pull Requests haben eine eigene Adresse, ihr Inhalt nennt ihn mit', async () => {
+    const { call, checks } = await phone({ control: true })
+    expect((await call(pullChecksPath(first, second))).status).toBe(200)
+    expect(checks.ofPull).toHaveBeenCalledExactlyOnceWith(first, second)
+    expect((await call(pullChecksPath(first, 'pr-csv'))).status).toBe(400)
+    expect((await call(checkContentPath(first, 'lint', second))).status).toBe(200)
+    expect(checks.content).toHaveBeenCalledExactlyOnceWith(first, 'lint', second)
   })
 
   it('verlangt die zweite Bestätigung, wo etwas erteilt wird, und sonst nicht', async () => {
@@ -117,6 +138,9 @@ describe('über den Server', () => {
       ['/checks', { ...run, order: 'judge', verdict: { run: 'r1', passed: true, note: ' ' }, confirmed: true }],
       ['/checks', { ...run, verdict: { run: 'r1', passed: true } }],
       ['/checks', { ...run, zusatz: 1 }],
+      ['/checks', { ...run, pull: 'pr-csv' }],
+      // Ein eigener Check eines Pull Requests startet nicht von selbst.
+      ['/checks', { ...run, pull: second, order: 'switch-off' }],
       ['/access', unconfirmed]
     ] as const)
       expect((await call(path, order)).status).toBe(400)

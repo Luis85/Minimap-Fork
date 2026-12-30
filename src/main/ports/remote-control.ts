@@ -57,8 +57,10 @@ import type {
   RemoteCheckContent,
   RemoteCheckOrder,
   RemoteCheckProject,
-  RemoteCheckRefusal
+  RemoteCheckRefusal,
+  RemotePullChecks
 } from '../../shared/remote/checks'
+import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -149,6 +151,8 @@ export interface RemotePulls {
   hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
   /** Setzt ihn im eigenen Baum an eine andere Stelle (318); braucht das Recht zu steuern. */
   arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
+  /** Legt einen eigenen Check an ihm an, ändert oder löscht ihn (checks/21); braucht dasselbe Recht. */
+  changeCheck(input: RemotePullCheckOrder, authorized: () => boolean): Promise<RemotePullCheckDone>
   /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
   rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
 }
@@ -165,7 +169,9 @@ type CheckAnswer = Promise<{ value: true } | { reason: RemoteCheckRefusal }>
 export interface RemoteChecks {
   list(): Promise<RemoteCheckProject[]>
   /** Der Inhalt eines Checks vor der Freigabe. */
-  content(project: string, name: string): Promise<RemoteCheckContent>
+  content(project: string, name: string, pull?: string): Promise<RemoteCheckContent>
+  /** Die eigenen Checks eines Pull Requests (checks/23). */
+  ofPull(project: string, pull: string): Promise<RemotePullChecks>
   order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
   /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
   access(): Promise<RemoteAccess[]>

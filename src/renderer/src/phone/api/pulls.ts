@@ -4,6 +4,8 @@
  */
 import * as v from 'valibot'
 import type { HandoverRefusal } from '../../../../shared/pull-request-handover'
+import type { PullCheckRefusal } from '../../../../shared/pr-checks'
+import { remotePullCheckDone, type RemotePullCheckOrder } from '../../../../shared/remote/pull-checks'
 import { remoteItems, remotePaths } from '../../../../shared/remote'
 import { remoteRanked, type RankingRefusal, type RemoteRanking } from '../../../../shared/remote/ranking'
 import {
@@ -97,4 +99,17 @@ export async function arrangePull(send: Send, order: RemoteArrangement): Promise
   if ('status' in answer && answer.status === 403) return 'forbidden'
   const done = await read(remoteArranged, answer)
   return done.reason === 'offline' ? 'uncertain' : done.reason
+}
+
+export type NotChanged = PullCheckRefusal | 'forbidden' | 'uncertain'
+/** Ändert einen eigenen Check eines Pull Requests; `pushed`: Der Commit ist auch beim Git-Server. */
+export async function changePullCheck(
+  send: Send,
+  order: RemotePullCheckOrder
+): Promise<{ pushed: boolean } | { reason: NotChanged }> {
+  const answer = await send(remotePaths.pullChecks, order)
+  if ('status' in answer && answer.status === 403) return { reason: 'forbidden' }
+  const done = await read(remotePullCheckDone, answer)
+  if (!('reason' in done)) return done
+  return { reason: done.reason === 'offline' ? 'uncertain' : done.reason }
 }

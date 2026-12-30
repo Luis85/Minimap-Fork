@@ -4,7 +4,8 @@ import type { RemoteGrant } from '../../../../shared/remote/grants'
 import type { CheckPlace } from '../route'
 
 /** Unter diesen Kennungen stehen Ansicht und Zeile. */
-export const checkKey = ({ project, name }: CheckPlace): string => `check ${project}/${name}`
+export const checkKey = ({ project, name, pull }: CheckPlace): string =>
+  `check ${project}/${name}${pull === undefined ? '' : `/${pull}`}`
 export const accessKey = ({ projectId, request: { holder, since } }: RemoteAccess): string =>
   `access ${projectId}/${holder.kind === 'agent' ? holder.agentId : holder.clientId}/${since}`
 

@@ -5,7 +5,13 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
-import { checkOutcomeSchema, checkOverviewSchema, projectCheckSchema } from '../pr-checks'
+import {
+  checkOutcomeSchema,
+  checkOverviewSchema,
+  projectCheckSchema,
+  PULL_CHECK_REFUSALS,
+  pullCheckChangeSchema
+} from '../pr-checks'
 import { defineCapability, method } from './define'
 
 const folder = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -25,7 +31,9 @@ export const projectChecks = defineCapability({
           /** Der Ziel-Branch und seine Spitze; kennt Git sie hier nicht, gilt der zuletzt geholte Stand. */
           base: v.nullable(v.string()),
           baseHead: v.nullable(v.string()),
-          number: v.exactOptional(v.string())
+          number: v.exactOptional(v.string()),
+          /** Seine Akte: Neben ihr liegen seine eigenen Checks (checks/20). */
+          pull: v.exactOptional(v.string())
         }),
         output: v.array(projectCheckSchema),
         reasons: [],
@@ -38,18 +46,31 @@ export const projectChecks = defineCapability({
         reasons: ['missing'],
         sync: false
       }),
-      /** Die Checks im Ordner des Projekts mit Freigabe, typischer Dauer und den letzten Läufen. */
+      /**
+       * Die Checks im Ordner des Projekts mit Freigabe, typischer Dauer und den letzten Läufen; mit `pull` stattdessen die
+       * eigenen dieses Pull Requests (checks/23). `worktree`: wo sein Branch liegt, wenn nicht im Ordner des Projekts.
+       */
       overview: method({
-        input: v.object({ environment: folder }),
-        output: checkOverviewSchema,
-        reasons: ['unavailable'],
+        input: v.object({ environment: folder, pull: v.exactOptional(v.string()) }),
+        output: v.object({ ...checkOverviewSchema.entries, worktree: v.exactOptional(folder) }),
+        reasons: ['unavailable', 'no-branch'],
         sync: false
       }),
-      /** Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft. */
+      /** Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft, bei `worktree` den von dort. */
       began: method({
-        input: v.object({ environment: folder, run: v.string() }),
+        input: v.object({ environment: folder, run: v.string(), worktree: v.exactOptional(folder) }),
         output: v.null(),
         reasons: [],
+        sync: false
+      }),
+      /**
+       * Der Mensch ändert die eigenen Checks eines offenen Pull Requests (checks/21): Die Datei kommt mit einem Commit in
+       * seinen Branch. `pushed`: Der Commit ist auch beim Git-Server.
+       */
+      change: method({
+        input: v.object({ environment: folder, pull: v.string(), change: pullCheckChangeSchema }),
+        output: v.object({ pushed: v.boolean() }),
+        reasons: PULL_CHECK_REFUSALS,
         sync: false
       })
     }

@@ -31,6 +31,7 @@ import { deviceSessionOperations, deviceSessionHandlers } from './devices/sessio
 import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
 import type { probeOperations } from './probe-operations'
 import { arrangePullHandler } from './devices/arrange-pull-handler'
+import { pullCheckHandler } from './devices/pull-check-handler'
 import { rankBacklogHandler } from './devices/rank-backlog-handler'
 import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
 import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
@@ -156,6 +157,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),
+      ...pullCheckHandler(parts),
       ...rankBacklogHandler(),
       ...reportViewHandler(phones),
       ...markReadHandler(),

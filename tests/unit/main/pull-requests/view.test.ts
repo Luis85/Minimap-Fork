@@ -234,3 +234,15 @@ it('nennt die Checks des Projekts mit dem Ende ihrer Ausgabe, höchstens zwanzig
   expect(second?.parts).toBeUndefined()
   expect(view({ projectChecks: [] }).projectChecks).toBeUndefined()
 })
+
+it('stellt nach oben, was die Änderung betrifft, und nennt einen eigenen Check mit seinem Stand (checks/21, 22)', () => {
+  const lint = { name: 'lint', title: 'Lint', required: true, state: 'passed', revision: 'r1' } as const
+  const own = { ...lint, name: 'e2e', title: 'E2E', own: true, covers: ['src/**'], labels: ['csv'] } as const
+  const { revision: _revision, ...fixed } = lint
+  const files = [{ path: 'src/a.ts', added: 1, removed: 0 }] as never
+  const value = { ...inspection, files, projectChecks: [fixed, { ...own, covers: [...own.covers], labels: ['csv'] }] }
+  const [first, second] = viewOf(pull(), [], config, { value }).projectChecks ?? []
+  expect(first).toMatchObject({ title: 'E2E', own: true, touches: true, edit: { name: 'e2e', revision: 'r1' } })
+  expect(second).not.toHaveProperty('touches')
+  expect(second).not.toHaveProperty('edit')
+})

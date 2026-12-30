@@ -27,6 +27,8 @@ export interface DevicePulls {
     part?: PullPart
   ): Promise<{ details?: RemotePullAnswer; sessions?: RemotePullSessions } | undefined>
   arrange(project: string, order: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
+  /** Seine Kennung auf dem Rechner, wenn er zu diesem offenen Projekt gehört. */
+  recordOf(project: string, id: string): Promise<string | undefined>
   rank(order: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
   /** Die Handyseite ordnet Kennungen zu und führt die geprüften Antworten zusammen. */
   project(id: string): string | undefined

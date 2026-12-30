@@ -26,9 +26,10 @@ export const remoteChecks = defineOperation({
   id: 'remote.checks',
   input: deviceInputs['remote.checks'],
   output: remoteCheckOverview,
-  reasons: { failed: refusals.failed },
+  reasons: { gone: absent, failed: refusals.failed },
   description:
     'The checks of one open project for a paired device: approval, automatic start, typical duration and the last runs. ' +
+    'With "pull" only the checks that belong to that pull request. gone: no folder here has its branch. ' +
     'failed: they cannot be read right now.'
 })
 

@@ -1,6 +1,7 @@
 /** Checks und Bitten um Zugriff aus Sicht der Handyseite (checks/14). Teil von `fake-computer.ts`. */
 import {
   checkContentPath,
+  pullChecksPath,
   type RemoteAccess,
   type RemoteAccessDecision,
   type RemoteCheck,
@@ -9,6 +10,7 @@ import {
   type RemoteCheckProject,
   type RemoteCheckRefusal
 } from '@src/shared/remote/checks'
+import type { RemotePullCheckDone } from '@src/shared/remote/pull-checks'
 
 export const remoteCheck = (part: Partial<RemoteCheck> = {}): RemoteCheck => ({
   ...{ name: 'lint', title: 'Lint', required: false, approval: 'granted', automatic: 'off' },
@@ -22,9 +24,15 @@ export const remoteCheck = (part: Partial<RemoteCheck> = {}): RemoteCheck => ({
 export function fakeChecks(state: { control: boolean }) {
   const projects: RemoteCheckProject[] = []
   const access: RemoteAccess[] = []
+  /** Die eigenen Checks je Pull Request, unter Projekt und Kennung. */
+  const ofPull = new Map<string, { project: string; checks: RemoteCheck[] }>()
   /** Der Inhalt eines Checks vor der Freigabe, je Name. */
   const contents = new Map<string, RemoteCheckContent>()
-  const answers = { refuse: undefined as RemoteCheckRefusal | undefined }
+  const answers = {
+    refuse: undefined as RemoteCheckRefusal | undefined,
+    /** Was aus der Änderung an einem Check eines Pull Requests wird. */
+    changed: { pushed: true } as RemotePullCheckDone
+  }
   const forbidden = () => new Response('', { status: 403 })
   const decided = (carryOut: () => void): Response => {
     if (!state.control) return forbidden()
@@ -32,8 +40,9 @@ export function fakeChecks(state: { control: boolean }) {
     carryOut()
     return new Response(null, { status: 204 })
   }
-  function order({ project, name, order: kind, events, verdict }: RemoteCheckOrder): Response {
-    const check = projects.find(({ id }) => id === project)?.overview?.checks.find((one) => one.name === name)
+  function order({ project, pull, name, order: kind, events, verdict }: RemoteCheckOrder): Response {
+    const checks = pull ? ofPull.get(pull)?.checks : projects.find(({ id }) => id === project)?.overview?.checks
+    const check = checks?.find((one) => one.name === name)
     return decided(() => {
       if (!check) return
       if (kind === 'approve') check.approval = 'granted'
@@ -46,15 +55,23 @@ export function fakeChecks(state: { control: boolean }) {
     })
   }
   return {
-    checks: { projects, access, contents, answers },
+    checks: { projects, access, ofPull, contents, answers },
     list: () => Response.json(projects),
     listAccess: () => (state.control ? Response.json(access) : forbidden()),
     order,
+    change: () => (state.control ? Response.json(answers.changed) : forbidden()),
     decide: (_: RemoteAccessDecision) => decided(() => access.splice(0)),
     read(path: string): Response | undefined {
-      for (const { id } of projects)
-        for (const [name, content] of contents)
-          if (path === checkContentPath(id, name)) return state.control ? Response.json(content) : forbidden()
+      const own = [...ofPull].find(([pull, { project }]) => path === pullChecksPath(project, pull))
+      if (own) return Response.json({ overview: { checks: own[1].checks, broken: [] } })
+      const places: [project: string, pull?: string][] = [
+        ...projects.map(({ id }): [string] => [id]),
+        ...[...ofPull].map(([pull, { project }]): [string, string] => [project, pull])
+      ]
+      const content = [...contents].find(([name]) =>
+        places.some(([project, pull]) => path === checkContentPath(project, name, pull))
+      )
+      if (content) return state.control ? Response.json(content[1]) : forbidden()
       return undefined
     }
   }

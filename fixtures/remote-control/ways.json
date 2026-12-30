@@ -18,6 +18,7 @@
     "sessions.answer": "control",
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
+    "remote.change-pull-check": "control",
     "remote.grants": "control",
     "remote.decide-grant": "control",
     "remote.checks": "paired",
@@ -422,6 +423,14 @@
       ]
     },
     {
+      "way": "POST /pull-checks",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.change-pull-check"
+      ]
+    },
+    {
       "way": "GET /grants",
       "right": "control",
       "within": "projects",
@@ -439,6 +448,14 @@
     },
     {
       "way": "GET /checks",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.checks"
+      ]
+    },
+    {
+      "way": "GET /checks-of-pull/",
       "right": "paired",
       "within": "projects",
       "operations": [
