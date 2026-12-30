@@ -91,11 +91,11 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
     void local.checkEntry(update.id, (row) => {
       const current = latest.get(update.id)
       if (current?.revision !== update.revision) return false
-      // Das Ende kann die erste Leseantwort überholen. Eine höhere Revision belegt
-      // bereits das Ergebnis, auch wenn der laufende Listenabruf später scheitert.
-      const result = row && row.revision > update.revision
-      if (current !== update && !result) return 'retry'
-      if ((result || !activity.value) && !selected(update)) return true
+      // Auch bei unklarem Ausgang belegt die gelesene Fassung mindestens den Versuch.
+      // Das Ende schaltet „Sendet“ aus und löst für dieselbe Revision das Nachlesen aus.
+      const hasAttempt = row && row.revision >= update.revision
+      if (current !== update && !hasAttempt) return 'retry'
+      if ((hasAttempt || !activity.value) && !selected(update)) return true
       pending.set(update.id, current)
       changes.value++
       return 'retry'
