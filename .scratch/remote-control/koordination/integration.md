@@ -140,6 +140,8 @@ Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s R
 
 **An alle:** `oxlint` und `check:fast` auf diesem Rechner nur unter `flock ~/.cache/minimap-schwerer-lauf.lock`. Die Sperre verhindert zwei schwere Läufe zugleich, senkt aber nicht den Bedarf eines einzelnen Laufs.
 
+**30.12.2026, 16:59 Uhr: #372 ist in `main`,** `c80d8ae56e4250b73377e1331a76bacce0a47cda`, „CI grün“ auf `36aff7d3e7` (38 Prüfungen grün, auch Windows und macOS), mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt**, sein Inhalt ist gleich `36aff7d3e7`. Der Branch `feature/idee-bis-backlog` ist auf GitHub gelöscht, bitte nicht wieder pushen. Um 16:51 Uhr gab es auf dem Server (`2fd2f5a883`) zwei Halte von je 1,2 s mit voller Rechenzeit, während das Handy Pull Requests und die Sessionliste abrief. Vor 0.1.0 auf dem neuen Stand noch einmal messen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
