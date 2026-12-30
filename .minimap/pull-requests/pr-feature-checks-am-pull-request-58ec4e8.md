@@ -13,7 +13,7 @@ branch: "feature/checks-am-pull-request"
 base: "main"
 worktree: ".claude/worktrees/checks-am-pull-request"
 created_at: "2026-12-30T16:28:46.057Z"
-updated_at: "2026-12-30T17:40:09.155Z"
+updated_at: "2026-12-30T18:12:31.209Z"
 github:
   number: 424
   url: "https://github.com/MichaelKayos/Minimap/pull/424"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "a47def7856277351f23ab89c0a36e746daa7002c"
+  head_sha: "68acf5d9aea0a1495904b622c15e4b102c79b636"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -39,23 +39,24 @@ github:
   reviews: []
   checks:
     passing: 15
-    failing: 1
+    failing: 2
     pending: 0
-    skipped: 42
+    skipped: 17
     failing_names:
+      - "Coverage und fallow (Linux)"
       - "CI grün"
-  additions: 3225
-  deletions: 252
+  additions: 3224
+  deletions: 253
   changed_files: 113
-  commits: 11
+  commits: 14
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T16:29:07Z"
-  updated_at: "2026-12-30T17:14:49Z"
+  updated_at: "2026-12-30T17:46:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T17:40:09.155Z"
+  synced_at: "2026-12-30T18:12:31.209Z"
 ---
 
 # Checks an einem Pull Request
