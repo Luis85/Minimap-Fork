@@ -16,7 +16,7 @@ Schreibt nur die Projektleitung. Vorlage für den Text des Release-Entwurfs. Sta
 | **C. Electron** | Umstellung auf 45.8.3 | release/05, Nr. 16 | vom Nutzer entschieden, nicht begonnen | Paketprobe, volle CI |
 | **D. Probleme melden** | Feedback als GitHub-Issue, Vorlagen | release/06, release/08 | 08 in Arbeit | Datenschutz, Bedienung |
 | **E. Reste am Handy** | Herkunft, Berichte, Abgleichzeile, kleine Punkte | remote-control/351, 353, 356, 384, 436, 465; 339, 357, 358; 311 Teil 1; 366, 370, 398, 399, 430 | nicht begonnen | Bilder bei 320 und 390 Pixel |
-| **F. Abnahme** | Einspielen am Server mit Sicherung, Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 07, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
+| **F. Abnahme** | Server läuft ab dem 30.12.2026 laufend auf `main`; Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 07, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
 
 Reihenfolge: B (122, 461) und A zuerst, dann C, D und E, zuletzt F.
 

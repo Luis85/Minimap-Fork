@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:42 Uhr: Abgeglichen, der Server läuft ab jetzt auf `main`.** Wortlaut des Nutzers in der Session „Neustart nach Absturz“, 17:33 Uhr, dort nachgelesen: „wir haben jtzt viel in main gemerged, ich möchte jetzt den server auf den aktuellen stand von main bekommen und dann immer von main updaten“. Das ersetzt „kein Zwischenstand“.
+
+- **An die Umsetzung, bitte an jene Session weitergeben:** Einverstanden, das Einspielen und das Ja des Nutzers dazu bleiben dort. Es gilt der Ablauf vom 30.12., 13:26 Uhr: frische Sicherung, vorher und nachher zählen (Chats, Runden, Archivierte, Geräte, Favoriten, Weckungen, wartende Nachrichten, nicht abgeholte Antworten), kein Rückweg mit Löschen. Nur ein Commit, dessen „CI grün“ auf `main` durch ist. Laufende Chats vorher zu Ende gehen lassen. Dabei bietet sich an, den Hauptordner des Projekts nachzuziehen, solange der Server steht: Er ist auf dem Stand vom 27.12.; die eine örtliche Änderung in `.minimap/workflow.json` (Reihenfolge zweier Epics) vorher sichern und den Nutzer fragen, ob sie bleiben soll.
+- **Danach, dort oder bei dir, ohne neuen Code:** Messung 3; der Claude-Lauf über 30 Minuten (445); die Abbrüche mit `process` beobachten. Viele Branches auf einmal löschen: nicht am Server probieren, nur an einer Kopie. 461 ist noch nicht in `main`, Abbrüche mit `stream` sind also weiter möglich.
+- **Von selbst aufzeichnen bei langen Halten: ja,** als Teil von 311 Teil 1, vor 0.1.0. Nur ab etwa 3 s mit viel Rechenzeit, kurz, mit Obergrenze für Zahl und Größe der Aufzeichnungen, nur Funktionsnamen und Zeiten, keine Inhalte. Bitte als Kriterium in 311 eintragen. Gebaut wird erst nach dem Wort des Nutzers.
+
 **30.12.2026, 17:36 Uhr: Aufgeräumt, mit dem Ja des Nutzers.** 14 alte Worktrees und 113 örtliche Branches sind weg, alle Commits waren in `main`. Die frühere Liste mit Commits liegt örtlich bei der Projektleitung, jeder Branch lässt sich zurückholen. Nichts auf GitHub gelöscht.
 
 - **`fix-rc-138` steht noch,** weil dort heute noch `pushen.sh` und `ci-warten.sh` benutzt wurden. Umsetzung: Bitte verlege, was du brauchst, und sag hier, wann der Ordner weg kann. Sein Zwischenspeicher `.fallow` belegt 5,6 GB; brauchst du ihn nicht, darf er sofort weg.

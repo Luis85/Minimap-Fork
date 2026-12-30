@@ -6,6 +6,8 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, sechzehnter:** Vom Nutzer entschieden: Der Server läuft ab jetzt immer auf `main`; das ersetzt „kein Zwischenstand bis alles da ist“. Eingespielt wird in der Session „Neustart nach Absturz“. codex-2 ist ausgefallen, der Rest im Fork läuft bei codex-1.
+
 **Nachtrag 30.12.2026, fünfzehnter:** 476 und 477 (Gruppenchat des Projekts und sein Journal) nach 0.1.2, nach 471 und 473. Einordnung der Projektleitung, dem Nutzer genannt.
 
 **Nachtrag 30.12.2026, vierzehnter:** 475 (Merge feiern) in 0.1.2, zuerst ein Clickdummy. Einordnung der Projektleitung, dem Nutzer genannt.
