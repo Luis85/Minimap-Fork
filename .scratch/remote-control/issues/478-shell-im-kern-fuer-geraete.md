@@ -43,3 +43,4 @@ Plan: [Gemeinsames Terminal](../specs/gemeinsames-terminal.md) · Entscheidungen
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer. Die Bestätigung für schon berechtigte Geräte im letzten Kriterium hat der Nutzer am selben Tag angenommen.
 - 30.12.2026: Vom Nutzer freigegeben, wird als erstes Ticket gebaut, vor sessions/77.
 - 30.12.2026: Vom Nutzer zurückgestellt („Wir brauen das später“).
+- 30.12.2026: Teil von [Server als Engine](../specs/server-als-engine.md). Auch ein Terminal am Rechner startet Shells (480), und das Fenster zeigt sie (514). Der Kern trägt darum mehrere Clients am Rechner; die Größe folgt 514.
