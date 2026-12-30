@@ -30,4 +30,5 @@ Reihenfolge: B (122, 461) und A zuerst, dann C, D und E, zuletzt F.
 
 - Die Liste der Tickets in `releases/plan/0.1.0.md` ist älter als dieser Plan. Welche davon schon erfüllt sind, ist nicht durchgesehen.
 - Bekannt am Server: kurze Stillstände um 1,2 s beim Abruf vom Handy, Ursache nicht belegt.
+- Am 30.12.2026, 17:35 Uhr, stand der Server (`2fd2f5a883`) zweimal still, 8,9 und 11,4 s mit voller Rechenzeit, während im Projekt 113 örtliche Branches gelöscht wurden. Zusammenhang vermutet, nicht belegt. Vor 0.1.0 auf dem neuen Stand nachstellen: viele Branches auf einmal löschen, an einer Kopie.
 - Nicht in 0.1.0: 376 bis 378, 380 mit 386, 352, 467 bis 469 sowie alles für 0.1.2 und später.

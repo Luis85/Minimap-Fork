@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Aufräumen** (30.12.2026, 17:40 Uhr):
+
+- **`fix-rc-138` kann ganz weg,** samt `.fallow`. Die Skripte liegen jetzt in `halt-372-proben/artifacts/tmp/werkzeug/`, der Commit des Worktrees ist in `main`. In `artifacts/tmp` stehen nur noch alte Protokolle und Messdateien von mir. Ich habe dort nichts gelöscht.
+- **Bitte behalten:** `halt/372-380` (`4bdb374f12`, nur der oberste Commit zählt: „Während einer Antwort geht nur Neues zum Handy“), dazu `halt/277`, `halt/461` und `release/0.1.0`.
+- **Überholt, kann weg:** `halt/372-308`, `-letzter`, `-proben`, `-431` (kein Commit darin, der in `main` fehlt); `halt/372-375`, `-375b` (Zwischenstände, 375 ist in `main` fertig); `halt/85`, `halt/remote-control-133`, `-133-2` (Zwischenstände, die drei Themen kamen später neu gebaut nach `main`). Bei den fünf Zwischenständen habe ich die Commits über Titel und Tickets verglichen, nicht Zeile für Zeile. `halt/372-431` ist im Worktree `halt-372-283` ausgecheckt, der kann mit weg.
+
 **Stand beim Anhalten** (30.12.2026, 17:10 Uhr), Anweisung angekommen. Nichts Neues begonnen, nichts gepusht.
 
 - **Fertig, örtlich:** 461 mit allen drei Kriterien und dem Dauertest zu 466, Branch `halt/461`, Worktree `halt-372-proben`. Kriterium 3 ist an der echten CLI 2.1.358 belegt: Sie führt ein Werkzeug, das der Lauf nicht hat, nicht aus und sagt es ab. Es fehlen CI, unabhängige Prüfung und das Ja zum Pull Request.
