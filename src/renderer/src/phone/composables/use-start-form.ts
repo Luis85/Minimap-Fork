@@ -41,8 +41,14 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
   const moved = computed(
     () => wanted.value !== undefined && !!project.value && !!projects.value && project.value !== wanted.value
   )
-  // Bis der Nutzer zustimmt, gilt die Wahl aus dem geschlossenen: So steht da, was sich an ihr ändert.
-  const place = computed(() => choicePlace(form, (moved.value && wanted.value) || project.value, !!idea))
+  // Bis der Nutzer zustimmt, gilt die Wahl aus dem geschlossenen: So bleibt eine engere Berechtigung eng. „Alles erlauben“ kommt nie mit.
+  const place = computed(() => {
+    const [here, there] = [project.value, wanted.value ?? ''].map((id) => choicePlace(form, id, !!idea)) as [
+      string,
+      string
+    ]
+    return moved.value && kept.get(there)?.profile !== 'allow-all' ? there : here
+  })
   const begin: Partial<StartChoice> = idea ? { folder: 'idea' } : startingWith(source)
   const {
     choice,
@@ -50,7 +56,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     lapsed: unavailable,
     pick,
     accept: take
-  } = useStartChoice(offer, { ...{ at: place, begin }, exact: !!source, placed: !!idea })
+  } = useStartChoice(offer, { ...{ at: place, begin }, exact: !!source, settled: !!fixed && !source })
   const lapsed = computed(() => ({
     parts: unavailable.value,
     project: moved.value ? nameOf(project.value) : undefined

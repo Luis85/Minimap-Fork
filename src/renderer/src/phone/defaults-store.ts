@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { remoteProfile } from '../../../shared/remote'
 import { chatGroupings, chatSorts, usualOrder, type ChatOrder } from './sessions/session-groups'
 
-const startDefaults = v.object({
+export const startDefaults = v.object({
   provider: v.exactOptional(v.string()),
   model: v.exactOptional(v.string()),
   /** `null`: Anbieterstandard. */

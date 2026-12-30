@@ -128,7 +128,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     },
     kept,
     (places, missing) => markGone(mentions, places, missing),
-    () => (route.value.idea ? projects.name.value : undefined)
+    () => (route.value.idea ? projects.name.value : undefined),
+    () => defaults.defaults.value
   )
   if (paired.value) void start.resume()
   const begin = useTreeStart(start.start, defaults)

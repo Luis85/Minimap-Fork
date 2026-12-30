@@ -545,24 +545,61 @@ it('fragt auch ohne Neuladen, wenn der Worktree nach einem gescheiterten Start f
   expect(page.get('.lapse').text()).toContain('„Neuer Worktree“ steht nicht mehr zur Wahl.')
 })
 
-it('nimmt die Rechte einer Idee mit, wenn ihr Projekt zuging, statt der weiteren Vorgabe', async () => {
-  computer.projects.push({ id: SHOP, name: 'shop' })
-  computer.offers.set(PROJECT, wider()).set(SHOP, wider())
-  localStorage.setItem('minimap-start-defaults', JSON.stringify({ profile: 'allow-all' }))
-  const page = await begin('idea')
+it.each([
+  { setting: 'allow-all', picked: 'ask-first' },
+  { setting: 'ask-first', picked: 'allow-all' }
+])(
+  'erweitert keine Rechte, wenn das Projekt einer Idee zuging: $setting, gewählt $picked',
+  async ({ setting, picked }) => {
+    computer.projects.push({ id: SHOP, name: 'shop' })
+    computer.offers.set(PROJECT, wider()).set(SHOP, wider())
+    localStorage.setItem('minimap-start-defaults', JSON.stringify({ profile: setting }))
+    const page = await begin('idea')
+    await page.get('textarea').setValue('Baue den Export')
+    await pickIn(page, 'Projekt', SHOP)
+    await pickIn(page, 'Berechtigungen', picked)
+    await page.get('form').trigger('submit')
+    await settle()
+    page.unmount()
+    computer.projects.pop()
+    const again = await openPage()
+    await settle()
+    expect(again.get('.lapse').text()).toContain('minimap')
+    expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+    await click(again, 'So übernehmen')
+    await again.get('form').trigger('submit')
+    await settle()
+    expect(begun()[1]).toMatchObject({ project: PROJECT, profile: 'ask-first' })
+  }
+)
+
+const setting = (part: object): void => localStorage.setItem('minimap-start-defaults', JSON.stringify(part))
+it('folgt einer Einstellung, die der Nutzer nach dem Start enger stellte, wenn er hier nichts anderes wählte', async () => {
+  computer.offers.set(PROJECT, wider())
+  const page = await begin('worktree')
+  await openTab(page, 'Chats')
+  await settle()
   await page.get('textarea').setValue('Baue den Export')
-  await pickIn(page, 'Projekt', SHOP)
-  await pickIn(page, 'Berechtigungen', 'ask-first')
+  // Ein anderes Modell hält die Berechtigungen nicht fest.
+  await pickIn(page, 'Modell', 'claude haiku')
   await page.get('form').trigger('submit')
   await settle()
   page.unmount()
-  computer.projects.pop()
+  setting({ folder: 'worktree', profile: 'read-only' })
   const again = await openPage()
   await settle()
-  expect(again.get('.lapse').text()).toContain('minimap')
-  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
-  await click(again, 'So übernehmen')
+  expect(again.find('.lapse').exists()).toBe(false)
+  expect(valueOf(again, 'Modell')).toBe('claude haiku')
   await again.get('form').trigger('submit')
   await settle()
-  expect(begun()[1]).toMatchObject({ project: PROJECT, profile: 'ask-first' })
+  expect(begun()[1]).toMatchObject({ profile: 'read-only', model: 'haiku', folder: 'worktree' })
+})
+
+it('behält die hier gewählten engeren Rechte, wenn die Einstellung weiter wird', async () => {
+  const page = await chosenThenReloaded()
+  page.unmount()
+  setting({ profile: 'allow-all' })
+  const again = await openPage()
+  await settle()
+  expect(valueOf(again, 'Berechtigungen')).toBe('read-only')
 })
