@@ -3,27 +3,65 @@ schema_version: 3
 id: "pr-feature-server-terminal-menue-cc547f2"
 title: "Menü und mitlaufendes Protokoll im Terminal des Servers"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
-features:
-  - "remote-control"
 claim:
   status: "claimed"
   since: "2026-12-30T18:48:56.665Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/server-terminal-menue"
 base: "main"
 worktree: ".claude/worktrees/feature-server-terminal-menue"
 created_at: "2026-12-30T18:48:56.665Z"
-updated_at: "2026-12-30T18:48:56.665Z"
-github: null
+updated_at: "2026-12-30T18:50:56.118Z"
+github:
+  number: 432
+  url: "https://github.com/MichaelKayos/Minimap/pull/432"
+  node_id: "PR_kwDOWAAyNc8AAAABboBKnA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "01cbe457755746233aa12823f649491f8c3b99df"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 1539
+  deletions: 34
+  changed_files: 31
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:50:52Z"
+  updated_at: "2026-12-30T18:50:55Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:50:56.118Z"
+features:
+  - "remote-control"
 ---
 
 # Menü und mitlaufendes Protokoll im Terminal des Servers
 
-`pr-feature-server-terminal-menue-cc547f2` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-server-terminal-menue-cc547f2` · [#432](https://github.com/MichaelKayos/Minimap/pull/432) · Stufe: in-development
 
 ## Worum es geht
 
@@ -60,7 +98,7 @@ Protokoll · alle Meldungen · läuft mit
 
 ## Tickets
 
-- [482: Menü und mitlaufendes Protokoll im Terminal des Servers](../../.scratch/remote-control/issues/482-menue-im-terminal-des-servers.md)
+- [482: Menü und mitlaufendes Protokoll im Terminal des Servers](https://github.com/MichaelKayos/Minimap/blob/feature/server-terminal-menue/.scratch/remote-control/issues/482-menue-im-terminal-des-servers.md)
 
 ## Von Hand prüfen
 
@@ -103,5 +141,9 @@ Protokoll · alle Meldungen · läuft mit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-server-terminal-menue-cc547f2 -->
 
 ## Kommentare
