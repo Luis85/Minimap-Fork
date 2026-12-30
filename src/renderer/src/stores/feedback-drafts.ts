@@ -34,6 +34,7 @@ export function createLocalFeedback() {
   const receipts = shallowReactive(new Map<string, { revision: number; link: Receipt }>())
   // Auch eine noch nie aufgelistete Kennung kann während der ersten Lektüre schon verschwinden.
   const removed = new Set<string>()
+  let listVersion = 0
   const pendingIssues = computed(() => Array.from(receipts.values(), ({ link }) => link.issue))
   const receipt = shallowRef<Receipt>()
   const dirty = shallowRef(false)
@@ -64,9 +65,8 @@ export function createLocalFeedback() {
 
   /** Ein anderes Fenster kann den Link sichern oder die Rückmeldung bewusst entfernen. */
   function replaceRows(list: FeedbackRow[]) {
-    const present = new Set(list.map(({ id }) => id))
-    for (const { id } of rows.value) if (!present.has(id)) removed.add(id)
-    for (const id of present) removed.delete(id)
+    listVersion++
+    for (const { id } of list) removed.delete(id)
     rows.value = list
     for (const [id, known] of receipts) {
       const current = list.find((entry) => entry.id === id)
@@ -154,11 +154,17 @@ export function createLocalFeedback() {
     return checkEntry(id)
   }
 
-  function applyEntry(id: string, reply: Awaited<ReturnType<typeof read>>, known: boolean) {
+  function applyEntry(id: string, reply: Awaited<ReturnType<typeof read>>, retry: boolean) {
     if ('reason' in reply) {
       if (reply.reason === 'feedback-missing') forget(id)
       return
     }
+    // Ein zwischenzeitlich eingetroffener Beleg ist auch beim zweiten Lesen
+    // geschützt. Nur eine neuere Fassung oder die Entfernung darf ihn ablösen.
+    const known = receipts.get(id)
+    const listed = rows.value.find((item) => item.id === id)
+    if (reply.value.revision < Math.max(known?.revision ?? 0, listed?.revision ?? 0)) return
+    if (retry) return protectRead(reply, listed)
     remember(reply.value, reply.sending)
     const link = receiptOf(reply.value, reply.unsaved)
     if (link && !known) changed()
@@ -177,17 +183,14 @@ export function createLocalFeedback() {
   async function checkEntry(id: string, current: () => boolean | 'retry' = () => true) {
     const active = registration.value
     if (!active) return
-    const known = receipts.get(id)
-    const listed = rows.value.find((item) => item.id === id)
+    const snapshot = listVersion
     const reply = await read(id)
     if (active !== registration.value) return
     const valid = current()
     if (!valid || removed.has(id)) return
-    if (receipts.get(id) !== known) return
-    const now = rows.value.find((item) => item.id === id)
-    if (valid === 'retry' || now !== listed) return protectRead(reply, now)
-    if ('value' in reply && listed && listed.revision > reply.value.revision) return
-    applyEntry(id, reply, !!known)
+    // Auch eine leere neue Liste kann das Fehlen einer noch nie angezeigten Kennung bestätigen.
+    if (snapshot !== listVersion && !rows.value.some((entry) => entry.id === id)) return
+    applyEntry(id, reply, valid === 'retry')
   }
 
   /** Sofort abschicken, nur die Antworten in Aufrufreihenfolge auswerten. Keinen Text aus einer Antwort zurück ins Feld schreiben. */
