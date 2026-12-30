@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import type { StoredChatNotice, NativeEntry } from '../../ports/native-history'
 import type { NativeReply } from '../../ports/native-agent-provider'
-import { apply, readEnd, storedSnapshot, type Raw, type ReadEnd } from './chat-line'
+import { apply, readEnd, storedFields, storedSnapshot, type Raw, type ReadEnd } from './chat-line'
 import { decodeNative } from './native-history'
 import { joinedHistory } from './native-history-text'
 
@@ -45,9 +45,10 @@ export const isOwnName = (name: string): boolean => /^[a-f0-9]{40}\.[\w.]+$/.tes
 const PART = 512 * 1024
 
 /** Eine Runde, wie sie jetzt ist: Ereignisse kommen später dazu, und die Objekte daneben ändern sich an Ort und Stelle. */
-function frozen({ events, ...own }: Turn): Turn {
+function frozen(turn: Turn): Turn {
+  const own = storedFields(turn)
   const hasObjects = Object.values(own).some((value) => typeof value === 'object')
-  return { ...(hasObjects ? structuredClone(own) : own), events: [...events] }
+  return { ...(hasObjects ? structuredClone(own) : own), events: [...turn.events] }
 }
 
 /**

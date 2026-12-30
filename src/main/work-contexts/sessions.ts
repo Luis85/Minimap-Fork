@@ -109,7 +109,14 @@ const silent: Announce = () => undefined
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }, handedOver?: boolean) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
 type Prepared =
-  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; addedBase?: boolean; repeated?: boolean }
+  | {
+      draft: NativeDraft
+      allowed: () => Promise<boolean>
+      settle: Settle
+      addedBase?: boolean
+      repeated?: boolean
+      textOnly?: boolean
+    }
   | { reason: NativeReason }
 
 export interface ContextGate {
@@ -209,13 +216,14 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
         ready.push(prepared)
         draft = prepared.draft
         // Neue Quellen gehören zum nächsten Auftrag, auch wenn dieser erst nach einem Neustart kommt.
-        if (prepared.repeated) break
+        if (prepared.repeated || prepared.textOnly) break
       }
       if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
       return {
         draft,
         addedBase: ready.some((step) => step.addedBase),
         repeated: ready.some((step) => step.repeated),
+        textOnly: ready.some((step) => step.textOnly),
         allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
         settle: async (reply, handedOver = true) => {
           await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
@@ -231,16 +239,71 @@ export function withoutContext(input: NativeDraft): Prepared {
   return workContext ? { reason: 'unsupported' } : { draft, allowed: always, settle: noSettle }
 }
 
-/** Eine Vormerkung belegt weder die Übergabe noch die Bestätigung eines anderen Stands. */
-async function repeatedContext(
+type Uses = Awaited<ReturnType<WorkContextStore['commandUses']>>
+type UseRows = Extract<Uses, { value: unknown }>['value']
+type Hold = 'busy' | 'unclear'
+type PendingBase = { projectId: string; id: string }
+type Held = Hold | PendingBase
+type CheckedUses = Uses & { hold: Hold | undefined }
+
+const pending = (row: UseRows[number]) => row.outcome === 'pending'
+
+/** Eine endgültige Löschung entfernt auch eine offene Verwendung. Nur beim noch
+ * vorhandenen Grundkontext belegt die leere Abfrage eine Rücknahme. */
+async function afterEmpty(store: WorkContextStore, previous: Held): Promise<Held | undefined> {
+  if (typeof previous !== 'object') return previous === 'busy' ? undefined : previous
+  const scope = await store.deletionScope(previous.projectId, previous.id)
+  if ('value' in scope) return undefined
+  return scope.reason === 'not-found' ? 'unclear' : previous
+}
+
+function pendingUse(rows: UseRows, previous?: Held): Held {
+  if (previous === 'unclear' || !rows.every(pending)) return 'unclear'
+  const base = rows.find((row) => row.contextId)
+  if (base?.contextId && base.projectId) return { projectId: base.projectId, id: base.contextId }
+  // Die Verwendung einer Quelle oder Übergabe nennt absichtlich keinen Arbeitsstand.
+  return previous ?? 'busy'
+}
+
+/**
+ * Eine Verwendung ohne Verlauf kann die Session selbst nicht erkennen. Für die Lebenszeit
+ * ihres Eintrags merkt das Gate nur die Sperre, nie eine Bestätigung. Auch nach einer
+ * endgültigen Löschung bleibt eine erfolgte oder ungewisse Übergabe gesperrt.
+ */
+async function rememberUse(
   store: WorkContextStore,
+  holds: WeakMap<Sending['entry'], Map<string, Held>>,
+  item: Sending,
+  commandId: string,
+  rows: UseRows
+) {
+  const held = holds.get(item.entry)
+  const previous = held?.get(commandId)
+  if (knownCommand(item, commandId)) {
+    held?.delete(commandId)
+    return
+  }
+  if (rows.length) {
+    const commands = held ?? new Map<string, Held>()
+    commands.set(commandId, pendingUse(rows, previous))
+    holds.set(item.entry, commands)
+  } else if (previous && held) {
+    const next = await afterEmpty(store, previous)
+    if (held.get(commandId) !== previous) return
+    if (next) held.set(commandId, next)
+    else held.delete(commandId)
+  }
+}
+
+/** Eine Vormerkung belegt weder die Übergabe noch die Bestätigung eines anderen Stands. */
+function repeatedContext(
+  uses: CheckedUses,
   draft: NativeDraft,
   requested?: { projectId: string; id: string; revision: number }
-): Promise<Prepared | undefined> {
-  const uses = await store.commandUses(draft.sessionId, draft.commandId)
+): Prepared | undefined {
   if ('reason' in uses) return { reason: gateRefusal(uses) }
-  if (!uses.value.length) return
-  if (uses.value.some((use) => use.outcome === 'pending')) return { reason: 'busy' }
+  if (!uses.value.length) return uses.hold ? { reason: uses.hold } : undefined
+  if (uses.value.some(pending)) return { reason: 'busy' }
   if (requested) {
     const base = uses.value.find((use) => use.contextId === requested.id && use.revision === requested.revision)
     if (!base) return { reason: 'wrong-request' }
@@ -249,18 +312,57 @@ async function repeatedContext(
   return { ...unchanged(draft), repeated: true }
 }
 
+function unreadable({ reason }: Refusal) {
+  return reason === 'storage' || reason === 'corrupt' || reason === 'unsupported-version'
+}
+
+/**
+ * Auch bei gestörter Projektbindung zählt eine lesbare Verwendung. Vor dem Ausweichen auf
+ * reinen Text fragen wir bei einem Lesefehler einmal nach. Der Verlauf prüft die Eingabe
+ * weiterhin. Auch wenn der Bestand inzwischen antwortet, darf kein späteres Gate etwas ergänzen.
+ */
+async function withoutBase(
+  draft: NativeDraft,
+  project: Awaited<ReturnType<ProjectOf>>,
+  read: () => Promise<CheckedUses>
+): Promise<Prepared> {
+  const failedBinding = 'reason' in project && unreadable(project)
+  if (draft.references.length || draft.attachments?.length) {
+    const uses = await read()
+    if (failedBinding) return { reason: 'storage' }
+    return repeatedContext(uses, draft) ?? unchanged(draft)
+  }
+  const first = await read()
+  const failedRead = 'reason' in first && unreadable(first)
+  const busy = 'reason' in first && first.reason === 'busy'
+  const uses = failedRead || busy ? await read() : first
+  if ('reason' in uses && unreadable(uses))
+    return uses.hold ? { reason: uses.hold } : { ...unchanged(draft), textOnly: true }
+  return repeatedContext(uses, draft) ?? { ...unchanged(draft), textOnly: failedBinding || failedRead }
+}
+
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
 export function contextGate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce = silent): ContextGate {
+  const holds = new WeakMap<Sending['entry'], Map<string, Held>>()
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
       const project = await projectOf(item.entry.environment)
-      // Die Verwendung ist auch dann verbindlich, wenn die Projektbindung gerade
-      // belegt ist oder der abgerechnete Anhang im Fenster schon fehlt.
-      if (!workContext) return (await repeatedContext(store, draft)) ?? unchanged(draft)
-      if ('reason' in project) return { reason: refusal(project) }
+      const readUses = async () => {
+        const uses = await store.commandUses(draft.sessionId, draft.commandId)
+        if ('value' in uses) await rememberUse(store, holds, item, draft.commandId, uses.value)
+        const hold = holds.get(item.entry)?.get(draft.commandId)
+        return { ...uses, hold: typeof hold === 'object' ? ('busy' as const) : hold }
+      }
+      if (!workContext) return withoutBase(draft, project, readUses)
+      if ('reason' in project) {
+        // Trotz belegter oder nicht lesbarer Bindung kann die Verwendung noch lesbar sein.
+        // Die Abfrage liest weder den Arbeitsstand noch seinen Inhalt.
+        if (project.reason === 'busy' || unreadable(project)) await readUses()
+        return { reason: refusal(project) }
+      }
       const requested = { projectId: project.projectId, id: workContext.id, revision: workContext.revision }
-      const prior = await repeatedContext(store, draft, requested)
+      const prior = repeatedContext(await readUses(), draft, requested)
       if (prior) return prior
       // Eine nachträgliche Wahl ändert die Eingabe. Schon eine vorübergehende
       // Vormerkung könnte ihr bei einem Abbruch den Grundkontext entziehen.
@@ -278,7 +380,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
       if (reserved.value.kind === 'repeat')
-        return (await repeatedContext(store, draft, requested)) ?? { reason: 'wrong-request' }
+        return repeatedContext(await readUses(), draft, requested) ?? { reason: 'wrong-request' }
       const { title, revision, base } = reserved.value
       const words = messages().workContextStructure
       const text = baseText(title, revision, base, {

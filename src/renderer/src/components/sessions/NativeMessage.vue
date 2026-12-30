@@ -22,6 +22,7 @@ defineProps<{
   copied: boolean
   cwd: string | undefined
   references: NativeDraft['references'] | undefined
+  contextOmitted?: true | undefined
   ended: boolean
 }>()
 const emit = defineEmits<{ copy: [text: string]; quote: [text: string]; restore: [trigger: EventTarget | null] }>()
@@ -75,6 +76,7 @@ function created(path: string) {
     </div>
     <p v-if="!html || rest" data-find-text dir="auto" :class="{ rest }">{{ rest ?? text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
+    <div v-if="contextOmitted" class="context-omitted" role="status">{{ t.contextOmitted }}</div>
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
       <AppIcon name="file" />{{ saved }}
     </button>
@@ -188,6 +190,11 @@ textarea {
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+}
+.context-omitted {
+  margin: 4px 14px 0;
+  font-size: var(--text-m);
+  user-select: none;
 }
 .user .tools {
   justify-content: flex-end;

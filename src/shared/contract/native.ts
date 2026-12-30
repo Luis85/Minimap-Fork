@@ -83,6 +83,8 @@ const historyOf = (item?: typeof storedNativeEvent) =>
       submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
       promptPrefix: v.optional(nativeMessage.prompt),
+      /** Nur im laufenden Chat. Das strenge Format des Journals bleibt unverändert. */
+      contextOmitted: v.exactOptional(item ? v.never() : v.literal(true)),
       /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
       woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
       prompt: nativeMessage.prompt,

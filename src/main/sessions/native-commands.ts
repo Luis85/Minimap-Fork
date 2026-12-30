@@ -12,9 +12,14 @@ import type { WokenBy } from '../../shared/sessions/woken-by'
 type Conversation = NativeEntry['conversation']
 /**
  * Ein Auftrag; `frame` geht dahinter an den Anbieter und steht nicht im Verlauf (remote-control/43). `woken`: Minimap
- * weckt den Chat (233); beides setzt nur der Hauptprozess.
+ * weckt den Chat (233). Bei unlesbaren Arbeitsständen zeigt der laufende Chat an der Nachricht
+ * an, dass Quellen und Übergaben fehlten. Alle drei Angaben setzt nur der Hauptprozess.
  */
-export type FramedDraft = SubmittedDraft & { frame?: string | undefined; woken?: WokenBy[] | undefined }
+export type FramedDraft = SubmittedDraft & {
+  frame?: string | undefined
+  woken?: WokenBy[] | undefined
+  contextOmitted?: true
+}
 
 /** Genau ein Start je Auftragskennung und Chat darf Anhänge vormerken,
  * auch bevor die erste Runde im Verlauf steht. */
@@ -83,6 +88,7 @@ export function recordPrompt(entry: NativeEntry, draft: FramedDraft) {
     events: [],
     submittedAt,
     ...(woken && { woken }),
+    ...(draft.contextOmitted && { contextOmitted: draft.contextOmitted }),
     ...(draft.planAction && { promptPrefix: sent.slice(0, sent.length - prompt.length).trimEnd() })
   })
   return frame ? `${sent.trim()}\n\n${frame}` : sent

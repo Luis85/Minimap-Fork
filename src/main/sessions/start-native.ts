@@ -63,7 +63,12 @@ async function prepareAndStart(
   if ('reason' in prepared) return prepared
   const { branch, idea, conversation } = item.entry
   const opens = branch && !idea && conversation.history.length === 0
-  const draft = { ...prepared.draft, ...(opens && { frame: promptText?.('main.frame') }), ...(woken && { woken }) }
+  const draft = {
+    ...prepared.draft,
+    ...(prepared.textOnly && { contextOmitted: true as const }),
+    ...(opens && { frame: promptText?.('main.frame') }),
+    ...(woken && { woken })
+  }
   // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
   let locked = false
   const alive = async () => {
