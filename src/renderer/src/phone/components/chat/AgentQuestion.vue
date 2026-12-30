@@ -45,7 +45,7 @@ const heading = computed(() => {
   return blocking ? `${t.value.question} · ${t.value.questions.blocking}` : t.value.question
 })
 const subject = computed(() => subjectOf(props.question))
-/** Der Text galt einer früheren Fassung: Er geht erst hinaus, wenn der Nutzer ihn ändert oder ausdrücklich behält. */
+/** Der Text galt einer früheren Fassung: Er geht erst hinaus, wenn der Nutzer ihn ausdrücklich behält. */
 const outdated = computed(() => !!own.value.trim() && props.ownFor !== props.question.version)
 const chosen = ref(own.value.trim() && !outdated.value ? OWN : '')
 /** Seit hier jemand antwortet, hat der Agent die Frage geändert. */

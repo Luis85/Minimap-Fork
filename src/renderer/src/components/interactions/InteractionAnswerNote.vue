@@ -17,7 +17,7 @@ const isOutdated = computed(() => props.item.state === 'pending' && store.isOwnO
 
 /** Der Text gilt damit der gezeigten Fassung. */
 function keep(): void {
-  store.draftOwn(props.item.interactionId, store.ownDrafts[props.item.interactionId])
+  store.keepOwn(props.item)
 }
 </script>
 

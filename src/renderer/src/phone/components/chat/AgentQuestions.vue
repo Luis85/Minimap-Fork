@@ -39,10 +39,16 @@ watch(shown, (now, before) => {
   )
   if (over && over.state !== 'open') said.value = `${t.value.questions.state[over.state]}: ${subjectOf(over)}`
 })
-function write({ id, version }: RemoteQuestion, text: string): void {
+/** Der Nutzer behält seinen Text für die gezeigte Fassung. */
+function keepText({ id, version }: RemoteQuestion): void {
+  drafts.set(versionKey(id), String(version))
+}
+/** Angefangener Text behält beim Weiterschreiben seine Fassung: Ein Tastendruck ist kein Ja zur geänderten Frage. */
+function write(question: RemoteQuestion, text: string): void {
+  const { id } = question
   if (text) {
+    if (!draftOf(questionKey(id)).trim()) keepText(question)
     drafts.set(questionKey(id), text)
-    drafts.set(versionKey(id), String(version))
   } else {
     drafts.delete(questionKey(id))
     drafts.delete(versionKey(id))
@@ -76,7 +82,7 @@ async function leave(id: string): Promise<void> {
       :own="draftOf(questionKey(question.id))"
       :own-for="Number(draftOf(versionKey(question.id)))"
       @update:own="write(question, $event)"
-      @keep="write(question, draftOf(questionKey(question.id)))"
+      @keep="keepText(question)"
       @renew="answered"
       @close="leave(question.id)"
     />

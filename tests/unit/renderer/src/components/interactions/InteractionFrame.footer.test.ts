@@ -143,13 +143,17 @@ describe('Kopf und Fuß des App-Rahmens', () => {
     await wrapper.setProps({ item: newer })
     await flushPromises()
     await wrapper.get('textarea').trigger('keydown', mainKey)
+    // Weitertippen ist kein Ja zur neuen Fassung.
+    await wrapper.get('textarea').setValue('Passt auch so')
+    await wrapper.get('textarea').trigger('keydown', mainKey)
     await flushPromises()
+    expect(wrapper.get('form.own [type=submit]').attributes('disabled')).toBeDefined()
     expect(api.interactions.send).not.toHaveBeenCalled()
     await button(wrapper, 'Text behalten').trigger('click')
     await wrapper.get('textarea').trigger('keydown', mainKey)
     await flushPromises()
     expect(api.interactions.send.mock.calls.map(([input]) => [input.action, input.version, input.text])).toEqual([
-      ['own', 3, 'Passt so']
+      ['own', 3, 'Passt auch so']
     ])
   })
 

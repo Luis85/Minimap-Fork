@@ -162,14 +162,30 @@ describe('Was einer Frage galt, trifft keine andere', () => {
     expect(orders()).toMatchObject([{ answer: { version: 2, text: 'Passt so' } }])
   })
 
-  it('ändert der Nutzer den Text danach selbst, gilt er der neuen Fassung', async () => {
+  it('wer beim Ändern gerade tippt, bestätigt die neue Fassung nicht mit dem nächsten Zeichen', async () => {
+    const page = await chat(plan)
+    await card(page, 'q2').get('textarea').setValue('Passt')
+    await atComputer({ version: 2 })
+    await card(page, 'q2').get('textarea').setValue('Passt auch')
+    await card(page, 'q2').get('textarea').setValue('Passt auch so')
+    await settle(GUARD_MS)
+    expect(button(page, 'Antworten').attributes('disabled')).toBeDefined()
+    await click(page, 'Antworten')
+    expect(orders()).toHaveLength(0)
+    await click(page, 'Text behalten')
+    await click(page, 'Antworten')
+    expect(orders()).toMatchObject([{ answer: { version: 2, text: 'Passt auch so' } }])
+  })
+
+  it('leert der Nutzer das Feld und schreibt neu, gilt der Text der neuen Fassung', async () => {
     const page = await chat(plan)
     await card(page, 'q2').get('textarea').setValue('Passt so')
     await atComputer({ version: 2 })
-    await card(page, 'q2').get('textarea').setValue('Passt auch so')
+    await card(page, 'q2').get('textarea').setValue('')
+    await card(page, 'q2').get('textarea').setValue('Lieber anders')
     await settle(GUARD_MS)
     await click(page, 'Antworten')
-    expect(orders()).toMatchObject([{ answer: { version: 2, text: 'Passt auch so' } }])
+    expect(orders()).toMatchObject([{ answer: { version: 2, text: 'Lieber anders' } }])
   })
 
   it('leert die Wahl, auch „Eigene Antwort“, und sagt es sofort', async () => {

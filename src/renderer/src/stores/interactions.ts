@@ -76,15 +76,24 @@ export const useInteractionsStore = defineStore('interactions', () => {
     components.value = false
   }
 
-  /** Die eigene Antwort einer Frage im Entwurf setzen oder (mit `undefined`) verwerfen. */
+  /**
+   * Die eigene Antwort einer Frage im Entwurf setzen oder (mit `undefined`) verwerfen. Angefangener Text behält beim
+   * Weiterschreiben seine Fassung: Ein Tastendruck ist kein Ja zur geänderten Frage.
+   */
   function draftOwn(interactionId: string, text: string | undefined): void {
-    const { [interactionId]: _old, ...rest } = ownDrafts.value
-    const version = items.value?.find((one) => one.interactionId === interactionId)?.version
+    const { [interactionId]: old, ...rest } = ownDrafts.value
+    const shown = items.value?.find((one) => one.interactionId === interactionId)?.version
+    const version = (old?.trim() ? ownVersions.get(interactionId) : undefined) ?? shown
     if (text === undefined || version === undefined) ownVersions.delete(interactionId)
     else ownVersions.set(interactionId, version)
     ownDrafts.value = text === undefined ? rest : { ...rest, [interactionId]: text }
   }
-  /** Der Agent änderte die Frage nach dem Schreiben: Der Text geht erst hinaus, wenn der Nutzer ihn ändert oder behält. */
+  /** Der Nutzer behält seinen Text für die gezeigte Fassung. */
+  function keepOwn({ interactionId, version }: FrameItem): void {
+    ownVersions.set(interactionId, version)
+    ownDrafts.value = { ...ownDrafts.value }
+  }
+  /** Der Agent änderte die Frage nach dem Schreiben: Der Text geht erst hinaus, wenn der Nutzer ihn ausdrücklich behält. */
   const isOwnOutdated = ({ interactionId, version }: FrameItem): boolean =>
     !!ownDrafts.value[interactionId]?.trim() && (ownVersions.get(interactionId) ?? version) !== version
   /** Es steht eigener Text da, der zur gezeigten Fassung gehört. */
@@ -387,6 +396,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     components,
     ownDrafts,
     isOwnOutdated,
+    keepOwn,
     canSendOwn,
     returnTo,
     returning,

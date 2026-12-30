@@ -16,7 +16,7 @@ const item: FrameItem = {
   question: { id: 'layout', options: [] }
 }
 
-it('sperrt den eigenen Text, sobald der Agent die Frage ändert, bis der Nutzer ihn behält oder ändert', async () => {
+it('sperrt den eigenen Text, sobald der Agent die Frage ändert, bis der Nutzer ihn behält oder neu beginnt', async () => {
   const { wrapper } = mountWithApp(InteractionAnswerNote, { props: { item } })
   const store = useInteractionsStore()
   store.items = [item]
@@ -37,7 +37,11 @@ it('sperrt den eigenen Text, sobald der Agent die Frage ändert, bis der Nutzer 
   const third = { ...item, version: 3 }
   store.items = [third]
   expect(store.isOwnOutdated(third)).toBe(true)
+  // Weiterschreiben ist kein Ja zur neuen Fassung.
   store.draftOwn('i1', 'Halb fertig, neu')
+  expect(store.isOwnOutdated(third)).toBe(true)
+  store.draftOwn('i1', '')
+  store.draftOwn('i1', 'Von vorn')
   expect(store.isOwnOutdated(third)).toBe(false)
 })
 

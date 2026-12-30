@@ -90,6 +90,9 @@ it('bietet den eigenen Text zu einer geänderten Frage erst nach „Text behalte
   store.items = [newer]
   await wrapper.setProps({ item: newer })
   expect(named('Eigene Antwort senden')).toBeUndefined()
+  store.draftOwn('i1', 'Passt auch so')
+  await flushPromises()
+  expect(named('Eigene Antwort senden')).toBeUndefined()
   await named('Text behalten')!.trigger('click')
   expect(named('Eigene Antwort senden')).toBeDefined()
 })
