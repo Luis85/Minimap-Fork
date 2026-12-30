@@ -10,6 +10,24 @@ import type { NativeDraft } from '../../shared/contract/native'
 
 type Conversation = NativeEntry['conversation']
 
+/** Genau ein Start je Auftragskennung und Chat darf Anhänge vormerken,
+ * auch bevor die erste Runde im Verlauf steht. */
+export function commandStartGuard() {
+  const preparing = new Set<string>()
+  return async function prepareStart(
+    commandId: string,
+    send: () => Promise<NativeReply<Conversation>>
+  ): Promise<NativeReply<Conversation>> {
+    if (preparing.has(commandId)) return { reason: 'busy' }
+    preparing.add(commandId)
+    try {
+      return await send()
+    } finally {
+      preparing.delete(commandId)
+    }
+  }
+}
+
 export async function steerTurn(
   provider: NativeAgentProvider,
   state: Conversation['snapshot'],
