@@ -62,6 +62,32 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     },
     { flush: 'sync' }
   )
+  // Der Verbindungsabbruch entwertet den Klick vor dem Start. Nach dem Start
+  // zählt für jeden Teil der Eingabe auch eine Änderung zurück zum alten Wortlaut.
+  const nextInput = latest()
+  // Der Beobachter erfasst auch Änderungen aus dem Store. Eine erneute Wahl
+  // ohne Wertwechsel melden Textfeld und Zitat zusätzlich selbst.
+  const edits = { text: 0, quote: 0 }
+  function edited(part: keyof typeof edits) {
+    edits[part]++
+  }
+  watch(
+    [() => draft.text, () => draft.quote, feed.observing],
+    ([text, quote, observing], [oldText, oldQuote]) => {
+      if (text !== oldText) edited('text')
+      if (quote !== oldQuote) edited('quote')
+      if (observing) nextInput()
+    },
+    { flush: 'sync' }
+  )
+  function trackInput(message: Parameters<typeof messages.consume>[1]) {
+    const current = nextInput()
+    const { text, quote } = edits
+    return () => {
+      if (disposed || !current() || store.existing(sessionId) !== draft) return
+      messages.consume(draft, message, { text: text === edits.text, quote: quote === edits.quote })
+    }
+  }
   const available = () => connected() && !busy.value && !queue.sending
   const canSend = computed(
     () =>
@@ -96,7 +122,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     retryDraft: feed.persisted.commit,
     conflict: () => !!feed.persisted.conflict.value,
     notice: feed.persisted.notice,
-    choose: feed.persisted.choose
+    choose(stored) {
+      feed.persisted.choose(stored)
+      // Auch bei gleichem Wortlaut ist der übernommene Entwurf eine neue Eingabe.
+      if (stored && !feed.persisted.conflict.value) nextInput()
+    }
   })
 
   async function loadOptions() {
@@ -186,7 +216,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     if (!available() || state?.phase !== 'active' || state.pending.length || state.control) return false
     if (capabilities.value?.features.steer !== 'confirmed' || !messages.canSteer(draft)) return false
     const text = draft.text
-    const valid = nextSend()
+    nextSend()
+    const confirmInput = trackInput({ text })
     pause()
     busy.value = true
     try {
@@ -195,7 +226,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
         accountStopped(result.reason)
         return false
       }
-      if (valid() && connected() && draft.text === text) draft.text = ''
+      confirmInput()
       return true
     } catch {
       return false
@@ -263,6 +294,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     if (!options) return
     const context = sendContext(draft.review)
     const message = messages.capture(draft, options)
+    const confirmInput = trackInput(message)
     const commandId = crypto.randomUUID()
     if (implement || draft.planning) {
       if (!beginPlan(draft, message, commandId, implement, capabilities.value)) return
@@ -276,7 +308,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if ('reason' in result) return rejected(result.reason, options, 'contextChanged' in result)
       reason.value = undefined
       refused.value = false
-      if (!implement && context.active()) messages.consume(draft, message)
+      if (!implement && result.value.snapshot.sessionId === sessionId) confirmInput()
       if (draft.options === options && isUnattended(options.profile)) options.profile = 'read-only'
       if (!disconnected.value) feed.reset(result.value)
     } catch {
@@ -345,6 +377,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     snapshot,
     /** Bis hierhin war der Verlauf im Fenster zu sehen (remote-control/294). */
     seen: (sequence: number) => store.seen(sessionId, sequence),
+    edited,
     draftConflict: feed.persisted.conflict,
     observing: feed.observing,
     draft,

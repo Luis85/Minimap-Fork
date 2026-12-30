@@ -35,7 +35,7 @@ export async function heldStart(draft: Partial<SavedDraft>, state = initial) {
     value: {
       version: '1',
       models: [{ id: options.model, efforts: [], defaultEffort: null }],
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed', steer: 'confirmed' },
       profiles: ['read-only']
     }
   }))

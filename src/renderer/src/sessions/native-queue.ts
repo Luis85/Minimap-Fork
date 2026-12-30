@@ -198,11 +198,23 @@ export function createNativeInput(
     ]
   }
 }
-export function consume(draft: Draft, message: Message) {
-  if (draft.text === message.text) draft.text = ''
-  if (draft.quote === message.quote) draft.quote = ''
+/** Ein Zwischenruf bestätigt nur Text. Bei einem Auftrag gilt die Bestätigung
+ * für jeden Teil einzeln, die direkte Übernahme in die Warteschlange ist synchron. */
+export function consume(
+  draft: Draft,
+  message: Message | Pick<Message, 'text'>,
+  unchanged = { text: true, quote: true }
+) {
+  if (unchanged.text && draft.text === message.text) draft.text = ''
+  if (!('quote' in message)) return
+  if (unchanged.quote && draft.quote === message.quote) draft.quote = ''
   draft.attachments = draft.attachments.filter((file) => !message.attachments.includes(file))
-  draft.references = draft.references.filter((item) => !message.references.includes(item))
+  // Beim Ersetzen einer gleichnamigen Datei bleibt ihr Verweis derselbe.
+  draft.references = draft.references.filter(
+    (item) =>
+      !message.references.includes(item) ||
+      (item.kind === 'attachment' && draft.attachments.some((file) => file.name === item.name))
+  )
 }
 
 export function queueFull({ items, recovery, unconfirmed }: Draft['queue']) {
