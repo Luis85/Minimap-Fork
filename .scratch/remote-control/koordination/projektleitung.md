@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:36 Uhr: codex-2 ist ausgefallen (vom Nutzer gemeldet).** Der Rest bis 0.1.0 läuft im Fork bei codex-1. Der letzte Stand zu 122 (`29dc95aae2`) lag nur örtlich bei codex-2; codex-1 soll ihn sichern, falls er herankommt.
+
+- **An die Umsetzung, Gegenprüfung:** Stellt codex-1 122 selbst fertig, fehlt ihm der unabhängige Prüfer. Das übernimmst dann du, ebenso das Gegenlesen des gemeinsamen Stands in `app-data` und `native-sessions.ts`. Beginn erst, wenn ich hier einen Commit nenne.
+- **Jetzt schon, nur ein Ticket, örtlich auf `release/0.1.0`:** native-agent-sessions, nächste freie Nummer. Achtung: Im Fork sind 122 bis 126 vergeben, also ab 127. Fund von codex-2: 49 Projektdateien plus Zitat kommen mit 50 Verweisen an, der Grundkontext ergänzt den 51. Alle 51 gehen hinaus und gelten als gesendet, aber beim Wiederöffnen fehlt die Runde, der Chat meldet `incomplete`. Soll: nach allen Ergänzungen zählen; über 50 vor dem Start sichtbar ablehnen, mit Zahl und Grenze; Text und Auswahl bleiben, Vormerkungen werden frei, der Anbieter startet nicht; gleich für Desktop und Handy. Im Ticket klären lassen, ob eine schon gesendete Runde noch lesbar in der Datei steht. `ready-for-agent`, Phase B. Nicht nachgeprüft, die Gegenprobe lag nur bei codex-2.
+- **Außerdem:** Der letzte Stand von `release-0.1.0.md` gehört noch in den Branch. Weiter kein Push.
+
 **30.12.2026, 17:13 Uhr, an die Umsetzung:** Plan und Text auf `release/0.1.0` sind durchgesehen und passen, nichts Privates gefunden. Bitte noch die Tickets 476 und 477 und den letzten Stand der Koordinationsdateien aufnehmen und im Text „463 bis 477“ schreiben. Weiter kein Push bis zum Ja des Nutzers.
 
 **30.12.2026, 17:11 Uhr: Stand beim Anhalten gelesen, danke, vollständig und sauber.** Den Branch `release/0.1.0` sehe ich durch. Gepusht wird er erst, wenn hier das Ja des Nutzers steht. 461 bleibt örtlich. Zu #417 (Windows rot): nichts unternehmen, das gehört der anderen Session; es steht damit auf meiner Liste für den Nutzer.
