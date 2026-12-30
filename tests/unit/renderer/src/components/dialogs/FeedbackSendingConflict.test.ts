@@ -110,6 +110,45 @@ it('zeigt den laufenden Versand auch bei einem Lesefehler im Kopf und in der Lis
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
 
+it.each([de.refresh, de.close])('belässt nach zwei Lesefehlern den Fokus auf „%s“', async (destination) => {
+  const { api, button, select, title } = await openDialog(draft)
+  await select(draft)
+  const refresh = button(de.refresh).element
+
+  async function beginRead(sending: boolean) {
+    refresh.focus()
+    expect(document.activeElement).toBe(refresh)
+    const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+    api.answer(contract.feedback.read, () => reading.promise)
+    api.emit('feedback.sending', { ...attempt, sending })
+    await flushPromises()
+    expect(refresh.disabled).toBe(true)
+    if (document.activeElement === refresh) document.body.focus()
+    expect(document.activeElement).toBe(document.body)
+    return reading
+  }
+
+  const start = await beginRead(true)
+  start.resolve({ reason: 'feedback-storage' })
+  await flushPromises()
+  expect(title().element.disabled).toBe(true)
+  expect(refresh.disabled).toBe(false)
+
+  const end = await beginRead(false)
+  const chosen = destination === de.close ? button(de.close).element : undefined
+  chosen?.focus()
+  if (chosen) expect(document.activeElement).toBe(chosen)
+  end.resolve({ reason: 'feedback-storage' })
+  await flushPromises()
+
+  expect(title().element.disabled).toBe(true)
+  expect(button(de.refresh).element).toBe(refresh)
+  expect(refresh.disabled).toBe(false)
+  expect(document.activeElement).toBe(chosen ?? refresh)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
 function expectSelectedCopy(field: HTMLTextAreaElement, text = copiedText) {
   expect(field.value).toBe(text)
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, text.length])
