@@ -17,7 +17,7 @@ import {
 import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 import type { FeedbackFailure, FeedbackGitHub } from '../ports/feedback-github'
 import { createFeedbackDrafts } from './feedback-drafts'
-import { createFeedbackInputs } from './feedback-input'
+import { createFeedbackInputs, type SendingUpdate } from './feedback-input'
 import { createFeedbackRestart } from './feedback-restart'
 import { createFeedbackReviews, type FeedbackLookup, type ReviewRequest } from './feedback-reviews'
 
@@ -49,7 +49,9 @@ function matches(current: Wording, post: FeedbackPost) {
 /** Alle Fenster eines Profils teilen den Dienst. Die Zustimmung überlebt weder Fenster noch Neustart. */
 export function createFeedbackService({ store, github, text }: Parts) {
   const active = new Set<string>()
-  let sending = 0
+  // Die Kontoprüfung sperrt schon die Zuordnung eines Treffers. Erst der gesicherte Versuch
+  // hat eine Fassung, deren Versand die offenen Dialoge anzeigen können.
+  const sending = new Map<string, number | undefined>()
   const drafts = createFeedbackDrafts(store, active)
   const inputs = createFeedbackInputs(drafts.save)
   const unsaved = new Map<string, { revision: number; receipt: Receipt }>()
@@ -89,10 +91,10 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return result
   }
 
-  function beginInput(window: ConnectionId, registration: number, leaving = () => false) {
+  function beginInput(window: ConnectionId, registration: number, leaving = () => false, update?: SendingUpdate) {
     // Auch beim selben Fenster darf eine neue Anmeldung keine alte Rückfrage übernehmen.
     forgetOffers(window)
-    inputs.begin(window, registration, leaving)
+    inputs.begin(window, registration, leaving, update)
   }
 
   function forget(window: ConnectionId): void {
@@ -189,6 +191,9 @@ export function createFeedbackService({ store, github, text }: Parts) {
       if ('reason' in saved) return false
       // Ab jetzt gehört der Versand zum gesicherten Versuch, auch wenn der Dialog schließt.
       check.finish?.()
+      const attempt = refOf(saved.value)
+      sending.set(attempt.id, attempt.revision)
+      inputs.report(attempt, true)
       return true
     }
     let reply
@@ -234,13 +239,15 @@ export function createFeedbackService({ store, github, text }: Parts) {
     // Nach bestätigtem Neuladen läuft die alte Seite noch bis zur Navigation.
     const valid = () => !signal?.aborted && previews.get(window) === request && !inputs.leaving(window)
     active.add(preview.id)
-    sending++
+    sending.set(preview.id, undefined)
     try {
       return await send(preview, post, valid, inputs.accountCheck(window, signal))
     } finally {
-      sending--
+      const revision = sending.get(preview.id)
+      sending.delete(preview.id)
       if (previews.get(window) === request) previews.delete(window)
       active.delete(preview.id)
+      if (revision !== undefined) inputs.report({ id: preview.id, revision }, false)
     }
   }
 
@@ -248,7 +255,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     if ('reason' in action) return action
     if ('review' in action) return { value: { draft: attempt, review: action.review } }
     // Ein anderer POST kann das Issue schon angelegt haben, während sein Beleg noch unterwegs ist.
-    if (sending) return { reason: 'feedback-busy' }
+    if (sending.size) return { reason: 'feedback-busy' }
     if ('issue' in action) return published(attempt, { issue: action.issue })
     const restored = drafts.transition(attempt, { kind: 'draft' })
     return 'reason' in restored ? restored : { value: { draft: restored.value } }
@@ -293,6 +300,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
   return {
     drafts: { list, read, save, remove },
     beginInput,
+    isSending: ({ id, revision }: FeedbackRef) => sending.get(id) === revision,
     hasInput: inputs.has,
     saveInput: inputs.record,
     // Beim beschlossenen Beenden verfällt auch die Zustimmung einer laufenden Kontoprüfung.

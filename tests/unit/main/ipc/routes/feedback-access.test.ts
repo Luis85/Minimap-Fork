@@ -30,7 +30,10 @@ it('begrenzt eine Anmeldung auf ihr Fenster und verweigert späte Eingaben, Lös
 
 it('meldet jeden Fensterkanal einmal an und reicht nur die vorgesehenen Daten ans Tor', async () => {
   const { page, registered, begin, call, answer } = setup()
-  for (const entry of Object.values(api)) {
+  const { sending, ...incoming } = api
+  expect(sending).toMatchObject({ channel: 'feedback.sending', kind: 'event', role: 'state', clients: ['window'] })
+  expect(registered.has(sending.channel)).toBe(false)
+  for (const entry of Object.values(incoming)) {
     expect(entry.clients).toEqual(['window'])
     expect(registered.get(entry.channel)).toBe(1)
   }

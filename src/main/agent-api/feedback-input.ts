@@ -4,6 +4,7 @@ import { refOf, type FeedbackDraftFailure, type FeedbackRef, type FeedbackSave }
 import type { createFeedbackDrafts } from './feedback-drafts'
 
 type Save = ReturnType<typeof createFeedbackDrafts>['save']
+export type SendingUpdate = (ref: FeedbackRef, sending: boolean) => void
 const changed = { reason: 'feedback-changed' } as const
 
 /**
@@ -41,6 +42,7 @@ export function createFeedbackInputs(save: Save) {
     leaving: () => boolean
     write: ReturnType<typeof writes>
     checks: Set<AbortController>
+    update?: SendingUpdate
   }
   const editors = new Map<ConnectionId, Editor>()
   function forget(window: ConnectionId) {
@@ -49,9 +51,12 @@ export function createFeedbackInputs(save: Save) {
     editors.delete(window)
     for (const check of editor.checks) check.abort()
   }
-  function begin(window: ConnectionId, registration: number, leaving: () => boolean) {
+  function begin(window: ConnectionId, registration: number, leaving: () => boolean, update?: SendingUpdate) {
     forget(window)
-    editors.set(window, { registration, leaving, write: writes(save), checks: new Set() })
+    editors.set(window, { registration, leaving, write: writes(save), checks: new Set(), update })
+  }
+  function report(ref: FeedbackRef, sending: boolean) {
+    for (const editor of editors.values()) editor.update?.(ref, sending)
   }
   /** Bis zur Freigabe des POST beendet ein Dialogwechsel auch die laufende Kontoabfrage. */
   function accountCheck(window: ConnectionId, signal?: AbortSignal) {
@@ -73,5 +78,5 @@ export function createFeedbackInputs(save: Save) {
     return current.write(input)
   }
   const leaving = (window: ConnectionId) => editors.get(window)?.leaving() ?? false
-  return { begin, has, record, leaving, forget, accountCheck }
+  return { begin, has, record, leaving, forget, accountCheck, report }
 }

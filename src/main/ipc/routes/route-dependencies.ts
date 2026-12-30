@@ -154,7 +154,7 @@ export interface RouteDependencies
   automaticReview?: ReviewSources['automaticReview']
   /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
-  feedback: Pick<import('../../agent-api').FeedbackService, 'beginInput' | 'forget'>
+  feedback: Pick<import('../../agent-api').FeedbackService, 'beginInput' | 'forget' | 'isSending'>
   quit: Quit
   registry: WindowRegistry
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */

@@ -19,11 +19,14 @@ import {
   feedbackSaveInput,
   feedbackSummary
 } from '../feedback'
-import { message, none, request } from './define'
+import { event, message, none, request } from './define'
 import { operationRequest } from './operation-request'
 
 const dialog = v.object({ registration })
-const drafts = v.array(feedbackSummary)
+// Ein laufender POST gehört zur Ansicht, weder zur Datei noch zur Antwort der Agenten-API.
+const sending = v.optional(v.literal(true))
+const drafts = v.array(v.object({ ...feedbackSummary.entries, sending }))
+export type FeedbackRow = v.InferOutput<typeof drafts>[number]
 const failed = v.object({ reason: v.picklist([...FEEDBACK_DRAFT_FAILURES, 'feedback-closed'] as const) })
 const result = <Value extends v.GenericSchema>(value: Value) => v.union([v.object({ value }), failed])
 
@@ -51,10 +54,14 @@ export const feedback = {
   close: request('feedback.close', { in: dialog, out: v.boolean(), reads: true }),
   /** Entwertet die stille Prüfung auch dann, wenn der Inhalt das Fenster nicht verlassen darf. */
   changed: message('feedback.changed', { in: dialog }),
+  /** Anfang und Ende beziehen sich auf dieselbe, vor dem POST gesicherte Fassung. */
+  sending: event('feedback.sending', v.object({ registration, ...feedbackRef.entries, sending: v.boolean() }), {
+    role: 'state'
+  }),
   list: request('feedback.list', { in: dialog, out: result(drafts), reads: true }),
   read: request('feedback.read', {
     in: v.object({ registration, id: feedbackId }),
-    out: v.union([v.object({ value: feedbackDraft, unsaved: v.optional(feedbackReceipt) }), failed]),
+    out: v.union([v.object({ value: feedbackDraft, unsaved: v.optional(feedbackReceipt), sending }), failed]),
     reads: true
   }),
   save: request('feedback.save', {
