@@ -46,7 +46,7 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   })
   const newerAttempt = computed(() => {
     const current = local.draft.value
-    if (!current) return false
+    if (!current || !local.rows.value.some((entry) => entry.id === current.id)) return false
     const last = latest.get(current.id)
     // Auch nach dem Ende bleibt die alte Fassung überholt, bis das Nachlesen gelingt.
     return !!last && last.revision > current.revision
