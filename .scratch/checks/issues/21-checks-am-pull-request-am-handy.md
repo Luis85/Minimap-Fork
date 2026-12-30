@@ -28,3 +28,4 @@ Plan: [Lokale Checks](../spec.md), E11, E12 und E14
 ## Comments
 
 - 2026-12-30 · Aus dem Wunsch des Nutzers geschnitten (Wortlaut in der Spec, E11 bis E15). V9 bis V12 am selben Tag angenommen.
+- 2026-12-30 · Clickdummy (`../prototype/am-pull-request/index.html`) vom Nutzer angenommen, ebenso: „Speichern“ legt einen Commit im Branch an und pusht ihn.
