@@ -222,21 +222,18 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     }
   )
 
-  it(
-    'startet eine verwaiste Vormerkung nach dem Neustart ohne Verlaufseintrag nicht erneut',
-    { timeout: 30_000 },
-    async () => {
-      const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
-      const store = workContextClient(async (request) => execute(structuredClone(request)))
-      try {
-        const app = await reservedWithoutHistory(store)
-        expect(await store.close()).toEqual({ value: true })
-        await expectNoReplay(app, 'unclear')
-      } finally {
-        await store.close()
-      }
+  it('startet eine verwaiste Vormerkung nach dem Neustart ohne Verlaufseintrag nicht erneut', async () => {
+    const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
+    const store = workContextClient(async (request) => execute(structuredClone(request)))
+    try {
+      const app = await reservedWithoutHistory(store)
+      // Ein neuer Zugriff öffnet die Datei wieder und rechnet die verwaiste Vormerkung ab.
+      expect(execute({ op: 'close' })).toBe(true)
+      await expectNoReplay(app, 'unclear')
+    } finally {
+      await store.close()
     }
-  )
+  })
 
   it('meldet die parallele Wiederholung als belegt, solange der neue Grundkontext vorgemerkt ist', async () => {
     const { a, call, provider, store, projectId, draft } = await setup()
