@@ -178,7 +178,7 @@ it.each([true, false])(
 
 it('führt einen wiederholten Auftrag bei der Entwurfswahl nicht doppelt ein', async () => {
   const row = task('Einmal', 'x')
-  const { wrapper, start, api, server, conflict } = await heldStart({ items: [row] })
+  const { wrapper, start, api, server } = await heldStart({ items: [row] })
   start.mockResolvedValueOnce({ reason: 'busy' }).mockResolvedValueOnce({ reason: 'busy' })
   for (const count of [1, 2]) {
     await wrapper.get('.queue .next').trigger('click')
@@ -187,7 +187,19 @@ it('führt einen wiederholten Auftrag bei der Entwurfswahl nicht doppelt ein', a
   }
   const id = start.mock.calls[1]![0].commandId
   expect(id).not.toBe('x')
-  await conflict({ text: 'Fremder Text', items: [row] })
+  // Die Wiederholung ist bereits vor dem zweiten Start dauerhaft gesichert.
+  // Ein anderer Bearbeiter bringt danach noch seine alte Warteschlange mit.
+  const { saveDraft } = api.native
+  expect(saveDraft).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ previous: 'r1' }))
+  const previous = server.saved.revision
+  expect(previous).not.toBe('r1')
+  expect(server.saved.items).toEqual([{ ...row, id }])
+  server.saved = { ...server.saved, revision: 'r2', text: 'Fremder Text', items: [row] }
+  await wrapper.get('form textarea').setValue('Hier weitergeschrieben')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledTimes(2)
+  expect(saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous }))
+  expect(wrapper.get('.queue .stored').text()).toBe('Gespeicherten Entwurf')
   await wrapper.get('.queue .stored').trigger('click')
   await vi.advanceTimersByTimeAsync(180)
   expect.soft(server.saved.items).toEqual([{ ...row, id }])
