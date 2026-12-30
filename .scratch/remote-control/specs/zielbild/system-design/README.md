@@ -1,5 +1,7 @@
 # System Design Minimap
 
+**[Stand 09 · Mit Mia im Gespräch](stand-09/README.md)** · [Entscheidungen](stand-09/entscheidungen.md) · [Mobile Demo](stand-09/Chats.html)
+
 **[Stand 08 · Chats nach Agenten](stand-08/README.md)** · [Mobile Demo](stand-08/Chats.html)
 
 **[Stand 07 · Erst schreiben, dann entscheiden](stand-07/README.md)** · [Entscheidungen](stand-07/entscheidungen.md) · [Handy und Desktop im PDF](stand-07/Stand-07.pdf)
@@ -74,3 +76,4 @@ Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder
 | [06](stand-06/README.md) | Composer auf Handy und Desktop | Wo landet meine Eingabe? |
 | [07](stand-07/README.md) | Vereinfachter Composer, Verweise und Freigaben | Ist vor dem Senden klar, was passiert? |
 | [08](stand-08/README.md) | Mobile Chat-Übersicht nach Agenten | Ist klar, in welcher Session die Nachricht landet? |
+| [09](stand-09/README.md) | Hauptchat, Gruppen und Archiv | Wer erhält die nächste Nachricht? |
