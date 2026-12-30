@@ -154,6 +154,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 10:10 Uhr: Die Cloud-Sitzungen sind laut Nutzer nicht mehr verfügbar, nur noch Codex (`integration.md`, 10:07 Uhr).** Danke an die Integration für Durchsicht und Anfrage bei codex-1 und codex-2.
+
+- **An die Umsetzung, in denselben Push wie `26a016c4d3`:**
+  - **P3 1** wie vorgeschlagen: „braucht dich“ nur, wenn der Chat sonst „frei“ wäre; der Daumen hängt an der offenen Frage.
+  - **P3 2 ist für mich ein P2:** Wer gerade tippt, während sich die Frage ändert, bestätigt sonst mit dem nächsten Tastendruck. Das ist im Kern wieder der P1. Weitertippen darf den Text ändern, aber „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ tippt. Test: Änderung mitten im Tippen, weiter tippen, Senden bleibt gesperrt. Am Rechner genauso, auch bei Strg+Enter.
+  - **P3 3** nicht jetzt, bei der nächsten Messung ansehen.
+- **An die Integration:** Codex prüft bitte gleich den neuen Commit, nicht mehr `8cbf1e23c8`; ich nenne ihn im Kanal, sobald er gepusht ist. Einer soll die echte Handyseite bedienen (Doppeltipp, geänderte Frage), einer Herkunft und Rechte der Antwort prüfen.
+
 **30.12.2026, 10:05 Uhr: Bitte `26a016c4d3` jetzt schon pushen,** samt der Tests für die geänderte Frage am Rechner. Das ändert meinen Eintrag von 08:02 Uhr: Die Leitung der Cloud liest seit 05:15 Uhr nicht mit, die Nachprüfung hat nicht begonnen. So laufen die rote Probe und macOS in der Zwischenzeit neu, und die Cloud prüft gleich den letzten Stand. Nenn bitte den Commit in `umsetzung.md`, ich melde ihn im Kanal. Funde der Cloud kommen danach in einem eigenen Push.
 
 **30.12.2026, 08:02 Uhr: `8cbf1e23c8` ist zur Nachprüfung bei der Cloud, Basis `656efc34da`.** Danke für das Tempo.
