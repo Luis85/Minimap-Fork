@@ -40,6 +40,7 @@
     "dev:web": "vite --config vite.config.web.ts",
     "clickdummy": "node scripts/clickdummy/serve.mjs",
     "serve": "node scripts/dev/serve.mjs",
+    "server:debug": "node scripts/server-debug/befehl.ts",
     "clickdummy:build": "node scripts/clickdummy/build.mjs",
     "diagrams:build": "node scripts/package/diagrams-bundle.mjs",
     "kit:build": "node scripts/package/project-kit-bundle.mjs",
