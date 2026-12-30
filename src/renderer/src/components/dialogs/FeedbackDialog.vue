@@ -48,7 +48,7 @@ const visiblePost = computed(() => {
   return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
 })
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
-const canRetry = computed(() => !feedback.activity && !closing.value)
+const publishing = computed(() => feedback.activity === 'publishing')
 
 async function focusText(keepFocus = false) {
   await nextTick()
@@ -100,15 +100,15 @@ function focusedControl(dialog?: Element | null) {
   return active === document.body || active === dialog ? undefined : active
 }
 
-// Schon vor der Leseantwort kann ein Feld gesperrt werden oder ein Knopf entfallen.
+// Senden und Nachlesen können ein Feld sperren oder einen Knopf entfernen, noch bevor die Antwort eintrifft.
 let readingFocus: Element | undefined
-watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying], async ([post]) => {
+watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying, publishing], async () => {
   const dialog = closeButton.value?.closest('dialog')
   const active = focusedControl(dialog)
   const before = active ?? readingFocus
   readingFocus = undefined
   if (asking.value || !before || !dialog || (active && !dialog.contains(active))) return
-  if (!post && feedback.verifying) {
+  if (publishing.value || (!visiblePost.value && feedback.verifying)) {
     readingFocus = before
     return
   }
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
           @preview="run(() => feedback.previewDraft())"
           @publish="publish"
         />
-        <footer v-else-if="canRetry" class="actions">
+        <footer v-else-if="!feedback.activity && !closing" class="actions">
           <button type="button" class="button" @click="open">{{ words.retryOpen }}</button>
         </footer>
       </template>
