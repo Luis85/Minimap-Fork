@@ -16,9 +16,10 @@ export function windowStartReply<T>(
   entry: Pick<NativeEntry, 'refusals' | 'conversation'>
 ) {
   if (!('reason' in reply)) return reply
-  const refusal = entry.refusals?.find((row) => row.commandId === commandId)
-  if (refusal?.reason !== reply.reason || entry.conversation.history.some((turn) => turn.commandId === commandId))
-    return reply
+  if (['unclear', 'timeout', 'connection-lost', 'invalid-result'].includes(reply.reason)) return reply
+  const rows = entry.refusals?.filter((row) => row.commandId === commandId)
+  if (rows?.length !== 1 || rows[0]?.reason !== reply.reason) return reply
+  if (entry.conversation.history.some((turn) => turn.commandId === commandId)) return reply
   return { reason: reply.reason, refusedCommandId: commandId }
 }
 
