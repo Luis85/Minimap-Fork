@@ -288,7 +288,8 @@ it.each([
   { kind: 'neu, veröffentlicht', listed: false, result: 'leer', row: published },
   { kind: 'bekannt, unklar', listed: true, result: 'fehlgeschlagen', row: unclear },
   { kind: 'neu, unklar', listed: false, result: 'fehlgeschlagen', row: unclear },
-  { kind: 'bekannt, unklar', listed: true, result: 'leer', row: unclear }
+  { kind: 'bekannt, unklar', listed: true, result: 'leer', row: unclear },
+  { kind: 'neu, unklar', listed: false, result: 'leer', row: unclear }
 ])('gleicht eine verspätete Fassung mit der Liste ab ($kind, $result)', async ({ listed, result, row }) => {
   const { api, store, deliver } = await delayedRead(listed, { value: row })
   const list = deferred<Awaited<ReturnType<typeof api.feedback.list>>>()
@@ -297,10 +298,12 @@ it.each([
   api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
   api.emit('feedback.sending', { ...status, sending: false })
   await deliver()
-  expect(api.feedback.read).toHaveBeenCalledTimes(2)
+  expect(api.feedback.read).toHaveBeenCalledOnce()
   list.resolve(result === 'leer' ? { value: [] } : { reason: 'feedback-storage' })
   await loading
   await flushPromises()
+  // Nur die bereits bekannte höhere Revision macht das Nachlesen am Ende überflüssig.
+  expect(api.feedback.read).toHaveBeenCalledTimes(result === 'leer' || row.revision === status.revision ? 2 : 1)
   expect(store.rows).toEqual(result === 'leer' ? [] : [summaryOf(row)])
   expect(store.pendingIssues).toEqual([])
   expect(store.draft).toBeUndefined()
