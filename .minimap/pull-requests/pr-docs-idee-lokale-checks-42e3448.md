@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-30T13:07:21.598Z"
+updated_at: "2026-12-30T14:02:42.201Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "229561f95f473aed85fe6bddf5ccceb921546baa"
+  head_sha: "c6311a432e163dd4ef1f5ec05dd8f00588f31f3d"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,26 +38,24 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 33
-    failing: 3
+    passing: 34
+    failing: 1
     pending: 0
-    skipped: 3
+    skipped: 4
     failing_names:
-      - "Coverage und fallow (Linux)"
-      - "Probe Entfernen (pull-requests)"
-      - "CI grün"
-  additions: 15969
-  deletions: 379
-  changed_files: 404
-  commits: 53
+      - "Probe Entfernen (checks)"
+  additions: 16712
+  deletions: 394
+  changed_files: 409
+  commits: 55
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-30T13:07:20Z"
+  updated_at: "2026-12-30T14:02:41Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T13:07:21.598Z"
+  synced_at: "2026-12-30T14:02:42.201Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -66,7 +64,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Lokale Checks: YAML-Dateien in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigen. Die Workflow Runtime führt sie aus, Nutzer und Agenten starten sie von Hand. Dieser PR trägt Plan und Umsetzung.
+**Was:** Lokale Checks: YAML-Dateien in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigen oder einen Befehl nennen. Die Workflow Runtime führt sie aus, Nutzer und Agenten starten sie von Hand. Dieser PR trägt Plan und Umsetzung.
 
 **Schon gebaut:**
 - Checkdefinitionen lesen und prüfen (01).
@@ -86,6 +84,7 @@ github:
 - Startet ein Agent einen Check aus seinem eigenen Worktree, prüft Minimap dort und nicht im Hauptordner (13).
 - Am Handy zeigt „Einstellungen › Checks“ alle Checks des Projekts. Der Nutzer erteilt dort einem Agenten für eine Stunde Zugriff, prüft den Inhalt eines Checks und gibt ihn frei, schaltet den Start bei Pull Requests ein, wählt je Projekt die Ereignisse dafür und startet von Hand (14). Die Wahl ändert die YAML-Datei nicht. Was etwas erteilt, fragt ein zweites Mal und braucht das Recht „Freigaben und Terminaleingaben“; ohne es ist die Ansicht nur zu lesen.
 - Jeder abgeschlossene Lauf hat genau ein Ergebnis, bestanden oder durchgefallen, und es ändert sich nicht mehr. Check-Workflows geben dafür einen Wert `passed` zurück; Exit-Code und Ausgabe sind Belege. Für einen Commit gilt das jüngste Ergebnis (15).
+- Befehl statt Skript: `command: npm run lint` genügt, ohne eigene Datei (17). Fehlt das Programm im geprüften Ordner, ist der Check durchgefallen, und die Ausgabe nennt den Grund.
 - Sichtprüfungen: Ein Check mit `confirm: <Text>` wartet auf einen Menschen, der am Handy oder am Rechner „Bestanden“ oder „Durchgefallen“ wählt. Agenten dürfen ihn anlegen, starten und lesen, aber nicht entscheiden (16).
 
 **Baut auf #372 auf** und kann erst danach gemergt werden. Die Handyseite, in der Freigaben und Checks stehen, kommt von dort.
@@ -155,7 +154,7 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 - `.scratch/checks/issues/` 03, 06 und 07 · gebaut, in Prüfung
 - `.scratch/checks/issues/` 08 · gebaut, wartet auf Abnahme
 - `.scratch/checks/issues/` 09, 11 und 13 · gebaut, warten auf Abnahme
-- `.scratch/checks/issues/` 15 und 16 · gebaut, in Prüfung: genau ein Ergebnis je Check, und Sichtprüfungen, die nur ein Mensch entscheidet
+- `.scratch/checks/issues/` 15, 16 und 17 · gebaut, in Prüfung: genau ein Ergebnis je Check, Sichtprüfungen, die nur ein Mensch entscheidet, und Befehle statt Skripten
 - `.scratch/checks/issues/` 14 · gebaut; offen ist der Blick auf einen echten Pull Request, den ein eingeschalteter Check von selbst prüft
 
 ## Von Hand prüfen
@@ -165,6 +164,7 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 - Unter **Workflows** in „Läufe“ auf „Frühere Läufe“ klicken und einen alten Lauf öffnen.
 - Einen Agenten mit `workflows.request-grant` um die Freigabe eines Checks bitten lassen: einmal in der Inbox entscheiden, einmal am Handy.
 - Am Handy unter **Einstellungen › Checks** einen Check einschalten, einen Pull Request öffnen und dort das Ergebnis ansehen.
+- `.minimap/checks/lint.yaml` mit `command: npm run lint` anlegen, freigeben und starten.
 - `.minimap/checks/sicht.yaml` mit `confirm: …` anlegen, am Handy freigeben, starten und entscheiden.
 - Im Editor eines Workflows an einem Skriptschritt „Exit-Code als Ergebnis“ einschalten.
 
