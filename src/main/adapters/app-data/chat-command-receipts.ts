@@ -18,7 +18,7 @@ const receipt = v.strictObject({
 const single = v.strictObject({ format: v.literal(1), rows: v.array(receipt) })
 const shared = v.strictObject({ format: v.literal(1), sessions: v.record(v.string(), v.array(receipt)) })
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
-type Rows = NonNullable<NativeEntry['commandReceipts']>
+type Rows = v.InferOutput<typeof single>['rows']
 type Legacy = v.InferOutput<typeof shared>['sessions']
 
 function readLegacy(data: Pick<AppData, 'read'>): NativeReply<Legacy> {
@@ -100,20 +100,18 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
       rows = [...matching(entry, old.value[idOf(entry)] ?? []), ...requested]
     }
     const known = new Map<string, string>()
-    const conflicts = new Set<string>()
-    function remember({ commandId, digest }: Rows[number]) {
+    const conflicts = new Map<string, number>()
+    function remember({ commandId, submittedAt, digest }: Rows[number]) {
       const previous = known.get(commandId)
       if (previous === undefined) known.set(commandId, digest)
-      else if (previous !== digest) conflicts.add(commandId)
+      else if (previous !== digest) conflicts.set(commandId, submittedAt)
       return previous === undefined
     }
     for (const row of kept) remember(row)
     const added = rows.filter(remember)
     if (!conflicts.size) return { value: added }
-    // Der Originalbeleg bleibt für die Sicherung nach der Reparatur erhalten.
-    for (const row of requested) {
-      if (conflicts.has(row.commandId)) row.disputed = true
-    }
+    // Frühere Widersprüche erst nach der Sicherung aufheben. Die Originalbelege bleiben unverändert.
+    entry.disputedReceipts = new Map([...(entry.disputedReceipts ?? []), ...conflicts])
     return { reason: 'wrong-request' }
   }
 
@@ -122,7 +120,7 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     // damit er die Rücknahme einer fehlgeschlagenen Änderung sieht.
     const { commandReceipts = [] } = chat
     const name = nameOf(chat)
-    if (!commandReceipts.length && !withRows.has(name)) return journal(chat)
+    if (!commandReceipts.length && !chat.disputedReceipts && !withRows.has(name)) return journal(chat)
     const found = readRows(files, name)
     const requested = matching(chat, commandReceipts)
     if ('reason' in found) return requested.length ? found : journal(chat)
@@ -139,7 +137,7 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     }
     const saved = journal(chat)
     if ('reason' in saved) return saved
-    for (const row of requested) delete row.disputed
+    delete chat.disputedReceipts
     // Der Verlauf gilt bereits. Bei einem Fehler räumt die nächste Sicherung die verwaisten Belege auf.
     if (kept.length !== before.length) write(name, [...kept, ...added])
     return saved

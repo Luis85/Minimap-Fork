@@ -1,5 +1,5 @@
 /** Native IPC-Route mit SQLite-Bestand und den Prüfungen für Grundkontext, Übergabe und Wissensquellen. */
-import { expect, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { routeNative } from '@src/main/ipc/routes/native'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -51,6 +51,7 @@ export async function setupWithStore(store: WorkContextStore, ...gates: ContextG
     return data.update(file, change)
   }
   const sessions = createNativeSessions(memoryHistory({ ...data, update }), provider, fakeNativeFolders())
+  onTestFinished(() => sessions.dispose())
   const root = { directoryId: 'id:/root' }
   const contexts = createWorkContexts(store, {
     kind: async () => undefined,
