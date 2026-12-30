@@ -270,3 +270,131 @@ it.each(['stored', 'local'])(
     expect(start).not.toHaveBeenCalled()
   }
 )
+
+async function competingOffers() {
+  const chat = await heldStart({ items: [task('B', 'x')] }, started('x', 'A'))
+  const other = mountWithApp(NativeChat, { props, api: chat.api }).wrapper
+  await flushPromises()
+  expectOffer(chat.wrapper, 'B')
+  expectOffer(other, 'B')
+  return { ...chat, other }
+}
+
+async function chooseDraft(wrapper: VueWrapper, choice: string) {
+  const button = wrapper.get<HTMLButtonElement>(`.queue .${choice}`)
+  expect(button.element.disabled).toBe(false)
+  await button.trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+}
+
+it('behält nach dem Verwerfen von B nur die Eingabe aus dem anderen Fenster', async () => {
+  const { wrapper, other, api, server, start } = await competingOffers()
+  await other.get('form textarea').setValue('Extern')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved).toMatchObject({ text: 'Extern', items: [task('B', 'x')] })
+  await wrapper.get('.queue-recovery .discard').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(api.native.saveDraft).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ previous: 'r1', draft: expect.objectContaining({ items: [] }) })
+  )
+  await chooseDraft(wrapper, 'stored')
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe('Extern')
+  expect(wrapper.find('.queue-recovery').exists()).toBe(false)
+  expect(server.saved.items).toEqual([])
+  expect(server.saved.text).toBe('Extern')
+  other.unmount()
+  wrapper.unmount()
+  await flushPromises()
+
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe('Extern')
+  expect(reopened.find('.queue-recovery').exists()).toBe(false)
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  expect(server.saved.items).toEqual([])
+  expect(start).not.toHaveBeenCalled()
+})
+
+it.each([
+  { known: true, choice: 'stored', text: 'Extern' },
+  { known: false, choice: 'local', text: 'Lokal' }
+])(
+  'bietet B nach der Entwurfswahl beim Wiederöffnen weiter getrennt an (A bekannt $known, Wahl $choice)',
+  async ({ known, choice, text }) => {
+    const { wrapper, pinia, api, server, start } = await heldStart({
+      text: 'Lokal',
+      items: known ? [task('A', 'x')] : []
+    })
+    wrapper.unmount()
+    await flushPromises()
+    server.state = known ? started('x', 'A') : { ...initial, history: [{ commandId: 'x', prompt: 'A', events: [] }] }
+    const items = [task('B', 'x')]
+    server.saved = { ...server.saved, revision: 'r2', text: 'Extern', items }
+    const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+    await flushPromises()
+    await chooseDraft(reopened, choice)
+    expect(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe(text)
+    expectOffer(reopened, 'B')
+    expect(reopened.findAll('section.queue li')).toHaveLength(0)
+    expect(server.saved).toMatchObject({ text, items })
+    await reopened.get('form textarea').setValue('Weitere Eingabe')
+    await vi.advanceTimersByTimeAsync(180)
+    expectOffer(reopened, 'B')
+    expect(server.saved).toMatchObject({ text: 'Weitere Eingabe', items })
+    reopened.unmount()
+    await flushPromises()
+
+    const fresh = mountWithApp(NativeChat, { props, api }).wrapper
+    await flushPromises()
+    expect(fresh.get<HTMLTextAreaElement>('form textarea').element.value).toBe('Weitere Eingabe')
+    expectOffer(fresh, 'B')
+    expect(fresh.findAll('section.queue li')).toHaveLength(0)
+    expect(start).not.toHaveBeenCalled()
+  }
+)
+
+it.each(['stored', 'local'])(
+  'führt die Übernahme von B aus beiden Fenstern bei Wahl %s nur einmal weiter',
+  async (choice) => {
+    const { wrapper, other, server, start } = await competingOffers()
+    await other.get('form textarea').setValue('Extern')
+    await other.get('.queue-recovery .keep').trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expectFreshItem(server.saved, 'B', 'x')
+    await wrapper.get('form textarea').setValue('Lokal')
+    await wrapper.get('.queue-recovery .keep').trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    await chooseDraft(wrapper, choice)
+    expect(server.saved.text).toBe(choice === 'stored' ? 'Extern' : 'Lokal')
+    expectFreshItem(server.saved, 'B', 'x')
+    expect(wrapper.find('.queue-recovery').exists()).toBe(false)
+    paused(wrapper, ['B'])
+    expect(start).not.toHaveBeenCalled()
+  }
+)
+
+it('verlangt eine Klärung, wenn das andere Fenster das hier übernommene B verworfen hat', async () => {
+  const { wrapper, other, server, start } = await competingOffers()
+  await other.get('.queue-recovery .discard').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([])
+  await wrapper.get('.queue-recovery .keep').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  const problem = wrapper.get('.queue [role="alert"]')
+  expect(problem.isVisible()).toBe(true)
+  expect(problem.text()).toContain('„B“ wurde anderswo entfernt')
+  expect(wrapper.get<HTMLButtonElement>('.queue .stored').element.disabled).toBe(true)
+  expect(wrapper.get<HTMLButtonElement>('.queue .local').element.disabled).toBe(true)
+  paused(wrapper, ['B'])
+  expect(server.saved.items).toEqual([])
+
+  await wrapper.get('section.queue .remove').trigger('click')
+  await chooseDraft(wrapper, 'stored')
+  expect(wrapper.find('.queue-recovery').exists()).toBe(false)
+  expect(wrapper.findAll('section.queue li')).toHaveLength(0)
+  expect(server.saved.items).toEqual([])
+  expect(start).not.toHaveBeenCalled()
+})
