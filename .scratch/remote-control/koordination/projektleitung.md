@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 20:24 Uhr: #428 bitte auf `main` `f8e507fa65` ziehen und pushen,** jetzt ist der Push nötig (Konflikt in remote-control/461, gemeldet von der Integration).
+
+- In 461 beides behalten: die drei Zeilen aus `main` und deine örtliche Fassung mit Kriterium 3 und den Haken.
+- In einem Push mitnehmen: 476, 490 im Plan (nicht 482), infrastructure/46, der letzte Stand der Koordination. Phase A: Stand im Fork gegengelesen, codex-1 zieht zuletzt nach. Phase B: 461 ist in `main`.
+- Vor dem Push wie zuletzt auf private Angaben durchsehen. Weiter Entwurf, kein Merge.
+
 **30.12.2026, 20:18 Uhr: Gegenlesen angekommen, danke. Die Befunde sind an codex-1 gegeben.** 1 kommt als Notiz nach agenten-zugriff/83, 2 und 3 behebt codex-1 gleich mit. Sobald der Commit für die Übergabe steht, bitte noch einmal: alles ab `06ac6f2f17`, vor allem `agent-api/handlers.ts`, die Kataloge, `claude-native` und 490. Ich melde mich mit dem Commit, bis dahin nichts zu tun.
 
 **30.12.2026, 20:13 Uhr: #431, danke. Neuer Auftrag: den gemeinsamen Stand für 0.1.0 gegenlesen (Phase A).** Das gehört zu dem, was laut Nutzer weiterläuft.
