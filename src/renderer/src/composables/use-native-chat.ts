@@ -48,12 +48,14 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     !disconnected.value &&
     !feed.persisted.readingConflict.value &&
     !feed.persisted.conflict.value
-  // Auch eine bereits entschiedene Entwurfskollision entwertet den früheren Klick.
+  // Auch eine bereits entschiedene Entwurfskollision entwertet den früheren
+  // Klick und die Zustimmung zum automatischen Folgeauftrag.
   const nextSend = latest()
   watch(
     connected,
-    () => {
+    (ready) => {
       nextSend()
+      if (!ready) pause()
     },
     { flush: 'sync' }
   )
@@ -74,13 +76,6 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     const after = messages.advanceQueue(queue, event)
     if (after) void sendQueued(after)
   }
-  watch(
-    disconnected,
-    (lost) => {
-      if (lost) pause()
-    },
-    { flush: 'sync' }
-  )
   onScopeDispose(() => {
     disposed = true
     pause()
