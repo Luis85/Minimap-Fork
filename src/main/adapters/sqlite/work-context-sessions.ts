@@ -243,14 +243,15 @@ export function settleOrphanedUses(db: DatabaseSync) {
   if (hasTable(db, 'context_uses')) {
     db.prepare(
       'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL WHERE EXISTS(SELECT 1 FROM context_uses u ' +
-        "WHERE u.outcome='pending' AND u.session=session_links.session AND u.contextId=session_links.contextId)"
+        "WHERE u.outcome='pending' AND u.session=session_links.session AND u.contextId=session_links.contextId " +
+        'AND u.revision=session_links.attachedRevision)'
     ).run()
     db.prepare("UPDATE context_uses SET outcome='unclear' WHERE outcome='pending'").run()
   }
   if (hasTable(db, 'source_uses')) db.prepare("UPDATE source_uses SET outcome='unclear' WHERE outcome='pending'").run()
 }
 
-const useRow = v.object({ grantId: v.optional(v.string()) })
+const useRow = v.object({ revision: v.number(), grantId: v.optional(v.string()) })
 export function settleContext(
   db: DatabaseSync,
   { projectId, id, session, commandId, outcome, at }: Op<'settle-context'>
@@ -258,13 +259,16 @@ export function settleContext(
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
     const row = db
-      .prepare("SELECT grantId FROM context_uses WHERE session=? AND commandId=? AND contextId=? AND outcome='pending'")
+      .prepare(
+        "SELECT revision,grantId FROM context_uses WHERE session=? AND commandId=? AND contextId=? AND outcome='pending'"
+      )
       .get(session, commandId, id)
-    if (!row) return refuse('not-found')
+    const use = row && rowOf(useRow, present(row))
+    if (!use) return refuse('not-found')
     nextGeneration(db)
     if (outcome === 'refused') {
       // Nichts ging hinaus: Vormerkung und die eben erteilte Freigabe entfallen, der Anhang bleibt.
-      const grantId = rowOf(useRow, present(row))?.grantId
+      const { grantId } = use
       db.prepare('DELETE FROM context_uses WHERE session=? AND commandId=?').run(session, commandId)
       // Ein inzwischen erklärter Widerruf bleibt stehen: Er geht jeder späteren Bestätigung vor (D54).
       if (grantId) db.prepare('DELETE FROM grants WHERE grantId=? AND revoked IS NULL').run(grantId)
@@ -276,10 +280,11 @@ export function settleContext(
       session,
       commandId
     )
-    // Einmalig: Nach Versand oder ungewissem Ausgang ist der Anhang verbraucht, nichts wird wiederholt.
+    // Nur die vorgemerkte Fassung ist verbraucht. Im selben Chat kann inzwischen
+    // eine neuere Fassung desselben Arbeitsstands angehängt sein.
     db.prepare(
-      'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId=?'
-    ).run(at, session, id)
+      'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId=? AND attachedRevision=?'
+    ).run(at, session, id, use.revision)
     return true
   })
 }
