@@ -1,1 +1,1 @@
-(2026-12-30 23:38 UTC) Teile die Tests von defineOperation für #445 auf 730d49f9a5. Eigener Commit. main bleibt bis zum Signal nach #444 außen vor.
+(2026-12-30 23:43 UTC) ESLint für #445 auf arbeit/codex1-release-gemeinsam e829f9ee50089ab7b85d157d60740f5f7f8cfa2a behoben und geprüft. Warte auf den Commit von main nach #444. Übertragung gemeinsam mit dem nächsten Merge vorgesehen.
