@@ -99,39 +99,66 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
   }
 
   /** Sein Ergebnis kennt nur, wer die Plattform liest (`withRemote`). */
-  const remoteRow = ({ name, title, required, remote }: RemoteCheck): ProjectCheck => ({
+  const remoteRow = ({ name, title, required, remote, pull }: RemoteCheck): ProjectCheck => ({
     ...{ name, title, required, remote },
+    ...(pull !== undefined && { own: true }),
     state: 'unavailable'
   })
 
-  async function standing(pull: Pull): Promise<ProjectCheck[]> {
-    const { environment, checkout, head } = pull
-    const target = await wanted(pull)
-    if (!target) {
-      // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
-      const here = await readProjectChecks(files, environment)
-      return 'reason' in here ? [] : [...standings(here.checks, undefined, head), ...here.remotes.map(remoteRow)]
-    }
-    const { checks, remotes, problems } = target
-    if (!checks.length && !remotes.length && !problems.length) return []
+  /**
+   * Die eigenen Checks des Pull Requests (checks/20): aus dem Ordner, in dem sein Branch liegt, damit ein neuer gleich zu
+   * sehen ist, sonst aus seinem Commit. Welche es im Projekt gibt, entscheidet der Ziel-Branch.
+   */
+  async function ownChecks({ environment, checkout, head, pull }: Pull, project: ReadonlySet<string>) {
+    if (pull === undefined) return { checks: [], remotes: [] }
+    const read = checkout
+      ? await readProjectChecks(files, checkout, { pull })
+      : await readCommittedChecks({ git, sha256: files.hash.sha256OfText }, environment, head, pull)
+    if ('reason' in read) return { checks: [], remotes: [] }
+    const mine = (one: { name: string; pull?: string }) => one.pull !== undefined && !project.has(one.name)
+    return { checks: read.checks.filter(({ check }) => mine(check)), remotes: read.remotes.filter(mine) }
+  }
+
+  async function runsFor(pull: Pull) {
+    const { environment, checkout } = pull
     const folders = [...new Set(checkout ? [environment, checkout] : [environment])]
     const found = await Promise.all(folders.map((folder) => evidence(folder, pull)))
-    const runs = found.every((one) => one !== undefined) ? found.flat() : undefined
-    const rows = await Promise.all(
-      standings(checks, runs, head).map((row) =>
-        withApproval(
-          row,
-          checks.find(({ check }) => check.name === row.name),
-          environment
-        )
-      )
+    return found.every((one) => one !== undefined) ? found.flat() : undefined
+  }
+
+  async function standing(pull: Pull): Promise<ProjectCheck[]> {
+    const { environment, head } = pull
+    const target = await wanted(pull)
+    // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
+    const here = target ?? (await readProjectChecks(files, environment))
+    const { checks, remotes, problems } = 'reason' in here ? { checks: [], remotes: [], problems: [] } : here
+    const own = await ownChecks(
+      pull,
+      new Set([...checks.map(({ check }) => check.name), ...remotes.map((one) => one.name)])
     )
+    const all = [...checks, ...own.checks]
+    const runs = all.length ? await runsFor(pull) : []
+    const approved = (row: ProjectCheck) =>
+      withApproval(
+        row,
+        all.find(({ check }) => check.name === row.name),
+        environment
+      )
+    const project = standings(checks, target && runs, head)
+    const [rows, ownRows] = await Promise.all([
+      target ? Promise.all(project.map(approved)) : project,
+      Promise.all(standings(own.checks, runs, head).map(approved))
+    ])
     // Eine Definition, die im Ziel-Branch nicht gilt, sperrt nichts: Sonst ließe sie sich nicht mehr reparieren.
-    const broken = [...new Set(problems.map(({ file }) => file))].map((file) => ({
+    const broken = [...new Set(target ? problems.map(({ file }) => file) : [])].map((file) => ({
       ...{ name: file, title: file, required: false },
       state: 'unavailable' as const
     }))
-    return [...rows, ...remotes.map(remoteRow), ...broken]
+    return [
+      ...[...rows, ...remotes.map(remoteRow), ...broken],
+      ...ownRows.map((row) => ({ ...row, own: true as const })),
+      ...own.remotes.map(remoteRow)
+    ]
   }
 
   return {

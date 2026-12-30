@@ -126,11 +126,12 @@ describe('Pflicht, die woanders läuft (checks/19)', () => {
     const seen =
       (state: 'passed' | 'failed', on = head) =>
       async () => ({
-        ...{ head: on, checksPassed: state === 'passed', checks: [{ name: 'CI / E2E', state }] }
+        value: { head: on, checksPassed: state === 'passed', checks: [{ name: 'CI / E2E', state }] }
       })
     return {
       seen,
-      ask: (platform: Parameters<typeof allowed>[4]) => allowed(parts, root, { ...pr, tickets: [] }, at, platform)
+      ask: (inspect: Parameters<typeof allowed>[4]['inspect']) =>
+        allowed(parts, root, { ...pr, tickets: [] }, at, { inspect })
     }
   }
 
@@ -139,7 +140,7 @@ describe('Pflicht, die woanders läuft (checks/19)', () => {
     expect(await ask(seen('passed'))).toBe(true)
     expect(await ask(seen('failed'))).toBe(false)
     expect(await ask(seen('passed', 'c'.repeat(40)))).toBe(false)
-    expect(await ask(async () => undefined)).toBe(false)
+    expect(await ask(async () => ({ reason: 'unavailable' }))).toBe(false)
   })
 
   it('fragt die Plattform nicht, wenn sie keine Pflicht ist', async () => {

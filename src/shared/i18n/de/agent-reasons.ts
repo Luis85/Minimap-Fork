@@ -168,7 +168,6 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'not-published': 'Fassung nicht veröffentlicht',
   immutable: 'Fassung unveränderlich',
   archived: 'archiviert',
-  remote: 'läuft woanders, Minimap startet ihn nicht',
   referenced: 'wird noch gerufen',
   'library-unreadable': 'Workflow-Datei nicht lesbar',
   mapping: 'Zuordnung fehlt',

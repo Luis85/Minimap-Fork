@@ -25,7 +25,9 @@ export const projectChecks = defineCapability({
           /** Der Ziel-Branch und seine Spitze; kennt Git sie hier nicht, gilt der zuletzt geholte Stand. */
           base: v.nullable(v.string()),
           baseHead: v.nullable(v.string()),
-          number: v.exactOptional(v.string())
+          number: v.exactOptional(v.string()),
+          /** Seine Akte: Neben ihr liegen seine eigenen Checks (checks/20). */
+          pull: v.exactOptional(v.string())
         }),
         output: v.array(projectCheckSchema),
         reasons: [],

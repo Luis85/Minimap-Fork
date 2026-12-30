@@ -11,6 +11,11 @@ export const checks = {
     event: 'Ereignis unbekannt',
     script: 'Skript fehlt',
     check: 'genannter Check fehlt oder ist ungültig',
+    'no-branch': 'kein Ordner mit seinem Branch',
+    'pull-closed': 'Pull Request schon gemergt oder geschlossen',
+    remote: 'läuft woanders, Minimap startet ihn nicht',
+    required: 'Pflicht-Check: das darf nur der Mensch',
+    project: 'so heißt schon ein Check des Projekts',
     cycle: 'enthält sich selbst'
   }
 }

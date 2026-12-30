@@ -153,40 +153,69 @@ function cyclic(known: ReadonlyMap<string, CheckDefinition>): Set<string> {
   return new Set([...known.keys()].filter((name) => reaches(name, name, new Set())))
 }
 
-/** `scripts`: welche der genannten Skripte es gibt, als Pfade ab dem Projekt. */
-export function readChecks(
-  files: readonly { file: string; text: string }[],
-  scripts: Pick<ReadonlySet<string>, 'has'>
-): Checks {
+/** Eine Datei mit einer Definition; `pull`, wenn sie bei einem Pull Request liegt (checks/20). */
+export interface CheckFile {
+  file: string
+  text: string
+  pull?: string
+}
+
+/** Am Pull Request startet noch nichts von selbst: Einschalten lässt sich nur, was im Projekt steht. */
+function readFile({ file, text, pull }: CheckFile): ReturnType<typeof readOne> {
+  const read = readOne(file, text)
+  if (pull === undefined) return read
+  if (Array.isArray(read)) return read.map((problem) => ({ ...problem, pull }))
+  return 'on' in read && read.on.length ? [{ file, pull, field: 'on', reason: 'field' }] : { ...read, pull }
+}
+
+/** Nimmt die Gruppen heraus, die etwas nennen, das nicht gilt, und danach die, die eine solche nennen. */
+function incomplete(known: Map<string, CheckDefinition>): CheckDefinition[] {
+  const usable = (group: CheckDefinition, name: string) => {
+    const one = known.get(name)
+    return !!one && (group.pull !== undefined || one.pull === undefined)
+  }
+  const gone: CheckDefinition[] = []
+  for (let changed = true; changed;) {
+    changed = false
+    for (const one of known.values()) {
+      if (!('checks' in one) || one.checks.every((name) => usable(one, name))) continue
+      known.delete(one.name)
+      gone.push(one)
+      changed = true
+    }
+  }
+  return gone
+}
+
+/**
+ * `scripts`: welche der genannten Skripte es gibt, als Pfade ab dem Projekt. Die Checks eines Pull Requests dürfen in ihren
+ * Gruppen die des Projekts nennen, nicht umgekehrt, und keinen ihrer Namen tragen.
+ */
+export function readChecks(files: readonly CheckFile[], scripts: Pick<ReadonlySet<string>, 'has'>): Checks {
   const known = new Map<string, CheckDefinition>()
   const problems: CheckProblem[] = []
   const remotes: RemoteCheck[] = []
-  for (const { file, text } of files) {
-    const read = readOne(file, text)
+  const project = new Set(files.filter(({ pull }) => pull === undefined).map(({ file }) => file))
+  const problem = (one: Pick<CheckDefinition, 'name' | 'pull'>, more: Pick<CheckProblem, 'field' | 'reason'>) =>
+    problems.push({ file: checkFileOf(one.name), ...(one.pull !== undefined && { pull: one.pull }), ...more })
+  for (const one of files) {
+    const read = readFile(one)
     if (Array.isArray(read)) problems.push(...read)
-    else if ('run' in read && !scripts.has(read.run)) problems.push({ file, field: 'run', reason: 'script' })
+    else if (one.pull !== undefined && project.has(one.file)) problem(read, { reason: 'project' })
+    else if ('run' in read && !scripts.has(read.run)) problem(read, { field: 'run', reason: 'script' })
     else if ('remote' in read) remotes.push(read)
     else known.set(read.name, read)
   }
   for (const name of cyclic(known)) {
+    problem(known.get(name)!, { field: 'checks', reason: 'cycle' })
     known.delete(name)
-    problems.push({ file: checkFileOf(name), field: 'checks', reason: 'cycle' })
   }
-  // Fällt eine Gruppe weg, gelten auch die nicht mehr, die sie nennen.
-  for (let changed = true; changed;) {
-    changed = false
-    for (const one of known.values()) {
-      if (!('checks' in one) || one.checks.every((name) => known.has(name))) continue
-      known.delete(one.name)
-      problems.push({ file: checkFileOf(one.name), field: 'checks', reason: 'check' })
-      changed = true
-    }
-  }
+  for (const one of incomplete(known)) problem(one, { field: 'checks', reason: 'check' })
   return { checks: [...known.values()], remotes, problems }
 }
 
 /** Die Skripte, auf die diese Dateien zeigen, soweit sie sich lesen lassen. */
-export function scriptsNamed(files: readonly { file: string; text: string }[]): string[] {
+export function scriptsNamed(files: readonly CheckFile[]): string[] {
   const reads = files.map(({ file, text }) => readOne(file, text))
   return [...new Set(reads.flatMap((read) => ('run' in read ? [read.run] : [])))]
 }

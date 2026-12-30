@@ -3,8 +3,8 @@
  * (checks/04, ADR 0068). Hier läuft nichts: Das tut die Workflow Runtime.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { readChecks, scriptsNamed } from '../../shared/checks/definitions'
-import { CHECK_FOLDER, MAX_CHECK_BYTES, type CheckProblem, type Checks } from '../../shared/checks/model'
+import { readChecks, scriptsNamed, type CheckFile } from '../../shared/checks/definitions'
+import { checkFolderOf, MAX_CHECK_BYTES, type CheckProblem, type Checks } from '../../shared/checks/model'
 import { checkWorkflows, type CheckWorkflow } from '../../shared/checks/workflows'
 import type { WorkflowSource } from '../ports/contributed-workflows'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
@@ -19,7 +19,7 @@ type ProjectChecks = Pick<Checks, 'remotes'> & { checks: CheckWorkflow[]; proble
 
 /** Woher die Definitionen kommen: aus einem Ordner oder aus einem Commit. */
 interface Source {
-  names(): Promise<readonly string[] | Refused>
+  names(folder: string): Promise<readonly string[] | Refused>
   definition(path: string): Promise<string | undefined>
   script(path: string): Promise<string | undefined>
 }
@@ -33,8 +33,8 @@ function inFolder(files: Files, environment: AbsolutePath): Source {
     return read && 'text' in read ? read.text : undefined
   }
   return {
-    async names() {
-      const folder = entryOf(CHECK_FOLDER)
+    async names(path) {
+      const folder = entryOf(path)
       const listed = folder ? await files.list(environment, folder) : []
       if ('reason' in listed) return listed.reason === 'missing' ? [] : listed
       return listed.map(({ name }) => name)
@@ -50,13 +50,13 @@ function inFolder(files: Files, environment: AbsolutePath): Source {
 }
 
 /** Als stünde diese Datei schon so im Ordner; geprüft wird sie, bevor sie jemand schreibt. */
-const withDraft = (source: Source, { file, text }: { file: string; text: string }): Source => ({
+const withDraft = (source: Source, { file, text, pull }: CheckFile): Source => ({
   ...source,
-  async names() {
-    const names = await source.names()
-    return 'reason' in names ? names : [...new Set([...names, file])]
+  async names(folder) {
+    const names = await source.names(folder)
+    return 'reason' in names || folder !== checkFolderOf(pull) ? names : [...new Set([...names, file])]
   },
-  definition: async (path) => (path === `${CHECK_FOLDER}/${file}` ? text : source.definition(path))
+  definition: async (path) => (path === `${checkFolderOf(pull)}/${file}` ? text : source.definition(path))
 })
 
 function inCommit(git: CommittedFiles, environment: AbsolutePath, commit: string): Source {
@@ -65,8 +65,8 @@ function inCommit(git: CommittedFiles, environment: AbsolutePath, commit: string
     return 'value' in read ? read.value : undefined
   }
   return {
-    async names() {
-      const listed = await git.namesAt(environment, commit, CHECK_FOLDER)
+    async names(folder) {
+      const listed = await git.namesAt(environment, commit, folder)
       return 'value' in listed ? listed.value : { reason: 'failed' }
     },
     definition: async (path) => {
@@ -77,20 +77,30 @@ function inCommit(git: CommittedFiles, environment: AbsolutePath, commit: string
   }
 }
 
+/** Die Dateien des Projekts und die des Pull Requests, dessen Branch hier liegt; `undefined` als Text: nicht lesbar. */
+async function filesOf(source: Source, pull: string | undefined) {
+  const found: { file: string; pull?: string; text: string | undefined }[] = []
+  for (const from of pull === undefined ? [{}] : [{}, { pull }]) {
+    const folder = checkFolderOf('pull' in from ? from.pull : undefined)
+    const listed = await source.names(folder)
+    if ('reason' in listed) return listed
+    const names = listed.filter((name) => /\.ya?ml$/i.test(name)).toSorted()
+    const read = async (file: string) => ({ file, ...from, text: await source.definition(`${folder}/${file}`) })
+    found.push(...(await Promise.all(names.map(read))))
+  }
+  return found
+}
+
 /** Die Checks samt den Texten, aus denen sie entstanden. */
-async function readWhole(source: Source, sha256: Sha256) {
-  const listed = await source.names()
-  if ('reason' in listed) return listed
-  const names = listed.filter((name) => /\.ya?ml$/i.test(name))
+async function readWhole(source: Source, sha256: Sha256, pull?: string) {
+  const files = await filesOf(source, pull)
+  if ('reason' in files) return files
   const problems: CheckProblem[] = []
-  const texts: { file: string; text: string }[] = []
-  await Promise.all(
-    names.toSorted().map(async (file) => {
-      const text = await source.definition(`${CHECK_FOLDER}/${file}`)
-      if (text === undefined) problems.push({ file, reason: 'unreadable' })
-      else texts.push({ file, text })
-    })
-  )
+  const texts: CheckFile[] = []
+  for (const { text, ...file } of files) {
+    if (text === undefined) problems.push({ ...file, reason: 'unreadable' })
+    else texts.push({ ...file, text })
+  }
   texts.sort((a, b) => a.file.localeCompare(b.file, 'en'))
   const scripts = new Map<string, string>()
   const scriptTexts = new Map<string, string>()
@@ -106,8 +116,8 @@ async function readWhole(source: Source, sha256: Sha256) {
   return { ...translated(read, scripts, problems, sha256), texts, scriptTexts }
 }
 
-async function readFrom(source: Source, sha256: Sha256): Promise<ProjectChecks | Refused> {
-  const read = await readWhole(source, sha256)
+async function readFrom(source: Source, sha256: Sha256, pull?: string): Promise<ProjectChecks | Refused> {
+  const read = await readWhole(source, sha256, pull)
   return 'reason' in read ? read : { checks: read.checks, remotes: read.remotes, problems: read.problems }
 }
 
@@ -119,22 +129,23 @@ function translated(read: Checks, scripts: Scripts, unread: CheckProblem[], sha2
   }
 }
 
-/** Ohne Ordner gibt es keine Checks; ein Ordner, der sich nicht lesen lässt, ist ein Grund. */
+/** `pull`: auch die Checks dieses Pull Requests (checks/20). Ohne Ordner gibt es keine Checks; ein Ordner, der sich nicht lesen lässt, ist ein Grund. */
 export function readProjectChecks(
   files: Files,
   environment: AbsolutePath,
-  draft?: { file: string; text: string }
+  { pull, draft }: { pull?: string | undefined; draft?: CheckFile } = {}
 ): Promise<ProjectChecks | Refused> {
   const folder = inFolder(files, environment)
-  return readFrom(draft ? withDraft(folder, draft) : folder, files.hash.sha256OfText)
+  return readFrom(draft ? withDraft(folder, draft) : folder, files.hash.sha256OfText, pull)
 }
 
 /** Die Checks, wie sie in diesem Commit stehen, ohne ihn auszuchecken; ein Grund, wenn Git ihn hier nicht kennt. */
 export const readCommittedChecks = (
   { git, sha256 }: { git: CommittedFiles; sha256: Sha256 },
   environment: AbsolutePath,
-  commit: string
-): Promise<ProjectChecks | Refused> => readFrom(inCommit(git, environment, commit), sha256)
+  commit: string,
+  pull?: string
+): Promise<ProjectChecks | Refused> => readFrom(inCommit(git, environment, commit), sha256, pull)
 
 /**
  * Definition und Skript hinter genau dieser Fassung (checks/11); `undefined`, wenn der Ordner sie nicht mehr so enthält. Die
@@ -143,17 +154,18 @@ export const readCommittedChecks = (
 export async function checkSources(
   files: Files,
   environment: AbsolutePath,
-  { id, version }: { id: string; version: string }
+  { id, version }: { id: string; version: string },
+  pull?: string
 ): Promise<WorkflowSource[] | undefined> {
-  const read = await readWhole(inFolder(files, environment), files.hash.sha256OfText)
+  const read = await readWhole(inFolder(files, environment), files.hash.sha256OfText, pull)
   if ('reason' in read) return undefined
   const found = read.checks.find(({ definition }) => definition.id === id && definition.version === version)
   if (!found) return undefined
   const { check } = found
-  const file = read.texts.find((one) => one.file.replace(/\.ya?ml$/i, '') === check.name)
+  const file = read.texts.find((one) => one.pull === check.pull && one.file.replace(/\.ya?ml$/i, '') === check.name)
   const script = 'run' in check ? read.scriptTexts.get(check.run) : undefined
   return [
-    ...(file ? [{ path: `${CHECK_FOLDER}/${file.file}`, text: file.text }] : []),
+    ...(file ? [{ path: `${checkFolderOf(check.pull)}/${file.file}`, text: file.text }] : []),
     ...('run' in check && script !== undefined ? [{ path: check.run, text: script }] : [])
   ]
 }

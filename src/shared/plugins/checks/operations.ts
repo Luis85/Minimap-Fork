@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import { COMMON_REASONS, defineOperation } from '../../agent-api/define-operation'
 import { planReasons, startReasons, steerReasons } from '../../agent-api/workflow-run-reasons'
-import { CHECK_EVENTS, CHECK_NAME, CHECK_PROBLEMS, MAX_CHECK_BYTES } from '../../checks/model'
+import { PULL_ID, CHECK_EVENTS, CHECK_NAME, CHECK_PROBLEMS, MAX_CHECK_BYTES } from '../../checks/model'
 import { MEASURED_STATES } from '../../checks/measurements'
 import { CHECK_STATES, STEP_STATES } from '../../checks/results'
 import { runKey, versionFields } from '../../contract/workflow-runs'
@@ -15,7 +15,7 @@ const common = { useCase: 'use-checks', needsApp: true } as const
 const read = { ...common, access: 'see', effect: 'read' } as const
 const change = { ...common, access: 'control', effect: 'write' } as const
 /** Der volle Pfad eines Worktrees der Umgebung; ohne ihn gilt der, in dem der Aufrufer selbst arbeitet (checks/13). */
-const place = { worktree: v.optional(runKey) }
+const place = { worktree: v.optional(runKey), pull: v.optional(v.pipe(v.string(), v.regex(PULL_ID))) }
 const named = v.strictObject({ name: runKey, ...place })
 const run = v.strictObject({ run: runKey })
 const RESULT_ROWS = 20
@@ -29,6 +29,8 @@ const tagFields = {
 const checkFields = {
   name: v.string(),
   title: v.string(),
+  /** Der Pull Request, zu dem er gehört (checks/20); fehlt bei einem Check des Projekts. */
+  pull: v.optional(v.string()),
   ...tagFields,
   /** Das Skript, oder bei einer Gruppe ihre Checks der Reihe nach. */
   run: v.optional(v.string()),
@@ -46,8 +48,9 @@ const checkFields = {
 
 const PLACE =
   'An agent that works in a worktree of the environment uses the checks there; "worktree", the full path of a worktree, ' +
-  'names another one, and the path of the environment its own folder. outside-scope: it is none of them. '
-const unreadable = { unavailable: planReasons.unavailable } as const
+  'names another one, and the path of the environment its own folder. outside-scope: it is none of them. "pull", the id of a pull request from pull-requests.list, ' +
+  'means the folder that has its branch checked out. no-branch: no folder of your project has it, or the record there names another branch. '
+const unreadable = { unavailable: planReasons.unavailable, 'no-branch': 'other' } as const
 const unknown = { 'not-found': COMMON_REASONS['not-found'], ...unreadable } as const
 const UNREADABLE = 'unavailable: the folder with the checks cannot be read. '
 const elsewhere = { remote: 'other' } as const
@@ -62,10 +65,22 @@ const checksList = defineOperation({
     checks: v.array(v.strictObject(checkFields)),
     /** Checks, die woanders laufen (checks/19); `remote` ist ihr Name dort. */
     remotes: v.array(
-      v.strictObject({ name: v.string(), title: v.string(), required: v.boolean(), ...tagFields, remote: v.string() })
+      v.strictObject({
+        name: v.string(),
+        title: v.string(),
+        required: v.boolean(),
+        pull: v.optional(v.string()),
+        ...tagFields,
+        remote: v.string()
+      })
     ),
     problems: v.array(
-      v.strictObject({ file: v.string(), field: v.optional(v.string()), reason: v.picklist(CHECK_PROBLEMS) })
+      v.strictObject({
+        file: v.string(),
+        pull: v.optional(v.string()),
+        field: v.optional(v.string()),
+        reason: v.picklist(CHECK_PROBLEMS)
+      })
     )
   }),
   reasons: unreadable,
@@ -92,8 +107,14 @@ const textReasons = {
   event: 'other',
   script: 'other',
   check: 'other',
-  cycle: 'other'
+  cycle: 'other',
+  project: 'other'
 } as const
+const ownOnly = { 'pull-closed': 'other', required: 'other' } as const
+const OWN_ONLY =
+  'With "pull" the check belongs to that pull request alone (.minimap/pull-requests/<id>/checks/, without "on"); the checks of ' +
+  'the project hold there too and cannot be changed through it. pull-closed: the pull request is merged or closed. required: ' +
+  'only the human may remove a required check of a pull request or make it optional. '
 const WRITE_FAILED = 'write-failed: the file could not be written or is a link; "file" in "detail" says why. '
 
 const checksSource = defineOperation({
@@ -126,6 +147,8 @@ const checksSave = defineOperation({
   output: v.strictObject({ file: v.string(), revision: v.string() }),
   reasons: {
     ...textReasons,
+    ...ownOnly,
+    'no-branch': 'other',
     ...{ exists: 'conflict', changed: 'conflict', 'write-failed': 'other' },
     unavailable: planReasons.unavailable
   },
@@ -136,7 +159,8 @@ const checksSave = defineOperation({
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
     'exactly one of "run", "command", "checks", "confirm" and "remote" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
     'script at "run". check: a check in "checks" does not exist or is not valid. cycle: the group contains itself. ' +
-    `exists: there is one already. changed: it has another revision by now, read it again. ${WRITE_FAILED}${UNREADABLE}`,
+    'project: a check of the project has this name. ' +
+    `exists: there is one already. changed: it has another revision by now, read it again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }
 })
 
@@ -146,11 +170,11 @@ const checksRemove = defineOperation({
   destructive: true,
   input: v.strictObject({ name: checkName, revision, ...place }),
   output: v.strictObject({ file: v.string() }),
-  reasons: { ...{ referenced: 'other', changed: 'conflict', 'write-failed': 'other' }, ...unknown },
+  reasons: { ...{ referenced: 'other', changed: 'conflict', 'write-failed': 'other' }, ...ownOnly, ...unknown },
   description:
     'Deletes the YAML file of a check; its script, its runs and its measurements stay. "revision" comes from ' +
     'checks.source. referenced: a group still names it. changed: it has another revision by now, read it again. ' +
-    `not-found: there is no file for this name. ${WRITE_FAILED}${UNREADABLE}`,
+    `not-found: there is no file for this name. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', revision: 'a1b2c3' }
 })
 

@@ -47,6 +47,8 @@ export const projectCheckSchema = v.object({
   required: v.boolean(),
   /** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
   manual: v.exactOptional(v.literal(true)),
+  /** Er gehört nur zu diesem Pull Request (checks/20); die übrigen kommen vom Projekt und sind hier fest. */
+  own: v.exactOptional(v.literal(true)),
   /** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
   remote: v.exactOptional(v.string()),
   state: v.picklist(PROJECT_CHECK_STATES),

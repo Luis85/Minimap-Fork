@@ -110,7 +110,8 @@ export async function projectChecksOf(
   const read = await provider.standing({
     ...{ environment, head, base: pr.base, baseHead: base },
     ...(await checkoutOf(parts, environment, pr)),
-    ...(pr.platform && { number: String(pr.platform.number) })
+    ...(pr.platform && { number: String(pr.platform.number) }),
+    ...(pr.local && { pull: pr.id })
   })
   return 'value' in read ? read.value : [unknown]
 }
@@ -146,13 +147,14 @@ export async function allowed(
   root: AbsolutePath,
   pr: PullRequest,
   at: { head: string; base: string },
-  platform: () => Promise<PlatformState | undefined>
+  platform: { inspect(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PlatformState>> }
 ): Promise<boolean> {
   if (!passed(await prChecks(parts, root, pr, at.head))) return false
   const checks = (await projectChecksOf(parts, root, pr, at)) ?? []
   if (!checks.some(({ required, remote }) => required && remote !== undefined)) return passed(checks)
-  const seen = await platform()
-  if (seen?.head !== at.head) return false
+  const read = await platform.inspect(root, pr)
+  if ('reason' in read || read.value.head !== at.head) return false
+  const seen = read.value
   return passed(withRemote(checks, seen.checks, seen.checksPassed !== undefined))
 }
 

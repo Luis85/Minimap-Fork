@@ -380,3 +380,70 @@ it(
   },
   LIMIT
 )
+
+it(
+  'eigene Checks eines Pull Requests gelten nur dort, die des Projekts sind dort fest',
+  { timeout: LIMIT },
+  async () => {
+    const { cli, git, repo, env } = await realGitRepo()
+    const runGit: World['runGit'] = (args, options) => spawnGit('git', args, { ...options, env })
+    const { ask, say, approve, write, finish, folder } = await world({ folder: repo, gitCli: cli, runGit })
+    await git('config', 'user.name', 'Test')
+    await git('config', 'user.email', 'test@example.invalid')
+    await git('config', 'core.excludesFile', join(repo, 'ignoriert'))
+    write('ignoriert', 'lief.txt\nignoriert\n')
+    await git('add', '-A')
+    await git('commit', '-m', 'main')
+    await git('switch', '-c', 'feature')
+    const draft = { title: 'CSV', description: '', branch: 'feature', base: 'main', tickets: [], contextId: 'a' }
+    const record = newRecord('pr-csv', draft)
+    write('.minimap/pull-requests/pr-csv.md', writeRecord(record))
+    write('.minimap/pull-requests/pr-alt.md', writeRecord(newRecord('pr-alt', { ...draft, branch: 'alt' })))
+    write('.minimap/pull-requests/pr-alt/checks/fremd.yaml', 'command: node -v\n')
+    const pull = 'pr-csv'
+    const text = 'command: node pruefen/tests.mjs\nrequired: true\n'
+    const saved = (await say('save', { name: 'eigen', text, revision: null, pull })).result
+    expect(saved).toMatchObject({ file: '.minimap/pull-requests/pr-csv/checks/eigen.yaml' })
+    const listed = (await say('list')).result as { checks: { name: string; pull?: string }[] }
+    expect(listed.checks.filter((one) => one.pull)).toMatchObject([{ name: 'eigen', pull }])
+    expect(listed.checks.map(({ name }) => name)).not.toContain('fremd')
+
+    // Name des Projekts, Start von selbst, fremder Pull Request: geht nicht.
+    const another = { text, revision: null, pull }
+    expect(await say('save', { ...another, name: 'lint' })).toMatchObject({ reason: 'project' })
+    expect(await say('save', { ...another, name: 'x', text: text + 'on: [opened]\n' })).toMatchObject({
+      reason: 'field'
+    })
+    expect(await say('save', { ...another, name: 'x', pull: 'pr-alt' })).toMatchObject({ reason: 'no-branch' })
+    expect(await say('source', { name: 'lint', pull })).toMatchObject({ reason: 'not-found' })
+
+    // Die Pflicht lockert nur der Mensch; verschärfen und ändern darf ein Agent.
+    const { revision } = saved
+    expect(await say('remove', { name: 'eigen', revision, pull })).toMatchObject({ reason: 'required' })
+    const optional = { name: 'eigen', text: 'command: node -v\n', revision, pull }
+    expect(await say('save', optional)).toMatchObject({ reason: 'required' })
+    expect(await say('save', { ...optional, text: text + 'labels: [csv]\n' })).toMatchObject({ ok: true })
+
+    await git('add', '-A')
+    await git('commit', '-m', 'feature')
+    const head = (await git('rev-parse', 'HEAD')).trim()
+    await approve('eigen')
+    const { run: id } = await finish('eigen')
+    const rows = async () => {
+      const { result } = await ask(repo, ['pull-requests', 'inspect', JSON.stringify({ id: pull, local: true })])
+      return (result as { projectChecks: { name: string }[] }).projectChecks
+    }
+    await vi.waitFor(async () => {
+      const own = (await rows()).filter((row) => 'own' in row)
+      expect(own).toMatchObject([{ name: 'eigen', required: true, state: 'passed', run: id, commit: head }])
+    })
+    expect((await rows()).map(({ name }) => name)).toContain('alles')
+
+    // Gemergt bleibt er zu lesen, und in einem anderen Branch gibt es ihn nicht.
+    write('.minimap/pull-requests/pr-csv.md', writeRecord({ ...record, merged: true, closed: true }))
+    expect(await say('source', { name: 'eigen', pull })).toMatchObject({ ok: true })
+    expect(await say('save', { ...another, name: 'neu' })).toMatchObject({ reason: 'pull-closed' })
+    await git('-C', folder, 'switch', '-c', 'anders')
+    expect(await say('inspect', { name: 'eigen' })).toMatchObject({ reason: 'not-found' })
+  }
+)

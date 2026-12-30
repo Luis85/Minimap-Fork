@@ -161,7 +161,6 @@ export const agentReasons: Messages['agentReasons'] = {
   'not-published': 'version not published',
   immutable: 'version never changes',
   archived: 'archived',
-  remote: 'runs elsewhere, Minimap does not start it',
   referenced: 'still called',
   'library-unreadable': 'workflow file not readable',
   mapping: 'mapping missing',

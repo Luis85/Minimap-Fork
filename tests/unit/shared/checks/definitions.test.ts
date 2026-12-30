@@ -58,6 +58,26 @@ describe('Checkdefinitionen', () => {
     ])
   })
 
+  it('eine Gruppe am Pull Request darf Checks des Projekts nennen, umgekehrt nicht', () => {
+    const files = [
+      { file: 'lint.yaml', text: 'run: a.mjs' },
+      { file: 'projekt.yaml', text: 'checks: [lint, eigen]' },
+      { file: 'eigen.yaml', text: 'command: npm test', pull: 'pr-1' },
+      { file: 'alle.yaml', text: 'checks: [lint, eigen]', pull: 'pr-1' },
+      { file: 'lint.yaml', text: 'command: "true"', pull: 'pr-1' }
+    ]
+    const { checks, problems } = readChecks(files, scripts)
+    expect(checks.map(({ name, pull }) => [name, pull])).toEqual([
+      ['lint', undefined],
+      ['eigen', 'pr-1'],
+      ['alle', 'pr-1']
+    ])
+    expect(problems).toEqual([
+      { file: 'lint.yaml', pull: 'pr-1', reason: 'project' },
+      { file: 'projekt.yaml', field: 'checks', reason: 'check' }
+    ])
+  })
+
   it('eine Gruppe kann keinen Check enthalten, der woanders läuft', () => {
     const { checks, problems } = read({ 'ci.yaml': 'remote: CI', 'alle.yaml': 'checks: [ci]' })
     expect(checks).toEqual([])

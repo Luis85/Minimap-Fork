@@ -345,6 +345,10 @@ confirm: Sieht die Startseite auf dem Handy richtig aus?
 
 - **Laufzeiten:** `checks.metrics` nennt je Check letzte, typische (Median) und längste Dauer, die Zahl der Läufe je Ergebnis und ab welchem Commit er deutlich langsamer ist. Typisch und längste zählen nur bestandene Läufe. Warten zählt nie als Laufzeit; wird für einen Pull Request erst ein Worktree vorbereitet, gehört das zur Dauer des ersten Checks. Die Zeiten liegen in den Daten der Erweiterung auf diesem Rechner, höchstens 2.500 Läufe über alle Projekte, ohne Ausgaben (`src/main/checks/measurements.ts`).
 
+- **Einordnen:** `category`, `labels` und `covers` (Quelldateien, für die der Check wesentlich ist, etwa `src/shared/checks/**`) sind freiwillig (checks/18). Sie gehören nicht zur freigegebenen Fassung. `checks.list` filtert nach `category` und `label`.
+- **Läuft woanders:** `remote: E2E (Linux) / Electron (1/3)` nennt einen Check, den die CI ausführt (checks/19). Minimap startet ihn nie und zeigt am Pull Request das Ergebnis, das GitHub oder Azure DevOps für den aktuellen Commit meldet. Kennt die Plattform den Namen nicht, steht dort „Nicht gefunden“. Als Pflicht sperrt er den Merge in Minimap, bis er dort bestanden ist.
+- **Nur an einem Pull Request:** Mit `pull` legen `checks.save` und `checks.remove` einen Check unter `.minimap/pull-requests/<id>/checks/` an, ändern oder löschen ihn (checks/20). Er gilt nur in dem Ordner, in dem der Branch dieses Pull Requests ausgecheckt ist, darf nicht heißen wie ein Check des Projekts und startet nicht von selbst. Nach Merge oder Schließen lässt er sich nur noch lesen. Einen Pflicht-Check dort löschen oder lockern darf nur der Mensch. Die Checks des Projekts gelten in jedem Pull Request und lassen sich darüber nicht ändern.
+
 ### Checks an Pull Requests
 
 `on: [opened, commit-pushed, ready-for-review]` startet einen Check von selbst, sobald ein Mensch ihn im Reiter „Autopiloten“ oder am Handy unter „Einstellungen“, „Checks“ eingeschaltet hat (checks/05). Es ist ein gewöhnlicher Auslöser mit zwei zusätzlichen Angaben, die jeder Workflow nutzen kann:
