@@ -21,13 +21,22 @@ Quelle: Auftrag des Nutzers vom 30.12.2026: „ich möchte im server eine vernü
 
 - [x] Das Menü zeigt den Stand (Adresse, Geräte, Warnungen und Fehler) und lässt sich mit Pfeilen, Enter, Ziffern und Esc bedienen.
   - Prüfung: standard · `serve-menu.test.ts`, `terminal-screen.test.ts`, Lauf im Pseudo-Terminal · manual
+  - Beleg: test · `tests/unit/main/app/serve-menu.test.ts`, `tests/unit/main/adapters/terminal-screen.test.ts`; Lauf im Pseudo-Terminal am 30.12.2026 mit Testprofil · 17b462c
 - [x] „Protokoll live ansehen“ zeigt neue Zeilen von selbst, hält beim Blättern an und kann nur Warnungen und Fehler zeigen; auch nach dem Neubeginn der Datei geht keine Zeile verloren.
   - Prüfung: standard · `serve-log.test.ts`, `log-tail.test.ts` · manual
+  - Beleg: test · `tests/unit/main/app/serve-log.test.ts`, `tests/unit/main/adapters/log-tail.test.ts`; 61 neue Zeilen im Pseudo-Terminal mitgelesen · 17b462c
 - [x] Koppeln, Rechte, Entfernen, Ein- und Ausschalten und Zurücknehmen gehen im Menü wie mit den Befehlen; was Handys trennt oder ein Gerät entfernt, fragt nach, mit „Nein“ vorgewählt.
   - Prüfung: standard · `serve-menu.test.ts` · manual
+  - Beleg: test · `tests/unit/main/app/serve-menu.test.ts`; Code holen, Aus- und Einschalten auch im Pseudo-Terminal · 17b462c
 - [x] Eine Rückfrage zum Zugriff schließt das Menü und wird wie bisher beantwortet; danach ist es wieder da.
   - Prüfung: critical · `serve-menu.test.ts`, `serve-questions.test.ts` · manual
+  - Beleg: test · `tests/unit/main/app/serve-menu.test.ts` (Rückfrage schließt das Menü), `tests/unit/main/app/serve-questions.test.ts` · 17b462c
 - [x] Nach dem Ende, auch einem unerwarteten, ist das Terminal wieder normal benutzbar.
   - Prüfung: critical · `terminal-screen.test.ts`, Lauf im Pseudo-Terminal · manual
+  - Beleg: test · `tests/unit/main/adapters/terminal-screen.test.ts` (auch unerwartetes Ende); Beenden im Pseudo-Terminal · 17b462c
 - [ ] Der Nutzer hat Menü und Protokoll an seinem Server benutzt.
   - Prüfung: standard · Nutzer · manual
+
+## Comments
+
+- 30.12.2026, Umsetzung: Gebaut in #432. Offen ist nur die Nutzung durch den Nutzer am eigenen Server. Nicht ausprobiert: Koppeln eines echten Handys über das Menü, Terminals unter Windows und macOS.

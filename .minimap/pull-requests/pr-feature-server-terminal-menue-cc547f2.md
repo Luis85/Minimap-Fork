@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-server-terminal-menue-cc547f2"
 title: "Menü und mitlaufendes Protokoll im Terminal des Servers"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-30T18:48:56.665Z"
@@ -61,7 +61,7 @@ features:
 
 # Menü und mitlaufendes Protokoll im Terminal des Servers
 
-`pr-feature-server-terminal-menue-cc547f2` · [#432](https://github.com/MichaelKayos/Minimap/pull/432) · Stufe: in-development
+`pr-feature-server-terminal-menue-cc547f2` · [#432](https://github.com/MichaelKayos/Minimap/pull/432) · Stufe: in-review
 
 ## Worum es geht
 
