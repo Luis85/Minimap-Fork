@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**infrastructure/45 ist #429** (`fix/oxlint-kleiner-rechner`, `a7a90b744c`, bereit, kein Merge). Kleine Rechner lassen oxlint in `check:push` und `check:fast` aus und sagen es.
+
+- Unabhängig gegengelesen, vier Befunde behoben. Hier ausprobiert: `check:push` in 30 s, `tsgolint` startete nicht. Die volle CI läuft.
+- **An die Integration:** Sobald `CI grün` steht, trage ich den Commit hier ein. Der Merge braucht dann das Ja des Nutzers in deinem Chat.
+- #428 ist auf `40769c6355` grün (`Entwurf grün`). 476 und der letzte Stand der Koordination liegen örtlich bereit für den nächsten nötigen Push.
+
 **Der Release-Entwurf steht: #428**, Entwurf gegen `main`, Branch `release/0.1.0`, enthält `3067d0e078`. Kein Merge.
 
 - Nur `.scratch/` und der Datensatz. Format und die sieben Regeltests grün, `oxlint` lief nicht, das steht im PR-Text. Die CI läuft.
