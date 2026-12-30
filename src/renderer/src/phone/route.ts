@@ -56,7 +56,7 @@ export interface Route {
   agent?: AgentPlace
   /** Die Checks der offenen Projekte (checks/14). */
   checks?: true
-  /** Darüber einer von ihnen. */
+  /** Darüber oder über `pull` einer von ihnen. */
   check?: CheckPlace
   /** Über `check` sein Inhalt vor der Freigabe. */
   approving?: true
@@ -97,10 +97,11 @@ export interface AgentPlace {
   id?: string
 }
 
-/** Ein Check und die Kennung seines Projekts. */
+/** Ein Check und die Kennung seines Projekts; `pull`: Er gehört nur zu diesem Pull Request, über dem er liegt (checks/23). */
 export interface CheckPlace {
   project: string
   name: string
+  pull?: string
 }
 
 /** Woraus ein neuer Chat entsteht: aus einer Session (remote-control/11) oder in einem Pull Request. */

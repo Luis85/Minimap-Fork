@@ -50,8 +50,14 @@ export function checkClient(gate: DeviceConnection | undefined): RemoteChecks {
       })
       return (await Promise.all(found)).flat()
     },
-    async content(project, name) {
-      const answer = await gate?.call(remoteCheckContentOperation.id, { project, name })
+    async ofPull(project, pull) {
+      const answer = await gate?.call(remoteChecks.id, { project, pull })
+      if (answer && 'reason' in answer && refusal(answer.reason) === 'gone') return { reason: 'gone' }
+      const overview = v.safeParse(remoteChecks.output, answer && 'value' in answer ? answer.value : undefined)
+      return overview.success ? { overview: overview.output } : { reason: 'failed' }
+    },
+    async content(project, name, pull) {
+      const answer = await gate?.call(remoteCheckContentOperation.id, { project, name, ...(pull && { pull }) })
       if (!answer) return { reason: 'failed' }
       if ('reason' in answer) {
         if (answer.reason === 'granted') return { reason: 'granted' }

@@ -3,6 +3,8 @@ import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { worktreeRootOf } from '../../../../shared/git/worktrees'
 import { sameFolder, type PathPlatform } from '../../../../shared/path-containment'
+import type { PullReading } from '../../../checks'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorktrees } from '../../../ports/git'
 import type { FolderOf } from './operations'
 
@@ -25,3 +27,17 @@ export const checkFolder =
     const own = workdir && worktreeRootOf(workdir, roots, platform)
     return roots.find((path) => path === own) ?? environment
   }
+
+export interface PullPlaces {
+  files: EnvironmentFiles
+  pulls: Pick<PullReading, 'named'>
+  foldersOf: (at: { environment: AbsolutePath }) => readonly AbsolutePath[]
+}
+/** Der Ordner, in dem der Branch dieses Pull Requests liegt (checks/21, 23). */
+export async function pullPlace({ files, pulls, foldersOf }: PullPlaces, environment: AbsolutePath, pull: string) {
+  for (const folder of foldersOf({ environment })) {
+    const found = await pulls.named(files, folder, pull)
+    if (found) return { folder, open: found.open }
+  }
+  return undefined
+}
