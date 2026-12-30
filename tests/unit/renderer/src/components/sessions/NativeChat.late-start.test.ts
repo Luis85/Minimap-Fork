@@ -150,15 +150,21 @@ it.each([
   }
 )
 
-it.each([true, false])(
-  'bewahrt die belegte Ablehnung beim erneuten Öffnen (Antwort vor dem Nachlesen %s)',
-  async (early) => {
+it.each([
+  { early: true, conflict: false },
+  { early: false, conflict: false },
+  { early: true, conflict: true },
+  { early: false, conflict: true }
+])(
+  'bewahrt die belegte Ablehnung beim erneuten Öffnen (frühe Antwort $early, Konflikt $conflict)',
+  async ({ early, conflict }) => {
     const items = [task('A'), task('B')]
-    const { wrapper, pinia, api, start, server, reply } = await heldStart({ items })
+    const { wrapper, pinia, api, start, server, reply } = await heldStart({ items, text: conflict ? 'Lokal' : '' })
     await wrapper.get('.queue .next').trigger('click')
     await flushPromises()
     expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'A' }))
     wrapper.unmount()
+    if (conflict) server.saved = { ...server.saved, text: 'Extern', revision: 'r2' }
     const pending = deferred<void>()
     onTestFinished(() => pending.resolve())
     api.answer(native.snapshot, async () => {
@@ -174,6 +180,10 @@ it.each([true, false])(
     if (early) pending.resolve()
     else refused()
     await flushPromises()
+    if (conflict) {
+      await reopened.get('.queue .stored').trigger('click')
+      expect(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe('Extern')
+    }
     await vi.advanceTimersByTimeAsync(180)
     paused(reopened, ['A', 'B'])
     expect(server.saved.items).toEqual(items)
@@ -226,7 +236,9 @@ it.each([
   { reason: 'permission-required', proof: 'passend', stored: false },
   { reason: 'permission-required', proof: 'andere Kennung', stored: true },
   { reason: 'storage', proof: 'ohne', stored: true },
-  { reason: 'unclear', proof: 'ohne', stored: true }
+  { reason: 'unclear', proof: 'ohne', stored: true },
+  { reason: 'unclear', proof: 'bearbeitet', stored: false },
+  { reason: 'unclear', proof: 'bearbeitet', stored: true }
 ] as const)(
   'bewahrt nur offene Aufträge nach $reason (Beleg $proof, gespeichert $stored)',
   async ({ reason, proof, stored }) => {
@@ -252,12 +264,21 @@ it.each([
     const foreign = [task('B'), task('C')]
     await conflict({ text: 'Fremder Entwurf', items: foreign })
     if (proof === 'passend') server.state = { snapshot, history }
-    if (proof === 'ohne') reply.resolve({ reason })
+    if (proof === 'ohne' || proof === 'bearbeitet') reply.resolve({ reason })
     else reply.resolve({ reason, refusedCommandId: proof === 'passend' ? commandId : 'anderer' })
     await flushPromises()
+    if (proof === 'bearbeitet') {
+      await wrapper.get('section.queue .edit').trigger('click')
+      await wrapper.get('section.queue textarea').setValue('Neuer Folgeauftrag')
+      await wrapper.get('section.queue .apply').trigger('click')
+    }
     await wrapper.get(stored ? '.queue .stored' : '.queue .local').trigger('click')
     await vi.advanceTimersByTimeAsync(180)
     const expected = proof === 'passend' ? [...foreign, task('A', commandId)] : foreign
+    if (proof === 'bearbeitet') {
+      expected.push(task('Neuer Folgeauftrag', expect.any(String)))
+      expect(server.saved.items[2]?.id).not.toBe(commandId)
+    }
     expect(wrapper.find('.queue .stored').exists()).toBe(false)
     expect(start).toHaveBeenCalledOnce()
     expect.soft(server.saved.items).toEqual(expected)
