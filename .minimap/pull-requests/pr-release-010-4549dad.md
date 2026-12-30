@@ -40,7 +40,7 @@ Jede Phase wird ein eigener Entwurf und einzeln freigegeben. B und A zuerst, dan
 | **C. Electron** | Umstellung auf 45.8.3 | release/05, Nr. 16 | vom Nutzer entschieden, nicht begonnen | Paketprobe, volle CI |
 | **D. Probleme melden** | Feedback als GitHub-Issue, Vorlagen | release/06, release/08 | 08 in Arbeit | Datenschutz, Bedienung |
 | **E. Reste am Handy** | Herkunft, Berichte, Abgleichzeile, kleine Punkte | remote-control/351, 353, 356, 384, 436, 465; 339, 357, 358; 311 Teil 1; 366, 370, 398, 399, 430 | nicht begonnen | Bilder bei 320 und 390 Pixel |
-| **F. Abnahme** | Einspielen am Server mit Sicherung, Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 07, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
+| **F. Abnahme** | Server läuft ab dem 30.12.2026 laufend auf `main`; Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 07, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
 
 Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte Dateien je Chat) und der Schutz vor Datenverlust in Dateien, Entwürfen und Arbeitsständen.
 
@@ -60,7 +60,7 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 - Der ursprüngliche Umfang ist älter als dieser Plan. Welche seiner Tickets schon erfüllt sind, ist nicht durchgesehen.
 - `updates/08` und `updates/09` haben in `main` noch kein Ticket und fehlen im Umfang.
 - Kurze Stillstände am Server um 1,2 s beim Abruf vom Handy, Ursache nicht belegt
-- Zwei lange Stillstände am Server (8,9 und 11,4 s), während am Rechner viele Branches gelöscht wurden; noch nicht nachgestellt
+- Zwei lange Stillstände am Server (8,9 und 11,4 s), unmittelbar nach dem Entfernen von Worktrees; noch nicht nachgestellt
 - Nicht in 0.1.0: remote-control/376 bis 378, 380 mit 386, 352, 467 bis 469 und alles für 0.1.2 und später
 
 ## Änderungen
