@@ -26,3 +26,4 @@ Fassung: 0.1.0, vor dem Merge von #372 (Projektleitung, 30.12.2026, 12:08 Uhr) �
 - 30.12.2026, Umsetzung: Fehler auf `3784e432e3` nachgestellt. Nach dem Neuladen verglich das Handy nur Formular und Text. Eine neu angehängte Datei verschwand aus dem Eingabefeld und kam beim Agenten nie an.
 - Angenommen (Projektleitung): Bilder überstehen das Neuladen nicht. Wer denselben Text dann ohne sie sendet, kann einen zweiten, sichtbaren Chat bekommen.
 - Grenze: Nach einem Neustart des Rechners, oder nach hundert weiteren Starts, kennt er vom ersten Auftrag nur noch den Text im Verlauf. Andere Rechte, Ordner, Modelle oder Anhänge erkennt dann nur das Handy an seinem Fingerabdruck.
+- 30.12.2026, Umsetzung: Gebaut in `068a76bc05` und `3568827373`, gepusht mit `c7861505fb`. Am Nachbau bei 390 und 320 px bedient. Kriterien hake ich nach grüner CI ab.
