@@ -3,21 +3,63 @@ schema_version: 3
 id: "pr-release-010-4549dad"
 title: "Release 0.1.0: Weg zur Veröffentlichung"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T16:08:34.659Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "release/0.1.0"
 base: "main"
 worktree: ".claude/worktrees/halt-372-reste"
 created_at: "2026-12-30T16:08:34.659Z"
-updated_at: "2026-12-30T16:08:34.659Z"
-github: null
+updated_at: "2026-12-30T18:09:32.022Z"
+github:
+  number: 428
+  url: "https://github.com/MichaelKayos/Minimap/pull/428"
+  node_id: "PR_kwDOWAAyNc8AAAABbnWkvg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "f2c499c2b0de12ca470341d45ed7027dd13fd1af"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 30
+    failing_names: []
+  additions: 1260
+  deletions: 28
+  changed_files: 37
+  commits: 78
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:09:07Z"
+  updated_at: "2026-12-30T18:09:10Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:09:32.022Z"
 ---
+
+# Release 0.1.0: Weg zur Veröffentlichung
+
+`pr-release-010-4549dad` · [#428](https://github.com/MichaelKayos/Minimap/pull/428) · Stufe: in-development
 
 ## Worum es geht
 
@@ -88,3 +130,7 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-release-010-4549dad -->
+
+## Kommentare
