@@ -38,6 +38,7 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 - **Gilt P1 2 auch am Rechner? Ja,** im Rahmen und an der Karte im Chat, samt Strg+Enter. Belegt durch Tests an beiden Stellen, die mit dem nächsten Push kommen. **Am Rechner nicht von Hand bedient.**
 - **Nicht geprüft:** echtes iPhone und Android, VoiceOver, 445 mit der echten CLI.
 - Örtlich grün: ganze Prüfkette und 78 Regeltest-Dateien.
+- **CI zu `8cbf1e23c8`** (Lauf 52697337913): `CI grün` bestanden, Windows in beiden Teilen grün. Rot sind zwei: „Probe Entfernen (interactions)“, behoben (unten), und „Plattform (macos)“, weil GitHub keinen Rechner frei hatte; der Job begann nicht. Beide laufen mit dem nächsten Push neu.
 
 ### Örtlich fertig, noch nicht gepusht: `26a016c4d3`
 
