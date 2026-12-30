@@ -6,8 +6,10 @@
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
 import {
+  checkDocumentSchema,
   checkOutcomeSchema,
   checkOverviewSchema,
+  DOCUMENT_REFUSALS,
   projectCheckSchema,
   PULL_CHECK_REFUSALS,
   pullCheckChangeSchema
@@ -56,9 +58,29 @@ export const projectChecks = defineCapability({
         reasons: ['unavailable', 'no-branch'],
         sync: false
       }),
-      /** Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft, bei `worktree` den von dort. */
+      /** Das Dokument eines Checks, wie es in `commit` steht (checks/24); mit `pull` ein eigener dieses Pull Requests. */
+      document: method({
+        input: v.object({
+          environment: folder,
+          name: v.string(),
+          pull: v.exactOptional(v.string()),
+          commit: v.string()
+        }),
+        output: checkDocumentSchema,
+        reasons: [...DOCUMENT_REFUSALS, 'unavailable'],
+        sync: false
+      }),
+      /**
+       * Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft, bei `worktree` den von dort.
+       * `commit`: Er gilt genau diesem, gleich was im Ordner steht.
+       */
       began: method({
-        input: v.object({ environment: folder, run: v.string(), worktree: v.exactOptional(folder) }),
+        input: v.object({
+          environment: folder,
+          run: v.string(),
+          worktree: v.exactOptional(folder),
+          commit: v.exactOptional(v.string())
+        }),
         output: v.null(),
         reasons: [],
         sync: false

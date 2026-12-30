@@ -23,6 +23,7 @@
     "remote.decide-grant": "control",
     "remote.checks": "paired",
     "remote.check-content": "control",
+    "remote.check-document": "paired",
     "remote.order-check": "control",
     "remote.access-requests": "control",
     "remote.decide-access": "control",
@@ -468,6 +469,14 @@
       "within": "projects",
       "operations": [
         "remote.access-requests"
+      ]
+    },
+    {
+      "way": "GET /check-document/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.check-document"
       ]
     },
     {

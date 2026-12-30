@@ -1,6 +1,6 @@
 /**
  * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0068): aus `run` oder `command` einer mit einem Schritt,
- * der es ausführt, aus `checks` einer mit einem Aufruf je Check, der Reihe nach, aus `confirm` einer mit einem Schritt
+ * der es ausführt, aus `checks` einer mit einem Aufruf je Check, der Reihe nach, aus `confirm` und `document` einer mit einem Schritt
  * für einen Menschen. Jeder gibt genau einen Wert zurück, `passed` (checks/15). Nach einem durchgefallenen endet die Gruppe; ihr Ergebnis
  * ist das des letzten, der lief. Die Fassung ist der Hash der ganzen Definition samt Skript, bei einer Gruppe samt den
  * Fassungen ihrer Checks: Ändert sich etwas davon, ist es eine andere, und die Freigabe gilt nicht mehr. Rein.
@@ -136,6 +136,7 @@ export function checkWorkflows(
       return launchBody({ kind: 'script', target, timeoutMs, sha256: scripts.get(target) ?? '' })
     }
     if ('confirm' in check) return confirmBody(check.title, check.confirm)
+    if ('document' in check) return confirmBody(check.title, check.document)
     return groupBody(check.checks.map((name) => make(byName.get(name)!)))
   }
   function make(check: CheckDefinition): CheckWorkflow {

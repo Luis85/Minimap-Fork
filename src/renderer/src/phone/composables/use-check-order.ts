@@ -20,11 +20,11 @@ export function useCheckOrder({ project, pull }: Pick<CheckPlace, 'project' | 'p
   let later: ReturnType<typeof setTimeout> | undefined
   onScopeDispose(() => clearTimeout(later))
 
-  /** `seen`: der gezeigte Inhalt, wenn er freigegeben wird; `events`: wann er von selbst startet; `verdict`: das Urteil über eine Sichtprüfung. Wer das ruft, hat schon nachgefragt, wo es nötig ist. */
+  /** `seen`: der gezeigte Inhalt, wenn er freigegeben wird; `events`: wann er von selbst startet; `verdict`: das Urteil über eine Sichtprüfung; `decision`: das über ein Dokument. Wer das ruft, hat schon nachgefragt, wo es nötig ist. */
   async function give(
-    { name, workflow: { version } }: Pick<RemoteCheck, 'name' | 'workflow'>,
+    { name, workflow: { version } }: { name: string; workflow: Pick<RemoteCheck['workflow'], 'version'> },
     order: CheckOrder,
-    more: Pick<RemoteCheckOrder, 'seen' | 'events' | 'verdict'> = {}
+    more: Pick<RemoteCheckOrder, 'seen' | 'events' | 'verdict' | 'decision'> = {}
   ): Promise<boolean> {
     if (busy.value) return false
     busy.value = true

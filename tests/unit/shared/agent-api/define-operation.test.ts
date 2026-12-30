@@ -263,6 +263,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'remote.answer-question',
       'remote.checks',
       'remote.check-content',
+      'remote.check-document',
       'remote.order-check',
       'remote.access-requests',
       'remote.decide-access'

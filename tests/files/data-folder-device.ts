@@ -62,10 +62,17 @@ export const deviceParts: Pick<AgentApiHandlerParts, 'granting' | 'projectChecks
     preGrant: () => ({ ok: true }),
     decline: () => {}
   },
-  projectChecks: () => ({ overview: async () => ({ value: { checks: [], broken: [] } }) }) as never
+  projectChecks: () =>
+    ({
+      overview: async () => ({ value: { checks: [], broken: [] } }),
+      document: async () => ({ reason: 'gone' })
+    }) as never
 }
 
-const ABSENT = ['remote.check-content', 'remote.order-check', 'remote.change-pull-check', 'remote.decide-access']
+const ABSENT = [
+  ...['remote.check-content', 'remote.check-document', 'remote.order-check'],
+  ...['remote.change-pull-check', 'remote.decide-access']
+]
 
 export async function deviceAnswer(
   gate: AgentApiGate,
@@ -102,6 +109,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     }),
     'remote.checks': none({ project: PROJECT }),
     'remote.check-content': none({ project: PROJECT, name: 'lint' }),
+    'remote.check-document': none({ project: PROJECT, name: 'lint', commit: 'a'.repeat(40) }),
     'remote.order-check': none({ project: PROJECT, name: 'lint', version: '1', order: 'run', confirmed: true }),
     'remote.access-requests': none({ project: PROJECT }),
     'remote.decide-access': none({

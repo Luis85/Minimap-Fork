@@ -245,6 +245,7 @@ const WITHOUT_TOOL = [
   'remote.answer-question',
   'remote.checks',
   'remote.check-content',
+  'remote.check-document',
   'remote.order-check',
   'remote.access-requests',
   'remote.decide-access',

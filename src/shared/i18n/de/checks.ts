@@ -16,6 +16,7 @@ export const checks = {
     value: 'Wert passt nicht',
     event: 'Ereignis unbekannt',
     script: 'Skript fehlt',
+    document: 'Dokument: das liest und akzeptiert ein Mensch, oder es fehlt',
     check: 'genannter Check fehlt oder ist ungültig',
     'no-branch': 'kein Ordner mit seinem Branch',
     'no-diff': 'kein Vergleich mit dem Ziel-Branch möglich',

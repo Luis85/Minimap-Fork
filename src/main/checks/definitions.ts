@@ -3,7 +3,7 @@
  * (checks/04, ADR 0068). Hier läuft nichts: Das tut die Workflow Runtime.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { readChecks, scriptsNamed, type CheckFile } from '../../shared/checks/definitions'
+import { filesNamed, readChecks, type CheckFile } from '../../shared/checks/definitions'
 import { checkFolderOf, MAX_CHECK_BYTES, type CheckProblem, type Checks } from '../../shared/checks/model'
 import { checkWorkflows, type CheckWorkflow } from '../../shared/checks/workflows'
 import type { WorkflowSource } from '../ports/contributed-workflows'
@@ -105,7 +105,7 @@ async function readWhole(source: Source, sha256: Sha256, pull?: string) {
   const scripts = new Map<string, string>()
   const scriptTexts = new Map<string, string>()
   await Promise.all(
-    scriptsNamed(texts).map(async (path) => {
+    filesNamed(texts).map(async (path) => {
       const text = await source.script(path)
       if (text === undefined) return
       scripts.set(path, sha256(text))

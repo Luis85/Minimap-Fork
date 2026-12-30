@@ -1,7 +1,7 @@
 /**
  * Die Checkdefinitionen eines Projekts (checks/01): je Check eine YAML-Datei unter `.minimap/checks/`, die auf ein
  * Skript (`run`) oder auf weitere Checks (`checks`) zeigt, einen Befehl nennt (`command`) oder sagt, was ein Mensch
- * ansehen soll (`confirm`) oder wie er in der CI heißt (`remote`). Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und
+ * ansehen (`confirm`) oder lesen und annehmen soll (`document`) oder wie er in der CI heißt (`remote`). Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und
  * Feld, und was nicht von ihm abhängt, bleibt nutzbar. Rein.
  */
 import * as v from 'valibot'
@@ -26,6 +26,7 @@ const DEFAULT_TIMEOUT_MS = 60_000
 const LONGEST_MS = 24 * 3_600_000
 
 const SCRIPT = /^[a-zA-Z0-9._/-]+\.(?:js|cjs|mjs)$/
+const DOCUMENT = /\.(?:md|markdown)$/i
 const UNITS = { s: 1000, m: 60_000, h: 3_600_000 } as const
 
 /** `90s`, `5m` oder `1h` in Millisekunden. */
@@ -49,7 +50,7 @@ const isPattern = (value: string) => {
   return relativePath(plain) === plain
 }
 /** Was ein Check tut: Genau eines dieser Felder steht da. */
-export const ONE_OF = ['run', 'command', 'checks', 'confirm', 'remote']
+export const ONE_OF = ['run', 'command', 'checks', 'confirm', 'document', 'remote']
 const FIELDS = {
   title: word(200),
   run: v.string(),
@@ -61,6 +62,8 @@ const FIELDS = {
   ),
   checks: list(v.pipe(v.string(), v.regex(CHECK_NAME))),
   confirm: word(2000),
+  /** Der Pfad eines Markdown-Dokuments ab dem Projektordner. */
+  document: v.pipe(v.string(), v.maxLength(500)),
   remote: word(300),
   category: word(50),
   labels: list(word(50)),
@@ -102,8 +105,8 @@ function fieldProblems(raw: Record<string, unknown>): Omit<CheckProblem, 'file'>
   if (ONE_OF.filter((field) => field in raw).length !== 1) problems.push({ reason: 'choice' })
   // Eine Gruppe wartet auf ihre Checks, deren Grenzen gelten; ein Mensch hat Zeit.
   else if (!('run' in raw || 'command' in raw) && 'timeout' in raw) problems.push({ field: 'timeout', reason: 'field' })
-  // Was woanders läuft, startet Minimap auch nicht von selbst.
-  if ('remote' in raw && 'on' in raw) problems.push({ field: 'on', reason: 'field' })
+  // Was woanders läuft, startet Minimap auch nicht von selbst, und ein Dokument wartet ohne Start auf seinen Leser.
+  if (('remote' in raw || 'document' in raw) && 'on' in raw) problems.push({ field: 'on', reason: 'field' })
   return problems
 }
 
@@ -120,9 +123,21 @@ function definitionOf(name: string, fields: Fields): CheckDefinition | RemoteChe
   if (fields.remote !== undefined) return { name, title, required, ...tagsOf(fields), remote: fields.remote }
   const base = { name, title, on: on.filter(isEvent), required, ...tagsOf(fields) }
   if (confirm !== undefined) return { ...base, confirm }
+  if (fields.document !== undefined) return { ...base, document: fields.document }
   const timeoutMs = (timeout && duration(timeout)) || DEFAULT_TIMEOUT_MS
   if (command !== undefined) return { ...base, command, timeoutMs }
   return run === undefined ? { ...base, checks } : { ...base, run, timeoutMs }
+}
+
+function documentProblem(document: string): CheckProblem['reason'] | undefined {
+  if (relativePath(document) !== document) return 'outside'
+  return DOCUMENT.test(document) ? undefined : 'value'
+}
+
+function pathProblems({ run, document }: Fields): Omit<CheckProblem, 'file'>[] {
+  const script = run === undefined ? undefined : scriptProblem(run)
+  const read = document === undefined ? undefined : documentProblem(document)
+  return [...(script ? [{ field: 'run', reason: script }] : []), ...(read ? [{ field: 'document', reason: read }] : [])]
 }
 
 /** Eine Datei für sich; Verweise auf andere Checks prüft `readChecks`. */
@@ -134,10 +149,8 @@ function readOne(file: string, text: string): CheckDefinition | RemoteCheck | Ch
   const problems = fieldProblems(raw)
   const read = v.safeParse(schema, raw)
   if (read.success) {
-    const { on = [], run } = read.output
-    if (!on.every(isEvent)) problems.push({ field: 'on', reason: 'event' })
-    const reason = run === undefined ? undefined : scriptProblem(run)
-    if (reason) problems.push({ field: 'run', reason })
+    if (!(read.output.on ?? []).every(isEvent)) problems.push({ field: 'on', reason: 'event' })
+    problems.push(...pathProblems(read.output))
     if (!problems.length) return definitionOf(name, read.output)
   }
   return problems.map((problem) => ({ file, ...problem }))
@@ -173,7 +186,8 @@ function readFile({ file, text, pull }: CheckFile): ReturnType<typeof readOne> {
 function incomplete(known: Map<string, CheckDefinition>): CheckDefinition[] {
   const usable = (group: CheckDefinition, name: string) => {
     const one = known.get(name)
-    return !!one && (group.pull !== undefined || one.pull === undefined)
+    // Ein Dokument beurteilt der Mensch für einen Commit, nicht in einem Lauf der Gruppe.
+    return !!one && !('document' in one) && (group.pull !== undefined || one.pull === undefined)
   }
   const gone: CheckDefinition[] = []
   for (let changed = true; changed;) {
@@ -189,10 +203,10 @@ function incomplete(known: Map<string, CheckDefinition>): CheckDefinition[] {
 }
 
 /**
- * `scripts`: welche der genannten Skripte es gibt, als Pfade ab dem Projekt. Die Checks eines Pull Requests dürfen in ihren
+ * `there`: welche der genannten Skripte und Dokumente es gibt, als Pfade ab dem Projekt. Die Checks eines Pull Requests dürfen in ihren
  * Gruppen die des Projekts nennen, nicht umgekehrt, und keinen ihrer Namen tragen.
  */
-export function readChecks(files: readonly CheckFile[], scripts: Pick<ReadonlySet<string>, 'has'>): Checks {
+export function readChecks(files: readonly CheckFile[], there: Pick<ReadonlySet<string>, 'has'>): Checks {
   const known = new Map<string, CheckDefinition>()
   const problems: CheckProblem[] = []
   const remotes: RemoteCheck[] = []
@@ -203,7 +217,8 @@ export function readChecks(files: readonly CheckFile[], scripts: Pick<ReadonlySe
     const read = readFile(one)
     if (Array.isArray(read)) problems.push(...read)
     else if (one.pull !== undefined && project.has(one.file)) problem(read, { reason: 'project' })
-    else if ('run' in read && !scripts.has(read.run)) problem(read, { field: 'run', reason: 'script' })
+    else if ('run' in read && !there.has(read.run)) problem(read, { field: 'run', reason: 'script' })
+    else if ('document' in read && !there.has(read.document)) problem(read, { field: 'document', reason: 'document' })
     else if ('remote' in read) remotes.push(read)
     else known.set(read.name, read)
   }
@@ -215,8 +230,15 @@ export function readChecks(files: readonly CheckFile[], scripts: Pick<ReadonlySe
   return { checks: [...known.values()], remotes, problems }
 }
 
-/** Die Skripte, auf die diese Dateien zeigen, soweit sie sich lesen lassen. */
-export function scriptsNamed(files: readonly CheckFile[]): string[] {
+/** Die Skripte und Dokumente, auf die diese Dateien zeigen, soweit sie sich lesen lassen. */
+export function filesNamed(files: readonly CheckFile[]): string[] {
   const reads = files.map(({ file, text }) => readOne(file, text))
-  return [...new Set(reads.flatMap((read) => ('run' in read ? [read.run] : [])))]
+  return [
+    ...new Set(
+      reads.flatMap((read) => {
+        if ('run' in read) return [read.run]
+        return 'document' in read ? [read.document] : []
+      })
+    )
+  ]
 }

@@ -53,6 +53,8 @@ const unavailable = { reason: 'unavailable' } as const
 const notFound = { reason: 'not-found' } as const
 const noBranch = { reason: 'no-branch' } as const
 const elsewhere = { reason: 'remote' } as const
+/** Ein Dokument nimmt der Mensch am Pull Request an (checks/24); hier läuft dafür nichts. */
+const readByHuman = { reason: 'document' } as const
 const outside = { reason: 'outside-scope' } as const
 
 const scope = async ({ caller: { environment } }: { caller: CallerInEnvironment }) => ({
@@ -249,6 +251,7 @@ export function checkHandlers(
       run: inPlace(async (call, at) => {
         const one = await find(call, at, call.input.name)
         if ('reason' in one) return one
+        if ('document' in one.check) return { ok: true, value: { ...rowOf(one), approved: true, missing: [] } }
         const read = await ask(workflowsEffectPlan, call, versionOf(one))
         if ('reason' in read) return read
         const { granted, calls } = read.value
@@ -325,6 +328,7 @@ export function checkHandlers(
       run: inPlace(async (call, at) => {
         const one = await find(call, at, call.input.name)
         if ('reason' in one) return one
+        if ('document' in one.check) return readByHuman
         const { environment } = call.scope
         const { folder } = at
         const place = folder === environment ? {} : { worktree: folder }

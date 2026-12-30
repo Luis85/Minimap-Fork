@@ -3,8 +3,10 @@ import * as v from 'valibot'
 import {
   remoteAccessRequests,
   remoteCheckContentOperation,
+  remoteCheckDocumentOperation,
   remoteChecks
 } from '../../shared/agent-api/operations/remote-checks'
+import { DOCUMENT_REFUSALS } from '../../shared/pr-checks'
 import { remoteProjects } from '../../shared/remote'
 import type { RemoteCheckRefusal } from '../../shared/remote/checks'
 import type { DeviceConnection } from '../ports/device-gate'
@@ -65,6 +67,14 @@ export function checkClient(gate: DeviceConnection | undefined): RemoteChecks {
       }
       const content = v.safeParse(remoteCheckContentOperation.output, answer.value)
       return content.success ? { content: content.output } : { reason: 'failed' }
+    },
+    async document({ project, name, commit, pull }) {
+      const input = { project, name, commit, ...(pull !== undefined && { pull }) }
+      const answer = await gate?.call(remoteCheckDocumentOperation.id, input)
+      if (!answer) return { reason: 'failed' }
+      if ('reason' in answer) return { reason: DOCUMENT_REFUSALS.find((one) => one === answer.reason) ?? 'failed' }
+      const document = v.safeParse(remoteCheckDocumentOperation.output, answer.value)
+      return document.success ? { document: document.output } : { reason: 'failed' }
     },
     order: (order, authorized) => send('remote.order-check', order, authorized),
     decideAccess: (decision, authorized) => send('remote.decide-access', decision, authorized)

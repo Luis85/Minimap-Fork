@@ -4,6 +4,7 @@
  * Zugriff bekommt. Was er am Fenster nur selbst darf, darf auch hier kein Agent (`callers: 'device'`). Rein.
  */
 import * as v from 'valibot'
+import { checkDocumentSchema } from '../../pr-checks'
 import { CHECK_REFUSALS, remoteAccessRequest, remoteCheckOverview } from '../../remote/checks'
 import { grantRequestSchema } from '../../workflows/grant-requests'
 import { deviceInputs } from '../device-inputs'
@@ -44,6 +45,19 @@ export const remoteCheckContentOperation = defineOperation({
     'no such check. granted: it is approved already. failed: it cannot be read right now.'
 })
 
+export const remoteCheckDocumentOperation = defineOperation({
+  ...read,
+  id: 'remote.check-document',
+  input: deviceInputs['remote.check-document'],
+  output: checkDocumentSchema,
+  reasons: { gone: absent, missing: absent, large: 'other', failed: refusals.failed },
+  description:
+    'The Markdown document of one check as it is in one commit, for a paired device whose human accepts or declines it ' +
+    'there; "decided" is the last decision for exactly this commit. With "pull" a check that belongs to that pull request ' +
+    'only. gone: there is no such check. missing: that commit has no such document, or Git does not know the commit here. ' +
+    'large: it is too long to be shown whole. failed: it cannot be read right now.'
+})
+
 export const remoteOrderCheck = defineOperation({
   ...write,
   id: 'remote.order-check',
@@ -53,7 +67,7 @@ export const remoteOrderCheck = defineOperation({
   reasons: refusals,
   description:
     'Run a check, switch its automatic start on for the given pull request events or off, narrow those events, approve the content that was shown ("seen"), take the approval ' +
-    'back or say whether a check that a human decides has passed ("verdict"), from a paired device that may approve. gone: there is no such check. changed: it has another content by now, or narrow would add an event. ' +
+    'back or say whether a check that a human decides has passed ("verdict") or whether they accept its document as it is in one commit ("decide" with "decision"), from a paired device that may approve. gone: there is no such check. changed: it has another content by now, or narrow would add an event. ' +
     'denied: its content is not approved. incomplete: some content could not be shown on the device, so only the computer ' +
     'can approve it. failed: nothing changed.'
 })
@@ -81,6 +95,7 @@ export const remoteDecideAccess = defineOperation({
 export const REMOTE_CHECK_OPERATIONS = [
   remoteChecks,
   remoteCheckContentOperation,
+  remoteCheckDocumentOperation,
   remoteOrderCheck,
   remoteAccessRequests,
   remoteDecideAccess

@@ -6,7 +6,7 @@
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { checkNameOf, editedCheck } from '../../../../shared/checks/edit'
-import { checkFolderOf } from '../../../../shared/checks/model'
+import { checkFolderOf, type CheckProblem } from '../../../../shared/checks/model'
 import { messages } from '../../../../shared/i18n/current'
 import type { CheckFields, PullCheckChange, PullCheckRefusal } from '../../../../shared/pr-checks'
 import { checkFiles, readProjectChecks } from '../../../checks'
@@ -23,6 +23,8 @@ const REFUSALS: Readonly<Record<string, PullCheckRefusal>> = {
   ...{ 'not-found': 'gone', changed: 'changed', invalid: 'invalid', referenced: 'referenced', exists: 'changed' }
 }
 const refused = (reason: string): Refused => ({ reason: REFUSALS[reason] ?? 'failed' })
+const notSaved = (saved: { reason: string; problem?: CheckProblem }): Refused =>
+  saved.problem?.field === 'document' ? { reason: 'no-document' } : refused(saved.reason)
 
 export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>['change'] {
   const { files, git } = parts
@@ -37,7 +39,7 @@ export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>[
     const broken = read.problems.map(({ file }) => file.replace(/\.ya?ml$/i, ''))
     const name = checkNameOf(fields.title, new Set([...known.map((one) => one.name), ...broken]))
     const saved = await writer.save({ environment: folder, name, pull }, editedCheck(undefined, fields) ?? '', null)
-    return 'reason' in saved ? refused(saved.reason) : saved
+    return 'reason' in saved ? notSaved(saved) : saved
   }
 
   async function edit(
@@ -52,7 +54,7 @@ export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>[
     const text = editedCheck(now.value.text, fields)
     if (text === undefined) return { reason: 'invalid' }
     const saved = await writer.save(named, text, revision)
-    return 'reason' in saved ? refused(saved.reason) : saved
+    return 'reason' in saved ? notSaved(saved) : saved
   }
 
   async function carryOut(folder: AbsolutePath, pull: string, change: PullCheckChange): Promise<Changed> {

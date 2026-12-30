@@ -5,7 +5,7 @@ import { decidedRequest } from '../workflows/grant-requests'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
 import { pastFrom, remoteArrangement } from '../remote/pulls'
 import { remoteRanking } from '../remote/ranking'
-import { checkOrderEntries, remoteAccessDecision, remoteCheckOrder } from '../remote/checks'
+import { checkOrderEntries, commitHash, remoteAccessDecision, remoteCheckOrder } from '../remote/checks'
 import { remotePullCheckOrder } from '../remote/pull-checks'
 import { remoteAnswer } from '../remote/question'
 import { remoteSeen } from '../remote/seen'
@@ -60,6 +60,12 @@ export const deviceInputs = Object.freeze({
   'remote.decide-grant': v.strictObject({ ...decidedRequest, project, confirmed: v.literal(true) }),
   'remote.checks': v.strictObject({ project, pull: checkOrderEntries.pull }),
   'remote.check-content': v.strictObject({ project, name: checkOrderEntries.name, pull: checkOrderEntries.pull }),
+  'remote.check-document': v.strictObject({
+    project,
+    name: checkOrderEntries.name,
+    pull: checkOrderEntries.pull,
+    commit: commitHash
+  }),
   'remote.order-check': remoteCheckOrder,
   'remote.access-requests': inProject,
   'remote.decide-access': remoteAccessDecision,

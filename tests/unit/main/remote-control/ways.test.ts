@@ -37,6 +37,7 @@ const atGate: Record<string, string> = {
   'checks.list': 'remote.checks',
   'checks.ofPull': 'remote.checks',
   'checks.content': 'remote.check-content',
+  'checks.document': 'remote.check-document',
   'checks.access': 'remote.access-requests',
   'checks.order': 'remote.order-check',
   'checks.decideAccess': 'remote.decide-access',

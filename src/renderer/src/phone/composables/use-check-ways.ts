@@ -17,9 +17,9 @@ export function useCheckWays({ route, go, propose }: Parts) {
   /** Worüber die geöffnete Bitte liegt: die Checks oder die Chats. */
   const underGrant = (): Route => (route.value.checks ? checks : { tab: 'chats' })
   /** Worunter ein Check liegt: die Liste, oder die Prüfungen seines Pull Requests. */
-  function underCheck({ pull: own }: CheckPlace): Route {
+  function underCheck({ pull: own, commit }: CheckPlace): Route {
     const { tab, feature, pull } = route.value
-    if (own === undefined || !pull) return checks
+    if ((own === undefined && commit === undefined) || !pull) return checks
     return { tab, ...(feature && { feature }), pull, part: 'checks' }
   }
   return {

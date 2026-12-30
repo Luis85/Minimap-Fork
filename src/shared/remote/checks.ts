@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { GRANT_LEVELS } from '../agent-api/access'
 import { accessHolderSchema } from '../agent-api/access-overview'
-import { CHECK_STARTS, checkOverviewEntries } from '../pr-checks'
+import { CHECK_STARTS, checkDocumentSchema, checkOverviewEntries, DOCUMENT_REFUSALS } from '../pr-checks'
 import { grantRequestSchema } from '../workflows/grant-requests'
 import { remoteItems } from '.'
 
@@ -63,7 +63,18 @@ export const remoteCheckContent = v.union([
 ])
 export type RemoteCheckContent = v.InferOutput<typeof remoteCheckContent>
 
-const checkOrders = ['run', 'switch-on', 'narrow', 'switch-off', 'revoke', 'approve', 'judge'] as const
+/** Ein voller Commit-Hash. */
+export const commitHash = v.pipe(v.string(), v.regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/))
+/** Das Dokument eines Checks in dem Commit, den der Pull Request gerade zeigt (checks/24); `pull` nur bei einem eigenen. */
+export const checkDocumentPath = (project: string, name: string, at: string, pull?: string): string =>
+  `${remoteItems.checkDocument}${project}/${at}/${encodeURIComponent(name)}${pull === undefined ? '' : `/${pull}`}`
+export const remoteCheckDocument = v.union([
+  v.object({ document: checkDocumentSchema }),
+  v.object({ reason: v.picklist([...DOCUMENT_REFUSALS, 'failed']) })
+])
+export type RemoteCheckDocument = v.InferOutput<typeof remoteCheckDocument>
+
+const checkOrders = ['run', 'switch-on', 'narrow', 'switch-off', 'revoke', 'approve', 'judge', 'decide'] as const
 export type CheckOrder = (typeof checkOrders)[number]
 /** Was dem Check mehr erlaubt als bisher, und das Urteil, das sich nicht mehr ändern lässt. */
 const twice: readonly CheckOrder[] = ['switch-on', 'approve', 'judge']
@@ -77,6 +88,8 @@ const verdict = v.strictObject({
   note: v.exactOptional(v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(2000)))
 })
 export type CheckVerdict = v.InferOutput<typeof verdict>
+/** Angenommen oder abgelehnt (checks/24): das Dokument, wie es in diesem Commit steht. Der Mensch kann neu entscheiden. */
+const decision = v.strictObject({ commit: commitHash, ...v.omit(verdict, ['run']).entries })
 /**
  * `version`: die gezeigte Fassung; `events`: bei welchen Ereignissen er ab jetzt startet, bei `narrow` weniger als bisher;
  * `seen` steht beim Freigeben für den gezeigten Inhalt; `pull`: Der Check gehört nur zu diesem Pull Request (checks/23).
@@ -90,6 +103,7 @@ export const checkOrderEntries = {
   events: v.exactOptional(v.pipe(starts, v.minLength(1), v.maxLength(CHECK_STARTS.length))),
   seen: v.exactOptional(key),
   verdict: v.exactOptional(verdict),
+  decision: v.exactOptional(decision),
   confirmed
 }
 export const remoteCheckOrder = v.pipe(
@@ -97,6 +111,7 @@ export const remoteCheckOrder = v.pipe(
   v.check(({ order, seen }) => (order === 'approve') === (seen !== undefined)),
   v.check(({ order, events }) => withEvents.includes(order) === (events !== undefined)),
   v.check(({ order, verdict }) => (order === 'judge') === (verdict !== undefined)),
+  v.check(({ order, decision }) => (order === 'decide') === (decision !== undefined)),
   v.check(({ order, pull }) => pull === undefined || !switches.includes(order)),
   v.check(({ order, confirmed }) => confirmed === true || !twice.includes(order))
 )

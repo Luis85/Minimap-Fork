@@ -19,6 +19,7 @@ const matrix = [
   ['remote.decide-grant', 'project', 'control', undefined],
   ['remote.checks', 'project', 'paired', undefined],
   ['remote.check-content', 'project', 'control', undefined],
+  ['remote.check-document', 'project', 'paired', undefined],
   ['remote.order-check', 'project', 'control', undefined],
   ['remote.access-requests', 'project', 'control', undefined],
   ['remote.decide-access', 'project', 'control', undefined],

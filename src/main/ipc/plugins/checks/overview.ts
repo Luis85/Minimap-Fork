@@ -47,6 +47,8 @@ export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['o
     })
   }
   async function approvalOf(ask: AskWorkflows, one: CheckWorkflow, ended: readonly Measurement[]) {
+    // Ein Dokument führt nichts aus; wer es annimmt, gibt es damit frei.
+    if ('document' in one.check) return 'granted'
     const read = await ask(workflowsEffectPlan, versionOf(one))
     if ('reason' in read) return 'unavailable'
     if (read.value.granted && read.value.calls.every(({ granted }) => granted)) return 'granted'
@@ -83,6 +85,7 @@ export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['o
         return {
           ...{ name, title, required, on: startsOn(on), workflow: versionOf(one) },
           ...('confirm' in one.check && { confirm: one.check.confirm }),
+          ...('document' in one.check && { document: one.check.document }),
           asks: 'confirm' in one.check ? going.flatMap(({ asks }) => asks) : [],
           ...{ approval: await approvalOf(ask, one, ended), runs },
           ...(typicalMs !== undefined && { typicalMs })

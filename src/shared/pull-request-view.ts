@@ -112,6 +112,8 @@ const projectCheckView = v.object({
   touches: v.exactOptional(v.literal(true)),
   /** Womit ihn das Handy ändert (checks/21); fehlt, wo das nicht geht. */
   edit: v.exactOptional(v.object({ name: v.string(), revision: v.string() })),
+  /** Womit das Handy sein Dokument liest (checks/24): in dem Commit, der gerade zu sehen ist. */
+  document: v.exactOptional(v.object({ name: v.string(), commit: v.string() })),
   commit: v.exactOptional(v.string()),
   ms: v.exactOptional(count),
   parts: v.exactOptional(checkOutcomeSchema.entries.parts)
