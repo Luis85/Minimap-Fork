@@ -134,3 +134,11 @@ it('liest einen Commit auch aus einem Unterordner und nennt eine kaputte Definit
   ])
   expect(await readCommittedChecks(source, absolutePath(repo), 'HEAD')).toHaveProperty('reason')
 })
+
+it('nennt einen Check, der woanders läuft, mit seinem Namen dort und ohne eigenes Ergebnis', async () => {
+  const { git, main, commit, ask } = await setup()
+  await git('switch', main)
+  const baseHead = await commit({ '.minimap/checks/e2e.yaml': 'remote: CI / E2E\nrequired: true\n' }, 'Remote')
+  const [, remote] = await ask(baseHead, { baseHead })
+  expect(remote).toEqual({ name: 'e2e', title: 'e2e', required: true, remote: 'CI / E2E', state: 'unavailable' })
+})

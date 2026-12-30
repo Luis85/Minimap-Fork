@@ -206,6 +206,17 @@ it('ein Befehl läuft wie ein Skript: Exit-Code, Ausgabe, Gruppe und Freigabe', 
   expect((await inspect('beide')).missing.toSorted()).toEqual(['befehl', 'beide'])
 })
 
+it('ein Check, der woanders läuft, steht in der Liste und startet hier nicht', { timeout: LIMIT }, async () => {
+  const { say } = await world()
+  const text = 'remote: CI / E2E\ncategory: test\nlabels: [handy]\n'
+  expect(await say('save', { name: 'e2e', text, revision: null })).toMatchObject({ ok: true })
+  const e2e = { name: 'e2e', title: 'e2e', required: false, remote: 'CI / E2E', category: 'test', labels: ['handy'] }
+  expect((await say('list', { label: 'handy' })).result).toMatchObject({ checks: [], remotes: [e2e] })
+  expect((await say('list', { category: 'anders' })).result).toMatchObject({ checks: [], remotes: [] })
+  expect(await say('run', { name: 'e2e' })).toMatchObject({ ok: false, reason: 'remote' })
+  expect(await say('inspect', { name: 'e2e' })).toMatchObject({ ok: false, reason: 'remote' })
+})
+
 it('ein laufender Check lässt sich abbrechen, ein fremder Lauf nicht', { timeout: LIMIT }, async () => {
   const { write, say, approve, resultsOf } = await world()
   write('pruefen/lint.mjs', 'setTimeout(() => {}, 20_000)\n')

@@ -15,9 +15,10 @@ export const judgedBy = ({ state, manual }: Judged, words: Words): string | unde
 
 /** Geprüfter Commit und Dauer; solange er läuft, steht die Dauer noch nicht fest. */
 export function checkFacts(check: ProjectCheck, head: string, words: Words): string {
-  const { commit, durationMs, state, manual } = check
+  const { commit, durationMs, state, manual, remote } = check
   const short = commit?.slice(0, 7)
   return [
+    remote !== undefined && words.elsewhere,
     short && (commit === head ? words.commit(short) : words.older(short)),
     judgedBy(check, words),
     !manual && durationMs !== undefined && state !== 'running' && durationWord(durationMs)
@@ -27,7 +28,12 @@ export function checkFacts(check: ProjectCheck, head: string, words: Words): str
 }
 
 /** Warum er noch nicht zählt. */
-export function checkDetail({ state, because }: Pick<ProjectCheck, 'state' | 'because'>, words: Words) {
+export function checkDetail(
+  { state, because, remote }: Pick<ProjectCheck, 'state' | 'because' | 'remote'>,
+  words: Words
+) {
+  if (remote !== undefined)
+    return [words.remoteName(remote), state === 'absent' && words.notThere].filter(Boolean).join(' ')
   if (state === 'approval') return words.approval
   if (state === 'missing') return words.absent
   return because && words.because[because]

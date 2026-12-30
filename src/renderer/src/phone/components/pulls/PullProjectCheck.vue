@@ -18,9 +18,14 @@ const detail = computed(() => {
   return manual && state === 'held' ? t.value.checks.judge.where : checkDetail(props.check, words.value)
 })
 const facts = computed(() => {
-  const { because, commit, ms, manual } = props.check
+  const { because, commit, ms, manual, remote } = props.check
   const checked = commit && (because === 'commit' ? words.value.older(commit) : words.value.commit(commit))
-  return [checked, judgedBy(props.check, words.value), !manual && ms !== undefined && durationWord(ms)]
+  return [
+    remote !== undefined && words.value.elsewhere,
+    checked,
+    judgedBy(props.check, words.value),
+    !manual && ms !== undefined && durationWord(ms)
+  ]
     .filter(Boolean)
     .join(' · ')
 })

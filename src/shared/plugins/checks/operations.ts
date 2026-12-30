@@ -20,9 +20,16 @@ const named = v.strictObject({ name: runKey, ...place })
 const run = v.strictObject({ run: runKey })
 const RESULT_ROWS = 20
 
+const tagFields = {
+  category: v.optional(v.string()),
+  labels: v.optional(v.array(v.string())),
+  /** Die Quelldateien, für die er wesentlich ist (checks/18). */
+  covers: v.optional(v.array(v.string()))
+}
 const checkFields = {
   name: v.string(),
   title: v.string(),
+  ...tagFields,
   /** Das Skript, oder bei einer Gruppe ihre Checks der Reihe nach. */
   run: v.optional(v.string()),
   /** Statt eines Skripts: der Befehl für die Kommandozeile. */
@@ -43,14 +50,20 @@ const PLACE =
 const unreadable = { unavailable: planReasons.unavailable } as const
 const unknown = { 'not-found': COMMON_REASONS['not-found'], ...unreadable } as const
 const UNREADABLE = 'unavailable: the folder with the checks cannot be read. '
+const elsewhere = { remote: 'other' } as const
+const ELSEWHERE = 'remote: this check runs elsewhere, Minimap neither runs nor approves it. '
 const NO_CHECK = 'not-found: there is no valid check with this name; checks.list also names the problems. '
 
 const checksList = defineOperation({
   ...read,
   id: 'checks.list',
-  input: v.strictObject(place),
+  input: v.strictObject({ ...place, category: v.optional(v.string()), label: v.optional(v.string()) }),
   output: v.strictObject({
     checks: v.array(v.strictObject(checkFields)),
+    /** Checks, die woanders laufen (checks/19); `remote` ist ihr Name dort. */
+    remotes: v.array(
+      v.strictObject({ name: v.string(), title: v.string(), required: v.boolean(), ...tagFields, remote: v.string() })
+    ),
     problems: v.array(
       v.strictObject({ file: v.string(), field: v.optional(v.string()), reason: v.picklist(CHECK_PROBLEMS) })
     )
@@ -60,8 +73,8 @@ const checksList = defineOperation({
     'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names a Node script ' +
     '("run"), a command line ("command", such as npm run lint, one line, run by the shell of this computer in the folder that is checked; exit code 0 ' +
     'passes), both with an optional "timeout" such as 90s or 5m (default 60s), other checks ("checks", a group, run in order until one fails) or what a ' +
-    'human has to look at ("confirm", a text; only the human can say whether it passed, no agent), and ' +
-    'optionally "title", "on" (opened, commit-pushed, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
+    'human has to look at ("confirm", a text; only the human can say whether it passed, no agent) or the name of a check that runs elsewhere, such as in CI ("remote"; listed in "remotes", never run here, its pull request shows the result GitHub or Azure DevOps reports), and ' +
+    'optionally "title", "on" (opened, commit-pushed, ready-for-review; not with "remote"), "required", "category", "labels" and "covers" (the source files it is essential for, such as src/shared/checks/**; the last three only sort and need no new approval). "category" and "label" keep only matching checks. With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots or on a phone, where they may pick other events; a new ' +
     'commit ends the run on the older one. To add or ' +
     'change a check, use checks.save or edit its file. ' +
@@ -121,7 +134,7 @@ const checksSave = defineOperation({
     'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write a script ' +
     'before the check that runs it. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
-    'exactly one of "run", "command", "checks" and "confirm" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
+    'exactly one of "run", "command", "checks", "confirm" and "remote" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
     'script at "run". check: a check in "checks" does not exist or is not valid. cycle: the group contains itself. ' +
     `exists: there is one already. changed: it has another revision by now, read it again. ${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }
@@ -146,12 +159,12 @@ const checksInspect = defineOperation({
   id: 'checks.inspect',
   input: named,
   output: v.strictObject({ ...checkFields, approved: v.boolean(), missing: v.array(v.string()) }),
-  reasons: { ...planReasons, ...unknown },
+  reasons: { ...planReasons, ...unknown, ...elsewhere },
   description:
     'One check and whether it may run: "approved" is true once the human allowed exactly this content (YAML and ' +
     'script, for a group also those of its checks) on this computer; "missing" names the checks whose content is not ' +
     'allowed yet. Any change needs a new approval, and only the human gives it; workflows.request-grant asks for it. ' +
-    `${NO_CHECK}${UNREADABLE}changed: the check changed while it was read, ask again. denied, profile, target, ` +
+    `${NO_CHECK}${ELSEWHERE}${UNREADABLE}changed: the check changed while it was read, ask again. denied, profile, target, ` +
     'sensitive: as in workflows.effect-plan.',
   example: { name: 'lint' }
 })
@@ -162,14 +175,14 @@ const checksRun = defineOperation({
   idempotent: false,
   input: named,
   output: v.strictObject({ run: runKey, worktree: v.optional(v.string()) }),
-  reasons: { ...startReasons, ...unknown },
+  reasons: { ...startReasons, ...unknown, ...elsewhere },
   description:
     'Runs a check or a group in your folder ("worktree" as in checks.list; the answer names it unless it is the folder of ' +
     'the environment) as it is now, uncommitted changes included, and answers ' +
     'at once with the id of the run; read the result with checks.results. It approves nothing: denied means that the ' +
     'human has not allowed this content yet (checks.inspect says which), and nothing starts; ask for it with ' +
     'workflows.request-grant and the "workflow" of checks.inspect. ' +
-    `${NO_CHECK}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
+    `${NO_CHECK}${ELSEWHERE}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
   example: { name: 'lint' }
 })
 

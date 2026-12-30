@@ -17,7 +17,8 @@ export function passed(checks: readonly Pick<PrCheck, 'required' | 'state'>[] | 
 /**
  * `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
  * `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
- * Ergebnis; `unavailable`: nicht zu ermitteln.
+ * Ergebnis; `skipped` und `absent` nur bei einem Check, der woanders läuft: dort übersprungen, dort unbekannt;
+ * `unavailable`: nicht zu ermitteln.
  */
 const PROJECT_CHECK_STATES = [
   'passed',
@@ -29,6 +30,8 @@ const PROJECT_CHECK_STATES = [
   'broken',
   'stale',
   'missing',
+  'skipped',
+  'absent',
   'unavailable'
 ] as const
 /**
@@ -44,6 +47,8 @@ export const projectCheckSchema = v.object({
   required: v.boolean(),
   /** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
   manual: v.exactOptional(v.literal(true)),
+  /** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
+  remote: v.exactOptional(v.string()),
   state: v.picklist(PROJECT_CHECK_STATES),
   because: v.exactOptional(v.picklist(STALE_REASONS)),
   /** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
@@ -127,6 +132,31 @@ export const platformCheckSchema = v.object({
   required: v.exactOptional(v.boolean())
 })
 export type PlatformCheck = v.InferOutput<typeof platformCheckSchema>
+
+/** Von mehreren gleichen Namens, etwa aus zwei Workflows, zählt der, der am weitesten von „bestanden“ weg ist. */
+const WORST = ['failed', 'running', 'cancelled', 'unknown', 'stale', 'skipped', 'not-applicable', 'passed'] as const
+const REMOTE_STATES = {
+  ...{ failed: 'failed', running: 'running', cancelled: 'cancelled', passed: 'passed' },
+  ...{ unknown: 'unavailable', stale: 'missing', skipped: 'skipped', 'not-applicable': 'skipped' }
+} as const satisfies Record<PlatformCheck['state'], ProjectCheck['state']>
+
+/**
+ * Gibt Checks, die woanders laufen, ihr Ergebnis (checks/19). `complete`: Die Plattform nannte alle; sonst heißt ein
+ * fehlender nicht, dass es ihn dort nicht gibt.
+ */
+export function withRemote(
+  checks: readonly ProjectCheck[],
+  platform: readonly PlatformCheck[],
+  complete: boolean
+): ProjectCheck[] {
+  return checks.map((check) => {
+    if (check.remote === undefined) return check
+    const found = new Set(platform.filter(({ name }) => name === check.remote).map(({ state }) => state))
+    const worst = WORST.find((state) => found.has(state))
+    if (worst === undefined) return { ...check, state: complete ? 'absent' : 'unavailable' }
+    return { ...check, state: worst === 'passed' && !complete ? 'unavailable' : REMOTE_STATES[worst] }
+  })
+}
 
 /** Bestanden heißt: mindestens ein Check, und alle sind bestanden. Nur was nicht anwendbar ist, zählt nicht mit. */
 export function allPassed(checks: readonly PlatformCheck[]): boolean {

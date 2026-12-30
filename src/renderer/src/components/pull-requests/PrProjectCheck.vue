@@ -61,6 +61,7 @@ small {
 }
 .approval,
 .stale,
+.absent,
 .held {
   color: var(--amber);
 }

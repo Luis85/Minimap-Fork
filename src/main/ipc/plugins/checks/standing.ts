@@ -7,6 +7,7 @@ import { workflowsEffectPlan, workflowsListRuns } from '../../../../shared/agent
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { shortVersion, type RunOrigin } from '../../../../shared/checks/measurements'
+import type { RemoteCheck } from '../../../../shared/checks/model'
 import { openState } from '../../../../shared/checks/results'
 import { standings, type CheckEvidence } from '../../../../shared/checks/standing'
 import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
@@ -97,16 +98,22 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     return { ...rest, file, state: 'approval' as const }
   }
 
+  /** Sein Ergebnis kennt nur, wer die Plattform liest (`withRemote`). */
+  const remoteRow = ({ name, title, required, remote }: RemoteCheck): ProjectCheck => ({
+    ...{ name, title, required, remote },
+    state: 'unavailable'
+  })
+
   async function standing(pull: Pull): Promise<ProjectCheck[]> {
     const { environment, checkout, head } = pull
     const target = await wanted(pull)
     if (!target) {
       // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
       const here = await readProjectChecks(files, environment)
-      return 'reason' in here ? [] : standings(here.checks, undefined, head)
+      return 'reason' in here ? [] : [...standings(here.checks, undefined, head), ...here.remotes.map(remoteRow)]
     }
-    const { checks, problems } = target
-    if (!checks.length && !problems.length) return []
+    const { checks, remotes, problems } = target
+    if (!checks.length && !remotes.length && !problems.length) return []
     const folders = [...new Set(checkout ? [environment, checkout] : [environment])]
     const found = await Promise.all(folders.map((folder) => evidence(folder, pull)))
     const runs = found.every((one) => one !== undefined) ? found.flat() : undefined
@@ -124,7 +131,7 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
       ...{ name: file, title: file, required: false },
       state: 'unavailable' as const
     }))
-    return [...rows, ...broken]
+    return [...rows, ...remotes.map(remoteRow), ...broken]
   }
 
   return {

@@ -14,6 +14,7 @@ import { workflowsCancel } from '../../../../shared/agent-api/operations/steer-a
 import type { AgentCall } from '../../../../shared/agent-api/define-operation'
 import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
+import type { CheckTags } from '../../../../shared/checks/model'
 import { checkResult, partsWith, type CheckReport } from '../../../../shared/checks/results'
 import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import { metricsOf } from '../../../../shared/checks/measurements'
@@ -35,6 +36,7 @@ interface Call extends WithOnward {
 const DEFAULT_ROWS = 10
 const unavailable = { reason: 'unavailable' } as const
 const notFound = { reason: 'not-found' } as const
+const elsewhere = { reason: 'remote' } as const
 const outside = { reason: 'outside-scope' } as const
 
 const scope = async ({ caller: { environment } }: { caller: CallerInEnvironment }) => ({
@@ -98,9 +100,10 @@ export function checkHandlers(
     call: Call,
     folder: AbsolutePath,
     name: string
-  ): Promise<CheckWorkflow | typeof unavailable | typeof notFound> {
+  ): Promise<CheckWorkflow | typeof unavailable | typeof notFound | typeof elsewhere> {
     const read = await readFor(call, folder)
     if ('reason' in read) return unavailable
+    if (read.remotes.some((one) => one.name === name)) return elsewhere
     return read.checks.find(({ check }) => check.name === name) ?? notFound
   }
 
@@ -160,7 +163,12 @@ export function checkHandlers(
       run: inFolder(async (call, folder) => {
         const read = await readFor(call, folder)
         if ('reason' in read) return unavailable
-        return { ok: true, value: { checks: read.checks.map(rowOf), problems: read.problems } }
+        const { category, label } = call.input
+        const wanted = (one: CheckTags) =>
+          (category === undefined || one.category === category) &&
+          (label === undefined || !!one.labels?.includes(label))
+        const checks = read.checks.filter(({ check }) => wanted(check)).map(rowOf)
+        return { ok: true, value: { checks, remotes: read.remotes.filter(wanted), problems: read.problems } }
       })
     },
     'checks.inspect': {

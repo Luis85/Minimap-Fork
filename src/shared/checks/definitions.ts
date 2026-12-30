@@ -1,7 +1,7 @@
 /**
  * Die Checkdefinitionen eines Projekts (checks/01): je Check eine YAML-Datei unter `.minimap/checks/`, die auf ein
  * Skript (`run`) oder auf weitere Checks (`checks`) zeigt, einen Befehl nennt (`command`) oder sagt, was ein Mensch
- * ansehen soll (`confirm`). Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und
+ * ansehen soll (`confirm`) oder wie er in der CI heißt (`remote`). Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und
  * Feld, und was nicht von ihm abhängt, bleibt nutzbar. Rein.
  */
 import * as v from 'valibot'
@@ -16,7 +16,9 @@ import {
   type CheckDefinition,
   type CheckEvent,
   type CheckProblem,
-  type Checks
+  type CheckTags,
+  type Checks,
+  type RemoteCheck
 } from './model'
 
 /** Die Zeitgrenze ohne Angabe: die eines Skriptschritts. */
@@ -40,8 +42,15 @@ const list = <T extends v.GenericSchema>(item: T) =>
     v.maxLength(100),
     v.check((items) => new Set(items).size === items.length)
   )
+const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
+/** Ein Pfad im Projekt; Sterne stehen für beliebige Namen, `**` auch für Ordner. */
+const isPattern = (value: string) => {
+  const plain = value.replace(/\*+/g, 'x')
+  return relativePath(plain) === plain
+}
+const ONE_OF = ['run', 'command', 'checks', 'confirm', 'remote']
 const FIELDS = {
-  title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
+  title: word(200),
   run: v.string(),
   /** Eine Zeile, wie die Workflow Runtime sie als Befehl annimmt. */
   command: v.pipe(
@@ -50,7 +59,11 @@ const FIELDS = {
     v.check((target) => !/[\r\n]/.test(target) && v.is(serviceActionSchema, { kind: 'command', target }))
   ),
   checks: list(v.pipe(v.string(), v.regex(CHECK_NAME))),
-  confirm: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(2000)),
+  confirm: word(2000),
+  remote: word(300),
+  category: word(50),
+  labels: list(word(50)),
+  covers: list(v.pipe(v.string(), v.maxLength(500), v.check(isPattern))),
   on: list(v.string()),
   timeout: v.pipe(
     v.string(),
@@ -85,18 +98,26 @@ function fieldProblems(raw: Record<string, unknown>): Omit<CheckProblem, 'file'>
     if (!Object.hasOwn(FIELDS, field)) problems.push({ field, reason: 'field' })
     else if (!v.is(FIELDS[field as keyof typeof FIELDS], value)) problems.push({ field, reason: 'value' })
   }
-  if (['run', 'command', 'checks', 'confirm'].filter((field) => field in raw).length !== 1)
-    problems.push({ reason: 'choice' })
+  if (ONE_OF.filter((field) => field in raw).length !== 1) problems.push({ reason: 'choice' })
   // Eine Gruppe wartet auf ihre Checks, deren Grenzen gelten; ein Mensch hat Zeit.
   else if (!('run' in raw || 'command' in raw) && 'timeout' in raw) problems.push({ field: 'timeout', reason: 'field' })
+  // Was woanders läuft, startet Minimap auch nicht von selbst.
+  if ('remote' in raw && 'on' in raw) problems.push({ field: 'on', reason: 'field' })
   return problems
 }
 
 const isEvent = (value: string): value is CheckEvent => (CHECK_EVENTS as readonly string[]).includes(value)
 
-function definitionOf(name: string, fields: Fields): CheckDefinition {
+const tagsOf = ({ category, labels, covers }: Fields): CheckTags => ({
+  ...(category !== undefined && { category }),
+  ...(labels && { labels }),
+  ...(covers && { covers })
+})
+
+function definitionOf(name: string, fields: Fields): CheckDefinition | RemoteCheck {
   const { title = name, run, command, checks = [], confirm, on = [], timeout, required = false } = fields
-  const base = { name, title, on: on.filter(isEvent), required }
+  if (fields.remote !== undefined) return { name, title, required, ...tagsOf(fields), remote: fields.remote }
+  const base = { name, title, on: on.filter(isEvent), required, ...tagsOf(fields) }
   if (confirm !== undefined) return { ...base, confirm }
   const timeoutMs = (timeout && duration(timeout)) || DEFAULT_TIMEOUT_MS
   if (command !== undefined) return { ...base, command, timeoutMs }
@@ -104,7 +125,7 @@ function definitionOf(name: string, fields: Fields): CheckDefinition {
 }
 
 /** Eine Datei für sich; Verweise auf andere Checks prüft `readChecks`. */
-function readOne(file: string, text: string): CheckDefinition | CheckProblem[] {
+function readOne(file: string, text: string): CheckDefinition | RemoteCheck | CheckProblem[] {
   const name = file.replace(/\.yaml$/, '')
   if (name === file || !CHECK_NAME.test(name)) return [{ file, reason: 'name' }]
   const raw = parsed(text)
@@ -139,10 +160,12 @@ export function readChecks(
 ): Checks {
   const known = new Map<string, CheckDefinition>()
   const problems: CheckProblem[] = []
+  const remotes: RemoteCheck[] = []
   for (const { file, text } of files) {
     const read = readOne(file, text)
     if (Array.isArray(read)) problems.push(...read)
     else if ('run' in read && !scripts.has(read.run)) problems.push({ file, field: 'run', reason: 'script' })
+    else if ('remote' in read) remotes.push(read)
     else known.set(read.name, read)
   }
   for (const name of cyclic(known)) {
@@ -159,7 +182,7 @@ export function readChecks(
       changed = true
     }
   }
-  return { checks: [...known.values()], problems }
+  return { checks: [...known.values()], remotes, problems }
 }
 
 /** Die Skripte, auf die diese Dateien zeigen, soweit sie sich lesen lassen. */

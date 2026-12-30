@@ -15,7 +15,7 @@ type CommittedFiles = Pick<GitWorkflow, 'namesAt' | 'textAt'>
 type Sha256 = EnvironmentFiles['hash']['sha256OfText']
 /** Je Skript der SHA-256 seines Texts, so wie ihn der Skriptschritt vor dem Start wieder rechnet. */
 type Scripts = ReadonlyMap<string, string>
-type ProjectChecks = { checks: CheckWorkflow[]; problems: CheckProblem[] }
+type ProjectChecks = Pick<Checks, 'remotes'> & { checks: CheckWorkflow[]; problems: CheckProblem[] }
 
 /** Woher die Definitionen kommen: aus einem Ordner oder aus einem Commit. */
 interface Source {
@@ -108,11 +108,15 @@ async function readWhole(source: Source, sha256: Sha256) {
 
 async function readFrom(source: Source, sha256: Sha256): Promise<ProjectChecks | Refused> {
   const read = await readWhole(source, sha256)
-  return 'reason' in read ? read : { checks: read.checks, problems: read.problems }
+  return 'reason' in read ? read : { checks: read.checks, remotes: read.remotes, problems: read.problems }
 }
 
 function translated(read: Checks, scripts: Scripts, unread: CheckProblem[], sha256: Sha256): ProjectChecks {
-  return { checks: checkWorkflows(read.checks, scripts, sha256), problems: [...unread, ...read.problems] }
+  return {
+    checks: checkWorkflows(read.checks, scripts, sha256),
+    remotes: read.remotes,
+    problems: [...unread, ...read.problems]
+  }
 }
 
 /** Ohne Ordner gibt es keine Checks; ein Ordner, der sich nicht lesen lässt, ist ein Grund. */

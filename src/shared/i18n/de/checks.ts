@@ -6,7 +6,7 @@ export const checks = {
   reasons: {
     yaml: 'kein gültiges YAML',
     field: 'Feld unbekannt',
-    choice: 'genau eines von run, command, checks und confirm',
+    choice: 'genau eines von run, command, checks, confirm und remote',
     value: 'Wert passt nicht',
     event: 'Ereignis unbekannt',
     script: 'Skript fehlt',

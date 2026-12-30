@@ -7,7 +7,7 @@ export const checks: typeof de = {
   reasons: {
     yaml: 'not valid YAML',
     field: 'unknown field',
-    choice: 'exactly one of run, command, checks and confirm',
+    choice: 'exactly one of run, command, checks, confirm and remote',
     value: 'value does not fit',
     event: 'unknown event',
     script: 'script missing',

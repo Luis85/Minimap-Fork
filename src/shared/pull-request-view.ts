@@ -103,6 +103,7 @@ const projectCheckView = v.object({
   state: projectCheckSchema.entries.state,
   because: projectCheckSchema.entries.because,
   manual: projectCheckSchema.entries.manual,
+  remote: projectCheckSchema.entries.remote,
   commit: v.exactOptional(v.string()),
   ms: v.exactOptional(count),
   parts: v.exactOptional(checkOutcomeSchema.entries.parts)

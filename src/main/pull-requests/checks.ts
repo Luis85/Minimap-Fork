@@ -1,6 +1,6 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
-import { passed, type CheckOutcome, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
-import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import { passed, withRemote, type CheckOutcome, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
+import type { PrInspection, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket } from '../../shared/workflow/model'
 import type { WorkflowRun } from '../../shared/workflows/journal'
 import { readTicket } from '../../shared/workflow/markdown'
@@ -135,15 +135,25 @@ export const projectCheckReads = (parts: Pick<PrParts, 'git' | 'projectChecks'>,
     onPull<CheckOutcome>(root, id, (pr) => checkOutcomeOf(parts, root, pr, run))
 })
 
-/** Ob Prüfungen aus Tickets und Pflicht-Checks des Projekts für diesen Stand bestanden sind. */
+type PlatformState = Pick<PrInspection, 'head' | 'checks' | 'checksPassed'>
+
+/**
+ * Ob Prüfungen aus Tickets und Pflicht-Checks des Projekts für diesen Stand bestanden sind. `platform` wird nur gefragt,
+ * wenn eine Pflicht woanders läuft.
+ */
 export async function allowed(
   parts: Sources & Pick<PrParts, 'projectChecks'>,
   root: AbsolutePath,
   pr: PullRequest,
-  at: { head: string; base: string }
+  at: { head: string; base: string },
+  platform: () => Promise<PlatformState | undefined>
 ): Promise<boolean> {
   if (!passed(await prChecks(parts, root, pr, at.head))) return false
-  return passed((await projectChecksOf(parts, root, pr, at)) ?? [])
+  const checks = (await projectChecksOf(parts, root, pr, at)) ?? []
+  if (!checks.some(({ required, remote }) => required && remote !== undefined)) return passed(checks)
+  const seen = await platform()
+  if (seen?.head !== at.head) return false
+  return passed(withRemote(checks, seen.checks, seen.checksPassed !== undefined))
 }
 
 export async function prChecks(parts: Sources, root: AbsolutePath, pr: PullRequest, head: string): Promise<PrCheck[]> {
