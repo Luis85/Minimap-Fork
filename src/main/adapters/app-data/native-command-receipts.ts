@@ -42,7 +42,7 @@ function open(data: Pick<AppData, 'read'>): NativeReply<Receipts> {
   if (read.value === undefined) return { value: {} }
   const parsed = v.safeParse(file, read.value)
   if (parsed.success) return { value: parsed.output.sessions }
-  const newer = typeof read.value.format === 'number' && read.value.format > 1
+  const newer = typeof read.value['format'] === 'number' && read.value['format'] > 1
   return { reason: newer ? 'unsupported-version' : 'corrupt' }
 }
 
