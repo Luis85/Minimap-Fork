@@ -195,6 +195,20 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     return { place: { kind: 'existing', find: besidePlace(session, near) }, holder: near } as const
   }
 
+  /** Was das Handy erfährt: die Zeile des Chats, auch die des ersten Versuchs, oder warum keiner begann. */
+  async function answered(
+    environment: OpenEnvironment,
+    started: Awaited<ReturnType<typeof starter.begin>>
+  ): Promise<RemoteStarted> {
+    if ('first' in started) {
+      const first = await begun(environment, started.first)
+      return { reason: 'begun', ...(first && { chat: first.id }) }
+    }
+    if ('reason' in started) return started
+    const row = await begun(environment, started.value)
+    return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }
+  }
+
   async function start(
     input: RemoteStart,
     authorized: () => boolean,
@@ -225,13 +239,7 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     }
     const release = holder?.hold()
     const started = await starter.begin(order, authorized, report, cancelled).finally(() => release?.())
-    if ('first' in started) {
-      const first = await begun(environment, started.first)
-      return { reason: 'begun', ...(first && { chat: first.id }) }
-    }
-    if ('reason' in started) return started
-    const row = await begun(environment, started.value)
-    return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }
+    return answered(environment, started)
   }
 
   return { worktree, shared, connection, capabilities, start, known: starter.known }
