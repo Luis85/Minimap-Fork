@@ -3,21 +3,63 @@ schema_version: 3
 id: "pr-feature-server-als-engine-6136484"
 title: "Server als Engine: interaktiv oder im Hintergrund, alles andere ist Client"
 stage: "refinement"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T21:30:48.342Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/server-als-engine"
 base: "main"
 worktree: ".claude/worktrees/feature-server-als-engine"
 created_at: "2026-12-30T21:30:48.342Z"
-updated_at: "2026-12-30T21:30:48.342Z"
-github: null
+updated_at: "2026-12-30T21:30:56.189Z"
+github:
+  number: 442
+  url: "https://github.com/MichaelKayos/Minimap/pull/442"
+  node_id: "PR_kwDOWAAyNc8AAAABbqcJHQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:refinement"
+  milestone: null
+  head_sha: "2476e86f022b97b23f0cd114ec98ea30aba7cfce"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 372
+  deletions: 3
+  changed_files: 18
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T21:30:52Z"
+  updated_at: "2026-12-30T21:30:55Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T21:30:56.189Z"
 ---
+
+# Server als Engine: interaktiv oder im Hintergrund, alles andere ist Client
+
+`pr-feature-server-als-engine-6136484` · [#442](https://github.com/MichaelKayos/Minimap/pull/442) · Stufe: refinement
 
 ## Worum es geht
 
@@ -80,3 +122,7 @@ Plan: `.scratch/remote-control/specs/server-als-engine.md`. Erster Schritt: 510.
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-server-als-engine-6136484 -->
+
+## Kommentare
