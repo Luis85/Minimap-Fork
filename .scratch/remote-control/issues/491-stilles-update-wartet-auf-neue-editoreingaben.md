@@ -30,3 +30,4 @@ Vorgesehene Nachstellung im Test
 ## Comments
 
 - 30.12.2026, 17:10 Uhr, Projektleitung. Statischer Hinweis auf Stand `de4b079da3`. Nachstellung offen. [Stilles Update bei Ruhe](121-app-bei-ruhe-aktualisieren.md)
+- 30.12.2026, zusätzlicher statischer Hinweis. Überholt `session-end` oder `end()` eine laufende Ruheprüfung, ignoriert `quit-flow.ts` deren späte Antwort. Der bereits gestartete Callback in [quiet-update.ts](../../../src/main/app/quiet-update.ts#L74) könnte trotzdem noch `request.accept()` aufrufen und die Vormerkung entfernen. Die Tests zum einmaligen Beenden prüfen diese Nebenwirkung nicht. Beim Nachstellen auch die Vormerkung nach der späten Antwort prüfen.

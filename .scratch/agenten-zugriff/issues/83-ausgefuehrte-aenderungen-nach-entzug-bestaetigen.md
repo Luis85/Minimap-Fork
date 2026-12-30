@@ -22,3 +22,4 @@
 
 - 2026-12-29, Entscheidung der Leitung: erst nach 0.1.0. Bis dahin bleiben die Antworten auf ausgeführte Änderungen erhalten, damit ein Agent die Änderung nicht versehentlich wiederholt. Siehe [82](82-entzug-vor-der-leseantwort.md).
 - 2026-12-30, Hinweis aus der Gegenprüfung von `06ac6f2f17`. Bei `chat.links` auch den Fall ohne Eingabe berücksichtigen. Die Operation ist als schreibend eingeordnet, liefert in diesem Fall aber nur eine Liste. Bei der Prüfung vor der Antwort müssen auch die Titel geschützt bleiben. Ob sich die Stufe eines eigenen Laufs einzeln entziehen lässt, ist noch ungeklärt. Nur dokumentiert, keine Änderung für 0.1.0.
+- 30.12.2026, weiterer Hinweis aus der Gegenprüfung. Bei `checks.link` die Antwort mit Dateiname und Revision in die Prüfung vor der Ausgabe einbeziehen. Laut Gegenprüfung fehlt dort die erneute Prüfung. Nur dokumentiert.
