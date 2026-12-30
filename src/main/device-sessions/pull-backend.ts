@@ -40,7 +40,9 @@ export function createPullBackend(
     ])
     if (signal.aborted || (!details && !sessions)) return
     if (!(await projects.checked(project)) || !pulls.available() || !pulls.targetOf(id, root.path)) return
-    return { ...(details && { details }), ...(sessions && { sessions }) }
+    // Die Kennung des Projekts braucht das Handy für Aufträge an seine Checks (checks/23).
+    const known = details && 'view' in details ? { ...details, projectId: project } : details
+    return { ...(known && { details: known }), ...(sessions && { sessions }) }
   }
 
   async function arrange(

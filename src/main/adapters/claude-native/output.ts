@@ -7,6 +7,7 @@ import { isCallStop } from '../../../shared/cli-calls/types'
 import type { NativePrintResult } from './request'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { activities, type Discard, type OutputHooks } from './activities'
+import { faults } from './fault'
 import { messages } from './messages'
 import { contextUsage } from './context-usage'
 import { outputLines } from './output-lines'
@@ -56,18 +57,21 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let limit: ReturnType<typeof claudeLimit>
   let streamed = 0
   let answer = 0
-  const actions = activities(extra)
+  const fault = faults()
+  const actions = activities(extra, fault)
   const meter = createMeter()
   const context = contextUsage(extra?.usage, extra?.compacted, meter.observe)
   let pondered = 0
-  const content = messages(actions, delta, context, reasoning)
+  const content = messages(actions, delta, context, fault, reasoning)
 
   function invalidate(reason: Discard) {
     invalid ??= reason
     stop()
   }
   function lost(reason: Discard): Outcome {
-    extra?.discarded?.(reason)
+    const at = reason === 'stream' || reason === 'message' ? fault.first() : undefined
+    if (at) extra?.discarded?.(reason, at)
+    else extra?.discarded?.(reason)
     return { kind: 'connection-lost' }
   }
   /** Minimap brach selbst ab, und der Prozess ist beendet: Der Ausgang ist bekannt, der Chat geht weiter. */

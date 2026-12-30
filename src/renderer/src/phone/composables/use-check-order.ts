@@ -2,6 +2,7 @@
 import { computed, onScopeDispose, ref } from 'vue'
 import type { CheckOrder, RemoteCheck, RemoteCheckOrder } from '../../../../shared/remote/checks'
 import { sendCheckOrder, type CheckOutcome } from '../api/checks'
+import type { CheckPlace } from '../route'
 import { useConnection } from './use-connection'
 import { usePhone } from './use-phone'
 import { useRemoteText } from './use-remote-text'
@@ -9,7 +10,8 @@ import { useRemoteText } from './use-remote-text'
 /** So lange braucht ein Lauf nach dem Urteil höchstens bis zu seinem Ergebnis. */
 const SETTLES_MS = 1500
 
-export function useCheckOrder(project: string) {
+/** `pull`: Der Check gehört nur zu diesem Pull Request. */
+export function useCheckOrder({ project, pull }: Pick<CheckPlace, 'project' | 'pull'>) {
   const { send } = useConnection()
   const { checks } = usePhone()
   const t = useRemoteText()
@@ -30,6 +32,7 @@ export function useCheckOrder(project: string) {
     const asked = order === 'switch-on' || order === 'approve' || order === 'judge'
     const outcome = await sendCheckOrder(send, {
       ...{ project, name, version, order },
+      ...(pull !== undefined && { pull }),
       ...(asked && { confirmed: true as const }),
       ...more
     })
