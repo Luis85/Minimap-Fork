@@ -3,6 +3,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow } from '@src/shared/remote'
 import type { StartProgress } from '@src/shared/remote/start-steps'
+import { textDigest } from '@src/shared/util/text-digest'
 import { fakeComputer } from '../../fake-computer'
 import { click, open, openTab, pairedPage, settle } from '../../phone-page'
 
@@ -216,16 +217,68 @@ it('findet ihn nach dem Neuladen wieder, ohne ihn ein zweites Mal zu beginnen', 
   expect(localStorage.getItem('minimap-start')).toBeNull()
 })
 
-it('fragt mit derselben Kennung, wenn der Rechner den Start nach dem Neuladen nicht mehr kennt', async () => {
-  localStorage.setItem('minimap-start', JSON.stringify({ request: PULL, form: '', prompt: 'Baue den Export' }))
+/** Der Start ging hinaus, sein Ausgang blieb offen, und die Seite lud neu; `PULL` ist seine Kennung. */
+async function reloaded(): Promise<VueWrapper> {
+  const order = { provider: 'claude', model: 'opus', effort: 'high', profile: 'ask-first', folder: 'main' }
+  const print = textDigest(JSON.stringify({ ...order, project: PROJECT, prompt: 'Baue den Export' }))
+  localStorage.setItem('minimap-start', JSON.stringify({ request: PULL, form: '', prompt: 'Baue den Export', print }))
   const page = await pairedPage()
   await openTab(page, 'Chats')
   await settle()
+  return page
+}
+
+it('fragt mit derselben Kennung, wenn der Rechner den Start nach dem Neuladen nicht mehr kennt', async () => {
+  const page = await reloaded()
   expect(begun()).toHaveLength(0)
   expect(page.get('textarea').element.value).toBe('Baue den Export')
   await page.get('form').trigger('submit')
   await settle()
   expect(begun()).toMatchObject([{ request: PULL }])
+})
+
+it('beginnt neu, wenn nach dem Neuladen bei gleichem Text eine Datei dazukam, und schickt sie mit', async () => {
+  const page = await reloaded()
+  const files = [new File(['Notiz'], 'notiz.md', { type: 'text/markdown' })]
+  const paste = new Event('paste', { bubbles: true, cancelable: true })
+  page.get('textarea').element.dispatchEvent(Object.assign(paste, { clipboardData: { files, getData: () => '' } }))
+  await settle()
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toMatchObject([{ prompt: 'Baue den Export', files: [{ name: 'notiz.md' }] }])
+  expect(begun()[0]!.request).not.toBe(PULL)
+})
+
+it('beginnt neu, wenn nach dem Neuladen bei gleichem Text eine andere Auswahl gilt', async () => {
+  localStorage.setItem('minimap-start-defaults', JSON.stringify({ folder: 'worktree' }))
+  const page = await reloaded()
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toMatchObject([{ folder: 'worktree' }])
+  expect(begun()[0]!.request).not.toBe(PULL)
+})
+
+it('führt zum schon begonnenen Chat, wenn der Rechner die Kennung für etwas anderes kennt; der Text bleibt', async () => {
+  computer.rows.push({ ...row, id: 'erster', title: 'Der erste' })
+  computer.views.set('erster', { sequence: 1, status: 'running', writable: false })
+  const page = await begin('worktree')
+  await send(page)
+  await next({ reason: 'begun', chat: 'erster', step: 'checking' })
+  expect(page.get('.start [role="alert"]').text()).toContain('hat schon einen Chat begonnen')
+  expect(page.get('textarea').element.value).toBe('Baue den Export')
+  await click(page, 'Chat öffnen')
+  await settle()
+  expect(page.get('.view h1').text()).toBe('Der erste')
+})
+
+it('beginnt nach dieser Meldung mit „Erneut versuchen“ einen eigenen Chat', async () => {
+  const page = await begin('worktree')
+  await send(page)
+  await next({ reason: 'begun', chat: 'erster', step: 'checking' })
+  await click(page, 'Erneut versuchen')
+  await settle()
+  expect(begun()).toHaveLength(2)
+  expect(begun()[1]!.request).not.toBe(begun()[0]!.request)
 })
 
 it('bricht ihn ab; der Text steht wieder im Eingabefeld', async () => {

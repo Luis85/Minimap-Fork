@@ -32,9 +32,12 @@ defineSlots<{
   default?(): unknown
 }>()
 const t = useRemoteText()
-const { progress, cancel, stopping } = usePhone().starts
+const { starts, sessions, navigation } = usePhone()
+const { progress, cancel, stopping } = starts
 
 const why = computed(() => props.problem && startProblemText(props.problem, t.value))
+/** Der Chat, den der erste Versuch schon begann (remote-control/449). */
+const first = computed(() => sessions.rows.value?.find(({ id }) => id === props.problem?.chat))
 /** Was mit der Nachricht mitgeht. */
 const carried = computed(() => {
   const { list, files, mentions } = props.images ?? {}
@@ -71,6 +74,9 @@ onScopeDispose(() => clearTimeout(timer))
     <div v-if="failed" class="why">
       <span role="alert">{{ why }}</span>
       <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
+      <UButton v-if="first" color="neutral" variant="outline" @click="navigation.openSession(first)">{{
+        t.tree.toOpen
+      }}</UButton>
       <slot />
     </div>
   </section>

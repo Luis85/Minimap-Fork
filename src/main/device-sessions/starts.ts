@@ -11,6 +11,7 @@ import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
 import type { StartProgress } from '../../shared/remote/start-steps'
 import { ideaArea, type NativeIdea } from '../../shared/sessions/native-idea'
 import { sameFolder } from '../../shared/path-containment'
+import { textDigest } from '../../shared/util/text-digest'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { DeviceStarts } from '../ports/device-orders'
 import type { OpenEnvironment } from '../ports/window-registry'
@@ -62,6 +63,13 @@ const markOf = ({ prompt, branches }: RemoteStart): string => {
     .digest('hex')
     .slice(0, 4)
 }
+
+/** Fingerabdruck des ganzen Auftrags ohne seine Kennung, auch der Anhänge (remote-control/449). */
+const printOf = ({ request: _request, ...order }: RemoteStart): string => textDigest(JSON.stringify(order))
+
+/** Der Text, der so auch im Verlauf steht; eine Idee, ein Zweig und eine Übergabe setzen ihre Nachricht erst zusammen. */
+const writtenOf = ({ prompt, source, branches }: RemoteStart, { answers, idea }: Purpose): string | undefined =>
+  source || branches || answers || idea ? undefined : prompt
 
 function placeOf(folder: RemoteStart['folder'], idea: NativeIdea | undefined) {
   if (idea) return { kind: 'new-worktree', idea } as const
@@ -205,6 +213,8 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     const order = {
       ...{ provider, model, effort, profile, images, files },
       request,
+      print: printOf(input),
+      written: writtenOf(input, purpose),
       by,
       root,
       place,
@@ -215,6 +225,10 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     }
     const release = holder?.hold()
     const started = await starter.begin(order, authorized, report, cancelled).finally(() => release?.())
+    if ('first' in started) {
+      const first = await begun(environment, started.first)
+      return { reason: 'begun', ...(first && { chat: first.id }) }
+    }
     if ('reason' in started) return started
     const row = await begun(environment, started.value)
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }

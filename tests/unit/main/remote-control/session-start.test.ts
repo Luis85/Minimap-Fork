@@ -1,5 +1,5 @@
 // Vom Handy gestartete native Sessions (remote-control/10): was der Hauptprozess selbst prüft und was das Fenster sieht.
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteStart } from '@src/shared/remote'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
@@ -45,6 +45,8 @@ async function share(allows?: Allows, provider = fakeNativeProvider('wait'), fol
   }
   return { ...parts, starts, project, order, begin, chats }
 }
+
+afterEach(() => void vi.useRealTimers())
 
 describe('Angebot', () => {
   it('nennt offene Projekte ohne Pfade, je Projekt Anbieter, Modelle, Aufwand und Berechtigungen', async () => {
@@ -126,6 +128,45 @@ describe('Start', () => {
     expect(await starts.start(input, () => true)).toEqual({ reason: 'closed' })
     const entries = sessions.relations(root)
     expect('value' in entries && entries.value[0]?.conversation.history[0]?.commandId).toBe(input.request)
+  })
+
+  it.each<[string, Partial<RemoteStart>]>([
+    ['Text', { prompt: 'Baue den Import' }],
+    ['Berechtigung', { profile: 'read-only' }],
+    ['Aufwand', { effort: 'low' }],
+    ['Ordner', { folder: 'worktree' }],
+    ['Datei', { files: [{ name: 'notiz.md', text: 'Notiz' }] }]
+  ])('lehnt dieselbe Kennung mit anderem Auftrag ab und nennt den ersten Chat: %s', async (_name, part) => {
+    const { starts, order, chats } = await share()
+    const input = order()
+    const first = await starts.start(input, () => true)
+    if ('reason' in first) throw Error(first.reason)
+    const refused = { reason: 'begun', chat: first.row.id }
+    expect(await starts.start({ ...input, ...part }, () => true)).toEqual(refused)
+    expect(chats()).toHaveLength(1)
+    expect(await starts.start(input, () => true)).toMatchObject({ row: { id: first.row.id } })
+  })
+
+  it('erkennt einen anderen Text auch dann, wenn nur noch der Verlauf den ersten Auftrag kennt', async () => {
+    const { starts, order, chats } = await share()
+    const input = order()
+    const first = await starts.start(input, () => true)
+    if ('reason' in first) throw Error(first.reason)
+    // Hundert spätere Aufrufe verdrängen ihn aus dem Gedächtnis, wie ein Neustart; je Minute einer, sonst sind es zu viele.
+    vi.useFakeTimers({ toFake: ['performance'] })
+    async function forget() {
+      for (let count = 0; count < 101; count++) {
+        vi.advanceTimersByTime(60_000)
+        expect(await starts.start(order({ provider: 'codex' }), () => true)).toEqual({ reason: 'changed' })
+      }
+    }
+    await forget()
+    // Den Aufwand nennt der Verlauf nicht: Daran zeigt sich, dass nur noch er gefragt ist.
+    expect(await starts.start({ ...input, effort: 'low' }, () => true)).toMatchObject({ row: { id: first.row.id } })
+    await forget()
+    const other = await starts.start({ ...input, prompt: 'Baue den Import' }, () => true)
+    expect(other).toEqual({ reason: 'begun', chat: first.row.id })
+    expect(chats()).toHaveLength(1)
   })
 
   it('lehnt ohne Recht, ohne offenes Projekt und jede nicht angebotene Wahl ab', async () => {
