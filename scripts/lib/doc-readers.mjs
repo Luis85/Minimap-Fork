@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
-/** Ordner, deren Dateien Tests als Daten lesen; dazu Markdown im Wurzelordner. */
-const AREA = /^(?:(docs|\.claude|\.scratch|\.minimap|\.github)\/|([^/]+\.md)$)/
+/** Ordner, deren Dateien Tests als Daten lesen, ohne die Checks des Teams; dazu Markdown im Wurzelordner. */
+const AREA = /^(?:(docs|\.claude|\.scratch|\.minimap(?!\/checks\/)|\.github)\/|([^/]+\.md)$)/
 
 /** Der Wurzelordner des Repositorys, oder ein Lesen über einen relativen Pfad (`join('.claude', …)`, `readFile('docs/…`). */
 const REPO_ROOT =

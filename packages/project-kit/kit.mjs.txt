@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9152807c6ce937e44cb1f794eed99a2c57ef30cdc831b1c6c9ee01fc61a28ba5
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 3b325d56389fcf2cc158b4f68c46015f149054041e70e96d7f3c8a8c50eef499
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11503,21 +11503,23 @@ const STALE_REASONS = [
 	"definition",
 	"uncommitted"
 ];
-/** Was ein Check tut: der Befehl, der Text für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
+/** Was ein Check tut: der Befehl, der Text oder das Dokument für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
 const checkDeed = object({
 	kind: picklist([
 		"command",
 		"confirm",
+		"document",
 		"remote",
 		"run",
 		"checks"
 	]),
 	value: string()
 });
-/** Diese drei füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
+/** Diese füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
 const FORM_KINDS = [
 	"command",
 	"confirm",
+	"document",
 	"remote"
 ];
 const word = (most) => pipe(string(), trim(), nonEmpty(), maxLength(most));
@@ -11602,6 +11604,17 @@ const checkOutcomeSchema = object({
 		cut: exactOptional(literal(true))
 	}))
 });
+/** Ein Dokument, wie es in einem Commit steht (checks/24). `version`: die Fassung des Checks; `decided`: das letzte Urteil dazu. */
+const checkDocumentSchema = object({
+	title: string(),
+	path: string(),
+	text: string(),
+	version: string(),
+	decided: exactOptional(object({
+		passed: boolean(),
+		at: number$1()
+	}))
+});
 /** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
 const CHECK_STARTS = [
 	"pull-requests.opened",
@@ -11625,6 +11638,8 @@ const checkOverviewRow = object({
 	}),
 	/** Bei einer Sichtprüfung: was anzusehen ist. */
 	confirm: exactOptional(string()),
+	/** Bei einem Dokument: sein Pfad (checks/24). Beurteilt wird es am Pull Request, darum fehlt ihm hier nichts. */
+	document: exactOptional(string()),
 	/** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
 	asks: array(object({
 		run: string(),

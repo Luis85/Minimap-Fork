@@ -41,11 +41,14 @@ const PROJECT_CHECK_STATES = [
  */
 const STALE_REASONS = ['commit', 'definition', 'uncommitted'] as const
 
-/** Was ein Check tut: der Befehl, der Text für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
-const checkDeed = v.object({ kind: v.picklist(['command', 'confirm', 'remote', 'run', 'checks']), value: v.string() })
+/** Was ein Check tut: der Befehl, der Text oder das Dokument für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
+const checkDeed = v.object({
+  kind: v.picklist(['command', 'confirm', 'document', 'remote', 'run', 'checks']),
+  value: v.string()
+})
 export type CheckDeed = v.InferOutput<typeof checkDeed>
-/** Diese drei füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
-export const FORM_KINDS = ['command', 'confirm', 'remote'] as const
+/** Diese füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
+export const FORM_KINDS = ['command', 'confirm', 'document', 'remote'] as const
 export type FormKind = (typeof FORM_KINDS)[number]
 
 const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
@@ -74,11 +77,11 @@ export const pullCheckChangeSchema = v.variant('kind', [
 export type PullCheckChange = v.InferOutput<typeof pullCheckChangeSchema>
 /**
  * Warum er blieb, wie er war. `no-branch`: Der Branch liegt auf diesem Rechner in keinem Ordner. `terminal`: Das Projekt
- * verlangt Hooks oder Signaturen, oder im Ordner läuft gerade ein Merge. `uncommitted`: Die Datei ist geschrieben, nur der
+ * verlangt Hooks oder Signaturen, oder im Ordner läuft gerade ein Merge. `no-document`: Im Branch liegt dort kein Dokument. `uncommitted`: Die Datei ist geschrieben, nur der
  * Commit gelang nicht.
  */
 export const PULL_CHECK_REFUSALS = [
-  ...(['no-branch', 'pull-closed', 'gone', 'changed', 'exists', 'invalid', 'referenced'] as const),
+  ...(['no-branch', 'pull-closed', 'gone', 'changed', 'exists', 'invalid', 'referenced', 'no-document'] as const),
   ...(['terminal', 'uncommitted', 'failed'] as const)
 ] as const
 export type PullCheckRefusal = (typeof PULL_CHECK_REFUSALS)[number]
@@ -139,6 +142,20 @@ export const touchedBy = (
 /** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
 export const NO_NOTE = '-'
 
+/** Größer liest es am Handy niemand, und ein gekürztes nähme man ungelesen an. */
+export const MAX_DOCUMENT = 200_000
+/** Ein Dokument, wie es in einem Commit steht (checks/24). `version`: die Fassung des Checks; `decided`: das letzte Urteil dazu. */
+export const checkDocumentSchema = v.object({
+  title: v.string(),
+  path: v.string(),
+  text: v.string(),
+  version: v.string(),
+  decided: v.exactOptional(v.object({ passed: v.boolean(), at: v.number() }))
+})
+export type CheckDocument = v.InferOutput<typeof checkDocumentSchema>
+/** `gone`: Den Check gibt es hier nicht. `missing`: Das Dokument fehlt in diesem Commit, oder Git kennt ihn hier nicht. */
+export const DOCUMENT_REFUSALS = ['gone', 'missing', 'large'] as const
+
 /** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
 export const CHECK_STARTS = [
   'pull-requests.opened',
@@ -161,6 +178,8 @@ const checkOverviewRow = v.object({
   workflow: v.object({ id: v.string(), version: v.string(), file: v.string() }),
   /** Bei einer Sichtprüfung: was anzusehen ist. */
   confirm: v.exactOptional(v.string()),
+  /** Bei einem Dokument: sein Pfad (checks/24). Beurteilt wird es am Pull Request, darum fehlt ihm hier nichts. */
+  document: v.exactOptional(v.string()),
   /** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
   asks: v.array(v.object({ run: v.string(), pull: v.exactOptional(v.string()), commit: v.exactOptional(v.string()) })),
   approval: v.picklist(['granted', 'missing', 'changed', 'unavailable']),

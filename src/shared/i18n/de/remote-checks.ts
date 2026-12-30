@@ -60,6 +60,22 @@ export const remoteChecks = {
     ask: (passed: boolean): string =>
       `Als „${passed ? 'Bestanden' : 'Durchgefallen'}“ eintragen? Das Ergebnis dieses Laufs steht danach fest.`
   },
+  /** Ein Dokument, das ein Mensch an einer Arbeit liest und annimmt (checks/24). */
+  document: {
+    row: 'Dokument zum Lesen',
+    where: 'Lesen und akzeptieren kannst du es an jeder Arbeit unter „Prüfungen“.',
+    at: (hash: string): string => `Stand ${hash}`,
+    accept: 'Akzeptieren',
+    decline: 'Ablehnen',
+    accepted: 'Für diesen Stand akzeptiert',
+    declined: 'Für diesen Stand abgelehnt',
+    again: 'Neu entscheiden',
+    lacks: {
+      gone: 'Diesen Check gibt es nicht mehr.',
+      missing: 'Das Dokument fehlt in diesem Stand, oder der Stand ist noch nicht auf dem Rechner.',
+      large: 'Das Dokument ist zu lang, um es hier ganz zu zeigen.'
+    }
+  },
   revoke: 'Entziehen',
   runs: 'Letzte Läufe',
   alreadyApproved: 'Dieser Inhalt ist schon freigegeben.',

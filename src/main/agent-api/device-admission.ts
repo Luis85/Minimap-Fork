@@ -47,6 +47,7 @@ const rules = Object.freeze<Record<string, Rule>>({
   'remote.decide-grant': { target: 'project', window: true, right: 'control' },
   'remote.checks': { target: 'project', window: true, right: 'paired' },
   'remote.check-content': { target: 'project', window: true, right: 'control' },
+  'remote.check-document': { target: 'project', window: true, right: 'paired' },
   'remote.order-check': { target: 'project', window: true, right: 'control' },
   'remote.access-requests': { target: 'project', window: true, right: 'control' },
   'remote.decide-access': { target: 'project', window: true, right: 'control' },

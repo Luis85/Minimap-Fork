@@ -9,6 +9,7 @@ import CheckApproval from '../components/checks/CheckApproval.vue'
 import CheckList from '../components/checks/CheckList.vue'
 import OpenAccess from '../components/checks/OpenAccess.vue'
 import OpenCheck from '../components/checks/OpenCheck.vue'
+import OpenDocument from '../components/checks/OpenDocument.vue'
 import OpenGrant from '../components/grants/OpenGrant.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
@@ -74,6 +75,13 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
     key: ({ navigation }) => {
       const { check, approving } = navigation.route.value
       return check && approving && `approving ${checkKey(check)}`
+    }
+  },
+  {
+    view: OpenDocument,
+    key: ({ navigation }) => {
+      const { check } = navigation.route.value
+      return check?.commit && `${check.commit} ${checkKey(check)}`
     }
   },
   {

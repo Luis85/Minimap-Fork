@@ -85,6 +85,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   unsuited: 'Eingabe nicht möglich',
   within: 'Steht bereits darunter',
   'no-branch': 'kein Ordner mit seinem Branch',
+  'no-document': 'kein solches Markdown-Dokument',
+  large: 'zu lang, um es ganz zu zeigen',
   'pull-closed': 'Pull Request schon abgeschlossen',
   terminal: 'Commit nur im Terminal möglich',
   uncommitted: 'geschrieben, aber nicht committet',

@@ -77,8 +77,13 @@ const hint = computed(() => {
 })
 
 const { navigation } = usePhone()
-const placeOf = ({ edit: at }: ProjectCheckView): CheckPlace | undefined =>
-  at && props.project ? { project: props.project, name: at.name, pull: props.pull } : undefined
+/** Ein Dokument öffnet sich auch, wenn es zum Projekt gehört; jeder andere Check nur als eigener. */
+function placeOf({ edit: at, document, own: mine }: ProjectCheckView): CheckPlace | undefined {
+  const { project, pull } = props
+  if (!project) return undefined
+  if (document) return { project, ...document, ...(mine && { pull }) }
+  return at && { project, name: at.name, pull }
+}
 
 /** Das offene Blatt: das Formular (ohne `check` ein neuer) oder die Rückfrage vor dem Löschen. */
 const sheet = ref<{ kind: 'form' | 'removal'; check?: ProjectCheckView }>()
@@ -115,7 +120,7 @@ async function remove(): Promise<void> {
       <UButton v-if="changeable" class="my-2" :disabled="locked" @click="show('form')">{{ own.add }}</UButton>
       <p v-else-if="hint" class="m-0 mt-1 text-sm text-muted">{{ hint }}</p>
     </PullCheckPart>
-    <PullCheckPart :part="projectPart" :locked="true" />
+    <PullCheckPart :part="projectPart" :locked="true" :place-of="placeOf" @open="navigation.openCheck" />
     <PullCheckForm
       v-if="sheet?.kind === 'form'"
       :check="sheet.check"

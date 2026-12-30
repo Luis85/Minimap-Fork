@@ -200,7 +200,7 @@ function checksOf(inspection: PrInspection): Pick<PrView, 'checks'> {
 
 /** Die Checks des Projekts; `outcomes` sind die gelesenen Läufe nach ihrer Kennung. */
 function projectChecksIn(
-  { projectChecks = [], files }: PrInspection,
+  { projectChecks = [], files, head }: PrInspection,
   outcomes: ReadonlyMap<string, CheckOutcome>
 ): Pick<PrView, 'projectChecks'> {
   if (!projectChecks.length) return {}
@@ -223,6 +223,7 @@ function projectChecksIn(
         ...(category !== undefined && { category }),
         ...(labels && { labels }),
         ...(revision !== undefined && { edit: { name: check.name, revision } }),
+        ...(does?.kind === 'document' && { document: { name: check.name, commit: head } }),
         ...(commit !== undefined && { commit: commit.slice(0, 7) }),
         ...(durationMs !== undefined && { ms: Math.round(durationMs) }),
         ...(parts && { parts: parts.slice(0, MAX_PARTS).map(shortPart) })

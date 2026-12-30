@@ -39,6 +39,8 @@ const checkFields = {
   checks: v.optional(v.array(v.string())),
   /** Bei einer Sichtprüfung: was ein Mensch ansehen und bestätigen soll. */
   confirm: v.optional(v.string()),
+  /** Statt dessen ein Markdown-Dokument, das ein Mensch am Pull Request liest und annimmt (checks/24). */
+  document: v.optional(v.string()),
   timeoutMs: v.optional(v.number()),
   on: v.array(v.picklist(CHECK_EVENTS)),
   required: v.boolean(),
@@ -88,8 +90,8 @@ const checksList = defineOperation({
     'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names a Node script ' +
     '("run"), a command line ("command", such as npm run lint, one line, run by the shell of this computer in the folder that is checked; exit code 0 ' +
     'passes), both with an optional "timeout" such as 90s or 5m (default 60s), other checks ("checks", a group, run in order until one fails) or what a ' +
-    'human has to look at ("confirm", a text; only the human can say whether it passed, no agent) or the name of a check that runs elsewhere, such as in CI ("remote"; listed in "remotes", never run here, its pull request shows the result GitHub or Azure DevOps reports), and ' +
-    'optionally "title", "on" (opened, commit-pushed, ready-for-review; not with "remote"), "required", "category", "labels" and "covers" (the source files it is essential for, such as src/shared/checks/**; the last three only sort and need no new approval). "category" and "label" keep only matching checks. With "on" a check runs by itself on the exact ' +
+    'human has to look at ("confirm", a text; only the human can say whether it passed, no agent), a Markdown document of the project that a human reads and accepts for one commit of a pull request ("document", such as DEFINITION_OF_DONE.md; it never runs, needs no approval and cannot be in a group) or the name of a check that runs elsewhere, such as in CI ("remote"; listed in "remotes", never run here, its pull request shows the result GitHub or Azure DevOps reports), and ' +
+    'optionally "title", "on" (opened, commit-pushed, ready-for-review; not with "remote" or "document"), "required", "category", "labels" and "covers" (the source files it is essential for, such as src/shared/checks/**; the last three only sort and need no new approval). "category" and "label" keep only matching checks. With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots or on a phone, where they may pick other events; a new ' +
     'commit ends the run on the older one. To add or ' +
     'change a check, use checks.save or edit its file. ' +
@@ -106,6 +108,7 @@ const textReasons = {
   value: 'other',
   event: 'other',
   script: 'other',
+  document: 'other',
   check: 'other',
   cycle: 'other',
   project: 'other'
@@ -157,8 +160,8 @@ const checksSave = defineOperation({
     'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write a script ' +
     'before the check that runs it. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
-    'exactly one of "run", "command", "checks", "confirm" and "remote" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
-    'script at "run". check: a check in "checks" does not exist or is not valid. cycle: the group contains itself. ' +
+    'exactly one of "run", "command", "checks", "confirm", "document" and "remote" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
+    'script at "run". document: no Markdown document at "document". check: a check in "checks" does not exist, is not valid or is a document. cycle: the group contains itself. ' +
     'project: a check of the project has this name. ' +
     `exists: there is one already. changed: it has another revision by now, read it again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }
@@ -197,7 +200,7 @@ const checksLink = defineOperation({
     'Links a check to the source files it is essential for: "covers" replaces its list, and an empty one removes it. A ' +
     'path from the project folder; * stands for any characters, ** also for folders, and a folder means everything in it. ' +
     'It only informs: nothing is skipped or blocked, and the approval of the check stays. checks.coverage shows the effect. ' +
-    'not-found: there is no file for this name. value: a path does not fit. yaml, field, choice, event, script, check, cycle, ' +
+    'not-found: there is no file for this name. value: a path does not fit. yaml, field, choice, event, script, document, check, cycle, ' +
     `project: the check was not valid before. changed: it changed meanwhile, try again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', covers: ['src/shared/checks/**'] }
 })
@@ -254,14 +257,14 @@ const checksRun = defineOperation({
   idempotent: false,
   input: named,
   output: v.strictObject({ run: runKey, worktree: v.optional(v.string()) }),
-  reasons: { ...startReasons, ...unknown, ...elsewhere },
+  reasons: { ...startReasons, ...unknown, ...elsewhere, document: 'other' },
   description:
     'Runs a check or a group in your folder ("worktree" as in checks.list; the answer names it unless it is the folder of ' +
     'the environment) as it is now, uncommitted changes included, and answers ' +
     'at once with the id of the run; read the result with checks.results. It approves nothing: denied means that the ' +
     'human has not allowed this content yet (checks.inspect says which), and nothing starts; ask for it with ' +
     'workflows.request-grant and the "workflow" of checks.inspect. ' +
-    `${NO_CHECK}${ELSEWHERE}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
+    `${NO_CHECK}${ELSEWHERE}${UNREADABLE}document: a human reads and accepts it at the pull request, nothing runs. changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
   example: { name: 'lint' }
 })
 

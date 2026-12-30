@@ -55,6 +55,7 @@ import type {
   RemoteAccess,
   RemoteAccessDecision,
   RemoteCheckContent,
+  RemoteCheckDocument,
   RemoteCheckOrder,
   RemoteCheckProject,
   RemoteCheckRefusal,
@@ -172,6 +173,13 @@ export interface RemoteChecks {
   content(project: string, name: string, pull?: string): Promise<RemoteCheckContent>
   /** Die eigenen Checks eines Pull Requests (checks/23). */
   ofPull(project: string, pull: string): Promise<RemotePullChecks>
+  /** Das Dokument eines Checks, wie es in diesem Commit steht (checks/24). */
+  document(at: {
+    project: string
+    name: string
+    commit: string
+    pull?: string | undefined
+  }): Promise<RemoteCheckDocument>
   order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
   /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
   access(): Promise<RemoteAccess[]>
