@@ -23,7 +23,11 @@ type Asked = Order | (() => Promise<Order | StartProblem>)
 const placesOf = (form: string): string[] => [startPlace(form), ...(form.startsWith('tree ') ? [form.slice(5)] : [])]
 
 /** Zu welchem Formular ein Start gehört: der fortgesetzten Session, dem Pull Request oder, leer, „Neue Session“. */
-const formOf = ({ source, folder }: Order): string => source?.session ?? (typeof folder === 'object' ? folder.pull : '')
+function formOf(order: Asked): string {
+  if (typeof order === 'function') return ''
+  const { source, folder } = order
+  return source?.session ?? (typeof folder === 'object' ? folder.pull : '')
+}
 
 /** Was außer dem Text mitgeht (`KeptStart`). */
 function attachedOf({ images, files, mentions }: Order): KeptStart['attached'] {
@@ -96,13 +100,13 @@ export function useNewSession(
   }
 
   /** Ein neuer Start aus dem Formular `at`; die Rückgabe sagt später, ob es noch der letzte ist. */
-  function opens(at: string, order?: Order): number {
+  function opens(at: string, order: Asked): number {
     starting.value = true
     problem.value = undefined
     progress.value = undefined
     unattached.value = undefined
     form.value = at
-    begins(order)
+    begins(typeof order === 'function' ? undefined : order)
     return ++run
   }
   function forgetForm(at: string): void {
@@ -118,14 +122,14 @@ export function useNewSession(
 
   /** `true`: Der Chat hat begonnen. `of`: das Formular, wenn der Auftrag es nicht nennt. */
   async function start(order: Asked, of?: string): Promise<boolean> {
-    const at = of ?? (typeof order === 'function' ? '' : formOf(order))
+    const at = of ?? formOf(order)
     if (starting.value) {
       refused.value = at
       return false
     }
     last = { order, of }
     const named = at ? undefined : idea()
-    const own = opens(at, typeof order === 'function' ? undefined : order)
+    const own = opens(at, order)
     const wanted = typeof order === 'function' ? await order() : order
     if (own !== run) return false
     if ('reason' in wanted) {
