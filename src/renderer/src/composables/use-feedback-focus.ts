@@ -19,6 +19,7 @@ export function useFeedbackFocus({ dialog, reserved, focusContent }: FocusTarget
     const state = feedback.state
     return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
   })
+  const reading = computed(() => feedback.activity === 'reading')
   // Nach einer Ablehnung ist der Editor erst nach dem Nachlesen wieder bedienbar.
   const waiting = computed(() => feedback.activity === 'publishing' || (!visiblePost.value && feedback.locked))
 
@@ -28,24 +29,25 @@ export function useFeedbackFocus({ dialog, reserved, focusContent }: FocusTarget
     if (!reserved()) focusContent()
   }
 
-  // Ein Versand kann den aktiven Knopf entfernen oder die Eingabe vorübergehend sperren.
-  // Bleibt der Editor stehen, kehrt die Tastatur genau in das vorherige Feld zurück.
+  async function restore(root: HTMLDialogElement, before: Element) {
+    const disabled = before.matches(':disabled')
+    await nextTick()
+    if (!root.isConnected || reserved() || focusedControl(root)) return
+    if (!before.isConnected || (!reading.value && before.matches(':disabled'))) return focusContent()
+    if (disabled && before instanceof HTMLElement) before.focus()
+  }
+
+  // Die Liste ist auch bei sichtbarem Beitrag während des Nachlesens gesperrt.
+  // Entfällt der bisherige Fokus, folgt er dem Beitrag. Sonst bleibt er beim freigegebenen Element.
   let pending: Element | undefined
-  watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying, waiting], async () => {
+  watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying, waiting, reading], () => {
     const root = dialog()
     const active = focusedControl(root)
     const before = active ?? pending
     pending = undefined
     if (reserved() || !root || !before || (active && !root.contains(active))) return
-    if (waiting.value) {
-      pending = before
-      return
-    }
-    const disabled = before.matches(':disabled')
-    await nextTick()
-    if (!root.isConnected || reserved() || focusedControl(root)) return
-    if (!before.isConnected) focusContent()
-    else if (disabled && before instanceof HTMLElement) before.focus()
+    if (reading.value || waiting.value) pending = before
+    if (!waiting.value) return restore(root, before)
   })
 
   return { visiblePost, focusText }
