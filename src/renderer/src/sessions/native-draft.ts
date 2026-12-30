@@ -1,6 +1,7 @@
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
 import { pendingPlanStart } from './native-plan'
+import { queueKeys } from './native-queue-edits'
 
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
@@ -34,8 +35,9 @@ export function currentAttempts(
 /** Fremde Ergänzungen behalten ihren Platz. Die gemeinsamen Einträge stehen
  * bei lokaler Wahl in der hier festgelegten Reihenfolge. */
 export function localOrder(local: LocalQueue, merged: LocalQueue) {
-  const byId = new Map(merged.map((item) => [item.id, item]))
-  const ordered = local.map((item) => byId.get(item.id)).filter((item) => item !== undefined)
+  const key = queueKeys(local, merged)
+  const byId = new Map(merged.map((item) => [key(item.id), item]))
+  const ordered = local.map((item) => byId.get(key(item.id))).filter((item) => item !== undefined)
   const common = new Set(ordered.map((item) => item.id))
   let index = 0
   return merged.map((item) => (common.has(item.id) ? ordered[index++]! : item))
@@ -71,7 +73,9 @@ function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefin
     const notice = old && { kind: 'kept' as const, text: row.text }
     return { item: localTask(row), notice }
   }
-  if (sameItem(mine, row) || sameItem(old, row)) return { item: mine }
+  // Bei gleicher Bearbeitung gilt die schon gesicherte Kennung, samt lokalen Anhängen.
+  if (sameItem(mine, row)) return { item: mine.id === row.id ? mine : { ...mine, id: row.id } }
+  if (sameItem(old, row)) return { item: mine }
   if (sameItem(old, mine)) return { item: localTask(row) }
   return { notice: { kind: 'changed' as const, text: mine.text, other: row.text } }
 }
@@ -91,30 +95,31 @@ export function mergeWaiting(
   stored: SavedDraft['items'],
   sent: ReadonlyMap<string, string>
 ): { items?: LocalQueue; notice?: QueueNotice } {
-  const before = new Map(previous.map((item) => [item.id, item]))
+  const key = queueKeys(local, previous, stored)
+  const before = new Map(previous.map((item) => [key(item.id), item]))
   function waiting(row: Waiting) {
     if (!sent.has(row.id)) return true
     // Ein schon versandter Text bleibt im Verlauf. Eine weitere Bearbeitung
     // ist an der bestätigten Fassung oder der Eingabe im offenen Chat erkennbar.
     if (row.text === sent.get(row.id)) return false
-    const old = before.get(row.id)
+    const old = before.get(key(row.id))
     return (!!old && row.text !== old.text) || ('edited' in row && row.edited === true)
   }
-  const pending = new Map(local.filter(waiting).map((item) => [item.id, item]))
+  const pending = new Map(local.filter(waiting).map((item) => [key(item.id), item]))
   const items: LocalQueue = []
   let notice: QueueNotice | undefined
   for (const row of stored) {
     if (!waiting(row)) continue
-    const merged = resolveRow(before.get(row.id), pending.get(row.id), row)
+    const merged = resolveRow(before.get(key(row.id)), pending.get(key(row.id)), row)
     if (!merged) continue
     if (!merged.item) return { notice: merged.notice }
     items.push(merged.item)
     notice ??= merged.notice
-    pending.delete(row.id)
+    pending.delete(key(row.id))
   }
   for (const mine of pending.values()) {
-    const old = before.get(mine.id)
-    if (!old || sent.has(mine.id)) items.push(mine)
+    const old = before.get(key(mine.id))
+    if (!old || sent.has(old.id) || sent.has(mine.id)) items.push(mine)
     else if (!sameItem(old, mine)) return { notice: { kind: 'removed', text: mine.text } }
   }
   return checkedQueue(items, sent, notice)

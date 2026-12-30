@@ -13,6 +13,7 @@ import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import { replaceAttempt } from '../sessions/native-queue'
+import { savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
   draftContent,
@@ -115,6 +116,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     dirty = false
     const data = { ...snapshotDraft(draft), revision: crypto.randomUUID() }
     writing = draftContent(data)
+    const changes = savingEdits(draft.queue.items, previous, data.items)
     try {
       const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
       unsaved.value = 'reason' in result
@@ -131,10 +133,19 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       } else {
         revision = data.revision
         previous = data.items
-        saved = writing
+        saved = draftContent(data)
+        writing = saved
+        for (const { item, old, id } of changes) {
+          if (item.id !== old) continue
+          replaceAttempt(draft.queue, old, id)
+          item.editorKey ??= old
+          item.id = id
+        }
       }
     } catch {
       unsaved.value = true
+    } finally {
+      for (const { item } of changes) delete item.savingId
     }
   }
   async function refreshConflict() {

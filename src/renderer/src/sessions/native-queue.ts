@@ -3,6 +3,7 @@ import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { emptyComposer } from './native-draft'
+import { editedId } from './native-queue-edits'
 import { imageFile } from '../../../shared/sessions/native-context'
 
 export interface ReviewSource {
@@ -34,6 +35,8 @@ interface QueuedMessage extends Message {
   attempted?: string
   refusedCommandId?: string
   edited?: boolean
+  savingId?: boolean
+  editorKey?: string
 }
 
 /** Eine geänderte Nachricht darf beim nächsten Laden nicht unter der
@@ -41,7 +44,7 @@ interface QueuedMessage extends Message {
 export function editQueued(queue: Draft['queue'], item: QueuedMessage, text: string) {
   if (text === item.text) return
   if (item.attempted === item.id) {
-    const id = crypto.randomUUID()
+    const id = editedId(item.id)
     replaceAttempt(queue, item.id, id)
     item.id = id
   }
@@ -115,8 +118,8 @@ export function confirmedRun(
   return value.history.at(-1)?.commandId === commandId ? state.runId : null
 }
 
-export function queueReady(item: Message, current: Draft['options'], automatic = false) {
-  if (missingAttachments(item) || requiresChoice(item, current)) return false
+export function queueReady(item: Message & { savingId?: boolean }, current: Draft['options'], automatic = false) {
+  if (item.savingId || missingAttachments(item) || requiresChoice(item, current)) return false
   return !automatic || item.options.profile === 'read-only'
 }
 export function canSteer(draft: Draft) {
