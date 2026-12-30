@@ -5,29 +5,10 @@ import { mountWithApp } from '@tests/unit/mount'
 import { deferred } from '@tests/support/deferred'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
-import { conversation, type NativeDraft } from '@src/shared/contract/native'
+import type { NativeDraft } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
+import { first, running, sessionId } from './native-queue-world'
 
-const sessionId = '338c78d8-15cd-4ce0-95ad-c5cf05580c77'
-const config = { cwd: '/repo', model: 'test', profile: 'read-only', effort: null }
-function running(runId: string, sequence: number, commandId: string) {
-  return parse(conversation, {
-    snapshot: {
-      sessionId,
-      phase: 'active',
-      providerId: 'fake',
-      accountId: 'user',
-      threadId: 'thread',
-      sequence,
-      runId,
-      config,
-      pending: [],
-      lastRun: null
-    },
-    history: [{ commandId, prompt: 'Auftrag', events: [{ sessionId, kind: 'started', runId, sequence, config }] }]
-  })
-}
-const first = running('a', 1, 'start')
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
   mounted?.unmount()
