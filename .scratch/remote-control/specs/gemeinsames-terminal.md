@@ -27,16 +27,14 @@ Vom Nutzer am 30.12.2026 angenommen („accepted“).
 12. **Ohne Verbindung Getipptes** geht nie von selbst hinaus. Ist die Verbindung wieder da, wählt der Nutzer „Senden“ oder „Verwerfen“.
 13. **Eine Reihe mit sieben Tasten:** Esc, Tab, Strg und die Pfeile. Zeichen wie `|`, `~` und `/` kommen von der Tastatur des Handys.
 14. **Der [Clickdummy](../prototype/gemeinsames-terminal/README.md) ist abgenommen** und die Vorlage für 479.
+15. **478 vor `sessions/77`.** Der Umbau des Besitzes entsteht so, dass 77 ihn übernehmen kann.
+16. **Der Bau ist zurückgestellt.** Plan, Tickets und Clickdummy kommen nach `main`, gebaut wird später.
 
 ## Was sich an früheren Entscheidungen ändert
 
 - **[ADR 0053](../../../docs/adr/0053-fernzugriff-vom-handy-im-lokalen-netz.md), „Weniger als am Rechner“:** Bisher braucht jeder Befehl eines vom Handy gestarteten Chats eine Freigabe. Eine Shell führt alles sofort aus, mit den Rechten des Nutzerkontos und auch außerhalb des Projekts. Das braucht einen Nachtrag.
 - **E117 und `src/main/terminal/CLAUDE.md`, „Kein PTY ohne Besitzer“:** Vom Handy gestartete Shells gehören dem Kern. Shells aus dem Fenster enden weiter mit ihm.
 - **[Nahtlos](nahtlos.md), Entscheidung 2:** Ein laufendes Terminalprogramm hält Updates auf. Ohne Fenster fällt eine vergessene Shell weniger auf; das Handy zeigt darum, welche noch läuft.
-
-## Offen
-
-- Ob `sessions/77` (Kern hält Terminals von Agenten) zuerst kommt. Beide brauchen denselben Umbau des Besitzes.
 
 ## Reihenfolge
 

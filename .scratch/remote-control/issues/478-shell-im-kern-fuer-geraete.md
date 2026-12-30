@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent — vom Nutzer zurückgestellt, Bau später
 
 Plan: [Gemeinsames Terminal](../specs/gemeinsames-terminal.md) · Entscheidungen 1 bis 8 · Verwandt: sessions/77 (Kern hält direkte Terminals), sessions/119 (Shells sind keine Sessions), agenten-zugriff/60 (`remote.screen`, `remote.input`)
 
@@ -41,4 +41,5 @@ Plan: [Gemeinsames Terminal](../specs/gemeinsames-terminal.md) · Entscheidungen
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer. Die Bestätigung für schon berechtigte Geräte im letzten Kriterium hat der Nutzer am selben Tag angenommen.
-- 30.12.2026: Vom Nutzer freigegeben, wird als erstes Ticket gebaut.
+- 30.12.2026: Vom Nutzer freigegeben, wird als erstes Ticket gebaut, vor sessions/77.
+- 30.12.2026: Vom Nutzer zurückgestellt („Wir brauen das später“).
