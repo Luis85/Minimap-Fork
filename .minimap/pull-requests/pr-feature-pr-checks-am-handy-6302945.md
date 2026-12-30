@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-pr-checks-am-handy-6302945"
 title: "Eigene Checks am Handy bedienen"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T18:39:43.329Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/pr-checks-am-handy"
 base: "main"
 worktree: ".claude/worktrees/pr-checks-am-handy"
 created_at: "2026-12-30T18:39:43.329Z"
-updated_at: "2026-12-30T18:39:43.329Z"
-github: null
+updated_at: "2026-12-30T18:40:07.612Z"
+github:
+  number: 430
+  url: "https://github.com/MichaelKayos/Minimap/pull/430"
+  node_id: "PR_kwDOWAAyNc8AAAABbn2Zdw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "87c718cb610b8c2a81a22e1e92803b308192a384"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 661
+  deletions: 148
+  changed_files: 50
+  commits: 4
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:40:04Z"
+  updated_at: "2026-12-30T18:40:06Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:40:07.612Z"
 ---
 
 # Eigene Checks am Handy bedienen
 
-`pr-feature-pr-checks-am-handy-6302945` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-pr-checks-am-handy-6302945` · [#430](https://github.com/MichaelKayos/Minimap/pull/430) · Stufe: in-development
 
 ## Worum es geht
 
@@ -73,5 +111,9 @@ Gebaute Handyseite mit Testdaten.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-pr-checks-am-handy-6302945 -->
 
 ## Kommentare
