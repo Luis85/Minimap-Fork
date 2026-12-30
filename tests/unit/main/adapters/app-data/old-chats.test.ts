@@ -46,18 +46,53 @@ describe('die Dateien', () => {
   const files = { whole: join(folder, 'whole.json'), tail: join(folder, 'tail.json') }
   const drop = () => dropOldChats({ files, ids, retryBusy: false })
 
-  it('die übrigen Chats stehen danach Zeichen für Zeichen da, auch wenn im Ende neue Felder stehen', () => {
+  it('lässt die Gesamtdatei einer neueren Fassung und ihr Ende bytegleich stehen', () => {
+    const stored = Buffer.from(JSON.stringify({ version: 2, ...whole }, null, 2))
+    const base = markOf(whole.entries as never)
+    const tail = Buffer.from(JSON.stringify({ version: 1, format: 1, base, entries: [{ from: 0, entry: gone }] }))
+    writeFileSync(files.whole, stored)
+    writeFileSync(files.tail, tail)
+    expect(drop()).toBe(false)
+    expect(readFileSync(files.whole)).toEqual(stored)
+    expect(readFileSync(files.tail)).toEqual(tail)
+  })
+
+  it('lässt ein Ende zu einem fremden Stand auch auf der Platte bei seiner bisherigen Basis', () => {
+    const keptTail = { from: 0, entry: other }
+    const tail = {
+      version: 1,
+      format: 1,
+      base: markOf([gone, other] as never),
+      entries: [{ from: 0, entry: gone }, keptTail]
+    }
+    writeFileSync(files.whole, JSON.stringify({ version: 1, ...whole }))
+    writeFileSync(files.tail, JSON.stringify(tail))
+    expect(drop()).toBe(true)
+    expect(JSON.parse(readFileSync(files.whole, 'utf8'))).toEqual({ version: 1, format: 1, entries: [kept] })
+    expect(JSON.parse(readFileSync(files.tail, 'utf8'))).toEqual({ ...tail, entries: [keptTail] })
+  })
+
+  it('entfernt den gelöschten Chat aus beiden Dateien und bewahrt die übrigen samt neuen Feldern', () => {
     // Diese Felder kennt Beta 9 nicht; mit ihnen in der großen Datei läse sie keinen einzigen Chat.
     const { conversation } = kept
     const snapshot = { ...conversation.snapshot, allowsAll: true, contextUsage: { current: 5 } }
     const newer = { from: 0, entry: { ...kept, conversation: { ...conversation, snapshot } } }
     const entries = [gone, kept, other]
-    const tail = { version: 1, format: 1, base: markOf(entries as never), entries: [newer] }
+    const tail = {
+      version: 1,
+      format: 1,
+      base: markOf(entries as never),
+      entries: [{ from: 0, entry: gone }, newer]
+    }
     writeFileSync(files.whole, JSON.stringify({ version: 1, format: 1, entries }, null, 2))
     writeFileSync(files.tail, JSON.stringify(tail))
     expect(drop()).toBe(true)
     expect(readFileSync(files.whole, 'utf8')).toBe(JSON.stringify({ version: 1, format: 1, entries: [kept, other] }))
-    expect(JSON.parse(readFileSync(files.tail, 'utf8')).entries).toEqual([newer])
+    expect(JSON.parse(readFileSync(files.tail, 'utf8'))).toEqual({
+      ...tail,
+      base: markOf([kept, other] as never),
+      entries: [newer]
+    })
   })
 
   it('ohne Ende entsteht keines', () => {
