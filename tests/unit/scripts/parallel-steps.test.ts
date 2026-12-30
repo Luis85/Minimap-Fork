@@ -8,6 +8,7 @@ import {
   runLanes,
   runPhases,
   runSteps,
+  skippedChecks,
   skippedLines,
   typecheckLanes,
   typecheckSteps
@@ -156,18 +157,28 @@ describe('checkFastLanes', () => {
     expect(steps.at(-1)?.args.slice(1, 4)).toEqual(['run', '--passWithNoTests', 'tests/unit/a.test.ts'])
   })
 
-  it('fährt auf einem kleinen Rechner alles nacheinander, ohne die Oberfläche, und nennt sie übersprungen (testarchitektur/101)', () => {
+  it('fährt auf einem kleinen Rechner alles nacheinander, ohne die Oberfläche und ohne oxlint (testarchitektur/101, infrastructure/45)', () => {
     const lanes = checkFastLanes('node', '/r', ['--changed'], { small: true })
     expect(lanes).toHaveLength(1)
+    // Ein leeres Glied stünde als „bestanden“ ohne Namen in der Ausgabe.
+    expect(lanes.flat().every((chain) => chain.length > 0)).toBe(true)
     expect(lanes.flat(2).map(({ name }) => name)).toEqual([
       'Typen: Quellen des Hauptprozesses und Tests von src/shared',
       'Typen: Tests des Hauptprozesses',
       'Typen: Tests von IPC, App und Agenten-Zugriff, übrige Tests',
       'Typen: E2E',
       'Typen: scripts/',
-      'oxlint',
       'Vitest (betroffene Tests)'
     ])
+  })
+
+  it('nennt auf einem kleinen Rechner, was ausgelassen ist, sonst nichts', () => {
+    expect(skippedChecks({ small: false, types: true })).toEqual([])
+    expect(skippedLines(skippedChecks({ small: true, types: false }))).toBe('oxlint: übersprungen, prüft die CI\n')
+    const all = skippedChecks({ small: true, types: true })
+    expect(all.at(-1)).toBe('oxlint')
+    expect(all.slice(0, -1).every((name) => name.startsWith('Typen: '))).toBe(true)
+    expect(all.length).toBeGreaterThan(1)
     expect(skippedLines(['Typen: Oberfläche (Vue)'])).toBe('Typen: Oberfläche (Vue): übersprungen, prüft die CI\n')
   })
 })
