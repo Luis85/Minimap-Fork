@@ -225,11 +225,19 @@ function differs(draft: Draft, data: SavedDraft) {
     JSON.stringify(draft.references) !== JSON.stringify(data.references)
   )
 }
-export function restoreDraft(draft: Draft, data: SavedDraft, sent: Set<string>, accepted?: Set<string>) {
-  const local = draft.queue.items.filter((item) => !sent.has(item.id))
-  const ids = new Set(local.map((item) => item.id))
-  draft.queue.items = [...local, ...data.items.filter((item) => !ids.has(item.id) && !sent.has(item.id)).map(localTask)]
-  draft.queue.waiting = null
+export function restoreDraft(
+  draft: Draft,
+  data: SavedDraft,
+  accepted: Set<string>,
+  sent: ReadonlyMap<string, string> = new Map()
+) {
+  const { queue } = draft
+  const merged = mergeWaiting(queue.items, [], data.items, sent)
+  if (!merged.items) return true
+  const ordered = localOrder(queue.items, merged.items)
+  if (queue.items[0]?.id !== ordered[0]?.id) queue.failed = false
+  queue.items = ordered
+  queue.waiting = null
   // Ein lokaler Plan kann nach dem Schließen des Chats noch im Store liegen.
   // Vor der Wahl darf ihn weder der gelesene Plan noch dessen Verlauf ersetzen.
   if (differs(draft, data)) return true

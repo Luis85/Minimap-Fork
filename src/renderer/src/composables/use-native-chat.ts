@@ -223,7 +223,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const context = sendContext()
-      if (queue.failed && !(await feed.persisted.prepareRetry(item))) return
+      const saving = feed.persisted.prepareStart(item)
+      if (saving && (!(await saving) || queue.items[0] !== item)) return
       const commandId = item.id
       item.attempted = commandId
       queue.failed = false

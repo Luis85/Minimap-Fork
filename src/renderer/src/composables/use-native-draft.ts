@@ -13,7 +13,7 @@ import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import { replaceAttempt } from '../sessions/native-queue'
-import { savingEdits } from '../sessions/native-queue-edits'
+import { directEdit, includeReplaced, savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
   draftContent,
@@ -64,7 +64,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     for (const [id, turn] of turns) {
       if (!turn.provisional || !refused.has(id)) ids.set(id, turn.prompt)
     }
-    return ids
+    return includeReplaced(ids)
   })
   const accepted = new Set<string>()
   const attempts = (rows: SavedDraft['items']) => currentAttempts(draft.queue, rows, sent.value)
@@ -98,6 +98,15 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     await flush()
     while (saving) await saving
     return !disposed && !unsaved.value && !conflict.value && content() === saved
+  }
+  function prepareStart(item: (typeof draft.queue.items)[number]) {
+    if (draft.queue.failed) return prepareRetry(item)
+    const old = item.edited && previous.find((row) => row.id === item.id)
+    if (!old || old.text === item.text) return
+    const id = directEdit(item.id)
+    if (!id) return commit()
+    replaceAttempt(draft.queue, item.id, id)
+    item.id = id
   }
   /** Vor einem ausdrücklichen neuen Versuch muss der Entwurf die neue Kennung tragen.
    * Sonst könnten nach einem Neustart alter Auftrag und neuer Verlauf nebeneinander stehen. */
@@ -211,9 +220,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (data) {
       historyOf(data, current)
       const currentItems = attempts(data.items)
-      const merged = mergeWaiting(draft.queue.items, [], currentItems, sent.value)
-      if (!merged.items || restoreDraft(draft, { ...data, items: currentItems }, new Set(sent.value.keys()), accepted))
-        conflict.value = data
+      if (restoreDraft(draft, { ...data, items: currentItems }, accepted, sent.value)) conflict.value = data
       else {
         baseline(data)
         planHistory = []
@@ -317,7 +324,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   return {
     restore,
     refused,
-    prepareRetry,
+    prepareStart,
     remember,
     append,
     unsaved,

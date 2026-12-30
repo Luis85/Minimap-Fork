@@ -1,3 +1,5 @@
+import { is, uuid } from 'valibot'
+import { identifier } from '../../../shared/sessions/native-values'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
 
@@ -7,16 +9,38 @@ type Item = Draft['queue']['items'][number]
 // Eine neue Fassung braucht eine eigene Kennung für den Start. Für die Entwurfswahl
 // müssen zwei Fenster weiterhin erkennen können, welchen Auftrag beide bearbeitet haben.
 // Frühere Kennungen (in der App UUIDs) sind bereits der gemeinsame Ursprung.
-const version = /^edit:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}:(.+)$/s
-function queueOrigin(id: string) {
-  return version.exec(id)?.[1] ?? id
+const token = uuid()
+function version(id: string) {
+  const match = /^(edit|send):([^:]+):(.+)$/s.exec(id)
+  if (match && is(token, match[2])) return { direct: match[1] === 'send', previous: match[3]! }
+}
+
+function queueOrigin(id: string): string {
+  const edit = version(id)
+  return edit ? queueOrigin(edit.previous) : id
 }
 
 export function editedId(id: string) {
   const next = crypto.randomUUID()
   const changed = `edit:${next}:${queueOrigin(id)}`
   // Auch ungewöhnlich lange Kennungen aus alten Entwürfen bleiben gültig (identifier).
-  return changed.length <= 200 ? changed : next
+  return is(identifier, changed) ? changed : next
+}
+
+/** Beim direkten Klick kann die vorherige Fassung noch auf der Platte stehen.
+ * Die Quittung muss auch dann deren genaue Kennung ersetzen, nie die einer
+ * konkurrierenden Bearbeitung. Für lange Kennungen zuerst regulär sichern. */
+export function directEdit(id: string) {
+  const changed = `send:${crypto.randomUUID()}:${id}`
+  return is(identifier, changed) ? changed : undefined
+}
+
+export function includeReplaced(sent: Map<string, string>) {
+  for (const [id, prompt] of sent) {
+    const edit = version(id)
+    if (edit?.direct && !sent.has(edit.previous)) sent.set(edit.previous, prompt)
+  }
+  return sent
 }
 
 /** Bei mehrdeutiger Zuordnung keine eigenständigen Einträge zusammenlegen. */
