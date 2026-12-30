@@ -2,11 +2,59 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
+import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { deferred } from '@tests/support/deferred'
 import { initial, link, mounts, open, sessionId } from './native-chat-context-world'
 
 const unsaved = 'Entwurf nicht lokal gespeichert. Prüfe Änderungen in einem anderen Fenster.'
+const task = (id: string, text: string): SavedDraft['items'][number] => ({
+  id,
+  text,
+  quote: '',
+  references: [],
+  options: { model: 'm', effort: null, profile: 'read-only' }
+})
+
+const plan = {
+  commandId: 'plan',
+  phase: 'review' as const,
+  goal: 'Gehen',
+  steps: [{ text: 'Weg prüfen', done: false }]
+}
+
+async function collision(original: SavedDraft['items'], incoming: SavedDraft['items'], sent: string[] = []) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const first: SavedDraft = { text: 'A', revision: 'r1', quote: '', references: [], items: original }
+  const { wrapper, start, api, pinia } = await open([link], false, { ...initial, draft: first })
+  const draft = useNativeChatStore(pinia).draftFor(initial.snapshot.sessionId)
+  let latest: SavedDraft = { ...first, revision: 'r2', text: 'C', items: incoming, plan }
+  api.answer(contract.native.saveDraft, ({ previous, draft }) => {
+    if (previous !== latest.revision) return { reason: 'busy' }
+    latest = draft
+    return { value: true }
+  })
+  api.native.snapshot.mockImplementation(async () => ({
+    value: {
+      ...initial,
+      draft: latest,
+      history: sent.map((commandId) => ({ commandId, prompt: 'Gesendet', events: [] }))
+    }
+  }))
+  const field = wrapper.get('form textarea')
+  await field.setValue('B')
+  async function conflict() {
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.saveDraft).toHaveBeenCalledOnce()
+    expect(wrapper.get('.queue .stored').text()).toBe('Gespeicherten Entwurf')
+  }
+  async function choose(stored: boolean) {
+    await wrapper.get(stored ? '.queue .stored' : '.queue .local').trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(start).not.toHaveBeenCalled()
+  }
+  return { wrapper, field, draft, api, start, conflict, choose, saved: () => latest }
+}
 
 afterEach(() => {
   vi.useRealTimers()
@@ -139,4 +187,45 @@ it('wiederholt beim Schließen während des Nachlesens den abgewiesenen Schreibv
   expect(saveDraft).toHaveBeenCalledTimes(1)
   expect(snapshot).toHaveBeenCalledTimes(2)
   expect(start).not.toHaveBeenCalled()
+})
+
+it.each([true, false])(
+  'schützt bei der Wahl alle offenen Aufträge und filtert den Verlauf (gespeichert %s)',
+  async (stored) => {
+    const gone = task('gone', 'Entfernt')
+    const seen = task('seen', 'Schon begonnen')
+    const before = task('existing', 'Vorher')
+    const after = task('existing', 'Anderswo geändert')
+    const pending = task('shared', 'Nachsehen')
+    const local = task('mine', 'Nachsehen')
+    const { draft, wrapper, api, field, saved, choose, conflict } = await collision(
+      [gone, before],
+      [pending, seen, after],
+      [seen.id]
+    )
+    draft.queue.items.push({ ...local, attachments: [] })
+    await conflict()
+    await choose(stored)
+    expect(saved().items).toEqual([pending, after, local])
+    expect(saved().text).toBe(stored ? 'C' : 'B')
+    expect(field.element.value).toBe(saved().text)
+    expect(draft.queue.items.map((row) => row.id)).toEqual(['shared', 'existing', 'mine'])
+    expect(wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
+    expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+    expect(api.native.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous: 'r2' }))
+    if (stored) {
+      expect(saved().plan).toEqual(plan)
+      expect(draft.plan).toEqual(plan)
+      expect(wrapper.get<HTMLTextAreaElement>('.native-plan textarea').element.value).toBe('Weg prüfen')
+    }
+  }
+)
+
+it('übernimmt die gelesene Fassung mit ihrem Plan ohne erneutes Speichern', async () => {
+  const { draft, conflict, choose, saved, api } = await collision([], [])
+  await conflict()
+  await choose(true)
+  expect(saved()).toMatchObject({ text: 'C', plan, revision: 'r2' })
+  expect(draft.plan).toEqual(plan)
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
 })
