@@ -3,7 +3,7 @@ import type { AbsolutePath, EventId } from '../../../shared/brands'
 import { createRunMonitor, createWorkflowLibrary, projectEvents, type createFastlane } from '../../workflows'
 import type { WindowConnection } from '../../ports/connection'
 import { fastlaneFeature } from '../fastlane-feature'
-import type { RunParts } from './run-parts'
+import { worktreesOf, type RunParts } from './run-parts'
 
 export type RunMonitor = ReturnType<typeof createRunMonitor>
 type MonitorParts = Parameters<typeof createRunMonitor>[0]
@@ -86,7 +86,12 @@ export function runMonitor(
           .some((item) => item.page.id === page.id && item.environment.path === environment)
     },
     data: parts.workflows,
-    library: createWorkflowLibrary(files, environment, parts.contributions?.workflowDefinitions),
+    library: createWorkflowLibrary(
+      files,
+      environment,
+      parts.contributions?.workflowDefinitions,
+      worktreesOf(parts, environment)
+    ),
     cipher: parts.workflowCipher,
     prepareWorkspace: actors?.prepareWorkspace,
     executors: actors?.executors ?? [],

@@ -27,6 +27,8 @@ interface Parts extends Pick<WorkflowRuns, 'grant' | 'preview'> {
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   /** Die Dateien, aus denen eine Erweiterung eine Fassung ableitete. */
   sourcesOf?: ContributedSources | undefined
+  /** Dort sucht `sourcesOf`, was der Ordner der Umgebung nicht enthält (checks/13). */
+  worktrees?: (() => readonly AbsolutePath[]) | undefined
   /** Eine Bitte kam dazu, ging oder ist entschieden. */
   changed: () => void
 }
@@ -66,13 +68,21 @@ export function createGrantRequests(parts: Parts) {
   const settle = (ids: ReadonlyMap<string, StoredRequest['state']>) =>
     write((own) => own.map((row) => (isOpen(row) && ids.has(row.id) ? decided(row, ids.get(row.id)!) : row)))
 
+  async function sourcesOf(version: { id: string; version: string }) {
+    for (const folder of [environment, ...(parts.worktrees?.() ?? [])]) {
+      const found = await parts.sourcesOf?.(agentView(parts.files), folder, version)
+      if (found) return found
+    }
+    return undefined
+  }
+
   /** Die Dateien jeder Fassung im Plan; ohne die, die keine Erweiterung ableitete. */
   async function sourcesIn({ plan, calls = [] }: Live) {
     const versions = [plan, ...calls.map((called) => called.plan)]
     const found = await Promise.all(
       versions.map(async ({ id, version }) => ({
         workflow: id,
-        sources: await (parts.sourcesOf?.(agentView(parts.files), environment, { id, version }) ?? undefined)
+        sources: await sourcesOf({ id, version })
       }))
     )
     return found.flatMap(({ workflow, sources }): { workflow: string; sources: readonly WorkflowSource[] }[] =>

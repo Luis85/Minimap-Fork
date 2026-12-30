@@ -12,6 +12,7 @@
  * mit `window`. Welche Funktion ein Agent rufen darf, entscheiden die Operationen (workflow-board/88 bis 91). Was aus der
  * Bibliothek kommt, sieht jeder Aufrufer mit seinen Dateien, auch in den Strömen, und den Stapel anderer Ordner sieht nur der Besitzer.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import type { OutputOf } from '../../shared/contract/define'
 import type {
   CatchUp,
@@ -59,6 +60,8 @@ export interface WorkflowRuns {
   grant(input: RunGrant): Answer<'grant'>
   /** Bitten der Agenten um eine Freigabe und die Entscheidung des Menschen (checks/11). */
   requests: GrantRequests
+  /** Die Worktrees der Umgebung, in denen ein Lauf arbeiten kann (checks/13). */
+  worktrees(): readonly AbsolutePath[]
   /** Ohne Erteilung `denied`. */
   start(input: VersionStart): Answer<'start'>
   control(input: RunControl): Answer<'control'>

@@ -8,16 +8,19 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import { measured } from '../../../../shared/checks/measurements'
 import { checkResult } from '../../../../shared/checks/results'
 import { checkSources, createMeasurements, readProjectChecks } from '../../../checks'
+import { pathPlatformFor } from '../../../../shared/path-containment'
 import { checksPlugin } from '../../../../shared/plugins/checks'
 import type { AgentApiGate } from '../../../agent-api'
-import type { GitCheckout, GitWorkflow } from '../../../ports/git'
+import type { GitCheckout, GitWorkflow, GitWorktrees } from '../../../ports/git'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { HostPlatform } from '../../../ports/host-platform'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import { askGate, type AgentOperationParts } from '../../routes/agent-operations'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
 import { defineMainPlugin } from '../define'
+import { checkFolder } from './folder'
 import { checkHandlers } from './operations'
 import { projectStanding } from './standing'
 
@@ -31,6 +34,8 @@ interface ChecksCore {
   agentGate: AgentOperationParts['gate']
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
+  worktrees: Pick<GitWorktrees, 'rootsOf'>
+  platform: Pick<HostPlatform, 'id'>
 }
 
 type Context = CoreContext<ChecksCore>
@@ -50,13 +55,16 @@ export const checksMain = defineMainPlugin(checksWithContract, {
     extensionGate: true,
     agentGate: true,
     registry: { environmentOf: true },
-    scopes: { scopeOf: true }
+    scopes: { scopeOf: true },
+    worktrees: { rootsOf: true },
+    platform: { id: true }
   } satisfies CoreFields<ChecksCore>,
   provides(context: Context) {
-    const { files, git, extensionGate } = context.core
+    const { files, git, extensionGate, worktrees, platform } = context.core
     const measurements = createMeasurements(() => context.api.data)
     return {
       ...{ files, measurements },
+      folderOf: checkFolder(worktrees, pathPlatformFor(platform.id)),
       originOf: (environment: AbsolutePath) => originIn(context.core, environment),
       standing: projectStanding({
         ...{ files, measurements, git: git.workflow },
@@ -70,7 +78,8 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       metrics: askGate({ gate: core.agentGate, registry: core.registry, scopeOf: core.scopes.scopeOf }, checks.metrics)
     })
   }),
-  operations: ({ provided: { files, measurements, originOf } }) => checkHandlers(files, measurements, originOf),
+  operations: ({ provided: { files, measurements, originOf, folderOf } }) =>
+    checkHandlers(files, measurements, originOf, folderOf),
   contributes: {
     workflowDefinitions: () => ({
       async of(files, environment) {

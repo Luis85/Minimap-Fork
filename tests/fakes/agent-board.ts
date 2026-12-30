@@ -183,6 +183,7 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
   for: () => ({
     ...{ list: unasked, basis: unasked, preview: unasked, start: unasked, control: unasked, repeat: unasked },
     ...{
+      worktrees: () => [],
       testService: unasked,
       grant: unasked,
       revoke: unasked,

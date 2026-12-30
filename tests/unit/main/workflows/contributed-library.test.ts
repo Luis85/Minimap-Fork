@@ -53,3 +53,18 @@ it('gelesen wird jedes Mal neu, mit den Dateien des Aufrufers', async () => {
   expect(await library.list()).toMatchObject({ items: [] })
   expect(seen).toEqual([true])
 })
+
+it('eine genau genannte Fassung findet sich auch in einem Worktree, die Liste nennt sie nicht (checks/13)', async () => {
+  const tree = absolutePath('/projekt-fix')
+  const changed = { ...lint, version: 'v2' }
+  const of = async (_files: unknown, folder: string) => [folder === tree ? changed : lint]
+  const library = createWorkflowLibrary(
+    memoryFiles({}),
+    root,
+    () => [of],
+    () => [tree]
+  )
+  expect(await library.version({ id: 'probe:lint', version: 'v2' })).toMatchObject({ definition: changed })
+  expect(await library.version({ id: 'probe:lint', version: 'v3' })).toMatchObject({ reason: 'binding' })
+  expect(await library.list()).toMatchObject({ items: [{ version: 'v1' }] })
+})

@@ -54,8 +54,8 @@ function recursive(runs: Parts['runs'], parent: WorkflowRun, child: string) {
 }
 
 /** Der aufgerufene Lauf arbeitet im Worktree des ersten und startet Sessions wie er (workflows/74). */
-function inheritedFrom({ pull, runId, unattended }: WorkflowRun) {
-  return { pull: pull && { ...pull, owner: pull.owner ?? runId }, unattended }
+function inheritedFrom({ pull, runId, unattended, worktree }: WorkflowRun) {
+  return { pull: pull && { ...pull, owner: pull.owner ?? runId }, unattended, worktree }
 }
 
 export function createChildCalls(parts: Parts) {

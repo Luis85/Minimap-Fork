@@ -46,6 +46,8 @@ export const runSummarySchema = v.object({
   pull: v.optional(v.string()),
   /** Genau dieser Commit wurde geprüft, in einem eigenen Worktree. */
   commit: v.optional(v.string()),
+  /** Der Worktree, in dem er arbeitet, wenn es nicht der Ordner der Umgebung ist. */
+  worktree: v.optional(v.string()),
   /** Der Lauf, der diesen aufrief. */
   calledBy: v.optional(v.string())
 })
@@ -108,6 +110,7 @@ export function summarizeRun({ run }: Pick<MonitoredRun, 'run'>, now: number): R
     ...(last.blockedBy && { blockedBy: last.blockedBy }),
     ...(run.pull && { pull: run.pull.number }),
     ...(run.pull?.commit && { commit: run.pull.commit }),
+    ...(run.worktree && { worktree: run.worktree }),
     ...(run.source?.kind === 'call' && { calledBy: run.source.runId })
   }
 }

@@ -29,14 +29,15 @@ export const workflowsStart = defineOperation({
   ...change,
   id: 'workflows.start',
   idempotent: false,
-  input: v.strictObject({ ...versionFields, values }),
+  input: v.strictObject({ ...versionFields, values, worktree: v.optional(runKey) }),
   output: started,
   reasons: startReasons,
   description:
     'Starts a run of a published version of a workflow ("id", "version", "file" from workflows.list) with the values ' +
     'of its start fields, and answers with the id of the run. It grants nothing: denied means that the human has not ' +
     'allowed this version, or one it calls, on this computer; then nothing starts, and workflows.request-grant asks the ' +
-    `human for it. ${RUNS_ON}${PLAN_REASONS}` +
+    'human for it. "worktree", the full path of a worktree of your environment, makes its steps work there; ' +
+    `outside-scope: it is not one. ${RUNS_ON}${PLAN_REASONS}` +
     'inputs: a value is missing or does not fit its field. corrupt: the journal of the runs cannot be read.',
   example: { id: 'review', version: '1', file: 'Review--1.bpmn', values: { 'start.branch': 'main' } }
 })

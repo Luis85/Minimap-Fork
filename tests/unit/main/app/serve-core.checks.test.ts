@@ -2,7 +2,7 @@
  * Checks gegen den Kern ohne Fenster (checks/04): Die CLI listet, startet und liest sie; ausgeführt werden echte Skripte
  * mit der Shell dieses Systems. Freigeben kann sie nicht, das tut hier der Test an ihrer Stelle im Profil.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
@@ -78,10 +78,11 @@ async function world({ folder = project(), gitCli, runGit }: World = {}) {
   }
   const { ask, mcp } = await serveFolders([folder], { level: 'control', over })
   const say = (verb: string, input: object = {}) => ask(folder, ['checks', verb, JSON.stringify(input)])
-  const inspect = async (name: string) => (await say('inspect', { name })).result as unknown as Inspected
+  const inspect = async (name: string, place: object = {}) =>
+    (await say('inspect', { name, ...place })).result as unknown as Inspected
   /** Am Fenster täte es der Mensch: jede Fassung mit allen Rechten ihres Plans. */
-  async function approve(name: string) {
-    const { workflow } = await inspect(name)
+  async function approve(name: string, place: object = {}) {
+    const { workflow } = await inspect(name, place)
     const { plan, calls } = (await ask(folder, ['workflows', 'effect-plan', JSON.stringify(workflow)])).result as {
       plan: Plan
       calls: { plan: Plan }[]
@@ -97,9 +98,9 @@ async function world({ folder = project(), gitCli, runGit }: World = {}) {
   }
   const resultsOf = async (input: object) => (await say('results', input)).result['results'] as Result[]
   /** Startet und wartet auf das Ende. */
-  async function finish(name: string): Promise<Result> {
-    const begun = await say('run', { name })
-    expect(begun).toMatchObject({ ok: true, result: { run: expect.any(String) } })
+  async function finish(name: string, place: object = {}): Promise<Result> {
+    const begun = await say('run', { name, ...place })
+    expect(begun).toMatchObject({ ok: true, result: { run: expect.any(String), ...place } })
     return vi.waitFor(
       async () => {
         const [one] = await resultsOf({ run: begun.result['run'] })
@@ -297,3 +298,48 @@ it('der Pull Request zeigt den Pflicht-Check aus dem Ziel-Branch und seinen Lauf
   await git('commit', '--allow-empty', '-m', 'weiter')
   expect(await lint()).toMatchObject({ state: 'stale', because: 'commit' })
 })
+
+it(
+  'ein Agent legt im eigenen Worktree einen Check an und prüft dort, der Hauptordner bleibt, wie er ist',
+  async () => {
+    const { cli, git, repo } = await realGitRepo()
+    await git('config', 'user.name', 'Test')
+    await git('config', 'user.email', 'test@example.invalid')
+    await git('commit', '--allow-empty', '-m', 'Start')
+    const worktree = `${repo}-agent`
+    await git('worktree', 'add', '-b', 'feature', worktree)
+    const { ask, say, approve, inspect, finish, resultsOf } = await world({ folder: repo, gitCli: cli })
+    const there = { worktree }
+    mkdirSync(join(worktree, 'pruefen'), { recursive: true })
+    writeFileSync(join(worktree, 'pruefen/neu.mjs'), script('neu', 0))
+    await vi.waitFor(async () => expect(await say('list', there)).toMatchObject({ ok: true, result: { checks: [] } }))
+    const saved = { text: 'run: pruefen/neu.mjs\n', revision: null, ...there }
+    expect(await say('save', { name: 'neu', ...saved })).toMatchObject({ ok: true })
+    expect(await say('save', { name: 'gruppe', ...saved, text: 'checks: [neu]\n' })).toMatchObject({ ok: true })
+    expect(existsSync(join(repo, '.minimap/checks/neu.yaml'))).toBe(false)
+    expect(await say('inspect', { name: 'neu' })).toMatchObject({ reason: 'not-found' })
+
+    expect(await say('run', { name: 'gruppe', ...there })).toMatchObject({ reason: 'denied' })
+    const { workflow } = await inspect('gruppe', there)
+    const asked = await ask(repo, ['workflows', 'request-grant', JSON.stringify({ ...workflow, reason: 'Mein Fix' })])
+    expect(asked).toMatchObject({ ok: true })
+    await approve('gruppe', there)
+    const all = await finish('gruppe', there)
+    expect(all).toMatchObject({ state: 'passed', worktree, uncommitted: true })
+    expect(all).toHaveProperty('commit', (await git('-C', worktree, 'rev-parse', 'HEAD')).trim())
+    expect(await resultsOf({ name: 'neu' })).toMatchObject([{ state: 'passed', worktree }])
+    expect(readFileSync(join(worktree, 'lief.txt'), 'utf8').trim()).toBe('neu')
+    expect(existsSync(join(repo, 'lief.txt'))).toBe(false)
+    // Die Zeiten stehen beim Projekt.
+    await vi.waitFor(async () =>
+      expect((await say('metrics', { name: 'neu' })).result).toMatchObject({ checks: [{ runs: 1, passed: 1 }] })
+    )
+
+    const outside = { worktree: `${repo}-fremd` }
+    expect(await say('run', { name: 'neu', ...outside })).toMatchObject({ reason: 'outside-scope' })
+    expect(await ask(repo, ['workflows', 'start', JSON.stringify({ ...workflow, ...outside })])).toMatchObject({
+      reason: 'outside-scope'
+    })
+  },
+  LIMIT
+)

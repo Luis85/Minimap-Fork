@@ -56,13 +56,19 @@ export interface TriggerFeed {
   since: NonNullable<TriggerSources['since']>
 }
 
+/** Die Worktrees dieser Umgebung, wie Git sie zuletzt nannte. */
+export const worktreesOf =
+  ({ worktrees }: Pick<RunParts, 'worktrees'>, environment: AbsolutePath) =>
+  (): readonly AbsolutePath[] =>
+    (worktrees?.rootsOf?.(environment) ?? []) as readonly AbsolutePath[]
+
 export interface RunParts {
   /** Die offenen Umgebungen, mit Fenster oder ohne: Nur in ihnen tickt etwas. */
   opener: { openEnvironments(): readonly AbsolutePath[] }
   trackActivity?: TrackActivity | undefined
   board?: Board | undefined
   worktrees?:
-    | (Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged'>>)
+    | (Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged' | 'rootsOf'>>)
     | undefined
   /** HEAD für die Auslöser auf Git und der geprüfte Commit eines Tickets (Port `Git`, architecture/134). */
   git: { workflow: Pick<GitWorkflow, 'head'>; review?: Pick<GitReview, 'head'> | undefined }

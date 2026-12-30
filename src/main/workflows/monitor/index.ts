@@ -181,7 +181,8 @@ export function createRunMonitor(given: MonitorParts) {
     // Während die Eingreifer urteilten, kann jemand die Rechte entzogen haben.
     const revoked = consent.lacking(ready.plan, ready.calls)
     if (revoked) return revoked
-    return begin(() => runs.start(doc.definition, runId, { values, approved: ready.plan, gate }))
+    const { worktree } = input
+    return begin(() => runs.start(doc.definition, runId, { values, approved: ready.plan, gate, worktree }))
   }
 
   /** Eine Wiederholung darf nie selbst Freigaben erteilen. Nach der letzten

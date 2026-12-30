@@ -14,7 +14,9 @@ import { holdReasonSchema } from '../../workflows/journal'
 const common = { useCase: 'use-checks', needsApp: true } as const
 const read = { ...common, access: 'see', effect: 'read' } as const
 const change = { ...common, access: 'control', effect: 'write' } as const
-const named = v.strictObject({ name: runKey })
+/** Der volle Pfad eines Worktrees der Umgebung; ohne ihn gilt der, in dem der Aufrufer selbst arbeitet (checks/13). */
+const place = { worktree: v.optional(runKey) }
+const named = v.strictObject({ name: runKey, ...place })
 const run = v.strictObject({ run: runKey })
 const RESULT_ROWS = 20
 
@@ -31,6 +33,9 @@ const checkFields = {
   workflow: v.strictObject(versionFields)
 }
 
+const PLACE =
+  'An agent that works in a worktree of the environment uses the checks there; "worktree", the full path of a worktree, ' +
+  'names another one, and the path of the environment its own folder. outside-scope: it is none of them. '
 const unreadable = { unavailable: planReasons.unavailable } as const
 const unknown = { 'not-found': COMMON_REASONS['not-found'], ...unreadable } as const
 const UNREADABLE = 'unavailable: the folder with the checks cannot be read. '
@@ -39,7 +44,7 @@ const NO_CHECK = 'not-found: there is no valid check with this name; checks.list
 const checksList = defineOperation({
   ...read,
   id: 'checks.list',
-  input: v.strictObject({}),
+  input: v.strictObject(place),
   output: v.strictObject({
     checks: v.array(v.strictObject(checkFields)),
     problems: v.array(
@@ -53,7 +58,7 @@ const checksList = defineOperation({
     'optionally "title", "on" (opened, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots. To add or ' +
     'change a check, use checks.save or edit its file. ' +
-    `"problems" names each file and field that is not valid; the other checks still work. ${UNREADABLE}`
+    `"problems" names each file and field that is not valid; the other checks still work. ${PLACE}${UNREADABLE}`
 })
 
 const checkName = v.pipe(v.string(), v.regex(CHECK_NAME))
@@ -74,7 +79,7 @@ const WRITE_FAILED = 'write-failed: the file could not be written or is a link; 
 const checksSource = defineOperation({
   ...read,
   id: 'checks.source',
-  input: v.strictObject({ name: checkName }),
+  input: v.strictObject({ name: checkName, ...place }),
   output: v.strictObject({
     file: v.string(),
     text: v.string(),
@@ -95,7 +100,8 @@ const checksSave = defineOperation({
     name: checkName,
     text: v.pipe(v.string(), v.maxBytes(MAX_CHECK_BYTES)),
     /** `null` legt neu an. */
-    revision: v.nullable(revision)
+    revision: v.nullable(revision),
+    ...place
   }),
   output: v.strictObject({ file: v.string(), revision: v.string() }),
   reasons: {
@@ -104,7 +110,7 @@ const checksSave = defineOperation({
     unavailable: planReasons.unavailable
   },
   description:
-    'Writes .minimap/checks/<name>.yaml in the folder of your environment, only if "text" is valid there; its fields ' +
+    'Writes .minimap/checks/<name>.yaml in your folder ("worktree" as in checks.list), only if "text" is valid there; its fields ' +
     'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write the script ' +
     'first. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
@@ -118,7 +124,7 @@ const checksRemove = defineOperation({
   ...change,
   id: 'checks.remove',
   destructive: true,
-  input: v.strictObject({ name: checkName, revision }),
+  input: v.strictObject({ name: checkName, revision, ...place }),
   output: v.strictObject({ file: v.string() }),
   reasons: { ...{ referenced: 'other', changed: 'conflict', 'write-failed': 'other' }, ...unknown },
   description:
@@ -148,10 +154,11 @@ const checksRun = defineOperation({
   id: 'checks.run',
   idempotent: false,
   input: named,
-  output: v.strictObject({ run: runKey }),
+  output: v.strictObject({ run: runKey, worktree: v.optional(v.string()) }),
   reasons: { ...startReasons, ...unknown },
   description:
-    'Runs a check or a group in the folder of your environment as it is now, uncommitted changes included, and answers ' +
+    'Runs a check or a group in your folder ("worktree" as in checks.list; the answer names it unless it is the folder of ' +
+    'the environment) as it is now, uncommitted changes included, and answers ' +
     'at once with the id of the run; read the result with checks.results. It approves nothing: denied means that the ' +
     'human has not allowed this content yet (checks.inspect says which), and nothing starts; ask for it with ' +
     'workflows.request-grant and the "workflow" of checks.inspect. ' +
@@ -178,6 +185,7 @@ const checksResults = defineOperation({
   input: v.strictObject({
     name: v.optional(runKey),
     run: v.optional(runKey),
+    ...place,
     limit: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(RESULT_ROWS)))
   }),
   output: v.strictObject({
@@ -201,6 +209,8 @@ const checksResults = defineOperation({
         pull: v.optional(v.string()),
         commit: v.optional(v.string()),
         uncommitted: v.optional(v.literal(true)),
+        /** Der Worktree, in dem er lief, wenn es nicht der Ordner der Umgebung war. */
+        worktree: v.optional(v.string()),
         /** Der Lauf der Gruppe, die ihn aufrief. */
         calledBy: v.optional(v.string()),
         steps: v.optional(

@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import type { RecognizedCaller } from '@src/main/agent-api'
 import { checkSources, readProjectChecks } from '@src/main/checks'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import type { grantRequestSchema } from '@src/shared/workflows/grant-requests'
-import { entryPath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import type { InferOutput } from 'valibot'
+import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeWorkflowCipher } from '@tests/fakes/workflow-cipher'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
 import { gateOfBoard } from '@tests/support/window-operations'
@@ -17,7 +19,11 @@ const SCRIPT = 'pruefen/lint.mjs'
 const agent = { ...ownAgent, environment: root } as RecognizedCaller
 const client = { ...codex, environment: root } as RecognizedCaller
 
-async function world() {
+/** Der Worktree eines Agenten; mit eigenen Dateien, weil der Ersatz im Speicher nur einen Ordner kennt. */
+const TREE = absolutePath('/worktree-fix')
+
+async function world(tree?: EnvironmentFiles) {
+  const at = (files: EnvironmentFiles, folder: string) => (folder === TREE && tree) || files
   const all = await runsWorld(
     workflow([service('eins')]),
     {
@@ -27,17 +33,18 @@ async function world() {
     },
     () => ({
       workflowCipher: fakeWorkflowCipher(),
+      worktrees: { rootsOf: () => (tree ? [TREE] : []) } as never,
       contributions: {
         workflowDecisions: () => undefined,
         pullRequestFacts: () => undefined,
         pullRequestClaims: () => undefined,
         workflowDefinitions: () => [
           async (files, environment) => {
-            const read = await readProjectChecks(files, environment)
+            const read = await readProjectChecks(at(files, environment), environment)
             return 'reason' in read ? [] : read.checks.map(({ definition }) => definition)
           }
         ],
-        workflowSources: checkSources
+        workflowSources: (files, environment, version) => checkSources(at(files, environment), environment, version)
       }
     })
   )
@@ -83,6 +90,20 @@ describe('Bitten', () => {
       { path: SCRIPT, after: 'console.log(1)\n' }
     ])
     expect(shown).not.toHaveProperty('approvedAt')
+  })
+
+  it('zeigt bei einem Check aus einem Worktree dessen Dateien; die Freigabe gilt genau diesem Inhalt (checks/13)', async () => {
+    const tree = memoryFiles({ [LINT]: 'title: Lint\nrun: pruefen/lint.mjs\n', [SCRIPT]: 'console.log("fix")\n' })
+    const { ask, open, decide, granted } = await world(tree)
+    const read = await readProjectChecks(tree, TREE)
+    if ('reason' in read) throw new Error(read.reason)
+    const { id, version } = read.checks[0]!.definition
+    const there = { id, version, file: `${id}@${version}.published.bpmn` }
+    expect(await ask('workflows.request-grant', { ...there, reason: 'Mein Fix.' })).toHaveProperty('request')
+    expect((await open())[0]?.sources).toContainEqual({ path: SCRIPT, after: 'console.log("fix")\n' })
+    expect(await decide('grant')).toEqual({})
+    expect(await ask('workflows.effect-plan', there)).toMatchObject({ granted: true })
+    expect(await granted()).toBe(false)
   })
 
   it('dieselbe Fassung ist eine Bitte, auch von zwei Agenten; jeder zieht nur seine zurück', async () => {

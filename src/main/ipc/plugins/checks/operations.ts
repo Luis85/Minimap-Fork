@@ -34,6 +34,7 @@ interface Call extends WithOnward {
 const DEFAULT_ROWS = 10
 const unavailable = { reason: 'unavailable' } as const
 const notFound = { reason: 'not-found' } as const
+const outside = { reason: 'outside-scope' } as const
 
 const scope = async ({ caller: { environment } }: { caller: CallerInEnvironment }) => ({
   environment,
@@ -48,6 +49,9 @@ function rowOf(one: CheckWorkflow) {
   const { name, title, on, required, ...body } = one.check
   return { ...{ name, title, on, required }, ...body, workflow: versionOf(one) }
 }
+
+/** Der Ordner, dessen Checks gemeint sind: der genannte oder der des Aufrufers (checks/13); `undefined`: nicht hier. */
+export type FolderOf = (caller: CallerInEnvironment, worktree?: string) => AbsolutePath | undefined
 
 /** Der Stand des Ordners für einen Lauf von Hand; ohne Repository oder Commit keiner. */
 type OriginOf = (environment: AbsolutePath) => Promise<Omit<RunOrigin, 'run'> | undefined>
@@ -75,18 +79,29 @@ const writeFailed = ({ reason, file }: WriteFailed) => ({ reason, detail: { file
 export function checkHandlers(
   files: EnvironmentFiles,
   measurements: Measurements,
-  originOf: OriginOf
+  originOf: OriginOf,
+  folderOf: FolderOf
 ): HandlersOf<typeof checkOperations> {
-  const readFor = ({ caller, scope: { environment } }: Call) => readProjectChecks(agentView(files, caller), environment)
+  const readFor = ({ caller }: Call, folder: AbsolutePath) => readProjectChecks(agentView(files, caller), folder)
+
+  /** Gibt dem Handler den Ordner dieses Aufrufs, oder lehnt einen fremden ab. */
+  const inFolder =
+    <C extends Call & { input: { worktree?: string | undefined } }, Answer>(
+      handle: (call: C, folder: AbsolutePath) => Promise<Answer>
+    ) =>
+    async (call: C) => {
+      const folder = folderOf(call.caller, call.input.worktree)
+      return folder ? handle(call, folder) : outside
+    }
 
   const writer = ({ caller }: Call) => checkFiles(agentView(files, caller))
-  const namedIn = ({ scope: { environment }, input }: Call & { input: { name: string } }) => ({
-    environment,
-    name: input.name
-  })
 
-  async function find(call: Call, name: string): Promise<CheckWorkflow | typeof unavailable | typeof notFound> {
-    const read = await readFor(call)
+  async function find(
+    call: Call,
+    folder: AbsolutePath,
+    name: string
+  ): Promise<CheckWorkflow | typeof unavailable | typeof notFound> {
+    const read = await readFor(call, folder)
     if ('reason' in read) return unavailable
     return read.checks.find(({ check }) => check.name === name) ?? notFound
   }
@@ -144,16 +159,16 @@ export function checkHandlers(
   return {
     'checks.list': {
       scope,
-      async run(call) {
-        const read = await readFor(call)
+      run: inFolder(async (call, folder) => {
+        const read = await readFor(call, folder)
         if ('reason' in read) return unavailable
         return { ok: true, value: { checks: read.checks.map(rowOf), problems: read.problems } }
-      }
+      })
     },
     'checks.inspect': {
       scope,
-      async run(call) {
-        const one = await find(call, call.input.name)
+      run: inFolder(async (call, folder) => {
+        const one = await find(call, folder, call.input.name)
         if ('reason' in one) return one
         const read = await ask(workflowsEffectPlan, call, versionOf(one))
         if ('reason' in read) return read
@@ -163,47 +178,52 @@ export function checkHandlers(
           ...calls.flatMap((called) => (called.granted ? [] : (checkOfWorkflow(called.definition.id) ?? [])))
         ]
         return { ok: true, value: { ...rowOf(one), approved: !missing.length, missing } }
-      }
+      })
     },
     'checks.source': {
       scope,
-      async run(call) {
-        const read = await writer(call).source(namedIn(call))
+      run: inFolder(async (call, folder) => {
+        const read = await writer(call).source({ environment: folder, name: call.input.name })
         if ('reason' in read) return { reason: read.reason }
         const problems = read.value.problems.map(({ file: _file, ...problem }) => problem)
         return { ok: true, value: { ...read.value, problems } }
-      }
+      })
     },
     'checks.save': {
       scope,
-      async run(call) {
-        const saved = await writer(call).save(namedIn(call), call.input.text, call.input.revision)
+      run: inFolder(async (call, folder) => {
+        const saved = await writer(call).save(
+          { environment: folder, name: call.input.name },
+          call.input.text,
+          call.input.revision
+        )
         if ('value' in saved) return { ok: true, value: saved.value }
         if (saved.reason === 'invalid') return invalid(saved)
         return saved.reason === 'write-failed' ? writeFailed(saved) : { reason: saved.reason }
-      }
+      })
     },
     'checks.remove': {
       scope,
-      async run(call) {
-        const removed = await writer(call).remove(namedIn(call), call.input.revision)
+      run: inFolder(async (call, folder) => {
+        const removed = await writer(call).remove({ environment: folder, name: call.input.name }, call.input.revision)
         if ('value' in removed) return { ok: true, value: removed.value }
         return removed.reason === 'write-failed' ? writeFailed(removed) : { reason: removed.reason }
-      }
+      })
     },
     'checks.run': {
       scope,
-      async run(call) {
-        const one = await find(call, call.input.name)
+      run: inFolder(async (call, folder) => {
+        const one = await find(call, folder, call.input.name)
         if ('reason' in one) return one
         const { environment } = call.scope
-        const origin = await originOf(environment)
-        const started = await ask(workflowsStart, call, versionOf(one))
+        const place = folder === environment ? {} : { worktree: folder }
+        const origin = await originOf(folder)
+        const started = await ask(workflowsStart, call, { ...versionOf(one), ...place })
         if ('reason' in started) return started
         const { runId } = started.value
         if (origin) await measurements.begun(environment, { ...origin, run: runId })
-        return { ok: true, value: { run: runId } }
-      }
+        return { ok: true, value: { run: runId, ...place } }
+      })
     },
     'checks.cancel': {
       scope,
@@ -217,9 +237,9 @@ export function checkHandlers(
     },
     'checks.results': {
       scope,
-      async run(call) {
+      run: inFolder(async (call, folder) => {
         const { name, run, limit = DEFAULT_ROWS } = call.input
-        const read = await readFor(call)
+        const read = await readFor(call, folder)
         if ('reason' in read) return unavailable
         const ids = run === undefined ? await latest(call, name, limit) : { value: [run] }
         if ('reason' in ids) return ids
@@ -227,13 +247,16 @@ export function checkHandlers(
         if ('reason' in known) return known
         const kept = await measurements.read(call.scope.environment)
         return { ok: true, value: { results: known.value.map((one) => ({ ...one, ...checkedState(one, kept) })) } }
-      }
+      })
     },
     'checks.metrics': {
       scope,
       async run(call) {
         const { name, days = DEFAULT_DAYS } = call.input
-        const [kept, read] = await Promise.all([measurements.read(call.scope.environment), readFor(call)])
+        const [kept, read] = await Promise.all([
+          measurements.read(call.scope.environment),
+          readFor(call, folderOf(call.caller) ?? call.scope.environment)
+        ])
         if (!kept) return unavailable
         const titles = new Map('reason' in read ? [] : read.checks.map(({ check }) => [check.name, check.title]))
         const titled = <T extends { name: string }>(one: T) => {

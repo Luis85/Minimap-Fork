@@ -54,10 +54,10 @@ type Step =
   | { kind: 'start' | 'restart' | 'fork' | 'recover' | 'intercepted' }
 type Origin = Pick<
   WorkflowRun,
-  'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review' | 'pull' | 'unattended'
+  'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review' | 'pull' | 'unattended' | 'worktree'
 >
 /** Was ein Lauf von seiner Aktivierung oder seinem Aufrufer übernimmt (workflows/74). */
-type Inherited = Pick<WorkflowRun, 'pull' | 'unattended'>
+type Inherited = Pick<WorkflowRun, 'pull' | 'unattended' | 'worktree'>
 
 /** Was ein neuer Lauf außer Definition und Kennung mitbekommt; `source` nennt den Aufrufer. */
 interface StartOptions extends Pick<Origin, 'approved' | 'source' | 'occurrence' | 'review'>, Inherited {
@@ -70,8 +70,8 @@ interface StartOptions extends Pick<Origin, 'approved' | 'source' | 'occurrence'
  * Neu starten und abzweigen tut ein Mensch: Der Lauf bleibt am Pull Request und in demselben Worktree, seine Sessions
  * fragen aber wieder nach.
  */
-function byHand({ pull, runId }: WorkflowRun): Inherited {
-  return pull ? { pull: { ...pull, owner: pull.owner ?? runId } } : {}
+function byHand({ pull, runId, worktree }: WorkflowRun): Inherited {
+  return { ...(pull && { pull: { ...pull, owner: pull.owner ?? runId } }), ...(worktree && { worktree }) }
 }
 
 /**
@@ -145,6 +145,7 @@ function record(
       testNodeId: origin.testNodeId,
       pull: origin.pull,
       unattended: origin.unattended,
+      worktree: origin.worktree,
       runId: state.runId,
       checkpoints: [...prior, checkpoint]
     },

@@ -28,7 +28,7 @@ import { olderSeen } from './older'
 import { librarySeenBy, viewsSeenBy } from './library-seen'
 import { laneSeat, runMonitor, type RunMonitor, type RunSurroundings } from './monitor'
 import { currentReview, reviewedHead } from './review'
-import type { RunParts } from './run-parts'
+import { worktreesOf, type RunParts } from './run-parts'
 
 export type { RunActors, RunParts, TriggerFeed } from './run-parts'
 
@@ -180,14 +180,17 @@ export function createEnvironmentRuns(parts: RunParts) {
     const { monitor } = running
     live.set(environment, running)
     const { files, workflows: data, workflowCipher: cipher, contributions } = parts
+    const worktrees = worktreesOf(parts, environment)
     const { grant, requests } = createGrantRequests({
       ...{ environment, data, files, cipher, preview: monitor.preview, grant: monitor.grant },
-      library: createWorkflowLibrary(files, environment, contributions?.workflowDefinitions),
+      library: createWorkflowLibrary(files, environment, contributions?.workflowDefinitions, worktrees),
       sourcesOf: contributions?.workflowSources,
+      worktrees,
       changed: () => running.announce('requests')
     })
     const shared = {
       isOpen: () => isOpen(environment),
+      worktrees,
       async list(): ReturnType<WorkflowRuns['list']> {
         await monitor.ready
         const result = monitor.list()

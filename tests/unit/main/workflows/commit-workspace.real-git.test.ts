@@ -182,3 +182,16 @@ it('hat jemand auf seinem Branch committet, bleibt der Branch', async () => {
   expect(await there(cwd)).toBe(false)
   expect(await branches()).toBe('minimap/1')
 })
+
+it('ein für einen Worktree gestarteter Lauf arbeitet dort und nie ersatzweise im Hauptordner (checks/13)', async () => {
+  const { git, agent, push, run, prepare } = await setup()
+  await push('eins')
+  const { pull: _pull, ...plain } = run('a', 'a'.repeat(40))
+  const own = { ...plain, worktree: absolutePath(agent) }
+  const shared = { ...own, definition: { ...definition, settings: { isolation: 'workspace' } } }
+  expect(await prepare(shared)).toBe(agent)
+  // Ein Schritt mit eigenem Worktree zweigt von dessen Stand ab.
+  expect(await readFile((await prepare(own)) + '/stand.txt', 'utf8')).toBe('eins')
+  await git('worktree', 'remove', '--force', agent)
+  await expect(prepare(shared)).rejects.toThrow('worktree-missing')
+})

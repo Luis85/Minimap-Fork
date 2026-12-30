@@ -39,7 +39,16 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
         'Das Fenster liest die Laufzeiten mit `checks.metrics` durch dasselbe Tor wie CLI und Agenten (checks/08); die API v1 kennt kein Fenster als Aufrufer.'
     },
     { member: 'registry', reason: 'Ordner des Fensters, das am Tor fragt; die API v1 kennt keine Fenster.' },
-    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Mit dem Fenster endet seine Frage am Tor.' }
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Mit dem Fenster endet seine Frage am Tor.' },
+    {
+      member: 'worktrees',
+      reason:
+        'Ein Agent prüft in seinem Worktree (checks/13); `api.git` kennt nur offene Fenster, keinen Ordner eines Laufs.'
+    },
+    {
+      member: 'platform',
+      reason: 'Pfade des Aufrufers mit denen der Worktrees vergleichen, je System anders (checks/13).'
+    }
   ],
   git: [
     {

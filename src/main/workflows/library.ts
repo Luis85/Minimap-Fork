@@ -33,6 +33,8 @@ function summary(document: WorkflowDocument) {
   return { ...workflowSummary(document), ...(trigger && { trigger }) }
 }
 
+const contributedName = (file: string) => frozenName(file) && file.includes('@')
+
 /** Eine beigetragene Fassung als Dokument; ihr Name sagt, dass nichts sie ändern darf. */
 function contributedDocument(definition: WorkflowDefinition): WorkflowDocument[] {
   const { id, version } = definition
@@ -43,24 +45,26 @@ function contributedDocument(definition: WorkflowDefinition): WorkflowDocument[]
 
 /**
  * Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. `contributed`:
- * Fassungen aus Erweiterungen (ADR 0068), gelesen mit denselben Dateien wie die des Projekts.
+ * Fassungen aus Erweiterungen (ADR 0068), gelesen mit denselben Dateien wie die des Projekts. `worktrees`: Eine genau
+ * genannte Fassung, die der Ordner der Umgebung nicht enthält, findet sich auch dort (checks/13); `list` nennt sie nicht.
  */
 export function createWorkflowLibrary(
   files: EnvironmentFiles,
   environment: AbsolutePath,
-  contributed: ContributedWorkflows = () => []
+  contributed: ContributedWorkflows = () => [],
+  worktrees: () => readonly AbsolutePath[] = () => []
 ) {
   const entries = createWorkflowFiles(files, environment)
   const snapshotName = (text: string) => publicationFile(files.hash.sha256OfText(text))
 
-  async function contributions(): Promise<WorkflowDocument[]> {
+  async function contributions(folder = environment): Promise<WorkflowDocument[]> {
     // Auch aus ihnen werden Aufträge: Minimaps Datenordner bleibt außen vor, wie bei `createWorkflowFiles`.
-    const read = await Promise.all(contributed().map((of) => of(agentView(files), environment)))
+    const read = await Promise.all(contributed().map((of) => of(agentView(files), folder)))
     return read.flat().flatMap(contributedDocument)
   }
 
   async function read(file: string): Promise<DocumentRead> {
-    if (frozenName(file) && file.includes('@')) {
+    if (contributedName(file)) {
       const found = (await contributions()).find((one) => one.file === file)
       if (found) return found
     }
@@ -92,10 +96,20 @@ export function createWorkflowLibrary(
   async function version({ id, version }: { id: string; version: string }): Promise<DocumentRead> {
     const all = await scan()
     if ('reason' in all) return all
-    const item = uniqueVersion(all.documents, id, version)
-    if (!item) return failed(WORKFLOW_FOLDER, 'binding')
+    const found = uniqueVersion(all.documents, id, version)
+    if (found) return startable(found, all.documents)
+    const filed = all.documents.filter(({ file }) => !contributedName(file))
+    for (const folder of worktrees()) {
+      const documents = [...filed, ...(await contributions(folder))]
+      const item = uniqueVersion(documents, id, version)
+      if (item) return startable(item, documents)
+    }
+    return failed(WORKFLOW_FOLDER, 'binding')
+  }
+
+  function startable(item: WorkflowDocument, documents: WorkflowDocument[]): DocumentRead {
     if (archived(item.definition) || !validateWorkflow(item.definition).canStart) return failed(item.file, 'invalid')
-    return boundDefinition(item.definition, all.documents) ? item : failed(item.file, 'binding')
+    return boundDefinition(item.definition, documents) ? item : failed(item.file, 'binding')
   }
 
   async function open({ file }: { file: string }): Promise<DocumentRead> {

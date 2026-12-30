@@ -1,3 +1,4 @@
+import type { AbsolutePath } from '../brands'
 import * as v from 'valibot'
 import { basisPair } from '../workflow/evidence-basis'
 import { isFullHash } from '../git/history'
@@ -203,6 +204,8 @@ export type RunStart = v.InferOutput<typeof start>
 export interface VersionStart {
   plan: Pick<RunStart['plan'], 'id' | 'version' | 'file'>
   values: RunStart['values']
+  /** Ein Worktree der Umgebung, in dem der Lauf arbeitet (checks/13). */
+  worktree?: AbsolutePath | undefined
 }
 export type RunActivation = v.InferOutput<typeof runActivation>
 export type MonitoredRun = v.InferOutput<typeof monitoredRun>
