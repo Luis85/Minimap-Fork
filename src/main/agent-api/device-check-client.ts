@@ -6,7 +6,7 @@ import {
   remoteCheckDocumentOperation,
   remoteChecks
 } from '../../shared/agent-api/operations/remote-checks'
-import { DOCUMENT_REFUSALS } from '../../shared/pr-checks'
+import { DOCUMENT_REFUSALS, GROUP_REFUSALS } from '../../shared/pr-checks'
 import { remoteProjects } from '../../shared/remote'
 import type { RemoteCheckRefusal } from '../../shared/remote/checks'
 import type { DeviceConnection } from '../ports/device-gate'
@@ -77,6 +77,13 @@ export function checkClient(gate: DeviceConnection | undefined): RemoteChecks {
       return document.success ? { document: document.output } : { reason: 'failed' }
     },
     order: (order, authorized) => send('remote.order-check', order, authorized),
+    async saveGroup(order, authorized) {
+      const answer = await gate?.call('remote.save-check-group', order, { deviceCurrent: authorized })
+      if (answer && !('reason' in answer)) return { value: true }
+      const reason = answer?.reason
+      if (refusal(reason) === 'right') return { reason: 'right' }
+      return { reason: GROUP_REFUSALS.find((one) => one === reason) ?? 'failed' }
+    },
     decideAccess: (decision, authorized) => send('remote.decide-access', decision, authorized)
   }
 }

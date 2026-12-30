@@ -44,6 +44,8 @@ const checkFields = {
   timeoutMs: v.optional(v.number()),
   on: v.array(v.picklist(CHECK_EVENTS)),
   required: v.boolean(),
+  /** Die offene Gruppe, zu der er an seinem Pull Request gehört (checks/25). */
+  group: v.optional(v.string()),
   /** Als dieser Workflow läuft er; so gibt ihn der Mensch frei. */
   workflow: v.strictObject(versionFields)
 }
@@ -55,8 +57,9 @@ const PLACE =
 const unreadable = { unavailable: planReasons.unavailable, 'no-branch': 'other' } as const
 const unknown = { 'not-found': COMMON_REASONS['not-found'], ...unreadable } as const
 const UNREADABLE = 'unavailable: the folder with the checks cannot be read. '
-const elsewhere = { remote: 'other' } as const
-const ELSEWHERE = 'remote: this check runs elsewhere, Minimap neither runs nor approves it. '
+const elsewhere = { remote: 'other', open: 'other' } as const
+const ELSEWHERE =
+  'remote: this check runs elsewhere, Minimap neither runs nor approves it. open: an open group never runs itself, its checks at the pull request do. '
 const NO_CHECK = 'not-found: there is no valid check with this name; checks.list also names the problems. '
 
 const checksList = defineOperation({
@@ -73,9 +76,12 @@ const checksList = defineOperation({
         required: v.boolean(),
         pull: v.optional(v.string()),
         ...tagFields,
+        group: v.optional(v.string()),
         remote: v.string()
       })
     ),
+    /** Gruppen, die jeder Pull Request selbst füllt (checks/25). */
+    groups: v.array(v.strictObject({ name: v.string(), title: v.string(), required: v.boolean(), ...tagFields })),
     problems: v.array(
       v.strictObject({
         file: v.string(),
@@ -93,7 +99,8 @@ const checksList = defineOperation({
     'human has to look at ("confirm", a text; only the human can say whether it passed, no agent), a Markdown document of the project that a human reads and accepts for one commit of a pull request ("document", such as DEFINITION_OF_DONE.md; it never runs, needs no approval and cannot be in a group) or the name of a check that runs elsewhere, such as in CI ("remote"; listed in "remotes", never run here, its pull request shows the result GitHub or Azure DevOps reports), and ' +
     'optionally "title", "on" (opened, commit-pushed, ready-for-review; not with "remote" or "document"), "required", "category", "labels" and "covers" (the source files it is essential for, such as src/shared/checks/**; the last three only sort and need no new approval). "category" and "label" keep only matching checks. With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots or on a phone, where they may pick other events; a new ' +
-    'commit ends the run on the older one. To add or ' +
+    'commit ends the run on the older one. An empty list, "checks: []", is an open group of the project ("groups"): it stands at every pull request, whose ' +
+    'own checks join it with "group: <its name>". It has passed once all of them have; while it is empty it has not. To add or ' +
     'change a check, use checks.save or edit its file. ' +
     `"problems" names each file and field that is not valid; the other checks still work. ${PLACE}${UNREADABLE}`
 })
@@ -110,6 +117,7 @@ const textReasons = {
   script: 'other',
   document: 'other',
   check: 'other',
+  group: 'other',
   cycle: 'other',
   project: 'other'
 } as const
@@ -117,7 +125,7 @@ const ownOnly = { 'pull-closed': 'other', required: 'other' } as const
 const OWN_ONLY =
   'With "pull" the check belongs to that pull request alone (.minimap/pull-requests/<id>/checks/, without "on"); the checks of ' +
   'the project hold there too and cannot be changed through it. pull-closed: the pull request is merged or closed. required: ' +
-  'only the human may remove a required check of a pull request or make it optional. '
+  'only the human may remove a required check of a pull request, make it optional or take a check out of a required open group. '
 const WRITE_FAILED = 'write-failed: the file could not be written or is a link; "file" in "detail" says why. '
 
 const checksSource = defineOperation({
@@ -161,7 +169,7 @@ const checksSave = defineOperation({
     'before the check that runs it. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
     'exactly one of "run", "command", "checks", "confirm", "document" and "remote" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
-    'script at "run". document: no Markdown document at "document". check: a check in "checks" does not exist, is not valid or is a document. cycle: the group contains itself. ' +
+    'script at "run". document: no Markdown document at "document". check: a check in "checks" does not exist, is not valid or is a document. group: there is no open group with the name in "group" in this folder. cycle: the group contains itself. ' +
     'project: a check of the project has this name. ' +
     `exists: there is one already. changed: it has another revision by now, read it again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }
@@ -200,7 +208,7 @@ const checksLink = defineOperation({
     'Links a check to the source files it is essential for: "covers" replaces its list, and an empty one removes it. A ' +
     'path from the project folder; * stands for any characters, ** also for folders, and a folder means everything in it. ' +
     'It only informs: nothing is skipped or blocked, and the approval of the check stays. checks.coverage shows the effect. ' +
-    'not-found: there is no file for this name. value: a path does not fit. yaml, field, choice, event, script, document, check, cycle, ' +
+    'not-found: there is no file for this name. value: a path does not fit. yaml, field, choice, event, script, document, check, group, cycle, ' +
     `project: the check was not valid before. changed: it changed meanwhile, try again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', covers: ['src/shared/checks/**'] }
 })

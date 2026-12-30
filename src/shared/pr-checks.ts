@@ -19,7 +19,7 @@ export function passed(checks: readonly Pick<PrCheck, 'required' | 'state'>[] | 
  * `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
  * `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
  * Ergebnis; `skipped` und `absent` nur bei einem Check, der woanders läuft: dort übersprungen, dort unbekannt;
- * `unavailable`: nicht zu ermitteln.
+ * `empty` nur bei einer offenen Gruppe: Sie hat noch keine Checks; `unavailable`: nicht zu ermitteln.
  */
 const PROJECT_CHECK_STATES = [
   'passed',
@@ -33,6 +33,7 @@ const PROJECT_CHECK_STATES = [
   'missing',
   'skipped',
   'absent',
+  'empty',
   'unavailable'
 ] as const
 /**
@@ -62,7 +63,9 @@ const checkFieldsSchema = v.strictObject({
     v.maxLength(20),
     v.check((labels) => new Set(labels).size === labels.length)
   ),
-  required: v.boolean()
+  required: v.boolean(),
+  /** In diese offene Gruppe kommt er (checks/25); fehlt es, bleibt, was in der Datei steht. */
+  group: v.exactOptional(word(64))
 })
 export type CheckFields = v.InferOutput<typeof checkFieldsSchema>
 /**
@@ -95,6 +98,10 @@ export const projectCheckSchema = v.object({
   manual: v.exactOptional(v.literal(true)),
   /** Er gehört nur zu diesem Pull Request (checks/20); die übrigen kommen vom Projekt und sind hier fest. */
   own: v.exactOptional(v.literal(true)),
+  /** Eine Gruppe, die jeder Pull Request selbst füllt (checks/25); ihr Ergebnis folgt aus ihren Checks (`withGroups`). */
+  open: v.exactOptional(v.literal(true)),
+  /** Die offene Gruppe, zu der er gehört. */
+  group: v.exactOptional(v.string()),
   /** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
   remote: v.exactOptional(v.string()),
   does: v.exactOptional(checkDeed),
@@ -190,8 +197,30 @@ const checkOverviewRow = v.object({
     v.object({ run: v.string(), state: v.picklist(RUN_STATES), startedAt: v.number(), durationMs: v.number() })
   )
 })
-/** `broken`: Dateien, die kein gültiger Check sind. */
-export const checkOverviewSchema = v.object({ checks: v.array(checkOverviewRow), broken: v.array(v.string()) })
+/** Eine offene Gruppe des Projekts (checks/25) mit dem Stand ihrer Datei. */
+export const openGroupSchema = v.object({
+  name: v.string(),
+  title: v.string(),
+  required: v.boolean(),
+  revision: v.string()
+})
+export type OpenGroupRow = v.InferOutput<typeof openGroupSchema>
+/** Ohne `name` und `revision` eine neue. */
+export const saveGroupEntries = {
+  name: v.exactOptional(word(64)),
+  revision: v.exactOptional(word(200)),
+  title: word(200),
+  required: v.boolean()
+}
+/** `gone`: Diese Gruppe gibt es nicht mehr. `changed`: Ihre Datei ist inzwischen anders. `exists`: So heißt schon ein Check. */
+export const GROUP_REFUSALS = ['gone', 'changed', 'exists', 'failed'] as const
+export type GroupRefusal = (typeof GROUP_REFUSALS)[number]
+/** `broken`: Dateien, die kein gültiger Check sind; `groups`: die offenen Gruppen, bei einem Pull Request keine. */
+export const checkOverviewSchema = v.object({
+  checks: v.array(checkOverviewRow),
+  groups: v.array(openGroupSchema),
+  broken: v.array(v.string())
+})
 export type CheckOverview = v.InferOutput<typeof checkOverviewSchema>
 export const checkOverviewEntries = checkOverviewRow.entries
 
@@ -226,12 +255,27 @@ export function withRemote(
   platform: readonly PlatformCheck[],
   complete: boolean
 ): ProjectCheck[] {
-  return checks.map((check) => {
+  const read = checks.map((check): ProjectCheck => {
     if (check.remote === undefined) return check
     const found = new Set(platform.filter(({ name }) => name === check.remote).map(({ state }) => state))
     const worst = WORST.find((state) => found.has(state))
     if (worst === undefined) return { ...check, state: complete ? 'absent' : 'unavailable' }
     return { ...check, state: worst === 'passed' && !complete ? 'unavailable' : REMOTE_STATES[worst] }
+  })
+  return withGroups(read)
+}
+
+/** Von den Checks einer Gruppe zählt der, der am weitesten von „bestanden“ weg ist. */
+const GROUP_WORST = [
+  ...(['failed', 'broken', 'cancelled', 'absent', 'unavailable'] as const),
+  ...(['held', 'approval', 'stale', 'missing', 'skipped', 'running', 'passed'] as const)
+] as const satisfies readonly ProjectCheck['state'][]
+/** Gibt offenen Gruppen das Ergebnis ihrer Checks (checks/25): bestanden nur, wenn es alle sind; ohne einen ist sie leer. */
+export function withGroups(checks: readonly ProjectCheck[]): ProjectCheck[] {
+  return checks.map((group) => {
+    if (!group.open) return group
+    const states = new Set(checks.filter((one) => one.own && one.group === group.name).map(({ state }) => state))
+    return { ...group, state: GROUP_WORST.find((state) => states.has(state)) ?? 'empty' }
   })
 }
 

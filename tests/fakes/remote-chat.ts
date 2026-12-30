@@ -68,6 +68,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       ofPull: async () => ({ reason: 'gone' }),
       access: async () => [],
       order: async () => ({ reason: 'gone' }),
+      saveGroup: async () => ({ reason: 'gone' }),
       decideAccess: async () => ({ reason: 'gone' })
     },
     watch: () => ({ dispose: () => {} }),

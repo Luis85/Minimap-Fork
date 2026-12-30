@@ -105,6 +105,9 @@ const projectCheckView = v.object({
   manual: projectCheckSchema.entries.manual,
   remote: projectCheckSchema.entries.remote,
   own: projectCheckSchema.entries.own,
+  /** Eine offene Gruppe (checks/25): der Name, den ihre Checks unter `group` nennen. */
+  open: v.exactOptional(v.string()),
+  group: v.exactOptional(v.string()),
   does: projectCheckSchema.entries.does,
   category: projectCheckSchema.entries.category,
   labels: projectCheckSchema.entries.labels,

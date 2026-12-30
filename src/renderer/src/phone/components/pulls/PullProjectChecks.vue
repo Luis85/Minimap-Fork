@@ -18,6 +18,7 @@ import FilterChip from '../ui/FilterChip.vue'
 import PullCheckPart from './PullCheckPart.vue'
 import PullCheckForm from './PullCheckForm.vue'
 import PullCheckRemoval from './PullCheckRemoval.vue'
+import PullOpenGroup from './PullOpenGroup.vue'
 
 const props = defineProps<{
   checks: ProjectCheckView[]
@@ -57,14 +58,23 @@ const filters = computed(() => filterWords(props.checks).map((word) => ({ value:
 /** Verschwindet das gewählte Wort mit dem letzten Check, gilt wieder alles. */
 const word = computed(() => filters.value.find(({ value }) => value === picked.value)?.value)
 const shown = computed(() => props.checks.filter((check) => fitsFilter(check, word.value)))
+/** Die Gruppen, die diese Arbeit füllt (checks/25), auch leere. */
+const groups = computed(() =>
+  props.checks
+    .filter((check) => check.open !== undefined)
+    .map((group) => ({ group, checks: shown.value.filter((check) => check.own && check.group === group.open) }))
+)
+const groupOf = (check: ProjectCheckView | undefined): ProjectCheckView | undefined =>
+  check?.own && check.group !== undefined ? props.checks.find(({ open }) => open === check.group) : undefined
+const alone = computed(() => props.checks.filter((check) => check.own && !groupOf(check)))
 const ownPart = computed(() => ({
   ...{ key: 'own', title: own.value.own, note: undefined },
-  checks: shown.value.filter((check) => check.own),
-  empty: props.checks.some((check) => check.own) ? own.value.noMatch : own.value.none
+  checks: alone.value.filter((check) => shown.value.includes(check)),
+  empty: alone.value.length ? own.value.noMatch : own.value.none
 }))
 const projectPart = computed(() => ({
   ...{ key: 'project', title: own.value.project, note: own.value.projectNote },
-  checks: shown.value.filter((check) => !check.own),
+  checks: shown.value.filter((check) => !check.own && check.open === undefined),
   empty: own.value.noMatch
 }))
 const changeable = computed(() => props.open && device.value.control)
@@ -86,15 +96,17 @@ function placeOf({ edit: at, document, own: mine }: ProjectCheckView): CheckPlac
 }
 
 /** Das offene Blatt: das Formular (ohne `check` ein neuer) oder die Rückfrage vor dem Löschen. */
-const sheet = ref<{ kind: 'form' | 'removal'; check?: ProjectCheckView }>()
-function show(kind: 'form' | 'removal', check?: ProjectCheckView): void {
+const sheet = ref<{ kind: 'form' | 'removal'; check?: ProjectCheckView; group?: ProjectCheckView }>()
+function show(kind: 'form' | 'removal', check?: ProjectCheckView, group = groupOf(check)): void {
   forget()
-  sheet.value = { kind, ...(check && { check }) }
+  sheet.value = { kind, ...(check && { check }), ...(group && { group }) }
 }
 const removing = computed(() => sheet.value?.check?.title ?? '')
 async function save(fields: CheckFields): Promise<void> {
-  const at = sheet.value?.check?.edit
-  if (await change(at ? { kind: 'edit', ...at, fields } : { kind: 'add', fields }, fields.title))
+  const { check, group } = sheet.value ?? {}
+  const at = check?.edit
+  const added = { ...fields, ...(group?.open !== undefined && { group: group.open }) }
+  if (await change(at ? { kind: 'edit', ...at, fields } : { kind: 'add', fields: added }, fields.title))
     sheet.value = undefined
 }
 async function remove(): Promise<void> {
@@ -108,6 +120,20 @@ async function remove(): Promise<void> {
     <h2 class="text-lg">{{ words.title }}</h2>
     <p v-if="checks.length" role="status">{{ summary }}</p>
     <FilterChip v-if="filters.length" :label="own.filter" :value="word" :options="filters" @pick="picked = $event" />
+    <p v-if="said" class="my-2" role="status">{{ said }}</p>
+    <PullOpenGroup
+      v-for="one in groups"
+      :key="one.group.open ?? ''"
+      :group="one.group"
+      :checks="one.checks"
+      :changeable="changeable"
+      :locked="fixed"
+      :place-of="placeOf"
+      @open="navigation.openCheck"
+      @change="show('form', $event)"
+      @remove="show('removal', $event)"
+      @add="show('form', undefined, one.group)"
+    />
     <PullCheckPart
       :part="ownPart"
       :locked="fixed"
@@ -116,7 +142,6 @@ async function remove(): Promise<void> {
       @change="show('form', $event)"
       @remove="show('removal', $event)"
     >
-      <p v-if="said" class="my-2" role="status">{{ said }}</p>
       <UButton v-if="changeable" class="my-2" :disabled="locked" @click="show('form')">{{ own.add }}</UButton>
       <p v-else-if="hint" class="m-0 mt-1 text-sm text-muted">{{ hint }}</p>
     </PullCheckPart>
@@ -124,6 +149,7 @@ async function remove(): Promise<void> {
     <PullCheckForm
       v-if="sheet?.kind === 'form'"
       :check="sheet.check"
+      :group="sheet.group"
       :locked="locked"
       :problem="refused"
       @close="sheet = undefined"

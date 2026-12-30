@@ -9,6 +9,7 @@ import type { CheckOverview } from '../../../../shared/pr-checks'
 import { readProjectChecks, type Measurements } from '../../../checks'
 import { versionOf, type AskWorkflows } from './ask-workflows'
 import { pullPlace, type PullPlaces } from './folder'
+import { groupRows } from './open-groups'
 
 interface Parts extends PullPlaces {
   measurements: Pick<Measurements, 'read'>
@@ -93,6 +94,7 @@ export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['o
       })
     )
     const broken = [...new Set(read.problems.filter((one) => one.pull === pull).map(({ file }) => file))]
-    return { value: { checks, broken, ...(worktree && { worktree }) } }
+    const groups = pull === undefined ? await groupRows(files, folder, read.groups) : []
+    return { value: { checks, groups, broken, ...(worktree && { worktree }) } }
   }
 }

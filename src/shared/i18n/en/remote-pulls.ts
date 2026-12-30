@@ -103,6 +103,14 @@ export const remotePulls: typeof german = {
     removeOne: (title: string): string => `Delete “${title}”`,
     removeAsk: (title: string): string => `Delete “${title}”?`,
     removeText: 'The check disappears from this work. Its earlier runs stay.',
+    /** Eine offene Gruppe des Projekts, die jede Arbeit selbst füllt (checks/25). */
+    group: {
+      none: 'No checks yet',
+      progress: (passed: number, all: number): string => `${passed} of ${all} passed`,
+      add: 'Add',
+      addTo: (title: string): string => `Add to “${title}”`,
+      at: (title: string): string => `Belongs to “${title}”. The group says whether that is required.`
+    },
     kind: 'Kind',
     kinds: { command: 'Command', confirm: 'Visual check', document: 'Document', remote: 'Runs elsewhere' },
     value: {

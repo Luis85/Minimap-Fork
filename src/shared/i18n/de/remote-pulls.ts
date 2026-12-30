@@ -124,6 +124,14 @@ export const remotePulls = {
     removeOne: (title: string): string => `„${title}“ löschen`,
     removeAsk: (title: string): string => `„${title}“ löschen?`,
     removeText: 'Der Check verschwindet aus dieser Arbeit. Seine früheren Läufe bleiben.',
+    /** Eine offene Gruppe des Projekts, die jede Arbeit selbst füllt (checks/25). */
+    group: {
+      none: 'Noch keine Checks',
+      progress: (passed: number, all: number): string => `${passed} von ${all} bestanden`,
+      add: 'Hinzufügen',
+      addTo: (title: string): string => `Zu „${title}“ hinzufügen`,
+      at: (title: string): string => `Gehört zu „${title}“. Ob das Pflicht ist, sagt die Gruppe.`
+    },
     kind: 'Art',
     kinds: { command: 'Befehl', confirm: 'Sichtprüfung', document: 'Dokument', remote: 'Läuft woanders' },
     value: {

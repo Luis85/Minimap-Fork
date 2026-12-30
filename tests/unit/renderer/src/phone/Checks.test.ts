@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 const has = (...checks: RemoteCheck[]) =>
-  computer.checks.projects.splice(0, 1, { id: PROJECT, name: 'minimap', overview: { checks, broken: [] } })
+  computer.checks.projects.splice(0, 1, { id: PROJECT, name: 'minimap', overview: { checks, groups: [], broken: [] } })
 const orders = (path = '/checks') => computer.sent.filter((one) => one.path === path).map(({ body }) => body)
 const disabled = (page: VueWrapper, text: string) => button(page, text).attributes('disabled') !== undefined
 const ran = (state: RemoteCheck['runs'][number]['state'], durationMs = 12_000) => ({
@@ -80,7 +80,7 @@ describe('die Liste', () => {
       view(page)
         .findAll('h2')
         .map((title) => title.text())
-    ).toEqual(['Wartet auf dich', 'Laufen bei Pull Requests', 'Nur von Hand'])
+    ).toEqual(['Wartet auf dich', 'Laufen bei Pull Requests', 'Nur von Hand', 'Gruppen zum Füllen'])
     expect(row(page, 'Datenbank').text()).toContain('Geändert, Freigabe fehlt')
     expect(row(page, 'Vor dem Merge').text()).toMatch(/Durchgefallen.*4 min 40 s.*Pflicht/)
     expect(row(page, 'Links').text()).toMatch(/Bestanden.*12 s/)
@@ -349,4 +349,52 @@ it('ein Dokument steht hier nur zum Nachsehen: keine Freigabe, keine Automatik, 
   expect(shown.text()).toContain('an jeder Arbeit')
   expect(shown.text()).not.toContain('Freigabe')
   expect(shown.text()).not.toContain('Jetzt starten')
+})
+
+describe('offene Gruppen (checks/25)', () => {
+  const field = (page: VueWrapper) => page.get('dialog input[type=text]')
+  const submit = async (page: VueWrapper) => {
+    await page.get('dialog form').trigger('submit')
+    await settle()
+  }
+
+  it('legt eine an und ändert sie danach mit ihrem Stand', async () => {
+    has()
+    const page = await list()
+    await click(page, 'Gruppe anlegen')
+    await submit(page)
+    expect(page.get('dialog').text()).toContain('Der Titel fehlt.')
+    await field(page).setValue(' Kriterien ')
+    await submit(page)
+    expect(orders('/check-groups')).toEqual([{ project: PROJECT, title: 'Kriterien', required: true }])
+    expect(view(page).text()).toContain('„Kriterien“ gespeichert.')
+
+    await row(page, 'Kriterien').trigger('click')
+    await page.get('dialog input[type=checkbox]').setValue(false)
+    await submit(page)
+    expect(orders('/check-groups').at(-1)).toEqual({
+      ...{ project: PROJECT, name: 'kriterien', revision: 'r1' },
+      ...{ title: 'Kriterien', required: false }
+    })
+  })
+
+  it('nennt den Grund und behält, was dasteht', async () => {
+    has()
+    computer.checks.answers.refuse = 'exists'
+    const page = await list()
+    await click(page, 'Gruppe anlegen')
+    await field(page).setValue('Lint')
+    await submit(page)
+    expect(page.get('dialog').text()).toContain('So heißt schon ein Check.')
+    expect(field(page).element).toHaveProperty('value', 'Lint')
+  })
+
+  it('ohne das Recht sieht man sie nur', async () => {
+    has()
+    computer.checks.projects[0]!.overview!.groups.push({ name: 'k', title: 'Kriterien', required: true, revision: 'r' })
+    computer.state.control = false
+    const page = await list()
+    expect(view(page).text()).toContain('Kriterien')
+    expect(() => button(page, 'Gruppe anlegen')).toThrow('Kein Knopf')
+  })
 })
