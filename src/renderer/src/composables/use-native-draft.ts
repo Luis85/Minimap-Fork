@@ -224,7 +224,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     revision = data.revision
     previous = data.items
     const items = data.items.filter((item) => !sent.value.has(item.id))
-    saved = draftContent({ ...data, items: [...items, ...(draft.queue.recovery ?? [])] })
+    // Die Vergleichsfassung ist der gelesene Entwurf, auch wenn hier schon
+    // „Verwerfen“ gewählt wurde und gerade diese Entfernung noch zu sichern ist.
+    const { recovery } = separateRecovery(draft.queue, data.items, sent.value, turns)
+    saved = draftContent({ ...data, items: [...items, ...recovery] })
   }
   function restore(data: SavedDraft | undefined, current: Conversation) {
     if (ready || disposed) return

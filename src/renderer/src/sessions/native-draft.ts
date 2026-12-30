@@ -1,7 +1,7 @@
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
 import { pendingPlanStart } from './native-plan'
-import { editedId, queueKeys } from './native-queue-edits'
+import { editedId, manualStart, queueKeys } from './native-queue-edits'
 
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
@@ -73,12 +73,11 @@ export function separateRecovery(
   function offered(row: Waiting) {
     const turn = turns.get(row.id)
     if (!turn || !sent.has(row.id) || sent.get(row.id) === row.text) return false
-    if (!previous) return true
+    const matches = (item: Waiting) => item.id === row.id && item.text === row.text
+    if (!previous || queue.recovery?.some(matches)) return true
     const old = previous.find((item) => item.id === row.id)
     if (!old) return !turn.provisional
-    if (old.text !== row.text) return false
-    const matches = (item: Waiting) => item.id === row.id && item.text === row.text
-    return queue.items.some(matches) || queue.recovery?.some(matches)
+    return old.text === row.text && queue.items.some(matches)
   }
   const recovery: Waiting[] = []
   const items: Waiting[] = []
@@ -175,6 +174,16 @@ export function mergeWaiting(
   }
   for (const mine of pending.values()) {
     const old = before.get(key(mine.id))
+    // Das Übernehmen einer alten Fassung darf eine anderswo getroffene
+    // Entscheidung zum Entfernen nicht still rückgängig machen.
+    if (
+      old &&
+      manualStart(mine.id) &&
+      sent.has(old.id) &&
+      old.text !== sent.get(old.id) &&
+      !stored.some((row) => row.id === old.id)
+    )
+      return { notice: { kind: 'removed', text: mine.text } }
     if (!old || sent.has(old.id) || sent.has(mine.id)) items.push(mine)
     else if (!sameItem(old, mine)) return { notice: { kind: 'removed', text: mine.text } }
   }
