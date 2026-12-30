@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-docs-konformitaet-2026-12-29-52a22f7"
 title: "Konformitätsprüfung der Architektur mit Verbesserungsplan"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-29T17:41:26.378Z"
@@ -13,53 +13,53 @@ branch: "docs/konformitaet-2026-12-29"
 base: "feature/architektur-kennzahlen"
 worktree: ".claude/worktrees/docs-konformitaet-2026-12-29"
 created_at: "2026-12-29T17:41:26.378Z"
-updated_at: "2026-12-29T17:41:45.839Z"
+updated_at: "2026-12-30T19:34:07.128Z"
 github:
   number: 419
   url: "https://github.com/MichaelKayos/Minimap/pull/419"
   node_id: "PR_kwDOWAAyNc8AAAABbR4QKQ"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "f4422c1591d4d869099a9efda0a018c2e77f4e92"
+  head_sha: "b61a1f4eef98492d952106e8b347da92d6f4b1ba"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 3
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 12
     failing_names: []
-  additions: 245
-  deletions: 9
-  changed_files: 8
-  commits: 2
+  additions: 300
+  deletions: 15
+  changed_files: 11
+  commits: 10
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T17:41:42Z"
-  updated_at: "2026-12-29T17:41:45Z"
+  updated_at: "2026-12-30T19:34:06Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T17:41:45.839Z"
+  synced_at: "2026-12-30T19:34:07.128Z"
 ---
 
 # Konformitätsprüfung der Architektur mit Verbesserungsplan
 
-`pr-docs-konformitaet-2026-12-29-52a22f7` · [#419](https://github.com/MichaelKayos/Minimap/pull/419) · Stufe: in-development
+`pr-docs-konformitaet-2026-12-29-52a22f7` · [#419](https://github.com/MichaelKayos/Minimap/pull/419) · Stufe: in-review
 
 ## Worum es geht
 
