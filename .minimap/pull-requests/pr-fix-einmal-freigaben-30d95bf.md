@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-einmal-freigaben-30d95bf"
 title: "Einmal-Freigaben mit Ablauf an einer Stelle"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T19:58:45.998Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/einmal-freigaben"
 base: "fix/bestandslisten-architekturregeln"
 worktree: ".claude/worktrees/fix-einmal-freigaben"
 created_at: "2026-12-30T19:58:45.998Z"
-updated_at: "2026-12-30T19:58:45.998Z"
-github: null
+updated_at: "2026-12-30T19:58:52.980Z"
+github:
+  number: 440
+  url: "https://github.com/MichaelKayos/Minimap/pull/440"
+  node_id: "PR_kwDOWAAyNc8AAAABbpCT5A"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "60edd23302332f1b9538229ac9a0102451aba62b"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 296
+  deletions: 66
+  changed_files: 12
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T19:58:49Z"
+  updated_at: "2026-12-30T19:58:52Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T19:58:52.980Z"
 ---
 
 # Einmal-Freigaben mit Ablauf an einer Stelle
 
-`pr-fix-einmal-freigaben-30d95bf` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-einmal-freigaben-30d95bf` · [#440](https://github.com/MichaelKayos/Minimap/pull/440) · Stufe: in-development
 
 ## Worum es geht
 
@@ -71,5 +109,9 @@ github: null
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-einmal-freigaben-30d95bf -->
 
 ## Kommentare
