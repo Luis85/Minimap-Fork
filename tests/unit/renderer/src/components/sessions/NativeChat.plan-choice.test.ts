@@ -46,15 +46,20 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+function mountChat(api: FakeApi, local?: { text: string; plan: NativePlan }) {
+  const pinia = createPinia()
+  const draft = useNativeChatStore(pinia).draftFor(sessionId)
+  if (local) Object.assign(draft, local)
+  const { wrapper } = mountWithApp(NativeChat, { pinia, api, props: { sessionId, title: 'Planwahl' } })
+  return { wrapper, draft }
+}
+
 function open(
   read: () => SnapshotReply | Promise<SnapshotReply>,
   stored: SavedDraft,
   local?: { text: string; plan: NativePlan }
 ) {
   const api = createFakeApi()
-  const pinia = createPinia()
-  const draft = useNativeChatStore(pinia).draftFor(sessionId)
-  if (local) Object.assign(draft, local)
   api.answer(native.snapshot, read)
   api.answer(native.capabilities, () => ({
     value: {
@@ -69,8 +74,7 @@ function open(
     stored = draft
     return { value: true }
   })
-  const { wrapper } = mountWithApp(NativeChat, { pinia, api, props: { sessionId, title: 'Planwahl' } })
-  return { wrapper, api, draft, saved: () => stored }
+  return { ...mountChat(api, local), api, saved: () => stored }
 }
 
 async function initialConflict(text: string) {
@@ -186,15 +190,16 @@ it('speichert bei der Wahl die inzwischen eingegangenen Planschritte gegen die f
   expect(api.native.start).not.toHaveBeenCalled()
 })
 
-it('sichert den gewählten Plan, wenn der Anbieter seinen Start erst nach der Wahl bestätigt', async () => {
+it.each([false, true])('sichert den gewählten Plan bei spätem Anbieterstart (neues Fenster: %s)', async (reopen) => {
   const storedPlan: NativePlan = { ...otherPlan, commandId: 'plan-vor-start', phase: 'drafting', steps: [] }
   const stored = { ...first, revision: 'r2', text: 'C', plan: storedPlan }
   const turn = { commandId: storedPlan.commandId, prompt: storedPlan.goal, events: [] }
   const waiting = parse(conversation, { ...free, history: [turn] })
-  const { wrapper, api, draft, saved } = open(() => ({ value: { ...waiting, draft: stored } }), stored, {
+  const chat = open(() => ({ value: { ...waiting, draft: stored } }), stored, {
     text: 'B',
     plan: structuredClone(ownPlan)
   })
+  const { wrapper, api, draft, saved } = chat
   await flushPromises()
   expect(wrapper.get(storedButton).text()).toBe('Gespeicherten Entwurf')
   expect(draft.plan).toEqual(ownPlan)
@@ -204,6 +209,22 @@ it('sichert den gewählten Plan, wenn der Anbieter seinen Start erst nach der Wa
   expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe('C')
   expect(draft.plan?.commandId).toBe(turn.commandId)
   expect(saved()).toEqual(stored)
+
+  let current: ReturnType<typeof mountChat> = chat
+  let revisionBeforeStart = stored.revision
+  let savesBeforeStart = 0
+  if (reopen) {
+    await vi.advanceTimersByTimeAsync(180)
+    const savedBeforeStart = saved()
+    revisionBeforeStart = savedBeforeStart.revision
+    savesBeforeStart = api.native.saveDraft.mock.calls.length
+    wrapper.unmount()
+    api.answer(native.snapshot, () => ({ value: { ...waiting, draft: savedBeforeStart } }))
+    current = mountChat(api)
+    await flushPromises()
+    expect(current.wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe('C')
+    expect(current.draft.plan?.commandId).toBe(turn.commandId)
+  }
 
   const run = { sessionId, runId: parse(runId, 'spaeter-anbieterlauf') }
   const settings = parse(config, { cwd: '/repo', model: 'm', effort: null, profile: 'read-only' })
@@ -225,15 +246,16 @@ it('sichert den gewählten Plan, wenn der Anbieter seinen Start erst nach der Wa
   })
   api.emitFor('native.updated', sessionId, { ...run, sequence: 3, kind: 'completed' })
   await vi.advanceTimersByTimeAsync(179)
-  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  expect(api.native.saveDraft).toHaveBeenCalledTimes(savesBeforeStart)
   await vi.advanceTimersByTimeAsync(1)
   await vi.dynamicImportSettled()
 
   const plan: NativePlan = { ...storedPlan, phase: 'review', steps: steps('Späten Start prüfen') }
-  expect(draft.plan).toEqual(plan)
-  expect(wrapper.get<HTMLTextAreaElement>(step).element.value).toBe('Späten Start prüfen')
+  expect(current.draft.plan).toEqual(plan)
+  expect(current.wrapper.get<HTMLTextAreaElement>(step).element.value).toBe('Späten Start prüfen')
   expect(saved()).toMatchObject({ text: 'C', plan })
-  expect(saved().revision).not.toBe('r2')
-  expect(api.native.saveDraft).toHaveBeenCalledExactlyOnceWith({ sessionId, previous: 'r2', draft: saved() })
+  expect(saved().revision).not.toBe(revisionBeforeStart)
+  expect(api.native.saveDraft).toHaveBeenCalledTimes(savesBeforeStart + 1)
+  expect(api.native.saveDraft).toHaveBeenLastCalledWith({ sessionId, previous: revisionBeforeStart, draft: saved() })
   expect(api.native.start).not.toHaveBeenCalled()
 })
