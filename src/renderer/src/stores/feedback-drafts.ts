@@ -66,6 +66,7 @@ export function createLocalFeedback() {
   }
 
   function select(row?: FeedbackDraft, unsaved?: Receipt): void {
+    const protectedAlready = row && receipts.get(row.id)?.revision === row.revision
     receipt.value = row && receiptOf(row, unsaved)
     input++
     unconfirmed = false
@@ -73,7 +74,7 @@ export function createLocalFeedback() {
     fields.value = row?.fields ?? blankFeedback()
     dirty.value = false
     failure.value = undefined
-    if (receipt.value) changed()
+    if (receipt.value && !protectedAlready) changed()
   }
 
   function remember(row: FeedbackDraft): void {
@@ -122,6 +123,36 @@ export function createLocalFeedback() {
     const active = registration.value
     if (!active) return closed
     return confirmed(() => api.feedback.read({ registration: active, id }))
+  }
+
+  /** Der Link ist bestätigt. Bis zum Nachlesen schützt ihn die Rückfrage, auch neben einer anderen Eingabe. */
+  function protectPending(attempt: FeedbackDraft, link: Receipt) {
+    const { id, revision } = attempt
+    const listed = rows.value.find((row) => row.id === id)
+    if (!registration.value || !listed || listed.revision > revision || receipts.has(id)) return
+    receipts.set(id, { revision, link })
+    changed()
+  }
+
+  /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
+  async function checkPosted({ id, revision }: FeedbackDraft) {
+    const active = registration.value
+    const known = receipts.get(id)
+    const listed = rows.value.find((item) => item.id === id)
+    // Ohne Auswahl kann die Liste seit dem Wiederöffnen noch den laufenden Versuch zeigen.
+    const pending = listed?.state === 'unclear' && listed.revision === revision + 1
+    if (!active || !listed || (!known && (!pending || draft.value?.id === id))) return
+    const reply = await read(id)
+    if (active !== registration.value || !rows.value.includes(listed) || receipts.get(id) !== known) return
+    if ('reason' in reply) {
+      if (reply.reason === 'feedback-missing') forget(id)
+      return
+    }
+    if (listed.revision > reply.value.revision) return
+    remember(reply.value)
+    const link = receiptOf(reply.value, reply.unsaved)
+    if (link && !known) changed()
+    if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
   }
 
   /** Sofort abschicken, nur die Antworten in Aufrufreihenfolge auswerten. Keinen Text aus einer Antwort zurück ins Feld schreiben. */
@@ -202,6 +233,8 @@ export function createLocalFeedback() {
     reset,
     select,
     remember,
+    protectPending,
+    checkPosted,
     conflict,
     read,
     save,

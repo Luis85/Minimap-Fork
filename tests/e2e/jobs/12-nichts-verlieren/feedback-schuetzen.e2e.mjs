@@ -1,7 +1,12 @@
 // Job 12 „Nichts verlieren“, Use Case 12 (job.md), release/08. Native Dialogtasten, Maus und Profilspeicher.
 // Der Ersatz für `gh` protokolliert die Kontoabfrage und einen etwaigen Versand.
 import { host } from '../../support/driver.mjs'
-import { configureFeedback, feedbackCalls } from '../../support/feedback-cli.mjs'
+import {
+  configureFeedback,
+  feedbackCalls,
+  heldFeedbackIssueCreated,
+  releaseFeedbackResponse
+} from '../../support/feedback-cli.mjs'
 import { Key, byRole, expect, keys, pointer, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
@@ -23,11 +28,27 @@ import {
 
 const protectedTitle = 'E2E-Rückmeldung mit Eingabeschutz'
 const oversizedTitle = protectedTitle.padEnd(257, 'x')
+const pendingTitle = 'E2E-Rückmeldung mit ausstehender Antwort'
 
 nordlicht(({ startPage }) => {
-  useFeedbackStartState(startPage, [protectedTitle, oversizedTitle])
+  useFeedbackStartState(startPage, [protectedTitle, oversizedTitle, pendingTitle])
 
   test.describe('Nichts verlieren › Feedback beim Bearbeiten schützen', () => {
+    let viewportOverridden = false
+    let finishHeldFeedback
+
+    // Ein eigener Abbau läuft auch nach einem Testfehler oder nach Ablauf der Testzeit.
+    test.afterEach(async () => {
+      await finishHeldFeedback?.()
+    })
+
+    // Vor der äußeren Startseiten-Bereinigung zurücksetzen, auch wenn ein Schritt abbricht.
+    test.afterEach(async () => {
+      if (!viewportOverridden) return
+      viewportOverridden = false
+      await host.viewport.clear()
+    })
+
     // 1. Im kleinen Fenster Feedback öffnen und 257 Zeichen eingeben → Kopieren bleibt sichtbar, Vorschau gesperrt.
     // 2. Esc drücken und mit Umschalt+Tab und Tab durch die Rückfrage gehen → der Fokus bleibt bei den Antworten.
     // 3. Noch einmal Esc drücken → nur die Rückfrage verschwindet, der ganze Titel bleibt.
@@ -43,6 +64,7 @@ nordlicht(({ startPage }) => {
       await configureFeedback('online')
 
       await test.step('Im kleinen Fenster Feedback öffnen und einen Titel mit 257 Zeichen eingeben', async () => {
+        viewportOverridden = true
         await host.viewport.set(640, 420)
         await openFromMenu()
         await title().fill(oversizedTitle)
@@ -67,6 +89,7 @@ nordlicht(({ startPage }) => {
         await expect(title()).toHaveValue(oversizedTitle)
         await expect(overLimit()).toBeVisible()
         await host.viewport.clear()
+        viewportOverridden = false
       })
       await test.step('Den Titel kürzen und die Beschreibung eingeben', async () => {
         await title().fill(protectedTitle)
@@ -120,6 +143,105 @@ nordlicht(({ startPage }) => {
         expect(rows[0].status.kind).toBe('draft')
         await expectFakeAccount()
         expect(await issuePosts()).toEqual([])
+      })
+    })
+
+    // 1. Im kleinen Fenster eine lange Rückmeldung schreiben → im Profil gespeichert.
+    // 2. Vorschau öffnen → Warnung, Konto und Veröffentlichung sind sichtbar, die Knöpfe liegen seitlich versetzt.
+    // 3. Einmal veröffentlichen → der Ersatz legt genau ein Issue an und hält die gültige Antwort zurück.
+    // 4. Den vollständigen Schließhinweis sehen und Esc drücken → Dialog geschlossen, noch kein bestätigter Link.
+    // 5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → Link im Profil und im Dialog, weiterhin ein POST.
+    test('Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten', async () => {
+      const details = 'Im kleinen Fenster soll die lange Rückmeldung veröffentlicht werden können.\n'
+        .repeat(300)
+        .trimEnd()
+      const body = `## Problem\n\n${details}`
+      const issueUrl = `https://github.com/${repository}/issues/42`
+      const issue = () => byRole('link', 'Issue #42', dialog())
+      const savedStatus = async () =>
+        (await readProfile()).drafts.find(({ fields }) => fields.title === pendingTitle)?.status
+      const finishPublishing = async () => {
+        await releaseFeedbackResponse()
+        await expect.poll(savedStatus).toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
+        finishHeldFeedback = undefined
+      }
+      await configureFeedback('online')
+
+      await test.step('Im kleinen Fenster Feedback öffnen und eine lange Rückmeldung schreiben', async () => {
+        viewportOverridden = true
+        await host.viewport.set(640, 420)
+        await openFromMenu()
+        await title().fill(pendingTitle)
+        await description().fill(details)
+        await byRole('checkbox', 'Version hinzufügen', dialog()).uncheck()
+        await byRole('checkbox', 'Betriebssystem hinzufügen', dialog()).uncheck()
+        await expect(text('Im Profil gespeichert')).toBeVisible()
+        await expect(feedbackPreviewButton()).toBeEnabled()
+      })
+      await test.step('Die Vorschau öffnen und Warnung, Konto und Veröffentlichungsknopf ohne Scrollen sehen', async () => {
+        await expect(publish()).toBeHidden()
+        expect(await feedbackCalls()).toEqual([])
+        await expect(feedbackPreviewButton()).toBeInViewport({ ratio: 1 })
+        const previewBox = await feedbackPreviewButton().boundingBox()
+        if (!previewBox) throw new Error('Vorschau fehlt vor dem Klick.')
+        await feedbackPreviewButton().click()
+        await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeInViewport({ ratio: 1 })
+        await expect(dialog()).toContainText(repository)
+        await expect(text(repository)).toBeInViewport({ ratio: 1 })
+        await expect(text('@Ada')).toBeInViewport({ ratio: 1 })
+        await expect(publish()).toBeEnabled()
+        await expect(publish()).toBeInViewport({ ratio: 1 })
+        const publishBox = await publish().boundingBox()
+        if (!publishBox) throw new Error('Veröffentlichung fehlt nach der Kontoantwort.')
+        expect(publishBox.x + publishBox.width).toBeLessThanOrEqual(previewBox.x)
+        const heading = byRole('heading', pendingTitle, dialog())
+        await expect(heading).toBeVisible()
+        expect(await heading.textContent()).toBe(pendingTitle)
+        const publicBody = text(body)
+        await expect(publicBody).toBeVisible()
+        expect(await publicBody.textContent()).toBe(body)
+      })
+      await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
+        await expectFakeAccount()
+        await configureFeedback('held')
+        finishHeldFeedback = finishPublishing
+        await publish().click()
+        await expect.poll(heldFeedbackIssueCreated).toBe(true)
+        expect(await issuePosts()).toEqual([
+          {
+            args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
+            input: { title: pendingTitle, body }
+          }
+        ])
+        await expect(issue()).toBeHidden()
+      })
+      await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
+        const warning =
+          'Sendet an GitHub … Beim Schließen des Fensters oder Beenden von Minimap kann die Bestätigung ausbleiben.'
+        const closingNotice = dialog().getByRole('status').filter({ hasText: warning })
+        await expect(dialog()).toBeVisible()
+        await expect(closingNotice).toBeVisible()
+        await expect(closingNotice).toHaveText(warning)
+        await expect(closingNotice).toBeInViewport({ ratio: 1 })
+        await expect(text(warning)).toBeInViewport({ ratio: 1 })
+        await keys(Key.Escape)
+        await expect(dialog()).toBeHidden()
+        expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
+      })
+      await finishPublishing()
+      await test.step('Die Rückmeldung erneut öffnen und den im Profil gesicherten Link sehen', async () => {
+        await openFromMenu()
+        await openDraft(pendingTitle)
+        await expect(issue()).toBeVisible()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await expect(publish()).toBeHidden()
+        expect((await feedbackCalls()).map(({ args }) => args.slice(4))).toEqual([
+          ['GET', 'user'],
+          ['GET', 'user', '--include'],
+          ['POST', `repos/${repository}/issues`, '--input', '-']
+        ])
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
       })
     })
   })

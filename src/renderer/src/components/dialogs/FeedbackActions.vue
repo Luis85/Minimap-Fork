@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Aktionen zum geöffneten Entwurf. Die Zustimmung zum Veröffentlichen bleibt an der Vorschau (release/08). */
+/** Aktionen zum geöffneten Entwurf. Die Zustimmung gilt nur für die angezeigte Vorschau (release/08). */
 import { computed, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useFeedbackStore } from '../../stores/feedback'
@@ -12,6 +12,7 @@ const emit = defineEmits<{
   select: [id: string]
   check: []
   preview: []
+  publish: [token: string]
 }>()
 const messages = useMessages()
 const words = computed(() => messages.value.feedback)
@@ -32,6 +33,16 @@ const reason = computed(() => {
   return undefined
 })
 
+// Auch ein verspäteter Klick behält die Zustimmung genau der angezeigten Vorschau.
+const confirmation = computed(() => {
+  const token = feedback.preview?.token
+  return {
+    click(event: MouseEvent) {
+      if (token && event.detail <= 1) emit('publish', token)
+    }
+  }
+})
+
 function readSaved() {
   if (savedId.value) emit('select', savedId.value)
 }
@@ -41,6 +52,18 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
 
 <template>
   <footer class="actions">
+    <!-- Nie an die Stelle des Vorschauknopfs rücken, auch bei sofortiger Antwort. -->
+    <button
+      v-if="feedback.preview"
+      :key="feedback.preview.token"
+      type="button"
+      class="button primary publish"
+      aria-describedby="feedback-post-info"
+      :disabled="feedback.blocked"
+      v-on="confirmation"
+    >
+      {{ words.publish }}
+    </button>
     <button
       v-if="showRemove"
       ref="deleteButton"
@@ -71,7 +94,7 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
     <button
       v-else-if="!hasPost"
       type="button"
-      class="button primary"
+      class="button primary preview-trigger"
       :disabled="!feedback.canPreview"
       @click="emit('preview')"
     >
@@ -81,6 +104,10 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
 </template>
 
 <style scoped>
+.publish {
+  margin-inline-end: auto;
+}
+
 .copy {
   margin-inline-start: auto;
 }
@@ -94,6 +121,12 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
   .actions .dialog-note {
     flex-basis: 100%;
     order: -1;
+  }
+
+  .actions .publish,
+  .actions .preview-trigger {
+    max-width: calc((100% - 8px) / 2);
+    overflow-wrap: anywhere;
   }
 }
 </style>
