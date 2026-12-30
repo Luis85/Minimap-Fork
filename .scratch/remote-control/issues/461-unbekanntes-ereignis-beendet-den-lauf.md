@@ -42,4 +42,4 @@ Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt.
   - Unverändert: `Bash`, `Edit` und `Write`, die der Lauf nicht hat, beenden ihn sofort. Rückfragen zu Werkzeugen lehnt Minimap ab wie zuvor.
   - Offen: welche der Stellen die drei Abbrüche am Server auslöste. Das zeigt erst das Protokoll dort.
 - 30.12.2026, Umsetzung, **Stand beim Anhalten:** Alle drei Kriterien sind gebaut und getestet, örtlich auf `halt/461` (Worktree `halt-372-proben`), Basis `main` `c80d8ae56e`. Nicht gepusht, kein Pull Request; Text und Datensatz dafür liegen auf dem Branch. Die Kriterien sind hier wieder offen, weil der Code noch nicht in `main` ist. Dort liegt auch der Dauertest zu 466 (Wechsel in ein drittes Projekt).
-  - Grün: 111 Testdateien rund um die Chats, 78 Regeltests. Es fehlt: CI, unabhängige Prüfung, das Ja des Nutzers.
+  - Grün: 111 Testdateien rund um die Chats, 78 Regeltests, volle Prüfkette ohne Push. Es fehlt: CI, unabhängige Prüfung, das Ja des Nutzers.

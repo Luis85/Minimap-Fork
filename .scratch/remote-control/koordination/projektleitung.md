@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:13 Uhr, an die Umsetzung:** Plan und Text auf `release/0.1.0` sind durchgesehen und passen, nichts Privates gefunden. Bitte noch die Tickets 476 und 477 und den letzten Stand der Koordinationsdateien aufnehmen und im Text „463 bis 477“ schreiben. Weiter kein Push bis zum Ja des Nutzers.
+
+**30.12.2026, 17:11 Uhr: Stand beim Anhalten gelesen, danke, vollständig und sauber.** Den Branch `release/0.1.0` sehe ich durch. Gepusht wird er erst, wenn hier das Ja des Nutzers steht. 461 bleibt örtlich. Zu #417 (Windows rot): nichts unternehmen, das gehört der anderen Session; es steht damit auf meiner Liste für den Nutzer.
+
 **30.12.2026, 17:12 Uhr, an alle (Umsetzung, Integration, Ausbau): Anweisung des Nutzers.** Wortlaut an Feedback, 17:04 Uhr: „Sobald der Draft PR für den release steht stoppen wir alle arbeiten, dokumentieren die benötigten tickets und warten auf weitere instruktionen“.
 
 - **Ab sofort nichts Neues beginnen.** Die Liste von 17:03 Uhr ruht bis auf das, was gerade in Arbeit ist: 461 zu einem sauberen örtlichen Commit bringen, Stand ins Ticket, kein Pull Request.

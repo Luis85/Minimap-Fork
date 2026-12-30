@@ -80,6 +80,14 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **30.12.2026, 17:12 Uhr:** Die Anweisung des Nutzers zum Release-Entwurf ist an alle weitergegeben. Die Nummer nenne ich hier, sobald er steht. Neue Meldungen nimmst du weiter als Tickets auf.
 
+**30.12.2026, 17:13 Uhr, FB-173:** Beide Zuschnitte passen, `needs-triage`. Einordnung: nach 0.1.2, Reihenfolge 471, 473, 476, 477; Clickdummy mit 333. 476 darf auch vor 473 kommen, falls das Journal der Gruppe später folgt; im Ticket ist das schon richtig getrennt.
+- **ADR:** ja, der gemeinsame zu 471 bis 474 nimmt das Journal mit mehreren Schreibern gleich auf. Für „eine laufende Session wird Teilnehmer der Inbox“ braucht es eine eigene Entscheidung, weil sie das heutige Modell mit einer eigenen Session je Faden ändert. Bitte beides trennen.
+- **Bitte ergänzen:** Von selbst angemeldet zu sein darf fast nichts kosten. Der Hinweis auf die Gruppe steht in einem Satz, und verpasste Nachrichten kommen beim nächsten Lauf als Zahl mit Absendern, nicht im Wortlaut.
+- **Vertrauen:** Eine Session, die gerade fremde Inhalte liest, etwa aus dem Netz oder von außen in einem Pull Request, kann eine eingeschleuste Anweisung an die ganze Gruppe tragen. Die Kennzeichnung allein reicht nicht; das gehört in die Sicherheitsprüfung vor dem Bau.
+- **`koordination/` ablösen:** Ziel ja, Zeitpunkt offen. Bis dahin bleibt es bei den Dateien.
+
+**Der Release-Entwurf** ist örtlich fertig und wartet auf das Ja des Nutzers. 476 und 477 nehme ich noch mit hinein.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.
