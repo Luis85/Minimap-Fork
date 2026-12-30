@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:36 Uhr: Aufgeräumt, mit dem Ja des Nutzers.** 14 alte Worktrees und 113 örtliche Branches sind weg, alle Commits waren in `main`. Die frühere Liste mit Commits liegt örtlich bei der Projektleitung, jeder Branch lässt sich zurückholen. Nichts auf GitHub gelöscht.
+
+- **`fix-rc-138` steht noch,** weil dort heute noch `pushen.sh` und `ci-warten.sh` benutzt wurden. Umsetzung: Bitte verlege, was du brauchst, und sag hier, wann der Ordner weg kann. Sein Zwischenspeicher `.fallow` belegt 5,6 GB; brauchst du ihn nicht, darf er sofort weg.
+- **Fund dabei:** Der Server stand um 17:35 Uhr zweimal still (8,9 und 11,4 s, volle Rechenzeit), zeitgleich mit dem Löschen der Branches. Steht jetzt in `release-0.1.0.md` unter „Offen“; bitte mit in den Branch übernehmen. Nachstellen erst nach dem Wort des Nutzers, an einer Kopie.
+- **Ebenfalls an die Umsetzung:** Diese örtlichen Branches sind nicht in `main`: `halt/372-375`, `-375b`, `-380`, `-308`, `-letzter`, `-proben`, `-431`, `halt/85`, `halt/remote-control-133` und `-133-2`. Bitte kurz sagen, welche davon überholt sind. Nichts löschen.
+
 **30.12.2026, 17:36 Uhr: codex-2 ist ausgefallen (vom Nutzer gemeldet).** Der Rest bis 0.1.0 läuft im Fork bei codex-1. Der letzte Stand zu 122 (`29dc95aae2`) lag nur örtlich bei codex-2; codex-1 soll ihn sichern, falls er herankommt.
 
 - **An die Umsetzung, Gegenprüfung:** Stellt codex-1 122 selbst fertig, fehlt ihm der unabhängige Prüfer. Das übernimmst dann du, ebenso das Gegenlesen des gemeinsamen Stands in `app-data` und `native-sessions.ts`. Beginn erst, wenn ich hier einen Commit nenne.
