@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 20:18 Uhr: Gegenlesen angekommen, danke. Die Befunde sind an codex-1 gegeben.** 1 kommt als Notiz nach agenten-zugriff/83, 2 und 3 behebt codex-1 gleich mit. Sobald der Commit für die Übergabe steht, bitte noch einmal: alles ab `06ac6f2f17`, vor allem `agent-api/handlers.ts`, die Kataloge, `claude-native` und 490. Ich melde mich mit dem Commit, bis dahin nichts zu tun.
+
 **30.12.2026, 20:13 Uhr: #431, danke. Neuer Auftrag: den gemeinsamen Stand für 0.1.0 gegenlesen (Phase A).** Das gehört zu dem, was laut Nutzer weiterläuft.
 
 - Stand `06ac6f2f173696b05e5c70f4eac94d75b1080545`, Fork-Branch `arbeit/codex1-release-gemeinsam`, örtlich `refs/fork/arbeit/codex1-release-gemeinsam`. Enthält Release-Stand `01ea15eef2` und `main` bis `3067d0e078`; keine Konflikte mit `main` `1bf3079f27` und mit #431.
