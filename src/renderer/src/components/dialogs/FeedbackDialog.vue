@@ -94,14 +94,23 @@ watch([() => feedback.draft, () => feedback.verifying, () => feedback.sending], 
   closeButton.value?.focus()
 })
 
-// Bei einer Antwort aus einem anderen Fenster entfällt mitunter genau der fokussierte Hinweis.
-watch([visiblePost, () => feedback.issue, () => feedback.sending], async () => {
-  const before = document.activeElement
+function focusedControl(dialog?: Element | null) {
+  const active = document.activeElement
+  return active === document.body || active === dialog ? undefined : active
+}
+
+// Schon die Sperre vor der Leseantwort kann den Fokus vom Eingabefeld nehmen.
+// Nur wenn der Fokus noch verwaist ist, folgt er dem nun angezeigten Beitrag.
+let readingFocus: Element | undefined
+watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying], async ([post]) => {
   const dialog = closeButton.value?.closest('dialog')
+  const before = focusedControl(dialog) ?? readingFocus
+  readingFocus = undefined
   if (asking.value || !before || !dialog?.contains(before)) return
+  if (!post && feedback.verifying) readingFocus = before
   await nextTick()
   if (before.isConnected || !dialog.isConnected || asking.value || closing.value) return
-  if (document.activeElement === document.body || document.activeElement === dialog) workspace.value?.focus()
+  if (!focusedControl(dialog)) workspace.value?.focus()
 })
 
 // Das Nachlesen kann während der Rückfrage doch noch die Sicherung in einem anderen Fenster bestätigen.
