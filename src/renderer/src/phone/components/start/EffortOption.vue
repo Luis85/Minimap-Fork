@@ -13,6 +13,7 @@ const props = defineProps<{
   choice: StartChoice
   differs?: boolean | undefined
   field?: boolean
+  disabled?: boolean
 }>()
 defineEmits<{ pick: [effort: string | null] }>()
 const messages = useMessages()
@@ -34,6 +35,7 @@ const label = (id: string): string => effortWord(messages.value, props.provider.
     :shown="thinks ? words.thinking.chip(label(choice.effort ?? '')) : label(choice.effort ?? '')"
     :differs="differs"
     :field="field"
+    :disabled="disabled"
     @pick="$emit('pick', $event || null)"
   >
     <template #icon><Gauge aria-hidden="true" /></template>

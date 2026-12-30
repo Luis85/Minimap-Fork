@@ -54,8 +54,8 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     choice,
     differs,
     lapsed: unavailable,
-    pick,
-    accept: take
+    pick: take,
+    accept: agree
   } = useStartChoice(offer, { ...{ at: place, begin }, exact: !!source, settled: !!fixed && !source })
   const lapsed = computed(() => ({
     parts: unavailable.value,
@@ -71,7 +71,11 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
       kept.set(choicePlace(form, project.value, !!idea), { ...kept.get(place.value) })
       kept.set(ideaPlace(named), { project: project.value })
     }
-    take()
+    agree()
+  }
+  /** Steht noch ein Wechsel des Projekts zur Entscheidung, wäre offen, für welches die Wahl gilt (remote-control/466). */
+  function pick(part: Partial<StartChoice>): void {
+    if (!moved.value) take(part)
   }
   function nameOf(id: string): string | undefined {
     return projects.value?.find((one) => one.id === id)?.name
@@ -96,7 +100,8 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     worktree: !!offer.value?.worktree,
     drafts: !!drafting.value,
     shared: !!offer.value?.shared,
-    folder: choice.value?.folder
+    folder: choice.value?.folder,
+    unsettled: moved.value
   }))
   /** Der neue Chat begänne im Hauptordner, und dort arbeitet schon jemand. */
   const crowded = computed(() => !!offer.value?.shared && choice.value?.folder === 'main')

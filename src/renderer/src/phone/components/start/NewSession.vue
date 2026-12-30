@@ -122,7 +122,7 @@ function submit(): void {
       >
         <template v-if="idea" #folder><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
         <template v-if="shown" #start
-          ><StartOptions :offer="shown" :choice="choice" :differs="differs" @pick="pick"
+          ><StartOptions :offer="shown" :choice="choice" :differs="differs" :disabled="place.unsettled" @pick="pick"
         /></template>
       </ComposerDock>
     </template>

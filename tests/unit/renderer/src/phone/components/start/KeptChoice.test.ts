@@ -307,3 +307,63 @@ it('behält die hier gewählten engeren Rechte, wenn die Einstellung weiter wird
   await settle()
   expect(valueOf(again, 'Berechtigungen')).toBe('read-only')
 })
+
+/** Eine Idee für „shop“ ging ohne Antwort hinaus; danach ist es zu, und die Seite lud neu. */
+async function closedIdea(): Promise<VueWrapper> {
+  stage.computer.projects.push({ id: SHOP, name: 'shop' })
+  stage.computer.offers.set(PROJECT, wider()).set(SHOP, wider())
+  const page = await begin('idea')
+  await page.get('textarea').setValue('Baue den Export')
+  await pickIn(page, 'Projekt', SHOP)
+  await page.get('form').trigger('submit')
+  await settle()
+  page.unmount()
+  stage.computer.projects.pop()
+  const again = await openPage()
+  await settle()
+  return again
+}
+/** „shop“ geht wieder auf, die Seite lädt neu, und der Nutzer wählt es. */
+async function backToShop(page: VueWrapper): Promise<VueWrapper> {
+  page.unmount()
+  stage.computer.projects.push({ id: SHOP, name: 'shop' })
+  const again = await openPage()
+  await settle()
+  await pickIn(again, 'Projekt', SHOP)
+  return again
+}
+const locked = (page: VueWrapper) =>
+  ['Berechtigungen', 'Modell', 'Aufwand', 'Arbeitsordner'].map(
+    (label) => page.get<HTMLSelectElement>(`form select[aria-label="${label}"]`).element.disabled
+  )
+/** Auch ohne Sperre im Feld: Das Ereignis selbst darf nichts bewirken. */
+async function force(page: VueWrapper, label: string, value: string): Promise<void> {
+  const field = page.get<HTMLSelectElement>(`form select[aria-label="${label}"]`).element
+  field.value = value
+  field.dispatchEvent(new Event('change'))
+  await settle()
+}
+
+it('sperrt bis „So übernehmen“ die übrigen Felder und ändert im geschlossenen Projekt nichts', async () => {
+  const page = await closedIdea()
+  expect(page.get('.lapse').text()).toContain('Das gewählte Projekt ist nicht mehr geöffnet.')
+  expect(locked(page)).toEqual([true, true, true, true])
+  await force(page, 'Berechtigungen', 'allow-all')
+  await force(page, 'Modell', 'claude haiku')
+  await click(page, 'So übernehmen')
+  expect(locked(page)).toEqual([false, false, false, false])
+  const again = await backToShop(page)
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  expect(valueOf(again, 'Modell')).toBe('claude opus')
+})
+
+it('wendet eine Wahl nach „So übernehmen“ nur im neuen Projekt an', async () => {
+  const page = await closedIdea()
+  await click(page, 'So übernehmen')
+  await pickIn(page, 'Berechtigungen', 'allow-all')
+  expect(valueOf(page, 'Berechtigungen')).toBe('allow-all')
+  const again = await backToShop(page)
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  await pickIn(again, 'Projekt', PROJECT)
+  expect(valueOf(again, 'Berechtigungen')).toBe('allow-all')
+})

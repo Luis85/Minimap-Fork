@@ -19,6 +19,8 @@ const props = defineProps<{
   /** Im Arbeitsordner arbeitet schon jemand. */
   shared?: boolean
   folder: StartChoice['folder'] | undefined
+  /** Erst steht das Projekt fest, dann der Ordner darin. */
+  unsettled?: boolean
 }>()
 const emit = defineEmits<{ choose: [project: string]; pick: [part: Pick<StartChoice, 'folder'>] }>()
 const t = useRemoteText()
@@ -46,6 +48,7 @@ const pickFolder = (value: string): void =>
     :value="folder"
     :shown="folder === 'main' ? mainWord : t.folders[folder]"
     :differs="folder !== 'idea'"
+    :disabled="unsettled"
     @pick="pickFolder"
   >
     <template #icon><GitBranch aria-hidden="true" /></template>
