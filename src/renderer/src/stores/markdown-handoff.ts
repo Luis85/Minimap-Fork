@@ -26,6 +26,7 @@ function empty(draft: Draft | undefined) {
     !draft.collisions.length &&
     !draft.queue.items.length &&
     !draft.queue.recovery?.length &&
+    !draft.queue.unconfirmed?.length &&
     !draft.queue.sending
   )
 }
