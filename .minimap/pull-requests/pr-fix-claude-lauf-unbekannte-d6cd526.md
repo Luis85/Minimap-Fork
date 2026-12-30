@@ -31,7 +31,7 @@ github: null
 
 ## Tickets
 
-- `.scratch/remote-control/issues/461-unbekanntes-ereignis-beendet-den-lauf.md` · gebaut
+- `.scratch/remote-control/issues/461-unbekanntes-ereignis-beendet-den-lauf.md` · gebaut, die Probe mit echtem Modell ist offen
 - `.scratch/remote-control/issues/466-wahl-erst-nach-uebernehmen.md` · gebaut in #372, hier ein weiterer Dauertest
 
 ## Von Hand prüfen
@@ -40,6 +40,7 @@ nichts
 
 ## Offen
 
+- Eine Probe mit echtem Modell nach einem Profilwechsel fehlt. Geprüft ist die echte CLI gegen einen Ersatz der API.
 - Welche Stelle die drei Abbrüche am Server auslöste, zeigt erst das Protokoll dort.
 - Bringt die Absage der CLI einmal einen anderen Wortlaut, bleibt der Ausgang wieder offen wie bisher.
 
@@ -51,9 +52,8 @@ nichts
 - `fault.ts` (neu): Stelle und Art einer Ablehnung aus festen Listen, nie ein Inhalt oder der Name eines Werkzeugs
 - `messages.ts`: Ein unbekannter Block fällt weg samt seinem Text; klingt sein Typ nach einem Werkzeug, endet der Lauf weiter
 - `activities.ts`: Ein Werkzeug, das der Lauf nicht hat, darf nur mit der Absage der CLI enden („No such tool available“, `is_error`); jede andere Antwort lässt den Ausgang offen
-- Unverändert: `Bash`, `Edit` und `Write` ohne Erlaubnis beenden den Lauf sofort; Rückfragen zu Werkzeugen beantwortet Minimap wie zuvor
+- Unverändert: `Bash`, `Edit`, `Write`, andere ändernde Werkzeuge und Unteragenten, die der Lauf nicht hat, beenden ihn sofort; Rückfragen zu Werkzeugen beantwortet Minimap wie zuvor
 - Beleg: Probe mit der echten CLI 2.1.358 gegen einen Ersatz der API, Ergebnis im Ticket
-- Dazu Tickets und Koordination aus `.scratch/`, die nach dem Merge von #372 nur örtlich lagen
 
 </details>
 
@@ -69,3 +69,5 @@ nichts
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+## Kommentare

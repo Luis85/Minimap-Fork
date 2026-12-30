@@ -103,7 +103,7 @@ function reportServer({ mcp_servers, tools }: v.InferOutput<typeof initializatio
   const seen = connected && tools.some((name) => isInteractionsTool(name.slice(SESSION_SERVER_PREFIX.length)))
   hooks.interactionsSeen?.(seen ? 'connected' : 'missing')
 }
-const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
+const call = v.object({ id: actionId, name: v.pipe(v.string(), v.nonEmpty()), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
 const bash = v.object({ command: requestSubject })
 const search = v.object({ pattern: subject })
@@ -197,15 +197,19 @@ function describe(name: string, input: unknown): Described {
 /** `foreign`: Der Lauf hat dieses Werkzeug nicht; erwartet wird nur die Absage der CLI. */
 type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean; foreign?: boolean }
 
-/** Diese ändern etwas. Kündigt der Agent eines an, das der Lauf nicht hat, endet der Lauf sofort. */
-const changing = ['Bash', 'Edit', 'Write']
+/** Diese gibt es mit einem anderen Profil. */
+const byProfile = ['Bash', 'Edit', 'Write']
+/** Diese ändern etwas oder starten einen Unteragenten. Kündigt Claude eines an, das der Lauf nicht hat, endet er sofort. */
+const changing = [...byProfile, 'MultiEdit', 'NotebookEdit', 'PowerShell', 'Agent', 'Task']
 /**
  * Belegt an der echten CLI 2.1.358 (remote-control/461): Ein Werkzeug, das der Lauf nicht hat, führt sie nicht aus und
  * antwortet so. Jede andere Antwort hieße, dass doch etwas lief.
  */
 const refusedByCli = /^(?:<tool_use_error>)?Error: No such tool available: /
-function isRefusedByCli({ is_error, content }: v.InferOutput<typeof answer>) {
-  return is_error && typeof content === 'string' && refusedByCli.test(content)
+function isRefusedByCli({ is_error, content }: v.InferOutput<typeof answer>, name: string) {
+  if (!is_error || typeof content !== 'string' || !refusedByCli.test(content)) return false
+  const refused = content.replace(refusedByCli, '')
+  return refused.startsWith(name) && !/^[\w-]/.test(refused.slice(name.length))
 }
 
 function commandText(output: ShellOutput, content: unknown) {
@@ -262,11 +266,13 @@ export function activities(hooks: OutputHooks | undefined, fault: Faults) {
     const foreign = !names.has(name) && !ownTool(name, hooks)
     if (foreign && changing.includes(name)) {
       // Nach einem Profilwechsel kann der Modellkontext noch frühere Werkzeuge nennen.
-      blocked = !permitted(name, hooks)
+      blocked = byProfile.includes(name) && !permitted(name, hooks)
       return fault.tool('unlisted')
     }
     const entry: Entry = entries.get(id) ?? { name, foreign }
     if (entry.name !== name) return fault.tool('renamed')
+    // Nach der Absage käme unter derselben Kennung ein neuer Aufruf.
+    if (entry.foreign && entry.done) return fault.tool('retargeted')
     entries.set(id, entry)
     if (partial) return true
     const detail: Described = foreign ? { action: 'other', target: name.slice(0, 200) } : describeTool(name, input)
@@ -300,7 +306,7 @@ export function activities(hooks: OutputHooks | undefined, fault: Faults) {
     if (!parsed.success) return fault.tool('form')
     const entry = entries.get(parsed.output.tool_use_id)
     if (!entry?.running) return fault.tool('unmatched')
-    if (entry.foreign && !isRefusedByCli(parsed.output)) return fault.tool('unlisted')
+    if (entry.foreign && !isRefusedByCli(parsed.output, entry.name)) return fault.tool('unlisted')
     if (isDenied(entry)) return finish(entry, 'declined')
     if (entry.name === 'Bash') {
       const read = v.safeParse(commandOutput, rawOutput)
@@ -328,6 +334,8 @@ export function activities(hooks: OutputHooks | undefined, fault: Faults) {
     for (const entry of entries.values()) {
       // Nur begonnen: Der Aufruf riss ab, bevor die CLI ihn ausführen konnte (remote-control/223).
       if (entry.done || !entry.running) continue
+      // Ohne die Absage der CLI ist offen, ob es lief, auch wenn der Lauf mit einem Fehler endet.
+      if (entry.foreign) return false
       if (isDenied(entry)) finish(entry, 'declined')
       else if (error) finish(entry, 'failed')
       else return false

@@ -27,7 +27,7 @@ const message = v.object({
  * Ein Block, den Minimap nicht kennt, fällt weg, statt den Lauf zu beenden (remote-control/461). Was nach einem Werkzeug
  * klingt, gehört nicht dazu: Davon läuft nichts unbemerkt.
  */
-const isForeign = (type: string) => !type.includes('tool')
+const isForeign = (type: string) => !/tool|call/i.test(type)
 type Actions = ReturnType<typeof activities>
 
 /** Textdeltas sofort zeigen. Die CLI sendet denselben Block danach nochmals als assistant. */
@@ -91,9 +91,9 @@ export function messages(
     return event.type !== 'content_block_delta' || streamDelta(event.delta)
   }
   function streamDelta(data: unknown) {
+    if (isSkipping) return true
     const delta = v.safeParse(block, data)
     if (!delta.success) return fault.data('delta', data)
-    if (isSkipping) return true
     if (delta.output.type === 'thinking_delta') return thought.delta(data)
     return delta.output.type !== 'text_delta' || text(data, 'add')
   }
@@ -110,8 +110,6 @@ export function messages(
         answered = false
         answer.reset()
         return user && actions.result(data, rawOutput)
-      case 'image':
-        return user
       case 'text':
         return user || text(data, 'complete')
       case 'thinking':

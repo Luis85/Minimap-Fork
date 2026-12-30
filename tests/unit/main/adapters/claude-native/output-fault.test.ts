@@ -34,6 +34,12 @@ it.each([
     'message',
     { place: 'tool', kind: 'unlisted' }
   ],
+  [
+    'ein Werkzeug mit leerem Namen',
+    [assistant(toolUse('x', '', { [secret]: 1 }))],
+    'message',
+    { place: 'tool', kind: 'form' }
+  ],
   ['ein anderes unter derselben Kennung', [partial(read), partial(grep)], 'stream', { place: 'tool', kind: 'renamed' }],
   [
     'ein anderes Ziel unter derselben Kennung',
@@ -69,9 +75,16 @@ it('übergeht einen unbekannten Block vor und nach Text; der Rest der Antwort ko
   expect(run.discarded).not.toHaveBeenCalled()
 })
 
-it('übergeht keinen Block, der nach einem Werkzeug klingt', () => {
+it('übergeht ein Bild in der Antwort und ein Delta ohne Typ in einem fremden Block', () => {
   const run = setup()
-  run.write(init, assistant({ type: 'neues_tool_use', name: 'x' }))
+  run.write(init, partial(foreign), stream({ type: 'content_block_delta', delta: { neu: 1 } }))
+  run.write(partial({ type: 'image' }), assistant({ type: 'image' }, { type: 'text', text: 'Fertig' }), terminal)
+  expect(run.output.end(exit)).toEqual({ kind: 'completed' })
+})
+
+it.each(['neues_tool_use', 'Neues_Tool', 'computer_call'])('übergeht keinen Block wie %s', (type) => {
+  const run = setup()
+  run.write(init, assistant({ type, name: 'x' }))
   expect(run.output.end(exit)).toEqual({ kind: 'connection-lost' })
   expect(run.discarded.mock.calls).toEqual([['message', { place: 'block', kind: 'unknown' }]])
 })
@@ -111,6 +124,8 @@ it('geht nach einem Werkzeug weiter, das der Lauf nicht hat, wenn die CLI es abl
 it.each([
   ['es doch lief', refusal('x', 'Nichtda', { is_error: false, content: 'ok' })],
   ['es mit einem Fehler lief', refusal('x', 'Nichtda', { content: 'Error: x' })],
+  ['die Absage ein anderes nennt', refusal('x', 'Anderes')],
+  ['die Absage ein längeres nennt', refusal('x', 'Nichtdabei')],
   ['die Absage nicht als Fehler kommt', refusal('x', 'Nichtda', { is_error: false })]
 ])('lässt den Ausgang offen, wenn %s', (_name, answer) => {
   const run = setup()
@@ -120,9 +135,16 @@ it.each([
   expect(run.discarded.mock.calls).toEqual([['message', { place: 'tool', kind: 'unlisted' }]])
 })
 
-it('lässt den Ausgang offen, wenn zu einem solchen Werkzeug nichts mehr kommt', () => {
+it.each([
+  ['endet', terminal],
+  ['mit einem Fehler endet', { ...terminal, subtype: 'error_during_execution', is_error: true }],
+  [
+    'es als verweigert meldet',
+    { ...terminal, is_error: true, permission_denials: [{ tool_name: 'Nichtda', tool_use_id: 'x', tool_input: {} }] }
+  ]
+])('lässt den Ausgang ohne Absage offen, wenn der Lauf %s', (_name, end) => {
   const run = setup()
-  run.write(init, assistant(foreignTool), assistant({ type: 'text', text: 'Fertig' }), terminal)
+  run.write(init, assistant(foreignTool), assistant({ type: 'text', text: 'Fertig' }), end)
   expect(run.output.end(exit)).toEqual({ kind: 'connection-lost' })
   expect(run.discarded.mock.calls).toEqual([['open-tool']])
 })
@@ -136,4 +158,18 @@ it.each(['Bash', 'Edit', 'Write'])('bricht bei %s ohne Erlaubnis weiter sofort a
     reason: 'permission-required',
     reusable: true
   })
+})
+
+it('lehnt nach der Absage einen neuen Aufruf unter derselben Kennung ab', () => {
+  const run = setup()
+  run.write(init, assistant(foreignTool), refusal('x', 'Nichtda'), assistant(toolUse('x', 'Nichtda', { x: 2 })))
+  expect(run.output.end(exit)).toEqual({ kind: 'connection-lost' })
+  expect(run.discarded.mock.calls).toEqual([['message', { place: 'tool', kind: 'retargeted' }]])
+})
+
+it.each(['MultiEdit', 'NotebookEdit', 'PowerShell', 'Agent', 'Task'])('bricht bei %s sofort ab', (name) => {
+  const run = setup()
+  run.write(init, partial(toolUse('x', name, {})))
+  expect(run.stop).toHaveBeenCalled()
+  expect(run.output.end({ reason: 'canceled' })).toEqual({ kind: 'connection-lost' })
 })
