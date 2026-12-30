@@ -15,6 +15,7 @@ const props = defineProps<{
   choice: StartChoice | undefined
   differs?: boolean | undefined
   field?: boolean
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ pick: [part: Pick<StartChoice, 'provider' | 'model'>] }>()
 const t = useRemoteText()
@@ -48,6 +49,7 @@ function pickModel(value: string): void {
     :shown="shown"
     :differs="differs || !choice"
     :field="field"
+    :disabled="disabled"
     @pick="pickModel"
   >
     <template #icon

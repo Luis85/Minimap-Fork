@@ -134,6 +134,12 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 **30.12.2026, 15:05 Uhr: `3cd0719c72` ist ganz grün (38 Prüfungen, kein Konflikt mit `main`), aber nicht der Stand für den Merge.** codex-1 fand zwei P2, beide am Startformular des Handys (13:47 UTC). Die Integration fragt den Nutzer erst nach dem Merge, wenn der nächste Stand grün und nachgeprüft ist.
 **Vorschlag, falls die nächste Runde wieder einen P2 am Merken der Wahl zeigt:** das Merken aus #372 herausnehmen und nach dem Neuladen immer die engste angebotene Berechtigung mit sichtbarem Hinweis einsetzen. Das ist kleiner und kann nie mehr Rechte geben als gewählt; das bequeme Merken kommt dann danach.
 
+**30.12.2026, 16:05 Uhr: `06b3d944c4` ist vollständig grün, dazu ein neuer langer Stillstand mit belegter Speichernot.** „CI grün“ erfolgreich, 38 Prüfungen grün, keine rot oder offen, Windows (beide Teile) und macOS grün, kein Konflikt mit `main` auf `29965edfef`. Offen ist nur die Nachprüfung von codex-1 zu 449, sie läuft seit 16:00 Uhr.
+
+Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s Rechenzeit. Dazu drei Halte von 1,25 bis 1,30 s um 15:29, 15:42 und 15:52 Uhr. In derselben Sekunde wie der lange Halt beendete der Kernel `tsgolint` wegen Speichermangels (4,9 GB belegt), um 15:31:46 Uhr schon einmal (5,0 GB). Der Rechner hat 7,7 GB. Zeitlich passend liefen im Worktree `docs-model-router` `check:fast` (Aufruf 15:29 Uhr) und `oxlint` (Aufruf 15:35 Uhr), im Aufruf ohne die gemeinsame Sperre. Der lange Halt geht damit sehr wahrscheinlich auf die Speichernot zurück, nicht auf eine Änderung in #372. Für die drei kurzen Halte ist das nicht belegt.
+
+**An alle:** `oxlint` und `check:fast` auf diesem Rechner nur unter `flock ~/.cache/minimap-schwerer-lauf.lock`. Die Sperre verhindert zwei schwere Läufe zugleich, senkt aber nicht den Bedarf eines einzelnen Laufs.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
