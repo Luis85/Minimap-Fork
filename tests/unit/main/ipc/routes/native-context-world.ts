@@ -26,7 +26,8 @@ export function setup(...gates: ContextGate[]) {
   return setupWithStore(memoryWorkContextStore(), ...gates)
 }
 
-async function setupWithStore(store: WorkContextStore, ...gates: ContextGate[]) {
+/** Derselbe Aufbau mit einem vorgegebenen Bestand, etwa zum erneuten Öffnen der SQLite-Datei. */
+export async function setupWithStore(store: WorkContextStore, ...gates: ContextGate[]) {
   const a = page(1),
     other = page(3)
   const registry = {

@@ -1,12 +1,14 @@
 /** Wiederholte native Aufträge bei belegter oder gewechselter Projektbindung. */
 import { describe, expect, it, vi } from 'vitest'
-import type { WorkContextStore } from '@src/main/ports/work-context-store'
+import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
+import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { MAX_ATTACHMENTS } from '@src/main/work-contexts/sessions'
 import { native, type NativeDraft } from '@src/shared/contract/native'
 import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
 import { CONTINUATION_ATTACHMENT } from '@src/shared/work-contexts/continuations'
 import { sourceAttachment } from '@src/shared/work-contexts/sources'
-import { goal, prepareAttachment, setup, usedWithoutHistory } from './native-context-world'
+import { profileFolder } from '@tests/support/profile-folder'
+import { goal, prepareAttachment, setup, setupWithStore, usedWithoutHistory } from './native-context-world'
 
 // Der bisherige Versand bindet das Projekt für Grundkontext, Übergabe und dann Quelle.
 // Erkennt er die Kennung früher, muss er die belegte Stelle gar nicht mehr erreichen.
@@ -156,4 +158,69 @@ it('verweigert die alte Bestätigung des Grundkontexts nach einem Projektwechsel
   expect(start).toHaveBeenCalledOnce()
   expect(await store.sessionLinks(projectId)).toStrictEqual(before)
   expect(await store.sessionLinks(current.value)).toMatchObject({ value: { uses: [], links: [] } })
+})
+
+it('behält den neuen Grundkontext nach einer alten Bestätigung auch bei belegter Abrechnung und erneutem Öffnen', async () => {
+  const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
+  const store = workContextClient(async (request) => execute(structuredClone(request)))
+  try {
+    const { a, call, contexts, projectId, provider, draft } = await setupWithStore(store)
+    const { workContext, ...plain } = draft
+    const { id, ...attached } = workContext
+    const session = draft.sessionId
+    const start = vi.spyOn(provider, 'start')
+    expect(await call(native.start, plain, a)).toHaveProperty('value')
+    expect(start.mock.calls[0]![0].references).toEqual([])
+
+    const read = async () => ({
+      project: await contexts.projectId('/root'),
+      sessions: await store.sessionLinks(projectId),
+      access: await store.access(projectId, id)
+    })
+    const before = await read()
+    expect(before).toMatchObject({
+      project: { value: projectId },
+      sessions: { value: { uses: [], links: [{ session, contextId: id, attached }] } },
+      access: { value: { grants: [] } }
+    })
+
+    const reserve = vi.spyOn(store, 'reserveContext')
+    const settle = vi.spyOn(store, 'settleContext').mockResolvedValueOnce({ reason: 'busy' })
+    try {
+      expect.soft(await call(native.start, draft, a)).toStrictEqual({ reason: 'wrong-request' })
+      expect.soft(reserve).not.toHaveBeenCalled()
+      expect.soft(start).toHaveBeenCalledOnce()
+    } finally {
+      settle.mockRestore()
+      reserve.mockRestore()
+    }
+
+    // Beim Wiederöffnen würde eine verwaiste Vormerkung den Anhang als ungewiss verbrauchen.
+    expect.soft(await read()).toStrictEqual(before)
+    expect(execute({ op: 'close' })).toBe(true)
+    expect.soft(await read()).toStrictEqual(before)
+
+    const next = { ...draft, commandId: 'two' }
+    const reply = await call(native.start, next, a)
+    expect(reply).toHaveProperty('value')
+    expect(await call(native.start, next, a)).toEqual(reply)
+    expect(start).toHaveBeenCalledTimes(2)
+    expect(start.mock.calls[1]![0]).toMatchObject({
+      references: [{ kind: 'attachment', name: BASE_ATTACHMENT }],
+      contents: [{ index: 0, text: expect.stringContaining(goal.text) }]
+    })
+    const after = await read()
+    expect(after).toMatchObject({
+      sessions: {
+        value: {
+          links: [{ session, contextId: id }],
+          uses: [{ session, commandId: next.commandId, contextId: id, revision: attached.revision, outcome: 'sent' }]
+        }
+      },
+      access: { value: { grants: [{ session, scope: 'session', use: 'target' }] } }
+    })
+    expect(after).not.toHaveProperty('sessions.value.links.0.attached')
+  } finally {
+    await store.close()
+  }
 })
