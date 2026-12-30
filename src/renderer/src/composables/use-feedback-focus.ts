@@ -6,6 +6,7 @@ interface FocusTargets {
   dialog: () => HTMLDialogElement | null | undefined
   reserved: () => boolean
   focusContent: () => void
+  focusSaved: () => void
 }
 
 function focusedControl(dialog?: HTMLDialogElement | null) {
@@ -13,15 +14,19 @@ function focusedControl(dialog?: HTMLDialogElement | null) {
   return active === document.body || active === dialog ? undefined : active
 }
 
-export function useFeedbackFocus({ dialog, reserved, focusContent }: FocusTargets) {
+export function useFeedbackFocus({ dialog, reserved, focusContent, focusSaved }: FocusTargets) {
   const feedback = useFeedbackStore()
   const visiblePost = computed(() => {
     const state = feedback.state
     return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
   })
   const reading = computed(() => feedback.activity === 'reading')
-  // Nach einer Ablehnung ist der Editor erst nach dem Nachlesen wieder bedienbar.
-  const waiting = computed(() => feedback.activity === 'publishing' || (!visiblePost.value && feedback.locked))
+  // Erst nach dem Versand und dem Nachlesen steht fest, ob der Editor wieder bedienbar ist.
+  const waiting = computed(
+    () =>
+      feedback.activity === 'publishing' ||
+      (!visiblePost.value && feedback.locked && (feedback.blocked || feedback.sending))
+  )
 
   async function focusText(keepFocus = false) {
     await nextTick()
@@ -38,7 +43,9 @@ export function useFeedbackFocus({ dialog, reserved, focusContent }: FocusTarget
       if (disabled && before instanceof HTMLElement) before.focus()
       return
     }
-    if (!waiting.value && (!before.isConnected || !reading.value)) focusContent()
+    if (waiting.value) return
+    if (!visiblePost.value && feedback.verifying) return focusSaved()
+    if (!before.isConnected || !reading.value) focusContent()
   }
 
   // Die Liste ist auch bei sichtbarem Beitrag während des Nachlesens gesperrt.

@@ -18,6 +18,7 @@ const messages = useMessages()
 const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
 const deleteButton = useTemplateRef('deleteButton')
+const savedButton = useTemplateRef('savedButton')
 const showRemove = computed(
   () =>
     feedback.draft &&
@@ -53,7 +54,7 @@ function readSaved() {
   if (savedId.value) emit('select', savedId.value)
 }
 
-defineExpose({ focusRemove: () => deleteButton.value?.focus() })
+defineExpose({ focusRemove: () => deleteButton.value?.focus(), focusSaved: () => savedButton.value?.focus() })
 </script>
 
 <template>
@@ -85,7 +86,14 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
     <button v-if="feedback.preview" type="button" class="button" :disabled="feedback.blocked" @click="emit('edit')">
       {{ words.edit }}
     </button>
-    <button v-else-if="savedId" type="button" class="button" :disabled="feedback.blocked" @click="readSaved">
+    <button
+      v-else-if="savedId"
+      ref="savedButton"
+      type="button"
+      class="button"
+      :disabled="feedback.blocked"
+      @click="readSaved"
+    >
       {{ words.savedDraft }}
     </button>
     <button
