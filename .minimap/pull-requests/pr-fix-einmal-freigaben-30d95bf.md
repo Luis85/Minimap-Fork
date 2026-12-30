@@ -74,6 +74,7 @@ github:
 ## Tickets
 
 - vertrag-und-ipc/04
+- vertrag-und-ipc/05: nur die fehlenden Tests, Kriterium 1 bleibt offen
 
 ## Von Hand prüfen
 
@@ -92,6 +93,7 @@ github:
 - Neu: `oncePermit` in `src/main/page/once-permit.ts`, die Uhr ist ein Parameter.
 - Umgestellt: `extension-flow.ts`, `terminal-focus.ts` und `studio-assistants/ideation.ts`. Neue Tests zu Fristen und Grenze liefen zuerst grün am alten Code.
 - Zwei kleine Unterschiede: Die Freigabe im Studio endet genau bei 60 Sekunden statt eine Millisekunde danach. Nach einem Abbruch lebt die Freigabe eines Erweiterungs-Werkzeugs nicht wieder auf.
+- Tests für den Dienst hinter „Workflow konfigurieren“ ohne Router (`board-settings.test.ts`); der Umzug aus der Route war schon geschehen.
 - Die Liste der Routen mit Uhr in `tests/lint/bestand-erlaubt.ts` ist leer.
 
 </details>
@@ -102,6 +104,7 @@ github:
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] Unit-Tests von `ipc` und `page`: 3970 bestanden, 9 übersprungen
+- [x] Unit-Tests von `workflow`: 1242 bestanden, 1 übersprungen
 - [x] ESLint, oxlint und Format auf den geänderten Dateien
 - [x] `npm run typecheck` (Oberfläche und `src/shared` mit Tests prüft die CI)
 - [x] `npm run quality:change`, kein sicherer neuer Befund
