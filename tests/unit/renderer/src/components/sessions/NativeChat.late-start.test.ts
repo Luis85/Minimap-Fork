@@ -114,13 +114,18 @@ it('lässt B nach erneutem Öffnen und der späten Bestätigung von A pausiert',
   paused(reopened, ['B'])
 })
 
-it.each([true, false])(
-  'bewahrt die geänderte Fassung eines unter derselben Kennung gestarteten Auftrags (Änderung hier %s)',
-  async (here) => {
+it.each([
+  { here: true, prompt: 'Vorher', stored: false },
+  { here: false, prompt: 'Vorher', stored: true },
+  { here: true, prompt: 'Dritte Fassung', stored: true },
+  { here: true, prompt: 'Dritte Fassung', stored: false }
+])(
+  'bewahrt die geänderte Fassung eines unter derselben Kennung gestarteten Auftrags (hier $here, Verlauf $prompt, gespeichert $stored)',
+  async ({ here, prompt, stored }) => {
     const old = task('Vorher', 'x')
     const changed = task('Nachher', 'x')
     const { wrapper, start, server, reply, conflict } = await heldStart({ items: [old] })
-    const accepted = started('x', 'Vorher')
+    const accepted = started('x', prompt)
     if (here) {
       await wrapper.get('section.queue .edit').trigger('click')
       await wrapper.get('section.queue textarea').setValue('Nachher')
@@ -135,7 +140,7 @@ it.each([true, false])(
     server.state = accepted
     await conflict({ text: 'Fremder Entwurf', items: here ? [] : [changed] })
     expect.soft(wrapper.get('.queue [role="alert"]').text()).toContain('Nachher')
-    await wrapper.get(here ? '.queue .local' : '.queue .stored').trigger('click')
+    await wrapper.get(stored ? '.queue .stored' : '.queue .local').trigger('click')
     await vi.advanceTimersByTimeAsync(180)
     expect.soft(server.saved.items).toHaveLength(1)
     paused(wrapper, ['Nachher'])
