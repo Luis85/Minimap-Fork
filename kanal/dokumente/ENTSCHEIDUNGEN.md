@@ -4,6 +4,7 @@ Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, 
 
 | Datum (UTC) | Entscheidung | Wortlaut | Session |
 | --- | --- | --- | --- |
+| 30.12., vor 13:03 | #372 darf gemergt werden, bevor der Nutzer am Server und am iPhone getestet hat, sobald die letzte Behebung geprüft und die CI grün ist. Messung, iPhone-Probe und ein Claude-Lauf über 30 Minuten kommen mit dem gemeinsamen Stand, vor 0.1.0. Den Merge selbst gibt er in der Session des Integration Managers frei | „accepted“ auf die Frage von remote-control | Factory Remote Control (von dort gemeldet) |
 | 30.12., gegen 12:55 | Bis alles da ist, wird kein Stand auf den Server gespielt und die neue Version nicht getestet. Zum Merge von #372 sagt das nichts | „wir warten mit dem einspielen und testen der neuen version bis alles da ist, bis dahin spiele ich keinen stand auf den server“ | Inbox |
 | 30.12., vor 11:41 | 0.1.0 erscheint mit Electron 45.8.3. Die Umstellung ist ein eigener Schritt nach dem Merge von #372 | „accepted“ auf die Empfehlung von remote-control | Factory Remote Control (von dort gemeldet) |
 | 30.12., vor 09:26 | „Nur, was neu ist“ (remote-control/380) kommt nach #372 | Wortlaut nicht gemeldet (Meldung vom 30.12., 09:26) | Factory Remote Control (von dort gemeldet) |
