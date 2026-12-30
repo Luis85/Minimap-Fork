@@ -36,6 +36,7 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - Die langen Halte haben zwei Ursachen. 15:36 Uhr war Speichermangel, 17:35 Uhr eigenes Rechnen bei 5 GB freiem Speicher, zeitgleich mit dem Löschen der Branches.
 - **Weitergegeben:** Der Ablauf zum Einspielen von `main` ist bei jener Session, samt Hauptordner und `workflow.json`. Das Aufzeichnen von selbst steht als Kriterium in 311.
+- **Zum Verdacht der Integration** (Verlauf mit 853 MB): im Code nachgelesen, Ergebnis in 350. Die Zusammenfassung für die Liste war es eher nicht, eine Stelle, die ihn am Stück liest, fand ich nicht. Nicht alle Leser sind durchgesehen, die Ursache bleibt offen.
 - **Zum Halt um 17:35 Uhr:** Er begann eine Sekunde nach `git worktree remove`, eher die Worktrees als die Branches. Bis das geklärt ist, bitte nicht viele Worktrees auf einmal entfernen, solange der Nutzer am Server arbeitet; das betrifft auch `fix-rc-138` und `halt-372-283`.
 
 **Aufräumen** (30.12.2026, 17:40 Uhr):
