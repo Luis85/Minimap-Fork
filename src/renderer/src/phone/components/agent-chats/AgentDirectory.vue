@@ -23,16 +23,23 @@ const props = defineProps<{
 }>()
 defineEmits<{ pick: [address: string]; open: [row: RemoteInboxRow] }>()
 const results = computed(() => query.value && (props.searchResults.length || (!props.people.length && !props.busy)))
-const notice = computed(() => (props.busy ? t.value.waits.chats : t.value.inbox.unread))
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
+const notice = computed(() => {
+  if (props.busy) return t.value.waits.chats
+  if (props.failed) return t.value.inbox.unread
+  return ''
+})
+const title = computed(() => props.project?.name || words.value.agents)
+const chooseProject = computed(() => projects.value.length > 1 || !props.project)
+const empty = computed(() => !query.value && !props.people.length)
 </script>
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="project?.name || words.agents" root><span v-if="project">{{ words.agents }}</span></ScreenTop>
+      <ScreenTop :title="title" root><span v-if="project">{{ words.agents }}</span></ScreenTop>
       <select
-        v-if="projects.length > 1 || !project"
+        v-if="chooseProject"
         v-model="projectId"
         class="mx-4 min-w-0 min-h-11 rounded-xl bg-elevated px-3"
         :aria-label="t.project"
@@ -62,9 +69,9 @@ const words = computed(() => t.value.chats.people)
       </div>
     </template>
     <ScreenContent>
-      <p v-if="busy || failed" role="status" class="text-sm text-muted">{{ notice }}</p>
+      <p v-if="notice" role="status" class="text-sm text-muted">{{ notice }}</p>
 
-      <p v-if="!query && !people.length" class="text-muted">{{ words.empty }}</p>
+      <p v-if="empty" class="text-muted">{{ words.empty }}</p>
       <AgentRows :people="people" @pick="$emit('pick', $event)" />
       <AgentSessions v-if="results" :rows="searchResults" :archive="false" :seen="seen" @open="$emit('open', $event)" />
     </ScreenContent>
