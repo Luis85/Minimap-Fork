@@ -142,9 +142,26 @@ async function expectNoReplay(app: Awaited<ReturnType<typeof setup>>, outcome: '
   expect(before).toMatchObject({ value: { uses: [{ session, commandId, contextId, revision, outcome }] } })
   expect(await call(native.snapshot, session, a)).toMatchObject({ value: { history: [] } })
   const start = vi.spyOn(provider, 'start')
-  expect.soft(await call(native.start, draft, a)).toStrictEqual({ reason: 'unclear' })
-  expect.soft(start).not.toHaveBeenCalled()
-  expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+  const { workContext: _old, ...plain } = draft
+  for (const input of [draft, plain]) {
+    expect.soft(await call(native.start, input, a)).toStrictEqual({ reason: 'unclear' })
+    expect.soft(start).not.toHaveBeenCalled()
+    expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+  }
+}
+
+/** Die Vormerkung steht schon in SQLite, nur die Antwort an den ersten Start wartet. */
+function pauseReservation(store: WorkContextStore) {
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const reserve = store.reserveContext.bind(store)
+  vi.spyOn(store, 'reserveContext').mockImplementationOnce(async (...args) => {
+    const reserved = await reserve(...args)
+    entered.resolve()
+    await release.promise
+    return reserved
+  })
+  return { entered, release }
 }
 
 describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
@@ -244,15 +261,7 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     })
     expect(start.mock.calls[0]![0].references).toEqual([])
 
-    const entered = deferred<void>()
-    const release = deferred<void>()
-    const reserve = store.reserveContext.bind(store)
-    vi.spyOn(store, 'reserveContext').mockImplementationOnce(async (...args) => {
-      const reserved = await reserve(...args)
-      entered.resolve()
-      await release.promise
-      return reserved
-    })
+    const { entered, release } = pauseReservation(store)
     const repeated = { ...first, workContext }
     const pending = call(native.start, repeated, a)
     try {
@@ -270,6 +279,35 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     expect(await store.sessionLinks(projectId)).toMatchObject({
       value: { uses: [], links: [{ contextId: id, attached }] }
     })
+  })
+
+  it('übergibt den vorgemerkten Grundkontext auch bei einer zweiten Auftragskennung nur einmal (D22)', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    const start = vi.spyOn(provider, 'start')
+    const { entered, release } = pauseReservation(store)
+    const use = { commandId: draft.commandId, contextId: draft.workContext.id, revision: draft.workContext.revision }
+    const first = call(native.start, draft, a)
+    try {
+      await Promise.race([entered.promise, first])
+      const before = await store.sessionLinks(projectId)
+      expect(before).toMatchObject({ value: { uses: [{ ...use, outcome: 'pending' }] } })
+      expect(start).not.toHaveBeenCalled()
+
+      const second = await call(native.start, { ...draft, commandId: 'two' }, a)
+      expect.soft(second).toHaveProperty('reason')
+      expect.soft(start).not.toHaveBeenCalled()
+      expect.soft(await store.sessionLinks(projectId)).toStrictEqual(before)
+    } finally {
+      release.resolve()
+    }
+    expect.soft(await first).toHaveProperty('value')
+    expect.soft(start.mock.calls.map(([{ references, contents }]) => ({ references, contents }))).toEqual([
+      {
+        references: [{ kind: 'attachment', name: BASE_ATTACHMENT }],
+        contents: [{ index: 0, text: expect.stringContaining(goal.text) }]
+      }
+    ])
+    expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ ...use, outcome: 'sent' }] } })
   })
 
   it('bestätigt den unveränderten Auftrag erneut und lässt die neu gewählte Wissensquelle vorgemerkt', async () => {
