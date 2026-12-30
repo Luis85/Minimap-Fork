@@ -81,7 +81,7 @@ async function initialConflict(text: string) {
   await vi.dynamicImportSettled()
   expect(chat.wrapper.get(localButton).text()).toBe('Aktuellen Entwurf')
   expect(chat.wrapper.get(storedButton).text()).toBe('Gespeicherten Entwurf')
-  expect(chat.wrapper.get('form textarea').element.value).toBe('B')
+  expect(chat.wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe('B')
   expect(chat.draft.plan).toEqual(ownPlan)
   expect(chat.wrapper.get<HTMLTextAreaElement>(step).element.value).toBe('Lokal prüfen')
   expect(chat.api.native.saveDraft).not.toHaveBeenCalled()
@@ -102,7 +102,7 @@ it.each([
   await wrapper.get(button).trigger('click')
   await vi.advanceTimersByTimeAsync(180)
   expect(wrapper.find(storedButton).exists()).toBe(false)
-  expect(wrapper.get('form textarea').element.value).toBe(text)
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(text)
   expect(wrapper.get<HTMLTextAreaElement>(step).element.value).toBe(plan.steps[0]!.text)
   expect(draft.plan).toEqual(plan)
   expect(saved()).toMatchObject({ text, plan })
@@ -183,5 +183,57 @@ it('speichert bei der Wahl die inzwischen eingegangenen Planschritte gegen die f
     draft: expect.objectContaining({ text: 'C', plan })
   })
   expect(saved()).toMatchObject({ text: 'C', plan })
+  expect(api.native.start).not.toHaveBeenCalled()
+})
+
+it('sichert den gewählten Plan, wenn der Anbieter seinen Start erst nach der Wahl bestätigt', async () => {
+  const storedPlan: NativePlan = { ...otherPlan, commandId: 'plan-vor-start', phase: 'drafting', steps: [] }
+  const stored = { ...first, revision: 'r2', text: 'C', plan: storedPlan }
+  const turn = { commandId: storedPlan.commandId, prompt: storedPlan.goal, events: [] }
+  const waiting = parse(conversation, { ...free, history: [turn] })
+  const { wrapper, api, draft, saved } = open(() => ({ value: { ...waiting, draft: stored } }), stored, {
+    text: 'B',
+    plan: structuredClone(ownPlan)
+  })
+  await flushPromises()
+  expect(wrapper.get(storedButton).text()).toBe('Gespeicherten Entwurf')
+  expect(draft.plan).toEqual(ownPlan)
+
+  await wrapper.get(storedButton).trigger('click')
+  expect(wrapper.find(storedButton).exists()).toBe(false)
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe('C')
+  expect(draft.plan?.commandId).toBe(turn.commandId)
+  expect(saved()).toEqual(stored)
+
+  const run = { sessionId, runId: parse(runId, 'spaeter-anbieterlauf') }
+  const settings = parse(config, { cwd: '/repo', model: 'm', effort: null, profile: 'read-only' })
+  const started = { ...run, sequence: 1, kind: 'started' as const, config: settings }
+  const active = parse(conversation, {
+    snapshot: { ...free.snapshot, ...run, sequence: 1, phase: 'active', config: settings, pending: [] },
+    history: [{ ...turn, events: [started] }]
+  })
+  api.answer(native.replay, () => ({ value: active }))
+  api.emitFor('native.updated', sessionId, started)
+  await flushPromises()
+  expect(api.native.replay).toHaveBeenCalledExactlyOnceWith({ sessionId, after: 0 })
+
+  api.emitFor('native.updated', sessionId, {
+    ...run,
+    sequence: 2,
+    kind: 'text-delta',
+    text: '- [ ] Späten Start prüfen'
+  })
+  api.emitFor('native.updated', sessionId, { ...run, sequence: 3, kind: 'completed' })
+  await vi.advanceTimersByTimeAsync(179)
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  await vi.dynamicImportSettled()
+
+  const plan: NativePlan = { ...storedPlan, phase: 'review', steps: steps('Späten Start prüfen') }
+  expect(draft.plan).toEqual(plan)
+  expect(wrapper.get<HTMLTextAreaElement>(step).element.value).toBe('Späten Start prüfen')
+  expect(saved()).toMatchObject({ text: 'C', plan })
+  expect(saved().revision).not.toBe('r2')
+  expect(api.native.saveDraft).toHaveBeenCalledExactlyOnceWith({ sessionId, previous: 'r2', draft: saved() })
   expect(api.native.start).not.toHaveBeenCalled()
 })
