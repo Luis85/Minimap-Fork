@@ -6,6 +6,7 @@ import { contract } from '@src/shared/contract'
 import { refOf, type FeedbackDraft } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
 import { feedback as en } from '@src/shared/i18n/en/feedback'
+import { deferred } from '@tests/support/deferred'
 import { unmountLeftovers } from '@tests/unit/mount'
 import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
@@ -21,9 +22,8 @@ const issueLink = `a[href="${issue.url}"]`
 const manualCopy = 'textarea[readonly]'
 const copiedText = `${preview.post.title}\n\n${preview.post.body}`
 
-it('sichert den alten Wortlaut als neuen Entwurf, während die fremde Fassung gesendet wird', async () => {
-  const { api, wrapper, button, click, title, description, entry, select } = await openDialog(draft)
-  const foreign: FeedbackDraft = {
+function changedAttempt(): FeedbackDraft {
+  return {
     ...unclear,
     revision: 3,
     fields: { ...draft.fields, title: 'Aus dem zweiten Fenster', description: 'Dort bearbeiteter Text' },
@@ -33,6 +33,38 @@ it('sichert den alten Wortlaut als neuen Entwurf, während die fremde Fassung ge
       post: { ...preview.post, title: 'Aus dem zweiten Fenster', body: 'Dort bearbeiteter Text' }
     }
   }
+}
+
+it('fokussiert bei bleibender Sperre der Liste die bewahrte Eingabe', async () => {
+  const { api, button, title, select } = await openDialog(draft)
+  const foreign = changedAttempt()
+  await select(draft)
+  const action = button(de.create).element
+  action.focus()
+  expect(document.activeElement).toBe(action)
+
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.answer(contract.feedback.read, () => reading.promise)
+  api.emit('feedback.sending', { registration, ...refOf(foreign), sending: true })
+  await flushPromises()
+  expect(action.disabled).toBe(true)
+  if (document.activeElement === action) document.body.focus()
+  expect(document.activeElement).toBe(document.body)
+
+  reading.resolve({ value: foreign, sending: true })
+  await flushPromises()
+
+  expect(button(de.create).element).toBe(action)
+  expect(action.disabled).toBe(true)
+  expect(title().element.value).toBe(draft.fields.title)
+  expect(title().element.disabled).toBe(false)
+  expect(document.activeElement).toBe(title().element)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('sichert den alten Wortlaut als neuen Entwurf, während die fremde Fassung gesendet wird', async () => {
+  const { api, wrapper, button, click, title, description, entry, select } = await openDialog(draft)
+  const foreign = changedAttempt()
   const rescued = { ...draft, id: '7d9bec7c-3600-493d-97fe-517e46daeb3b' }
   await select(draft)
   api.answer(contract.feedback.read, () => ({ value: foreign, sending: true }))
