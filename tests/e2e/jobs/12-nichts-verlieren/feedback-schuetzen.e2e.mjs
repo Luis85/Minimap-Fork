@@ -1,5 +1,6 @@
-// Job 12 „Nichts verlieren“, Use Case 12 (job.md), release/08. Native Dialogtasten, Maus und Profilspeicher.
+// Job 12 „Nichts verlieren“, Use Case 12 (job.md), release/08. Native Dialogtasten, Maus, Fenster und Profilspeicher.
 // Der Ersatz für `gh` protokolliert die Kontoabfrage und einen etwaigen Versand.
+import { projectName } from '../../fixtures/fixtures.mjs'
 import { host } from '../../support/driver.mjs'
 import {
   configureFeedback,
@@ -7,8 +8,9 @@ import {
   heldFeedbackIssueCreated,
   releaseFeedbackResponse
 } from '../../support/feedback-cli.mjs'
-import { Key, byRole, expect, keys, pointer, test } from '../../support/harness.mjs'
+import { Key, byRole, expect, keys, pointer, switchTo, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { expectWindows, showStartPage, startTitle } from '../../support/shared.mjs'
 import {
   button,
   description,
@@ -29,9 +31,46 @@ import {
 const protectedTitle = 'E2E-Rückmeldung mit Eingabeschutz'
 const oversizedTitle = protectedTitle.padEnd(257, 'x')
 const pendingTitle = 'E2E-Rückmeldung mit ausstehender Antwort'
+const sharedTitle = 'E2E-Rückmeldung in zwei Fenstern'
+const issueUrl = `https://github.com/${repository}/issues/42`
 
-nordlicht(({ startPage }) => {
-  useFeedbackStartState(startPage, [protectedTitle, oversizedTitle, pendingTitle])
+async function savedStatus(draftTitle) {
+  return (await readProfile()).drafts.find(({ fields }) => fields.title === draftTitle)?.status
+}
+
+function headerStatus(feedbackDialog) {
+  // ohne Namen: Der Status im Dialogkopf hat nur seinen sichtbaren Inhalt als Bezeichnung.
+  return feedbackDialog.locator('header').getByRole('status')
+}
+
+async function expectSendingDraft(feedbackDialog, draftTitle) {
+  const entry = feedbackDialog.getByRole('button', { name: draftTitle })
+  const post = byRole('region', draftTitle, feedbackDialog)
+  await expect(feedbackDialog).toBeVisible()
+  await expect(headerStatus(feedbackDialog).filter({ hasText: /^Sendet …$/ })).toBeVisible()
+  await expect(entry.getByText('Sendet …', { exact: true })).toBeVisible()
+  await expect(byRole('heading', draftTitle, post)).toBeVisible()
+  await expect(post.getByText('Sendet …', { exact: true })).toBeVisible()
+  await expect(feedbackDialog.getByText('Unklar', { exact: true })).toBeHidden()
+  await expect(feedbackDialog.getByText('GitHub hat das Erstellen nicht bestätigt.', { exact: true })).toBeHidden()
+  await expect(
+    feedbackDialog.getByText('Suche zuerst nach dem Issue. Minimap sendet nichts von selbst erneut.', { exact: true })
+  ).toBeHidden()
+  await expect(byRole('button', 'Issue auf GitHub suchen', feedbackDialog)).toBeHidden()
+  await expect(post.getByRole('link')).toHaveCount(0)
+  await expect(byRole('link', 'Issue #42', feedbackDialog)).toBeHidden()
+}
+
+async function expectOnePostWithoutSearch() {
+  expect((await feedbackCalls()).map(({ args }) => args.slice(4))).toEqual([
+    ['GET', 'user'],
+    ['GET', 'user', '--include'],
+    ['POST', `repos/${repository}/issues`, '--input', '-']
+  ])
+}
+
+nordlicht(({ openProject, startPage }) => {
+  useFeedbackStartState(startPage, [protectedTitle, oversizedTitle, pendingTitle, sharedTitle])
 
   test.describe('Nichts verlieren › Feedback beim Bearbeiten schützen', () => {
     let viewportOverridden = false
@@ -48,6 +87,19 @@ nordlicht(({ startPage }) => {
       viewportOverridden = false
       await host.viewport.clear()
     })
+
+    async function holdPublishing(draftTitle) {
+      await configureFeedback('held')
+      const finishPublishing = async () => {
+        await releaseFeedbackResponse()
+        await expect
+          .poll(() => savedStatus(draftTitle))
+          .toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
+        finishHeldFeedback = undefined
+      }
+      finishHeldFeedback = finishPublishing
+      return finishPublishing
+    }
 
     // 1. Im kleinen Fenster Feedback öffnen und 257 Zeichen eingeben → Kopieren bleibt sichtbar, Vorschau gesperrt.
     // 2. Esc drücken und mit Umschalt+Tab und Tab durch die Rückfrage gehen → der Fokus bleibt bei den Antworten.
@@ -150,21 +202,15 @@ nordlicht(({ startPage }) => {
     // 2. Vorschau öffnen → Warnung, Konto und Veröffentlichung sind sichtbar, die Knöpfe liegen seitlich versetzt.
     // 3. Einmal veröffentlichen → der Ersatz legt genau ein Issue an und hält die gültige Antwort zurück.
     // 4. Den vollständigen Schließhinweis sehen und Esc drücken → Dialog geschlossen, noch kein bestätigter Link.
-    // 5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → Link im Profil und im Dialog, weiterhin ein POST.
+    // 5. Vor der Antwort den Dialog und die Rückmeldung öffnen → „Sendet …“ in Kopf, Zeile und Beitrag, keine Suche.
+    // 6. Die Antwort freigeben → der Link erscheint im offenen Dialog und ist im Profil gespeichert.
+    // 7. Schließen und die Rückmeldung erneut öffnen → derselbe Link, weiterhin genau ein POST.
     test('Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten', async () => {
       const details = 'Im kleinen Fenster soll die lange Rückmeldung veröffentlicht werden können.\n'
         .repeat(300)
         .trimEnd()
       const body = `## Problem\n\n${details}`
-      const issueUrl = `https://github.com/${repository}/issues/42`
       const issue = () => byRole('link', 'Issue #42', dialog())
-      const savedStatus = async () =>
-        (await readProfile()).drafts.find(({ fields }) => fields.title === pendingTitle)?.status
-      const finishPublishing = async () => {
-        await releaseFeedbackResponse()
-        await expect.poll(savedStatus).toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
-        finishHeldFeedback = undefined
-      }
       await configureFeedback('online')
 
       await test.step('Im kleinen Fenster Feedback öffnen und eine lange Rückmeldung schreiben', async () => {
@@ -201,20 +247,21 @@ nordlicht(({ startPage }) => {
         await expect(publicBody).toBeVisible()
         expect(await publicBody.textContent()).toBe(body)
       })
-      await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
-        await expectFakeAccount()
-        await configureFeedback('held')
-        finishHeldFeedback = finishPublishing
-        await publish().click()
-        await expect.poll(heldFeedbackIssueCreated).toBe(true)
-        expect(await issuePosts()).toEqual([
-          {
-            args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
-            input: { title: pendingTitle, body }
-          }
-        ])
-        await expect(issue()).toBeHidden()
-      })
+      const finishPublishing =
+        await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
+          await expectFakeAccount()
+          const finishPublishing = await holdPublishing(pendingTitle)
+          await publish().click()
+          await expect.poll(heldFeedbackIssueCreated).toBe(true)
+          expect(await issuePosts()).toEqual([
+            {
+              args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
+              input: { title: pendingTitle, body }
+            }
+          ])
+          await expect(issue()).toBeHidden()
+          return finishPublishing
+        })
       await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
         const warning =
           'Sendet an GitHub … Du kannst dieses Formular schließen. Beendest du Minimap oder schließt sein Fenster, kann die Bestätigung ausbleiben.'
@@ -226,22 +273,99 @@ nordlicht(({ startPage }) => {
         await expect(text(warning)).toBeInViewport({ ratio: 1 })
         await keys(Key.Escape)
         await expect(dialog()).toBeHidden()
-        expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
+        expect(await savedStatus(pendingTitle)).toMatchObject({ kind: 'unclear' })
       })
-      await finishPublishing()
+      await test.step('Die Rückmeldung vor der Antwort erneut öffnen und den laufenden Versand sehen', async () => {
+        await openFromMenu()
+        const entry = dialog().getByRole('button', { name: pendingTitle })
+        await expect(entry.getByText('Sendet …', { exact: true })).toBeVisible()
+        await openDraft(pendingTitle)
+        await expectSendingDraft(dialog(), pendingTitle)
+      })
+      await test.step('Die Antwort freigeben und den Link im offenen Dialog sehen', async () => {
+        await finishPublishing()
+        await expect(issue()).toBeVisible()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+      })
       await test.step('Die Rückmeldung erneut öffnen und den im Profil gesicherten Link sehen', async () => {
         await openFromMenu()
         await openDraft(pendingTitle)
         await expect(issue()).toBeVisible()
         await expect(issue()).toHaveAttribute('href', issueUrl)
         await expect(publish()).toBeHidden()
-        expect((await feedbackCalls()).map(({ args }) => args.slice(4))).toEqual([
-          ['GET', 'user'],
-          ['GET', 'user', '--include'],
-          ['POST', `repos/${repository}/issues`, '--input', '-']
-        ])
+        await expectOnePostWithoutSearch()
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
+      })
+    })
+
+    // 1. Nordlicht öffnen und die Startseite wieder anzeigen → beide Fenster sind offen.
+    // 2. Auf der Startseite Feedback schreiben und Vorschau öffnen → öffentliches Ziel und Konto stehen da.
+    // 3. In Nordlicht dieselbe Rückmeldung öffnen → Titel und Beschreibung stehen als Entwurf im zweiten Fenster.
+    // 4. Auf der Startseite einmal veröffentlichen → Nordlicht zeigt ohne Bedienung „Sendet …“ in Kopf, Zeile und Beitrag.
+    // 5. Den Ersatz antworten lassen → in beiden Fenstern derselbe Issue-Link, in Nordlicht „Veröffentlicht“, genau ein POST.
+    test('Der zweite Feedback-Dialog zeigt den Versand und danach denselben Issue-Link', async () => {
+      const details = 'Beide Fenster sollen den Versand derselben Rückmeldung anzeigen.'
+      await configureFeedback('online')
+
+      const { projectWindow, startWindow } =
+        await test.step('Nordlicht und die Startseite nebeneinander öffnen', async () => {
+          const projectWindow = await openProject()
+          const startWindow = await showStartPage()
+          await expectWindows(startTitle, projectName)
+          return { projectWindow, startWindow }
+        })
+      const projectDialog = byRole('dialog', 'Feedback geben', projectWindow)
+      const startDialog = byRole('dialog', 'Feedback geben', startWindow)
+      await test.step('Auf der Startseite Feedback schreiben und die Vorschau öffnen', async () => {
+        await openFromMenu()
+        await title().fill(sharedTitle)
+        await description().fill(details)
+        await expect(text('Im Profil gespeichert')).toBeVisible()
+        await feedbackPreviewButton().click()
+        await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeVisible()
+        await expect(startDialog).toContainText(repository)
+        await expect(text('@Ada')).toBeVisible()
+        await expect(publish()).toBeEnabled()
+        await expectFakeAccount()
+      })
+      await test.step('In Nordlicht denselben Entwurf öffnen', async () => {
+        await switchTo(projectWindow)
+        await host.menu.click(['Hilfe', 'Feedback geben …'], { window: projectName })
+        await expect(projectDialog).toBeVisible()
+        await openDraft(sharedTitle)
+        await expect(title()).toHaveValue(sharedTitle)
+        await expect(description()).toHaveValue(details)
+        const entry = projectDialog.getByRole('button', { name: sharedTitle })
+        await expect(entry).toHaveAttribute('aria-current', 'true')
+        await expect(entry.getByText('Entwurf', { exact: true })).toBeVisible()
+        await switchTo(startWindow)
+        await expect(publish()).toBeEnabled()
+      })
+      const finishPublishing =
+        await test.step('Auf der Startseite veröffentlichen und den laufenden Versand in Nordlicht sehen', async () => {
+          const finishPublishing = await holdPublishing(sharedTitle)
+          await publish().click()
+          await expect.poll(heldFeedbackIssueCreated).toBe(true)
+          await expectSendingDraft(projectDialog, sharedTitle)
+          await expectOnePostWithoutSearch()
+          return finishPublishing
+        })
+      await test.step('Die Antwort freigeben und denselben bestätigten Link in beiden Fenstern sehen', async () => {
+        const issue = byRole('link', 'Issue #42', projectDialog)
+        await finishPublishing()
+        await expect(issue).toBeVisible()
+        await expect(issue).toHaveAttribute('href', issueUrl)
+        await expect(byRole('link', 'Issue #42', startDialog)).toHaveAttribute('href', issueUrl)
+        await expect(headerStatus(projectDialog).filter({ hasText: /^Veröffentlicht$/ })).toBeVisible()
+        const entry = projectDialog.getByRole('button', { name: sharedTitle })
+        await expect(entry.getByText('Veröffentlicht', { exact: true })).toBeVisible()
+        await expect(projectDialog.getByText('Sendet …', { exact: true })).toHaveCount(0)
+        await expectOnePostWithoutSearch()
+        await button('Schließen').click()
+        await expect(startDialog).toBeHidden()
       })
     })
   })
