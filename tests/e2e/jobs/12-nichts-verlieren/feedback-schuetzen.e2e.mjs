@@ -217,7 +217,7 @@ nordlicht(({ startPage }) => {
       })
       await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
         const warning =
-          'Sendet an GitHub … Beim Schließen des Fensters oder Beenden von Minimap kann die Bestätigung ausbleiben.'
+          'Sendet an GitHub … Du kannst dieses Formular schließen. Beendest du Minimap oder schließt sein Fenster, kann die Bestätigung ausbleiben.'
         const closingNotice = dialog().getByRole('status').filter({ hasText: warning })
         await expect(dialog()).toBeVisible()
         await expect(closingNotice).toBeVisible()

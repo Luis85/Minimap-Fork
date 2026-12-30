@@ -1,6 +1,7 @@
 /** Erst nach Bestätigung darf ein unbrauchbarer Feedbackbestand einer leeren Datei weichen (release/08). */
 import {
   chmodSync,
+  fsyncSync,
   linkSync,
   mkdirSync,
   readdirSync,
@@ -19,10 +20,16 @@ import { profileFolder } from '@tests/support/profile-folder'
 
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>()
-  return { ...fs, renameSync: vi.fn(fs.renameSync), writeFileSync: vi.fn(fs.writeFileSync) }
+  return {
+    ...fs,
+    fsyncSync: vi.fn(fs.fsyncSync),
+    renameSync: vi.fn(fs.renameSync),
+    writeFileSync: vi.fn(fs.writeFileSync)
+  }
 })
 const actual = await vi.importActual<typeof import('node:fs')>('node:fs')
 afterEach(() => {
+  vi.mocked(fsyncSync).mockReset()
   vi.mocked(renameSync).mockReset()
   vi.mocked(writeFileSync).mockReset()
 })
@@ -158,6 +165,23 @@ it('behält nach einem Schreibfehler das Original und verlangt eine neue Bestät
   expect(restart()).toBe('changed')
   expect(readFileSync(path, 'utf8')).toBe('{')
   expect(renameSync).not.toHaveBeenCalled()
+})
+
+it('bringt Sicherung und Ordner auf die Platte, bevor der leere Bestand das Original ersetzt', () => {
+  const { prepare } = damaged()
+  const offer = prepare()
+  vi.mocked(fsyncSync).mockClear()
+  vi.mocked(writeFileSync).mockClear()
+  expect(offer.restart()).toBe('saved')
+  const [backup, empty] = vi.mocked(writeFileSync).mock.calls
+  expect(backup).toEqual([expect.any(String), Buffer.from('{'), { flag: 'wx', mode: 0o600, flush: true }])
+  expect(empty?.[2]).toEqual({ flush: true })
+  // Unter Windows lässt sich ein Ordner so nicht sichern.
+  if (process.platform === 'win32') return
+  expect(fsyncSync).toHaveBeenCalledOnce()
+  expect(vi.mocked(fsyncSync).mock.invocationCallOrder[0]).toBeLessThan(
+    vi.mocked(renameSync).mock.invocationCallOrder[0]!
+  )
 })
 
 it('prüft die Sicherung vor dem Ersetzen bytegenau', () => {

@@ -50,13 +50,15 @@ export function createFeedbackPublication(
     if (post?.unsaved) local.protectPending(post.draft, post.unsaved)
     const revoked = !protectedBefore && selection.staying.value
     async function checkReceipt() {
+      // Bei der Wiederherstellung eines unlesbaren Bestands gibt es keinen Eintrag, der den Link schützen könnte.
+      const listed = local.rows.value.some(({ id }) => id === row.id)
       // Eine zwischenzeitlich begonnene Anmeldung kann jetzt erst die Liste haben.
       if (post?.unsaved && here === dialog.session) local.protectPending(post.draft, post.unsaved)
       const updated = await reread(row, here, reply)
       if (!updated && here === dialog.session) await local.checkPosted(row)
       if (!post?.unsaved) return
-      if (here !== dialog.session || !local.registration.value) {
-        // Nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
+      if (here !== dialog.session || !local.registration.value || !listed) {
+        // Ohne Eintrag oder nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
         receiveNotice({ message: m().feedback.lateReceipt })
         return
       }

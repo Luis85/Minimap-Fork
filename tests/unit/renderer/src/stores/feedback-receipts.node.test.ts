@@ -131,6 +131,26 @@ it.each(['geschlossen', 'Frist abgelaufen'])(
   }
 )
 
+it('warnt vor dem Verlust des Links auch, wenn der wieder geöffnete Dialog nur die Wiederherstellung zeigt', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  api.answer(contract.feedback.open, () => ({ registration: 2, reason: 'feedback-corrupt' }))
+  await store.open()
+  expect(store.recoveryReason).toBe('feedback-corrupt')
+  const show = vi.fn()
+  const stop = onWindowNotice(show)
+  try {
+    pending.resolve(result)
+    await operation
+    await flushPromises()
+    expect(show).toHaveBeenCalledExactlyOnceWith({ message: m().feedback.lateReceipt })
+    expect(store.recoveryReason).toBe('feedback-corrupt')
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+  } finally {
+    stop()
+  }
+})
+
 it('liest den wieder ausgewählten Versuch frisch, auch wenn der bestätigte Link inzwischen gesichert ist', async () => {
   const { api, store, pending, operation } = await pendingPost()
   expect(await store.close()).toBe(true)
