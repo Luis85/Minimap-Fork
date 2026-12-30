@@ -1,1 +1,1 @@
-(2026-12-30 20:05 UTC) Übergabe a60edd48fe auf arbeit/codex1-release-gemeinsam mit f8e507fa65 und 490. bbefd35735 separat gesichert. Lokale Prüfungen grün, CI 52829592433 eingereiht. Warte auf Gegenprüfung und Freigabe.
+(2026-12-30 21:39 UTC) Übergabe arbeit/codex1-release-gemeinsam 730d49f9a5 mit 08981bf70f gepusht. Separat arbeit/codex1-nachtraege-495-496 6cfd44b7da mit 495, 496 und Kommentaren zu 491 und agenten-zugriff/83. Beide lokal geprüft, gegengelesen und check:push grün. Volle CI für die Übergabe im Hauptprojekt vorgesehen. Bereit für Rückfragen.
