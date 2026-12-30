@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-kein-weg-am-session-dienst-c28c418"
 title: "Regel: Kein neuer Weg am Session-Dienst vorbei"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T19:12:18.258Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/kein-weg-am-session-dienst-vorbei"
 base: "main"
 worktree: ".claude/worktrees/fix-kein-weg-am-session-dienst-vorbei"
 created_at: "2026-12-30T19:12:18.258Z"
-updated_at: "2026-12-30T19:12:18.258Z"
-github: null
+updated_at: "2026-12-30T19:13:26.898Z"
+github:
+  number: 435
+  url: "https://github.com/MichaelKayos/Minimap/pull/435"
+  node_id: "PR_kwDOWAAyNc8AAAABboXYNQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "a8c1c150f33a80417d50d0f6ab1cafd762eec80f"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 757
+  deletions: 5
+  changed_files: 7
+  commits: 3
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T19:13:22Z"
+  updated_at: "2026-12-30T19:13:25Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T19:13:26.898Z"
 ---
 
 # Regel: Kein neuer Weg am Session-Dienst vorbei
 
-`pr-fix-kein-weg-am-session-dienst-c28c418` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-kein-weg-am-session-dienst-c28c418` · [#435](https://github.com/MichaelKayos/Minimap/pull/435) · Stufe: in-development
 
 ## Worum es geht
 
@@ -72,5 +110,9 @@ github: null
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-kein-weg-am-session-dienst-c28c418 -->
 
 ## Kommentare
