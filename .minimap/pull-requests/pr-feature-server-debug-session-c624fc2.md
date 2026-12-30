@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/server-debug-session"
-base: "feature/idee-bis-backlog"
+base: "main"
 worktree: ".claude/worktrees/feature-server-debug-session"
 created_at: "2026-12-29T17:06:14.640Z"
 updated_at: "2026-12-29T17:07:14.193Z"
