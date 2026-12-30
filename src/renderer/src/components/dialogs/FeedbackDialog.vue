@@ -48,8 +48,11 @@ const cannotClose = computed(() => closing.value || feedback.activity === 'remov
 const canRetry = computed(() => !feedback.activity && !closing.value)
 const { visiblePost, focusText } = useFeedbackFocus({
   dialog: () => closeButton.value?.closest('dialog'),
-  reserved: () => asking.value || closing.value || !!notice.value?.copyFocused(),
-  focusContent: () => workspace.value?.focus()
+  reserved: () => asking.value || closing.value,
+  focusContent: () => {
+    // Erst nach dem Rendern steht fest, ob die manuelle Kopierauswahl noch sichtbar ist.
+    if (!notice.value?.copyFocused()) workspace.value?.focus()
+  }
 })
 
 async function run(action: () => Promise<unknown>, keepFocus = false) {
