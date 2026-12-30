@@ -7,6 +7,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import { draftingWith, startingWith, type StartChoice } from '../start/start-choice'
 import { useConnection } from './use-connection'
 import { useOffer } from './use-offer'
+import { usePhone } from './use-phone'
 import { useStartChoice } from './use-start-choice'
 import { useStartImages } from './use-start-images'
 
@@ -26,16 +27,49 @@ interface Form {
 
 export function useStartForm({ fixed, named, source, idea, starting, prompt, form }: Form) {
   const { online } = useConnection()
-  const { allowed, projects, project, closed, unchosen, offer, failed, hint, load, choose } = useOffer({ fixed, named })
+  const { choices: kept } = usePhone().starts
+  // Eine Wahl gehört zu ihrem Text: Ein leeres Formular beginnt mit den Vorgaben.
+  if (!prompt.value.trim()) kept.delete(form)
+  const before = idea ? kept.get(form)?.project : undefined
+  const { allowed, projects, project, closed, unchosen, offer, failed, hint, load, ...at } = useOffer({
+    ...{ fixed, named, before }
+  })
   const begin: Partial<StartChoice> = idea ? { folder: 'idea' } : startingWith(source)
-  const { choice, differs, pick } = useStartChoice(offer, { begin, exact: !!source, placed: !!idea })
+  const {
+    choice,
+    differs,
+    lapsed: unavailable,
+    pick,
+    accept: take
+  } = useStartChoice(offer, { ...{ form, begin }, exact: !!source, placed: !!idea })
+  /** Das früher gewählte Projekt ist zu, und ein anderes steht da. */
+  const moved = computed(() => {
+    const wanted = idea ? kept.get(form)?.project : undefined
+    return wanted !== undefined && !!project.value && !!projects.value && project.value !== wanted
+  })
+  const lapsed = computed(() => ({
+    parts: unavailable.value,
+    project: moved.value ? nameOf(project.value) : undefined
+  }))
+  const isOpen = computed(() => !!unavailable.value.length || moved.value)
+  function choose(id: string): void {
+    kept.set(form, { ...kept.get(form), project: id })
+    at.choose(id)
+  }
+  function accept(): void {
+    take()
+    if (moved.value) kept.set(form, { ...kept.get(form), project: project.value })
+  }
+  function nameOf(id: string): string | undefined {
+    return projects.value?.find((one) => one.id === id)?.name
+  }
   const drafting = computed(() => offer.value && draftingWith(offer.value, source?.provider))
   /** Was zur Wahl steht: Für eine Idee fehlt, wer nur lesen darf. */
   const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
   /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
   const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
   const { images, attached } = useStartImages(form, offer, choice, project)
-  const ready = computed(() => online.value && !starting() && !!choice.value && !!prompt.value.trim())
+  const ready = computed(() => online.value && !starting() && !isOpen.value && !!choice.value && !!prompt.value.trim())
   /** Der Auftrag, wie er dasteht; nichts, solange etwas fehlt. */
   const order = () => {
     if (!ready.value || !choice.value) return undefined
@@ -54,9 +88,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
   /** Der neue Chat begänne im Hauptordner, und dort arbeitet schon jemand. */
   const crowded = computed(() => !!offer.value?.shared && choice.value?.folder === 'main')
   /** Das Projekt beim Namen, sobald mehrere zur Wahl stehen. */
-  const among = computed(() =>
-    choices.value.length > 1 ? choices.value.find(({ id }) => id === project.value)?.name : undefined
-  )
+  const among = computed(() => (choices.value.length > 1 ? nameOf(project.value) : undefined))
   /** Erst ein Projekt wählen: Es ist keines gewählt, oder das gewählte ist zu. */
   const homeless = computed(() => !fixed && (closed.value || unchosen.value))
   return {
@@ -68,7 +100,9 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     choose,
     choice,
     differs,
+    lapsed,
     pick,
+    accept,
     shown,
     place,
     crowded,

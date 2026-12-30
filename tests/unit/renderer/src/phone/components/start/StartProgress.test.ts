@@ -5,7 +5,7 @@ import type { RemoteOffer, RemoteRow } from '@src/shared/remote'
 import type { StartProgress } from '@src/shared/remote/start-steps'
 import { textDigest } from '@src/shared/util/text-digest'
 import { fakeComputer } from '../../fake-computer'
-import { click, open, openTab, pairedPage, settle } from '../../phone-page'
+import { click, open, openPage, openTab, pairedPage, settle } from '../../phone-page'
 
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const PULL = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
@@ -217,6 +217,12 @@ it('findet ihn nach dem Neuladen wieder, ohne ihn ein zweites Mal zu beginnen', 
   expect(localStorage.getItem('minimap-start')).toBeNull()
 })
 
+async function pasteNote(page: VueWrapper): Promise<void> {
+  const files = [new File(['Notiz'], 'notiz.md', { type: 'text/markdown' })]
+  const paste = new Event('paste', { bubbles: true, cancelable: true })
+  page.get('textarea').element.dispatchEvent(Object.assign(paste, { clipboardData: { files, getData: () => '' } }))
+  await settle()
+}
 /** Der Start ging hinaus, sein Ausgang blieb offen, und die Seite lud neu; `PULL` ist seine Kennung. */
 async function reloaded(): Promise<VueWrapper> {
   const order = { provider: 'claude', model: 'opus', effort: 'high', profile: 'ask-first', folder: 'main' }
@@ -239,10 +245,7 @@ it('fragt mit derselben Kennung, wenn der Rechner den Start nach dem Neuladen ni
 
 it('beginnt neu, wenn nach dem Neuladen bei gleichem Text eine Datei dazukam, und schickt sie mit', async () => {
   const page = await reloaded()
-  const files = [new File(['Notiz'], 'notiz.md', { type: 'text/markdown' })]
-  const paste = new Event('paste', { bubbles: true, cancelable: true })
-  page.get('textarea').element.dispatchEvent(Object.assign(paste, { clipboardData: { files, getData: () => '' } }))
-  await settle()
+  await pasteNote(page)
   await page.get('form').trigger('submit')
   await settle()
   expect(begun()).toMatchObject([{ prompt: 'Baue den Export', files: [{ name: 'notiz.md' }] }])
@@ -299,4 +302,105 @@ it('bricht ihn ab; der Text steht wieder im Eingabefeld', async () => {
   await settle()
   expect(begun()).toHaveLength(2)
   expect(begun()[1]!.request).not.toBe(request)
+})
+
+/** Ein Angebot mit mehr Auswahl; `part` ersetzt etwas am Anbieter. */
+const wider = (part: Partial<RemoteOffer['providers'][number]> = {}): RemoteOffer => {
+  const models = ['opus', 'haiku'].map((id) => ({ id, efforts: ['low', 'high'], defaultEffort: 'high' }))
+  const profiles = ['read-only', 'ask-first', 'allow-all'] as const
+  return { worktree: true, providers: [{ id: 'claude', state: 'ready', models, profiles: [...profiles], ...part }] }
+}
+const pickIn = async (page: VueWrapper, label: string, value: string): Promise<void> => {
+  await page.get(`form select[aria-label="${label}"]`).setValue(value)
+  await settle()
+}
+const valueOf = (page: VueWrapper, label: string) =>
+  page.get<HTMLSelectElement>(`form select[aria-label="${label}"]`).element.value
+/** Gewählt, gesendet, ohne Antwort; `forgets`: iOS beendete die App, nur der `localStorage` blieb. */
+async function chosenThenReloaded(after = wider(), { forgets = false, files = false } = {}): Promise<VueWrapper> {
+  computer.offers.set(PROJECT, wider())
+  const page = await pairedPage()
+  await openTab(page, 'Chats')
+  await settle()
+  await page.get('textarea').setValue('Baue den Export')
+  await pickIn(page, 'Berechtigungen', 'read-only')
+  await pickIn(page, 'Modell', 'claude haiku')
+  await pickIn(page, 'Aufwand', 'low')
+  if (files) await pasteNote(page)
+  await page.get('form').trigger('submit')
+  await settle()
+  page.unmount()
+  if (forgets) {
+    sessionStorage.clear()
+    history.replaceState(null, '')
+  }
+  computer.offers.set(PROJECT, after)
+  const again = await openPage()
+  await settle()
+  if (forgets) await openTab(again, 'Chats')
+  await settle()
+  return again
+}
+
+it.each([false, true])('setzt nach dem Neuladen die ganze Wahl wieder ein; App beendet: %s', async (forgets) => {
+  const page = await chosenThenReloaded(undefined, { forgets })
+  expect(page.get('textarea').element.value).toBe('Baue den Export')
+  await page.get('form').trigger('submit')
+  await settle()
+  const [first, second] = begun()
+  expect(second).toMatchObject({ profile: 'read-only', model: 'haiku', effort: 'low' })
+  // Derselbe Auftrag: Der Rechner erkennt ihn an der Kennung.
+  expect(second!.request).toBe(first!.request)
+})
+
+it('beginnt nie mit mehr Rechten als gewählt: Fehlen sie, sagt es das und wartet', async () => {
+  const page = await chosenThenReloaded(wider({ profiles: ['ask-first', 'allow-all'] }))
+  expect(page.get('.lapse').text()).toContain('„Nur lesen“ steht nicht mehr zur Wahl. Jetzt gilt „Erst fragen“.')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toHaveLength(1)
+  // Ein anderes Modell beantwortet die Frage nach den Rechten nicht.
+  await pickIn(page, 'Modell', 'claude opus')
+  await page.get('form').trigger('submit')
+  expect(begun()).toHaveLength(1)
+  await click(page, 'So übernehmen')
+  expect(page.find('.lapse').exists()).toBe(false)
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ profile: 'ask-first', model: 'opus' })
+})
+
+it('wartet auch bei einem fehlenden Modell, und eine neue Wahl genügt', async () => {
+  const models = ['opus', 'neu'].map((id) => ({ id, efforts: ['low', 'high'], defaultEffort: 'high' }))
+  const page = await chosenThenReloaded(wider({ models }))
+  expect(page.get('.lapse').text()).toContain('haiku“ steht nicht mehr zur Wahl.')
+  await pickIn(page, 'Modell', 'claude neu')
+  expect(page.find('.lapse').exists()).toBe(false)
+  expect(valueOf(page, 'Berechtigungen')).toBe('read-only')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ profile: 'read-only', model: 'neu' })
+})
+
+it('sagt, dass ein Anhang das Neuladen nicht überstand, bis ein neuer da ist', async () => {
+  const page = await chosenThenReloaded(undefined, { files: true })
+  const gone = 'Die Anhänge haben das Neuladen nicht überstanden.'
+  expect(page.text()).toContain(gone)
+  await pasteNote(page)
+  expect(page.text()).not.toContain(gone)
+})
+
+it('öffnet eine Idee wieder als Idee, wenn iOS die App beendete', async () => {
+  const page = await begin('idea')
+  await send(page)
+  page.unmount()
+  sessionStorage.clear()
+  history.replaceState(null, '')
+  const again = await openPage()
+  await settle()
+  expect(again.get('textarea').element.value).toBe('Baue den Export')
+  expect(valueOf(again, 'Arbeitsordner')).toBe('idea')
+  await again.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ folder: 'idea', request: begun()[0]!.request })
 })

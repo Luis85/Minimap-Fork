@@ -11,6 +11,8 @@ interface Wanted {
   fixed?: string | undefined
   /** Der Name des gewählten Projekts. */
   named?: string | undefined
+  /** Die Kennung des in diesem Formular schon früher gewählten; ist es zu, gilt `named`. */
+  before?: string | undefined
   /** Ist es nicht offen, tut es jedes andere: Es beginnt nichts darin. */
   any?: boolean | undefined
 }
@@ -23,11 +25,11 @@ function projectIn(listed: RemoteProject[], chosen: string, { fixed, named, any 
   return (found ?? other)?.id ?? ''
 }
 
-export function useOffer({ fixed, named, any }: Wanted) {
+export function useOffer({ fixed, named, before, any }: Wanted) {
   const { send, device, cut } = useConnection()
   /** `undefined`, bis der Rechner geantwortet hat. */
   const projects = shallowRef<RemoteProject[]>()
-  const project = ref('')
+  const project = ref(before ?? '')
   const offer = shallowRef<RemoteOffer>()
   const failed = ref(false)
   /** Das feste oder gewählte Projekt ist nicht mehr geöffnet. */

@@ -9,6 +9,7 @@ import { remoteMention } from '../../../shared/remote/mentions'
 import { remotePageRow } from '../../../shared/remote/page-row'
 import { remotePull } from '../../../shared/remote/pulls'
 import { linkRef } from '../../../shared/sessions/chat-links'
+import { keptChoice } from './start-store'
 import { menuSteps, pullTabs, tabs } from './route'
 
 const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))]))
@@ -54,13 +55,15 @@ const place = v.object({
   /** Je Session und je Formular. */
   drafts,
   orders: drafts,
+  /** Was in den Formularen gewählt ist. */
+  choices: v.fallback(v.array(v.tuple([v.string(), keptChoice])), []),
   /** Einträge aus Minimap je Eingabefeld (246); ältere Fassungen der Seite kannten sie nicht. */
   mentions: v.fallback(v.array(v.tuple([v.string(), held])), [])
 })
 type Place = v.InferOutput<typeof place>
 
 const KEY = 'minimap-place'
-const nothing = (): Place => ({ routes: [], drafts: [], orders: [], mentions: [] })
+const nothing = (): Place => ({ routes: [], drafts: [], orders: [], choices: [], mentions: [] })
 
 export function storedPlace(): Place {
   try {

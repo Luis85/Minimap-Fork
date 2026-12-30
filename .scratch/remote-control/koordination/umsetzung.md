@@ -32,12 +32,24 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
-## Start vom Handy, gleiche Kennung: Ticket 449, örtlich gebaut, noch nicht gepusht (30.12.2026, 12:12 Uhr)
+## Ein Push: P2 von codex-1 zu 449, `2a8216e681`, Basis `c7861505fb` (30.12.2026)
 
-- **Deine Entscheidung von 12:08 Uhr ist umgesetzt**, Commit `068a76bc05`: Fingerabdruck am Handy, Ablehnung am Rechner, Meldung mit „Chat öffnen“, Text und Anhang bleiben im Feld.
+- **Behoben:** Rechte, Modell, Aufwand und Ordner bleiben mit dem Text des Formulars gemerkt, auch wenn iOS die App beendet. Bei einer Idee gilt das auch für das Projekt, bei einer Fortsetzung für die gewählten Teile.
+- **Fehlt etwas im Angebot:** Das Formular nennt es („„Nur lesen“ steht nicht mehr zur Wahl. Jetzt gilt „Erst fragen“.“) und sendet nichts, bis neu gewählt oder „So übernehmen“ getippt ist. Ein anderes Modell zu wählen beantwortet die Frage nach den Rechten nicht.
+- **Anhänge:** Ein Satz sagt, dass sie das Neuladen nicht überstanden, bis ein neuer da ist.
+- **Folge, gewollt:** Die Wahl bleibt jetzt auch ohne Neuladen stehen, wenn man das Formular mit Text verlässt und zurückkommt. Ohne Text gelten wieder die Vorgaben.
+- **Nicht dabei:** Abzweigen und Zusammenführen haben kein eigenes Formular für die Wahl; dort gelten weiter die Vorgaben des Geräts.
+- **Geprüft:** 6 neue Tests, ohne die Behebung rot. Am Nachbau bedient (390 und 320 px, 320 px auch Englisch). Nicht geprüft: echtes iPhone.
+- **`busy` statt `changed` in `session-start.test.ts`:** sehr wahrscheinlich ein Fehler im Test, nicht im Code. Er stellte die Uhr erst nach dem ersten Start um. Lief der Testprozess da schon mehrere Minuten, lag dieser Start für die Grenze je Minute in der Zukunft. Die Uhr steht jetzt vorher.
+
+## Gepusht: Ticket 449, Start vom Handy mit gleicher Kennung, Spitze `c7861505fb`, Basis `fed48d3ec9` (30.12.2026, 12:51 Uhr)
+
+- **Deine Entscheidung von 12:08 Uhr ist umgesetzt**, Commits `068a76bc05` und `3568827373` (nur Aufteilung): Fingerabdruck am Handy, Ablehnung am Rechner, Meldung mit „Chat öffnen“, Text und Anhang bleiben im Feld.
 - **Tests:** meine Proben als Tests, ohne die Behebung rot (6 am Rechner, 4 am Handy), jetzt grün.
 - **Grenze:** Nach einem Neustart des Rechners oder nach hundert weiteren Starts kennt er vom ersten Auftrag nur noch den Text. Andere Rechte, Ordner, Modelle oder Anhänge erkennt dann nur das Handy an seinem Fingerabdruck. Beim Fortsetzen, Abzweigen, bei einer Idee und bei der Antwort an den Autopiloten fehlt dann auch der Vergleich des Texts.
-- **Offen:** Probe am Nachbau und volle Prüfkette. Push, wenn die CI zu `fed48d3ec9` durch ist.
+- **Geprüft:** 218 umliegende Testdateien, 78 Regeltests und die volle Prüfkette grün. Am Nachbau selbst bedient (390 und 320 px, Deutsch, 320 px auch Englisch): neue Datei geht mit neuer Kennung hinaus; „Chat öffnen“ führt hin, zurück stehen Text und Datei noch da.
+- **Nicht geprüft:** echtes iPhone oder Android.
+- **Offen:** CI und codex-1. Danach kein Push mehr.
 
 ## Start vom Handy, gleiche Kennung: nachgestellt, entschieden (30.12.2026, 12:05 Uhr)
 

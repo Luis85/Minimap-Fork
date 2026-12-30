@@ -40,7 +40,7 @@ import { useSessions } from './use-sessions'
 import { useSight } from './use-sight'
 import { useSheet } from './use-sheet'
 import { useTarget } from './use-target'
-import { storeStart } from '../start-store'
+import { storedStart, storeStart } from '../start-store'
 import { useTreeStart } from './use-tree-start'
 import { createRow, useViewFocus } from './use-view-focus'
 import { useWaitingPulls } from './use-waiting-pulls'
@@ -102,7 +102,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     wayForward,
     reading
   } = useRoute(
-    kept.routes,
+    // Ohne den Weg stünde der Text einer Idee unter der Liste und begänne einen Chat im Ordner aus den Einstellungen.
+    kept.routes.length || !storedStart()?.choice?.folder ? kept.routes : [{ tab: 'pulls', form: true, idea: true }],
     (before) => {
       // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
       if ((before.about && !before.page) || before.menu || before.picture) return
@@ -159,7 +160,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       if (writing.value === start.form.value) go({ ...origin(), session: row })
       if (!linked) news.value = t.value.pulls.unlinked
     },
-    kept.orders,
+    kept,
     (places, missing) => markGone(mentions, places, missing)
   )
   if (paired.value) void start.resume()
@@ -218,7 +219,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   })
   const target = useTarget({ route, opened, rows, openAside })
   watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
-  const { composing, named, problemHere, startingHere, startingElsewhere, written } = useSheet({
+  const { composing, named, problemHere, startingHere, startingElsewhere, unattachedHere, written } = useSheet({
     rows,
     opened,
     project: projects.name,
@@ -302,7 +303,10 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     }
   )
   watch(
-    () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts], mentions: [...mentions] }),
+    () => ({
+      ...{ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts] },
+      ...{ choices: [...start.choices], mentions: [...mentions] }
+    }),
     (place) => {
       if (paired.value) storePlace(place)
     }
@@ -394,6 +398,9 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         stopping: start.stopping,
         progress: start.progress,
         problem: problemHere,
+        unattached: unattachedHere,
+        /** Was je Formular gewählt ist, solange sein Text dasteht. */
+        choices: start.choices,
         understood() {
           start.problem.value = undefined
           start.refused.value = undefined

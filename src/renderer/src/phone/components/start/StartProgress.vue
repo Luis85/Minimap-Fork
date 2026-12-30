@@ -33,13 +33,18 @@ defineSlots<{
   default?(): unknown
 }>()
 const t = useRemoteText()
-const { progress, cancel, stopping } = usePhone().starts
+const { progress, cancel, stopping, unattached } = usePhone().starts
 
 const why = computed(() => props.problem && startProblemText(props.problem, t.value))
 /** Was mit der Nachricht mitgeht. */
 const carried = computed(() => {
   const { list, files, mentions } = props.images ?? {}
   return { images: list?.length, previews: list, files: files?.map(({ name }) => name), mentions: mentions?.list }
+})
+/** Die Anhänge von vor dem Neuladen fehlen, bis neue da sind. */
+const missing = computed(() => {
+  const { images = 0, files = [], mentions = [] } = carried.value
+  return unattached.value && images + files.length + mentions.length === 0 ? t.value.startLapse.attached : undefined
 })
 /** Der Grund gehört zu einem Schritt; ein zweiter Start begann gar nicht erst. */
 const failed = computed(
@@ -62,6 +67,7 @@ onScopeDispose(() => clearTimeout(timer))
 </script>
 
 <template>
+  <ScreenNotice :text="missing" />
   <section v-if="starting || failed" class="start" :class="{ docked }" :aria-label="t.startSteps.label">
     <ChatMessage v-if="starting && text" :text="text" v-bind="carried" />
     <StartSteps :failed="failed" :at="problem?.step" />

@@ -2,11 +2,12 @@
 /**
  * Ein neuer Chat, noch leer: eine Idee oder eine Session, die eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../../shared/remote'
 import type { HandoverParts } from '../../../../../shared/sessions/session-handover'
 import { useMessages } from '../../../composables/use-i18n'
 import type { StartProblem } from '../../api/starts'
+import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartForm } from '../../composables/use-start-form'
 import ComposerDock from '../composer/ComposerDock.vue'
@@ -47,7 +48,9 @@ const {
   choose,
   choice,
   differs,
+  lapsed,
   pick,
+  accept,
   shown,
   place,
   crowded,
@@ -63,7 +66,12 @@ const {
   starting: () => props.starting,
   prompt
 })
-const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
+const { choices } = usePhone().starts
+const FORM = props.source?.id ?? ''
+const parts = computed({
+  get: (): HandoverParts => choices.get(FORM)?.parts ?? { ask: true, latest: true, files: false },
+  set: (value) => choices.set(FORM, { ...choices.get(FORM), parts: value })
+})
 const ideal = computed(() => !props.source && choice.value?.folder === 'idea')
 const greeting = computed(() => (ideal.value && !props.starting ? t.value.idea.welcome : undefined))
 const title = computed(() => {
@@ -92,6 +100,8 @@ function submit(): void {
           :chosen="!!choice"
           :failed="failed"
           :crowded="crowded && !idea"
+          :lapsed="lapsed"
+          @accept="accept"
           @retry="load"
         />
         <StartProgress :starting="starting" :problem="problem" :text="prompt.trim()" :images="images" @retry="submit" />

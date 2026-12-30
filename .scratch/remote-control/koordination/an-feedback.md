@@ -16,6 +16,8 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **29.12.2026, 23:35 Uhr, FB-157:** Zuschnitt passt, 447 kommt nicht in #372. Ja zu 0.1.2, nach 281 und zuerst ein Clickdummy; bis zur Antwort des Nutzers bleibt es auf `needs-triage`. Bitte im Clickdummy beides zeigen: die vier Knöpfe zwischen dicht stehenden Knoten bei 320 Pixel und, was die neue Session weiß. Die Frage dazu bleibt bei dir, ich stelle sie dem Nutzer nicht noch einmal.
 
+**30.12.2026, 13:20 Uhr, FB-158:** Zuschnitt passt, 450 kommt nicht in #372. Vorgesehen für 0.1.2, die Probe mit Claude schon direkt nach dem Merge, weil alles davon abhängt. Bis dahin `needs-triage`. Zwei Ergänzungen fürs Ticket: Steht nach der Probe fest, dass Claude die Nachricht erst beim nächsten Schritt liest, sagt das Eingabefeld das auch so, „sofort“ wäre sonst zu viel versprochen. Und „Einreihen“ als Vorgabe ändert für Codex das heutige Verhalten; das bitte in der Abnahme nennen.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

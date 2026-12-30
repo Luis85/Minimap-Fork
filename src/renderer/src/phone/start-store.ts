@@ -3,7 +3,22 @@
  * auf dem Homescreen, sobald man sie verlässt, und der `sessionStorage` ist dann leer. Mit dem Zugang verschwindet er.
  */
 import * as v from 'valibot'
-import { MESSAGE_LIMIT } from '../../../shared/remote'
+import { MESSAGE_LIMIT, remoteProfile } from '../../../shared/remote'
+import { handoverParts } from '../../../shared/sessions/session-handover'
+
+/** Was in einem Startformular gewählt ist. Es gehört zu seinem Text und bleibt so lange wie er (remote-control/449). */
+export const keptChoice = v.object({
+  provider: v.exactOptional(v.string()),
+  model: v.exactOptional(v.string()),
+  effort: v.exactOptional(v.nullable(v.string())),
+  profile: v.exactOptional(remoteProfile),
+  /** Ordner und Projekt nur aus einem Formular, in dem sie zur Wahl stehen. */
+  folder: v.exactOptional(v.picklist(['main', 'worktree', 'idea'])),
+  project: v.exactOptional(v.string()),
+  /** Was eine Fortsetzung aus dem Verlauf mitnimmt. */
+  parts: v.exactOptional(handoverParts)
+})
+export type KeptChoice = v.InferOutput<typeof keptChoice>
 
 const keptStart = v.object({
   request: v.pipe(v.string(), v.uuid()),
@@ -11,7 +26,10 @@ const keptStart = v.object({
   form: v.string(),
   prompt: v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT)),
   /** Fingerabdruck des ganzen Auftrags, ohne Inhalte; fehlt bei einem Start von vor remote-control/449. */
-  print: v.optional(v.string())
+  print: v.optional(v.string()),
+  choice: v.fallback(v.optional(keptChoice), undefined),
+  /** Was außer dem Text mitging. Bilder und Dateien überstehen kein Neuladen, Einträge aus Minimap nur mit dem Text. */
+  attached: v.fallback(v.optional(v.picklist(['files', 'mentions'])), undefined)
 })
 export type KeptStart = v.InferOutput<typeof keptStart>
 

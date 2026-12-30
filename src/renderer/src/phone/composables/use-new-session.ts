@@ -9,7 +9,7 @@ import { firstSteps, type StartProgress } from '../../../../shared/remote/start-
 import { textDigest } from '../../../../shared/util/text-digest'
 import { cancelled } from '../api/outcome'
 import { resumeStart, startSession, type StartProblem } from '../api/starts'
-import { storedStart, storeStart, type KeptStart } from '../start-store'
+import { storedStart, storeStart, type KeptChoice, type KeptStart } from '../start-store'
 import { useConnection } from './use-connection'
 import { startPlace } from './use-images'
 
@@ -23,18 +23,37 @@ const placesOf = (form: string): string[] => [startPlace(form), ...(form.startsW
 /** Zu welchem Formular ein Start gehört: der fortgesetzten Session, dem Pull Request oder, leer, „Neue Session“. */
 const formOf = ({ source, folder }: Order): string => source?.session ?? (typeof folder === 'object' ? folder.pull : '')
 
+/** Was außer dem Text mitgeht (`KeptStart`). */
+function attachedOf({ images, files, mentions }: Order): KeptStart['attached'] {
+  if (images?.length || files?.length) return 'files'
+  return mentions?.length ? 'mentions' : undefined
+}
+
+/** Was von diesem Auftrag gewählt war; `placed`: Ordner und Projekt standen zur Wahl. */
+function choiceOf({ provider, model, effort, profile, folder, project, source }: Order, placed: boolean): KeptChoice {
+  return {
+    ...{ provider, model, effort, profile },
+    ...(placed && typeof folder === 'string' && folder !== 'branch' && { folder, project }),
+    ...(source && { parts: source.parts })
+  }
+}
+
 /**
  * `sentFrom`: Eingabefelder, deren Anhänge mitgingen. `linked`: ob die Session mit ihrem Pull Request verknüpft ist; ohne Pull Request immer. `lost`: Diese Einträge aus Minimap,
  * die an einem dieser Eingabefelder hängen, gibt es nicht mehr.
  */
 export function useNewSession(
   done: (row: RemoteRow, linked: boolean, sentFrom: string[]) => void,
-  kept: [string, string][] = [],
+  kept: { orders: [string, string][]; choices: [string, KeptChoice][] } = { orders: [], choices: [] },
   lost: (places: string[], missing: readonly RemoteMentionRef[]) => void = () => {}
 ) {
   const { send } = useConnection()
   /** Die nicht abgeschickten Aufträge je Formular, anfangs die von vor dem Neuladen. */
-  const drafts = reactive(new Map<string, string>(kept))
+  const drafts = reactive(new Map<string, string>(kept.orders))
+  /** Was dazu gewählt ist, je Formular; ohne Eintrag gelten die Vorgaben. */
+  const choices = reactive(new Map<string, KeptChoice>(kept.choices))
+  /** Das Formular, dessen Anhänge das Neuladen nicht überstanden. */
+  const unattached = ref<string>()
   /** Das Formular des letzten Starts. */
   const form = ref('')
   const starting = ref(false)
@@ -85,17 +104,20 @@ export function useNewSession(
     starting.value = true
     problem.value = undefined
     progress.value = undefined
+    unattached.value = undefined
     form.value = at
     begins(order)
     return ++run
   }
-  const carries = ({ images, files, mentions }: Order): boolean =>
-    [images, files, mentions].some((list) => list?.length)
+  function forgetForm(at: string): void {
+    drafts.delete(at)
+    choices.delete(at)
+  }
   /** Leert das Formular eines angekommenen Auftrags; die Rückgabe sind die Eingabefelder, deren Anhänge mitgingen. */
   function leaves(order: Order, of: string | undefined): string[] {
     // Chat und Mindmap teilen sich ein Formular: Ein Text, der nicht mitging, bleibt stehen.
-    if (of === undefined || drafts.get(of)?.trim() === order.prompt) drafts.delete(form.value)
-    return carries(order) ? placesOf(form.value) : []
+    if (of === undefined || drafts.get(of)?.trim() === order.prompt) forgetForm(form.value)
+    return attachedOf(order) ? placesOf(form.value) : []
   }
 
   /** `true`: Der Chat hat begonnen. `of`: das Formular, wenn der Auftrag es nicht nennt. */
@@ -118,7 +140,10 @@ export function useNewSession(
     const print = textDigest(JSON.stringify(wanted))
     const request = known(print) ?? crypto.randomUUID()
     asked = request
-    open = { request, form: at, prompt: wanted.prompt, print }
+    const placed = wanted.folder === 'idea' || choices.get(at)?.folder !== undefined
+    // Ein Zweig entsteht ohne Formular: Für ihn gelten immer die Vorgaben.
+    const choice = of === undefined ? choiceOf(wanted, placed) : undefined
+    open = { request, form: at, prompt: wanted.prompt, print, choice, attached: attachedOf(wanted) }
     storeStart(open)
     const result = await startSession(send, { ...wanted, request }, (next) => {
       if (own === run) show(next)
@@ -141,15 +166,21 @@ export function useNewSession(
     open = left
     asked = left.request
     form.value = left.form
+    const isGone = left.attached === 'files' || (left.attached === 'mentions' && !drafts.has(left.form))
     if (!drafts.has(left.form)) drafts.set(left.form, left.prompt)
+    // Was seitdem anders gewählt ist, gilt weiter.
+    if (left.choice && !choices.has(left.form)) choices.set(left.form, left.choice)
     starting.value = true
     const result = await resumeStart(send, left.request, (next) => {
       if (own === run) show(next)
     })
     if (own !== run) return
     settle('row' in result ? undefined : result)
-    if (!('row' in result)) return
-    if (drafts.get(left.form)?.trim() === left.prompt) drafts.delete(left.form)
+    if (!('row' in result)) {
+      if (isGone) unattached.value = left.form
+      return
+    }
+    if (drafts.get(left.form)?.trim() === left.prompt) forgetForm(left.form)
     done(result.row, !result.unlinked, placesOf(left.form))
   }
 
@@ -175,7 +206,12 @@ export function useNewSession(
     progress.value = undefined
     problem.value = undefined
     drafts.clear()
+    choices.clear()
+    unattached.value = undefined
   }
   const again = async (): Promise<boolean> => !!last && start(last.order, last.of)
-  return { drafts, form, starting, stopping, progress, problem, refused, start, again, resume, cancel, reset }
+  return {
+    ...{ drafts, choices, unattached, form, starting, stopping, progress, problem, refused },
+    ...{ start, again, resume, cancel, reset }
+  }
 }
