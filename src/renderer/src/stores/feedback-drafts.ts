@@ -180,13 +180,13 @@ export function createLocalFeedback() {
   }
 
   /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
-  async function checkEntry(id: string, current: () => boolean | 'retry' = () => true) {
+  async function checkEntry(id: string, current: (row?: FeedbackDraft) => boolean | 'retry' = () => true) {
     const active = registration.value
     if (!active) return
     const snapshot = listVersion
     const reply = await read(id)
     if (active !== registration.value) return
-    const valid = current()
+    const valid = current('value' in reply ? reply.value : undefined)
     if (!valid || removed.has(id)) return
     // Auch eine leere neue Liste kann das Fehlen einer noch nie angezeigten Kennung bestätigen.
     if (snapshot !== listVersion && !rows.value.some((entry) => entry.id === id)) return

@@ -88,11 +88,14 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   // Neben einer anderen Eingabe wird nur die Zeile aktualisiert. Ist inzwischen genau
   // diese Auswahl unterwegs, gehört das Nachlesen wieder dem ausgewählten Beitrag.
   function background(update: Update) {
-    void local.checkEntry(update.id, () => {
+    void local.checkEntry(update.id, (row) => {
       const current = latest.get(update.id)
-      if (current !== update) return current?.revision === update.revision ? 'retry' : false
+      if (current?.revision !== update.revision) return false
+      // Das Ende kann die erste Leseantwort überholen. Eine höhere Revision belegt
+      // bereits das Ergebnis, auch wenn das erneute Lesen am Ende scheitert.
+      if (current !== update && (!row || row.revision <= update.revision)) return 'retry'
       if (!activity.value && !selected(update)) return true
-      pending.set(update.id, update)
+      pending.set(update.id, current)
       changes.value++
       return 'retry'
     })
