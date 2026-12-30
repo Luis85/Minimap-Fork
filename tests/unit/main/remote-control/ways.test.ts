@@ -34,7 +34,8 @@ const atGate: Record<string, string> = {
   'grants.list': 'remote.grants',
   'grants.decide': 'remote.decide-grant',
   show: 'remote.report-view',
-  markRead: 'remote.mark-read'
+  markRead: 'remote.mark-read',
+  answer: 'remote.answer-question'
 }
 /** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
 const harmless = ['current', 'withToken', 'pulls.available', 'refused']

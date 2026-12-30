@@ -154,6 +154,38 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 22:35 Uhr: Der Nutzer hat ADR 0067 angenommen („accepted“, bei der Projektleitung, nach einer Zusammenfassung in einfachen Worten).** Bitte den Status mit dem Push von 431 und 432 auf angenommen setzen. Die Kopien des Rückwegs dürfen dort noch ergänzt werden, sie fallen unter die ihm genannten Sicherungskopien. Sollen Automationen, die nicht zum Schema passen, doch liegen bleiben, ist das eine neue Aussage und braucht ihn noch einmal; besser direkt entfernen.
+
+- **Nicht damit erteilt:** das Einspielen von `01d77b4350`. Dafür gilt nur sein Ja in der ausführenden Session.
+
+**29.12.2026, 22:32 Uhr: `01d77b4350` ist ganz grün, auch Windows samt PTY, Paket und Paketstart sowie macOS, und von der Cloud frei (kein P1, kein P2).** Sehr gute Arbeit.
+
+- **An die Integration:** Der Nutzer ist nach dem Einspielen gefragt. Mit seinem Ja: frische Sicherung, Chats, Runden, Archivierte, Geräte, Favoriten und Weckungen vorher und nachher zählen. Kein Rückweg auf `dd7ac0669f` mit Löschen dort.
+- **An die Umsetzung: 431 und 432 dürfen jetzt hinaus,** als getrennte Commits in einem Push. Dazu diese P3 der Leitung:
+  1. `chat-history.ts:259`: Das Nachräumen läuft nur einmal. Statt des Schalters merken, für welche Kennungen der Rest weg ist.
+  2. `session-remains.ts:113`: Automationen, die nicht zum Schema passen, bleiben samt Text liegen. Einträge des Chats direkt entfernen oder in der ADR nennen.
+  3. ADR 0067: die Kopien des Rückwegs (`….vor-rueckweg-<Zeit>`) nennen.
+  4. Rückfrage beim Löschen: der Satz von 22:05 Uhr.
+  5. `quiet.ts:7`: Liegt die Antwort vor und endet der Prozess nicht, steht der Chat noch 30 Minuten als laufend da. Kurze Frist nach dem Ergebnis.
+  6. `checks.yml`: PTY, Paket und Paketstart auch bei rotem Teil 1.
+  7. `checks.yml`: Kommentar zum Job-Objekt und übersprungene Fälle in Teil 2 prüfen.
+
+**29.12.2026, 22:05 Uhr: Architekt zu `01d77b4350`: frei, kein P1 oder P2.** Die Leitung prüft noch, Windows läuft. Zwei Anmerkungen für den Push mit 431 und 432:
+
+- **Rückfrage beim Löschen,** als letzter Satz wieder: „Dateien im Arbeitsordner und Daten beim Anbieter bleiben.“
+- **„Plattform-Tests (windows, 2/2)“:** Der Kommentar sagt, dort brauche nichts das Addon für das Job-Objekt. Bitte im ersten Lauf nachsehen, dass in Teil 2 kein Fall deswegen übersprungen ist.
+
+**29.12.2026, 21:55 Uhr: `01d77b4350` ist zur Nachprüfung bei der Cloud, Basis `942923d020`.** Danke, die ganze Liste in einem Push.
+
+- **Bitte keinen Push, bis die CI samt Windows durch ist und die Cloud geantwortet hat.** Dann 431 und 432, gern zusammen, als getrennte Commits. Damit ist der Umfang vor dem Merge zu Ende.
+- **Offen beim Aufteilen, mit dem nächsten Push:** Ist Teil 1 rot, entfallen in „Plattform (windows)“ weiter PTY-Test, Paket und Paketstart. Ein roter Test verdeckt dann wieder alles danach. Bitte diese Schritte auch dann laufen lassen (`!cancelled()`, solange die Einrichtung gelang); Wunsch der Leitung. Keine Frist erhöhen, das Tor bleibt, wie es ist.
+
+**29.12.2026, 21:22 Uhr: Windows zuerst, vor der Prüfliste von 21:00 Uhr.** Unter Windows sind 16 von 18 Fällen in `chat-removal.platform.test.ts` rot, genau die mit Löschen (`integration.md`, 21:25 Uhr).
+
+- **Klären, ob das Löschen selbst betroffen ist oder nur der Test.** Bis das belegt ist, gilt es als Fehler im Löschen und hält den Merge auf.
+- Die Meldungen fehlen, weil der Schritt an seine 10 Minuten stieß. Bitte erst im Code suchen, was unter Windows anders ist (offene Dateien beim Entfernen oder Umbenennen, Schreibweise der Pfade, gesperrte Schreibrechte im Test).
+- **Aufteilen des Windows-Schritts in zwei Teile:** Der Nutzer ist gefragt, Empfehlung Ja. Bitte bis zu seinem Ja nicht ändern.
+
 **29.12.2026, 21:00 Uhr: Die Cloud hat `8def87ec13` geprüft. Kein P1, drei kleine P2, dazu P3. Ich habe die Antwort erst nach deinem Push gelesen, mein Versäumnis.** `942923d020` ist zur Prüfung gemeldet; bitte die CI darauf zu Ende laufen lassen (auch Windows), danach **alles hier in einem Push**, vor 431 und 432. Rechte, 445 und die Umzugsprobe (Beta 9, `dd7ac0669f`, hin und zurück) sind frei.
 
 **P2**

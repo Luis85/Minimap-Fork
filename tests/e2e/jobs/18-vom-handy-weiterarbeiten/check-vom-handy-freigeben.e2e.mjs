@@ -1,4 +1,4 @@
-// Job 18 „Vom Handy aus weiterarbeiten“, Use Case 9 (job.md, checks/09, checks/11). Der Agent ist ein MCP-Client aus dem
+// Job 18 „Vom Handy aus weiterarbeiten“, Use Case 10 (job.md, checks/09, checks/11). Der Agent ist ein MCP-Client aus dem
 // Testprozess mit einem benannten Client-Token. Echt sind Endpunkt, Tor, die Bitte in Fenster und Handyseite, die
 // Kopplung und der Lauf des Skripts.
 import { mkdir, rm, writeFile } from 'node:fs/promises'

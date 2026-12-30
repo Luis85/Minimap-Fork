@@ -24,8 +24,11 @@ const fields = {
   gone: ids,
   /** Die aus `gone`, zu denen irgendwo noch etwas dasein kann. Solange entsteht unter ihrer Kennung nichts Neues. */
   leaving: ids,
-  /** `leaving` nennt auch, was außerhalb der Chats liegt. Ein Stand ohne das räumte nur die Chats selbst auf. */
-  restNoted: v.optional(v.literal(true)),
+  /**
+   * Die aus `gone`, von denen auch außerhalb der Chats nichts mehr daliegt. Fehlt eine, löschte sie eine Fassung, die nur
+   * die Chats selbst aufräumte.
+   */
+  restGone: v.optional(ids),
   /** Zu denen aus `leaving` das Gespräch beim Anbieter: Die Datei, in der es stand, geht vor ihm. */
   threads: v.optional(v.record(v.string(), v.object({ providerId, threadId }))),
   /** Beschädigte Chats, an denen eine ältere App weiterarbeitete. Der Abgleich folgt, sobald sie wieder zu lesen sind. */
@@ -76,6 +79,7 @@ export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
     ...stand,
     threads: Object.keys(threads).length ? threads : undefined,
     seen: others(stand.seen),
+    restGone: stand.gone.filter((id) => ids.has(id) || stand.restGone?.includes(id)),
     leaving: stand.leaving.filter((id) => !ids.has(id))
   }
 }

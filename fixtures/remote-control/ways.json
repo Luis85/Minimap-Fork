@@ -21,6 +21,7 @@
     "remote.grants": "control",
     "remote.decide-grant": "control",
     "remote.rank-backlog": "control",
+    "remote.answer-question": "control",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -453,6 +454,14 @@
       "within": "projects",
       "operations": [
         "remote.mark-read"
+      ]
+    },
+    {
+      "way": "POST /answer",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.answer-question"
       ]
     },
     {

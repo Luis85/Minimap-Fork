@@ -55,6 +55,7 @@ export const agentReasons: Messages['agentReasons'] = {
   revoked: 'Access revoked',
   'connection-lost': 'Connection lost',
   gone: 'No longer available',
+  uncertain: 'may have arrived',
   closed: 'Project closed',
   unsuited: 'Input not available',
   within: 'Already below it',

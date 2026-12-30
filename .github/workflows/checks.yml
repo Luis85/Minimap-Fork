@@ -421,7 +421,8 @@ jobs:
         with:
           persist-credentials: false
       # npm ci, Electron aus dem Cache.
-      - uses: ./.github/actions/setup
+      - id: einrichtung
+        uses: ./.github/actions/setup
       # Das Addon für das Job-Objekt einmal neu, nicht aus dem Cache: Der PTY-Test lädt den frischen Bau aus dem
       # Prebuild-Ordner (terminal/58), und check-win-package.mjs vergleicht das Addon im Paket mit
       # native/job-object/build/Release/, das nur ein Bau anlegt (ADR 0018). Aus dem Cache überschrieb der Bau den
@@ -442,21 +443,27 @@ jobs:
         # Bei über 3.100 Testdateien erreichten zwei Läufe die SSR-Tests erst an der 15-Minuten-Grenze.
         timeout-minutes: 25
       # Echtes node-pty (testarchitektur/54); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
+      # Ab hier läuft jeder Schritt auch nach einem roten davor, solange die Einrichtung gelang: Ein roter Test verdeckte sonst
+      # PTY und Paket (remote-control/382). Der Job bleibt rot.
       - run: npm run test:pty
+        if: ${{ !cancelled() && steps.einrichtung.outcome == 'success' }}
         timeout-minutes: 10
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),
       # dann ein Start der App mit frischem Profil, nachgebautem `claude` und angehängtem Terminal.
-      - run: npm run build:${{ env.PACKAGE }}
+      - id: paket
+        run: npm run build:${{ env.PACKAGE }}
+        if: ${{ !cancelled() && steps.einrichtung.outcome == 'success' }}
         timeout-minutes: 10
       - name: Starte das Paket
+        if: ${{ !cancelled() && steps.paket.outcome == 'success' }}
         run: node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs
         timeout-minutes: 3
 
   # Die Unit- und Komponententests unter Windows in zwei Teilen neben „Plattform (windows)“ (testarchitektur/72; vorher in
   # dessen Job, 445 s). Ohne Coverage und ohne Blob: Es gibt nichts zusammenzuführen. Alle Tests nur im Teil windows, also
   # vor einem Release und wöchentlich (testarchitektur/104); sonst, wann immer „Plattform (windows)“ läuft, der zweite Teil
-  # der Plattform-Suite (remote-control/382). Sie brauchen das Addon für das Job-Objekt nicht: Die Unit-Tests
-  # laden es nicht (Fakes), nur der PTY-Test und das Paket.
+  # der Plattform-Suite (remote-control/382). Sie bauen das Addon für das Job-Objekt nicht: Nur
+  # `win-smoke.platform.test.ts` lädt es, und zwar den eingecheckten Prebuild; den frischen Bau prüfen PTY-Test und Paket.
   plattform-tests:
     name: Plattform-Tests (windows, ${{ matrix.teil }}/2)
     needs: [schnellpruefung, umfang]

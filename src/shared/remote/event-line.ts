@@ -101,6 +101,7 @@ export function wokenLine(
     if (one.by === 'file') return { title: words.fileChanged, what: one.file }
     if (one.by === 'daily') return { title: words.wokenDaily, what: one.time }
     if (one.by === 'again') return { title: words.wokenAgain, what: one.reason }
+    if (one.by === 'answer') return { title: words.wokenAnswer, what: one.question }
     const { group, label } = nameOf(one.event ?? '', language)
     const named = one.number === undefined ? [group, label] : [label, '#' + one.number]
     return { title: words.received, what: named.filter(Boolean).join(' · ') }

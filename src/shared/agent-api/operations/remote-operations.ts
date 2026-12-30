@@ -1,9 +1,11 @@
 /**
  * Die Operationen, die nur ein gekoppeltes Gerät ruft (Remote Control): Terminal, Projekte, die eigenen Ordnungen von
- * Arbeit und Features, was es gerade zeigt und was dort gelesen ist. `kernel-operations.ts` hängt sie in dieser
+ * Arbeit und Features, was es gerade zeigt, was dort gelesen ist und
+ * Antworten auf Fragen der Agenten. `kernel-operations.ts` hängt sie in dieser
  * Reihenfolge an den Katalog an.
  */
 import type { AgentOperation } from '../define-operation'
+import { remoteAnswerQuestion } from './remote-answer-question'
 import { remoteArrangePull } from './remote-arrange-pull'
 import { remoteMarkRead } from './remote-mark-read'
 import { remoteProjectsOperation } from './remote-projects'
@@ -18,5 +20,6 @@ export const REMOTE_OPERATIONS = [
   remoteArrangePull,
   remoteRankBacklog,
   remoteReportView,
-  remoteMarkRead
+  remoteMarkRead,
+  remoteAnswerQuestion
 ] as const satisfies readonly AgentOperation[]

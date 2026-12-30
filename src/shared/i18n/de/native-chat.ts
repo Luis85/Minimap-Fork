@@ -72,7 +72,7 @@ export const nativeChat = {
     interruptFirst: 'Unterbrich zuerst den laufenden Auftrag.',
     deleteHistory: 'Verlauf lokal löschen',
     deleteHistoryHint:
-      'Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten.',
+      'Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten. Dateien im Arbeitsordner und Daten beim Anbieter bleiben.',
     busy: 'Beende die Session und schließe ihre Gesprächsfelder in allen Fenstern.',
     failed: 'Die Aktion ist fehlgeschlagen. Versuche es erneut.',
     archiveBusy: 'Archivieren geht erst, wenn die Session beendet ist.',

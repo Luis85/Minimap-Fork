@@ -2,7 +2,9 @@
  * Dieselbe Freigabe, wie sie ein Gerät sieht: Was eine Operation hat, geht mit seinem Token über das Tor, der Rest durch
  * `deviceWays`. Ohne Token erkennt sie niemanden und gibt nichts heraus.
  */
+import * as v from 'valibot'
 import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
+import { remoteAnswered } from '../../shared/remote/question'
 import type { DeviceConnection, DeviceGate, DeviceTargets } from '../ports/device-gate'
 import type { DevicePulls } from '../ports/device-pulls'
 import type { PairedDevice, PairedDevices, RemoteChat } from '../ports/remote-control'
@@ -63,6 +65,13 @@ export function connectedChats(shared: Shared): RemoteChat {
         markRead: async (seen) => {
           const reply = await connection?.call('remote.mark-read', seen)
           return !!reply && !('reason' in reply)
+        },
+        answer: async (order) => {
+          const reply = await connection?.call('remote.answer-question', order)
+          if (reply && !('reason' in reply)) return v.parse(remoteAnswered, reply.value)
+          // Was das Tor selbst ablehnt, etwa nach einem Entzug, ist für das Gerät weg.
+          const refused = v.safeParse(remoteAnswered, reply)
+          return refused.success ? refused.output : { reason: 'gone' }
         },
         // Dem Autopiloten in seinem Pull Request redet niemand dazwischen; für Chats fragt das ihr Schreibweg am Tor.
         send: async (id, ...message) =>

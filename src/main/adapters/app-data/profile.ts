@@ -32,6 +32,7 @@ import { jsonBoardSessions } from './board-sessions'
 import { jsonChatLinks } from './chat-links'
 import { jsonChatWakes } from './chat-wakes'
 import { jsonHeldMessages } from './held-messages'
+import { jsonAnswerSenders } from './answer-senders'
 import { jsonChatList } from './chat-list'
 import { jsonPullOrder } from './pull-order'
 import { jsonAccountBindings } from './account-bindings'
@@ -59,6 +60,7 @@ export function jsonProfile(
     ...ordered,
     automations: automationStore(data),
     heldMessages: jsonHeldMessages(data),
+    answerSenders: jsonAnswerSenders(data),
     chatWakes: jsonChatWakes(data),
     chatLinks: jsonChatLinks(data),
     boardSessions: jsonBoardSessions(data, paths)

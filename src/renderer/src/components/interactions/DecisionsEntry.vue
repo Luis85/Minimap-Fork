@@ -35,7 +35,8 @@ const ariaCurrent = computed(() => (props.current ? 'true' : undefined))
       <InteractionStatus :item="item" class="question-state" />
       <PinnedToolWord :item="item" />
       <span v-if="item.pendingDelivery" class="question-delivery" data-test="delivery-pending">
-        · {{ t.interactions.deliveryPending }}</span
+        ·
+        {{ item.deliveryHold ? t.interactions.deliveryHold[item.deliveryHold] : t.interactions.deliveryPending }}</span
       >
     </span>
   </button>

@@ -29,6 +29,7 @@ import DraftView from './DraftView.vue'
 import IdeaBars from './IdeaBars.vue'
 import NextSession from './NextSession.vue'
 import PausedBar from './PausedBar.vue'
+import AgentQuestions from '../chat/AgentQuestions.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionOver from './SessionOver.vue'
@@ -85,7 +86,6 @@ const {
   fresh,
   failed,
   refresh,
-  archive,
   history,
   loading,
   loadEarlier,
@@ -120,7 +120,7 @@ const { complete, linked, shownDraft } = idea
 /** Auch einer, den die Zeile des Chats noch nicht nennt. */
 const known = computed(() => linked.value ?? dock.value?.work.found)
 const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
-  archive,
+  archive: orders.archive,
   archived: () => emit('archived'),
   leads: () => !!known.value || tree.others !== undefined
 })
@@ -205,6 +205,7 @@ const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"
         />
+        <AgentQuestions :session="session.id" :view="view" :locked="locked" :fresh="fresh" @answered="refresh" />
         <RequestCard
           v-if="request?.kind === 'question'"
           ref="card"

@@ -281,6 +281,7 @@ export function routeAll(
           order: parts.chatOrder,
           pullOrder: parts.pullOrder,
           heldMessages: parts.heldMessages,
+          answerSenders: parts.answerSenders,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
           events: feed && {
@@ -302,6 +303,7 @@ export function routeAll(
           inboxChats: () => parts.capabilities?.get('inbox-chats'),
           agentProfiles: () => parts.capabilities?.get('agent-profiles'),
           agentPages: () => parts.capabilities?.get('agent-pages'),
+          agentQuestions: () => parts.capabilities?.get('agent-questions'),
           promptText,
           files,
           publish: parts.ideaPublish,

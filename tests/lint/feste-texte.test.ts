@@ -46,7 +46,6 @@ const allowed: { file: string; text: string; why: string }[] = [
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
-  { file: '**/delivery-resume.ts', text: 'Lauf für eine Antwort starten', why: 'Log: Name des Schritts im Protokoll' },
   { file: '**/use-interaction-handover.ts', text: 'Empfänger', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/use-interaction-handover.ts', text: 'Bestätigung', why: 'Log: Name der Anfrage im Protokoll' },
   {

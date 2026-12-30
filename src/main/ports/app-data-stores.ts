@@ -82,6 +82,7 @@ const FILES = {
   pullOrder: { grows: 'content', chat: 'none' },
   remoteIds: { grows: 'choices', chat: 'none' },
   heldMessages: { grows: 'sessions', chat: 'key' },
+  answerSenders: { grows: 'sessions', chat: 'key' },
   chatWakes: { grows: 'sessions', chat: 'key' },
   chatLinks: { grows: 'sessions', chat: 'key' },
   boardSessions: { grows: 'sessions', chat: 'rows' },

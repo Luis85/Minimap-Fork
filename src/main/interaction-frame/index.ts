@@ -3,6 +3,7 @@
  * Gast je Frage, lokale Auswahl und Antworten über den Controller.
  */
 export { createInteractionFrame, type InteractionFrame } from './frame'
+export { createAnswers } from './answers'
 export { VIEW_WRITE_MS } from './view-writes'
 export { createFileGrants, type FileGrants } from './file-grants'
 export { createNetworkGrants, type NetworkGrants } from './network-grants'

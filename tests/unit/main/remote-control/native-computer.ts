@@ -20,6 +20,7 @@ import {
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
+import { answerQuestionHandler } from '@src/main/agent-api/devices/answer-question-handler'
 import { markReadHandler } from '@src/main/agent-api/devices/mark-read-handler'
 import { reportViewHandler } from '@src/main/agent-api/devices/report-view-handler'
 import { createPhoneViews } from '@src/main/agent-api/view/phone-views'
@@ -28,12 +29,14 @@ import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api
 import { vi } from 'vitest'
 import { jsonChatList } from '@src/main/adapters/app-data/chat-list'
 import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
+import { jsonAnswerSenders } from '@src/main/adapters/app-data/answer-senders'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
@@ -98,11 +101,20 @@ export function nativeComputer({
   }
   const clock = fakeClock()
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(memoryHistory(data), provider, folders, files, allows, undefined, [claude], {
-    index: reads.index,
-    readInventory: reads.inventory,
-    readFolderFacts: reads.folderFacts
-  })
+  const sessions = createNativeSessions(
+    memoryHistory(data),
+    provider,
+    folders,
+    files,
+    allows,
+    undefined,
+    provider.id === claude.id ? [] : [claude],
+    {
+      index: reads.index,
+      readInventory: reads.inventory,
+      readFolderFacts: reads.folderFacts
+    }
+  )
   const windows = [a, b, other]
   const favorites = new Set<string>()
   const operations = [
@@ -113,6 +125,7 @@ export function nativeComputer({
     remoteRankBacklog,
     remoteReportView,
     remoteMarkRead,
+    remoteAnswerQuestion,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -135,6 +148,7 @@ export function nativeComputer({
       ...rankBacklogHandler(),
       ...reportViewHandler(phones),
       ...markReadHandler(),
+      ...answerQuestionHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),
@@ -195,6 +209,7 @@ export function nativeComputer({
     order: chatList.chatOrder,
     pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
+    answerSenders: jsonAnswerSenders(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',
     ownerOf: (root) => windows.find((page) => registry.environmentOf(page)?.path === root),
@@ -216,6 +231,7 @@ export function nativeComputer({
     inboxChats: () => undefined,
     agentProfiles: () => undefined,
     agentPages: () => undefined,
+    agentQuestions: () => undefined,
     links: memoryLinks(),
     mentions: memoryMentions().places,
     list: {

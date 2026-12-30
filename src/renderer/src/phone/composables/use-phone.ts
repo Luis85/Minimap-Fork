@@ -404,7 +404,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
 }
 
 type Phone = ReturnType<typeof createPhone>['phone']
-const phoneKey: InjectionKey<Phone> = Symbol('phone')
+export const phoneKey: InjectionKey<Phone> = Symbol('phone')
 
 /**
  * Einmal, in `PhoneApp.vue`; `panes`: worin der Fokus beim Wechsel der Ansicht landet, `over`: was gerade über ihr liegt. Die

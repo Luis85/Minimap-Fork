@@ -274,6 +274,9 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'remote.report-view': [{ shown: true, step: 1 }],
   'remote.mark-read': [{ session: 's1', sequence: 1 }],
+  'remote.answer-question': [
+    { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } }
+  ],
   'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
