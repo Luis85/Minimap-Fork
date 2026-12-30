@@ -1,9 +1,11 @@
 /** Textsicherung, Versandstand und Kopierauswahl bei Änderungen aus einem anderen Fenster (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { contract } from '@src/shared/contract'
 import { refOf, type FeedbackDraft } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
+import { feedback as en } from '@src/shared/i18n/en/feedback'
 import { unmountLeftovers } from '@tests/unit/mount'
 import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
@@ -76,9 +78,9 @@ it('zeigt den laufenden Versand auch bei einem Lesefehler im Kopf und in der Lis
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
 
-function expectSelectedCopy(field: HTMLTextAreaElement) {
-  expect(field.value).toBe(copiedText)
-  expect([field.selectionStart, field.selectionEnd]).toEqual([0, copiedText.length])
+function expectSelectedCopy(field: HTMLTextAreaElement, text = copiedText) {
+  expect(field.value).toBe(text)
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, text.length])
   expect(document.activeElement).toBe(field)
 }
 
@@ -125,6 +127,45 @@ it('entfernt die alte Kopierauswahl bei einem geänderten Wortlaut', async () =>
 
   expect(wrapper.get(publicPost).get('pre').text()).toBe(body)
   expect(wrapper.find(manualCopy).exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get(issueLink).element)
+})
+
+it('fokussiert nach Sprachwechsel und abgelehntem Versand den Titel anstelle der alten Kopierauswahl', async () => {
+  const fields = { ...draft.fields, kind: 'idea' as const }
+  const post = { ...preview.post, body: `## ${de.idea}\n\n${fields.description}` }
+  const sending: FeedbackDraft = {
+    ...unclear,
+    fields,
+    status: { kind: 'unclear', post, attemptedAt: 1_800_000_000_000 }
+  }
+  const { api, wrapper, click, select, title } = await openDialog(sending)
+  const text = `${post.title}\n\n${post.body}`
+  api.answer(contract.feedback.read, () => ({ value: sending, sending: true }))
+  api.answer(contract.clipboard.writeText, () => ({ ok: false }))
+  await select(sending)
+  expect(wrapper.get(headerStatus).text()).toBe(de.sending)
+  await click(de.copy)
+  const copy = () => wrapper.get<HTMLTextAreaElement>(manualCopy).element
+  expectSelectedCopy(copy(), text)
+
+  try {
+    setLanguage('en')
+    await flushPromises()
+    expect(wrapper.get(headerStatus).text()).toBe(en.sending)
+    expectSelectedCopy(copy(), text)
+
+    const restored = { ...draft, fields, revision: sending.revision + 1 }
+    api.answer(contract.feedback.read, () => ({ value: restored }))
+    api.emit('feedback.sending', { ...attempt, sending: false })
+    await flushPromises()
+
+    expect(wrapper.find(manualCopy).exists()).toBe(false)
+    const field = title().element
+    expect(field.disabled).toBe(false)
+    expect(document.activeElement).toBe(field)
+  } finally {
+    setLanguage('de')
+  }
 })
 
 it.each([
