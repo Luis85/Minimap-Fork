@@ -16,9 +16,9 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { testNativeSessions } from '@tests/fakes/native-registry'
 import { routeHarness } from '@tests/support/route-harness'
-import { chatFilesIn } from './chat-files.testutil'
-import { historyIn } from './chat-history-crash-fixture'
-import { chat } from './native-history.testutil'
+import { chatFilesIn } from '@tests/unit/main/adapters/app-data/chat-files.testutil'
+import { historyIn } from '@tests/unit/main/adapters/app-data/chat-history-crash-fixture'
+import { chat } from '@tests/unit/main/adapters/app-data/native-history.testutil'
 
 const empty = chat(0, 0)
 const id = idOf(empty)
