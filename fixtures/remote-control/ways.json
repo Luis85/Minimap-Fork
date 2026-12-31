@@ -31,6 +31,7 @@
     "remote.decide-access": "control",
     "remote.rank-backlog": "control",
     "remote.answer-question": "control",
+    "remote.assign-agent": "control",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -560,6 +561,14 @@
       "within": "projects",
       "operations": [
         "remote.answer-question"
+      ]
+    },
+    {
+      "way": "POST /assign",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.assign-agent"
       ]
     },
     {

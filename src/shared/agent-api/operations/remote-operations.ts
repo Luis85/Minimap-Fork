@@ -6,6 +6,7 @@
  */
 import type { AgentOperation } from '../define-operation'
 import { remoteAnswerQuestion } from './remote-answer-question'
+import { remoteAssignAgent } from './remote-assign-agent'
 import { remoteArrangePull } from './remote-arrange-pull'
 import { remoteChangePullCheck } from './remote-change-pull-check'
 import { REMOTE_CHECK_OPERATIONS } from './remote-checks'
@@ -27,5 +28,6 @@ export const REMOTE_OPERATIONS = [
   remoteReportView,
   remoteMarkRead,
   remoteAnswerQuestion,
+  remoteAssignAgent,
   ...REMOTE_CHECK_OPERATIONS
 ] as const satisfies readonly AgentOperation[]

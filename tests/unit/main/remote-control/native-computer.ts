@@ -20,6 +20,7 @@ import {
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
+import { assignAgentHandler } from '@src/main/agent-api/devices/assign-agent-handler'
 import { answerQuestionHandler } from '@src/main/agent-api/devices/answer-question-handler'
 import { markReadHandler } from '@src/main/agent-api/devices/mark-read-handler'
 import { reportViewHandler } from '@src/main/agent-api/devices/report-view-handler'
@@ -36,6 +37,7 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteAssignAgent } from '@src/shared/agent-api/operations/remote-assign-agent'
 import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
@@ -126,6 +128,7 @@ export function nativeComputer({
     remoteReportView,
     remoteMarkRead,
     remoteAnswerQuestion,
+    remoteAssignAgent,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -149,6 +152,7 @@ export function nativeComputer({
       ...reportViewHandler(phones),
       ...markReadHandler(),
       ...answerQuestionHandler(),
+      ...assignAgentHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),
@@ -207,6 +211,7 @@ export function nativeComputer({
     reads: createChatReads(chatList.chatReads),
     groups: chatList.chatGroups,
     order: chatList.chatOrder,
+    sessionAgents: chatList.sessionAgents,
     pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
     answerSenders: jsonAnswerSenders(memoryAppData().appData),

@@ -9,6 +9,7 @@ export interface ProfileRoutes extends Pick<
   | 'chatReads'
   | 'chatGroups'
   | 'chatOrder'
+  | 'sessionAgents'
   | 'pullOrder'
   | 'heldMessages'
   | 'answerSenders'

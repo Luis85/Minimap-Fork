@@ -64,6 +64,20 @@ it('behält alles über den Neustart, und was man zurücknimmt, ist weg', () => 
   })
 })
 
+it('behält den Agenten je Session über den Neustart, bis er gelöst oder die Session gelöscht ist', () => {
+  const { appData } = memoryAppData()
+  const { sessionAgents, sessionFavorites } = jsonChatList(appData)
+  sessionFavorites.mark(terminal, true)
+  expect(sessionAgents.assign([row(A), row(B), terminal], 'agent:design')).toBe(true)
+  const again = jsonChatList(appData)
+  expect([row(A), row(B), terminal].map(again.sessionAgents.of)).toEqual(Array(3).fill('agent:design'))
+  again.sessionAgents.assign([row(B), terminal], undefined)
+  expect([row(A), row(B), terminal].map(again.sessionAgents.of)).toEqual(['agent:design', undefined, undefined])
+  expect(again.sessionFavorites.has(terminal)).toBe(true)
+  again.forget(new Set([row(A)]))
+  expect(jsonChatList(appData).sessionAgents.of(row(A))).toBeUndefined()
+})
+
 it('nimmt mit einer Gruppe auch ihre Zuordnungen weg, auch wenn sie später wiederkommt', () => {
   const { appData } = memoryAppData()
   const { chatGroups } = jsonChatList(appData)

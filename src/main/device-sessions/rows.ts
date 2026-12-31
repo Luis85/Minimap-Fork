@@ -9,6 +9,7 @@ import type { RemoteSeen } from '../../shared/remote/seen'
 import type { ChatReads } from './chat-reads'
 import type { remoteFavorites } from './favorites'
 import type { groupAccess } from './groups'
+import type { agentSessions } from './agent-sessions'
 import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
@@ -26,6 +27,7 @@ interface RowParts {
   reads: Pick<ChatReads, 'isUnread' | 'mark'>
   targetOf: (id: string) => RemoteTarget | undefined
   groups: Pick<ReturnType<typeof groupAccess>, 'of'>
+  owners: Pick<ReturnType<typeof agentSessions>, 'of'>
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
   waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
@@ -59,9 +61,15 @@ export function sessionRows(parts: RowParts) {
   function ownRow(target: RemoteTarget): RemoteRow {
     const favorite = favorites.has(target.session) && { favorite: true as const }
     const group = groups.of(target.session)
-    const row = { ...rowOf(idOf(target), target, parts.now()), ...favorite, ...(group !== undefined && { group }) }
-    if (target.session.kind !== 'native') return row
+    const agent = parts.owners.of(target.session)
+    const row = {
+      ...rowOf(idOf(target), target, parts.now()),
+      ...favorite,
+      ...(group !== undefined && { group }),
+      ...(agent !== undefined && { agent })
+    }
     const projectId = target.open ? projects.idOf(target.environment.path) : undefined
+    if (target.session.kind !== 'native') return { ...row, ...(projectId !== undefined && { home: projectId }) }
     const item = target.open ? parts.chatAt(target) : undefined
     const waits = item && { ...waiting.countOf(item), status: waiting.statusOf(item, row.status) }
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {

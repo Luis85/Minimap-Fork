@@ -59,6 +59,7 @@ const rules = Object.freeze<Record<string, Rule>>({
   'remote.report-view': { target: 'profile', window: false, right: 'paired' },
   'remote.mark-read': { target: 'session', window: false, right: 'paired' },
   'remote.answer-question': { target: 'session', window: true, right: 'control' },
+  'remote.assign-agent': { target: 'session', window: true, right: 'control' },
   'remote.screen': { target: 'session', window: true, right: 'paired' },
   'remote.input': { target: 'session', window: true, right: 'input' },
   'sessions.answer': { target: 'session', window: true, right: 'control' },

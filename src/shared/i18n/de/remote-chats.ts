@@ -29,6 +29,7 @@ export const remoteChats = {
     tapAgain: 'Tippe unten erneut auf die Sprechblase, um deine Agenten zu sehen.',
     sessions: 'Sessions',
     agents: 'Agenten',
+    agent: 'Agent',
     main: 'Hauptchat',
     history: 'Verlauf öffnen',
     fresh: 'Neue Session',

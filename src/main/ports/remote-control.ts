@@ -65,6 +65,7 @@ import type {
   RemotePullChecks
 } from '../../shared/remote/checks'
 import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
+import type { RemoteAssigned, RemoteAssignment } from '../../shared/remote/agent-sessions'
 import type { RemotePullTicketsDone, RemotePullTicketsOrder } from '../../shared/remote/pull-tickets'
 import type { WriteFailure } from './write-failure'
 
@@ -258,6 +259,8 @@ export interface RemoteChat {
   markRead(seen: RemoteSeen): Promise<boolean>
   /** Beantwortet die Frage eines Agenten (431); braucht das Recht zu steuern. */
   answer(order: RemoteAnswer): Promise<RemoteAnswered>
+  /** Hängt Sessions an einen Agenten oder löst sie (535); braucht das Recht zu steuern. */
+  assign(order: RemoteAssignment): Promise<RemoteAssigned>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
