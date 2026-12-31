@@ -12,6 +12,7 @@ import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remotePulls } from './remote-pulls'
 import { remoteQuestions } from './remote-questions'
+import { nativeReferences } from './native-references'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -152,6 +153,7 @@ export const remote = {
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
   inputRefused: remoteRefused,
+  tooManyReferences: nativeReferences.tooMany,
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,

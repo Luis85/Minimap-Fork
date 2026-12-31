@@ -9,10 +9,12 @@ import { remoteDraft } from './draft'
 import { remotePageLinks } from './page-link'
 import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
-import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './mentions'
+import { missingRef, type FindScope, remoteMentionRefs } from './mentions'
 import { remotePublication } from './publish'
 import { remoteQuestion } from './question'
 import { remotePull } from './pulls'
+import { remoteWaiting, remoteLapsed } from './waiting'
+import { excessReferenceCount } from '../sessions/native-context'
 import { startRefusal } from './start-refusal'
 import { startStep } from './start-steps'
 import { sessionHistorySchema } from '../contract/session-history'
@@ -222,23 +224,27 @@ export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' |
  * `no-name`: Der neue Name ist leer. `no-item`: Einträge, die mitgehen sollten (`missing`), gibt es nicht mehr.
  * `forbidden`: Dieser Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht für Freigaben.
  */
-export const remoteRefused = v.object({
-  reason: v.picklist([
-    'gone',
-    'closed',
-    'changed',
-    'busy',
-    'unsuited',
-    'command',
-    'handed',
-    'failed',
-    'no-file',
-    'no-name',
-    'no-item',
-    'forbidden'
-  ]),
-  missing: v.optional(v.array(missingRef))
-})
+export const remoteRefused = v.pipe(
+  v.object({
+    reason: v.picklist([
+      'gone',
+      'closed',
+      'changed',
+      'busy',
+      'unsuited',
+      'command',
+      'handed',
+      'failed',
+      'no-file',
+      'no-name',
+      'no-item',
+      'forbidden'
+    ]),
+    missing: v.optional(v.array(missingRef)),
+    referenceCount: v.optional(excessReferenceCount)
+  }),
+  v.check(({ reason, missing, referenceCount }) => referenceCount === undefined || (reason === 'unsuited' && !missing))
+)
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | v.InferOutput<typeof remoteRefused>
 /** Warum ein Terminal eine Eingabe nicht annahm; Autopilot, Weckruf, Name und Einträge gibt es nur an Chats der App. */
@@ -396,45 +402,8 @@ const remoteContext = v.object({
 })
 export type RemoteContext = v.InferOutput<typeof remoteContext>
 
-/**
- * Warum wartende Nachrichten pausieren (remote-control/244, 251). `failed`: Zwei Läufe scheiterten nacheinander.
- * `blocked`: Der Chat nimmt sie gerade nicht an; sobald er es wieder kann, geht es von selbst weiter. `missing`: Ein
- * Eintrag, der mitgehen soll, ist nicht mehr da. `right`: Der Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht
- * für Freigaben.
- */
-const remotePause = v.picklist(['failed', 'blocked', 'missing', 'right'])
-export type RemotePause = v.InferOutput<typeof remotePause>
-
-const waitingMessage = v.object({
-  id: v.string(),
-  text: v.string(),
-  images: v.optional(v.number()),
-  files: v.optional(v.array(v.string())),
-  mentions: v.optional(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })))
-})
-
-/**
- * Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `folder`: Sie warten nur noch darauf, dass der Ordner
- * frei wird (330). `unclear`: Ob die erste ankam, ist offen.
- */
-const remoteWaiting = v.object({
-  messages: v.array(waitingMessage),
-  paused: v.optional(v.literal(true)),
-  why: v.optional(remotePause),
-  folder: v.optional(v.literal(true)),
-  unclear: v.optional(v.literal(true))
-})
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
-
-/**
- * Eine Nachricht, die nicht mehr von selbst hinausgeht (remote-control/157). `off`: Die Freigabe endete. `restart`: Minimap
- * startete neu. `unclear`: Dabei ging sie gerade hinaus. `bare`: Ihre Bilder und Dateien sind weg, nur der Text ist noch da.
- */
-const remoteLapsed = v.object({
-  ...waitingMessage.entries,
-  why: v.picklist(['off', 'restart', 'unclear']),
-  bare: v.optional(v.literal(true))
-})
+export type RemotePause = NonNullable<RemoteQueued['why']>
 export type RemoteLapsed = v.InferOutput<typeof remoteLapsed>
 
 export const remoteView = v.object({
