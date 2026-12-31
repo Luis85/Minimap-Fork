@@ -17,7 +17,7 @@ interface NavigationHost {
     pageGuarded?(): boolean
     hasUnsaved(panes: readonly PaneId[]): boolean
     /** `goes`: Ginge der Weg jetzt noch? Sonst verwirft auch „Verwerfen“ nichts. */
-    confirm(panes: readonly PaneId[], goes: () => boolean): Promise<boolean>
+    confirm(panes: readonly PaneId[], goes: () => boolean, proceed: () => false | Promise<boolean>): Promise<boolean>
     prepare(
       panes: readonly PaneId[],
       current: () => boolean,
@@ -175,12 +175,11 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
       const added = leavingPlan(now, list.reduce(advance, now)).filter((pane) => !leaving.includes(pane))
       return how.valid?.() !== false && !guards.hasUnsaved(added)
     }
-    return guards
-      .confirm(leaving, goes)
-      .then(
-        (allowed) =>
-          allowed && goes() && navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
-      )
+    return guards.confirm(
+      leaving,
+      goes,
+      () => goes() && navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
+    )
   }
 
   /** Wechselt den Workspace erst, wenn derselbe Plan noch gilt und alle Abgänge bestätigt sind. */
