@@ -6,6 +6,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
 import { native } from '@src/shared/contract/native'
 import type { savedDraft } from '@src/shared/sessions/native-draft'
+import { editedId } from '@src/shared/sessions/native-queue-ids'
 import type { NativeStart } from '@src/shared/sessions/native-provider'
 import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -344,6 +345,74 @@ it('lässt die durch eine abgeschlossene Sendung ersetzte Zeile bei 51 Verweisen
   expect(restored.draft).toStrictEqual(first)
 })
 
+// Nur die Antwort wartet. Die Abfrage oder Vormerkung in SQLite ist schon abgeschlossen.
+function heldReply<Args extends unknown[], T>(read: (...args: Args) => Promise<T>) {
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  async function wait(...args: Args) {
+    const reply = await read(...args)
+    entered.resolve()
+    await release.promise
+    return reply
+  }
+  return { entered, release, wait }
+}
+
+it('sperrt die alte Kennung auch dann, wenn die Pause während der Startprüfung in B eintritt', async () => {
+  const { chat, original, other, first, input } = await queued()
+  const { call, send, window: a } = chat.current
+  const b = page(2)
+  const { sessionId, workContext, ...message } = input
+  expect(valueOf(await chat.read(b)).draft).toStrictEqual(first)
+  expect(valueOf(await chat.read(a)).draft).toStrictEqual(first)
+
+  // A sichert zwei Änderungen. B kennt weiter den ursprünglichen Auftrag mit demselben Text.
+  const changed = { ...original, id: editedId(original.id), text: 'Andere Frage' }
+  await chat.save({ ...first, revision: 'r3', items: [changed, other] }, first.revision)
+  const commandId = editedId(changed.id)
+  const saved = { ...first, revision: 'r4', items: [{ ...original, id: commandId }, other] }
+  await chat.save(saved, 'r3')
+  expect(valueOf(await chat.read(a)).draft).toStrictEqual(saved)
+  expect(commandId).toMatch(/^edit:[^:]+:ursprung$/)
+
+  const reservation = heldReply(chat.store.reserveContext.bind(chat.store))
+  const uses = heldReply(chat.store.commandUses.bind(chat.store))
+  vi.spyOn(chat.store, 'reserveContext').mockImplementationOnce(reservation.wait)
+  const pendingA = chat.send({ ...input, commandId })
+  try {
+    await Promise.race([reservation.entered.promise, pendingA])
+    expect(await chat.uses(commandId)).toMatchObject({ value: [{ contextId: workContext.id, outcome: 'pending' }] })
+    send(native.unsubscribe, sessionId, a)
+    expect(await chat.detach()).toStrictEqual({ value: true })
+    expect(message.references).toHaveLength(50)
+    vi.spyOn(chat.store, 'commandUses').mockImplementationOnce(uses.wait)
+    const pendingB = call(native.start, { sessionId, ...message }, b)
+    // Eine frühere Sperre kann B bereits vor der Abfrage abweisen.
+    await Promise.race([uses.entered.promise, pendingB])
+    reservation.release.resolve()
+    expect(await pendingA).toMatchObject({ reason: 'invalid', referenceCount: 51 })
+    expectRecoveryId(valueOf(await chat.read(b)).draft?.items[0]?.id, original.id)
+    uses.release.resolve()
+    const reply = await pendingB
+    expect.soft(reply).toHaveProperty('reason', 'busy')
+  } finally {
+    reservation.release.resolve()
+    uses.release.resolve()
+  }
+
+  const { draft, history } = valueOf(await chat.reopen(b))
+  const id = draft?.items[0]?.id
+  if (!id) throw Error('Gesicherte Zeile fehlt')
+  expectRecoveryId(id, original.id)
+  expect(draft?.items).toStrictEqual([{ ...original, id }, other])
+  expect.soft(history.map((turn) => turn.commandId)).toEqual([firstTurn.commandId])
+  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting])
+  const accepted = await chat.current.call(native.start, { sessionId, ...message, commandId: id }, b)
+  expect(accepted).toHaveProperty('value')
+  for (const start of chat.starts.slice(1)) expect(start.references).toEqual(message.references)
+  expect(chat.starts.map((start) => start.prompt)).toEqual([greeting, original.text])
+})
+
 async function refuseAfterSwitch(reorder: boolean) {
   const { chat, original, other, first, input } = await queued()
   const { call, send, window: a } = chat.current
@@ -353,16 +422,8 @@ async function refuseAfterSwitch(reorder: boolean) {
   expect(valueOf(await chat.read()).draft).toStrictEqual(first)
   const saved = { ...first, revision: 'r3', text: 'Eingabe aus B', items: reorder ? [other, original] : first.items }
 
-  // Nur die Antwort des Bestands wartet. Die Vormerkung steht schon in SQLite.
-  const entered = deferred<void>()
-  const release = deferred<void>()
-  const reserve = chat.store.reserveContext.bind(chat.store)
-  vi.spyOn(chat.store, 'reserveContext').mockImplementationOnce(async (...args) => {
-    const reserved = await reserve(...args)
-    entered.resolve()
-    await release.promise
-    return reserved
-  })
+  const { entered, release, wait } = heldReply(chat.store.reserveContext.bind(chat.store))
+  vi.spyOn(chat.store, 'reserveContext').mockImplementationOnce(wait)
   const pending = chat.send(input)
   try {
     await Promise.race([entered.promise, pending])
