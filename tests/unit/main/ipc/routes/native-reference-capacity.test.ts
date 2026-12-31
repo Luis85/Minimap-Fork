@@ -97,7 +97,7 @@ async function greet({ call, window }: App, contexts: WorkContexts, count: 48 | 
 
 async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaited<ReturnType<typeof greet>>) {
   const { sessionId } = snapshot
-  const { id, revision, entries } = valueOf(await createContext(contexts, 'Notizen', [targetGoal]))
+  const { id, projectId, revision, entries } = valueOf(await createContext(contexts, 'Notizen', [targetGoal]))
   const structure = valueOf(await contexts.structure(env, id))
   const rights = valueOf(await contexts.access(env, id))
   const attached = { revision, digest: baseDigest(baseContext(entries, structure, rights.sections)) }
@@ -116,7 +116,7 @@ async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaite
       uses: []
     }
   })
-  return { workContext: { id, ...attached }, selection, links, initialGrants, grants }
+  return { projectId, workContext: { id, ...attached }, selection, links, initialGrants, grants }
 }
 
 async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
@@ -274,6 +274,17 @@ it('weist 51 Verweise auch mit neuer Kennung ab', async () => {
   await expectRejected(chat, 'neuer-versuch')
   await chat.reopen()
   await expectUnsent(chat, 'neuer-versuch')
+})
+
+it('wiederholt bei 51 Verweisen die kurz belegte Rücknahme des Grundkontexts genau einmal', async () => {
+  const chat = await setup(49)
+  const { sessionId, commandId, workContext } = chat.request(chat.draft, 'notizen')
+  const settle = vi.spyOn(chat.store, 'settleContext').mockResolvedValueOnce({ reason: 'busy' })
+  await expectRejected(chat, commandId)
+  const release = [chat.projectId, workContext.id, sessionId, commandId, 'refused']
+  expect(settle.mock.calls).toStrictEqual([release, release])
+  await chat.reopen()
+  await expectUnsent(chat, commandId)
 })
 
 type Row = Draft['items'][number]
