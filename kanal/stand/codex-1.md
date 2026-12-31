@@ -1,1 +1,1 @@
-(2026-12-31 19:21 UTC) 260e925475e26a72d1882e57781550e75bcbdf2b für #428 geliefert. 490 und bd2216ab26, kein 127. Alle 1873 Regeltests, 88 Plattformtests, neun Typgruppen und check:push grün. 931/932 Unit-Tests, Zeitlimit phone-chats.test.ts:39 wie auf main.
+(2026-12-31 22:41 UTC) Drei Befunde aus quality:health auf 260e925475 in Arbeit. main erst auf Zuruf.
