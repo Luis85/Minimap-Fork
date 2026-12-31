@@ -99,8 +99,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     // Ein anderes Fenster kann die Zeile inzwischen angehalten haben. Auch bei
     // kurzem Lauf erst das Entfernen des Vorgängers gegen die Revision sichern.
     if (automatic && known) return rejected ? Promise.resolve(false) : commit()
-    // Vor der Übergabe muss die neue Kennung auch auf der Platte stehen.
-    if (manualStart(item.id) && !known) return commit()
+    // Auch beim Sofortklick auf eine bearbeitete Pause muss die neue
+    // Kennung erst gegen die gespeicherte Revision bestätigt sein.
+    if (manualStart(item.id) && (!known || item.edited)) return commit()
     const old = item.edited && known
     // Bei der Erstsicherung gibt es noch keine bestätigte Fassung. Erst ihre Antwort
     // entscheidet, mit welcher Kennung die inzwischen bearbeitete Nachricht starten kann.
