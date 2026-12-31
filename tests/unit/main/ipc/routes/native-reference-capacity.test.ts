@@ -421,6 +421,41 @@ it('startet nach Bedienwechsel ohne Grundkontext nur die aktuelle Fassung der an
   expect(restored.draft?.items[1]).toEqual(other)
 })
 
+it('sperrt nach der zweiten Ablehnung auch die alte manuelle Kennung beim Bedienwechsel', async () => {
+  const { chat, input, original, other } = await refuseAfterSwitch(false)
+  const { draft } = valueOf(await chat.reopen())
+  const retryId = draft?.items[0]?.id
+  if (!draft || !retryId) throw Error('Gesicherte Zeile fehlt')
+  expectRecoveryId(retryId, original.id)
+  const b = page(2)
+  expect(valueOf(await chat.read(b)).draft).toStrictEqual(draft)
+
+  expect(await chat.send({ ...input, commandId: retryId })).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
+  await expectNoDelivery(chat, retryId)
+  // Ohne Pausenbeleg vergibt A im Renderer eine neue manuelle Kennung und sichert sie.
+  const id = editedId(retryId, true)
+  const saved = { ...draft, revision: 'r4', items: [{ ...original, id }, other] }
+  await chat.save(saved, draft.revision)
+  chat.current.send(native.unsubscribe, input.sessionId, chat.current.window)
+  expect(await chat.detach()).toStrictEqual({ value: true })
+
+  const { workContext: _context, ...withoutBase } = input
+  expect(withoutBase.references).toHaveLength(50)
+  const send = (commandId: string) => chat.current.call(native.start, { ...withoutBase, commandId }, b)
+  // B kennt noch die erste manuelle Kennung und sendet ohne weitere Sicherung.
+  expect.soft(await send(retryId)).toStrictEqual({ reason: 'busy' })
+  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting])
+  const restored = valueOf(await chat.reopen(b))
+  expect(restored.draft).toStrictEqual(saved)
+  expect.soft(restored.history).toMatchObject([firstTurn])
+
+  const accepted = await send(id)
+  const history = [firstTurn, { commandId: id, prompt: input.prompt, references: withoutBase.references }]
+  expect.soft(accepted).toMatchObject({ value: { history } })
+  expect(await send(id)).toEqual(accepted)
+  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting, input.prompt])
+})
+
 it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenbeleg zu geben', async () => {
   const { chat, b, original, other, saved } = await refuseAfterSwitch(true)
   const { draft } = valueOf(await chat.read(b))
