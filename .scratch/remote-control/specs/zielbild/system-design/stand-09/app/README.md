@@ -4,6 +4,29 @@
 
 Die Bilder zeigen den gebauten Handy-Client in Chromium mit einer nachgestellten Gegenstelle. Die Vorschau und die Nachrichten sind getrennte Testdaten. Ein echter Modelllauf und die Abnahme auf dem iPhone stehen aus.
 
+## Agent anlegen und Empfänger wechseln
+
+1. **Chats** öffnen. Oben rechts neben der Lupe auf **+** tippen. Auch ein Projekt ohne Kontakte bietet den Einstieg. Voraussetzung sind die Rechte für Start und Steuerung.
+2. Name und Rolle eintragen und speichern. Das Profil bleibt für weitere Einstellungen oder eine erforderliche Freigabe offen. Zurück führt zum Verzeichnis und zum bisherigen Nachrichtenentwurf.
+3. Im Chat von Reviewer über dem Text auf **Reviewer** tippen und **Mia** wählen. Der Zusatz **Hauptchat** zeigt, dass die Nachricht separat an Mia geht. Sie erhält ausschließlich den eingegebenen Text. Die Unterhaltung von Reviewer bleibt offen.
+4. Zum Abbrechen wieder **Reviewer** wählen. Nach erfolgreichem Senden stellt der Composer das übliche Ziel wieder her.
+
+| Übersicht | Agent anlegen | Nachricht an Mia |
+| --- | --- | --- |
+| ![Übersicht mit Plus](390-list.png) | ![Agent anlegen](390-create.png) | ![Separater Hauptchat](390-direct.png) |
+| [320 px](320-list.png) · [390 px](390-list.png) | [320 px](320-create.png) · [390 px](390-create.png) | [320 px](320-direct.png) · [390 px](390-direct.png) |
+
+### Wohin geht die Nachricht?
+
+| Ausgangspunkt | Auswahl im Composer |
+| --- | --- |
+| Verzeichnis, neue Session oder neue Unterhaltung | Die erste Nachricht startet mit dem gewählten Agenten. |
+| Gruppengespräch | Ein Mitglied antwortet in der Gruppe. Bei einem anderen Projektagenten steht **Hauptchat** an der Auswahl. |
+| Session, Mindmap, Backlog oder verknüpfter Chat | **Standard** erhält die bisherige Aktion. Eine Agentenwahl sendet eine eigene Nachricht an dessen Hauptchat. |
+| Offene Frage, Terminal oder angehängte Dateien | Für den Agenten öffnet sich ein getrennter Textentwurf. Die ursprüngliche Aktion, Eingabe und Anhänge bleiben erhalten. |
+
+Die Auswahl hängt vom aktiven Projekt, den verfügbaren Kontakten und den Rechten des Geräts ab. Ein Wechsel vergibt keine neuen Rechte. Bei älteren Gegenstellen ohne Unterstützung für Agentenchats bleibt die bisherige Session-Funktion erhalten.
+
 ## Vom Hauptchat zur Session und zurück
 
 **Reviewer** öffnen. Die Sprechblase mit Bild, Name und Zeit zeigt, wer geantwortet hat. Der Composer schreibt weiter in den Hauptchat. In der Liste darunter koordiniert Reviewer **Navigation prüfen** und liest bei **Farbwahl** mit. Die jüngste Aktivität steht oben. Über **Archiv** sind abgeschlossene Gespräche erreichbar.
