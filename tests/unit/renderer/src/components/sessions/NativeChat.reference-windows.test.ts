@@ -2,7 +2,9 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, assert, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
-import { manualStart } from '@src/shared/sessions/native-queue-ids'
+import { parse } from 'valibot'
+import { manualStart, replacedByPause } from '@src/shared/sessions/native-queue-ids'
+import { runId as runIdSchema } from '@src/shared/sessions/native-values'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { native } from '@src/shared/contract/native'
 import { workContexts } from '@src/shared/contract/work-contexts'
@@ -156,9 +158,10 @@ function acceptStarts({ api, server }: Awaited<ReturnType<typeof heldStart>>) {
   api.answer(native.start, ({ commandId, prompt, references }) => {
     const { snapshot, history } = server.state
     if (history.some((turn) => turn.commandId === commandId)) return { value: server.state }
-    if (snapshot.phase !== 'free') return { reason: 'busy' }
+    if (snapshot.phase !== 'free' || replacedByPause(server.saved, commandId, history)) return { reason: 'busy' }
     const turn = started(commandId, prompt, references).history[0]!
-    const event = { ...turn.events[0]!, sequence: snapshot.sequence + 1, runId: `run-${snapshot.sequence}` }
+    const runId = parse(runIdSchema, `run-${snapshot.sequence}`)
+    const event = { ...turn.events[0]!, sequence: snapshot.sequence + 1, runId }
     const next = applyNativeEvent(snapshot, event)
     assert(!('reason' in next))
     server.state = { snapshot: next, history: [...history, { ...turn, events: [event] }] }
@@ -191,15 +194,25 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
   acceptStarts(chat)
   await other.get('.queue .next').trigger('click')
   await flushPromises()
-  if (start.mock.calls.length === 1) {
-    await other.get('.queue .stored').trigger('click')
-    await vi.advanceTimersByTimeAsync(180)
-    expect(start).toHaveBeenCalledOnce()
-    await other.get('.queue .next').trigger('click')
-    await flushPromises()
-  }
+  // B kennt noch die alte Zeile. Der Kern weist diesen Versuch vor dem Anbieterstart ab.
   expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenLastCalledWith({
+    sessionId,
+    commandId: long.id,
+    prompt: long.text,
+    options: long.options,
+    references: [...files, replyQuote]
+  })
+  await expect(start.mock.results[1]!.value).resolves.toStrictEqual({ reason: 'busy' })
+  expect(server.state.history).toEqual([])
+  await other.get('.queue .stored').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledTimes(2)
+  await other.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(3)
   const sent = server.state.history[0]!
+  expect(sent.commandId).toBe(pause.id)
   expect(server.state.history).toHaveLength(1)
   expect(start).toHaveBeenLastCalledWith({
     sessionId,
@@ -225,7 +238,7 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
   await vi.advanceTimersByTimeAsync(180)
   await flushPromises()
   expect(reopened.wrapper.get('.transcript').text()).toContain(long.text)
-  expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenCalledTimes(3)
 
   const waiting = reopened.wrapper.findAll('section.queue li p').map((row) => row.text())
   expect.soft(waiting).toEqual([short.text])
@@ -235,7 +248,7 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
     await reopened.wrapper.get('.queue .next').trigger('click')
     await flushPromises()
   }
-  expect.soft(start).toHaveBeenCalledTimes(2)
+  expect.soft(start).toHaveBeenCalledTimes(3)
   expect(server.state.history.map(({ commandId, prompt }) => ({ commandId, prompt }))).toEqual([
     { commandId: sent.commandId, prompt: long.text }
   ])

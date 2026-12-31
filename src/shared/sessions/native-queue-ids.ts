@@ -49,6 +49,21 @@ export function includeReplaced(sent: Map<string, string>) {
   return sent
 }
 
+/** Ein anderes Fenster kann die Warteschlange noch vor einer Ablehnung gelesen
+ * haben. Die alte Kennung darf neben der angehaltenen Fassung nicht starten.
+ * Eine noch vorhandene Zeile oder ein bereits quittierter Start bleibt eigenständig. */
+export function replacedByPause(
+  draft: SavedDraft | undefined,
+  commandId: string,
+  history: readonly { commandId: string }[]
+) {
+  if (!draft?.items.length || manualStart(commandId)) return false
+  if (draft.items.some((row) => row.id === commandId)) return false
+  const origin = queueOrigin(commandId)
+  const paused = draft.items.some(({ id }) => manualStart(id) && queueOrigin(id) === origin)
+  return paused && !history.some((turn) => turn.commandId === commandId)
+}
+
 /** Bei mehrdeutiger Zuordnung keine eigenständigen Einträge zusammenlegen. */
 export function queueKeys(...lists: Row[][]) {
   const ambiguous = new Set<string>()

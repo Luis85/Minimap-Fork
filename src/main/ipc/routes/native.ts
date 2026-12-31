@@ -28,6 +28,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
 import { nativeCommands, windowStartReply } from './native-commands'
+import { replacedByPause } from '../../../shared/sessions/native-queue-ids'
 import type { QueuePause } from '../../../shared/sessions/native-queue-pause'
 import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
@@ -288,6 +289,8 @@ export function routeNative(
         }
         let pause: QueuePause | undefined
         const run = async (signal?: AbortSignal) => {
+          const { draft, conversation } = item.entry
+          if (replacedByPause(draft, input.commandId, conversation.history)) return { reason: 'busy' } as const
           const current = () => !signal?.aborted && options.current()
           const result = await startNative(item, input, { ...options, current })
           if ('referenceCount' in result) pause = sessions.pauseDraft(item.entry, input)

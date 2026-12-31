@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { entryPath } from '@src/shared/brands'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { pauseSavedRow } from '@src/shared/sessions/native-queue-pause'
+import { replacedByPause } from '@src/shared/sessions/native-queue-ids'
 
 type Row = SavedDraft['items'][number]
 type Request = Parameters<typeof pauseSavedRow>[1]
@@ -70,6 +71,17 @@ it.each<[string, Partial<Request>]>([
   expect(pauseSavedRow(draftInput, requestInput)).toBeUndefined()
   expect(draftInput).toStrictEqual(saved)
   expect(requestInput).toStrictEqual({ ...request, ...change })
+})
+
+it('sperrt die alte Kennung und lässt eine Wiederherstellung oder eine bestätigte Wiederholung zu', () => {
+  const held = { ...saved, items: [other, paused] }
+  expect(replacedByPause(held, row.id, [])).toBe(true)
+  expect(replacedByPause(held, `edit:${token}:${row.id}`, [])).toBe(true)
+  expect(replacedByPause(held, paused.id, [])).toBe(false)
+  expect(replacedByPause(held, other.id, [])).toBe(false)
+  expect(replacedByPause(held, row.id, [{ commandId: row.id }])).toBe(false)
+  expect(replacedByPause(saved, row.id, [])).toBe(false)
+  expect(replacedByPause(undefined, row.id, [])).toBe(false)
 })
 
 it('liefert ohne gesicherten Entwurf keinen Pausenbeleg', () => {
