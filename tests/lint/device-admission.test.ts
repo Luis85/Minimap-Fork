@@ -53,6 +53,17 @@ const rights = [
 const session = absolutePath('/session')
 const project = absolutePath('/project')
 
+const targets = {
+  session: (id: string) => (id === 'S' ? session : undefined),
+  project: (id: string) => (id === 'P' ? project : undefined),
+  hasWindow: () => true
+}
+const environments = { profile: undefined, project, session, read: session }
+
+function permits(right: (typeof matrix)[number][2], control: boolean, start: boolean) {
+  return { paired: true, both: control && start, control, start, either: control || start }[right]
+}
+
 describe('Geräte am Tor (agenten-zugriff/49)', () => {
   it('prüft genau die feste Liste, jede Operation mit und ohne ihre Rechte', () => {
     expect(new Set(deviceOperations)).toEqual(new Set(matrix.map(([name]) => name)))
@@ -61,12 +72,7 @@ describe('Geräte am Tor (agenten-zugriff/49)', () => {
 
   it.each(matrix)('%s auf %s mit Recht %s (Fall %#)', (operation, target, right, kind) => {
     const input = { session: 'S', project: 'P', kind }
-    const environment = target === 'profile' ? undefined : target === 'project' ? project : session
-    const targets = {
-      session: (id: string) => (id === 'S' ? session : undefined),
-      project: (id: string) => (id === 'P' ? project : undefined),
-      hasWindow: () => true
-    }
+    const environment = environments[target]
     for (const { control, start } of rights) {
       const device = { id: 'A', control, start }
       const admit = createAdmission(
@@ -77,7 +83,7 @@ describe('Geräte am Tor (agenten-zugriff/49)', () => {
         Date.now
       )
       expect(admit('weg', targets, operation, input)).toEqual({ reason: 'no-caller' })
-      const allows = { paired: true, both: control && start, control, start, either: control || start }[right]
+      const allows = permits(right, control, start)
       const result = admit('A', targets, operation, input)
       if (!allows) {
         expect(result).toEqual({ reason: 'no-access' })
