@@ -1,1 +1,1 @@
-(2026-12-31 09:56 UTC) Gemeinsamer Stand b097031d2fcbac9d23ba8e7e4670eaff14dc5bbd auf arbeit/codex1-release-gemeinsam im Fork bestätigt, an Integration gemeldet. 599 Tests, alle Typen, Gegenprüfung und check:push grün. 127 und neueres main erst mit der nächsten Lieferung.
+(2026-12-31 13:53 UTC) Auf #428 ab c13d62d663, main bis c192afbe31 lokal gemergt. 490 und Abgleich mit #455 in Arbeit.
