@@ -90,6 +90,20 @@ it('sperrt die alte Kennung und lässt eine Wiederherstellung oder eine bestäti
   expect(replacedByPause(undefined, row.id, [])).toBe(false)
 })
 
+it('erkennt die versandte Fassung auch nach dem Entfernen aus der Warteschlange', () => {
+  const sent = [{ commandId: paused.id }]
+  const remaining = { ...saved, items: [other] }
+  const former = editedId(row.id, true)
+  expect(replacedByPause(remaining, former, sent)).toBe(true)
+  expect(replacedByPause(remaining, row.id, sent)).toBe(true)
+  expect(replacedByPause({ ...saved, items: [] }, row.id, sent)).toBe(true)
+  expect(replacedByPause(remaining, row.id, [{ commandId: `send:${token}:${paused.id}` }])).toBe(true)
+  expect(replacedByPause(remaining, paused.id, sent)).toBe(false)
+  expect(replacedByPause(saved, row.id, sent)).toBe(false)
+  expect(replacedByPause(remaining, row.id, [...sent, { commandId: row.id }])).toBe(false)
+  expect(replacedByPause(remaining, 'unabhängig', sent)).toBe(false)
+})
+
 it('liefert ohne gesicherten Entwurf keinen Pausenbeleg', () => {
   expect(pauseSavedRow(undefined, request)).toBeUndefined()
 })

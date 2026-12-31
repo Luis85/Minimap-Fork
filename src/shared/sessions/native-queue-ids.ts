@@ -66,11 +66,12 @@ export function replacedByPause(
   commandId: string,
   history: readonly { commandId: string }[]
 ) {
-  if (!draft?.items.length) return false
-  if (stillQueued(draft.items, commandId)) return false
+  if (draft && stillQueued(draft.items, commandId)) return false
+  if (history.some((turn) => turn.commandId === commandId)) return false
   const origin = queueOrigin(commandId)
-  const paused = draft.items.some(({ id }) => manualStart(id) && queueOrigin(id) === origin)
-  return paused && !history.some((turn) => turn.commandId === commandId)
+  const paused = (id: string) => manualStart(id) && queueOrigin(id) === origin
+  // Nach erfolgreichem Versand steht die neue Kennung nur noch im Verlauf.
+  return draft?.items.some(({ id }) => paused(id)) || history.some((turn) => paused(turn.commandId))
 }
 
 /** Bei mehrdeutiger Zuordnung keine eigenständigen Einträge zusammenlegen. */
