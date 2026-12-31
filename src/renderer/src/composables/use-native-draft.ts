@@ -10,7 +10,6 @@ import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
-import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useNativeChatStore } from '../stores/native-chat'
 import { useNativeDraftLeave } from './use-native-draft-leave'
@@ -306,8 +305,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function needsSave() {
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
-  const editing = useEditingStore()
-  const departure = useNativeDraftLeave(editing, {
+  const departure = useNativeDraftLeave({
     content,
     needsSave,
     commit,
@@ -320,8 +318,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const guards = useLeaveGuardsStore()
     guards.registerLeaveGuard(pane, confirmLeave, needsSave)
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else
-    onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
+  } else departure.guardWindow()
 
   function schedule() {
     departure.changed()

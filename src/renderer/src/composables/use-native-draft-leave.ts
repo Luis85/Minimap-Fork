@@ -1,7 +1,6 @@
-import type { useEditingStore } from '../stores/editing'
+import { onScopeDispose } from 'vue'
+import { useEditingStore } from '../stores/editing'
 import { m } from './use-i18n'
-
-type Editing = Pick<ReturnType<typeof useEditingStore>, 'ask' | 'onWindowApproved'>
 
 interface DraftLeave {
   content(): string
@@ -14,8 +13,9 @@ interface DraftLeave {
 
 /** Verwerfen gilt für den angegebenen Text und den laufenden Schließversuch.
  * Bleibt der Chat offen, darf eine inzwischen eingetroffene Ablehnung die Zeile wieder anhalten. */
-export function useNativeDraftLeave(editing: Editing, draft: DraftLeave) {
+export function useNativeDraftLeave(draft: DraftLeave) {
   const { content, needsSave, commit } = draft
+  const editing = useEditingStore()
   let discarded: { text: string | undefined; approved: boolean } | undefined
   let asking = false
   let pending: { revision: string | undefined; apply: () => void } | undefined
@@ -73,6 +73,11 @@ export function useNativeDraftLeave(editing: Editing, draft: DraftLeave) {
   }
   return {
     confirmLeave,
+    guardWindow() {
+      onScopeDispose(
+        editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave)
+      )
+    },
     changed() {
       // Die neue Eingabe darf wieder gespeichert werden. Die noch ausstehende
       // Entscheidung dieses Fensters muss die zurückgestellte Ablehnung auflösen.
