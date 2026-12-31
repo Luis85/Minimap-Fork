@@ -13,21 +13,11 @@ import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, id, link } from './native-chat-context-world'
 import { editQueued, paused, props, started } from './native-chat-late-start-world'
-import {
-  expectWaitingItems,
-  files,
-  first,
-  input,
-  pendingStart,
-  type PendingChat,
-  refusal,
-  refuseWithPause,
-  replyQuote,
-  second,
-  warning,
-  withBase,
-  workContext
-} from './native-chat-reference-refusal'
+import * as reference from './native-chat-reference-refusal'
+
+type PendingChat = reference.PendingChat
+const { files, first, input, replyQuote, second, warning, workContext } = reference
+const { expectWaitingItems, pendingStart, refusal, refuseWithPause, withBase } = reference
 
 afterEach(() => {
   unmountLeftovers()
@@ -36,11 +26,15 @@ afterEach(() => {
 
 const { sessionId } = props
 
+function closeChat(wrapper: PendingChat['wrapper']) {
+  wrapper.unmount()
+  return flushPromises()
+}
+
 async function closeDuringStart() {
   const chat = await pendingStart()
   const { wrapper, server } = chat
-  wrapper.unmount()
-  await flushPromises()
+  await closeChat(wrapper)
   expect(server.saved.items).toEqual([first, second])
   return chat
 }
@@ -83,6 +77,7 @@ function expectChatQuestion({ api, pinia }: PendingChat) {
 
 function expectFileQuestion(editing: ReturnType<typeof useEditingStore>) {
   expect(editing.asking?.message).toContain(file)
+  return editing.asking!
 }
 
 async function receiveRefusal({ reply }: PendingChat) {
@@ -128,8 +123,7 @@ it.each([
     editing.asking!.resolve('discard')
     await flushPromises()
     expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
-    wrapper.unmount()
-    await flushPromises()
+    await closeChat(wrapper)
 
     expect(server.saved.text).toBe('')
     expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
@@ -146,12 +140,10 @@ it('sichert bei einer Ablehnung während der ersten Rückfrage keinen danach ver
   expect(editing.asking?.id).toBe(question.id)
   question.resolve('discard')
   await flushPromises()
-  expectFileQuestion(editing)
-  editing.asking!.resolve('discard')
+  expectFileQuestion(editing).resolve('discard')
   await flushPromises()
   expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
-  wrapper.unmount()
-  await flushPromises()
+  await closeChat(wrapper)
 
   expect.soft(server.saved.text).toBe('')
   expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
@@ -176,13 +168,11 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   await vi.advanceTimersByTimeAsync(180)
   api.emit('app.leaveRequested', 2)
   await flushPromises()
-  expectFileQuestion(editing)
-  editing.asking!.resolve('discard')
+  expectFileQuestion(editing).resolve('discard')
   await flushPromises()
   expect(api.app.answerLeave).toHaveBeenCalledTimes(2)
   expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 2, allowed: true })
-  wrapper.unmount()
-  await flushPromises()
+  await closeChat(wrapper)
 
   expect(server.saved.text).toBe(input)
   expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
@@ -241,8 +231,7 @@ it.each([
   await flushPromises()
   expectFileQuestion(editing)
   if (!empty) await receiveRefusal(chat)
-  expectFileQuestion(editing)
-  editing.asking!.resolve(empty ? 'save' : 'cancel')
+  expectFileQuestion(editing).resolve(empty ? 'save' : 'cancel')
   expect(await leaving).toBe(false)
   expect(tabs.frontTab?.id).toBe(tab)
   expect(view.panes.map(({ id }) => id)).toEqual([chatPane, filePane])
@@ -258,7 +247,7 @@ it.each([
 
 it('behält die späte Ablehnung, wenn eine weitere Datei das Schließen des Tabs verhindert', async () => {
   let dirty = true
-  const { chat, view, tabs, tab, editing, saveFile, guard } = await reopenInSplitTab(() => dirty)
+  const { chat, view, tabs, tab, chatPane, editing, saveFile, guard } = await reopenInSplitTab(() => dirty)
   const saving = deferred<boolean>()
   saveFile.mockReturnValueOnce(saving.promise)
   await prepareFailedLeave(chat)
@@ -266,10 +255,10 @@ it('behält die späte Ablehnung, wenn eine weitere Datei das Schließen des Tab
   await flushPromises()
   expectChatQuestion(chat).resolve('discard')
   await flushPromises()
-  expectFileQuestion(editing)
-  editing.asking!.resolve('save')
-  const pause = await refuseWithPause(chat)
+  expectFileQuestion(editing).resolve('save')
+  await flushPromises()
   expect(saveFile).toHaveBeenCalledOnce()
+  const pause = await refuseWithPause(chat)
 
   const path = 'Neu.txt'
   expect(await view.navigate({ type: 'split', edge: 'bottom', content: { kind: 'file', path } })).toBe(true)
@@ -282,8 +271,28 @@ it('behält die späte Ablehnung, wenn eine weitere Datei das Schließen des Tab
   await vi.advanceTimersByTimeAsync(180)
   expect(chat.wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
   expect.soft(chat.wrapper.findAll('section.queue li [role="status"]')[0]?.text()).toBe(warning)
-  expect.soft(useNativeChatStore(chat.pinia).existing(sessionId)?.queue.items[0]?.id).toBe(pause.id)
-  expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
+  const { api, pinia } = chat
+  const queueId = () => useNativeChatStore(pinia).existing(sessionId)?.queue.items[0]?.id
+  expect.soft(queueId()).toBe(pause.id)
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(manualStart(pause.id)).toBe(true)
+  expect.soft(chat.server.saved.text).toBe(input)
+  expect(chat.start).toHaveBeenCalledOnce()
+
+  expect(await tabs.newWorkspaceTab()).toBe(true)
+  expect(tabs.mountedTabs.map(({ id }) => id)).toEqual([tabs.frontTab!.id])
+  expect(tabs.frontTab?.id).not.toBe(tab)
+  expect(tabs.frontTab?.kind).toBe('workspace')
+  await closeChat(chat.wrapper)
+  expect(await tabs.showTab(tab)).toBe(true)
+  expect(tabs.mountedTabs.map(({ id }) => id)).toEqual([tab])
+  expect(tabs.inFront(chatPane)).toBe(true)
+  const { wrapper } = mountWithApp(NativeChat, { props: { ...props, pane: chatPane }, api, pinia })
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  paused(wrapper, [first.text, second.text])
+  expect(queueId()).toBe(pause.id)
   expect.soft(chat.server.saved.text).toBe(input)
   expect(chat.start).toHaveBeenCalledOnce()
 })
@@ -300,8 +309,7 @@ async function typeWhileSavingFile<T>(refuse: (chat: PendingChat) => Promise<T>)
   expect(editing.asking?.id).toBe(question.id)
   question.resolve('discard')
   await flushPromises()
-  expectFileQuestion(editing)
-  editing.asking!.resolve('save')
+  expectFileQuestion(editing).resolve('save')
   await flushPromises()
   expect(autoSave).toHaveBeenCalledOnce()
 
@@ -365,8 +373,7 @@ it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer
   autoSave.mockReturnValueOnce(saving.promise)
   const switching = view.switchWorkspace(undefined)
   await flushPromises()
-  expectFileQuestion(editing)
-  editing.asking!.resolve('save')
+  expectFileQuestion(editing).resolve('save')
   await flushPromises()
   expect(autoSave).toHaveBeenCalledOnce()
   expect(api.native.saveDraft).not.toHaveBeenCalled()
@@ -380,11 +387,9 @@ it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer
   saving.resolve(false)
   expect(await switching).toBe(false)
   await flushPromises()
-  expectFileQuestion(editing)
-  editing.asking!.resolve('discard')
+  expectFileQuestion(editing).resolve('discard')
   expect(await closing).toBe(true)
-  wrapper.unmount()
-  await flushPromises()
+  await closeChat(wrapper)
 
   expect.soft(server.saved.text).toBe('')
   expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
@@ -399,8 +404,7 @@ it('sichert die späte Ablehnung nach erneutem Schließen mit dem zuletzt gesich
   expect(api.native.saveDraft).toHaveBeenCalledOnce()
   expect(server.saved.text).toBe(input)
   expect(server.saved.items).toEqual([first, second])
-  wrapper.unmount()
-  await flushPromises()
+  await closeChat(wrapper)
 
   await receiveRefusal(chat)
   expect(server.saved.text).toBe(input)
@@ -477,8 +481,7 @@ it('überschreibt bei später Ablehnung nach dem Schließen keine inzwischen and
   const text = 'Nur die Überschriften vergleichen'
   await editQueued(other, text)
   await vi.advanceTimersByTimeAsync(180)
-  other.unmount()
-  await flushPromises()
+  await closeChat(other)
   const foreign = structuredClone(server.saved)
   expect(foreign.items).toEqual([{ ...first, text, id: expect.any(String) }, second])
   expect(foreign.items[0]!.id).not.toBe(first.id)
