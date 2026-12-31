@@ -95,6 +95,12 @@ export const useEditingStore = defineStore('editing', () => {
     return () => leaveChecks.delete(check)
   }
 
+  // Nach dem Ja dieses Fensters kann eine andere Rückfrage das Beenden noch stoppen.
+  const approvals = new WeakMap<AbortSignal, Set<() => void>>()
+  function onWindowApproved(signal: AbortSignal, work: () => void) {
+    approvals.get(signal)?.add(work)
+  }
+
   const stays = new Set<() => void>()
   /** Läuft, wenn das Fenster nach einer solchen Frage doch bleibt: Dann gilt auch kein „Verwerfen“ mehr daraus. */
   function onStay(work: () => void): () => void {
@@ -285,6 +291,8 @@ export const useEditingStore = defineStore('editing', () => {
       let revoked = false
       let approved = false
       const leaving = new AbortController()
+      const callbacks = new Set<() => void>()
+      approvals.set(leaving.signal, callbacks)
       function revoke() {
         revoked = true
         if (!approved) return
@@ -300,7 +308,9 @@ export const useEditingStore = defineStore('editing', () => {
             leaving.abort()
             stay()
           }
+          approvals.delete(leaving.signal)
           api.app.answerLeave({ requestId, allowed: approved, ...(approved && drafts.length ? { drafts } : {}) })
+          if (approved) for (const work of callbacks) work()
         })
     })
   ])
@@ -372,6 +382,7 @@ export const useEditingStore = defineStore('editing', () => {
     autoSave,
     addLeaveCheck,
     addHold,
+    onWindowApproved,
     onStay,
     asking,
     register,

@@ -18,14 +18,38 @@ interface DraftLeave {
 export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave) {
   const { content, needsSave, commit } = draft
   const editing = useEditingStore()
-  let discarded: { text: string } | undefined
+  let discarded: { text: string; approved: boolean } | undefined
   let asking = false
   let refusalOnStay: (() => void) | undefined
-  function stay() {
-    discarded = undefined
+  function applyRefusal() {
     const handle = refusalOnStay
     refusalOnStay = undefined
     handle?.()
+  }
+  function stay() {
+    discarded = undefined
+    applyRefusal()
+  }
+  function discard(text: string, signal?: AbortSignal) {
+    const decision = { text, approved: false }
+    discarded = decision
+    draft.onDiscard()
+    if (!signal) return
+    // Nur dieser Schließversuch darf das Verwerfen zurücknehmen. Eine ältere
+    // Rückfrage in einem anderen Feld kann noch auf das Speichern warten.
+    signal.addEventListener(
+      'abort',
+      () => {
+        if (!draft.disposed() && !asking && (!discarded || discarded === decision)) stay()
+      },
+      { once: true }
+    )
+    editing.onWindowApproved(signal, () => {
+      if (draft.disposed() || discarded !== decision) return
+      // Bleibt die App wegen eines anderen Fensters offen, kommt hier kein Abbruch an.
+      decision.approved = true
+      applyRefusal()
+    })
   }
   async function askLeave() {
     asking = true
@@ -41,18 +65,7 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
       const before = content()
       const choice = await askLeave()
       if (choice === 'discard' && before === content()) {
-        // Nur dieser Schließversuch kann das Verwerfen zurücknehmen. Eine ältere
-        // Rückfrage in einem anderen Feld kann noch auf das Speichern warten.
-        const decision = { text: before }
-        discarded = decision
-        signal?.addEventListener(
-          'abort',
-          () => {
-            if (!draft.disposed() && !asking && (!discarded || discarded === decision)) stay()
-          },
-          { once: true }
-        )
-        draft.onDiscard()
+        discard(before, signal)
         return true
       }
       stay()
@@ -72,8 +85,16 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
       discarded = undefined
     },
     discarded: () => discarded?.text === content(),
-    deferUntilStay(handle: () => void) {
-      if (!asking && discarded === undefined) return false
+    // Die neue Kennung gehört zur abgewiesenen Zeile. Sie darf keine Sicherung
+    // des beim Schließen verworfenen Eingabetexts auslösen.
+    notePause(change: () => void) {
+      const current = discarded?.text === content() ? discarded : undefined
+      change()
+      if (current) current.text = content()
+      return !current
+    },
+    deferDuringQuestions(handle: () => void) {
+      if (!asking && (!discarded || discarded.approved)) return false
       refusalOnStay = handle
       return true
     }

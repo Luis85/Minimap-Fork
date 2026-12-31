@@ -323,7 +323,12 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     clearTimeout(timer)
     if (dirty && ready && !conflict.value) timer = setTimeout(() => void flush(), 180)
   }
-  watch(() => snapshotDraft(draft), schedule)
+  watch(
+    () => snapshotDraft(draft),
+    () => {
+      if (!departure.discarded()) schedule()
+    }
+  )
   function leave() {
     if (departure.discarded()) {
       if (disposed) store.discardDraft(sessionId)
@@ -386,15 +391,17 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (count === undefined) return
     // Schon während der ersten Rückfrage darf die Antwort den Text nicht
     // mitsichern. Verwerfen bleibt bis zur letzten Rückfrage wirksam.
-    if (departure.deferUntilStay(() => void refused(item, commandId, result))) return
+    if (departure.deferDuringQuestions(() => void refused(item, commandId, result))) return
     // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
     // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
     const pause = 'pause' in result ? result.pause : undefined
-    const unchanged = applyPause(commandId, pause)
-    requireManualStart(queue, item, pause?.id)
-    if (unchanged) saved = content()
-    item.referenceCount = count
-    await savePause()
+    const save = departure.notePause(() => {
+      const unchanged = applyPause(commandId, pause)
+      requireManualStart(queue, item, pause?.id)
+      if (unchanged) saved = content()
+      item.referenceCount = count
+    })
+    if (save) await savePause()
   }
   return {
     restore,
