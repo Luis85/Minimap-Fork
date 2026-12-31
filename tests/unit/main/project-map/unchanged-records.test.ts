@@ -6,7 +6,7 @@ import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { branchName } from '@src/shared/git/checkout-ids'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { pull, repository } from '@tests/fakes/watched-pulls'
-import { followedMap, gitWithTrees } from '@tests/support/project-map-passes'
+import { followedMap, gitWithTrees } from './passes.testutil'
 import { recorded } from '@tests/support/pull-request-records'
 
 const trees = {

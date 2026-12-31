@@ -2,12 +2,12 @@
 import { vi } from 'vitest'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
 import type { AbsolutePath } from '@src/shared/brands'
-import { boardParts, mapParts, servicesOf } from '../fakes/agent-board'
-import { fakeGit } from '../fakes/git'
-import { codex } from './agent-api-example'
-import { HEAD } from './pull-request-records'
-import { readStream } from './stream-reader'
-import { gateOfBoard } from './window-operations'
+import { boardParts, mapParts, servicesOf } from '@tests/fakes/agent-board'
+import { fakeGit } from '@tests/fakes/git'
+import { codex } from '@tests/support/agent-api-example'
+import { HEAD } from '@tests/support/pull-request-records'
+import { readStream } from '@tests/support/stream-reader'
+import { gateOfBoard } from '@tests/support/window-operations'
 
 /** Git mit diesen Arbeitskopien, je Branch eine. */
 export function gitWithTrees(trees: Readonly<Record<string, AbsolutePath>>) {

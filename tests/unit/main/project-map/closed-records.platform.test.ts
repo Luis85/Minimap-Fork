@@ -5,7 +5,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import { recordMemory } from '@src/main/pull-requests/record-memory'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { dataFolderWorld, linkTo } from '@tests/files/data-folder-world'
-import { followedMap } from '@tests/support/project-map-passes'
+import { followedMap } from './passes.testutil'
 import { recorded } from '@tests/support/pull-request-records'
 
 const LIMIT = { timeout: 60_000 }
