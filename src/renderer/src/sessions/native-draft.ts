@@ -120,6 +120,13 @@ function sameItem(left: Waiting | undefined, right: Waiting) {
   )
 }
 
+// Die gewählte Fassung behält ihren Wortlaut. War der Auftrag in der
+// anderen Fassung angehalten, braucht auch der neue Text einen eigenen Klick.
+function keepEdit(item: LocalQueue[number], other: Waiting) {
+  if (manualStart(other.id) && !manualStart(item.id)) return { item: { ...item, id: editedId(item.id, true) } }
+  return { item }
+}
+
 function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefined, row: Waiting) {
   if (!mine) {
     // Eine lokale Entfernung gilt bei beiden Wahlen, sofern der Auftrag anderswo unverändert blieb.
@@ -137,8 +144,8 @@ function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefin
     const { savingId: _saving, ...current } = mine
     return { item: { ...current, id: row.id } }
   }
-  if (sameItem(old, row)) return { item: mine }
-  if (sameItem(old, mine)) return { item: localTask(row) }
+  if (sameItem(old, row)) return keepEdit(mine, row)
+  if (sameItem(old, mine)) return keepEdit(localTask(row), mine)
   return { notice: { kind: 'changed' as const, text: mine.text, other: row.text } }
 }
 

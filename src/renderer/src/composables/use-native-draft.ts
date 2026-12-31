@@ -47,6 +47,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
   let saved = draft.review ? undefined : draftContent(snapshotDraft(draft))
+  const writer = Symbol()
   let ready = false
   let dirty = false
   let rejected = false
@@ -251,6 +252,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       }
     }
     ready = true
+    draft.queue.writer = writer
     schedule()
   }
   function choose(useStored: boolean) {
@@ -335,6 +337,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   useDomEvent('window', 'pagehide', leave)
   onScopeDispose(() => {
     disposed = true
+    if (draft.queue.writer === writer) delete draft.queue.writer
     leave()
   })
   function remember(value: Conversation) {
@@ -352,7 +355,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   ) {
     const { queue } = draft
     // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
-    if (item.id !== commandId || !queue.items.includes(item)) return
+    if (item.id !== commandId || !queue.items.includes(item) || discarded !== undefined) return
     // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
     if ('refusedCommandId' in result && result.refusedCommandId === commandId) item.refusedCommandId = commandId
     const count = refusedReferenceCount(result)
@@ -368,9 +371,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     item.referenceCount = count
     // Auch nach dem Schließen gegen die ursprüngliche Revision sichern.
     // Verwerfen und eine bereits abgewiesene Revision gelten weiter.
-    if (discarded !== undefined || rejected) return
-    if (disposed) leave()
-    else await commit()
+    if (rejected) return
+    if (!disposed) await commit()
+    else if (!queue.writer && store.existing(sessionId) === draft) leave()
   }
   return {
     restore,
