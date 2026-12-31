@@ -1,11 +1,42 @@
+/** Das Codex-Ersatzkonto für Nachrichten, Interaktionen und den Versand von Verweisen. */
+import { createHash } from 'node:crypto'
+import { appendFile } from 'node:fs/promises'
 import type { SessionId } from '../../../src/shared/brands'
 import type { NativeStart } from '../../../src/shared/sessions/native-provider'
 import type { MailToolHandler } from '../../../src/main/ports/native-agent-provider'
 import type { AppParts } from '../../../src/main/app/app-parts'
 import { fakeNativeProvider } from '../../fakes/native-agent-provider'
 
+/**
+ * Job 12 zählt jeden Start am Eingang des Anbieters, auch einen zweiten Versuch beim Wiederöffnen.
+ * Die Prüfsumme vergleicht Auftrag und vollständige Verweisliste, ohne deren Inhalte mitzuschreiben.
+ */
+function referenceProvider(starts: string): ReturnType<AppParts['native']['codex']> {
+  const provider = fakeNativeProvider('complete', 'codex', ({ prompt }, finish) =>
+    finish(prompt === 'Begrüße mich' ? 'Hallo' : 'Notizen geprüft')
+  )
+  return {
+    ...provider,
+    async capabilities(...args) {
+      const read = await provider.capabilities(...args)
+      if ('value' in read) {
+        read.value.features.references = 'confirmed'
+        read.value.features.attachments = 'confirmed'
+      }
+      return read
+    },
+    async start(input) {
+      const sent = JSON.stringify([input.prompt, input.references])
+      await appendFile(starts, createHash('sha256').update(sent).digest('hex') + '\n')
+      return provider.start(input)
+    },
+    dispose: () => undefined
+  }
+}
+
 /** Nur im isolierten Profil für Job 09. Der Prüfer wartet bis zum Ende der ersten Teilaufgabe. */
-export const mailProvider: AppParts['native']['codex'] = () => {
+export const mailProvider: AppParts['native']['codex'] = (appFiles) => {
+  if (process.env['MINIMAP_E2E_REFERENCES'] === '1') return referenceProvider(appFiles.file('reference-starts'))
   let handler: MailToolHandler | undefined
   let waiting: { id: SessionId; finish: (text: string) => void } | undefined
   async function delegate({ sessionId, runId }: NativeStart) {

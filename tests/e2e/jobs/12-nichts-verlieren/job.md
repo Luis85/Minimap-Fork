@@ -10,7 +10,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Star
 
 `ausgangslage.mjs` legt je Journey zusätzlich an und räumt in `afterEach` wieder weg:
 
-- **Dateien** in Nordlicht (`fenster.txt`, `wechsel.txt`) und den leeren Ordner `andere-umgebung` neben Nordlicht (Use Case 1).
+- **Dateien** in Nordlicht (`fenster.txt`, `wechsel.txt`) und den leeren Ordner `andere-umgebung` neben Nordlicht (Use Case 1) sowie 49 Notizen in Nordlicht (Use Case 12).
 - **Sessions im Hintergrund** in `agents.json`: „Abschluss prüfen“ (`…0034`, `busy`) mit eigenem Transkript, eine eigene Session statt `…0002`, damit keine Session der Vorlage im Hintergrund liegt (Use Case 2, testarchitektur/75); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte) und löscht Transkript und Mitschriften `eingabe-<attachId>`.
 
 ## 1. Ungespeichertes beim Schließen
@@ -221,3 +221,25 @@ Datei: `entwurfswahl.e2e.mjs`
 3. B eingeben, „Gespeicherten Entwurf“ wählen → C steht im Editor, die Warteschlange zeigt den Auftrag und „Pausiert“.
 4. Minimap regulär beenden → C und der wartende Auftrag stehen weiterhin im Journal.
 5. Minimap neu starten und den Chat öffnen → Journal und Momentaufnahme enthalten C und den Auftrag. Der Editor zeigt C, der Auftrag steht als „Pausiert“ in der Warteschlange, der Gesprächsverlauf ist leer.
+
+## 12. Chat mit zu vielen Verweisen korrigieren
+
+Datei: `chat-verweise.e2e.mjs` (native-agent-sessions/127)
+
+- **Auslöser:** Eine Antwort zitieren, 49 Projektdateien wählen und zu einem Arbeitsstand mit Grundkontext wechseln. „Mit Kontext senden“ wählen.
+- **Ergebnis:** Die Ablehnung nennt 51 Verweise und die Grenze 50. Der Entwurf bleibt vollständig erhalten. Erst der eigene Klick nach der Korrektur sendet den Auftrag einmal. Beide Runden bleiben im Gespräch sichtbar.
+- **Grenzen:** Bedienung im Fenster, Preload und IPC, Chatjournal und Arbeitsstände in SQLite, zwei reguläre Neustarts von Electron mit demselben Profil. Das [Codex-Ersatzkonto](../../build/mail-provider.ts) mit `MINIMAP_E2E_MAIL=1` und `MINIMAP_E2E_REFERENCES=1` hält je Start eine Prüfsumme über Auftrag und Verweise fest.
+- **Aufräumen:** Nach dem Fall setzt die Hilfe aus Job 16 die Anbietervorgabe zurück. Die Journey entfernt die beiden angelegten Arbeitsstände, das Journal des Ersatzkontos, dessen Einstellungen und die Prüfsummen.
+
+### Journey: Der Entwurf mit 51 Verweisen bleibt erhalten, die Korrektur mit 50 steht einmal im Verlauf
+
+1. In Nordlicht „Codex · Chat“ als Vorgabe wählen → die Einstellung ist gespeichert.
+2. „Notizen vergleichen“ mit Ziel und „Vorgespräch“ ohne Ziel anlegen → beide Stände sind aktiv.
+3. Im „Vorgespräch“ über „Neue Session“ einen Chat öffnen, in den Workspace verschieben und „Begrüße mich“ senden → „Hallo“.
+4. Über „Antworten“ zitieren, „Prüfe die Notizen“ schreiben, jede Datei einzeln über das Plus wählen → Zitat und 49 Dateien am Text.
+5. Schreibziel zu „Notizen vergleichen“ wechseln → „Angehängt · Noch nicht gesendet“, der Entwurf ist gesichert.
+6. „Mit Kontext senden“ → Hinweis auf 51 statt höchstens 50 Verweise. Text und Auswahl bleiben, kein weiterer Start, keine Vormerkung oder Verwendung.
+7. Minimap beenden, neu starten und den Chat über den Arbeitsstand öffnen → derselbe Entwurf bleibt ungesendet.
+8. Eine Datei entfernen → 48 Dateien, das Zitat und der Grundkontext bleiben.
+9. „Mit Kontext senden“ → ein weiterer Start mit genau 50 Verweisen, Antwort „Notizen geprüft“.
+10. Minimap erneut beenden, neu starten und den Chat öffnen → beide Runden, alle Verweise und eine Verwendung des Grundkontexts.
