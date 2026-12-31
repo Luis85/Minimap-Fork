@@ -1,1 +1,1 @@
-(2026-12-31 01:04 UTC) 73357415cb auf e829f9ee50 in Arbeit. Beide Konflikte wie angekündigt. Prüfe Katalog, Regeltests, Wächter je Worktree, machine-lock und Typen.
+(2026-12-31 01:52 UTC) c75e8919c4 lokal. Beide Gegenprüfungen und 155/157 Tests grün. Zwei machine-lock-Fälle nach beendetem flock wie gemeldet rot. Vollständige Typprüfung läuft seit 01:09 UTC, sieben Teile grün. Danach dieselben Sperrtests auf 73357415cb und check:push.
