@@ -44,3 +44,8 @@ Quelle: Auftrag des Nutzers vom 31.12.2026: „menü passt, was ich jetzt auch n
 ## Comments
 
 - 31.12.2026, Umsetzung: Nicht ausprobiert: Terminals unter Windows und macOS.
+
+### 2026-12-31: erster voller CI-Lauf rot (Lauf 52886076128, Commit `f041e6bcd9`)
+
+- `tests/lint/zeitgeber.test.ts` und `tests/lint/bestand.test.ts`: Der Messtakt in `performance-log.ts` und der Ordner `events` in `phases/surface.ts` fehlten in den Listen. Beide sind mit Grund eingetragen, die zwei Dateien laufen lokal grün (76 Tests).
+- `tests/e2e/eigenschaften/raster-zwanzig-kacheln.e2e.mjs`, „Zwanzig Sessions: der Hauptprozess hängt nicht“: `mainMaxDelayMs` 615 statt unter 500; einzeln wiederholt 214 (`mainP99Ms` 28), vom Lauf als „Wackelt“ gemeldet. Das Leistungsprotokoll war dabei aus. Ursache nicht belegt, Vermutung: ausgelasteter Runner. Der nächste volle Lauf entscheidet.
