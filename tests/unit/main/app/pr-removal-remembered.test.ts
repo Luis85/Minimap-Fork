@@ -10,7 +10,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { githubOnly } from '@tests/fakes/pull-request-git'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
-import { gitWithTrees } from '@tests/support/project-map-passes'
+import { gitWithTrees } from '../project-map/passes.testutil'
 import { recorded } from '@tests/support/pull-request-records'
 
 const trees = {
