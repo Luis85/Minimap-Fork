@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-server-ereignisse-499ff7c"
 title: "Ereignisse und Leistung im Terminal des Servers"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-31T00:52:30.356Z"
@@ -13,7 +13,7 @@ branch: "feature/server-ereignisse-leistung"
 base: "main"
 worktree: ".claude/worktrees/feature-server-ereignisse-leistung"
 created_at: "2026-12-31T00:52:30.356Z"
-updated_at: "2026-12-31T00:54:44.887Z"
+updated_at: "2026-12-31T01:23:06.480Z"
 github:
   number: 446
   url: "https://github.com/MichaelKayos/Minimap/pull/446"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "e4923f68ec7bacaf61439ebae381d1b21cfe2eec"
+  head_sha: "689aee34d56ca5ea53820bc402f3fab1a634a1dd"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,30 +38,30 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 11
     failing: 0
-    pending: 1
-    skipped: 0
+    pending: 0
+    skipped: 21
     failing_names: []
-  additions: 1101
+  additions: 1143
   deletions: 192
   changed_files: 35
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-31T00:54:42Z"
-  updated_at: "2026-12-31T00:54:44Z"
+  updated_at: "2026-12-31T01:23:05Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-31T00:54:44.887Z"
+  synced_at: "2026-12-31T01:23:06.480Z"
 features:
   - "remote-control"
 ---
 
 # Ereignisse und Leistung im Terminal des Servers
 
-`pr-feature-server-ereignisse-499ff7c` · [#446](https://github.com/MichaelKayos/Minimap/pull/446) · Stufe: in-development
+`pr-feature-server-ereignisse-499ff7c` · [#446](https://github.com/MichaelKayos/Minimap/pull/446) · Stufe: in-review
 
 ## Worum es geht
 
