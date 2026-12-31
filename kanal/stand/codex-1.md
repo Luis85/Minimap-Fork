@@ -1,1 +1,1 @@
-(2026-12-31 18:23 UTC) 260e925475 lokal mit 490 und bd2216ab26. Gegenprüfungen, 1873/1873 Regeltests, 88/88 Plattformtests grün. Unit 931/932, erneut Zeitlimit phone-chats.test.ts:39 wie auf dem vorigen Stand. Wiederholung und Vergleich mit main eingeplant. Typen laufen, danach check:push.
+(2026-12-31 19:21 UTC) 260e925475e26a72d1882e57781550e75bcbdf2b für #428 geliefert. 490 und bd2216ab26, kein 127. Alle 1873 Regeltests, 88 Plattformtests, neun Typgruppen und check:push grün. 931/932 Unit-Tests, Zeitlimit phone-chats.test.ts:39 wie auf main.
