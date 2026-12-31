@@ -16,6 +16,7 @@ import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
+import { deferred } from '@tests/support/deferred'
 import { fakeApi, type FakeApi } from '@tests/unit/api-module'
 import { session } from '@tests/unit/builders'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
@@ -220,12 +221,9 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   expect(start).toHaveBeenCalledOnce()
 })
 
-it.each([
-  { action: 'die Dateirückfrage das Schließen des geteilten Tabs abbricht', empty: false },
-  { action: 'das Speichern der Datei beim Öffnen einer leeren Anordnung fehlschlägt', empty: true }
-])('behält die späte Ablehnung, wenn $action', async ({ empty }) => {
+async function reopenInSplitTab() {
   const chat = await closeDuringStart()
-  const { api, pinia, start } = chat
+  const { api, pinia } = chat
   const view = useViewStore(pinia)
   const tabs = useViewTabsStore(pinia)
   await tabs.newWorkspaceTab()
@@ -239,7 +237,6 @@ it.each([
   expect(view.panes.map(({ id }) => id)).toEqual([chatPane, filePane])
   const wrapper = mountWithApp(NativeChat, { props: { ...props, pane: chatPane }, api, pinia }).wrapper
   await flushPromises()
-  await prepareFailedLeave({ ...chat, wrapper })
 
   const editing = useEditingStore(pinia)
   useSettingsStore(pinia).set('autoSave', false)
@@ -254,6 +251,16 @@ it.each([
     autoSave,
     snapshot: () => ({ draft: 'Ergänzung', base: { text: '', hash: 'h1' } })
   })
+  return { chat: { ...chat, wrapper }, view, tabs, tab, chatPane, filePane, editing, saveFile, autoSave }
+}
+
+it.each([
+  { action: 'die Dateirückfrage das Schließen des geteilten Tabs abbricht', empty: false },
+  { action: 'das Speichern der Datei beim Öffnen einer leeren Anordnung fehlschlägt', empty: true }
+])('behält die späte Ablehnung, wenn $action', async ({ empty }) => {
+  const { chat, view, tabs, tab, chatPane, filePane, editing, saveFile, autoSave } = await reopenInSplitTab()
+  const { wrapper, start } = chat
+  await prepareFailedLeave(chat)
   const leaving = empty ? view.switchWorkspace(undefined) : tabs.closeTab(tab)
   await flushPromises()
   const question = expectChatQuestion(chat)
@@ -277,6 +284,39 @@ it.each([
 
   await vi.advanceTimersByTimeAsync(180)
   expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer Workspacewechsel scheitert', async () => {
+  const { chat, view, tabs, tab, editing, autoSave } = await reopenInSplitTab()
+  const { api, wrapper, server, start } = chat
+  const saving = deferred<boolean>()
+  autoSave.mockReturnValueOnce(saving.promise)
+  const switching = view.switchWorkspace(undefined)
+  await flushPromises()
+  expect(editing.asking?.message).toContain(file)
+  editing.asking!.resolve('save')
+  await flushPromises()
+  expect(autoSave).toHaveBeenCalledOnce()
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+
+  await prepareFailedLeave(chat)
+  const closing = tabs.closeTab(tab)
+  await flushPromises()
+  expectChatQuestion(chat).resolve('discard')
+  await flushPromises()
+  await receiveRefusal(chat)
+  saving.resolve(false)
+  expect(await switching).toBe(false)
+  await flushPromises()
+  expect(editing.asking?.message).toContain(file)
+  editing.asking!.resolve('discard')
+  expect(await closing).toBe(true)
+  wrapper.unmount()
+  await flushPromises()
+
+  expect.soft(server.saved.text).toBe('')
+  expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
   expect(start).toHaveBeenCalledOnce()
 })
 
