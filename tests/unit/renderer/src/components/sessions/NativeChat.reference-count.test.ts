@@ -361,6 +361,20 @@ async function sameEditInTwoWindows() {
   return { wrapper, api, server, start }
 }
 
+it('lässt beim Abgleich dieselbe Zeile erst nach der Wahl in den Entwurf übernehmen', async () => {
+  const { wrapper, server, start } = await sameEditInTwoWindows()
+  const recover = 'section.queue .recover:not(:disabled)'
+  expect(wrapper.find(recover).exists()).toBe(false)
+  await wrapper.get('.queue .local').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toHaveLength(1)
+  expect(manualStart(server.saved.items[0]!.id)).toBe(true)
+  await wrapper.get(recover).trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved).toMatchObject({ text: changedText, quote, references: files, items: [] })
+  expect(start).toHaveBeenCalledOnce()
+})
+
 async function queueAheadOfEdit(choice: string) {
   const chat = await sameEditInTwoWindows()
   const { wrapper, api, server, start } = chat
