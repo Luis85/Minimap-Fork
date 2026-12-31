@@ -99,4 +99,50 @@ describe('Inbox in Ruhe', { timeout: 120_000 }, () => {
     expect(await server.act({ kind: 'order', chat, order: id, action: 'run' })).toEqual({ value: { chat } })
     await server.started(2)
   })
+
+  it.each([
+    ['ein Agent des Projekts', PROJECT],
+    ['der mitgelieferte Agent', 'agent:assistant']
+  ])('%s: Gesendetes beginnt genau einmal, auch wenn der Wächter es verpasst, und danach ist Ruhe', async (_, to) => {
+    const { project, server } = await answered()
+    const chat = await server.begin(to, 'Erste Frage.')
+    await server.started(2)
+    server.turns[1]!.end()
+    await server.shows(chat, [])
+    await pass(260)
+    // Weder ein Ereignis noch jemand, der danach liest.
+    const move = { kind: 'send', chat, to, body: 'Und jetzt?' } as const
+    const act = () => server.chats.act({ root: project.root, key: 'a'.repeat(36), move })
+    expect(await act()).toEqual({ value: { chat } })
+    await pass(10)
+    expect(server.turns).toHaveLength(3)
+    server.turns[2]!.end()
+    await pass(260)
+    expect((await minute()).total).toBeLessThanOrEqual(20)
+    expect(server.turns).toHaveLength(3)
+  })
+
+  it('Gesendetes beginnt auch kurz nach einem Wechsel des Branchs, den in der Ruhe noch niemand bemerkte', async () => {
+    const { project, server, chat } = await answered()
+    await pass(260)
+    await project.inRepo('checkout', '-b', 'anderer')
+    const move = { kind: 'send', chat, to: PROJECT, body: 'Und jetzt?' } as const
+    await server.chats.act({ root: project.root, key: 'a'.repeat(36), move })
+    await pass(40)
+    expect(server.turns).toHaveLength(2)
+  })
+
+  it('ein eigener Auftrag, der nicht beginnen darf, kostet nur den Takt der Zustellung und beginnt nach der Freigabe', async () => {
+    const project = await agentProject()
+    const server = await minimapOver(project, reads)
+    server.serve()
+    const chat = await server.begin(PROJECT)
+    await server.shows(chat, [{ state: 'blocked', why: 'rights' }])
+    await pass(130)
+    // Gemessen 182, mit Vollabgleich und schnellem Blick auf HEAD 304.
+    expect((await minute()).total).toBeLessThanOrEqual(200)
+    await server.approve('pruefer')
+    await pass(35)
+    expect(server.turns).toHaveLength(1)
+  })
 })

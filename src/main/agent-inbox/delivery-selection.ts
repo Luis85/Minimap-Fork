@@ -64,14 +64,17 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
   /**
    * Kann hier ohne neues Ereignis noch etwas beginnen? Nur dann lohnt der Abgleich im Takt ohne Fenster: wenn der Stand
    * des Checkouts fehlt oder ein Auftrag, den der Nutzer auslöste, etwa auf ein Konto oder einen belegten Agenten wartet.
+   * `later`: Alle solchen Aufträge hält etwas auf, etwa eine fehlende Freigabe. Dafür genügt der Takt der Zustellung.
    */
-  function expects(): boolean {
-    if (input().checkout === undefined) return true
-    if (!journal.available || journal.settings.paused) return false
+  function expects(): 'soon' | 'later' | undefined {
+    if (input().checkout === undefined) return 'soon'
+    if (!journal.available || journal.settings.paused) return undefined
     const rows = [...journal.deliveries.values()]
     const open = ({ status, reason }: DeliveryRecord) =>
       status === 'queued' || (status === 'blocked' && reason !== 'mailbox' && reason !== 'received')
-    return rows.some((row) => open(row) && (runtime.starts?.permits(row, rows) ?? true))
+    const due = rows.filter((row) => open(row) && (runtime.starts?.permits(row, rows) ?? true))
+    if (due.some(({ status }) => status === 'queued')) return 'soon'
+    return due.length ? 'later' : undefined
   }
 
   function item<T extends DeliveryRecord>(row: T): (BundleItem & { row: T }) | undefined {

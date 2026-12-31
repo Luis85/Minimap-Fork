@@ -133,7 +133,8 @@ function workOrder(work: AgentWork, latest: string | undefined, agent: string): 
     const why = fault === 'folder-missing' ? 'unstarted' : whyOfReason(fault as DeliveryReason | undefined)
     return [{ id, agent, state, actions: [], ...(why && { why }) }]
   }
-  const actions: InboxOrder['actions'] = awaitsStart(work) ? ['run', ...(stoppable ? (['cancel'] as const) : [])] : []
+  // Verwerfen geht auch, wo ein Start nicht wirkt, etwa bei geschlossenem Ordner: Sonst hielte es Neueres auf.
+  const actions = [...(awaitsStart(work) ? (['run'] as const) : []), ...(stoppable ? (['cancel'] as const) : [])]
   return [{ id, agent, actions, ...(halted ? halts[halted] : { state: 'queued' as const }) }]
 }
 

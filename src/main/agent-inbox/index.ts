@@ -21,6 +21,8 @@ import type { Logger } from '../ports/logger'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 
 const reconciliationMs = 120_000
+/** So oft sucht der Leser eine geschriebene Nachricht noch einmal, zusammen gut drei Minuten lang. */
+const searches = 10
 const undecidedCheckout = Symbol('checkout')
 
 export const emptyInboxSnapshot: InboxSnapshot = {
@@ -49,7 +51,11 @@ interface InboxDependencies {
 }
 
 interface InboxSubscription extends Disposable {
-  read(): Promise<InboxSnapshot>
+  /**
+   * Der Stand der Platte bei dieser Frage. `awaited`: Diese Nachricht liegt schon dort; das Lesemodell liest dafür alles
+   * und sieht nach einem gescheiterten Lesen von selbst wieder nach, bis sie im Stand steht (remote-control/504).
+   */
+  read(awaited?: string): Promise<InboxSnapshot>
 }
 
 class Baseline {
@@ -274,6 +280,20 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     for (let attempt = 0; attempt < 3 && answered < question; attempt++) await follower.now()
   }
 
+  /** Geschriebene Nachrichten, die noch in keinem gültigen Stand stehen. Der Wächter kann ihr Ereignis verpassen. */
+  const awaited = new Set<string>()
+  const search = createRetry(() => void find(), searches)
+  async function find(): Promise<void> {
+    // Auch ein Lesen, das gerade läuft, gilt damit nicht mehr: Es begann vielleicht vor der Nachricht.
+    dirtyChats = undefined
+    await fresh()
+    if (snapshot.checkout !== undefined) {
+      for (const { messages } of snapshot.threads) for (const { id } of messages) awaited.delete(id)
+    }
+    if (awaited.size) search.later()
+    else search.stop()
+  }
+
   return {
     listeners,
     /** Wieder braucht jemand den Stand: nachholen, was in der Ruhe ausfiel. */
@@ -282,8 +302,13 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
       branch.now()
     },
     current: () => snapshot,
-    async read(): Promise<InboxSnapshot> {
-      await fresh()
+    async read(message?: string): Promise<InboxSnapshot> {
+      if (message === undefined) await fresh()
+      else {
+        awaited.add(message)
+        search.reset()
+        await find()
+      }
       return snapshot
     },
     async resetBaseline(): Promise<void> {
@@ -304,6 +329,8 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     dispose() {
       clearTimeout(reconciliation)
       undecided.stop()
+      awaited.clear()
+      search.stop()
       afterWrites.cancel()
       watch.close()
       branch.close()

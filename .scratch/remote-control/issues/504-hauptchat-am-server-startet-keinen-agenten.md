@@ -94,6 +94,11 @@ Der Nutzer am 31.12.2026 (über die Projektleitung): Am Server starten nur seine
   - **Rat:** „Neu senden“ steht nur da, wenn sicher nichts mehr folgt, sonst „Noch nicht begonnen“.
   - **Beim Öffnen gesendet:** Die Erlaubnis bleibt für genau diese Nachricht gemerkt, bis die Zustellung des Ordners beginnt. Schließt er vorher oder kommt ein Notstopp, verfällt sie.
 - 31.12.2026, aus der Gegenlesung offen, nicht gebaut:
-  - Ein alter wartender Gedanke des mitgelieferten Agenten hält neue Nachrichten seines Chats auf.
+  - Ein alter wartender Gedanke des mitgelieferten Agenten hält neue Nachrichten seines Chats auf, bis der Nutzer ihn startet oder verwirft.
   - Der echte Grund, etwa ein Konto, erscheint erst nach dem Tipp.
   - `sent`, `begun` und `attempts` in `delivery-starts.ts` wachsen, bis der Ordner schließt.
+- 31.12.2026, nach der zweiten Gegenlesung behoben:
+  - **Vom Wächter verpasst:** Gesendetes blieb in Ruhe liegen, wenn der Wächter sein Ereignis verpasste. Jetzt stößt das Senden selbst ein vollständiges Lesen an. Scheitert es, sucht der Leser höchstens zehnmal weiter, gut drei Minuten lang; danach ruht der Ordner wieder.
+  - **Aufgehaltener Auftrag:** Darf ein eigener Auftrag nicht beginnen, etwa ohne Freigabe, läuft nur noch der Takt der Zustellung alle 30 s. Die Zugriffe sinken von 304 auf 182 je Minute, und eine spätere Freigabe wirkt weiter von selbst. Die 182 sind der Takt und der Blick auf HEAD, beide alle 30 s.
+  - **Verwerfen:** Bei „Ordner zu“ bietet das Handy jetzt „Verwerfen“ an, sobald ein Gedanke wartet. Danach beginnt die nächste Nachricht des Chats.
+- 31.12.2026, offen, nicht gebaut: `src/main/device-sessions/ways.ts` verlangt für `inbox.act` nur das Recht `start`, auch beim Fortsetzen. Dass Fortsetzen zusätzlich das Recht für Freigaben braucht, prüft allein `mayLift` in `src/main/adapters/remote-control/orders.ts`.

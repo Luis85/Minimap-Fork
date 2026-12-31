@@ -47,7 +47,7 @@ type WatchInbox = (
   root: AbsolutePath,
   listener: (snapshot: InboxSnapshot) => void,
   rests: () => boolean
-) => Disposable & { read(): Promise<InboxSnapshot> }
+) => Disposable & { read(awaited?: string): Promise<InboxSnapshot> }
 
 interface DeliveryServiceParts extends DeliveryRuntime, StopParts {
   openJournal: OpenDeliveryJournal & Pick<OpenInboxJournal, 'inspect'>
@@ -69,7 +69,7 @@ class EnvironmentDelivery {
   waits = false
   private current: DeliveryEngine | undefined
   private journal: DeliveryJournal | undefined
-  private watch: Disposable | undefined
+  private watch: ReturnType<WatchInbox> | undefined
   private generation = 0
   private refreshedAt = 0
   private timer: NodeJS.Timeout | undefined
@@ -180,7 +180,7 @@ class EnvironmentDelivery {
         })
         .catch((error: unknown) => this.parts.log.error('Inbox-Zustellung abgleichen', error))
     }
-    const watch = this.parts.watchInbox(this.root, receive, () => this.rests())
+    const watch = this.parts.watchInbox(this.root, receive, () => this.calm() && this.current?.expects() !== 'soon')
     this.watch = watch
     void this.engine.then((engine) => {
       if (this.watch === watch) engine?.resume()
@@ -201,7 +201,20 @@ class EnvironmentDelivery {
    * wecken der Wächter, `send`, ein Start und wer am Handy nachsieht (`catchUp`).
    */
   private rests(): boolean {
-    return !this.shown() && !!this.current && !this.current.expects()
+    return this.calm() && !this.current?.expects()
+  }
+
+  /** Kein Fenster zeigt ihn, und sein Zusteller arbeitet. */
+  private calm(): boolean {
+    return !this.shown() && !!this.current
+  }
+
+  /** Der Nutzer schickte diese Nachricht. In der Ruhe holte sie sonst niemand, wenn der Wächter sie verpasst. */
+  sent(messageId: string): void {
+    this.starts.send(messageId)
+    this.startsChanged()
+    const failed = (error: unknown) => this.parts.log.error('Gesendetes lesen', error)
+    void this.watch?.read(messageId).catch(failed)
   }
 
   refresh(): Promise<void> {
@@ -362,8 +375,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   function send(root: AbsolutePath, messageId: string): boolean {
     const entry = opened(root)
     if (!entry) return false
-    entry.starts.send(messageId)
-    entry.startsChanged()
+    entry.sent(messageId)
     for (const observer of observers) observer.permitted?.(root)
     return true
   }

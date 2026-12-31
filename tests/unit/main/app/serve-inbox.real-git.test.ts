@@ -152,6 +152,31 @@ describe('Hauptchat an einem Server ohne Fenster', { timeout: 60_000 }, () => {
     expect(again.turns[0]!.input.cwd).toBe(copy)
   })
 
+  it('der mitgelieferte Agent: Ein alter Gedanke aus einem Ordner, der zu ist, lässt sich verwerfen, dann beginnt Neues', async () => {
+    const copy = await project.worktree()
+    server.serve(copy)
+    await quiet()
+    const chat = await server.begin(SHIPPED, 'Aus der Arbeitskopie.', [], copy)
+    await server.started(1)
+    // Die zweite wartet hinter dem laufenden Gedanken; der Server endet, bevor sie an der Reihe ist.
+    await server.act({ kind: 'send', chat, to: SHIPPED, body: 'Noch etwas.' }, undefined, copy)
+    await quiet()
+    await server.end()
+
+    const again = await minimapOver(project)
+    again.serve()
+    const held = { state: 'queued', why: 'folder-closed', actions: ['cancel'] }
+    await again.shows(chat, [held])
+    const { id } = (await again.read(chat)).orders[0]!
+    await again.act({ kind: 'send', chat, to: SHIPPED, body: 'Und jetzt?' })
+    await again.shows(chat, [held, { state: 'queued' }])
+    await quiet()
+    expect(again.turns).toHaveLength(0)
+    expect(await again.act({ kind: 'order', chat, order: id, action: 'cancel' })).toEqual({ value: { chat } })
+    await again.started(1)
+    expect(again.turns[0]!.input.cwd).toBe(project.root)
+  })
+
   it('schließt der Ordner, beginnt nichts mehr, und der Lauf endet', async () => {
     const open = server.serve()
     const chat = await server.begin(PROJECT)

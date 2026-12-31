@@ -90,6 +90,10 @@ describe('Aufträge am Handy', () => {
       { state: 'queued', why: 'folder-closed', actions: [] }
     ],
     [
+      { state: 'queued', halted: 'window-closed', stoppable: true },
+      { state: 'queued', why: 'folder-closed', actions: ['cancel'] }
+    ],
+    [
       { state: 'failed', fault: 'folder-missing' },
       { state: 'failed', why: 'unstarted' }
     ],
