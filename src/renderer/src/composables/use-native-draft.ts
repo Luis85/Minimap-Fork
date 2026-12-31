@@ -242,6 +242,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const remaining = items.filter((item) => !sent.value.has(item.id))
     saved = draftContent({ ...data, items: [...unconfirmed, ...remaining, ...recovery] })
   }
+  const ownRevision = (id: string) => id === revision || id === writing?.revision
   /** Eine eigene Sicherung während des Lesens macht die Antwort für den Entwurf zu alt. */
   function beforeRead() {
     const base = revision
@@ -251,8 +252,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       if (!ready) return restore(data, current)
       // Die eigene Schreibantwort kann noch unterwegs sein. Eine offene
       // Entwurfswahl folgt dagegen der jüngsten fremden Fassung.
-      if (!data || choice !== conflict.value || data.revision === revision || data.revision === writing?.revision)
-        return
+      if (!data || choice !== conflict.value || ownRevision(data.revision)) return
       if (!choice && !missingQueueRow(draft.queue, previous, data.items)) return
       historyOf(data, current)
       conflict.value = data
@@ -333,9 +333,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (rejected) return
     // Zwei Schließversuche während derselben Sicherung schreiben diese nur einmal.
     dirty = content() !== (writing?.content ?? saved)
-    if (!dirty && !saving && !conflict.value) unsaved.value = false
     clearTimeout(timer)
-    if (dirty && ready && !conflict.value) timer = setTimeout(() => void flush(), 180)
+    if (conflict.value) return
+    if (!dirty && !saving) unsaved.value = false
+    if (dirty && ready) timer = setTimeout(() => void flush(), 180)
   }
   watch(
     () => snapshotDraft(draft),
@@ -397,6 +398,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (count === undefined && draft.queue.items[0] === item) draft.queue.failed = true
     return count
   }
+  // Eine laufende Sicherung prüft die Revision bereits selbst.
+  const needsConflictRead = (result: StartReply) =>
+    'reason' in result && result.reason === 'busy' && !disposed && !conflict.value && !saving
   async function refused(item: Queued, commandId: string, result: StartReply) {
     const { queue } = draft
     // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
@@ -404,9 +408,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const count = recordRefusal(item, commandId, result)
     if (count === undefined) {
       // Bei einer inzwischen angehaltenen Zeile erst die Entwurfswahl zeigen.
-      // Eine laufende Sicherung prüft die Revision bereits selbst.
-      if ('reason' in result && result.reason === 'busy' && !disposed && !conflict.value && !saving)
-        await refreshConflict(revision, commandId)
+      if (needsConflictRead(result)) await refreshConflict(revision, commandId)
       return
     }
     // Schon während der ersten Rückfrage darf die Antwort den Text nicht
