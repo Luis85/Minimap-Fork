@@ -4,8 +4,9 @@
  * steht, gibt der Ort als Slot mit diesem Namen. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, provide, shallowRef, ref, watch } from 'vue'
 import type { InboxContact } from '../../../../../shared/inbox-view'
+import { composerField } from '../../composer/recipient-menu'
 import { useComposerAgent } from '../../composables/use-composer-agent'
 import AgentRecipient from '../agent-chats/AgentRecipient.vue'
 import AgentMessage from './AgentMessage.vue'
@@ -48,6 +49,7 @@ const slots =
   defineSlots<
     Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way' | 'toolbar', () => unknown>>
   >()
+provide(composerField, shallowRef<HTMLTextAreaElement | null>(null))
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const { contacts, recipient, direct, pick, reset } = useComposerAgent(props, (address) => emit('recipient', address))

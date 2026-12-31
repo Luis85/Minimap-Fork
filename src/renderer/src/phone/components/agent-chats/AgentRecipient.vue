@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { recipientMenu } from '../../composer/recipient-menu'
-import { computed, inject, ref } from 'vue'
+import { composerField, recipientMenu } from '../../composer/recipient-menu'
+import { computed, nextTick, inject, ref } from 'vue'
 import { Check, ChevronDown, Bot } from '@lucide/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UDropdownMenu from '@nuxt/ui/components/DropdownMenu.vue'
@@ -16,6 +16,7 @@ const props = defineProps<{
   members?: InboxContact[] | undefined
 }>()
 const emit = defineEmits<{ pick: [address: string] }>()
+const field = inject(composerField, null)
 const menu = inject(recipientMenu, ref(false))
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
@@ -34,7 +35,10 @@ const items = computed(() =>
     contact,
     label: destination(contact),
     checked: contact.address === (props.recipient?.address ?? ''),
-    onSelect: () => emit('pick', contact.address)
+    onSelect: () => {
+      emit('pick', contact.address)
+      void nextTick(() => field?.value?.focus())
+    }
   }))
 )
 const name = computed(() =>

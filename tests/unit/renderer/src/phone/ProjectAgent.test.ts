@@ -41,7 +41,7 @@ async function choose(page: VueWrapper, name: string) {
 const button = '[data-slot=agent-recipient]'
 it('merkt sich den Standard pro Projekt und lässt einen konkreten Chat vorgehen', async () => {
   const team = computer.inbox.list.projects[0]!
-  team.contacts!.unshift({ address: 'agent:minimap', name: 'Minimap' })
+  team.contacts!.unshift({ address: 'agent:assistant', name: 'Minimap' })
   const page = await overview()
   await choose(page, 'Reviewer')
   await click(page, 'Profil')
@@ -67,4 +67,29 @@ it('versteckt die Auswahl nach Verlassen auch bei einem mehrzeiligen Entwurf', a
   await field.trigger('focusout')
   expect(page.get(button).isVisible()).toBe(false)
   expect(field.element.value).toBe('Eins\nZwei')
+})
+
+it('ignoriert fremde und nicht mehr verfügbare Projektstandards', async () => {
+  localStorage.setItem(
+    'minimap-project-agents',
+    JSON.stringify([
+      [crypto.randomUUID(), mia.address],
+      [project, 'agent:removed']
+    ])
+  )
+  const page = await overview()
+  expect(page.get(button).text()).toContain('Reviewer')
+})
+
+it('beginnt mit dem Projektstandard eine frische Session aus der Chatliste', async () => {
+  localStorage.setItem('minimap-project-agents', JSON.stringify([[project, mia.address]]))
+  localStorage.setItem('minimap-chat-view', 'sessions')
+  const page = await overview()
+  expect(page.get(button).text()).toContain('Mia')
+  await page.get('textarea').setValue('Los')
+  await page.get('.phone-composer').trigger('submit')
+  await settle()
+  const move = computer.inbox.act.mock.calls[0]?.[0].move
+  expect(move).toMatchObject({ kind: 'begin', to: mia.address, body: 'Los' })
+  expect(move).not.toHaveProperty('primary', true)
 })

@@ -319,7 +319,7 @@ it.each(Object.entries(places))(
       body: { project: PROJECT, move: { kind: 'begin', to: 'agent:mia', body: 'Bitte prüfen' } }
     })
     expect(computer.inbox.act.mock.calls[0]?.[0].move).toMatchObject(
-      name === 'Liste der Inbox' ? { kind: 'begin' } : { primary: true }
+      ['Liste der Inbox', 'Liste der Chats'].includes(name) ? { kind: 'begin' } : { primary: true }
     )
   }
 )

@@ -6,8 +6,8 @@
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { recipientMenu } from '../../composer/recipient-menu'
-import { provide, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { composerField, recipientMenu } from '../../composer/recipient-menu'
+import { inject, provide, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { Plus } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
@@ -55,6 +55,7 @@ const emit = defineEmits<{ send: []; interrupt: [] }>()
 const slots = defineSlots<{ toolbar?(): unknown; way?(): unknown; place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
+const destination = inject(composerField, null)
 const field = useTemplateRef('field')
 const box = useTemplateRef('box')
 const line = useTemplateRef('line')
@@ -145,6 +146,7 @@ function keepFocus(event: MouseEvent): void {
   if (event.target instanceof Element && !event.target.closest('textarea, select, input')) event.preventDefault()
 }
 onMounted(() => {
+  if (destination) destination.value = field.value
   if (props.focused) field.value?.focus()
 })
 </script>

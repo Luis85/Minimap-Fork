@@ -158,11 +158,13 @@ describe('Bewegung der Textzeile (278)', () => {
     expect(frames()[1]).toEqual({ opacity: 0, offset: 0 })
   })
 
-  it('bewegt nichts, wenn nur der Wortlaut wechselt, und gleitet, wenn der Text zurückkommt', async () => {
+  it('bleibt mit wiederhergestelltem Entwurf in Ruhe und wächst erst beim Fokussieren', async () => {
     const { view, frames } = moving()
     await view.setProps({ placeholder: 'Nachricht nachreichen' })
     expect(frames()).toEqual([])
     await view.setProps({ modelValue: 'Weiter' })
+    expect(frames()).toEqual([])
+    await view.get('textarea').trigger('focusin')
     expect(frames()[0]).toHaveProperty('transform')
   })
 
