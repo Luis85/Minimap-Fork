@@ -16,7 +16,7 @@ const read = defineOperation({
     links: v.optional(v.array(v.picklist(relations))),
     example: v.optional(umlSchema)
   }),
-  reasons: {},
+  reasons: { 'model-invalid': 'other' },
   description:
     'List all 14 UML diagram kinds for an editable project whiteboard. Supply kind to get allowed elements, links and an example model for canvas.draw-uml.',
   example: { kind: 'sequence' }

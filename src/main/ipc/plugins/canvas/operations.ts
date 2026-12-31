@@ -23,7 +23,7 @@ export function canvasHandlers(
         if (!kind) return { ok: true, value: { kinds: list } }
         const { elements, links } = catalog[kind]
         const read = readUml(umlExample(kind))
-        if ('problem' in read) throw new Error('Invalid UML example')
+        if ('problem' in read) return { reason: 'model-invalid', detail: { path: '/example' + read.problem.path } }
         return { ok: true, value: { kinds: list, elements, links, example: read.model } }
       }
     },
