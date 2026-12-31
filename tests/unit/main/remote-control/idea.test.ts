@@ -1,5 +1,5 @@
 /** Eine Idee vom Handy (remote-control/20): eigener Worktree, was der Agent darf, und wie sie in der Liste steht. */
-import { noContent, noPast } from '@tests/fakes/pull-views'
+import { unreadHere, noPast } from '@tests/fakes/pull-views'
 import { describe, expect, it, vi } from 'vitest'
 import type { IdeaPublish } from '@src/main/ports/idea-publish'
 import type { PullViews, RemoteSources } from '@src/main/device-sessions/sources'
@@ -300,7 +300,7 @@ describe('Draft-PR', () => {
     const views: PullViews = {
       list: async () => ({ value: { project: 'p', items, syncedAt: 1 } }),
       past: noPast,
-      content: noContent,
+      ...unreadHere,
       refresh: async () => ({ value: {} }),
       read: async () => ({ reason: 'missing' })
     }

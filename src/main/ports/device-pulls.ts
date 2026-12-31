@@ -4,7 +4,8 @@ import type {
   RemoteArrangement,
   RemotePullAnswer,
   RemotePullList,
-  RemotePullSessions
+  RemotePullSessions,
+  RemotePullTicketAnswer
 } from '../../shared/remote/pulls'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 
@@ -14,8 +15,8 @@ export interface PullListWish {
   features?: true
 }
 
-/** Nur ein Teil eines Pull Requests: Seine Sessions kennt der Rechner, die Einzelheiten warten auf GitHub (remote-control/373). */
-export type PullPart = 'details' | 'sessions'
+/** Nur ein Teil eines Pull Requests oder eines seiner Tickets: Seine Sessions kennt der Rechner, die Einzelheiten warten auf GitHub (remote-control/373). */
+export type PullPart = 'details' | 'sessions' | { ticket: string }
 
 export interface DevicePulls {
   /** Das Tor lässt jede Abfrage nur im geprüften Projekt zu. */
@@ -25,7 +26,7 @@ export interface DevicePulls {
     id: string,
     signal: AbortSignal,
     part?: PullPart
-  ): Promise<{ details?: RemotePullAnswer; sessions?: RemotePullSessions } | undefined>
+  ): Promise<{ details?: RemotePullAnswer; sessions?: RemotePullSessions; ticket?: RemotePullTicketAnswer } | undefined>
   arrange(project: string, order: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
   /** Seine Kennung auf dem Rechner, wenn er zu diesem offenen Projekt gehört. */
   recordOf(project: string, id: string): Promise<string | undefined>

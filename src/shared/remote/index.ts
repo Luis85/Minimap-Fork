@@ -97,6 +97,8 @@ export const remoteItems = {
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
+  /** Ein verknüpftes Ticket zum Lesen, wie `pullTicketPath` es schreibt. */
+  pullTicket: '/pull-ticket/',
   /** Projekt und Check, bei einem eigenen auch der Pull Request, wie `checkContentPath` sie schreibt. */
   checkContent: '/check-content/',
   /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
@@ -118,6 +120,10 @@ export const remoteItems = {
   /** Einträge aus Minimap suchen, wie `findPath` es schreibt (`./mentions`). */
   find: '/find/'
 } as const
+
+/** Das Ticket mit diesem Pfad am Pull Request `id`. */
+export const pullTicketPath = (id: string, path: string): string =>
+  `${remoteItems.pullTicket}${id}/${encodeURIComponent(path)}`
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
 export const historyPath = (id: string, before: number): string => `${remoteItems.history}${id}/${before}`

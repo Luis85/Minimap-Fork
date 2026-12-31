@@ -14,9 +14,11 @@ import {
   type RemoteArrangement,
   type RemoteHanded,
   type RemotePull,
-  type RemotePullList
+  type RemotePullList,
+  type RemotePullTicketAnswer
 } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
+import { documentOf } from './documents'
 import { pullViews } from './pull-views'
 import type { PullOrder } from '../ports/pull-order'
 import { moved, openAbove, type OwnOrder } from '../../shared/remote/own-order'
@@ -329,6 +331,16 @@ export function remotePulls(parts: PullsParts) {
     return reason === 'missing' ? undefined : { reason }
   }
 
+  /** Eines seiner Tickets; ohne es nichts. */
+  async function ticketAt({ root, pull }: PullTarget, path: string): Promise<RemotePullTicketAnswer | undefined> {
+    const read = await source()
+      ?.ticket({ root, id: pull, path })
+      .catch(() => ({ reason: 'busy' }) as const)
+    if (!read || !source()) return undefined
+    if ('value' in read) return documentOf(read.value.markdown, read.value.title)
+    return read.reason === 'missing' ? undefined : { reason: 'unavailable' }
+  }
+
   async function handAt(id: string, move: HandoverMove, authorized: () => boolean): Promise<RemoteHanded> {
     const target = targetOf(id)
     if (!target || !authorized()) return { reason: 'missing' }
@@ -409,6 +421,7 @@ export function remotePulls(parts: PullsParts) {
     },
     pastAt,
     readAt,
+    ticketAt,
     combine,
     available: () => current() && !!source(),
     sync: () => (syncing ??= syncNow().finally(() => (syncing = undefined))),
@@ -426,6 +439,7 @@ export function remotePulls(parts: PullsParts) {
       return { pulls: idsOf(true), others: idsOf(false) }
     },
     read: (id: string) => at(id, (target) => readAt(id, target, lasting())),
+    ticket: (id: string, path: string) => at(id, (target) => ticketAt(target, path)),
     readAtOnce: (id: string) => at(id, (target) => readAt(id, target, lasting(), 'atOnce'))
   }
 }

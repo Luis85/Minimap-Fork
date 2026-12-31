@@ -29,6 +29,7 @@ const atGate: Record<string, string> = {
   'pulls.past': 'pull-requests.list',
   'pulls.read': 'pull-requests.inspect',
   'pulls.sessions': 'pull-requests.inspect',
+  'pulls.ticket': 'pull-requests.inspect',
   'pulls.arrange': 'remote.arrange-pull',
   'pulls.changeCheck': 'remote.change-pull-check',
   'pulls.linkTickets': 'remote.link-pull-tickets',

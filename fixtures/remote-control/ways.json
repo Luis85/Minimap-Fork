@@ -192,6 +192,15 @@
       "why": "Ein Feld der Antwort (Z219)."
     },
     {
+      "way": "GET /pull-ticket/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.inspect"
+      ],
+      "why": "Ein Feld der Antwort (remote-control/532)."
+    },
+    {
       "way": "GET /find/",
       "right": "control or start",
       "within": "projects",

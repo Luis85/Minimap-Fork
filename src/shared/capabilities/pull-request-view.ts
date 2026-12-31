@@ -64,6 +64,13 @@ export const pullRequestView = defineCapability({
         reasons: ['busy', 'missing'],
         sync: false
       }),
+      /** Eines seiner Tickets zum Lesen, aus derselben Quelle wie der Fortschritt. Andere gibt es hier nicht. */
+      ticket: method({
+        input: v.object({ root, id: v.string(), path: v.string() }),
+        output: v.object({ title: v.string(), markdown: v.string() }),
+        reasons: ['busy', 'missing'],
+        sync: false
+      }),
       /**
        * Die Einzelheiten; fragt GitHub, wenn der PR dort liegt. Was fehlt, begründet `problem`. `local`: nur, was der
        * Rechner hat, ohne auf die Plattform zu warten; was dort fehlt, ist dann kein Problem.

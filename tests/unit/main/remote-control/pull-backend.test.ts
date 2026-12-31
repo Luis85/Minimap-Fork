@@ -1,5 +1,5 @@
 /** Je Aufruf genau ein geprüftes Projekt. Weitere Worktrees dürfen die Prüfung nicht ausweiten. */
-import { noContent } from '@tests/fakes/pull-views'
+import { unreadHere } from '@tests/fakes/pull-views'
 import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import { phoneNames, projectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
@@ -53,6 +53,11 @@ function setup() {
     }
   }))
   const read = vi.fn<PullViews['read']>(async () => ({ value: { glance, view } }))
+  const ticket = vi.fn<PullViews['ticket']>(async ({ path }) =>
+    path === 'a.md'
+      ? { value: { title: 'A', markdown: '---\nstage: build\n---\n# 01: A\n\nText' } }
+      : { reason: 'missing' }
+  )
   const place = vi.fn<PullSessions['place']>(async ({ root }) => ({
     value: { worktree: root, branch: 'feature', sessions: [] }
   }))
@@ -69,7 +74,7 @@ function setup() {
   const current = () => true
   const projects = projectIds(remote, current, phoneNames('schluessel'))
   const pulls = remotePulls({
-    source: () => ({ list, past, content: noContent, read, refresh: async () => ({ value: {} }) }),
+    source: () => ({ list, past, ...unreadHere, ticket, read, refresh: async () => ({ value: {} }) }),
     handover: () => undefined,
     renewed: async () => undefined,
     handToAutopilot: async (_target, work) => work(),
@@ -93,7 +98,7 @@ function setup() {
   })
   const backend = createPullBackend(pulls, access, projects, undefined)
   const [first, copy, third] = projects.list().map((p) => p.id) as [string, string, string]
-  return { backend, first, copy, third, list, past, read, place, local, elsewhere, blocked, pages }
+  return { backend, first, copy, third, list, past, read, ticket, place, local, elsewhere, blocked, pages }
 }
 
 it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks, Tickets und Sessions', async () => {
@@ -114,6 +119,22 @@ it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks,
   expect(elsewhere).not.toHaveBeenCalled()
   expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr', signal: expect.any(AbortSignal) })
   expect(place).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
+})
+
+it('liest ein verknüpftes Ticket allein, nur im eigenen Projekt, und nennt sonst nichts', async () => {
+  const { backend, first, third, read, ticket, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const ask = (project: string, path: string) =>
+    backend.inspect(project, id, new AbortController().signal, { ticket: path })
+  expect(await ask(first, 'a.md')).toEqual({ ticket: { title: '01: A', text: 'Text' } })
+  expect(ticket).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr', path: 'a.md' })
+  expect(await ask(third, 'a.md')).toBeUndefined()
+  expect(ticket).toHaveBeenCalledOnce()
+  expect(await ask(first, 'fremd.md')).toBeUndefined()
+  ticket.mockResolvedValueOnce({ reason: 'busy' })
+  expect(await ask(first, 'a.md')).toEqual({ ticket: { reason: 'unavailable' } })
+  expect(read).not.toHaveBeenCalled()
+  expect(place).not.toHaveBeenCalled()
 })
 
 it('liest beim Öffnen einmal voll, auch wenn das Handy Einzelheiten und Sessions getrennt holt', async () => {

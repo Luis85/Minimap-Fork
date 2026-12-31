@@ -45,6 +45,7 @@ import type {
   RemotePullAnswer,
   RemotePullList,
   RemotePullSessions,
+  RemotePullTicketAnswer,
   RemoteWaiting
 } from '../../shared/remote/pulls'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
@@ -149,6 +150,8 @@ export interface RemotePulls {
   read(id: string): Promise<RemotePullAnswer | undefined>
   /** Dasselbe, ohne auf die Plattform zu warten: der letzte Stand oder der aus Git (remote-control/214). */
   readAtOnce(id: string): Promise<RemotePullAnswer | undefined>
+  /** Eines seiner Tickets zum Lesen (remote-control/532); `path`: im Projekt. */
+  ticket(id: string, path: string): Promise<RemotePullTicketAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */

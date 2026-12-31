@@ -2,7 +2,7 @@
  * Die Frage des Autopiloten vom Handy beantworten (remote-control/25): Die Antwort beginnt eine Session im Worktree des
  * Pull Requests. Session und Autopilot schreiben nie gleichzeitig in denselben Branch; an GitHub geht von hier nichts.
  */
-import { noContent, noPast } from '@tests/fakes/pull-views'
+import { unreadHere, noPast } from '@tests/fakes/pull-views'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
@@ -53,7 +53,7 @@ async function computer() {
     sources: {
       pulls: () => ({
         past: noPast,
-        content: noContent,
+        ...unreadHere,
         refresh: async () => ({ value: {} }),
         list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
         read: async () => ({ reason: 'busy' })

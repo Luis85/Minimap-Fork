@@ -34,15 +34,17 @@ export function createPullBackend(
     if (signal.aborted || !root || !pulls.available()) return
     const target = pulls.targetOf(id, root.path)
     if (!target) return
-    const [details, sessions] = await Promise.all([
-      part === 'sessions' ? undefined : pulls.readAt(id, target, signal),
-      part === 'details' ? undefined : pullSessions.listAt(id, target)
+    const only = typeof part === 'object' ? part : undefined
+    const [details, sessions, ticket] = await Promise.all([
+      only || part === 'sessions' ? undefined : pulls.readAt(id, target, signal),
+      only || part === 'details' ? undefined : pullSessions.listAt(id, target),
+      only && pulls.ticketAt(target, only.ticket)
     ])
-    if (signal.aborted || (!details && !sessions)) return
+    if (signal.aborted || (!details && !sessions && !ticket)) return
     if (!(await projects.checked(project)) || !pulls.available() || !pulls.targetOf(id, root.path)) return
     // Die Kennung des Projekts braucht das Handy für Aufträge an seine Checks (checks/23).
     const known = details && 'view' in details ? { ...details, projectId: project } : details
-    return { ...(known && { details: known }), ...(sessions && { sessions }) }
+    return { ...(known && { details: known }), ...(sessions && { sessions }), ...(ticket && { ticket }) }
   }
 
   async function arrange(

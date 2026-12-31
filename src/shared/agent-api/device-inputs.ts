@@ -87,7 +87,9 @@ export const deviceInputs = Object.freeze({
     project,
     id: project,
     /** Nur dieser Teil; ohne Angabe beides. */
-    part: v.exactOptional(v.picklist(['details', 'sessions']))
+    part: v.exactOptional(v.picklist(['details', 'sessions'])),
+    /** Statt dessen nur dieses seiner Tickets, mit seinem Pfad im Projekt. */
+    ticket: v.exactOptional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(1024)))
   }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
   'remote.change-pull-check': v.strictObject({ project, order: remotePullCheckOrder }),

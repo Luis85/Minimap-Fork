@@ -32,6 +32,7 @@ export function pullClient(
   | 'withFeatures'
   | 'past'
   | 'read'
+  | 'ticket'
   | 'sessions'
   | 'arrange'
   | 'changeCheck'
@@ -55,7 +56,8 @@ export function pullClient(
   }
   async function inspect(id: string, part: PullPart) {
     const project = backend.project(id)
-    if (project) return read(await gate?.call('pull-requests.inspect', { project, id, part }), remoteInspection)
+    const only = typeof part === 'object' ? part : { part }
+    if (project) return read(await gate?.call('pull-requests.inspect', { project, id, ...only }), remoteInspection)
   }
   return {
     available,
@@ -63,6 +65,7 @@ export function pullClient(
     withFeatures: () => listAll({ features: true }),
     past: (from) => listAll({ past: from }),
     read: async (id) => (await inspect(id, 'details'))?.details,
+    ticket: async (id, ticket) => (await inspect(id, { ticket }))?.ticket,
     sessions: async (id) => (await inspect(id, 'sessions'))?.sessions,
     async arrange(order, authorized) {
       const project = backend.project(order.pull)

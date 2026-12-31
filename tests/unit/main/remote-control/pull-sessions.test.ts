@@ -2,7 +2,7 @@
  * Sessions zu einem Pull Request (remote-control/13): was der Rechner beim direkten Aufruf selbst prüft. Der Anbieter ist
  * nachgestellt; der Kern kennt keine Erweiterung.
  */
-import { noContent, noPast } from '@tests/fakes/pull-views'
+import { unreadHere, noPast } from '@tests/fakes/pull-views'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
@@ -48,7 +48,7 @@ async function computer() {
   const state = { on: true }
   const views: ImplOf<'pull-request-view', 'main'> = {
     past: noPast,
-    content: noContent,
+    ...unreadHere,
     refresh: async () => ({ value: {} }),
     list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
     read: async () => ({ reason: 'busy' })

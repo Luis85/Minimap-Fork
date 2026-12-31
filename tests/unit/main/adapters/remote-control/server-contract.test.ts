@@ -22,7 +22,7 @@ describe('Wege des Servers', () => {
       read: some,
       earlier: some,
       starts: { ...none.starts, offer: async () => ({ providers: [] }) as never },
-      pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some },
+      pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some, ticket: some },
       inbox: { ...none.inbox, available: () => true, read: some },
       agents: { ...none.agents, available: () => true, read: some },
       pages: { ...none.pages, read: some, ticket: some },
@@ -39,7 +39,8 @@ describe('Wege des Servers', () => {
   const tails: Record<string, string> = {
     [remoteItems.history]: id + '/5',
     [remoteItems.agent]: id + '/reviewer',
-    [remoteItems.pageTicket]: id + '/shop/12'
+    [remoteItems.pageTicket]: id + '/shop/12',
+    [remoteItems.pullTicket]: id + '/a.md'
   }
 
   /** Ob der Server unter dieser Adresse etwas liest, geprüft am echten Server. */

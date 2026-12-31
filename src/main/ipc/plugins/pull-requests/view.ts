@@ -221,6 +221,15 @@ export function pullRequestViews(
       const { problem: _unasked, ...view } = viewOf(pr, tickets, config, { reason: 'busy' })
       return { value: { glance: glanceOf(pr, tickets, config), view, recorded: isRecorded(pr) } }
     },
+    async ticket({ root, id, path }) {
+      const found = await pick(root, id)
+      if ('reason' in found) return found
+      const { project, pr } = found
+      // Aus der Arbeitskopie genügt die eine Datei.
+      const own = isRecorded(pr) ? { ...pr, tickets: pr.tickets.filter((one) => one === path) } : pr
+      const read = (await ticketsOf(root, project, own, { glance: true })).find((one) => one.path === path)?.ticket
+      return read ? { value: { title: read.title, markdown: read.markdown } } : { reason: 'missing' }
+    },
     async read({ root, id, local, signal }) {
       if (signal.aborted) return refusal('unavailable')
       const found = await pick(root, id)

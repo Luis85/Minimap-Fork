@@ -132,7 +132,18 @@ export const prView = v.object({
   base: v.nullable(v.string()),
   /** `state`: der Titel der Spalte; fehlt, wenn sich das Ticket auf dem Rechner nicht lesen lässt. */
   tickets: v.object({
-    items: v.array(v.object({ name: v.string(), state: v.exactOptional(v.string()) })),
+    items: v.array(
+      v.object({
+        name: v.string(),
+        state: v.exactOptional(v.string()),
+        /** Sein Pfad im Projekt; damit lässt es sich öffnen und lösen. Eine ältere Fassung schickt ihn nicht. */
+        path: v.exactOptional(v.string()),
+        /** Zählt im Fortschritt als gebaut. */
+        built: v.exactOptional(v.literal(true)),
+        /** Auf dem Rechner gibt es keine lesbare Datei dazu. */
+        missing: v.exactOptional(v.literal(true))
+      })
+    ),
     total: count
   }),
   problem: v.exactOptional(v.picklist(problems)),

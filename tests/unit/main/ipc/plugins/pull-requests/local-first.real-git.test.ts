@@ -101,7 +101,17 @@ async function setup(folder: string) {
     const { title, progress } = row!
     return { title, progress, description: read.value.view.description.split('\n')[0] }
   }
-  return { root, git, write, onBranch, shown, refresh: () => view.refresh({ root }) }
+  /** Die Tickets der Seite und eines davon geöffnet. */
+  async function opened(path: string) {
+    const listed = await view.list({ root })
+    const { id } = ('value' in listed && listed.value.items[0]) || { id: '' }
+    const content = await view.content({ root, id })
+    return {
+      items: 'value' in content && content.value.view.tickets.items,
+      read: await view.ticket({ root, id, path })
+    }
+  }
+  return { root, git, write, onBranch, shown, opened, refresh: () => view.refresh({ root }) }
 }
 
 function it(name: string, work: (all: Awaited<ReturnType<typeof setup>>, folder: string) => Promise<void>): void {
@@ -163,4 +173,25 @@ it('zählt alle verknüpften Tickets, auch wenn es mehr sind, als es liest', asy
   })
   await git(root, 'switch', '-q', 'thema')
   expect((await shown()).progress).toEqual({ built: 100, total: 130 })
+})
+
+it('öffnet ein verknüpftes Ticket aus derselben Quelle, auch ohne Commit, und kein anderes', async (all) => {
+  const { root, git, write, onBranch, opened } = all
+  await onBranch({ [RECORD]: record('Hier', [first, second]), [first]: ticket(true) })
+  const other = '.scratch/shop/issues/03-c.md'
+  // Der Branch liegt nur im Verlauf: Gelesen wird seine Spitze, nicht der Hauptordner.
+  await write(root, { [second]: ticket(true), [other]: ticket(true) })
+  const committed = await opened(first)
+  expect(committed.read).toMatchObject({ value: { title: 'A', markdown: ticket(true) } })
+  expect(committed.items).toEqual([
+    { name: 'shop/01 A', state: expect.any(String), path: first, built: true },
+    { name: 'shop/02-b', path: second, missing: true }
+  ])
+  await rm(join(root, '.scratch'), { recursive: true })
+  await git(root, 'switch', '-q', 'thema')
+  await write(root, { [second]: ticket(false), [other]: ticket(true) })
+  const here = await opened(second)
+  expect(here.read).toMatchObject({ value: { markdown: ticket(false) } })
+  expect(here.items).toMatchObject([{ built: true }, { path: second }])
+  expect((await opened(other)).read).toEqual({ reason: 'missing' })
 })

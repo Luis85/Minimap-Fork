@@ -322,12 +322,15 @@ function inspected(result: PrResult<PrInspection>, outcomes: ReadonlyMap<string,
 }
 
 /** `mehrere-konten/21 Konto je Projekt`; ohne lesbares Ticket der Name seiner Datei. */
-function ticketView({ path, ticket }: PrTicket, config: WorkflowConfig): PrView['tickets']['items'][number] {
-  if (!ticket) return { name: name(path.replace(/^.*?([^/]+)\/issues\/([^/]+)\.md$/, '$1/$2')) }
+function ticketView(read: PrTicket, config: WorkflowConfig): PrView['tickets']['items'][number] {
+  const { path, ticket } = read
+  if (!ticket) return { name: name(path.replace(/^.*?([^/]+)\/issues\/([^/]+)\.md$/, '$1/$2')), path, missing: true }
   const column = columnOf(ticket, config)
   return {
     name: name(`${ticket.feature}/${ticket.number} ${ticket.title}`),
-    state: config.columns.find(({ id }) => id === column)?.title ?? column
+    state: config.columns.find(({ id }) => id === column)?.title ?? column,
+    path,
+    ...(isBuilt(read, config) && { built: true as const })
   }
 }
 

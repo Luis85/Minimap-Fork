@@ -2,7 +2,7 @@
  * Pull Requests auf dem Handy (remote-control/12): was der Hauptprozess selbst prüft und was über den lokalen Server mit
  * gültigem Zugang geht. Der Anbieter ist nachgestellt; nichts hier fragt GitHub.
  */
-import { noContent, noPast } from '@tests/fakes/pull-views'
+import { unreadHere, noPast } from '@tests/fakes/pull-views'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
@@ -56,7 +56,7 @@ function computer() {
     return { value: { project, items: [glance('github-org-' + project)], syncedAt: 400_000 } }
   })
   const read = vi.fn<Views['read']>(async ({ id }) => ({ value: { glance: glance(id), view } }))
-  const content = vi.fn<Views['content']>(noContent)
+  const content = vi.fn<Views['content']>(unreadHere.content)
   const refresh = vi.fn<Views['refresh']>(async () => ({ value: {} }))
   const hand = vi.fn<Handover['hand']>(async () => ({ value: true }))
   const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'github' }))
@@ -65,7 +65,7 @@ function computer() {
   const chatsOn = vi.fn<Parts['chatsOn']>(async () => new Map())
   const own = jsonPullOrder(memoryAppData().appData)
   const pulls = remotePulls({
-    source: () => (state.on ? { list, past: noPast, content, read, refresh } : undefined),
+    source: () => (state.on ? { list, past: noPast, ...unreadHere, content, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
     renewed,
     handToAutopilot,
@@ -436,6 +436,7 @@ describe('über den Server', () => {
         past: async () => ({ rows: [], branches: [], projects: [] }),
         withFeatures: async () => ({ rows: [], branches: [], projects: [] }),
         sessions: async () => undefined,
+        ticket: async () => undefined,
         arrange: async () => ({}),
         changeCheck: async () => ({ reason: 'gone' }),
         linkTickets: async () => ({ reason: 'gone' }),

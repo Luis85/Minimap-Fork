@@ -1,5 +1,5 @@
 /** „PR erstellen“ in einem Chat (remote-control/212): welcher Chat es darf, was er zeigt, und dass nur einer entsteht. */
-import { noContent, noPast } from '@tests/fakes/pull-views'
+import { unreadHere, noPast } from '@tests/fakes/pull-views'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkPublish } from '@src/main/ports/work-publish'
 import { absolutePath } from '@src/shared/brands'
@@ -39,7 +39,7 @@ async function working(folder: RemoteStart['folder'] = 'worktree') {
       branchOf: async () => 'minimap/export',
       pulls: () => ({
         past: noPast,
-        content: noContent,
+        ...unreadHere,
         refresh: async () => ({ value: {} }),
         list: async () => ({
           value: {
