@@ -13,6 +13,7 @@ const props = defineProps<{
   bubbles?: boolean
   compact?: boolean
   /** Ob dieses Gerät antworten darf. */ allowed: boolean
+  /** Ob es eine Pause aufheben darf. */ resumes: boolean
   locked: boolean
 }>()
 defineEmits<{ order: [order: InboxOrder, action: InboxOrder['actions'][number]]; halt: [on: boolean] }>()
@@ -41,6 +42,7 @@ const next = computed(() => openQuestion(props.chat)?.id)
       :orders="chat.orders"
       :halt="chat.halt"
       :allowed="allowed"
+      :resumes="resumes"
       :locked="locked"
       @act="(order, action) => $emit('order', order, action)"
       @halt="$emit('halt', $event)"

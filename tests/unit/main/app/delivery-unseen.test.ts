@@ -11,7 +11,7 @@ import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
 import { createInboxDelivery } from '@src/main/agent-inbox'
 import { defaultDeliverySettings } from '@src/shared/agent-inbox/delivery'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
-import type { TurnInput } from '@src/shared/agent-provider'
+import type { ProviderAuthStatus, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'
 
@@ -36,6 +36,7 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
   /** Eine App oder ein Server über demselben Journal. `messages`: was beim Öffnen schon in der Inbox liegt. */
   function start(messages: InboxMessage[] = []) {
     const turns: { input: TurnInput; signal: AbortSignal; finish(): void }[] = []
+    const auth: { status: ProviderAuthStatus } = { status: 'signed-in' }
     let shown: InboxSnapshot = snapshot(messages)
     let notify = (_: InboxSnapshot): void => undefined
     const delivery = createInboxDelivery({
@@ -45,7 +46,7 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
         return { read: async () => shown, dispose: () => undefined }
       },
       provider: {
-        authStatus: async () => 'signed-in',
+        authStatus: async () => auth.status,
         turns: {
           async *startTurn(input, signal) {
             const finished = await new Promise<boolean>((resolve) => {
@@ -65,6 +66,7 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
     })
     const rows = async () => (await delivery.read(root)).deliveries
     const app = {
+      auth,
       turns,
       delivery,
       rows,
@@ -78,7 +80,7 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
       /** Der Nutzer schreibt vom Handy: veröffentlicht, dann gemeldet. */
       send(next: InboxMessage) {
         app.post(next)
-        delivery.send(root, next.id)
+        delivery.send(root, next.id, root)
       },
       reaches: (...expected: object[]) =>
         vi.waitFor(async () => expect(await rows()).toMatchObject(expected), patience),
@@ -99,7 +101,7 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
     await server.reaches({ status: 'running', attempt: 1 })
     server.turns[0]!.finish()
     await server.reaches({ status: 'completed', attempt: 1 })
-    server.delivery.send(root, uid(1))
+    server.delivery.send(root, uid(1), root)
     await quiet()
     expect(server.turns).toHaveLength(1)
   })
@@ -191,7 +193,7 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
     open.dispose()
     await server.reaches({ status: 'uncertain', reason: 'interrupted' })
     expect(server.turns[0]!.signal.aborted).toBe(true)
-    server.delivery.send(root, uid(2))
+    server.delivery.send(root, uid(2), root)
     expect(server.delivery.mayBegin(root, uid(2))).toBe(false)
     server.post(message(2))
     server.open()
@@ -218,6 +220,46 @@ describe('Zustellung ohne Fenster', { timeout: 30_000 }, () => {
     await quiet()
     expect(server.turns).toHaveLength(1)
     expect((await server.delivery.read(root)).settings.paused).toBe(true)
+  })
+
+  it('Gehaltenes belegt keinen Platz der Warteschlange', async () => {
+    const server = start([message(1)])
+    server.open()
+    await server.reaches(held)
+    await server.delivery.configure(root, { ...defaultDeliverySettings, queue: 1, concurrent: 1 })
+    server.send(message(2, { threadId: uid(902), to: ['agent:tester'] }))
+    await server.reaches(held, { status: 'running' })
+  })
+
+  it('was der Nutzer schickte und auf das Konto wartet, beginnt von selbst, sobald es bereit ist', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const server = start([other(3)])
+      server.open()
+      await server.reaches(held)
+      server.auth.status = 'signed-out'
+      server.send(message(1))
+      await server.reaches(held, { status: 'blocked', reason: 'signed-out' })
+      server.auth.status = 'signed-in'
+      await vi.advanceTimersByTimeAsync(31_000)
+      await server.reaches(held, { status: 'running' })
+      expect(server.turns).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('was der Nutzer schickt, während der Ordner noch öffnet, beginnt danach von selbst, anderes nicht', async () => {
+    const server = start([other(3), message(1)])
+    const locked = { reason: 'unavailable' } as const
+    const free = { value: { id: 'inbox', context: root, root, checkout: null } }
+    let found: typeof locked | typeof free = locked
+    server.delivery.follow({ holding: async () => found }, root, () => server.open())
+    await quiet()
+    server.delivery.send(root, uid(1), root)
+    found = free
+    await server.reaches(held, { status: 'running' })
+    expect(server.turns).toHaveLength(1)
   })
 
   it('ein gescheiterter Lauf beginnt nur auf erneuten Tipp wieder', async () => {

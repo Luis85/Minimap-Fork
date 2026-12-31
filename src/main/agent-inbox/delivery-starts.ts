@@ -17,6 +17,8 @@ import type { DeliveryRecord } from './delivery-journal'
 export interface DeliveryStarts {
   /** Dieser Auftrag wartet auf den Nutzer, obwohl er sonst an der Reihe sein könnte. */
   holds(row: DeliveryRecord, rows: Iterable<DeliveryRecord>): boolean
+  /** Der Nutzer löste diesen Auftrag selbst aus, oder ein Fenster zeigt den Ordner. */
+  permits(row: DeliveryRecord, rows: Iterable<DeliveryRecord>): boolean
   /** Der Nutzer startet diese Aufträge selbst. */
   tapped(rows: readonly DeliveryRecord[]): void
 }
@@ -37,6 +39,7 @@ export function createDeliveryStarts(shown: () => boolean) {
   }
 
   return {
+    permits: permitted,
     holds: (row, rows) => waiting(row) && !permitted(row, rows),
     tapped(rows) {
       for (const { id, attempt } of rows) attempts.set(id, attempt)

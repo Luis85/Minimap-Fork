@@ -72,6 +72,20 @@ it('schreibt in die Inbox nur mit dem Recht zu starten', async () => {
   expect(inbox.act).toHaveBeenCalledOnce()
 })
 
+it('hält mit dem Recht zu starten an, setzt aber nur mit dem Recht für Freigaben fort (remote-control/504)', async () => {
+  const { chat, inbox } = computer()
+  const { call, grant } = await pairedDevice(chat, cleanups, { start: true })
+  const halt = (on: boolean) => call('/inbox', { ...letter(), move: { kind: 'halt', chat: chatId, on } })
+  expect((await halt(true)).status).toBe(200)
+  expect((await halt(false)).status).toBe(403)
+  expect(inbox.act).toHaveBeenCalledOnce()
+  await grant({ start: true, control: true })
+  expect((await halt(false)).status).toBe(200)
+  await grant({ control: true, start: false })
+  expect((await halt(false)).status).toBe(403)
+  expect(inbox.act).toHaveBeenCalledTimes(2)
+})
+
 it('ändert Agenten nur mit beiden Rechten, auch wenn eines während der Arbeit entfällt', async () => {
   const { chat, agents } = computer()
   const { call, grant } = await pairedDevice(chat, cleanups, { start: true })

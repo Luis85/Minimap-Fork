@@ -57,11 +57,14 @@ export const remoteInbox: typeof german = {
     interrupted: 'Interrupted · Assign again',
     locked: 'Folder locked · Trying again',
     journal: 'Delivery failed · Restart Minimap',
-    unstarted: 'Not started · Send again'
+    unstarted: 'Not started · Send again',
+    pending: 'Not begun yet',
+    'folder-closed': 'Folder closed · Open it on the computer'
   },
   emergency: 'Emergency stop',
   emergencyAsk: 'Stop all agents in all folders?',
   resume: 'Resume',
+  resumeThere: 'Resume on the computer',
   action: { run: 'Start', retry: 'Try again', stop: 'Stop', cancel: 'Discard' },
   actionFor: (action: string, agent: string): string => `${action}: ${agent}`,
   confirm: {

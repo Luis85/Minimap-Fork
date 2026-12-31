@@ -5,7 +5,7 @@
  * - **Fenster geschlossen:** Eine Nachricht aus einer geschlossenen Umgebung wartet auf ihr Öffnen (E250). Ein
  *   beschlossener Gedanke hält dabei die nächsten Nachrichten seines Chats auf; der Nutzer kann ihn abbrechen (`cancel`).
  * - **Kein Fenster zeigt den Ordner** (`minimap serve`): Dann beginnt nur, was der Nutzer gerade selbst schickte oder
- *   startete (`mayBegin`, remote-control/504); alles andere wartet mit demselben Grund.
+ *   startete (`mayBegin`, remote-control/504); alles andere wartet mit `awaiting-start`.
  * - **Ordner gelöscht:** Dieses Fenster geht nie wieder auf. Die Nachricht wartet dann nicht, sondern endet einmal mit
  *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragen jeder Weckruf und jede Übersicht neu
  *   (`look`): Ein Ereignis gibt es dazu nicht.
@@ -62,9 +62,15 @@ export function createWaiting({ world, isOpen, mayBegin, halts, files, changed, 
   const environmentOf = ({ chat, effect }: Due) =>
     messageOf(chat, effect.message)?.environment as AbsolutePath | undefined
   const isGone = (environment: AbsolutePath) => !isOpen(environment) && gone.has(environment)
-  /** Wartet diese Nachricht auf ein Fenster? */
-  const isHeld = (environment: AbsolutePath, message: string) =>
-    isOpen(environment) ? !mayBegin(message) : !gone.has(environment)
+  /**
+   * Worauf diese Nachricht wartet: auf das Öffnen ihrer Umgebung oder, wenn sie offen ist, auf den Start des Nutzers.
+   * Nur den zweiten Grund räumt ein Start aus.
+   */
+  function heldBy(environment: AbsolutePath, message: string): 'window-closed' | 'awaiting-start' | undefined {
+    if (isOpen(environment)) return mayBegin(message) ? undefined : 'awaiting-start'
+    return gone.has(environment) ? undefined : 'window-closed'
+  }
+  const isHeld = (environment: AbsolutePath, message: string) => heldBy(environment, message) !== undefined
 
   /**
    * Muss sie warten, weil der Nutzer anhält oder ihre Umgebung geschlossen ist? Eine Antwort wartet auf keines: Sie
@@ -80,10 +86,16 @@ export function createWaiting({ world, isOpen, mayBegin, halts, files, changed, 
   const isStuck = (due: Due, chat: string, message: string): boolean =>
     due.chat === chat && due.effect.message === message && waits(due, () => false)
 
-  const haltOf = (chat: string, environment: string, message: string): AgentHalt | undefined =>
-    halts()?.all ??
-    (halts()?.chats.includes(chat) ? 'chat-paused' : undefined) ??
-    (isHeld(environment as AbsolutePath, message) ? 'window-closed' : undefined)
+  /** Hält ein anderer beschlossener Gedanke diesen Chat auf? Dann begönne auch nach einem Start nichts. */
+  const isBehind = (chat: string, message: string) =>
+    rested.some((due) => due.effect.message !== message && isStuck(due, chat, due.effect.message))
+
+  function haltOf(chat: string, environment: string, message: string): AgentHalt | undefined {
+    const pause = halts()?.all ?? (halts()?.chats.includes(chat) ? 'chat-paused' : undefined)
+    if (pause) return pause
+    const held = heldBy(environment as AbsolutePath, message)
+    return held === 'awaiting-start' && isBehind(chat, message) ? undefined : held
+  }
 
   /** Stellt fest, welche geschlossenen Umgebungen es nicht mehr gibt: die von allem, was wartet, und diese. */
   async function look(environments: readonly (AbsolutePath | undefined)[] = []): Promise<void> {

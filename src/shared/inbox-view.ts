@@ -76,7 +76,8 @@ export type InboxMessageView = v.InferOutput<typeof inboxMessageView>
 /**
  * Warum ein Auftrag nicht läuft (remote-control/504). `busy`: Ein anderer Lauf geht vor. `locked`: Der Ordner ist gerade
  * gesperrt, etwa während eines Commits. `journal`: Bis zum Neustart beginnt nichts. `mailbox`: Sein eigenes Programm holt
- * ihn ab. `unstarted`: Zu dieser Nachricht begann nichts.
+ * ihn ab. `unstarted`: Zu dieser Nachricht beginnt sicher nichts mehr. `pending`: Noch begann nichts, es kann aber folgen.
+ * `folder-closed`: Der Ordner, aus dem die Nachricht kommt, ist am Rechner nicht offen.
  */
 const inboxWhy = v.picklist([
   'paused',
@@ -91,9 +92,14 @@ const inboxWhy = v.picklist([
   'interrupted',
   'locked',
   'journal',
-  'unstarted'
+  'unstarted',
+  'pending',
+  'folder-closed'
 ])
 export type InboxWhy = v.InferOutput<typeof inboxWhy>
+
+/** Einen Grund aus einer neueren Fassung lässt eine ältere Seite weg, statt die ganze Unterhaltung abzulehnen. */
+const knownWhy = v.fallback(v.optional(inboxWhy), undefined)
 
 const inboxOrderActions = ['run', 'retry', 'stop', 'cancel'] as const
 /** Ein offener Auftrag an einen Agenten und was sich mit ihm tun lässt. */
@@ -102,7 +108,7 @@ export const inboxOrder = v.object({
   agent: v.string(),
   state: v.picklist(['queued', 'approval', 'running', 'failed', 'uncertain', 'blocked']),
   actions: v.array(v.picklist(inboxOrderActions)),
-  why: v.exactOptional(inboxWhy),
+  why: v.exactOptional(knownWhy),
   /** Wie es weitergeht, entscheidet jemand am Rechner. */
   elsewhere: v.exactOptional(v.literal(true))
 })

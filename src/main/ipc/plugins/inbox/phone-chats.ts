@@ -40,7 +40,7 @@ interface ChatParts extends InboxSources {
   writer: Pick<InboxThreadWriter, 'create' | 'send' | 'publishMessage' | 'change'>
   delivery: Pick<
     InboxDelivery,
-    'read' | 'control' | 'send' | 'begin' | 'emergency' | 'configure' | 'waits' | 'journalFailed'
+    'read' | 'control' | 'send' | 'begin' | 'emergency' | 'configure' | 'catchUp' | 'waits' | 'journalFailed'
   >
   /** Der mitgelieferte Agent; er hat keine Zustellungen, nur einen Stand je Nachricht. */
   agents?: Pick<MinimapAgents, 'overview' | 'stop'> | undefined
@@ -148,6 +148,7 @@ export function phoneChats(parts: ChatParts): Chats {
   async function opened(context: AbsolutePath) {
     const inbox = await openInbox(parts, context)
     if (!inbox) return
+    await delivery.catchUp(inbox.root)
     const state = await delivery.read(inbox.root)
     const { deliveries } = state
     const agents = (await parts.agents?.overview(context, { recent: true })) ?? []
@@ -185,7 +186,7 @@ export function phoneChats(parts: ChatParts): Chats {
         ...{ context, snapshot, writer, coordinator, live, inboxProfile: parts.inboxProfile },
         ...(initial && { initial }),
         // Ohne Fenster beginnt nur, was der Nutzer selbst schickt (remote-control/504).
-        posted: (id) => delivery.send(root, id)
+        posted: (id) => delivery.send(root, id, context)
       },
       chat === undefined ? { ...message, mode: 'addressed' } : { ...message, threadId: chat }
     )
@@ -199,8 +200,7 @@ export function phoneChats(parts: ChatParts): Chats {
   ): { ok: true } | { reason: string } {
     const { chat, message } = known
     if (action === 'run' && awaitsStart(known)) {
-      delivery.begin(root, message)
-      return { ok: true }
+      return delivery.begin(root, message) ? { ok: true } : { reason: 'changed' }
     }
     const ends = action === (known.state === 'running' ? 'stop' : 'cancel')
     const stopped = ends && parts.agents?.stop(context, { agent: SHIPPED_AGENT_ID, chat, message })
@@ -346,7 +346,7 @@ export function phoneChats(parts: ChatParts): Chats {
       const answer = { threadId: chat, messageId, action: { kind: 'answer' as const, option, note } }
       const options = { coordinator, context, deliveries, live }
       const answered = await answerInboxQuestion(writer, root, snapshot, answer, parts.autopilot, options)
-      if ('ok' in answered) delivery.send(root, answered.id)
+      if ('ok' in answered) delivery.send(root, answered.id, context)
       return settled(chat, answered)
     }
   }

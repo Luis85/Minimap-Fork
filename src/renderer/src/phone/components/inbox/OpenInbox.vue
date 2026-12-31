@@ -74,6 +74,7 @@ const progress = computed(() => (acting.value ? t.value.sending : updating.value
 const locked = computed(() => acting.value || !online.value || !fresh.value)
 /** Was dieses Gerät an der Unterhaltung ändern darf; im Archiv nichts. */
 const allowed = computed(() => device.value.start && !!chat.value && !chat.value.row.archived)
+const resumes = computed(() => allowed.value && device.value.control)
 /** Die gewählte Möglichkeit gilt nur für ihre Frage. */
 const option = ref('')
 watch(
@@ -138,6 +139,7 @@ async function archive(): Promise<void> {
         v-model:option="option"
         :chat="recent"
         :allowed="allowed"
+        :resumes="resumes"
         :locked="locked"
         @order="act"
         @halt="halt"

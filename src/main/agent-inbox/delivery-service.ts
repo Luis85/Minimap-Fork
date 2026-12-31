@@ -45,7 +45,8 @@ interface DeliveryObserver {
 }
 type WatchInbox = (
   root: AbsolutePath,
-  listener: (snapshot: InboxSnapshot) => void
+  listener: (snapshot: InboxSnapshot) => void,
+  rests: () => boolean
 ) => Disposable & { read(): Promise<InboxSnapshot> }
 
 interface DeliveryServiceParts extends DeliveryRuntime, StopParts {
@@ -53,6 +54,9 @@ interface DeliveryServiceParts extends DeliveryRuntime, StopParts {
   watchInbox: WatchInbox
   log: Pick<Logger, 'error'>
 }
+
+/** So oft sieht die Zustellung nach, was auf Konto, Session oder Anspruch wartet. */
+const BEAT_MS = 30_000
 
 class EnvironmentDelivery {
   readonly listeners = new Set<Listener>()
@@ -67,6 +71,7 @@ class EnvironmentDelivery {
   private journal: DeliveryJournal | undefined
   private watch: Disposable | undefined
   private generation = 0
+  private refreshedAt = 0
   private timer: NodeJS.Timeout | undefined
   private readonly retry = createRetry(() => {
     this.unwatch()
@@ -175,7 +180,7 @@ class EnvironmentDelivery {
         })
         .catch((error: unknown) => this.parts.log.error('Inbox-Zustellung abgleichen', error))
     }
-    const watch = this.parts.watchInbox(this.root, receive)
+    const watch = this.parts.watchInbox(this.root, receive, () => this.rests())
     this.watch = watch
     void this.engine.then((engine) => {
       if (this.watch === watch) engine?.resume()
@@ -186,11 +191,29 @@ class EnvironmentDelivery {
       .catch((error: unknown) => this.parts.log.error('Inbox für Zustellungen lesen', error))
     // Bei belegter Session oder fehlender Anmeldung erneut nachsehen. Eine leere Warteschlange bleibt still.
     this.timer = setInterval(() => {
-      void this.engine
-        .then((engine) => engine?.refresh())
-        .catch((error: unknown) => this.parts.log.error('Inbox aktualisieren', error))
-    }, 30_000)
+      if (!this.rests()) void this.refresh()
+    }, BEAT_MS)
     this.timer.unref()
+  }
+
+  /**
+   * Zeigt ihn kein Fenster, läuft nichts und wartet nichts, was der Nutzer auslöste? Dann gleicht nichts im Takt ab; es
+   * wecken der Wächter, `send`, ein Start und wer am Handy nachsieht (`catchUp`).
+   */
+  private rests(): boolean {
+    return !this.shown() && !!this.current && !this.current.expects()
+  }
+
+  refresh(): Promise<void> {
+    this.refreshedAt = this.parts.now()
+    return this.engine
+      .then((engine) => engine?.refresh())
+      .catch((error: unknown) => this.parts.log.error('Inbox aktualisieren', error))
+  }
+
+  /** Holt in der Ruhe nach, was sonst der Takt täte, höchstens so oft wie er. */
+  async catchUp(): Promise<void> {
+    if (this.rests() && this.parts.now() - this.refreshedAt >= BEAT_MS) await this.refresh()
   }
 
   private unwatch(): void {
@@ -239,6 +262,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   const follows = createDeliveryFollows({
     stops: () => stops,
     stopped: () => void kept.settle(),
+    sent: (root, messageId) => send(root, messageId),
     changed(root) {
       const now = environments.get(root)?.now() ?? emptyDeliverySnapshot
       for (const observer of observers) observer.changed(root, now)
@@ -265,7 +289,11 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     entry.listeners.add(onChange)
     if (unseen) entry.unseen.add(onChange)
     entry.follow()
-    if (entry.shown() !== before) entry.startsChanged()
+    if (entry.shown() !== before) {
+      entry.startsChanged()
+      // In der Ruhe fiel der Takt aus: Das Fenster zeigt gleich den heutigen Stand.
+      if (!before) void entry.refresh()
+    }
     return {
       dispose() {
         entry.listeners.delete(onChange)
@@ -331,6 +359,14 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     const entry = environments.get(root)
     return entry?.listeners.size ? entry : undefined
   }
+  function send(root: AbsolutePath, messageId: string): boolean {
+    const entry = opened(root)
+    if (!entry) return false
+    entry.starts.send(messageId)
+    entry.startsChanged()
+    for (const observer of observers) observer.permitted?.(root)
+    return true
+  }
   return {
     name: 'inbox.shutdown',
     /** Die Zuordnung für Sessions und für die spätere Kostenansicht. */
@@ -367,21 +403,23 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     },
     /**
      * Der Nutzer schickte diese Nachricht gerade selbst; nur wer für ihn veröffentlicht, ruft das. Auch ohne Fenster
-     * beginnt sie dann. In einem Ordner, der nicht offen ist, gilt es nicht.
+     * beginnt sie dann. Öffnet der Ordner `context` gerade erst, gilt es, sobald seine Zustellung beginnt
+     * (`./delivery-follow.ts`); in einem, der nicht offen ist, gilt es nicht.
      */
-    send(root: AbsolutePath, messageId: string): void {
-      const entry = opened(root)
-      if (!entry) return
-      entry.starts.send(messageId)
-      entry.startsChanged()
-      for (const observer of observers) observer.permitted?.(root)
+    send(root: AbsolutePath, messageId: string, context: AbsolutePath): void {
+      if (!send(root, messageId)) follows.send(context, root, messageId)
     },
-    /** Der Nutzer startet diese liegende Nachricht an den mitgelieferten Agenten. */
-    begin(root: AbsolutePath, messageId: string): void {
+    /** Der Nutzer startet diese liegende Nachricht an den mitgelieferten Agenten; `false` in einem Ordner, der zu ist. */
+    begin(root: AbsolutePath, messageId: string): boolean {
       const entry = opened(root)
-      if (!entry) return
+      if (!entry) return false
       entry.starts.begin(messageId)
       for (const observer of observers) observer.permitted?.(root)
+      return true
+    },
+    /** Jemand sieht den Stand an, ohne dass ein Fenster ihn zeigt, etwa am Handy. */
+    async catchUp(root: AbsolutePath): Promise<void> {
+      await opened(root)?.catchUp()
     },
     /** Zeigt diesen Ordner ein Fenster, oder hält der Tray ihn im Hintergrund? */
     shown: (root: AbsolutePath): boolean => environments.get(root)?.shown() ?? false,

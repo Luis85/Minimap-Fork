@@ -17,7 +17,12 @@ export async function openInbox({ coordinator, model }: InboxSources, context: A
   const found = await coordinator?.resolve(context)
   if (!found || 'reason' in found) return
   const { id, root } = found.value
-  const reader = model.subscribe(root, () => {})
+  // Einmal lesen: Danach ruht der Ordner weiter, wenn er ruhte.
+  const reader = model.subscribe(
+    root,
+    () => {},
+    () => true
+  )
   try {
     return { id, root, snapshot: await reader.read() }
   } finally {

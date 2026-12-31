@@ -43,6 +43,7 @@ export async function phoneBench() {
     writer: createInboxThreadWriter(files),
     delivery: {
       read: async () => ({ ...emptyDeliverySnapshot, journalAvailable: true, deliveries }),
+      catchUp: async () => undefined,
       send: (_root: unknown, id: string) => void sent.push(id),
       control: async (_root: unknown, order: unknown) => (controlled.push(order), { ok: true })
     } as unknown as Parts['delivery'],

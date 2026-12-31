@@ -63,12 +63,15 @@ export const remoteInbox = {
     interrupted: 'Unterbrochen · Neu beauftragen',
     locked: 'Ordner gesperrt · Neuer Versuch folgt',
     journal: 'Zustellung gestört · Minimap neu starten',
-    unstarted: 'Nicht gestartet · Neu senden'
+    unstarted: 'Nicht gestartet · Neu senden',
+    pending: 'Noch nicht begonnen',
+    'folder-closed': 'Ordner zu · Am Rechner öffnen'
   } satisfies Record<InboxWhy, string>,
   /** Notstopp für alle Ordner und zurück. */
   emergency: 'Notstopp',
   emergencyAsk: 'Alle Agenten in allen Ordnern stoppen?',
   resume: 'Fortsetzen',
+  resumeThere: 'Am Rechner fortsetzen',
   action: { run: 'Starten', retry: 'Erneut versuchen', stop: 'Stoppen', cancel: 'Verwerfen' },
   /** Für wen der Knopf gilt, zum Vorlesen. */
   actionFor: (action: string, agent: string): string => `${action}: ${agent}`,

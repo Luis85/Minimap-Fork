@@ -67,7 +67,7 @@ Der Nutzer am 31.12.2026 (über die Projektleitung): Am Server starten nur seine
   - Beleg: test · `tests/unit/renderer/src/phone/InboxState.test.ts`, `tests/unit/main/ipc/plugins/inbox/phone-orders.test.ts`, `tests/unit/main/app/serve-inbox.real-git.test.ts`
 - [x] Pause, Notstopp und die Grenze für gleichzeitige Läufe gelten am Server wie in der App. Der Notstopp ist vom Handy erreichbar, oder das Ticket nennt den Weg dorthin.
   - Prüfung: critical · Test am Server · standard
-  - Beleg: test · `tests/unit/main/app/delivery-unseen.test.ts` (Pause, Grenze, Notstopp), `tests/unit/main/app/serve-inbox.real-git.test.ts` („Der Notstopp vom Handy …“). Weg am Handy: in der Unterhaltung unter **Aufträge** auf **Notstopp**, danach **Fortsetzen**
+  - Beleg: test · `tests/unit/main/app/delivery-unseen.test.ts` (Pause, Grenze, Notstopp), `tests/unit/main/app/serve-inbox.real-git.test.ts` („Der Notstopp vom Handy …“). Weg am Handy: in der Unterhaltung unter **Aufträge** auf **Notstopp**, danach **Fortsetzen** (mit dem Recht für Freigaben, sonst am Rechner)
 - [x] Darf der Agent nur lesen, ist das im Hauptchat vor dem Absenden zu sehen, damit niemand ihm Arbeit gibt, die er nicht ausführen kann.
   - Prüfung: standard · Komponententest mit `read-only` · Nutzer
   - Beleg: test · `tests/unit/renderer/src/phone/InboxState.test.ts` („sagt vor dem Senden, dass der Agent nur liest“)
@@ -86,3 +86,14 @@ Der Nutzer am 31.12.2026 (über die Projektleitung): Am Server starten nur seine
   - Eine Nachricht an einen Agenten des Projekts beginnt wie in der App erst nach 20 s Ruhe (agent-inbox/55); bis dahin steht **Wartet** da.
   - Ein Lauf, den ein Neustart unterbricht, beginnt nicht erneut. Bei Aufträgen mit gemeinsamem Anspruch nennt das Handy ihn als unklar mit „Neu beauftragen“, wie bisher.
   - Nicht geprobt: ein echtes Handy, der laufende Server und ein echtes Modell. Die Tests bauen nur den Anbieter und das Handy nach.
+- 31.12.2026, nach der Gegenlesung behoben:
+  - **Starten nur, wo es wirkt:** Ist der Ordner der Nachricht zu, steht „Ordner zu · Am Rechner öffnen“ da (`window-closed`), sonst „Wartet auf Start“ (`awaiting-start`).
+  - **Warteschlange:** Was auf den Nutzer wartet, belegt keinen Platz. Die übrigen Grenzen zählen nur Laufendes und Starts, sie waren nicht betroffen.
+  - **Ruhe am Server:** Ohne Fenster sinken die Lesezugriffe je Projekt von etwa 330 auf 8 je Minute. Es bleibt der Blick auf HEAD alle 30 s.
+  - **Fortsetzen:** Es verlangt zusätzlich das Recht für Freigaben, denn es löst, was der Nutzer am Rechner anhielt. Der Notstopp braucht nur „Sessions starten“, weil er nichts beginnt.
+  - **Rat:** „Neu senden“ steht nur da, wenn sicher nichts mehr folgt, sonst „Noch nicht begonnen“.
+  - **Beim Öffnen gesendet:** Die Erlaubnis bleibt für genau diese Nachricht gemerkt, bis die Zustellung des Ordners beginnt. Schließt er vorher oder kommt ein Notstopp, verfällt sie.
+- 31.12.2026, aus der Gegenlesung offen, nicht gebaut:
+  - Ein alter wartender Gedanke des mitgelieferten Agenten hält neue Nachrichten seines Chats auf.
+  - Der echte Grund, etwa ein Konto, erscheint erst nach dem Tipp.
+  - `sent`, `begun` und `attempts` in `delivery-starts.ts` wachsen, bis der Ordner schließt.

@@ -13,6 +13,7 @@ defineProps<{
   /** Hält der Nutzer die Inbox an? Fehlt bei älteren Rechnern: Dann geht beides nur dort. */
   halt?: RemoteInboxChat['halt']
   allowed: boolean
+  resumes: boolean
   locked: boolean
 }>()
 defineEmits<{ act: [order: InboxOrder, action: InboxOrder['actions'][number]]; halt: [on: boolean] }>()
@@ -32,6 +33,7 @@ const look = (state: InboxOrder['state']): StateLook => {
         :paused="halt.paused"
         :named="orders.length > 0"
         :allowed
+        :resumes
         :locked
         @halt="$emit('halt', $event)"
       />

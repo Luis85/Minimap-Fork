@@ -47,6 +47,8 @@ it.each<[string, Pick<InboxOrder, 'state'> & Partial<InboxOrder>, string[]]>([
   ['arbeitet', { state: 'running', actions: ['stop'] }, ['Arbeitet', 'Stoppen']],
   ['wartet wegen einer Pause', { state: 'queued', why: 'paused' }, ['Wartet', 'Inbox pausiert']],
   ['nicht gestartet', { state: 'blocked', why: 'unstarted' }, ['Angehalten', 'Nicht gestartet · Neu senden']],
+  ['noch ohne Auftrag', { state: 'queued', why: 'pending' }, ['Wartet', 'Noch nicht begonnen']],
+  ['aus einem Ordner, der zu ist', { state: 'queued', why: 'folder-closed' }, ['Ordner zu · Am Rechner öffnen']],
   ['ohne Journal', { state: 'blocked', why: 'journal' }, ['Angehalten', 'Zustellung gestört · Minimap neu starten']],
   ['ohne Recht', { state: 'blocked', why: 'rights' }, ['Angehalten', 'Nicht erlaubt · Profil prüfen']],
   ['an einer Grenze', { state: 'blocked', why: 'limit' }, ['Angehalten', 'Grenze erreicht · Am Rechner ändern']],
@@ -87,6 +89,29 @@ it('eine pausierte Inbox setzt das Handy fort, auch ohne offenen Auftrag', async
   expect(page.text()).toContain('Inbox pausiert')
   await click(page, 'Fortsetzen')
   expect(moves()).toEqual([{ kind: 'halt', chat, on: false }])
+})
+
+it.each([[[]], [[{ id: order, agent: 'Reviewer', state: 'queued' as const, why: 'paused' as const, actions: [] }]]])(
+  'ohne das Recht für Freigaben sagt es, dass es am Rechner weitergeht: %j',
+  async (orders) => {
+    computer.state.control = false
+    computer.inbox.add(chat, { orders, halt: { paused: true } })
+    const page = await opened()
+    expect(page.text()).toContain('Inbox pausiert')
+    expect(page.text()).toContain('Am Rechner fortsetzen')
+    expect(page.findAll('button').map((one) => one.text())).not.toContain('Fortsetzen')
+  }
+)
+
+it('ohne das Recht für Freigaben hält es trotzdem an', async () => {
+  computer.state.control = false
+  shows({ state: 'running', actions: ['stop'] })
+  expect(button(await opened(), 'Notstopp')).toBeDefined()
+})
+
+it('ein Grund, den diese Seite noch nicht kennt, verdeckt die Unterhaltung nicht', async () => {
+  shows({ state: 'queued', why: 'aus-der-zukunft' as never })
+  expect((await opened()).text()).toContain('Wartet')
 })
 
 it('ohne das Recht zu starten steht der Stand da, aber kein Knopf', async () => {

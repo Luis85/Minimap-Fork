@@ -121,6 +121,9 @@ export class DeliveryEngine {
 
   readonly runningCount = () => this.active.size
 
+  /** Kann ohne neues Ereignis noch etwas beginnen oder enden? Sonst ruht ein Ordner ohne Fenster. */
+  readonly expects = () => this.active.size > 0 || this.projection.isOpen() || this.select.expects()
+
   private changed(): void {
     this.revision++
     this.reportedStuck = stuckIds(this.journal, this.now())

@@ -10,8 +10,8 @@ import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
-import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
-import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
+import { nodeGitFiles as plainGitFiles } from '@src/main/adapters/node-files/git-files'
+import { environmentFiles as plainFiles } from '@src/main/adapters/node-files/text-files'
 import { composeMinimapAgents } from '@src/main/app/minimap-agents-parts'
 import { localEvents } from '@src/main/page/local-events'
 import { readSettledCheckout } from '@src/main/git'
@@ -54,11 +54,54 @@ export async function agentProject() {
   await writeFile(join(folder, 'bauer.md'), profileOf('bauer', 'Bauer', 'human:owner, agent:pruefer'))
   await git.git('add', '.')
   await git.git(...who, 'commit', '-m', 'Anfang')
-  return { root, git: git.cli }
+  return {
+    ...{ root, git: git.cli, inRepo: git.git },
+    /** Eine zweite Arbeitskopie; sie teilt sich die Inbox mit dem Projekt. */
+    async worktree() {
+      const folder = join(root, '..', 'arbeitskopie')
+      await git.git('worktree', 'add', '-b', 'arbeit', folder)
+      return absolutePath(folder)
+    }
+  }
+}
+
+/** Zählt jeden Zugriff eines Ports und weiß, wann keiner mehr läuft. */
+export function countedCalls() {
+  const calls = new Map<string, number>()
+  let running = 0
+  function counted<T extends object>(port: T, label: string): T {
+    return new Proxy(port, {
+      get(target, key, receiver) {
+        const member: unknown = Reflect.get(target, key, receiver)
+        if (typeof member !== 'function') return member
+        return (...args: unknown[]) => {
+          const name = `${label}.${String(key)}`
+          calls.set(name, (calls.get(name) ?? 0) + 1)
+          const result: unknown = member.apply(target, args)
+          if (!(result instanceof Promise)) return result
+          running++
+          return result.finally(() => running--)
+        }
+      }
+    })
+  }
+  return {
+    counted,
+    calls,
+    busy: () => running > 0,
+    total: () => [...calls.values()].reduce((sum, count) => sum + count, 0),
+    reset: () => calls.clear()
+  }
 }
 
 /** Ein Prozess von Minimap über diesem Projekt; ein zweiter danach liest dieselben Journale. */
-export async function minimapOver({ root, git }: Awaited<ReturnType<typeof agentProject>>) {
+export async function minimapOver(
+  { root, git: cli }: Awaited<ReturnType<typeof agentProject>>,
+  reads?: ReturnType<typeof countedCalls>
+) {
+  const [files, gitFiles, git] = reads
+    ? [reads.counted(plainFiles, 'files'), reads.counted(plainGitFiles, 'gitFiles'), reads.counted(cli, 'git')]
+    : [plainFiles, plainGitFiles, cli]
   const turns: SeenTurn[] = []
   const provider: AgentTurns = {
     async *startTurn(input, signal) {
@@ -156,14 +199,14 @@ export async function minimapOver({ root, git }: Awaited<ReturnType<typeof agent
 
   /** Wie der echte Wächter: Neue Dateien sind gemeldet, sonst fände sie erst der Vollabgleich. */
   const seen = () => watcher.watches.forEach((watch) => watch.rescan())
-  async function act(move: InboxMove, key: string = crypto.randomUUID()) {
-    const done = await chats.act({ root, key, move })
+  async function act(move: InboxMove, key: string = crypto.randomUUID(), from = root) {
+    const done = await chats.act({ root: from, key, move })
     seen()
     return done
   }
   /** Der Nutzer schreibt vom Handy; das Ergebnis ist die Unterhaltung. */
-  async function begin(to: string, body = 'Bitte nachsehen.', listeners: string[] = []): Promise<string> {
-    const done = await act({ kind: 'begin', to, body, listeners })
+  async function begin(to: string, body = 'Bitte nachsehen.', listeners: string[] = [], from = root): Promise<string> {
+    const done = await act({ kind: 'begin', to, body, listeners }, undefined, from)
     if ('reason' in done) throw new Error(done.reason)
     return done.value.chat
   }
@@ -176,7 +219,7 @@ export async function minimapOver({ root, git }: Awaited<ReturnType<typeof agent
   return {
     ...{ turns, act, begin, read, seen, end, chats, log },
     /** Der Ordner ist offen, ohne Fenster. */
-    serve: () => contributions.environmentOpened(root),
+    serve: (folder = root) => contributions.environmentOpened(folder),
     /** Ein Fenster zeigt ihn dazu, wie in der App. */
     window: () => contributions.windowOpened(root),
     /** Der Stand der Aufträge, wie ihn das Handy zeigt. */

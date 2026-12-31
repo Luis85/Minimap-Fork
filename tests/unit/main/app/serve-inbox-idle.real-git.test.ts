@@ -1,0 +1,102 @@
+/**
+ * Was die Inbox eines offenen Projekts am Server in Ruhe liest (remote-control/504, 538): über echtem Git und echten
+ * Dateien, mit angehaltener Uhr. Gezählt sind die Aufrufe der Ports für Dateien, Git-Dateien und Git.
+ */
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { agentProject, countedCalls, minimapOver } from './serve-inbox.testutil'
+
+const PROJECT = 'agent:pruefer'
+const pause = setTimeout
+/** Der echte Ablauf der Dateizugriffe, während die Uhr der App steht. */
+const real = (ms: number) => new Promise<void>((resolve) => void pause(resolve, ms))
+
+describe('Inbox in Ruhe', { timeout: 120_000 }, () => {
+  let reads: ReturnType<typeof countedCalls>
+  beforeEach(() => {
+    reads = countedCalls()
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'],
+      shouldAdvanceTime: true
+    })
+  })
+  afterEach(() => void vi.useRealTimers())
+
+  async function settled(): Promise<void> {
+    for (let calm = 0; calm < 3; calm = reads.busy() ? 0 : calm + 1) await real(2)
+  }
+  /** Lässt die Uhr der App `seconds` weiterlaufen und wartet nach jeder halben Sekunde, bis alles gelesen ist. */
+  async function pass(seconds: number): Promise<void> {
+    for (let step = 0; step < seconds * 2; step++) {
+      await vi.advanceTimersByTimeAsync(500)
+      await settled()
+    }
+  }
+  const minute = async () => {
+    reads.reset()
+    await pass(240)
+    return { total: reads.total() / 4, calls: Object.fromEntries(reads.calls) }
+  }
+
+  /** Ein Projekt mit einer beantworteten Nachricht: Ab da gleicht die Zustellung im Takt ab. */
+  async function answered() {
+    const project = await agentProject()
+    const server = await minimapOver(project, reads)
+    await server.approve('pruefer', 'bauer')
+    const open = server.serve()
+    const chat = await server.begin(PROJECT)
+    await server.started(1)
+    server.turns[0]!.end()
+    await server.shows(chat, [])
+    return { project, server, chat, open }
+  }
+
+  it('ohne Fenster liest sie höchstens den Stand des Checkouts', async () => {
+    const { server } = await answered()
+    const window = server.window()
+    await pass(130)
+    const shown = await minute()
+    window.dispose()
+    await pass(130)
+    const calm = await minute()
+    expect(Object.keys(calm.calls).filter((name) => !name.startsWith('gitFiles.'))).toEqual([])
+    expect(calm.total).toBeLessThanOrEqual(20)
+    expect(shown.total).toBeGreaterThan(10 * calm.total)
+  })
+
+  it('verliert nichts: Was der Wächter nicht meldete, zeigt das nächste Lesen', async () => {
+    const { project, server, chat } = await answered()
+    await pass(260)
+    const file = join(project.root, '.minimap', 'chats', chat, 'thread.md')
+    await writeFile(file, (await readFile(file, 'utf8')).replace(/^title: .*$/m, 'title: Umbenannt'))
+    expect((await server.read(chat)).glance.title).toBe('Umbenannt')
+  })
+
+  it('bemerkt einen Wechsel des Branchs ohne Fenster nach höchstens 30 s', async () => {
+    const { project } = await answered()
+    await pass(130)
+    await project.inRepo('checkout', '-b', 'anderer')
+    reads.reset()
+    await pass(32)
+    expect(reads.calls.get('files.list')).toBeGreaterThan(0)
+  })
+
+  it('zeigt am Handy auch in Ruhe, was sich seither entschied, und startet auf den Tipp', async () => {
+    const project = await agentProject()
+    const server = await minimapOver(project, reads)
+    await server.approve('pruefer')
+    server.serve()
+    const chat = await server.begin(PROJECT, 'Bitte nachsehen.', ['agent:bauer'])
+    await server.started(1)
+    server.turns[0]!.end({ kind: 'delegate', target: 'agent:bauer', body: 'Bau das.' })
+    await server.shows(chat, [{ state: 'blocked', why: 'rights' }])
+    await pass(130)
+    await server.approve('bauer')
+    await server.shows(chat, [{ state: 'approval', actions: ['run'] }])
+    expect(server.turns).toHaveLength(1)
+    const { id } = (await server.read(chat)).orders[0]!
+    expect(await server.act({ kind: 'order', chat, order: id, action: 'run' })).toEqual({ value: { chat } })
+    await server.started(2)
+  })
+})

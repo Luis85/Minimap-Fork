@@ -130,6 +130,28 @@ describe('Hauptchat an einem Server ohne Fenster', { timeout: 60_000 }, () => {
     await server.started(2)
   })
 
+  it('der mitgelieferte Agent: Ist der Ordner der Nachricht zu, bietet das Handy keinen Start an', async () => {
+    const copy = await project.worktree()
+    const open = server.serve(copy)
+    await quiet()
+    const chat = await server.begin(SHIPPED, 'Aus der Arbeitskopie.', [], copy)
+    await server.end()
+    open.dispose()
+
+    const again = await minimapOver(project)
+    again.serve()
+    await again.shows(chat, [{ state: 'queued', why: 'folder-closed', actions: [] }])
+    const { id } = (await again.read(chat)).orders[0]!
+    expect(await again.act({ kind: 'order', chat, order: id, action: 'run' })).toEqual({ reason: 'changed' })
+    expect((await again.read(chat)).glance).not.toHaveProperty('asks')
+    // Ist er offen, startet der Tipp genau einen Lauf, und zwar dort.
+    again.serve(copy)
+    await again.shows(chat, [approval])
+    expect(await again.act({ kind: 'order', chat, order: id, action: 'run' })).toEqual({ value: { chat } })
+    await again.started(1)
+    expect(again.turns[0]!.input.cwd).toBe(copy)
+  })
+
   it('schließt der Ordner, beginnt nichts mehr, und der Lauf endet', async () => {
     const open = server.serve()
     const chat = await server.begin(PROJECT)

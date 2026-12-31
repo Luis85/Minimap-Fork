@@ -32,6 +32,11 @@ export const emptyInboxSnapshot: InboxSnapshot = {
 }
 
 type InboxListener = (snapshot: InboxSnapshot) => void
+/**
+ * Braucht dieses Abo gerade keine Änderung, die der Wächter nicht meldet? Ruhen alle, entfällt der Vollabgleich im Takt,
+ * bis jemand liest, und der Branch wird selten gefragt (remote-control/504).
+ */
+type Rests = () => boolean
 
 interface InboxDependencies {
   data?: InboxProfile
@@ -122,7 +127,10 @@ function touchedChat(root: AbsolutePath, path: string): string | undefined {
 }
 
 function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
-  const listeners = new Set<InboxListener>()
+  const listeners = new Map<InboxListener, Rests>()
+  const rests: Rests = () => [...listeners.values()].every((calm) => calm())
+  /** Der Vollabgleich fiel aus, weil alle ruhten; das nächste Lesen holt ihn nach. */
+  let overdue = false
   const baseline = new Baseline()
   const scanInbox = createInboxScanner(parts.files, root)
   let snapshot = emptyInboxSnapshot
@@ -152,7 +160,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
       const task = passive ? parts.reconcile?.(root, inventory, null) : parts.reconcile?.(root)
       void task?.catch(failed)
     }
-    for (const listener of listeners) listener(snapshot)
+    for (const listener of listeners.keys()) listener(snapshot)
   }
 
   function reusableChanges(checkout: string | null | undefined, ready: boolean, changes?: Set<string>) {
@@ -169,7 +177,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
       const current = generation
       const question = asked
       const ready = watchReady
-      const changes = dirtyChats
+      const changes = overdue ? undefined : dirtyChats
       dirtyChats = new Set()
       const before = await route()
       const reusable = reusableChanges(before, ready, changes)
@@ -199,7 +207,10 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
         answered = Math.max(answered, result.question)
         if ('checkout' in result) undecided.stop()
         else undecided.later()
-        if (result.full) reconcileLater()
+        if (result.full) {
+          overdue = false
+          reconcileLater()
+        }
         const resultSnapshot = baseline.apply(result.scan, result.ready)
         if ('checkout' in result && result.ready && result.scan.complete) resultSnapshot.checkout = result.checkout
         setSnapshot(resultSnapshot, result.scan)
@@ -214,6 +225,10 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   function reconcileLater(): void {
     clearTimeout(reconciliation)
     reconciliation = setTimeout(() => {
+      if (rests()) {
+        overdue = true
+        return
+      }
       dirtyChats = undefined
       afterWrites.touch()
     }, reconciliationMs)
@@ -241,6 +256,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
       if (live()) afterWrites.touch()
       return true
     },
+    rests,
     ms: 500,
     failed
   })
@@ -260,6 +276,11 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
 
   return {
     listeners,
+    /** Wieder braucht jemand den Stand: nachholen, was in der Ruhe ausfiel. */
+    wake(): void {
+      if (overdue) afterWrites.touch()
+      branch.now()
+    },
     current: () => snapshot,
     async read(): Promise<InboxSnapshot> {
       await fresh()
@@ -297,11 +318,13 @@ export function createInboxReadModel(parts: InboxDependencies) {
   const reminders = createDeferrals(parts.data)
   const readers = new Map<AbsolutePath, ReturnType<typeof readEnvironment>>()
 
-  function subscribe(root: AbsolutePath, listener: InboxListener): InboxSubscription {
-    const reader = readers.get(root) ?? readEnvironment(parts, root)
+  function subscribe(root: AbsolutePath, listener: InboxListener, rests: Rests = () => false): InboxSubscription {
+    const known = readers.get(root)
+    const reader = known ?? readEnvironment(parts, root)
     readers.set(root, reader)
     const forward: InboxListener = (snapshot) => listener(snapshot)
-    reader.listeners.add(forward)
+    reader.listeners.set(forward, rests)
+    if (known && !rests()) known.wake()
     return {
       read: reader.read,
       dispose() {

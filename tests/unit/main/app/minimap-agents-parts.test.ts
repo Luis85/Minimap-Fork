@@ -297,7 +297,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     await new Promise((done) => setTimeout(done, 50))
     expect([seen, replies]).toEqual([[], []])
     expect(await agents.overview(root)).toMatchObject([
-      { work: [{ message, state: 'queued', halted: 'window-closed' }] }
+      { work: [{ message, state: 'queued', halted: 'awaiting-start' }] }
     ])
     allowed = true
     received(2)

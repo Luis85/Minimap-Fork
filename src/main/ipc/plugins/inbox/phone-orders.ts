@@ -30,7 +30,7 @@ export interface OrderSources {
   now: number
 }
 
-/** So lange darf eine Nachricht ohne Auftrag sein, bis sie als nicht gestartet gilt. */
+/** So lange darf eine Nachricht ohne Auftrag sein, bis das Handy es nennt. */
 const PICKED_UP_MS = 60_000
 
 const reasons: Partial<Record<DeliveryReason, InboxWhy>> = {
@@ -50,8 +50,7 @@ const reasons: Partial<Record<DeliveryReason, InboxWhy>> = {
   interrupted: 'interrupted',
   'model-missing': 'model',
   'model-without-tools': 'model',
-  'journal-unavailable': 'journal',
-  'source-changed': 'unstarted'
+  'journal-unavailable': 'journal'
 }
 const whyOfReason = (reason: DeliveryReason | undefined): InboxWhy | undefined =>
   reason && (reasons[reason] ?? (isProviderStop(reason) ? 'account' : undefined))
@@ -75,14 +74,25 @@ function whyOf(row: Delivery, state: State): InboxWhy | undefined {
   return taken || running.length >= state.settings.concurrent ? 'busy' : undefined
 }
 
-/** Die Zustellung lief nicht an, und der Nutzer hat sie nicht verworfen. */
-const isDropped = ({ status, reason }: Delivery) =>
-  status === 'canceled' && (reason === 'unauthorized' || reason === 'source-changed')
+/**
+ * Die Zustellung lief nicht an, und der Nutzer hat sie nicht verworfen. Neu zu senden rät das Handy nur, wenn sicher
+ * nichts mehr folgt: Einen koordinierten Auftrag nimmt der nächste Abgleich wieder auf, sobald seine Quelle stimmt.
+ */
+function droppedAs({ status, reason, coordinated }: Delivery): Pick<InboxOrder, 'state' | 'why'> | undefined {
+  if (status !== 'canceled') return undefined
+  if (reason === 'unauthorized') return { state: 'blocked', why: 'rights' }
+  if (reason !== 'source-changed') return undefined
+  return coordinated ? { state: 'queued', why: 'pending' } : { state: 'blocked', why: 'unstarted' }
+}
 
 function deliveryOrder(row: Delivery, latest: string | undefined, { delivery, nameOf }: OrderSources): InboxOrder[] {
   const { id, recipient, status } = row
-  const dropped = isDropped(row) && row.messageId === latest
-  if (status === 'completed' || (status === 'canceled' && !dropped)) return []
+  const agent = nameOf(`agent:${recipient}`)
+  if (status === 'completed') return []
+  if (status === 'canceled') {
+    const dropped = row.messageId === latest ? droppedAs(row) : undefined
+    return dropped ? [{ id, agent, actions: [], ...dropped }] : []
+  }
   // Ein bestätigtes Ende ist schon eine Entscheidung; eine verlangte Freigabe steht als offene Frage da.
   if (row.reason === 'resolved' || row.reason === 'permission-required') return []
   const why = whyOf(row, delivery)
@@ -92,8 +102,8 @@ function deliveryOrder(row: Delivery, latest: string | undefined, { delivery, na
   return [
     {
       id,
-      agent: nameOf(`agent:${recipient}`),
-      state: status === 'awaiting_approval' ? 'approval' : status === 'canceled' ? 'blocked' : status,
+      agent,
+      state: status === 'awaiting_approval' ? 'approval' : status,
       actions,
       ...(why && { why }),
       ...(needsDecision(row) && !here && { elsewhere: true as const })
@@ -102,7 +112,8 @@ function deliveryOrder(row: Delivery, latest: string | undefined, { delivery, na
 }
 
 const halts: Record<AgentHalt, Pick<InboxOrder, 'state' | 'why'>> = {
-  'window-closed': { state: 'approval' },
+  'window-closed': { state: 'queued', why: 'folder-closed' },
+  'awaiting-start': { state: 'approval' },
   'inbox-paused': { state: 'queued', why: 'paused' },
   'agent-paused': { state: 'queued', why: 'agent-paused' },
   'chat-paused': { state: 'queued', why: 'agent-paused' },
@@ -111,7 +122,7 @@ const halts: Record<AgentHalt, Pick<InboxOrder, 'state' | 'why'>> = {
 }
 
 /** Wartet diese Nachricht an den mitgelieferten Agenten auf den Start des Nutzers? */
-export const awaitsStart = ({ state, halted }: AgentWork): boolean => state === 'queued' && halted === 'window-closed'
+export const awaitsStart = ({ state, halted }: AgentWork): boolean => state === 'queued' && halted === 'awaiting-start'
 
 function workOrder(work: AgentWork, latest: string | undefined, agent: string): InboxOrder[] {
   const { message: id, state, fault, halted, stoppable } = work
@@ -132,7 +143,7 @@ function latestOwn({ lifecycle, messages }: Thread) {
   return lifecycle === 'open' && last?.from === INBOX_OWNER ? last : undefined
 }
 
-/** Der Stand einer Nachricht, zu der es keinen Auftrag gibt: Gerade erst geschickt wartet sie, danach begann nichts. */
+/** Der Stand einer Nachricht, zu der es keinen Auftrag gibt: Er kann noch folgen, darum kein Rat, neu zu senden. */
 function unmatched(address: string, createdAt: string, sources: OrderSources): Pick<InboxOrder, 'state' | 'why'> {
   const { journal, shipped, profiles, delivery, now } = sources
   if (journal === 'failed') return halts['delivery-journal-unavailable']
@@ -144,7 +155,7 @@ function unmatched(address: string, createdAt: string, sources: OrderSources): P
     return { state: 'queued', why: 'mailbox' }
   if (delivery.settings.paused) return halts['inbox-paused']
   const fresh = now - Date.parse(createdAt) < PICKED_UP_MS
-  return fresh ? { state: 'queued' } : { state: 'blocked', why: 'unstarted' }
+  return fresh ? { state: 'queued' } : { state: 'queued', why: 'pending' }
 }
 
 /** Die offenen Aufträge einer Unterhaltung in der Folge, in der sie entstanden. */

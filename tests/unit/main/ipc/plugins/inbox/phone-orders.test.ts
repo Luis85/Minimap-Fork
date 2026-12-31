@@ -62,7 +62,8 @@ describe('Aufträge am Handy', () => {
 
   it.each([
     [{}, { state: 'queued' }],
-    [{ now: at + 120_000 }, { state: 'blocked', why: 'unstarted' }],
+    // Ein Auftrag kann noch folgen: kein Rat, neu zu senden, sonst liefen zwei.
+    [{ now: at + 120_000 }, { state: 'queued', why: 'pending' }],
     [{ journal: 'failed' }, { state: 'blocked', why: 'journal' }],
     [{ journal: 'busy' }, { state: 'queued', why: 'locked' }],
     [
@@ -81,11 +82,19 @@ describe('Aufträge am Handy', () => {
   it.each([
     [{ state: 'running' }, { state: 'running', actions: ['stop'] }],
     [
-      { state: 'queued', halted: 'window-closed' },
+      { state: 'queued', halted: 'awaiting-start' },
       { state: 'approval', actions: ['run'] }
     ],
     [
-      { state: 'queued', halted: 'window-closed', stoppable: true },
+      { state: 'queued', halted: 'window-closed' },
+      { state: 'queued', why: 'folder-closed', actions: [] }
+    ],
+    [
+      { state: 'failed', fault: 'folder-missing' },
+      { state: 'failed', why: 'unstarted' }
+    ],
+    [
+      { state: 'queued', halted: 'awaiting-start', stoppable: true },
       { state: 'approval', actions: ['run', 'cancel'] }
     ],
     [
