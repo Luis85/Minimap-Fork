@@ -17,22 +17,21 @@ export interface TerminalMode {
 
 export function terminalMode(
   stdin: Pick<ReadStream, 'setRawMode'>,
-  /** Meldet `exit`: Endet der Prozess vorher, bekommt die Shell das Terminal trotzdem mit ganzen Zeilen zurück. */
+  /** Meldet `exit`: Endet der Prozess, solange Tasten gelten, bekommt die Shell das Terminal trotzdem mit ganzen Zeilen zurück. */
   process: Pick<NodeJS.EventEmitter, 'on' | 'off'>
 ): TerminalMode {
   let raw = false
   let releasing: NodeJS.Immediate | undefined
 
   function keep(): void {
-    if (!releasing) return
     clearImmediate(releasing)
     releasing = undefined
-    process.off('exit', lines)
   }
   function lines(): void {
     keep()
     if (!raw) return
     raw = false
+    process.off('exit', lines)
     stdin.setRawMode(false)
   }
   return {
@@ -40,13 +39,12 @@ export function terminalMode(
       keep()
       if (raw) return
       raw = true
+      process.on('exit', lines)
       stdin.setRawMode(true)
     },
     lines,
     release() {
-      if (!raw || releasing) return
-      releasing = setImmediate(lines)
-      process.on('exit', lines)
+      if (raw) releasing ??= setImmediate(lines)
     }
   }
 }

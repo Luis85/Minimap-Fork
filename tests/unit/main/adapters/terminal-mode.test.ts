@@ -35,10 +35,10 @@ it('schaltet von selbst zurück, wenn niemand mehr liest', async () => {
   expect(host.listenerCount('exit')).toBe(0)
 })
 
-it('endet der Prozess vorher, bekommt die Shell das Terminal mit Zeilen zurück', () => {
+it.each([true, false])('endet der Prozess vorher, bekommt die Shell Zeilen zurück; schon frei: %s', (released) => {
   const { mode, calls, host } = setup()
   mode.keys()
-  mode.release()
+  if (released) mode.release()
   host.emit('exit')
   expect(calls()).toEqual([true, false])
 })
