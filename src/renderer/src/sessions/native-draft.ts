@@ -130,7 +130,9 @@ function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefin
   }
   // Bei gleicher Bearbeitung gilt die schon gesicherte Kennung, samt lokalen Anhängen.
   if (sameItem(mine, row)) {
-    if (mine.id === row.id) return { item: mine }
+    // Auch nach einer parallelen, gleichlautenden Bearbeitung bleibt ein
+    // ausdrücklich anzustoßender Auftrag bis zum eigenen Klick angehalten.
+    if (mine.id === row.id || (manualStart(mine.id) && !manualStart(row.id))) return { item: mine }
     // Die Sicherung gehört zur alten Kennung. Der gelesene Eintrag ist bereits bestätigt.
     const { savingId: _saving, ...current } = mine
     return { item: { ...current, id: row.id } }
