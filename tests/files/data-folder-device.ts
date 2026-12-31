@@ -4,7 +4,7 @@ import type { AbsolutePath } from '../../src/shared/brands'
 import { firstOf } from '../support/stream-reader'
 
 export const probeDevices = {
-  recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: false } : undefined),
+  recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: true } : undefined),
   onChange: () => () => {}
 }
 
@@ -19,6 +19,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
     seen: () => true,
+    routines: () => ({ rows: [] }),
     assign: async () => ({}),
     answer: async ({ question }) => ({
       taken: true,
@@ -156,6 +157,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     }),
     'remote.report-view': none({ shown: true, step: 1 }),
     'remote.mark-read': none({ session: 's1', sequence: 1 }),
+    'remote.routines': none({ project: PROJECT, action: { kind: 'list' } }),
     'remote.assign-agent': none({ session: 's1', more: [], agent: 'agent:design' }),
     'remote.answer-question': none({
       session: 's1',

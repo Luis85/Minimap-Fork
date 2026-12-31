@@ -11,6 +11,7 @@ import {
   type RemoteAction,
   type RemoteReceipt
 } from '../../../shared/remote'
+import { routineOrder } from '../../../shared/remote/routines'
 import { remoteAgentOrder } from '../../../shared/remote/agents'
 import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
@@ -306,6 +307,15 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.publishWork, (input, scope) => begin(remoteWorkOrder, input, scope, scope.chat.works.publish)],
   [remotePaths.handover, (input, scope) => begin(remoteHandover, input, scope, scope.chat.pulls.hand)],
   [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act, mayLift)],
+  [
+    remotePaths.routines,
+    (input, scope) =>
+      begin(routineOrder, input, scope, async (order, authorized) =>
+        authorized() && mayChangeAgents(scope) && scope.chat.routines
+          ? scope.chat.routines(order)
+          : { reason: 'unavailable' }
+      )
+  ],
   [remotePaths.agents, orderAgents],
   [remotePaths.grants, decideGrant],
   [remotePaths.checks, orderCheck],
@@ -322,7 +332,8 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
     await chat.refused('start')
     return finish(403)
   }
-  if (request.url === remotePaths.agents && !mayChangeAgents(scope)) return finish(403)
+  if ((request.url === remotePaths.agents || request.url === remotePaths.routines) && !mayChangeAgents(scope))
+    return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
   const way = ways.get(request.url)

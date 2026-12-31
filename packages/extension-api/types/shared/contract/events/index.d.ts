@@ -78,6 +78,10 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"extension.reloaded", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
+}>, CoreEventEntry<"routine.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    routine: string & v.Brand<"RoutineId">;
+    run: string & v.Brand<"RoutineRunId">;
 }>, CoreEventEntry<"workflow.run-started", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
@@ -225,6 +229,10 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
 }> | CoreEventEntry<"extension.reloaded", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
+}> | CoreEventEntry<"routine.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    routine: string & v.Brand<"RoutineId">;
+    run: string & v.Brand<"RoutineRunId">;
 }> | CoreEventEntry<"workflow.run-started", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;

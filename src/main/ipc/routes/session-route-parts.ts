@@ -1,0 +1,37 @@
+import { createStateSource } from '../../page/state-source'
+import { createRoutines } from '../../device-sessions'
+import { RECIPIENT } from '../../ports/data-folder'
+import type { RouteDependencies } from './route-dependencies'
+import type { setupPolicy } from './setup-policy'
+import type { NewSessionRouteDependencies } from './new-session'
+
+export function sessionRouteParts(
+  parts: RouteDependencies,
+  setupAllowed: ReturnType<typeof setupPolicy>
+): NewSessionRouteDependencies {
+  return {
+    ...parts,
+    holdBackground: parts.list?.holdBackground,
+    chatAllowed: setupAllowed,
+    terminalAllowed: parts.policy?.terminal
+  }
+}
+
+export function routineParts(parts: RouteDependencies, feed: Parameters<typeof createRoutines>[0]['feed']) {
+  return (
+    parts.routineFile &&
+    createRoutines({
+      changes: createStateSource<[]>(),
+      file: parts.routineFile,
+      events: parts.events,
+      feed,
+      open: parts.opener.chosenEnvironments,
+      agents: () => parts.capabilities?.get('agent-profiles'),
+      accounts: parts.unattendedAccount,
+      assistants: parts.isolatedAssistants,
+      policy: parts.policy,
+      lease: parts.terminals.withBackgroundLease,
+      closed: (root) => parts.files.dataFolder?.closed(root, RECIPIENT) ?? Promise.resolve(false)
+    })
+  )
+}

@@ -18,6 +18,7 @@ export const eventNames: EventNameTexts = {
     git: 'Git',
     worktrees: 'Worktree',
     session: 'Session',
+    routine: 'Routine',
     workflow: 'Workflow',
     inbox: 'Inbox',
     files: 'Files',
@@ -68,6 +69,7 @@ export const eventNames: EventNameTexts = {
     'session.run-finished': { label: 'Run finished' },
     'session.status-changed': { label: 'Status changed' },
     'session.ended': { label: 'Session ended' },
+    'routine.completed': { label: 'Result saved' },
     'workflow.run-started': { label: 'Run started' },
     'workflow.run-waiting': { label: 'Run waiting' },
     'workflow.run-resumed': { label: 'Run resumed' },
@@ -141,6 +143,7 @@ export const eventNames: EventNameTexts = {
     ticket: 'Ticket',
     trigger: 'Trigger',
     verdict: 'Verdict',
+    routine: 'Routine',
     workflow: 'Workflow'
   },
   values: {
