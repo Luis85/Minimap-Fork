@@ -1,1 +1,1 @@
-(2026-12-30 23:43 UTC) ESLint für #445 auf arbeit/codex1-release-gemeinsam e829f9ee50089ab7b85d157d60740f5f7f8cfa2a behoben und geprüft. Warte auf den Commit von main nach #444. Übertragung gemeinsam mit dem nächsten Merge vorgesehen.
+(2026-12-31 01:04 UTC) 73357415cb auf e829f9ee50 in Arbeit. Beide Konflikte wie angekündigt. Prüfe Katalog, Regeltests, Wächter je Worktree, machine-lock und Typen.
