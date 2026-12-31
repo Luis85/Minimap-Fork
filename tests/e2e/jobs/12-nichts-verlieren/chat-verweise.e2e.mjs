@@ -32,6 +32,11 @@ const base = 'minimap-work-context.md'
 const sent = [...files(kept), { kind: 'quote', text: quote }, { kind: 'attachment', name: base }]
 const first = { prompt: greeting, references: [] }
 const second = { prompt: request, references: sent }
+const contents = [
+  ...kept.map((name, index) => ({ index, text: 'Frist für ' + name })),
+  // Das Zitat an Position 48 steht schon im Verweis. Der Grundkontext folgt an Position 49.
+  { index: 49, text: `# ${target} · V1\n\n## Ziel und Beschreibung\n${goal}\n` }
+]
 const main = () => byRole('main', 'Hauptbereich')
 const composer = () => byRole('textbox', 'Nachricht', main())
 const conversation = () => byRole('region', 'Gespräch', main())
@@ -41,9 +46,9 @@ const send = () => byRole('button', 'Mit Kontext senden', main())
 /** Je Aufruf des Ersatzanbieters eine Zeile, über beide Neustarts hinweg. */
 async function expectStarts(...turns) {
   const starts = await readFile(join(profile, 'reference-starts'), 'utf8')
-  const expected = turns.map(({ prompt, references }) =>
+  const expected = turns.map(({ prompt, references, contents = [] }) =>
     createHash('sha256')
-      .update(JSON.stringify([prompt, references]))
+      .update(JSON.stringify([prompt, references, contents]))
       .digest('hex')
   )
   expect(starts.trimEnd().split('\n')).toEqual(expected)
@@ -116,7 +121,7 @@ async function expectDelivered(sessionId, targetId) {
   expect((await bindings(sessionId)).uses).toMatchObject([
     { contextId: targetId, commandId: stored.history[1].commandId, revision: 1, outcome: 'sent' }
   ])
-  await expectStarts(first, second)
+  await expectStarts(first, { ...second, contents })
 }
 
 /** Über den Arbeitsstand wieder öffnen, auch wenn vorher ein anderer Tab vorn war. */

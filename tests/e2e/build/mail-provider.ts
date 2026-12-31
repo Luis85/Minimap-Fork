@@ -9,7 +9,7 @@ import { fakeNativeProvider } from '../../fakes/native-agent-provider'
 
 /**
  * Job 12 zählt jeden Start am Eingang des Anbieters, auch einen zweiten Versuch beim Wiederöffnen.
- * Die Prüfsumme vergleicht Auftrag und vollständige Verweisliste, ohne deren Inhalte mitzuschreiben.
+ * Die Prüfsumme vergleicht Auftrag, Verweise und zugeordnete Inhalte, ohne die Texte mitzuschreiben.
  */
 function referenceProvider(starts: string): ReturnType<AppParts['native']['codex']> {
   const provider = fakeNativeProvider('complete', 'codex', ({ prompt }, finish) =>
@@ -26,7 +26,7 @@ function referenceProvider(starts: string): ReturnType<AppParts['native']['codex
       return read
     },
     async start(input) {
-      const sent = JSON.stringify([input.prompt, input.references])
+      const sent = JSON.stringify([input.prompt, input.references, input.contents ?? []])
       await appendFile(starts, createHash('sha256').update(sent).digest('hex') + '\n')
       return provider.start(input)
     },
