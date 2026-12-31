@@ -1,14 +1,15 @@
 /** Sichern und Bearbeiten von bestätigten Pausen im Chat (native-agent-sessions/127). */
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { native } from '@src/shared/contract/native'
 import { workContexts } from '@src/shared/contract/work-contexts'
-import { manualStart } from '@src/shared/sessions/native-queue-ids'
+import { editedId, manualStart } from '@src/shared/sessions/native-queue-ids'
+import { applyNativeEvent } from '@src/shared/sessions/native-session'
 import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { link } from './native-chat-context-world'
-import { editQueued, paused, props, started } from './native-chat-late-start-world'
+import { editQueued, heldStart, paused, props, started } from './native-chat-late-start-world'
 import {
   expectWaitingItems,
   files,
@@ -210,4 +211,106 @@ it('erhält bei einem Schreibfehler den lokalen Wortlaut der manuellen Zeile ohn
   expect(server.saved.items).toEqual([{ ...first, id: pause.id }, second])
   await vi.advanceTimersByTimeAsync(180)
   expect(start).toHaveBeenCalledOnce()
+})
+
+async function windowWithPausedRow() {
+  const row = { ...first, id: editedId(first.id, true) }
+  const chat = await heldStart({ items: [row, second] })
+  const { wrapper, start } = chat
+  paused(wrapper, [row.text, second.text])
+  const recover = wrapper.get<HTMLButtonElement>('section.queue li:first-child .recover')
+  expect(recover.text()).toBe('In den Entwurf übernehmen')
+  expect(recover.element.disabled).toBe(false)
+  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
+  expect(field.element.value).toBe('')
+  expect(start).not.toHaveBeenCalled()
+  start.mockResolvedValue({ reason: 'busy' })
+  return { ...chat, row, field }
+}
+
+// A hat den Auftrag gesendet und vor dem Schließen nur den Nachfolger gesichert.
+function sentInOtherWindow(server: PendingChat['server'], commandId: string) {
+  const { snapshot, history } = started(commandId, first.text, [...files, replyQuote])
+  const { sessionId, runId } = snapshot
+  const completion = { kind: 'completed' as const, sessionId, runId, sequence: snapshot.sequence + 1 }
+  const finished = applyNativeEvent(snapshot, completion)
+  assert(!('reason' in finished))
+  const turn = history[0]!
+  server.state = { snapshot: finished, history: [{ ...turn, events: [...turn.events, completion] }] }
+  server.saved = { ...server.saved, revision: 'r2', items: [second] }
+}
+
+async function disconnect({ api }: PendingChat) {
+  const { sessionId } = props
+  api.emitFor('native.resynced', sessionId, { sessionId, disconnected: true })
+  await flushPromises()
+}
+
+async function reconnect({ wrapper }: PendingChat) {
+  await wrapper.get('.notice[role="alert"] button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.transcript').text()).toContain(first.text)
+}
+
+it('übernimmt ohne Verbindung keinen anderswo gesendeten Auftrag erneut ins Eingabefeld', async () => {
+  const chat = await windowWithPausedRow()
+  const { wrapper, row, field, server, start } = chat
+  await disconnect(chat)
+  sentInOtherWindow(server, row.id)
+  const recover = wrapper.find<HTMLButtonElement>('section.queue li:first-child .recover')
+  if (recover.exists() && !recover.element.disabled) await recover.trigger('click')
+  expect.soft(field.element.value).toBe('')
+
+  await reconnect(chat)
+  const local = wrapper.find('.queue .local')
+  if (local.exists()) await local.trigger('click')
+  expect.soft(field.element.value).toBe('')
+  expect.soft(wrapper.find('form .quote').exists()).toBe(false)
+  expect.soft(wrapper.findAll('form .remove-reference')).toHaveLength(0)
+  const send = wrapper.get<HTMLButtonElement>('form .send')
+  expect.soft(send.element.disabled).toBe(true)
+  if (!send.element.disabled) await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).not.toHaveBeenCalled()
+  paused(wrapper, [second.text])
+  expect(wrapper.find('.queue-recovery').exists()).toBe(false)
+  expect(server.saved).toMatchObject({ text: '', quote: '', references: [], items: [second] })
+})
+
+it('sperrt nach Wiederverbindung die anderswo übernommene Zeile schon vor der Antwort auf die Sicherung', async () => {
+  const chat = await windowWithPausedRow()
+  const { wrapper, row, field, api, server, start } = chat
+  const saving = deferred<{ reason: 'busy' }>()
+  api.native.saveDraft.mockReturnValueOnce(saving.promise)
+  try {
+    await field.setValue(input)
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.saveDraft).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        previous: server.saved.revision,
+        draft: expect.objectContaining({ text: input, items: [row, second] })
+      })
+    )
+    await disconnect(chat)
+    // Nach der Übernahme ins Formular sendet A unter einer neuen Kennung.
+    sentInOtherWindow(server, 'aus-dem-formular')
+    await reconnect(chat)
+    const next = wrapper.get<HTMLButtonElement>('.queue .next')
+    expect.soft(next.element.disabled).toBe(true)
+    await next.trigger('click')
+    await flushPromises()
+    expect.soft(start).not.toHaveBeenCalled()
+    expect(field.element.value).toBe(input)
+  } finally {
+    saving.resolve({ reason: 'busy' })
+  }
+  await flushPromises()
+  await wrapper.get('.queue .local').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(field.element.value).toBe(input)
+  paused(wrapper, [second.text])
+  expect(wrapper.find('.queue-recovery').exists()).toBe(false)
+  expect(server.saved).toMatchObject({ text: input, items: [second] })
+  expect(start).not.toHaveBeenCalled()
 })
