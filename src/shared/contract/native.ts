@@ -123,7 +123,7 @@ const startReply = v.union([
   v.object({
     reason: v.literal('invalid'),
     referenceCount: excessReferenceCount,
-    refusedCommandId: v.optional(identifier)
+    refusedCommandId: v.exactOptional(v.never())
   }),
   v.object({ reason: nativeReason, refusedCommandId: identifier, referenceCount: v.exactOptional(v.never()) })
 ])

@@ -12,7 +12,7 @@ import type { AgentRecipient } from '../../shared/work-contexts/access'
 import { BASE_ATTACHMENT, baseText } from '../../shared/work-contexts/base-context'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { Attached, SessionLinks } from '../../shared/work-contexts/session-links'
-import { MAX_ATTACHMENTS } from '../../shared/sessions/native-context'
+import { MAX_ATTACHMENTS, referenceOverflow, type ReferenceOverflow } from '../../shared/sessions/native-context'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
 
@@ -119,6 +119,7 @@ type Prepared =
       textOnly?: boolean
     }
   | { reason: NativeReason }
+  | ReferenceOverflow
 
 export interface ContextGate {
   prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
@@ -204,20 +205,21 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
   return {
     async prepare(item, input) {
       const ready: Ready[] = []
-      const release = async (reason: NativeReason) => {
+      const release = async (failure: Extract<Prepared, { reason: NativeReason }>) => {
         await Promise.all(ready.map((step) => step.settle({ reason: 'invalid' }, false)))
-        return { reason }
+        return failure
       }
       let draft = input
       for (const gate of gates) {
         const prepared = await gate.prepare(item, draft)
-        if ('reason' in prepared) return release(prepared.reason)
+        if ('reason' in prepared) return release(prepared)
         ready.push(prepared)
         draft = prepared.draft
         // Neue Quellen gehören zum nächsten Auftrag, auch wenn dieser erst nach einem Neustart kommt.
         if (prepared.repeated || prepared.textOnly) break
       }
-      if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
+      if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS)
+        return release(referenceOverflow(draft.references.length) ?? { reason: 'invalid' })
       return {
         draft,
         addedBase: ready.some((step) => step.addedBase),

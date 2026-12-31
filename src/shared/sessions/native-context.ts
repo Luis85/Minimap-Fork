@@ -6,6 +6,12 @@ export const MAX_ATTACHMENTS = 8
 /** Die tatsächliche Anzahl bei einer Ablehnung vor dem Start. */
 export const excessReferenceCount = v.pipe(v.number(), v.safeInteger(), v.minValue(MAX_NATIVE_REFERENCES + 1))
 
+/** Zählt auch eine gewählte Quelle, wenn schon die Anzahl der Anhänge den Auftrag sperrt. */
+export function referenceOverflow(referenceCount: number) {
+  if (referenceCount > MAX_NATIVE_REFERENCES) return { reason: 'invalid' as const, referenceCount }
+}
+export type ReferenceOverflow = NonNullable<ReturnType<typeof referenceOverflow>>
+
 // Gemeinsames Speicherbudget für den gesamten Auftrag vor der Base64-Kodierung.
 export const maxContextBytes = 16 * 1024 * 1024
 export const imageFile = /\.(?:png|jpe?g|webp)$/i

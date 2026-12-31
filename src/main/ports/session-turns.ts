@@ -6,6 +6,7 @@ import type { SkillCatalog } from './native-agent-provider'
 import type { InferOutput } from 'valibot'
 import type { AbsolutePath, EntryPath, SessionId } from '../../shared/brands'
 import type { conversation, NativeDraft } from '../../shared/contract/native'
+import type { ReferenceOverflow } from '../../shared/sessions/native-context'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type {
   NativeAnswer,
@@ -20,7 +21,7 @@ import type { EnvironmentFiles } from './environment-files'
 type Conversation = InferOutput<typeof conversation>
 type Provider = NativeSnapshot['providerId']
 /** Eine abgelehnte Auswahl nennt die vollständige Anzahl vor der Übergabe an den Anbieter. */
-export type NativeStartReply = NativeReply<Conversation> | { reason: 'invalid'; referenceCount: number }
+export type NativeStartReply = NativeReply<Conversation> | ReferenceOverflow
 
 export interface WindowTurn {
   draft: NativeDraft

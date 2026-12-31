@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { NativeDraft } from '../../shared/contract/native'
-import { MAX_ATTACHMENTS } from '../../shared/sessions/native-context'
+import { MAX_ATTACHMENTS, referenceOverflow } from '../../shared/sessions/native-context'
 import { messages } from '../../shared/i18n/current'
 import type { AgentRecipient } from '../../shared/work-contexts/access'
 import type { WorkContextAccess, WorkContextRevision } from '../../shared/work-contexts/model'
@@ -94,8 +94,8 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
     }
     const next = attach(draft, items)
     if (!next) {
-      await settle({ reason: 'invalid' })
-      return { reason: 'invalid' }
+      await settle({ reason: 'invalid' }, false)
+      return referenceOverflow(draft.references.length + items.length) ?? { reason: 'invalid' }
     }
     return {
       draft: next,
