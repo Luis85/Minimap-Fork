@@ -4,9 +4,11 @@
  * steht, gibt der Ort als Slot mit diesem Namen. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed, provide, shallowRef, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, provide, shallowRef, ref, watch } from 'vue'
 import type { InboxContact } from '../../../../../shared/inbox-view'
 import { composerField } from '../../composables/use-recipient-menu'
+import { agentAside, agentDraftKey, type SetAgentAside } from '../../composables/use-agent-draft'
+import { usePhone } from '../../composables/use-phone'
 import { useComposerAgent } from '../../composables/use-composer-agent'
 import AgentRecipient from '../agent-chats/AgentRecipient.vue'
 import AgentMessage from './AgentMessage.vue'
@@ -64,6 +66,20 @@ const { contacts, recipient, direct, pick, reset } = useComposerAgent(
   () => separate.value,
   (address) => emit('recipient', address)
 )
+const { drafts } = usePhone().sessions
+const setAside: SetAgentAside = () => {
+  if (!direct.value) return false
+  const key = agentDraftKey(direct.value, recipient.value?.address)
+  const shared = !separate.value && !drafts.has(key)
+  if (shared && text.value.trim()) drafts.set(key, text.value)
+  reset()
+  return shared
+}
+const aside = inject(agentAside, undefined)
+if (aside) aside.value = setAside
+onBeforeUnmount(() => {
+  if (aside?.value === setAside) aside.value = undefined
+})
 const confirmation = ref('')
 function sent(name: string) {
   reset()
