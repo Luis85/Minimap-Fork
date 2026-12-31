@@ -5,19 +5,35 @@ import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
-import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import { useViewStore } from '@src/renderer/src/stores/view'
-import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { native } from '@src/shared/contract/native'
 import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, id, link } from './native-chat-context-world'
 import { editQueued, paused, props, started } from './native-chat-late-start-world'
-import * as reference from './native-chat-reference-refusal'
-
-type PendingChat = reference.PendingChat
-const { files, first, input, replyQuote, second, warning, workContext } = reference
-const { expectWaitingItems, pendingStart, refusal, refuseWithPause, withBase } = reference
+import {
+  expectWaitingItems,
+  files,
+  first,
+  input,
+  pendingStart,
+  type PendingChat,
+  refusal,
+  refuseWithPause,
+  replyQuote,
+  second,
+  warning,
+  withBase,
+  workContext
+} from './native-chat-reference-refusal'
+import {
+  closeChat,
+  closeDuringStart,
+  expectChatQuestion,
+  expectFileQuestion,
+  file,
+  prepareFailedLeave,
+  reopenInSplitTab
+} from './native-chat-reference-tabs'
 
 afterEach(() => {
   unmountLeftovers()
@@ -25,19 +41,6 @@ afterEach(() => {
 })
 
 const { sessionId } = props
-
-function closeChat(wrapper: PendingChat['wrapper']) {
-  wrapper.unmount()
-  return flushPromises()
-}
-
-async function closeDuringStart() {
-  const chat = await pendingStart()
-  const { wrapper, server } = chat
-  await closeChat(wrapper)
-  expect(server.saved.items).toEqual([first, second])
-  return chat
-}
 
 async function reopenDuringStart() {
   const chat = await closeDuringStart()
@@ -58,27 +61,6 @@ it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal
   expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
-
-const file = 'Plan.md'
-
-async function prepareFailedLeave({ wrapper, api }: PendingChat) {
-  await wrapper.get('form textarea').setValue(input)
-  api.native.saveDraft.mockResolvedValueOnce({ reason: 'storage' })
-}
-
-function expectChatQuestion({ api, pinia }: PendingChat) {
-  const { saveDraft } = api.native
-  const question = useEditingStore(pinia).asking
-  expect(saveDraft).toHaveBeenCalledOnce()
-  expect(saveDraft.mock.calls[0]![0].draft.text).toBe(input)
-  expect(question?.message).toBe('Chatentwurf nicht gespeichert')
-  return question!
-}
-
-function expectFileQuestion(editing: ReturnType<typeof useEditingStore>) {
-  expect(editing.asking?.message).toContain(file)
-  return editing.asking!
-}
 
 async function receiveRefusal({ reply }: PendingChat) {
   reply.resolve(refusal)
@@ -178,40 +160,6 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
-
-async function reopenInSplitTab(isDirty = () => true) {
-  const chat = await closeDuringStart()
-  const { api, pinia } = chat
-  const view = useViewStore(pinia)
-  const tabs = useViewTabsStore(pinia)
-  await tabs.newWorkspaceTab()
-  await view.navigate([
-    { type: 'open', content: { kind: 'session', id: sessionId, reading: false }, edge: 'right' },
-    { type: 'open', content: { kind: 'file', path: file }, edge: 'right' }
-  ])
-  const tab = tabs.frontTab!.id
-  const chatPane = tabs.paneOfSession(sessionId)!
-  const filePane = tabs.paneOfFile(file)!
-  expect(view.panes.map(({ id }) => id)).toEqual([chatPane, filePane])
-  const wrapper = mountWithApp(NativeChat, { props: { ...props, pane: chatPane }, api, pinia }).wrapper
-  await flushPromises()
-
-  const editing = useEditingStore(pinia)
-  useSettingsStore(pinia).set('autoSave', false)
-  const saveFile = vi.fn(async () => true)
-  const autoSave = vi.fn(async () => false)
-  const guard = {
-    path: file,
-    name: file,
-    isDirty,
-    canAutoSave: () => true,
-    save: saveFile,
-    autoSave,
-    snapshot: () => ({ draft: 'Ergänzung', base: { text: '', hash: 'h1' } })
-  }
-  editing.register(filePane, guard)
-  return { chat: { ...chat, wrapper }, view, tabs, tab, chatPane, filePane, editing, saveFile, autoSave, guard }
-}
 
 it.each([
   { action: 'die Dateirückfrage das Schließen des geteilten Tabs abbricht', empty: false },
