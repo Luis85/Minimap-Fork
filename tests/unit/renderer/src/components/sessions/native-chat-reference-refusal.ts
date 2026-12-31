@@ -8,14 +8,17 @@ import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { pauseSavedRow } from '@src/shared/sessions/native-queue-pause'
 import type { FakeApi } from '@tests/unit/api-module'
-import { goal, layouts, link, rights, summary } from './native-chat-context-world'
-import type { heldStart } from './native-chat-late-start-world'
+import { attached, goal, id, layouts, link, rights, summary } from './native-chat-context-world'
+import { type heldStart, task } from './native-chat-late-start-world'
 
 export const files = Array.from({ length: 49 }, (_, n) => ({
   kind: 'file' as const,
   entry: entryPath(`Notiz-${n}.txt`)
 }))
 export const replyQuote = { kind: 'quote' as const, text: 'Hallo' }
+export const first = { ...task('Prüfe die Notizen', 'a'), quote: replyQuote.text, references: files }
+export const warning = 'Dieser Auftrag enthält 51 Verweise, zulässig sind höchstens 50.'
+export const workContext = { id, ...attached }
 export const refusal = { reason: 'invalid', referenceCount: 51 } as const
 
 export async function withBase({ api, pinia }: { api: FakeApi; pinia: Pinia }, ...others: Pinia[]) {

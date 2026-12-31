@@ -103,7 +103,10 @@ it.each(['offen', 'geschlossen'])(
     expect(server.saved.items).toEqual([short, long])
 
     if (state === 'geschlossen') wrapper.unmount()
-    await refuseWithPause(chat)
+    const pause = await refuseWithPause(chat)
+    expect(manualStart(pause.id)).toBe(true)
+    expect(field.element.value).toBe('Entwurf B')
+    expect(server.saved.items).toEqual([short, { ...long, id: pause.id }])
     expect(server.saved.text).toBe('Entwurf B')
     // Eine offene Entwurfswahl im ersten Fenster bleibt unbeantwortet.
     await completeShort(chat, other)
