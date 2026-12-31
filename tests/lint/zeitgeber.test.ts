@@ -35,6 +35,8 @@ const TIMERS: Record<string, string> = {
     'Die Sperre des Ordners kann ein anderer Prozess ohne Fenster freigeben, auch durch einen Absturz. Dafür gibt es kein Ereignis im Prozess der App.',
   'src/main/diagnostics/main-thread.ts':
     'Misst, ob der Hauptthread rechtzeitig wieder da ist (remote-control/313): Kommt der Takt zu spät, war er blockiert; das kann kein Ereignis melden.',
+  'src/main/diagnostics/performance-log.ts':
+    'Misst Last und Pausen des Hauptthreads, nur solange das Leistungsprotokoll an ist (remote-control/516); dass er stand, kann kein Ereignis melden.',
   'src/main/explorer/preview-watch.ts':
     'Stand der einen offenen Vorschau, auch bei Ersetzen und Verweisen (performance/01); files.changed folgt keinem Verweis.',
   'src/main/git/branch-watch.ts':
