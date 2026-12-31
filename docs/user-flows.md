@@ -201,11 +201,11 @@ Eine abgelehnte Nachricht in der Warteschlange bleibt auch nach dem Wiederöffne
 
 Warte nach einer Unterbrechung, bis der Chat wieder verbunden ist. Wird **In den Entwurf übernehmen** angeboten, muss dein aktueller Entwurf dafür ganz leer sein, auch ohne Zitat, Bezüge, Anhänge oder Empfänger.
 
-Hast du zu viele Quellen zum Nachladen bestätigt, ändere die Auswahl unter [**Wissensquellen**](remote-control.md#einträge-aus-minimap-in-nachrichten) und wähle im Chat **Nächste senden**.
+Hast du zu viele Quellen zum Nachladen bestätigt, ändere die Auswahl unter [**Wissensquellen**](remote-control.md#einträge-aus-minimap-in-nachrichten). Steht die Nachricht noch im Eingabefeld, sende sie dort erneut. Steht sie an erster Stelle der Warteschlange, wähle **Nächste senden**, sobald der Chat frei ist.
 
 Erscheint **Chatverlauf oder Warteschlange nicht gespeichert**, wähle **Verlauf erneut speichern**. Warte, bis die Warnung verschwindet. Schließt du Minimap vorher, kann die zuletzt gespeicherte Fassung beim nächsten Öffnen noch zum automatischen Versand vorgemerkt sein.
 
-Bei früher gesendeten Nachrichten mit mehr als 50 Verweisen zeigt der Verlauf auch die Namen der zusätzlichen Anhänge. Du brauchst die Nachricht nicht erneut zu senden.
+Bei früheren Nachrichten konnte Minimap an die ersten 50 Verweise noch bis zu acht Anhänge anfügen. Der Verlauf zeigt auch die Namen dieser Anhänge. Du brauchst die Nachricht nicht erneut zu senden.
 
 ## 9. Fremde Session übernehmen
 
