@@ -75,7 +75,14 @@ onScopeDispose(() => clearTimeout(timer))
     <UButton v-if="starting" color="neutral" variant="outline" :disabled="stopping" @click="cancel">{{
       stopping ? t.startSteps.stopping : t.cancel
     }}</UButton>
-    <StartFailure v-if="failed" :why="why" :chat="problem?.chat" @retry="$emit('retry')"><slot /></StartFailure>
+    <StartFailure
+      v-if="failed"
+      :why="why"
+      :chat="problem?.chat"
+      :change-selection="problem?.referenceCount !== undefined"
+      @retry="$emit('retry')"
+      ><slot
+    /></StartFailure>
   </section>
   <ScreenNotice v-else alert :text="why"><slot /></ScreenNotice>
 </template>

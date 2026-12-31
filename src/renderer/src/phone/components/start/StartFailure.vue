@@ -7,6 +7,8 @@ import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
   why?: string | undefined
+  /** Erst die Auswahl im Eingabefeld korrigieren. Ein Zweig würde sonst den alten Auftrag wiederholen. */
+  changeSelection?: boolean
   /** Der Chat, den der erste Versuch schon begann. */
   chat?: string | undefined
 }>()
@@ -20,7 +22,7 @@ const first = computed(() => sessions.rows.value?.find(({ id }) => id === props.
 <template>
   <div class="why">
     <span role="alert">{{ why }}</span>
-    <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
+    <UButton v-if="!changeSelection" color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
     <UButton v-if="first" color="neutral" variant="outline" @click="navigation.openSession(first)">{{
       t.tree.toOpen
     }}</UButton>
