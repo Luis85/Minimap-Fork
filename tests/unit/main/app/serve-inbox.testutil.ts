@@ -126,7 +126,7 @@ export async function minimapOver(
     automation: () => undefined
   }
   const accounts = { of: () => 'claude', hold: async () => undefined }
-  let agents: MinimapAgents | undefined
+  const late: { agents?: MinimapAgents } = {}
   const core = {
     ports: {
       inboxHost: () => inboxHost(userdata),
@@ -157,7 +157,7 @@ export async function minimapOver(
     autopilotDecisions: { follow: () => ({ dispose: () => undefined }) },
     autopilotQuestions: { follow: () => ({ dispose: () => undefined }), list: () => [], runs: () => [] },
     get minimapAgents() {
-      return agents
+      return late.agents
     }
   } as unknown as Parameters<typeof inboxMain.routes>[1]['core']
   const offered = new Map<string, object>()
@@ -183,7 +183,7 @@ export async function minimapOver(
     ownership: { reserve: () => ({ release: () => undefined }) } as never,
     gate: { answer: async () => ({ value: {}, text: 'Board' }) } as never
   })
-  agents = own
+  late.agents = own
   const chats = offered.get('inbox-chats') as ImplOf<'inbox-chats', 'main'>
   const profiles = offered.get('agent-profiles') as ImplOf<'agent-profiles', 'main'>
 
