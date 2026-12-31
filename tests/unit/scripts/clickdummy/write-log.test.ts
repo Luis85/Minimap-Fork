@@ -55,6 +55,6 @@ describe('logWrites', () => {
 
     transport.send(contract.workflow.forgetLink.channel, payload)
 
-    expect(log).toEqual([{ channel: 'workflow.forget-link', payload }])
+    expect(log).toEqual([{ channel: 'workflow.forget-link', payload, path: payload.path }])
   })
 })
