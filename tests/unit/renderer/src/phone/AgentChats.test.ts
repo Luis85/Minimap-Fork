@@ -310,5 +310,5 @@ it('zeigt laufende Arbeit in Liste und Hauptchat und kennzeichnet das Schreibzie
   expect(page.get('[data-slot=state]').text()).toContain('Arbeitet')
   await choose(page, 'Reviewer')
   expect(page.get('header [data-slot=state]').text()).toContain('Arbeitet')
-  expect(page.get('textarea').attributes('placeholder')).toBe('Im Hauptchat schreiben')
+  expect(page.get('textarea').attributes('placeholder')).toBe('Im Hauptchat')
 })

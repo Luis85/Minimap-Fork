@@ -17,6 +17,17 @@ Die Bilder zeigen den gebauten Handy-Client in Chromium mit einer nachgestellten
 2. Zurück führt wieder zu Reviewer. Oben rechts öffnet das Profilsymbol das vorhandene Formular aus den Einstellungen.
 3. Mit Schreibrechten die Beschreibung bearbeiten und speichern. Der Zurückpfeil führt wieder zum selben Agenten. Ohne Schreibrechte ist das Profil lesbar.
 
+### Wenn eine Antwort länger dauert
+
+| Nachrichten laden | Serverfehler | Nach dem Wiederholen |
+| --- | --- | --- |
+| ![Laden](390-loading.png) | ![Ladefehler](390-failed.png) | ![Agent arbeitet](390-working.png) |
+| [320 px](320-loading.png) · [390 px](390-loading.png) | [320 px](320-failed.png) · [390 px](390-failed.png) | [320 px](320-working.png) · [390 px](390-working.png) |
+
+Im Test antwortet die Gegenstelle nach 1,5 Sekunden mit einem Fehler. Die Sessionliste bleibt bedienbar und verschiebt sich beim Fehler um **0 Pixel** bei beiden Breiten. **Erneut versuchen** wechselt sofort zurück zur Ladeanzeige. Nach erfolgreichem Abruf zeigt der Kopf **Arbeitet**, sofern die Gegenstelle einen laufenden Auftrag meldet. Der Composer bleibt dann nutzbar.
+
+Die Sendeanzeige beschreibt die Übertragung der Nachricht. Eine offene Anfrage hat Vorrang vor dem Arbeitsstatus. Bei einem Fehler in der Suche nennt die App den eingeschränkten Umfang der lokalen Ergebnisse und bietet eine Wiederholung an.
+
 ## Ansichten wechseln
 
 Beim ersten Öffnen von **Chats** siehst du die Agenten, sobald der Rechner sie anbietet.

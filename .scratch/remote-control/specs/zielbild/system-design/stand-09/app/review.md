@@ -61,7 +61,7 @@ Die unabhängige Designprüfung ergab **30 von 40 Punkten** vor dem zweiten Fein
 | Fehlerbehebung | 4 |
 | Kontextuelle Hilfe | 3 |
 
-**Hauptchat.** Beim Übergang vom Ladeplatzhalter zum Fehler sprang die Sessionüberschrift um 170 Pixel. Ein kompakter Bereich reserviert nun Platz für beide Zustände. Beim Wiederholen zeigt die App den Ladevorgang. „Im Hauptchat schreiben“ nennt das Ziel im leeren Eingabefeld. Eine zusätzliche Beschriftung über dem Composer entfällt wie vereinbart.
+**Hauptchat.** Beim Übergang vom Ladeplatzhalter zum Fehler sprang die Sessionüberschrift um 170 Pixel. Ein kompakter Bereich reserviert nun Platz für beide Zustände. Beim Wiederholen zeigt die App den Ladevorgang. „Im Hauptchat“ nennt das Ziel im leeren Eingabefeld. Eine zusätzliche Beschriftung über dem Composer entfällt wie vereinbart.
 
 **Session und Gruppe.** Die gleiche Nachrichtenkomponente zeigt in Vorschau und Verlauf Bilder, Namen und Sprechblasen. Kopieren bleibt im Verlauf möglich. Der Kopf und die Listen verwenden die Statusanzeige der Inbox. Offene Anfragen haben Vorrang. Das Senden bleibt bis zur Aktualisierung gesperrt, damit ein langsamer Abruf die vorherige Nachricht nicht doppelt abschickt.
 

@@ -17,7 +17,7 @@ export const remoteChats = {
     hide: 'Ausblenden',
     restore: 'Einblenden',
     filter: 'Chats filtern',
-    writeMain: 'Im Hauptchat schreiben',
+    writeMain: 'Im Hauptchat',
     questionTab: 'Fragen',
     noLocal: 'Suche nicht erreichbar. Kein Treffer in den geladenen Chats.',
     localOnly: 'Nur bereits geladene Chats durchsucht.',

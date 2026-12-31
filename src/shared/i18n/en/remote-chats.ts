@@ -17,7 +17,7 @@ export const remoteChats: typeof German = {
     hide: 'Hide',
     restore: 'Show',
     filter: 'Filter chats',
-    writeMain: 'Message the main chat',
+    writeMain: 'Main chat',
     questionTab: 'Questions',
     noLocal: 'Search unavailable. No matches in loaded chats.',
     localOnly: 'Only loaded chats were searched.',
