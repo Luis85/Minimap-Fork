@@ -13,7 +13,7 @@ import { missingRef, type FindScope, remoteMentionRefs } from './mentions'
 import { remotePublication } from './publish'
 import { remoteQuestion } from './question'
 import { remotePull } from './pulls'
-import { remoteWaiting, remoteLapsed } from './waiting'
+import { remoteWaitingMessages, remoteLapsed } from './waiting'
 import { excessReferenceCount } from '../sessions/native-context'
 import { startRefusal } from './start-refusal'
 import { startStep } from './start-steps'
@@ -402,7 +402,7 @@ const remoteContext = v.object({
 })
 export type RemoteContext = v.InferOutput<typeof remoteContext>
 
-export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
+export type RemoteQueued = v.InferOutput<typeof remoteWaitingMessages>
 export type RemotePause = NonNullable<RemoteQueued['why']>
 export type RemoteLapsed = v.InferOutput<typeof remoteLapsed>
 
@@ -412,7 +412,7 @@ export const remoteView = v.object({
   writable: v.boolean(),
   /** Der Anbieter nimmt im Lauf nichts an; eine Nachricht wartet am Rechner auf sein Ende. */
   queues: v.optional(v.literal(true)),
-  waiting: v.optional(remoteWaiting),
+  waiting: v.optional(remoteWaitingMessages),
   lapsed: v.optional(v.array(remoteLapsed)),
   /**
    * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines

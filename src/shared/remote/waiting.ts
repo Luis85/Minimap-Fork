@@ -22,7 +22,7 @@ const waitingMessage = v.object({
  * Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `folder`: Sie warten nur noch darauf, dass der Ordner
  * frei wird (330). `unclear`: Ob die erste ankam, ist offen.
  */
-export const remoteWaiting = v.pipe(
+export const remoteWaitingMessages = v.pipe(
   v.object({
     messages: v.array(waitingMessage),
     paused: v.optional(v.literal(true)),

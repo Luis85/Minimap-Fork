@@ -7,7 +7,7 @@ import { waitingMessages, type StartWaiting } from '@src/main/device-sessions/wa
 import { createSessionOwnership } from '@src/main/providers'
 import { createNativeConversation } from '@src/main/sessions/native-conversation'
 import { absolutePath } from '@src/shared/brands'
-import { remoteWaiting } from '@src/shared/remote/waiting'
+import { remoteWaitingMessages } from '@src/shared/remote/waiting'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -17,7 +17,7 @@ const first = { id: 'eins', text: 'Prüfe die Notizen' }
 const second = { id: 'zwei', text: 'Fasse das Ergebnis zusammen' }
 const refusal = { referenceCount: 51 }
 const paused = { ...refusal, paused: true, why: 'failed' }
-const waitingSchema = v.optional(remoteWaiting)
+const waitingSchema = v.optional(remoteWaitingMessages)
 
 /** Ein freier Chat mit abgeschlossenem Lauf, auf den die Warteschlange ihre automatischen Versuche beziehen kann. */
 function setup() {
