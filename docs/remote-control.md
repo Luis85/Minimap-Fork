@@ -100,6 +100,7 @@ Im Chat, in einer neuen Session und in einer neuen Idee nimmt das Eingabefeld zu
 **Aus Minimap** am Plus öffnet die Suche des Rechners: Sessions, Tickets mit Features und Epics sowie Dateien des Projekts, in dem der Chat läuft oder beginnt. Ohne Eingabe steht zuerst da, was am Rechner zuletzt offen war. Eine Nachricht trägt bis zu zehn Einträge; sie stehen über dem Text, lassen sich einzeln entfernen und bleiben auch nach dem Neuladen am Entwurf.
 
 - Der Agent bekommt Art, Kennung, Titel, Pfad und Projekt als Angabe, nicht den Inhalt. Den liest er selbst, mit seinen Rechten.
+- Vor dem Versand zählt der Rechner alle Verweise des Auftrags, einschließlich der Anhänge und des ergänzten Grundkontexts. Bei mehr als 50 Verweisen zeigt das Handy die Anzahl und die Grenze an. Eine bereits eingereihte Nachricht bleibt dann angehalten.
 - Das Handy schickt nur die Kennung. Der Rechner prüft sie beim Senden und, wenn die Nachricht wartet, noch einmal beim Abgehen. Fehlt dann ein Eintrag, geht sie nicht ab, und er ist als **nicht mehr da** markiert.
 - Suchen darf ein Gerät in einem Chat mit dem Recht, ihn zu bedienen, und vor einem neuen Chat mit dem Recht zu starten, immer nur in einem offenen Projekt. Dateinamen aus `.git` und `node_modules` fehlen, ebenso archivierte und beendete Sessions; je Art kommen höchstens 100 Treffer.
 - Im Verlauf stehen die Einträge an deiner Nachricht. Ein Tipp öffnet Sessions, Tickets, Features und Epics; für Dateien gibt es auf dem Handy keine Ansicht.

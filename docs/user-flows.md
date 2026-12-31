@@ -187,6 +187,18 @@ Eine vorhandene Session öffnen zeigt dieselbe Ansicht, nur mit den letzten beid
 - Die Meldung steht an dem Schritt, der scheiterte, etwa „Session konnte nicht gestartet werden“, mit dem Grund und **Erneut versuchen**. Die Kachel im Raster zeigt dasselbe. Es öffnet sich keine andere Seite.
 - Verlangt Claude Code zuerst eine Bestätigung (Vertrauen in den Startordner oder „ohne jede Rückfrage“), startet die App die Session noch einmal in einem Terminal im selben Rahmen. Claude Code fragt dort selbst; du antwortest dort, danach startet die Session von selbst. Lehnst du ab, stehen am Schritt **In Minimap bestätigen** und **Erneut versuchen**.
 
+**Nachricht mit Verweisen im nativen Chat senden**
+
+Ein Auftrag darf höchstens 50 Verweise enthalten. Auch Zitate, Anhänge und der Grundkontext eines Arbeitsstands zählen mit.
+
+1. Zitiere im Chat eine Antwort und wähle 49 Dateien aus. Wechsle dann über **Schreibziel wechseln** zu einem Arbeitsstand mit Grundkontext. Sobald Minimap ihn anhängt, enthält der Auftrag 51 Verweise.
+2. Wähle **Mit Kontext senden**. Minimap zeigt die Anzahl und die Grenze an. Der Anbieter erhält den Auftrag nicht. Text, Zitat und Dateien bleiben im Entwurf. Der Grundkontext steht weiter auf **Angehängt · Noch nicht gesendet**.
+3. Entferne eine Datei über **Bezug entfernen**. Sende den Auftrag mit den verbleibenden 50 Verweisen selbst. Das erneute Öffnen des Chats löst keinen Versand aus.
+
+Steht die abgelehnte Nachricht in der Warteschlange, wähle bei leerem Eingabefeld **In den Entwurf übernehmen**. Hast du zwei Fassungen zur Auswahl, entscheide zuerst, welchen Entwurf du behalten möchtest.
+
+Bei früher gesendeten Nachrichten mit mehr als 50 Verweisen zeigt der Verlauf auch die Namen der zusätzlichen Anhänge. Du brauchst die Nachricht nicht erneut zu senden.
+
 ## 9. Fremde Session übernehmen
 
 Nur für eine Session mit Ort *Terminal*, die nicht in der Desktop-App oder VS Code läuft.
