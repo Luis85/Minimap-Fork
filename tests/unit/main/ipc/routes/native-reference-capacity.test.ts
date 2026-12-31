@@ -1,73 +1,24 @@
 /** Die Verweisgrenze gilt auch für den Grundkontext, den der Hauptprozess beim Senden ergänzt. */
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { is, pipe, string, uuid, type InferInput } from 'valibot'
-import { routeNative } from '@src/main/ipc/routes/native'
-import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
 import { native } from '@src/shared/contract/native'
 import type { savedDraft } from '@src/shared/sessions/native-draft'
 import { editedId } from '@src/shared/sessions/native-queue-ids'
 import type { NativeStart } from '@src/shared/sessions/native-provider'
 import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
-import { memoryFiles } from '@tests/fakes/memory-files'
-import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
-import { fakeNativeFolders } from '@tests/fakes/native-folders'
-import { memoryHistory, savedChats } from '@tests/fakes/native-history'
-import { testNativeSessions } from '@tests/fakes/native-registry'
+import { savedChats } from '@tests/fakes/native-history'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { deferred } from '@tests/support/deferred'
-import { routeHarness } from '@tests/support/route-harness'
 import { env, files, goal, user, valueOf } from '../../work-contexts/mcp-seed'
 import { page } from './native-harness'
+import { referenceApp, referenceFiles as names, referenceGreeting as greeting } from './native-reference-app'
 
 type Draft = InferInput<typeof savedDraft>
-const greeting = 'Begrüße mich'
 const options = { model: 'm', profile: 'read-only' as const, effort: null }
-const names = Array.from({ length: 49 }, (_, i) => `notiz-${i}.md`)
 const base = { kind: 'attachment', name: BASE_ATTACHMENT }
 const targetGoal = { ...goal, text: 'Vergleiche die Fristen in den Notizen.' }
-
-async function app(data: ReturnType<typeof nativeAppData>, contexts: WorkContexts, starts: NativeStart[]) {
-  const provider = fakeNativeProvider('complete', 'codex', ({ prompt }, finish) =>
-    finish(prompt === greeting ? 'Hallo' : 'Geprüft')
-  )
-  const forward = provider.start.bind(provider)
-  vi.spyOn(provider, 'start').mockImplementation((input) => {
-    starts.push(structuredClone(input))
-    return forward(input)
-  })
-  const capabilities = valueOf(await provider.capabilities())
-  vi.spyOn(provider, 'capabilities').mockResolvedValue({
-    value: {
-      ...capabilities,
-      features: { ...capabilities.features, references: 'confirmed', attachments: 'confirmed' }
-    }
-  })
-  const history = memoryHistory(data)
-  const workspace = memoryFiles(Object.fromEntries(names.map((name) => [name, 'Text ' + name])))
-  const sessions = testNativeSessions(history, provider, fakeNativeFolders(), workspace)
-  const registry = { environmentOf: () => ({ name: 'Projekt', path: env }) }
-  const scopes = createConnectionScopes(vi.fn())
-  const { call, send } = routeHarness((router) =>
-    routeNative(
-      router,
-      sessions,
-      registry,
-      scopes.scopeOf,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      contexts.gate,
-      contexts.sourceGate
-    )
-  )
-  return { call, send, window: page(1), history, sessions }
-}
 
 function createContext(contexts: WorkContexts, title: string, entries: (typeof goal)[]) {
   return contexts.as(user).create(env, {
@@ -79,7 +30,7 @@ function createContext(contexts: WorkContexts, title: string, entries: (typeof g
   })
 }
 
-type App = Awaited<ReturnType<typeof app>>
+type App = Awaited<ReturnType<typeof referenceApp>>
 
 async function greet({ call, window }: App, contexts: WorkContexts, count: 48 | 49, commandId: string) {
   const { snapshot } = valueOf(await call(native.open, 'codex', window))
@@ -127,7 +78,7 @@ async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
   const data = nativeAppData()
   // Auch ein unbeabsichtigter Start beim Wiederöffnen zählt.
   const starts: NativeStart[] = []
-  let current = await app(data, contexts, starts)
+  let current = await referenceApp(data, contexts, starts)
   onTestFinished(() => current.sessions.dispose())
   const chat = await greet(current, contexts, count, greetingId)
   const {
@@ -155,7 +106,7 @@ async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
   const read = (window = current.window) => current.call(native.snapshot, sessionId, window)
   async function reopen(window?: App['window']) {
     current.sessions.dispose()
-    current = await app(data, contexts, starts)
+    current = await referenceApp(data, contexts, starts)
     const result = await read(window)
     expect.soft(current.history.fateOf(sessionId)).toBeUndefined()
     expect.soft(current.history.notices()).toEqual([])
