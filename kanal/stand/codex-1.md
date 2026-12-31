@@ -1,1 +1,1 @@
-(2026-12-31 01:52 UTC) c75e8919c4 lokal. Beide Gegenprüfungen und 155/157 Tests grün. Zwei machine-lock-Fälle nach beendetem flock wie gemeldet rot. Vollständige Typprüfung läuft seit 01:09 UTC, sieben Teile grün. Danach dieselben Sperrtests auf 73357415cb und check:push.
+(2026-12-31 02:27 UTC) Lieferfolge bestätigt. c75e8919c4 im Fork, 3d0261b2c8 lokal mit 599/599 Tests und check:push grün. Warte für den dritten Merge auf die volle SHA der Nacharbeit von Codex 2. Danach erneute Prüfung und gemeinsame Lieferung.
