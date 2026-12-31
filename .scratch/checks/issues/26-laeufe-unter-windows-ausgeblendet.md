@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: review
 ---
 
 # 26: Unter Windows fehlen Ergebnisse und Automatik von Checks
@@ -20,11 +20,16 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Unter Windows sehen Agent, Handy und Erweiterung den Lauf eines Checks und seine Automatik.
+- [x] Unter Windows sehen Agent, Handy und Erweiterung den Lauf eines Checks und seine Automatik.
   - Prüfung: critical · Unit-Test mit den Regeln von Windows und Windows-Lauf der zwei E2E-Dateien · manual
-- [ ] Ein Workflow, der in Minimaps Datenordner liegt, bleibt für sie auf jedem System unsichtbar, auch wenn er wie die Fassung einer Erweiterung heißt oder der ganze Ordner dorthin führt.
+  - Beleg: `library-seen.test.ts` (win32, darwin, posix; Agent, Gerät, Erweiterung) und Windows-Lauf 52922326285: `check-am-handy-einrichten` und `check-vom-handy-freigeben` je 3 von 3
+- [x] Ein Workflow, der in Minimaps Datenordner liegt, bleibt für sie auf jedem System unsichtbar, auch wenn er wie die Fassung einer Erweiterung heißt oder der ganze Ordner dorthin führt.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Lässt sich nicht feststellen, ob es eine solche Datei gibt, bleibt es bei der bisherigen Antwort.
+  - Beleg: `library-seen.test.ts` und `contributed-versions.platform.test.ts` mit echten Verweisen (örtlich unter Linux)
+- [x] Lässt sich nicht feststellen, ob es eine solche Datei gibt, bleibt es bei der bisherigen Antwort.
   - Prüfung: critical · Unit-Test · manual
+  - Beleg: `library-seen.test.ts`, Grund `outside`
 
 ## Comments
+
+- Windows-Lauf 52922326285 (31.12.2026), am Stand vor dem Einarbeiten des Gegenlesens; danach änderte sich an der Laufzeit nur, dass die Tasten schon beim Umschalten fürs Prozessende angemeldet sind.

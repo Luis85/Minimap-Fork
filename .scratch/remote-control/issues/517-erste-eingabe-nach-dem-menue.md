@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: review
 ---
 
 # 517: Unter Windows geht die erste Antwort nach dem Menü verloren
@@ -21,11 +21,16 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Nach dem Menü zählt unter Windows schon die erste Antwort, auch bei jeder weiteren Frage.
+- [x] Nach dem Menü zählt unter Windows schon die erste Antwort, auch bei jeder weiteren Frage.
   - Prüfung: critical · Unit-Test und Windows-Lauf von `rueckfrage-ohne-fenster` · manual
-- [ ] Was vor der Frage getippt ist, im Menü oder danach, erteilt nichts.
+  - Beleg: `serve-questions.terminal.test.ts` und Windows-Lauf 52922326285: `rueckfrage-ohne-fenster` 3 von 3, Probe an den Adaptern erste Zeile 6 von 6 in jeder Lage
+- [x] Was vor der Frage getippt ist, im Menü oder danach, erteilt nichts.
   - Prüfung: critical · Unit-Test und E2E · manual
-- [ ] Nach dem Ende von `minimap serve` nimmt das Terminal wieder ganze Zeilen.
+  - Beleg: `serve-questions.terminal.test.ts` und `rueckfrage-ohne-fenster` („Mit Menü: Tasten darin erteilen nichts“)
+- [x] Nach dem Ende von `minimap serve` nimmt das Terminal wieder ganze Zeilen.
   - Prüfung: standard · Unit-Test · manual
+  - Beleg: `terminal-mode.test.ts`
 
 ## Comments
+
+- Windows-Lauf 52922326285 (31.12.2026), am Stand vor dem Einarbeiten des Gegenlesens; danach änderte sich an der Laufzeit nur, dass die Tasten schon beim Umschalten fürs Prozessende angemeldet sind.
