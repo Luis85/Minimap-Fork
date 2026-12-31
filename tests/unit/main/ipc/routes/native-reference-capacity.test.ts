@@ -207,7 +207,6 @@ async function expectSentOnce(chat: Chat, input: Request) {
   const history = [firstTurn, { commandId, prompt, references: all, events: events('Geprüft') }]
   const accepted = structuredClone(await chat.send(input))
   expect(accepted).toMatchObject({ value: { history } })
-  expect(await chat.send(input)).toEqual(accepted)
   expect(chat.starts).toHaveLength(2)
   const sent = chat.starts[1]
   expect(sent).toMatchObject({ sessionId, prompt })
@@ -223,13 +222,17 @@ async function expectSentOnce(chat: Chat, input: Request) {
     commandId,
     outcome: 'sent'
   }
-  const links = await chat.links()
+  const links = structuredClone(await chat.links())
   expect(links).toMatchObject({ value: { uses: [use] } })
   const target = valueOf(links).links.find(
     (link) => link.session === sessionId && link.contextId === workContext.id && link.role === 'target'
   )
   expect(target).toBeDefined()
   expect(target).not.toHaveProperty('attached')
+
+  expect(await chat.send(input)).toEqual(accepted)
+  expect(chat.starts).toHaveLength(2)
+  expect(await chat.links()).toStrictEqual(links)
   expect(await chat.reopen()).toMatchObject({ value: { history } })
   expect(await chat.links()).toStrictEqual(links)
   expect(chat.starts).toHaveLength(2)

@@ -99,6 +99,8 @@ describe('Frühere Anhänge im Verlauf der nativen Session', () => {
       references: parse(nativeMessage.references, [{ kind: 'attachment', name: 'Neu.txt' }])
     }
     const reopened = stream()
+    const previous = structuredClone(turn.references)
+    const next = structuredClone(following.references)
 
     reopened.reset([turn])
     reopened.reset([turn, following])
@@ -108,7 +110,15 @@ describe('Frühere Anhänge im Verlauf der nativen Session', () => {
       { id: 'uneu', kind: 'user' }
     ])
     expect(reopened.rows[0]).toHaveProperty('references.length', 53)
-    expect(reopened.rows[1]).toHaveProperty('references', following.references)
+    expect(reopened.rows[0]).toHaveProperty('references', [
+      ...previous,
+      { kind: 'attachment', name: 'Zuvor.txt' },
+      { kind: 'attachment', name: 'Anhang.txt' },
+      { kind: 'attachment', name: 'Zuvor.txt' }
+    ])
+    expect(reopened.rows[1]).toHaveProperty('references', next)
+    expect(turn.references).toEqual(previous)
+    expect(following.references).toEqual(next)
     reopened.stop()
   })
 })
