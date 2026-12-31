@@ -164,8 +164,8 @@ it('startet direkt bei den Agenten und lässt den Entwurf beim Filtern und Suche
   expect(directory(page)).toBe(true)
   expect(page.find('input[type=search]').exists()).toBe(false)
   await page.get('textarea').setValue('Mein Text')
-  await page.get('[role=tab][data-tab=unread]').trigger('click')
-  expect(page.get('[role=tabpanel]').text()).toContain('Alles gelesen')
+  await page.get('select[aria-label="Chats filtern"]').setValue('unread')
+  expect(page.get('[role=region][aria-label="Ungelesen"]').text()).toContain('Alles gelesen')
   await click(page, 'Agent oder Gespräch suchen')
   await page.get('dialog input').setValue('Mia')
   expect(page.get('dialog').text()).toContain('Mia')
@@ -173,7 +173,7 @@ it('startet direkt bei den Agenten und lässt den Entwurf beim Filtern und Suche
   await settle()
   expect(page.find('dialog').exists()).toBe(false)
   expect(page.get('textarea').element.value).toBe('Mein Text')
-  expect(page.get('[role=tab][aria-selected=true]').attributes('data-tab')).toBe('unread')
+  expect(page.get<HTMLSelectElement>('select[aria-label="Chats filtern"]').element.value).toBe('unread')
 })
 it('bevorzugt Minimap, merkt sich den Empfänger am Entwurf und setzt ihn nach Versand zurück', async () => {
   const assistant = 'agent:assistant'
@@ -258,4 +258,48 @@ it('behält beim Verlassen einer neuen Session Mitlesende und Nachricht zusammen
   await click(page, 'Neue Session')
   expect(page.get<HTMLInputElement>('input[type=checkbox]').element.checked).toBe(true)
   expect(page.get('textarea').element.value).toBe('An alle')
+})
+
+it('gruppiert nach Leitung, lässt native Gespräche erreichbar und kehrt aus einer Gruppe zurück', async () => {
+  computer.projects.push({ id: project, name: 'minimap' })
+  computer.add({ id: 'native', title: 'Suchindex', projectId: project }, { writable: true })
+  computer.inbox.add(a, {
+    row: {
+      projectId: project,
+      title: 'Farbwahl',
+      latest: 'new',
+      lead: mia.address,
+      members: [mia.address, lead],
+      agents: ['Mia', 'Reviewer']
+    }
+  })
+  computer.inbox.add(b, { row: { projectId: project, primary: true, lead, members: [lead] } })
+  const page = await overview()
+  await openTab(page, 'Chats')
+  await page.get('select[aria-label="Gruppierung"]').setValue('agent')
+  await settle()
+  expect(page.findAll('h2').map((h) => h.text())).toEqual(
+    expect.arrayContaining(['Mia · 1', 'Reviewer · 1', 'Ohne Zuordnung · 1'])
+  )
+  expect(page.text()).toContain('Suchindex')
+  expect(page.text()).toContain('Hauptchat')
+  await choose(page, 'Farbwahl')
+  expect(page.find('select[aria-label="Gruppierung"]').exists()).toBe(false)
+  await openTab(page, 'Chats')
+  expect(page.get<HTMLSelectElement>('select[aria-label="Gruppierung"]').element.value).toBe('agent')
+})
+
+it('öffnet das bearbeitbare Profil und kehrt zum Hauptchat desselben Agenten zurück', async () => {
+  computer.inbox.add(a, { row: { projectId: project, primary: true, lead, members: [lead] } })
+  const page = await overview()
+  await choose(page, 'Reviewer')
+  await click(page, 'Profil')
+  const field = page.findAll('label').find((item) => item.text().startsWith('Beschreibung'))!
+  await field.get('input, textarea').setValue('Prüft die Navigation')
+  await click(page, 'Speichern')
+  expect(computer.inbox.change).toHaveBeenCalledOnce()
+  await click(page, 'Zurück')
+  expect(page.text()).toContain('Verlauf öffnen')
+  expect(page.text()).not.toContain('Hauptchat · Reviewer')
+  expect(page.find('textarea').exists()).toBe(true)
 })

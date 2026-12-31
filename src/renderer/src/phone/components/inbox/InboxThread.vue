@@ -10,6 +10,7 @@ import InboxOrders from './InboxOrders.vue'
 
 const props = defineProps<{
   chat: RemoteInboxChat
+  compact?: boolean
   /** Ob dieses Gerät antworten darf. */ allowed: boolean
   locked: boolean
 }>()
@@ -28,6 +29,8 @@ const next = computed(() => openQuestion(props.chat)?.id)
       :key="message.id"
       v-model:option="option"
       :message="message"
+      :compact="compact"
+      :sender="chat.row.members?.[chat.row.agents.indexOf(message.from ?? '')]"
       :answers="allowed && message.id === next"
       :locked="locked"
     />

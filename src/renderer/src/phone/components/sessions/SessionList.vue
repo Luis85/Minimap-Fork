@@ -2,7 +2,11 @@
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { MessageCircle } from '@lucide/vue'
-import { computed, nextTick, onUnmounted, shallowRef } from 'vue'
+import { ownedSessions } from '../../sessions/owned-sessions'
+import AgentSessions from '../agent-chats/AgentSessions.vue'
+import OpenInbox from '../inbox/OpenInbox.vue'
+import GroupTitle from '../ui/GroupTitle.vue'
+import { computed, nextTick, onUnmounted, shallowRef, watchEffect, watch } from 'vue'
 import { useChatMoves } from '../../composables/use-chat-moves'
 import { useChatOrder } from '../../composables/use-chat-order'
 import { useChosenProject } from '../../composables/use-chosen-project'
@@ -41,6 +45,26 @@ const empty = computed(() => {
 })
 const chosen = useChosenProject(() => projectsOf(rows.value ?? []))
 const order = useChatOrder()
+const team = computed(() => inbox.projects.value.find((p) => p.name === project.value))
+const available = computed(() =>
+  (inbox.rows.value ?? []).filter((r) => team.value && r.projectId === team.value.id && !r.archived)
+)
+const owners = computed(() =>
+  order.value.group === 'agent' ? ownedSessions(team.value, available.value, order.value.sort) : []
+)
+const selected = shallowRef<string>()
+const conversation = computed(() => available.value.find((row) => row.id === selected.value))
+function closeConversation() {
+  selected.value = undefined
+}
+watch(project, closeConversation)
+watchEffect((cleanup) => {
+  if (!conversation.value) return
+  inbox.toDirectory.value = closeConversation
+  cleanup(() => {
+    inbox.toDirectory.value = undefined
+  })
+})
 const shown = computed(() => (rows.value ?? []).filter((row) => row.project === project.value))
 /** Ohne einen Chat gäbe es nichts zu ordnen. */
 const latest = computed(() => (shown.value.length ? sessionGroups(shown.value, order.value, own.list.value) : []))
@@ -90,14 +114,15 @@ onUnmounted(() => own.edit(undefined))
 </script>
 
 <template>
-  <ScreenView>
+  <OpenInbox v-if="conversation" :key="conversation.id" :conversation="conversation" @back="closeConversation" />
+  <ScreenView v-else>
     <template #header>
       <ScreenTop :title="chosen || label" root>
         <span v-if="chosen">{{ label }}</span>
         <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenTop>
       <ChatFilters
-        v-if="rows?.length"
+        v-if="rows?.length || available.length"
         v-model:order="order"
         v-model:ordering="ordering"
         :movable="possible"
@@ -109,7 +134,16 @@ onUnmounted(() => own.edit(undefined))
       <GrantList />
       <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty
-        v-else-if="!groups.length && !starting && begun === undefined"
+        v-else-if="!groups.length && available.length && !owners.length && !starting && begun === undefined"
+        :icon="MessageCircle"
+        :title="t.chats.people.sessions"
+      >
+        <UButton color="neutral" variant="outline" @click="order = { ...order, group: 'agent' }"
+          >{{ t.chats.groups.agent }} · {{ available.length }}</UButton
+        >
+      </ViewEmpty>
+      <ViewEmpty
+        v-else-if="!groups.length && !owners.length && !starting && begun === undefined"
         :icon="MessageCircle"
         :title="empty.title"
         :text="empty.text"
@@ -119,6 +153,10 @@ onUnmounted(() => own.edit(undefined))
         }}</UButton>
       </ViewEmpty>
       <StartingRow v-if="begun !== undefined" :text="begun" />
+      <section v-for="owner in owners" :key="owner.address ?? 'unknown'" class="-mx-2">
+        <GroupTitle class="wrap-anywhere">{{ owner.name ?? t.chats.unassigned }} · {{ owner.items.length }}</GroupTitle>
+        <AgentSessions :rows="owner.items" :seen="inbox.seen" :archive="false" @open="selected = $event.id" />
+      </section>
       <SessionGroup
         v-for="group in groups"
         :key="group.key"

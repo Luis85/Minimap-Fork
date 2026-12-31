@@ -6,7 +6,7 @@ import { treesOf, type ChatTree } from './tree'
  * Wonach die Übersicht gruppiert und worin sie sortiert; das erste ist die Vorgabe. `none`: eine Liste. In der eigenen
  * Reihenfolge bewegt nur der Nutzer ein Gespräch (remote-control/210), nie sein Status oder eine neue Antwort.
  */
-export const chatGroupings = ['none', 'project', 'pull', 'own'] as const
+export const chatGroupings = ['none', 'agent', 'project', 'pull', 'own'] as const
 export const chatSorts = ['own', 'active', 'oldest', 'title'] as const
 export interface ChatOrder {
   group: (typeof chatGroupings)[number]
@@ -20,6 +20,7 @@ export const usualOrder = (): ChatOrder => ({ group: 'none', sort: 'own' })
  */
 export type ChatGroup = { key: string; trees: ChatTree[] } & (
   | { by: 'favorite' }
+  | { by: 'agent' }
   | { by: 'none' }
   | { by: 'project'; project: string }
   | { by: 'pull'; pull: RemoteRow['pull'] }
@@ -104,6 +105,8 @@ export function sessionGroups(
   own: readonly RemoteGroup[] = []
 ): ChatGroup[] {
   const trees = sorted(treesOf(rows), sort)
+  // Native Sessions liefern keine Agentenadresse. Zweige bleiben beim Ursprung.
+  if (group === 'agent') return trees.length ? [{ by: 'agent', key: 'unassigned', trees }] : []
   const favorites: ChatGroup = { by: 'favorite', key: 'favorite', trees: trees.filter(isFavorite) }
   const others = trees.filter((tree) => !isFavorite(tree))
   return [favorites, ...grouped(others, group, own)].filter(

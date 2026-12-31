@@ -114,11 +114,18 @@ async function archive(): Promise<void> {
     <ScreenContent ref="content" :chat="!compact" @scroll.passive="scrolled">
       <slot name="history" />
       <LoadingState v-if="!recent" :text="t.waits.messages" form="chat" :failed="failed" @retry="refresh" />
-      <InboxThread v-else v-model:option="option" :chat="recent" :allowed="allowed" :locked="locked" @order="act" />
+      <InboxThread
+        v-else
+        :compact="compact"
+        v-model:option="option"
+        :chat="recent"
+        :allowed="allowed"
+        :locked="locked"
+        @order="act"
+      />
       <slot name="sessions" />
     </ScreenContent>
     <template v-if="chat" #footer>
-      <slot name="destination" />
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
       <StaleNotice :stale="stale" @retry="refresh" />
       <ConfirmDock

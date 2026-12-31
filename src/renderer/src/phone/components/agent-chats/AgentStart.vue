@@ -99,8 +99,8 @@ async function submit() {
       />{{ contactLabel(other, contacts) }}
     </label>
   </details>
-  <p v-if="contact" class="mx-4 my-1 truncate text-sm text-muted">
-    {{ primary ? t.chats.people.main : t.chats.people.fresh }} · {{ contact.name }}
+  <p v-if="contact && !primary" class="mx-4 my-1 truncate text-sm text-muted">
+    {{ t.chats.people.fresh }} · {{ contact.name }}
   </p>
   <ComposerDock
     v-model="text"

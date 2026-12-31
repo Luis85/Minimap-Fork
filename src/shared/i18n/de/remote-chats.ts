@@ -16,6 +16,7 @@ export const remoteChats = {
     unpin: 'Aus Favoriten entfernen',
     hide: 'Ausblenden',
     restore: 'Einblenden',
+    filter: 'Chats filtern',
     questionTab: 'Fragen',
     localOnly: 'Nur bereits geladene Chats durchsucht.',
     onlyMembers: 'Bitte eine Person aus diesem Gespräch wählen.',
@@ -47,6 +48,7 @@ export const remoteChats = {
   view: 'Gruppierung, Sortierung und Filter',
   group: 'Gruppierung',
   groups: {
+    agent: 'Nach Agent',
     project: 'Nach Projekt',
     pull: 'Nach Pull Request',
     own: 'Eigene Gruppen',
@@ -57,6 +59,7 @@ export const remoteChats = {
   favorites: 'Favoriten',
   /** Was unter den Favoriten steht, wenn nichts gruppiert ist. */
   others: 'Weitere',
+  unassigned: 'Ohne Zuordnung',
   noPull: 'Ohne Pull Request',
   /** Die Wahl im Menü der Zeile. */
   favorite: 'Favorit',

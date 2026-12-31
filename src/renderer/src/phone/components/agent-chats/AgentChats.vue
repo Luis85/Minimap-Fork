@@ -11,6 +11,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenContent from '../frame/ScreenContent.vue'
 
 import ScreenView from '../frame/ScreenView.vue'
+import OpenAgent from '../agents/OpenAgent.vue'
 import OpenInbox from '../inbox/OpenInbox.vue'
 
 import AgentPortrait from './AgentPortrait.vue'
@@ -33,6 +34,16 @@ const address = ref('')
 const detail = ref<RemoteInboxRow>()
 const fresh = ref(false)
 const archive = ref(false)
+const profile = ref(false)
+const place = computed(() =>
+  profile.value && project.value && agent.value
+    ? { project: project.value.id, id: agent.value.address.replace(/^agent:/u, '') }
+    : undefined
+)
+function closeProfile() {
+  profile.value = false
+  void inbox.refresh()
+}
 
 const agent = computed(() => project.value?.contacts?.find((c) => c.address === address.value))
 const rows = computed(() => (inbox.rows.value ?? []).filter((r) => !!project.value && r.projectId === project.value.id))
@@ -43,6 +54,7 @@ const chats = computed(() => recentChats(rows.value, address.value))
 const main = computed(() => chats.value.find((row) => row.primary && row.lead === address.value))
 const sessions = computed(() => chats.value.filter((row) => !row.primary && !row.archived))
 function reset() {
+  profile.value = false
   detail.value = undefined
   address.value = ''
   fresh.value = false
@@ -89,10 +101,11 @@ const visible = computed(() => (archive.value ? chats.value.filter((r) => r.arch
 const description = computed(() => agent.value?.role || project.value?.name || '')
 </script>
 <template>
-  <OpenInbox v-if="detail" :key="detail.id" :conversation="detail" @back="detail = undefined" />
+  <OpenAgent v-if="place" :from-chat="place" @back="closeProfile" />
+  <OpenInbox v-else-if="detail" :key="detail.id" :conversation="detail" @back="detail = undefined" />
   <OpenInbox v-else-if="agent && compact" :key="'compact-' + compact.id" :conversation="compact" compact @back="back">
     <template #heading>
-      <AgentHeading :agent="agent" :note="description" @back="back" />
+      <AgentHeading :agent="agent" @profile="profile = true" :note="description" @back="back" />
     </template>
     <template #sessions>
       <AgentSessions
@@ -107,16 +120,14 @@ const description = computed(() => agent.value?.role || project.value?.name || '
     </template>
     <template #history
       ><div class="flex items-center justify-between">
-        <strong>{{ words.main }}</strong><UButton variant="ghost" @click="open(compact)">{{ words.history }}</UButton>
+        <h2 class="m-0 text-base font-semibold">{{ words.main }}</h2>
+        <UButton variant="ghost" @click="open(compact)">{{ words.history }}</UButton>
       </div></template
-    >
-    <template #destination
-      ><p class="mx-4 my-1 truncate text-sm text-muted">{{ words.main }} · {{ agent.name }}</p></template
     >
   </OpenInbox>
   <ScreenView v-else-if="agent && project" :key="screen">
     <template #header>
-      <AgentHeading :agent="agent" :archive="archive" :note="subtitle" @back="back">
+      <AgentHeading :agent="agent" @profile="profile = true" :archive="archive" :note="subtitle" @back="back">
         <AgentSearch v-if="archive" :project="project" :rows="rows" :archive="address" @open="open" />
       </AgentHeading>
     </template>

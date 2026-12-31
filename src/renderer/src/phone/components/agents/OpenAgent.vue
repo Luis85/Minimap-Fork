@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Ein Agent im Ganzen, oder ein neuer: das Formular, darüber eine offene Freigabe, unten Speichern. */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed, ref } from 'vue'
+import type { AgentPlace } from '../../route'
+import { computed, ref, onUnmounted } from 'vue'
 import { useAgent } from '../../composables/use-agent'
 import { useConnection } from '../../composables/use-connection'
 import { agentKey } from '../../composables/use-agents'
@@ -21,9 +22,19 @@ import AgentReviewCard from './AgentReviewCard.vue'
 const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
-const place = navigation.route.value.agent ?? { project: '' }
+const props = defineProps<{ fromChat?: Required<AgentPlace> }>()
+const emit = defineEmits<{ back: [] }>()
+if (props.fromChat) {
+  agents.fromChat.value = true
+  onUnmounted(() => {
+    agents.fromChat.value = false
+  })
+}
+const place = props.fromChat ?? navigation.route.value.agent ?? { project: '' }
 const { loaded, settled, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve } =
-  useAgent(place, agents.drafts, () => navigation.lost({ tab: 'device', agents: true }, t.value.agents.gone))
+  useAgent(place, agents.drafts, () =>
+    props.fromChat ? emit('back') : navigation.lost({ tab: 'device', agents: true }, t.value.agents.gone)
+  )
 const project = computed(() => agents.projects.value?.find(({ id }) => id === place.project))
 const allowed = computed(() => device.value.control && device.value.start)
 const isNew = place.id === undefined
@@ -91,7 +102,8 @@ async function reload(): Promise<void> {
   discard()
   await load()
 }
-const back = (): void => navigation.openAgents(place.id === undefined ? undefined : agentKey(place))
+const back = (): void =>
+  props.fromChat ? emit('back') : navigation.openAgents(place.id === undefined ? undefined : agentKey(place))
 </script>
 
 <template>
