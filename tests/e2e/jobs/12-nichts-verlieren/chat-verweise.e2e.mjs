@@ -40,6 +40,8 @@ const contents = [
 const main = () => byRole('main', 'Hauptbereich')
 const composer = () => byRole('textbox', 'Nachricht', main())
 const conversation = () => byRole('region', 'Gespräch', main())
+// Im Artikel der Antwort steht ein eigener, unbenannter Markdown-Artikel.
+const turns = () => conversation().getByRole('article', { name: /^(Du|Codex)$/ })
 const selected = () => byRole('group', 'Für diese Nachricht', main())
 const send = () => byRole('button', 'Mit Kontext senden', main())
 
@@ -101,13 +103,14 @@ async function expectDraft(names) {
 
 async function expectUnsent(sessionId, selection) {
   await expectDraft(notes)
-  await expect(conversation().getByRole('article')).toHaveCount(2)
+  await expect(turns()).toHaveCount(2)
+  await expect(turns()).toContainText([greeting, quote])
   expect((await chat()).conversation.history).toMatchObject([first])
   expect(await bindings(sessionId)).toEqual(selection)
 }
 
 async function expectDelivered(sessionId, targetId) {
-  const messages = conversation().getByRole('article')
+  const messages = turns()
   await expect(messages).toHaveCount(4)
   await expect(messages).toContainText([greeting, quote, request, answer])
   const list = byRole('list', 'Mitgesendete Bezüge', messages.nth(2))
@@ -243,7 +246,7 @@ nordlicht(({ restartAndOpenProject }) => {
       })
 
       await test.step('Antwort zitieren, Auftrag schreiben und 49 Projektdateien einzeln auswählen', async () => {
-        const reply = conversation().getByRole('article').filter({ hasText: quote })
+        const reply = conversation().getByRole('article', { name: 'Codex', exact: true }).filter({ hasText: quote })
         await reply.hover()
         await byRole('button', 'Antworten', reply).click()
         await expect(byRole('button', 'Antwortbezug entfernen', main())).toBeVisible()
