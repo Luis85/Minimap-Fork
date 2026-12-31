@@ -204,6 +204,10 @@ it('behält die Ablehnung beim Weiterschreiben, wenn das Speichern der Datei gel
   await continueWriting(chat)
   await vi.advanceTimersByTimeAsync(180)
   expect(chat.api.app.answerLeave).not.toHaveBeenCalled()
+  // Auch während der Dateisicherung ist die vom Kern angehaltene Zeile
+  // keine andere Fassung, die der Nutzer erst auswählen müsste.
+  expect.soft(chat.wrapper.find('.queue .stored').exists()).toBe(false)
+  expect.soft(chat.wrapper.find('.queue .local').exists()).toBe(false)
   saving.resolve()
   await flushPromises()
   await expectContinued(chat, pause)
