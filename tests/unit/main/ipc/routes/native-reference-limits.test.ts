@@ -34,7 +34,7 @@ async function readSelection({ store, projectId, draft }: App) {
 async function expectRefusal(app: App, input: NativeDraft, expected: { reason: 'invalid'; referenceCount?: number }) {
   const { call, a, provider, store } = app
   const start = vi.spyOn(provider, 'start')
-  const before = await readSelection(app)
+  const before = structuredClone(await readSelection(app))
   expect.soft(await call(native.start, input, a)).toStrictEqual(expected)
   expect(await call(native.snapshot, input.sessionId, a)).toMatchObject({ value: { history: [] } })
   expect(start).not.toHaveBeenCalled()
@@ -46,10 +46,12 @@ async function expectRefusal(app: App, input: NativeDraft, expected: { reason: '
 async function sendAgain({ call, a, store }: App, input: NativeDraft, names: string[]) {
   const references = [...input.references, ...names.map((name) => ({ kind: 'attachment', name }))]
   const { commandId, sessionId, prompt } = input
-  const accepted = await call(native.start, input, a)
+  const accepted = structuredClone(await call(native.start, input, a))
   expect(accepted).toMatchObject({ value: { history: [{ commandId, prompt, references }] } })
+  const before = structuredClone(await store.commandUses(sessionId, commandId))
+  expect(before).toMatchObject({ value: names.map(() => ({ outcome: 'sent' })) })
   expect(await call(native.start, input, a)).toStrictEqual(accepted)
-  expect(await store.commandUses(sessionId, commandId)).toMatchObject({ value: names.map(() => ({ outcome: 'sent' })) })
+  expect(await store.commandUses(sessionId, commandId)).toStrictEqual(before)
   return references
 }
 
