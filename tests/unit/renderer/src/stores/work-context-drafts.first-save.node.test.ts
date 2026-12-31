@@ -1,13 +1,58 @@
 /** Die erste Sicherung ist dem Fenster unbekannt, die Bestätigung desselben Vorgangs ebenfalls (121, 124). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
-import { added, delaySave, openWindow, saved, twoWindows } from './work-context-drafts.windows.testutil'
+import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
+import { added, delaySave, openWindow, saved, twoWindows, type Drafts } from './work-context-drafts.windows.testutil'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
+type SavePath = 'A' | 'F' | 'F-A' | 'unverändert'
+
+function expectSecondSave(
+  field: string,
+  path: SavePath,
+  note: ReturnType<typeof added>,
+  initial: WorkContextDraftState,
+  middle: WorkContextDraftState,
+  latest: WorkContextDraftState
+) {
+  if (path === 'F-A') {
+    expect(middle.saved).toBeGreaterThan(initial.saved)
+    expect(latest.saved).toBeGreaterThan(middle.saved)
+    expect(latest).toEqual({ ...initial, saved: latest.saved })
+  } else if (path === 'F') {
+    expect(latest.saved).toBeGreaterThan(initial.saved)
+    expect(latest.id).toBe(initial.id)
+    expect(field === 'Titel' ? latest.title : latest.changes).toEqual(
+      field === 'Titel' ? 'F' : [{ kind: 'add', entry: { ...note.entry, text: 'F' } }]
+    )
+  } else expect(latest).toEqual(initial)
+}
+
+/** Fenster zwei behält A, sichert F oder wechselt über F wieder zu A. */
+async function saveInSecondWindow(
+  second: Drafts,
+  id: string,
+  field: string,
+  path: SavePath,
+  note: ReturnType<typeof added>
+) {
+  const initial = second.storedDrafts[id]![0]!
+  async function write(text: string) {
+    if (field === 'Titel') second.rename(id, 1, text)
+    else second.change(id, 1, { kind: 'edit', id: note.entry.id, text })
+    expect(await second.persist(id)).toBe(true)
+    return (await second.loadStored(id))![0]!
+  }
+  const middle = path === 'F-A' ? await write('F') : initial
+  const latest = path === 'unverändert' ? initial : await write(path === 'F' ? 'F' : 'A')
+  expectSecondSave(field, path, note, initial, middle, latest)
+  return latest
+}
+
 /** Fenster eins erhält weder die Sicherungsantwort noch die Bestätigungsantwort. Dazwischen sichert Fenster zwei. */
-async function savedAgain(field: string, path: 'A' | 'F' | 'F-A' | 'unverändert') {
+async function savedAgain(field: string, path: SavePath) {
   const { first, second, id, api, save, confirm } = await twoWindows()
   api.answer(contract.workContexts.saveDraft, async (request) => {
     api.answer(contract.workContexts.saveDraft, save)
@@ -20,26 +65,7 @@ async function savedAgain(field: string, path: 'A' | 'F' | 'F-A' | 'unverändert
   expect(await first.persist(id)).toBe(false)
   const original = first.drafts[id]!
   expect(await second.restore(id)).toEqual(original)
-  const initial = second.storedDrafts[id]![0]!
-  async function write(text: string) {
-    if (field === 'Titel') second.rename(id, 1, text)
-    else second.change(id, 1, { kind: 'edit', id: note.entry.id, text })
-    expect(await second.persist(id)).toBe(true)
-    return (await second.loadStored(id))![0]!
-  }
-  const middle = path === 'F-A' ? await write('F') : initial
-  const latest = path === 'unverändert' ? initial : await write(path === 'F' ? 'F' : 'A')
-  if (path === 'F-A') {
-    expect(middle.saved).toBeGreaterThan(initial.saved)
-    expect(latest.saved).toBeGreaterThan(middle.saved)
-    expect(latest).toEqual({ ...initial, saved: latest.saved })
-  } else if (path === 'F') {
-    expect(latest.saved).toBeGreaterThan(initial.saved)
-    expect(latest.id).toBe(initial.id)
-    expect(field === 'Titel' ? latest.title : latest.changes).toEqual(
-      field === 'Titel' ? 'F' : [{ kind: 'add', entry: { ...note.entry, text: 'F' } }]
-    )
-  } else expect(latest).toEqual(initial)
+  const latest = await saveInSecondWindow(second, id, field, path, note)
   api.answer(contract.workContexts.update, async (request) => {
     api.answer(contract.workContexts.update, confirm)
     await confirm(request)
