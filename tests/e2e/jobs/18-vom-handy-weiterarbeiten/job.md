@@ -29,7 +29,7 @@ Was darunter liegt: jede Ablehnung des Servers (`tests/unit/main/adapters/remote
 ### Journey: Die Session vom Handy antwortet dort und steht am Rechner; ohne Kopplung zeigt das Handy nichts mehr
 
 1. Umgebung Nordlicht öffnen, „Remote Control aktivieren“ → Adresse und Zugangscode.
-2. Adresse auf dem Handy öffnen, Code eingeben → der Reiter „Chats“ mit den laufenden Sessions; am Rechner „Gekoppelte Geräte“.
+2. Adresse auf dem Handy öffnen, Code eingeben → „Chats“ zeigt Agenten, erneut „Chats“ antippen zeigt die laufenden Sessions; am Rechner „Gekoppelte Geräte“.
 3. Ohne Recht → unter den Chats kein Eingabefeld und kein „Senden“.
 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld auf dem Handy, ohne Neuladen.
 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
@@ -81,7 +81,7 @@ Was darunter liegt: Rechte (`tests/unit/main/adapters/remote-control/projects.te
 
 1. App neu starten → nur die Startseite; dort freigeben → Adresse und Zugangscode.
 2. Handy koppeln, „Sessions starten erlauben“ → „Projekte“ auf dem Handy nennt Nordlicht unter „Nicht geöffnet“.
-3. Nordlicht wählen → sein Fenster geht am Rechner auf, die Startseite bleibt; das Handy zeigt seine Chats.
+3. Nordlicht wählen → sein Fenster geht am Rechner auf, die Startseite bleibt; das Handy zeigt seine Agenten. Erneut „Chats“ antippen öffnet die Sessions.
 4. Auftrag auf dem Handy, „Senden“ → die Antwort; die Session steht im neuen Fenster.
 
 ## 5. Nach einem Update weiterarbeiten

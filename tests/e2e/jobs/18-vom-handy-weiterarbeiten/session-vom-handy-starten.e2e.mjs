@@ -64,7 +64,7 @@ nordlicht(({ restartAndOpenProject }) => {
     useStartState()
 
     // 1. Umgebung öffnen, „Remote Control aktivieren“ → Adresse und Zugangscode im Bedienfeld.
-    // 2. Adresse auf dem Handy öffnen, Code eingeben → der Reiter „Chats“ mit den laufenden Sessions; am Rechner steht das Gerät.
+    // 2. Adresse auf dem Handy öffnen, Code eingeben → „Chats“ zeigt Agenten, erneut „Chats“ antippen zeigt die laufenden Sessions; am Rechner steht das Gerät.
     // 3. Ohne Recht → unter den Chats kein Eingabefeld und kein „Senden“.
     // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld unter den Chats, ohne Neuladen.
     // 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
