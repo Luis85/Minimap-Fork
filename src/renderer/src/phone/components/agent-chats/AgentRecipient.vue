@@ -11,6 +11,7 @@ import AgentPortrait from './AgentPortrait.vue'
 const props = defineProps<{
   contacts: InboxContact[]
   recipient: InboxContact | undefined
+  fresh?: boolean
   standard?: boolean
   disabled?: boolean
   members?: InboxContact[] | undefined
@@ -21,8 +22,9 @@ const menu = inject(recipientMenu, ref(false))
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
 const label = (c: InboxContact) => contactLabel(c, props.contacts)
+const native = computed(() => (props.fresh ? t.value.agents.noAgent : t.value.agents.standard))
 const choices = computed(() =>
-  props.standard ? [{ address: '', name: t.value.agents.standard }, ...props.contacts] : props.contacts
+  props.standard ? [{ address: '', name: native.value }, ...props.contacts] : props.contacts
 )
 function destination(contact: InboxContact) {
   if (!contact.address || !props.members || props.members.some((c) => c.address === contact.address))
@@ -42,7 +44,7 @@ const items = computed(() =>
   }))
 )
 const name = computed(() =>
-  props.recipient ? label(props.recipient) : props.standard ? t.value.agents.standard : words.value.chooseRecipient
+  props.recipient ? label(props.recipient) : props.standard ? native.value : words.value.chooseRecipient
 )
 </script>
 <template>

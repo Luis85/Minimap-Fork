@@ -53,6 +53,7 @@ const props = defineProps<{
 const emit = defineEmits<{ send: []; interrupt: [] }>()
 /** `way`: der Weg zwischen Chat und Mindmap, direkt vor „Senden“. */
 const slots = defineSlots<{ toolbar?(): unknown; way?(): unknown; place?(): unknown; options?(): unknown }>()
+const single = () => !slots.options && !slots.place
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const destination = inject(composerField, null)
@@ -155,7 +156,7 @@ onMounted(() => {
   <form
     ref="box"
     class="phone-composer"
-    :class="{ open, single: !slots.options && !slots.place, tabbed }"
+    :class="{ open, single: single(), tabbed }"
     @submit.prevent="submit"
     @mousedown="keepFocus"
     @focusin="active = true"
@@ -326,9 +327,9 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  max-height: min(8lh, 30dvh);
+  max-height: 44px;
   padding: 10px 0;
-  overflow-y: auto;
+  overflow: hidden;
   color: var(--text);
   font: inherit;
   line-height: 1.5;
@@ -342,10 +343,9 @@ textarea {
   field-sizing: content;
 }
 
-/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
-.phone-composer:not(.open) textarea {
-  max-height: 44px;
-  overflow: hidden;
+.open textarea {
+  max-height: min(8lh, 30dvh);
+  overflow-y: auto;
 }
 
 textarea::placeholder {

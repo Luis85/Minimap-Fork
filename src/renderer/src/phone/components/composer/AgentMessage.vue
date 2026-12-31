@@ -85,6 +85,7 @@ async function submit() {
         :contacts="contacts"
         :members="members"
         :recipient="recipient"
+        :fresh="fresh"
         :standard="!members"
         :disabled="busy"
         @pick="$emit('pick', $event)"

@@ -14,7 +14,7 @@ interface Destination {
 }
 
 /** Mitglieder antworten im Gespräch. Andere Empfänger bekommen eine eigene Nachricht, nie die Aktion der Seite. */
-export function useComposerAgent(props: Destination, member: (address: string) => void) {
+export function useComposerAgent(props: Destination, separate: () => boolean, member: (address: string) => void) {
   const { inbox, project, opened, target } = usePhone()
   const { device } = useConnection()
   const team = computed(() => {
@@ -31,7 +31,9 @@ export function useComposerAgent(props: Destination, member: (address: string) =
   })
   // undefined folgt dem Projekt, eine leere Adresse wählt ausdrücklich die Aktion der Seite.
   const choice = ref<string>()
-  const selected = computed(() => choice.value ?? (props.freeStart ? inbox.preferred(team.value)?.address : undefined))
+  const selected = computed(
+    () => choice.value ?? (props.freeStart && !separate() ? inbox.preferred(team.value)?.address : undefined)
+  )
   function reset() {
     choice.value = undefined
   }

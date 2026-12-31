@@ -52,7 +52,11 @@ const slots =
 provide(composerField, shallowRef<HTMLTextAreaElement | null>(null))
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
-const { contacts, recipient, direct, pick, reset } = useComposerAgent(props, (address) => emit('recipient', address))
+const { contacts, recipient, direct, pick, reset } = useComposerAgent(
+  props,
+  () => separate.value,
+  (address) => emit('recipient', address)
+)
 const confirmation = ref('')
 function sent(name: string) {
   reset()
@@ -144,6 +148,7 @@ function parts() {
             :contacts="contacts"
             :members="members"
             :recipient="recipient"
+            :fresh="freeStart"
             :standard="!members"
             :disabled="!!locked"
             @pick="pick"

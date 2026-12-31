@@ -1,6 +1,7 @@
 import type { remoteAgents as german } from '../de/remote-agents'
 
 export const remoteAgents: typeof german = {
+  noAgent: 'No agent',
   projectDefault: 'Default for this project',
   onDevice: 'Applies immediately on this device.',
   title: 'Agents',
