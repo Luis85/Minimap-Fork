@@ -171,6 +171,7 @@ const words = computed(() => {
       <ComposerDock
         v-if="picking"
         v-model="text"
+        :agent-project="session.projectId"
         at="concept"
         :words="words"
         :ready="chosen.length > 0"

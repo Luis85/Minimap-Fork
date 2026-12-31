@@ -1,27 +1,43 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Check, ChevronDown } from '@lucide/vue'
+import { Check, ChevronDown, Bot } from '@lucide/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UDropdownMenu from '@nuxt/ui/components/DropdownMenu.vue'
 import type { InboxContact } from '../../../../../shared/inbox-view'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { contactLabel } from '../../inbox/agent-chats'
 import AgentPortrait from './AgentPortrait.vue'
-const props = defineProps<{ contacts: InboxContact[]; recipient: InboxContact | undefined }>()
+const props = defineProps<{
+  contacts: InboxContact[]
+  recipient: InboxContact | undefined
+  standard?: boolean
+  disabled?: boolean
+  members?: InboxContact[] | undefined
+}>()
 const emit = defineEmits<{ pick: [address: string] }>()
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
 const label = (c: InboxContact) => contactLabel(c, props.contacts)
+const choices = computed(() =>
+  props.standard ? [{ address: '', name: t.value.agents.standard }, ...props.contacts] : props.contacts
+)
+function destination(contact: InboxContact) {
+  if (!contact.address || !props.members || props.members.some((c) => c.address === contact.address))
+    return label(contact)
+  return label(contact) + ' · ' + words.value.main
+}
 const items = computed(() =>
-  props.contacts.map((contact) => ({
+  choices.value.map((contact) => ({
     type: 'checkbox' as const,
     contact,
-    label: label(contact),
-    checked: contact.address === props.recipient?.address,
+    label: destination(contact),
+    checked: contact.address === (props.recipient?.address ?? ''),
     onSelect: () => emit('pick', contact.address)
   }))
 )
-const name = computed(() => (props.recipient ? label(props.recipient) : words.value.chooseRecipient))
+const name = computed(() =>
+  props.recipient ? label(props.recipient) : props.standard ? t.value.agents.standard : words.value.chooseRecipient
+)
 </script>
 <template>
   <UDropdownMenu
@@ -32,6 +48,7 @@ const name = computed(() => (props.recipient ? label(props.recipient) : words.va
     :ui="{ content: 'min-w-52 max-w-[calc(100vw-32px)]', item: 'min-h-11' }"
   >
     <UButton
+      :disabled="disabled"
       data-slot="agent-recipient"
       type="button"
       variant="ghost"
@@ -40,11 +57,16 @@ const name = computed(() => (props.recipient ? label(props.recipient) : words.va
       :aria-label="words.changeRecipient + ' · ' + name"
     >
       <AgentPortrait v-if="recipient" :name="recipient.name" :address="recipient.address" small />
+      <Bot v-else :size="18" aria-hidden="true" />
       <span class="truncate">{{ name }}</span>
       <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
     </UButton>
     <template #item-leading="{ item }"
-      ><AgentPortrait :address="item.contact.address" :name="item.contact.name" small
+      ><Bot v-if="!item.contact.address" :size="18" aria-hidden="true" /><AgentPortrait
+        v-else
+        :address="item.contact.address"
+        :name="item.contact.name"
+        small
     /></template>
   </UDropdownMenu>
 </template>

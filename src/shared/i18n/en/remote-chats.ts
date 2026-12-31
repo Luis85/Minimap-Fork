@@ -17,6 +17,7 @@ export const remoteChats: typeof German = {
     hide: 'Hide',
     restore: 'Show',
     filter: 'Filter chats',
+    sentTo: (name: string): string => `Sent to ${name}`,
     writeMain: 'Main chat',
     questionTab: 'Questions',
     noLocal: 'Search unavailable. No matches in loaded chats.',

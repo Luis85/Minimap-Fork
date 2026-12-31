@@ -312,3 +312,66 @@ it('zeigt laufende Arbeit in Liste und Hauptchat und kennzeichnet das Schreibzie
   expect(page.get('header [data-slot=state]').text()).toContain('Arbeitet')
   expect(page.get('textarea').attributes('placeholder')).toBe('Im Hauptchat')
 })
+
+async function recipient(page: VueWrapper, name: string) {
+  await page.get('button[aria-label^="Empfänger ändern"]').trigger('click', { button: 0 })
+  await settle()
+  const items = [...document.querySelectorAll<HTMLElement>('[role=menuitemcheckbox]')]
+  items.find((item) => item.textContent.includes(name))!.click()
+  await settle()
+}
+
+it('legt im Verzeichnis ein Profil an und kehrt zum angefangenen Text zurück', async () => {
+  const page = await overview()
+  await page.get('textarea').setValue('Mein Entwurf')
+  await click(page, 'Agent anlegen')
+  const name = page.findAll('label').find((l) => l.text().startsWith('Name'))!
+  await name.get('input').setValue('Jona')
+  computer.inbox.agents.set(project + '/neu', { ...computer.inbox.agents.get(project + '/reviewer')!, version: 'v2' })
+  await click(page, 'Speichern')
+  expect(computer.inbox.change.mock.calls[0]?.[0]).toMatchObject({
+    project,
+    kind: 'save',
+    write: { kind: 'new', fields: { name: 'Jona' } }
+  })
+  await click(page, 'Zurück')
+  expect(directory(page)).toBe(true)
+  expect(page.get('textarea').element.value).toBe('Mein Entwurf')
+})
+it('zeigt den Einstieg zum Anlegen nur mit beiden Rechten', async () => {
+  computer.state.control = false
+  const page = await overview()
+  expect(page.find('button[aria-label="Agent anlegen"]').exists()).toBe(false)
+})
+it('schickt aus einer laufenden Session einmal an den gewählten Hauptchat', async () => {
+  localStorage.setItem('minimap-chat-view', 'sessions')
+  computer.projects.push({ id: project, name: 'minimap' })
+  computer.add({ id: 'chat', title: 'Suchindex', projectId: project }, { writable: true })
+  computer.inbox.add(a, { row: { projectId: project, primary: true, lead, members: [lead] } })
+  const page = await overview()
+  await choose(page, 'Suchindex')
+  await page.get('textarea').setValue('Bitte prüfen')
+  await recipient(page, 'Reviewer')
+  expect(page.get('textarea').element.value).toBe('Bitte prüfen')
+  await click(page, 'Senden')
+  expect(computer.inbox.act.mock.calls[0]?.[0].move).toEqual({ kind: 'send', chat: a, to: lead, body: 'Bitte prüfen' })
+  expect(page.get('[data-slot=agent-recipient]').text()).toContain('Standard')
+})
+it('wechselt innerhalb der Gruppe und schreibt Außenstehenden separat', async () => {
+  const outside = { address: 'agent:assistant', name: 'Minimap' }
+  computer.inbox.list.projects[0]!.contacts!.push(outside)
+  computer.inbox.add(a, {
+    row: { projectId: project, title: 'Farbwahl', lead, members: [lead, mia.address], agents: ['Reviewer', 'Mia'] },
+    contacts: [{ address: lead, name: 'Reviewer' }, mia]
+  })
+  const page = await overview()
+  await choose(page, 'Farbwahl')
+  await recipient(page, 'Mia')
+  await send(page, 'Blau')
+  await recipient(page, 'Minimap')
+  await send(page, 'Andere Frage')
+  expect(computer.inbox.act.mock.calls.map(([order]) => order.move)).toEqual([
+    { kind: 'send', chat: a, to: mia.address, body: 'Blau' },
+    { kind: 'begin', primary: true, to: outside.address, body: 'Andere Frage' }
+  ])
+})

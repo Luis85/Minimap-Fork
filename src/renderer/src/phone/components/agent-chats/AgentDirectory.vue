@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import FilterChip from '../ui/FilterChip.vue'
-import { ListFilter, Folder } from '@lucide/vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { useConnection } from '../../composables/use-connection'
+import { ListFilter, Folder, Plus } from '@lucide/vue'
 import AgentSearch from './AgentSearch.vue'
 import AgentStart from './AgentStart.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
@@ -22,7 +24,9 @@ const props = defineProps<{
   project: ChatProject | undefined
   rows: RemoteInboxRow[]
 }>()
-defineEmits<{ pick: [address: string]; open: [row: RemoteInboxRow]; started: [id: string] }>()
+const { device, online } = useConnection()
+const canCreate = computed(() => props.project && device.value.start && device.value.control)
+defineEmits<{ create: []; pick: [address: string]; open: [row: RemoteInboxRow]; started: [id: string] }>()
 
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
@@ -44,7 +48,16 @@ const chooseProject = computed(() => projects.value.length > 1 || !props.project
             :project="project"
             :rows="rows"
             @pick="$emit('pick', $event)"
-            @open="$emit('open', $event)" /></template
+            @open="$emit('open', $event)" />
+          <UButton
+            v-if="canCreate"
+            :icon="Plus"
+            square
+            color="neutral"
+            variant="ghost"
+            :aria-label="t.agents.create"
+            :disabled="!online"
+            @click="$emit('create')" /></template
       ></ScreenTop>
       <div class="chips" role="group" :aria-label="t.chats.view">
         <FilterChip

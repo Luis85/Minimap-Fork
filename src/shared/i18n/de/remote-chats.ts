@@ -17,6 +17,7 @@ export const remoteChats = {
     hide: 'Ausblenden',
     restore: 'Einblenden',
     filter: 'Chats filtern',
+    sentTo: (name: string): string => `An ${name} gesendet`,
     writeMain: 'Im Hauptchat',
     questionTab: 'Fragen',
     noLocal: 'Suche nicht erreichbar. Kein Treffer in den geladenen Chats.',

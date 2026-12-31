@@ -70,7 +70,7 @@ async function pull(question?: string): Promise<VueWrapper> {
   return page
 }
 async function talk(asks?: { decision: boolean; options: string[] }): Promise<VueWrapper> {
-  computer.inbox.addProject(PROJECT, 'minimap')
+  if (!computer.inbox.list.projects.length) computer.inbox.addProject(PROJECT, 'minimap')
   const messages = asks && [{ id: ASKED, from: 'Reviewer', agoMs: 1_000, body: 'Soll ich?', asks }]
   computer.inbox.add(TALK, { row: { title: 'Doku', ...(asks && { asks: 'question' }) }, ...(messages && { messages }) })
   const page = await pairedPage()
@@ -140,14 +140,14 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
   ],
   'Liste der Inbox': [
     async () => {
-      computer.inbox.addProject(PROJECT, 'minimap')
+      if (!computer.inbox.list.projects.length) computer.inbox.addProject(PROJECT, 'minimap')
       const page = await pairedPage()
       await openTab(page, 'Inbox')
       return page
     },
     {
       words: ['Auftrag', 'Neue Unterhaltung', 'Senden'],
-      choices: [LINK, 'An'],
+      choices: [LINK],
       ...{ rests: true, draft: ['drafts', 'inbox'] },
       sent: { path: '/inbox', project: PROJECT, move: { kind: 'begin', to: 'agent:reviewer', body: 'Weiter' } }
     }
@@ -263,6 +263,7 @@ it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur
     const name = item.attributes('aria-label') ?? item.text()
     return name.startsWith(LINK) ? LINK : name
   }
+  if (_name === 'Liste der Inbox') expect(box().get('[data-slot=agent-recipient]').text()).toContain('Reviewer')
   expect(!box().classes('open')).toBe(rests)
   // Im Lauf steht „Senden“ erst da, wenn jemand schreibt.
   await field().trigger('focusin')
@@ -292,3 +293,34 @@ it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur
   })
   expect(orders).toEqual([sent])
 })
+
+it.each(Object.entries(places))(
+  '%s: kann an einen Projektagenten schreiben, ohne die Aktion der Seite auszuführen',
+  async (name, place) => {
+    localStorage.setItem('minimap-chat-view', 'sessions')
+    computer.inbox.addProject(PROJECT, 'minimap')
+    const team = computer.inbox.list.projects[0]!
+    team.agentChats = true
+    team.contacts!.push({ address: 'agent:mia', name: 'Mia' })
+    const page = await place[0]()
+    const box = () => page.findAll('.phone-composer').at(-1)!
+    await box().get('[data-slot=agent-recipient]').trigger('click', { button: 0 })
+    await settle()
+    const items = [...document.querySelectorAll<HTMLElement>('[role=menuitemcheckbox]')]
+    items.find((item) => item.textContent.includes('Mia'))!.click()
+    await settle()
+    const before = computer.sent.length
+    await box().get('textarea').setValue('Bitte prüfen')
+    await box().trigger('submit')
+    await settle()
+    const orders = computer.sent.slice(before)
+    expect(orders).toHaveLength(1)
+    expect(orders[0]).toMatchObject({
+      path: '/inbox',
+      body: { project: PROJECT, move: { kind: 'begin', to: 'agent:mia', body: 'Bitte prüfen' } }
+    })
+    expect(computer.inbox.act.mock.calls[0]?.[0].move).toMatchObject(
+      name === 'Liste der Inbox' ? { kind: 'begin' } : { primary: true }
+    )
+  }
+)

@@ -34,14 +34,24 @@ const address = ref('')
 const detail = ref<RemoteInboxRow>()
 const fresh = ref(false)
 const archive = ref(false)
-const profile = ref(false)
-const place = computed(() =>
-  profile.value && project.value && agent.value
-    ? { project: project.value.id, id: agent.value.address.replace(/^agent:/u, '') }
+const editing = ref<string>()
+function create() {
+  editing.value = ''
+}
+function created(id: string) {
+  editing.value = id
+  void inbox.refresh()
+}
+const editor = computed(() =>
+  project.value && editing.value !== undefined
+    ? { project: project.value.id, ...(editing.value && { id: editing.value }) }
     : undefined
 )
+function showProfile() {
+  if (agent.value) editing.value = agent.value.address.replace(/^agent:/u, '')
+}
 function closeProfile() {
-  profile.value = false
+  editing.value = undefined
   void inbox.refresh()
 }
 
@@ -54,14 +64,14 @@ const chats = computed(() => recentChats(rows.value, address.value))
 const main = computed(() => chats.value.find((row) => row.primary && row.lead === address.value))
 const sessions = computed(() => chats.value.filter((row) => !row.primary && !row.archived))
 function reset() {
-  profile.value = false
+  editing.value = undefined
   detail.value = undefined
   address.value = ''
   fresh.value = false
   archive.value = false
 }
 watchEffect((cleanup) => {
-  if (!address.value && !detail.value) return
+  if (!address.value && !detail.value && !editor.value) return
   inbox.toDirectory.value = reset
   cleanup(() => {
     inbox.toDirectory.value = undefined
@@ -84,7 +94,8 @@ function open(row: RemoteInboxRow) {
 function started(id: string) {
   const row = rows.value.find((r) => r.id === id)
   fresh.value = false
-  if (row && !row.primary) open(row)
+  if (row?.primary && row.lead) selectAgent(row.lead)
+  else if (row) open(row)
 }
 function back() {
   if (fresh.value) fresh.value = false
@@ -101,11 +112,17 @@ const visible = computed(() => (archive.value ? chats.value.filter((r) => r.arch
 const description = computed(() => agent.value?.role || project.value?.name || '')
 </script>
 <template>
-  <OpenAgent v-if="place" :from-chat="place" @back="closeProfile" />
+  <OpenAgent
+    v-if="editor"
+    :key="editor.id ?? editor.project"
+    :from-chat="editor"
+    @created="created"
+    @back="closeProfile"
+  />
   <OpenInbox v-else-if="detail" :key="detail.id" :conversation="detail" @back="detail = undefined" />
   <OpenInbox v-else-if="agent && compact" :key="'compact-' + compact.id" :conversation="compact" compact @back="back">
     <template #heading="{ row }">
-      <AgentHeading :agent="agent" @profile="profile = true" :row="row" :note="description" @back="back" />
+      <AgentHeading :agent="agent" @profile="showProfile" :row="row" :note="description" @back="back" />
     </template>
     <template #sessions>
       <AgentSessions
@@ -127,7 +144,7 @@ const description = computed(() => agent.value?.role || project.value?.name || '
   </OpenInbox>
   <ScreenView v-else-if="agent && project" :key="screen">
     <template #header>
-      <AgentHeading :agent="agent" @profile="profile = true" :archive="archive" :note="subtitle" @back="back">
+      <AgentHeading :agent="agent" @profile="showProfile" :archive="archive" :note="subtitle" @back="back">
         <AgentSearch v-if="archive" :project="project" :rows="rows" :archive="address" @open="open" />
       </AgentHeading>
     </template>
@@ -163,6 +180,7 @@ const description = computed(() => agent.value?.role || project.value?.name || '
     v-model:filter="filter"
     :project="project"
     :rows="rows"
+    @create="create"
     @pick="selectAgent"
     @open="open"
     @started="started"

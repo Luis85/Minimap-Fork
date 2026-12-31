@@ -2,7 +2,7 @@
 /** Ein Agent im Ganzen, oder ein neuer: das Formular, darüber eine offene Freigabe, unten Speichern. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import type { AgentPlace } from '../../route'
-import { computed, ref, onUnmounted } from 'vue'
+import { computed, ref, onBeforeUnmount } from 'vue'
 import { useAgent } from '../../composables/use-agent'
 import { useConnection } from '../../composables/use-connection'
 import { agentKey } from '../../composables/use-agents'
@@ -23,11 +23,11 @@ import AgentReviewCard from './AgentReviewCard.vue'
 const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
-const props = defineProps<{ fromChat?: Required<AgentPlace> }>()
-const emit = defineEmits<{ back: [] }>()
+const props = defineProps<{ fromChat?: AgentPlace }>()
+const emit = defineEmits<{ back: []; created: [id: string] }>()
 if (props.fromChat) {
   agents.fromChat.value = true
-  onUnmounted(() => {
+  onBeforeUnmount(() => {
     agents.fromChat.value = false
   })
 }
@@ -91,6 +91,7 @@ async function store(confirmed: boolean): Promise<void> {
   saved.value = true
   void agents.refresh()
   // Den neuen gibt es jetzt: Hier geht es mit ihm weiter, etwa zur Freigabe.
+  if (isNew && props.fromChat) return emit('created', id)
   const here = navigation.route.value.agent
   if (isNew && here && agentKey(here) === agentKey(place)) navigation.openAgent({ project: place.project, id })
 }

@@ -6,7 +6,7 @@ import { contactLabel, type ChatProject } from '../../inbox/agent-chats'
 import type { InboxProblem } from '../../api/inbox'
 import { usePhone } from '../../composables/use-phone'
 import { useConnection } from '../../composables/use-connection'
-import { useInboxOrder } from '../../composables/use-inbox-order'
+import { sendMain, useInboxOrder } from '../../composables/use-inbox-order'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { SHIPPED_AGENT_ADDRESS } from '../../../../../shared/agent-profiles/shipped-agent'
 import AgentRecipient from './AgentRecipient.vue'
@@ -25,13 +25,13 @@ const key = JSON.stringify(['agent', props.project.id, props.contact?.address, p
 const contacts = computed(() => props.project.contacts ?? [])
 const recipientKey = key + '-to'
 const recipient = computed(() => {
-  if (props.contact) return props.contact
   const chosen = sessions.draftOf(recipientKey)
   if (chosen) return contacts.value.find((c) => c.address === chosen)
-  return contacts.value.find((c) => c.address === SHIPPED_AGENT_ADDRESS) ?? contacts.value[0]
+  return props.contact ?? contacts.value.find((c) => c.address === SHIPPED_AGENT_ADDRESS) ?? contacts.value[0]
 })
 function pick(address: string) {
   if (acting.value) return
+  listeners.value = listeners.value.filter((id) => id !== address)
   sessions.drafts.set(recipientKey, address)
   problem.value = undefined
 }
@@ -56,7 +56,7 @@ const listeners = computed({
   set: (ids: string[]) => sessions.drafts.set(listenersKey, ids.join('\n'))
 })
 const absent = computed(() => listeners.value.some((id) => !contacts.value.some((c) => c.address === id)))
-const others = computed(() => contacts.value.filter((c) => c.address !== props.contact?.address))
+const others = computed(() => contacts.value.filter((c) => c.address !== recipient.value?.address))
 const canInvite = computed(() => !props.primary && (others.value.length || absent.value) && device.value.start)
 function removeMissing() {
   listeners.value = listeners.value.filter((id) => contacts.value.some((c) => c.address === id))
@@ -66,20 +66,17 @@ async function submit() {
   const agent = recipient.value
   if (!ready.value || acting.value || !agent || absent.value) return
   problem.value = undefined
-  const { chat, reason } = await act(
-    {
-      kind: 'begin',
-      body: sent.trim(),
-      to: agent.address,
-      ...(props.primary ? { primary: true as const } : { listeners: [...listeners.value] })
-    },
-    props.project.id
-  )
+  const { chat, reason } = props.primary
+    ? await sendMain(inbox.rows.value, act, props.project.id, agent.address, sent.trim())
+    : await act(
+        { kind: 'begin', body: sent.trim(), to: agent.address, listeners: [...listeners.value] },
+        props.project.id
+      )
   problem.value = reason
   if (chat && !reason) {
     sessions.clearDraft(key, sent)
     if (!text.value) sessions.drafts.delete(listenersKey)
-    if (!props.contact && !text.value) sessions.clearDraft(recipientKey, agent.address)
+    if (!text.value) sessions.clearDraft(recipientKey, agent.address)
   }
   await inbox.refresh()
   if (chat && !reason) emit('started', chat)
@@ -92,7 +89,7 @@ async function submit() {
   <details v-if="contact && canInvite" class="max-h-36 overflow-y-auto px-4 text-sm">
     <summary class="cursor-pointer py-3 text-primary">{{ t.chats.people.invite }} · {{ listeners.length }}</summary>
     <UButton v-if="absent" variant="ghost" @click="removeMissing">{{ t.chats.people.removeMissing }}</UButton>
-    <p>{{ t.chats.people.hint(contact.name) }}</p>
+    <p v-if="recipient">{{ t.chats.people.hint(recipient.name) }}</p>
     <label v-for="other in others" :key="other.address" class="flex min-h-11 items-center gap-2 wrap-anywhere">
       <input
         v-model="listeners"
@@ -102,9 +99,7 @@ async function submit() {
       />{{ contactLabel(other, contacts) }}
     </label>
   </details>
-  <p v-if="contact && !primary" class="mx-4 my-1 truncate text-sm text-muted">
-    {{ t.chats.people.fresh }} · {{ contact.name }}
-  </p>
+
   <ComposerDock
     v-model="text"
     at="letter"
@@ -115,8 +110,8 @@ async function submit() {
     @send="submit"
     @device="navigation.toSettings"
   >
-    <template v-if="!contact" #toolbar>
-      <AgentRecipient :contacts="contacts" :recipient="recipient" @pick="pick" />
+    <template #toolbar>
+      <AgentRecipient :disabled="acting" :contacts="contacts" :recipient="recipient" @pick="pick" />
     </template>
   </ComposerDock>
 </template>

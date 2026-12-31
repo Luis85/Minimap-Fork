@@ -109,6 +109,7 @@ function submit(): void {
     </ScreenContent>
     <template #footer>
       <ComposerDock
+        :agent-project="place.project"
         at="form"
         :model-value="starting ? '' : prompt"
         :allowed="allowed"

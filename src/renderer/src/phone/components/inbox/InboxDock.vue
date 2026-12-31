@@ -11,7 +11,6 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { addressed, answerMove, openQuestion, recipientOf } from '../../inbox/inbox-reply'
 import ScreenDock from '../frame/ScreenDock.vue'
 import ComposerDock from '../composer/ComposerDock.vue'
-import ContactChoice from './ContactChoice.vue'
 
 const props = defineProps<{
   chat: RemoteInboxChat
@@ -76,7 +75,6 @@ async function submit(): Promise<void> {
 const recipientHint = computed(() =>
   mention.value ? t.value.inbox.to + ' · ' + mention.value.contact.name : t.value.chats.people.onlyMembers
 )
-const chooseContact = computed(() => !question.value && props.chat.contacts.length > 1)
 const canRelease = computed(() => linked.value && question.value && device.value.start)
 const linkedChat = computed(() => linked.value && !props.chat.row.archived)
 const unavailable = computed(() => !question.value && !to.value)
@@ -117,15 +115,15 @@ const unavailable = computed(() => !question.value && !to.value)
     <ComposerDock
       :key="draft"
       v-model="text"
+      :agent-project="chat.row.projectId"
+      :members="question ? undefined : chat.contacts"
+      :recipient="question ? undefined : to"
+      @recipient="pick"
       :at="at"
       :words="words"
       :ready="!!next && online"
       :locked="locked"
       @send="submit"
-    >
-      <template v-if="chooseContact && to" #contact>
-        <ContactChoice :contacts="chat.contacts" :to="to" :usual="recipientOf(chat)" @pick="pick" />
-      </template>
-    </ComposerDock>
+    />
   </template>
 </template>

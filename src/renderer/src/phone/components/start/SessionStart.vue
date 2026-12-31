@@ -42,6 +42,7 @@ const {
   shown,
   crowded,
   among,
+  place,
   homeless,
   ready,
   order,
@@ -86,6 +87,7 @@ function submit(): void {
     />
     <ComposerDock
       :model-value="starting ? '' : prompt"
+      :agent-project="place.project"
       :at="pull ? 'pull' : 'list'"
       :words="words"
       :images="starting ? undefined : images"

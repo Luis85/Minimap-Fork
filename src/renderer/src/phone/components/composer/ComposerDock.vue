@@ -4,7 +4,11 @@
  * steht, gibt der Ort als Slot mit diesem Namen. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import type { InboxContact } from '../../../../../shared/inbox-view'
+import { useComposerAgent } from '../../composables/use-composer-agent'
+import AgentRecipient from '../agent-chats/AgentRecipient.vue'
+import AgentMessage from './AgentMessage.vue'
 import {
   COMPOSER_PLACES,
   composerWords,
@@ -23,6 +27,9 @@ const props = withDefaults(
   defineProps<{
     at: ComposerPlaceName
     ready: boolean
+    agentProject?: string | undefined
+    members?: InboxContact[] | undefined
+    recipient?: InboxContact | undefined
     locked?: boolean
     /** Was hier schreibt, lädt noch. */
     waits?: boolean
@@ -35,13 +42,33 @@ const props = withDefaults(
   }>(),
   { allowed: true, words: undefined, images: undefined }
 )
-defineEmits<{ device: []; send: []; interrupt: [] }>()
+const emit = defineEmits<{ recipient: [address: string]; device: []; send: []; interrupt: [] }>()
 const slots =
   defineSlots<
     Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way' | 'toolbar', () => unknown>>
   >()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
+const { team, contacts, recipient, direct, pick } = useComposerAgent(props, (address) => emit('recipient', address))
+const confirmation = ref('')
+function sent(name: string) {
+  pick('')
+  confirmation.value = t.value.chats.people.sentTo(name)
+}
+watch(
+  [text, direct, () => props.at],
+  () => {
+    confirmation.value = ''
+  },
+  { flush: 'sync' }
+)
+const separate = computed(
+  () =>
+    ['question', 'talk-question', 'pull-question', 'terminal', 'busy-terminal'].includes(props.at) ||
+    !!props.images?.count ||
+    !!props.images?.mentions.list.length
+)
+
 const place = computed(() => COMPOSER_PLACES[props.at])
 const shown = computed(() => composerWords(props.at, t.value, props.words))
 const attachable = computed(() => (place.value.files ? props.images : undefined))
@@ -58,7 +85,7 @@ function parts() {
   const above = place.value.above.filter((one) => slots[one])
   const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
   return [
-    ...(slots.toolbar ? [{ name: 'toolbar', slots: ['toolbar'] } as const] : []),
+    ...(slots.toolbar || contacts.value.length ? [{ name: 'toolbar', slots: ['toolbar'] } as const] : []),
     ...(slots.way ? [{ name: 'way', slots: ['way'] } as const] : []),
     ...(above.length ? [{ name: 'place', slots: above } as const] : []),
     ...(form.value || below.length ? [{ name: 'options', slots: below, targets: targets.value } as const] : [])
@@ -72,29 +99,54 @@ function parts() {
     <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
   <ScreenDock v-else v-bind="frame">
-    <slot name="keys" />
-    <PhoneComposer
+    <AgentMessage
+      v-if="direct && team"
+      :key="team.id"
       v-model="text"
-      :label="shown.name"
-      :placeholder="shown.empty"
-      :action="shown.button"
-      :labelled="!!shown.button"
-      :silent="place.button === 'none'"
-      :rests="place.rests"
-      :ready="ready"
-      :locked="locked"
-      :waits="waits"
-      :focused="focused"
-      :images="attachable"
-      :images-wait="imagesWait"
-      :interruptible="interruptible"
-      @send="$emit('send')"
-      @interrupt="$emit('interrupt')"
-    >
-      <template v-for="part in parts()" :key="part.name" #[part.name]>
-        <TargetChoice v-if="part.targets" />
-        <slot v-for="one in part.slots" :key="one" :name="one" />
-      </template>
-    </PhoneComposer>
+      :separate="separate"
+      :project="team.id"
+      :recipient="recipient"
+      :contacts="contacts"
+      :members="members"
+      :locked="!!locked"
+      @pick="pick"
+      @sent="sent"
+    />
+    <template v-else>
+      <p v-if="confirmation" role="status" class="m-0 pb-1 text-sm text-muted">{{ confirmation }}</p>
+      <slot name="keys" />
+      <PhoneComposer
+        v-model="text"
+        :label="shown.name"
+        :placeholder="shown.empty"
+        :action="shown.button"
+        :labelled="!!shown.button"
+        :silent="place.button === 'none'"
+        :rests="place.rests"
+        :ready="ready"
+        :locked="locked"
+        :waits="waits"
+        :focused="focused"
+        :images="attachable"
+        :images-wait="imagesWait"
+        :interruptible="interruptible"
+        @send="$emit('send')"
+        @interrupt="$emit('interrupt')"
+      >
+        <template v-for="part in parts()" :key="part.name" #[part.name]>
+          <TargetChoice v-if="part.targets" />
+          <AgentRecipient
+            v-if="part.name === 'toolbar' && !slots.toolbar"
+            :contacts="contacts"
+            :members="members"
+            :recipient="recipient"
+            :standard="!members"
+            :disabled="!!locked"
+            @pick="pick"
+          />
+          <slot v-for="one in part.slots" :key="one" :name="one" />
+        </template>
+      </PhoneComposer>
+    </template>
   </ScreenDock>
 </template>
