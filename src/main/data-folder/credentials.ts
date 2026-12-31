@@ -17,7 +17,7 @@ type Options = NonNullable<Parameters<DataFolder['credentials']>[2]>
 export function credentialRule(
   places: Pick<RealPlaces, 'placeOf' | 'isCheckout' | 'holds' | 'checkoutHolds'>,
   credentialFiles: () => CredentialFiles
-): Pick<DataFolder, 'credentials' | 'credentialsIn' | 'credentialNames'> {
+): Pick<DataFolder, 'credentials' | 'credentialsIn' | 'credentialNames' | 'credentialsNow'> {
   let last: { files: string; list: CredentialList } | undefined
   /** Die Liste, wie sie jetzt gilt; ausgewertet nur, wenn sie eine andere ist als bei der letzten Frage. */
   function listNow(): CredentialList {
@@ -91,6 +91,7 @@ export function credentialRule(
   return {
     credentials,
     credentialsIn,
+    credentialsNow: listNow,
     credentialNames(caller, from) {
       if (isOwner(caller)) return () => false
       const list = listNow()

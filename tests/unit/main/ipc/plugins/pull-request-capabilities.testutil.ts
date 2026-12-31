@@ -10,6 +10,7 @@ import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeGit } from '@tests/fakes/git'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness } from '@tests/support/route-harness'
@@ -52,6 +53,7 @@ export function setup(platform: PullRequest['platform'] = null, more: Record<str
       ...more,
       [ticket]: '# 04: CSV schreiben\n\n**Status:** resolved\n'
     }),
+    watcher: fakeFileWatcher(),
     prProfile: jsonPullRequests(appData),
     workflows: jsonWorkflows(appData),
     chatWakes: jsonChatWakes(appData),

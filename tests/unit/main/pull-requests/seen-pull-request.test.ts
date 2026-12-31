@@ -24,7 +24,8 @@ const view: RepositoryView = {
   shutEntry: shut,
   shutFolder: async (folder) => folder.startsWith('/projekt/daten'),
   naming: async () => () => false,
-  at: async () => checkout
+  at: async () => checkout,
+  forList: () => view
 }
 const seen = (more: Partial<PullRequest>) => pullRequestSeen(recorded('pr', more).pr, view)
 

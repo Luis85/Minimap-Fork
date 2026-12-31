@@ -222,14 +222,14 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
           shut = !(await view.at(hit.value.worktree))
           return shut ? { reason: 'missing' } : work(hit.value, view)
         },
-        { viewer, view }
+        { viewer, view: view.forList() }
       )
       return shut ? outside : answer
     }
     const first = isOwner(viewer)
     const sources = first ? parts : { ...parts, files: agentView(parts.files, viewer) }
     async function backlog(wanted: Wanted = (items) => items): Promise<PrResult<Backlog> | Shut> {
-      const view = await parts.git.view(root, viewer)
+      const view = (await parts.git.view(root, viewer))?.forList()
       if (!view) return outside
       return opened<Backlog>(
         root,

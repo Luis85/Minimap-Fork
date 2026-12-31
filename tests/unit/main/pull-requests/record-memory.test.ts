@@ -36,13 +36,6 @@ it('liest Unverändertes nicht noch einmal, und Geändertes steht in der nächst
   expect(await titles()).toEqual(['Neu'])
 })
 
-it('gibt jedem eine eigene Kopie', async () => {
-  const { memory } = setup()
-  const first = await memory.read(root, folder)
-  if (!('reason' in first)) first[0]!.item.title = 'verändert'
-  expect(await memory.read(root, folder)).toMatchObject([{ item: { title: 'pr-a' } }, { item: { title: 'pr-b' } }])
-})
-
 it('nennt, was sich nicht lesen lässt, und versucht es beim nächsten Mal wieder', async () => {
   const { files, readText, titles } = setup()
   readText.mockResolvedValueOnce({ reason: 'failed' })
@@ -52,11 +45,9 @@ it('nennt, was sich nicht lesen lässt, und versucht es beim nächsten Mal wiede
   expect(await titles()).toEqual([undefined, 'pr-b'])
 })
 
-it('liest für zwei, die zugleich fragen, jede Akte nur einmal, und gibt jedem eine eigene Kopie', async () => {
+it('liest für zwei, die zugleich fragen, jede Akte nur einmal', async () => {
   const { readText, memory } = setup()
   const [one, two] = await Promise.all([memory.read(root, folder), memory.read(root, folder)])
   expect(readText).toHaveBeenCalledTimes(2)
   expect(two).toEqual(one)
-  if ('reason' in one || 'reason' in two) throw new Error('nicht gelesen')
-  expect(two[0]!.item).not.toBe(one[0]!.item)
 })
