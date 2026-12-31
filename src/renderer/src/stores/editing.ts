@@ -76,8 +76,8 @@ export const useEditingStore = defineStore('editing', () => {
   type LeaveCheck = (
     revoke: () => void,
     acknowledge: () => void,
-    reloads: boolean,
-    signal: AbortSignal
+    reloads?: boolean,
+    signal?: AbortSignal
   ) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
   /** Was gegen ein stilles Ende der App spricht, ohne dass beim Schließen jemand danach fragt (remote-control/121). */

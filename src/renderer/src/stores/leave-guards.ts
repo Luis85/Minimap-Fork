@@ -62,7 +62,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   function hasGuardedUnsaved(pane: PaneId): boolean {
     return unsavedChecks.get(pane)?.() ?? false
   }
-  async function mayLeave(panes: PaneScope, signal: AbortSignal): Promise<boolean> {
+  async function mayLeave(panes: PaneScope, signal?: AbortSignal): Promise<boolean> {
     for (const pane of inScope(leaveGuards.keys(), panes))
       if (!((await leaveGuards.get(pane)?.(signal)) ?? true)) return false
     return true
