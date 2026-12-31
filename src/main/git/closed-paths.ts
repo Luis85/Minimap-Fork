@@ -88,6 +88,12 @@ export const shutAlone =
     return false
   }
 
+/**
+ * Ein Name, wie ihn ein Ordner führen kann. Aus Texten kommen auch andere: leer (`/` am Ende), mit NUL oder zu lang, oder
+ * ein Kurzname von Windows (`GEHEIM~1`), hinter dem ein anderer steckt. Sie löst nur der einzelne Blick auf.
+ */
+const isPlainName = (name: string): boolean => name !== '' && !/[\0~]/.test(name) && Buffer.byteLength(name) <= 255
+
 /** Dieselbe Frage für viele Pfade nacheinander: Je Ordner und Ort sieht sie einmal nach, je Pfad antwortet sie einmal. */
 export function shutByFolder(places: readonly string[], rule: DataFolder, viewer: PathCaller) {
   const alone = shutAlone(places, rule, viewer)
@@ -96,8 +102,7 @@ export function shutByFolder(places: readonly string[], rule: DataFolder, viewer
   const folders = new Map<string, ReturnType<typeof asksIn>>()
   async function look(path: string): Promise<boolean> {
     const cut = path.lastIndexOf('/')
-    // Ein Ordner mit `/` am Ende hat keinen Namen, der sich vergleichen ließe.
-    if (cut === path.length - 1) return alone(path)
+    if (!isPlainName(path.slice(cut + 1))) return alone(path)
     const folder = path.slice(0, Math.max(cut, 0))
     const asks = folders.get(folder) ?? asksIn(folder)
     folders.set(folder, asks)

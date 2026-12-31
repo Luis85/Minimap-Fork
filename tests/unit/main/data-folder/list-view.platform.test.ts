@@ -48,7 +48,9 @@ describe('forList', () => {
       ...[secret, folder, `${folder}/`, `${folder}/neu/noch-tiefer.md`, secret.toUpperCase()],
       ...['src/a.ts', 'src/tief/b.ts', 'src/fehlt.ts', 'fehlt/ganz.md', 'README.md', '', '.', '..'],
       ...['src/verweis', 'src/verweis/ablage/x.md', 'src/harmlos', 'src/harmlos/b.ts'],
-      ...[`src/../${secret}`, `./${secret}`, `src//a.ts`, '../anderswo/x', '.git/config']
+      ...[`src/../${secret}`, `./${secret}`, `src//a.ts`, '../anderswo/x', '.git/config'],
+      // Namen, die nur in einem Text stehen können.
+      ...[`src/${'x'.repeat(300)}`, 'src/a\0.ts', 'src/GEHEIM~1']
     ]
     for (const kind of OTHER_CALLERS) {
       const view = await viewFor(kind)

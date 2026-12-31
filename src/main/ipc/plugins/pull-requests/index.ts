@@ -22,8 +22,10 @@ import {
   createRecordFeatures,
   ensurePersonal,
   sourcePlatform,
+  watchRecordFolders,
   type PrParts
 } from '../../../pull-requests'
+import type { FileWatcher } from '../../../ports/file-watcher'
 import { workflowConfigOf } from '../../../workflow'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { Capabilities } from '../capabilities'
@@ -42,6 +44,7 @@ import { pullRequestViews } from './view'
 interface PullRequestsCore {
   git: PrParts['git']
   files: PrParts['files']
+  watcher: FileWatcher
   prProfile: PrParts['prProfile']
   workflows: PrParts['workflows']
   workContexts: PackageSources['workContexts']
@@ -77,6 +80,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   fields: {
     git: true,
     files: true,
+    watcher: true,
     prProfile: true,
     workflows: true,
     workContexts: true,
@@ -100,6 +104,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     const service = createPullRequests({
       ...core,
       fetches,
+      recordFolders: context.own(watchRecordFolders(core.watcher)),
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
       projectChecks: () => core.capabilities?.get('project-checks'),
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)

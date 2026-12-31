@@ -57,11 +57,38 @@ Die Schritte 1 und 2 ändern voraussichtlich nur `src/main/pull-requests/` und `
 
 ## Acceptance criteria
 
-- [ ] Ein Lesen der Liste für ein Gerät fragt jeden Pfad höchstens einmal, gleich in wie vielen Worktrees die Akte liegt.
+- [x] Ein Lesen der Liste für ein Gerät fragt jeden Pfad höchstens einmal, gleich in wie vielen Worktrees die Akte liegt.
   - Prüfung: critical · Unit-Test zählt die Fragen bei mehreren Worktrees · `src/main/pull-requests/files.ts`
-- [ ] Eine gesperrte Akte und ein gesperrtes Ticket fehlen für ein Gerät weiterhin, auch wenn die Sperre erst zwischen zwei Durchgängen dazukommt.
+- [x] Eine gesperrte Akte und ein gesperrtes Ticket fehlen für ein Gerät weiterhin, auch wenn die Sperre erst zwischen zwei Durchgängen dazukommt.
   - Prüfung: critical · Unit-Test mit gesperrtem Pfad und mit geänderter Liste der Zugangsdaten
-- [ ] Ohne Änderung liest ein erneuter Abruf keinen Worktree neu.
+- [x] Ohne Änderung liest ein erneuter Abruf keinen Worktree neu.
   - Prüfung: review · Unit-Test zählt die Ordnerlesungen
 - [ ] Bei offener Seite ohne Änderung braucht eine eigene Instanz mit 40 Worktrees im Mittel über zwei Minuten höchstens 5 % eines Kerns.
   - Prüfung: review · Messung an einer eigenen Instanz mit Wegwerf-Profil, vorher und nachher im Ticket
+
+## Entscheidungen beim Bau
+
+1. **Sperren gehen vor Tempo.** Behalten wird nur der Inhalt der Akten, nie die Antwort, ob etwas gesperrt ist: Die prüft jeder Durchgang neu, je Aufrufer eigens. Ändert sich die Liste der Zugangsdaten, ist alles Behaltene sofort weg.
+2. **Ein Lesen, eine Sicht** (`RepositoryView.forList`): Eine lange Liste fragt je Ordner einmal statt je Kopie und Pfad. Ein einzelner Pull Request geht weiter durch die strenge Einzelfrage.
+3. **Akten gelten, bis der Dateiwächter etwas meldet** (`record-folders.ts`), über den vorhandenen Verteiler. Geht eine Meldung verloren, sieht Minimap spätestens nach einer Minute selbst nach; nach einem Fehler des Wächters sieht jeder Abruf nach, bis er wieder beobachtet. Fünf Minuten nach der letzten Frage endet das Beobachten.
+4. **Wer schreibt, liest selbst nach** und verlässt sich nie auf den behaltenen Stand. Nach eigenem Schreiben liest auch der Nächste neu.
+5. **Welcher Branch in welchem Worktree liegt**, fragt eine Liste einmal statt je Zeile.
+6. **Auch ein laufendes Lesen veraltet:** Ändert sich die Liste der Zugangsdaten, während noch gelesen wird, liest es noch einmal, bevor jemand eine Antwort bekommt.
+7. **Vor einer Wirkung zählt nur frisch Gelesenes:** Bevor Minimap einen persönlichen Branch oder Worktree anlegt oder nachzieht, sieht es selbst nach.
+
+**Bekannte Grenze der Listensicht:** In einem Ordner, der sich auflisten, aber nicht betreten lässt, sperrt die Einzelfrage jeden Namen, die Liste nicht. An den Inhalt führt das nicht; es betrifft nur Pfade, die in Texten genannt sind.
+
+## Messung nach dem Bau
+
+Eigene Instanz mit eigenem Profil und Port, Wegwerf-Projekt mit 40 Worktrees, je 100 Akten (12 offen, ohne GitHub), ein Browser als gekoppeltes Handy, nichts geändert. Mittel über 60 s, nur der Hauptprozess, alt = `main` mit performance/17:
+
+| Offene Ansicht | vorher | nachher |
+| --- | --- | --- |
+| Chats | 8,2 % | 2,1 % |
+| Backlog | 28,4 % | 6,1 % |
+
+Der Wert der Chats entstand vor Entscheidung 5, die ihn nicht erhöht. In dem Projekt gab es keine Chats; mit vielen Claude-Verläufen kommt deren Lesen dazu.
+
+Dienst einzeln, 50 echte Worktrees, nur gelesen: alle offenen für ein Gerät 5,2 bis 5,7 s → 0,66 s, ein einzelner 1,6 s → 0,05 s, der Besitzer 0,26 s → 0,02 s.
+
+**Rest bis 5 % im Backlog:** Vor jedem Tickettext löst die Tür für Dateien den Pfad mehrfach auf und fragt frisch nach Sperren. Das bleibt so (Entscheidung 1). Weniger wird es, wenn das Handy seltener nachlädt, also mit den Ereignissen aus remote-control/386.

@@ -17,6 +17,7 @@ import { absolutePath } from '@src/shared/brands'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGit } from '@tests/fakes/git'
@@ -59,6 +60,7 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
     settings,
     git: fakeGit(),
     files: memoryFiles(files),
+    watcher: fakeFileWatcher(),
     prProfile: jsonPullRequests(appData),
     workflows,
     chatWakes,

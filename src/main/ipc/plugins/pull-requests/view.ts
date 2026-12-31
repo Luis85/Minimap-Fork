@@ -16,6 +16,7 @@ import {
   type PullRequest
 } from '../../../../shared/pull-requests'
 import {
+  checkouts,
   glanceOf,
   isSettled,
   lastDone,
@@ -49,6 +50,12 @@ type Service = Pick<
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
 
+/** Was die Zeilen einer Liste teilen. */
+interface Shared {
+  sight(): ReturnType<Parts['git']['view']>
+  checkedOut(): ReturnType<typeof checkouts>
+}
+
 type Shut = { reason: 'outside-scope' }
 
 const refusal = (reason: PrReason | 'outside-scope') =>
@@ -75,16 +82,22 @@ export function pullRequestViews(
   const reading = (root: AbsolutePath) => service.readingFor(root, viewer)
   /**
    * Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen
-   * Rechner. `glance`: ohne auf GitHub zu warten. `sight`: die Sicht; eine Liste nimmt für alle dieselbe.
+   * Rechner. `glance`: ohne auf GitHub zu warten. `sight` und `checkedOut`: die Sicht und welcher Branch wo liegt; eine
+   * Liste nimmt für alle Zeilen dieselben.
    */
   async function ticketsOf(
     root: AbsolutePath,
     project: string,
     pr: PullRequest,
-    { glance = false, sight = () => parts.git.view(root, viewer) } = {}
+    {
+      glance = false,
+      sight = () => parts.git.view(root, viewer),
+      checkedOut
+    }: Partial<Shared> & { glance?: boolean | undefined } = {}
   ) {
     const published = await service.ticketsAt(root, project, pr, glance)
-    if (!published?.length) return prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS))
+    if (!published?.length)
+      return prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS), checkedOut)
     const seen = await sight()
     if (!seen) return []
     const shut = await Promise.all(published.map(({ path }) => seen.shutEntry(path)))
@@ -95,9 +108,9 @@ export function pullRequestViews(
     root: AbsolutePath,
     project: string,
     pr: PullRequest,
-    { config, sight }: { config: WorkflowConfig; sight: () => ReturnType<typeof parts.git.view> }
+    { config, ...shared }: Shared & { config: WorkflowConfig }
   ) {
-    const tickets = await ticketsOf(root, project, pr, { glance: true, sight })
+    const tickets = await ticketsOf(root, project, pr, { glance: true, ...shared })
     const named = pr.features ?? service.featuresAt(project, pr)
     const own = {
       ...(named && { features: named }),
@@ -147,17 +160,22 @@ export function pullRequestViews(
       if ('reason' in listed) return refusal(listed.reason)
       const { items, syncedAt, unassigned } = listed.value
       const problem = service.syncProblem(project.value)
-      const shared = parts.git.view(root, viewer).then((seen) => seen?.forList())
-      const glances = await Promise.all(
-        items.map((pr) => openRow(root, project.value, pr, { config, sight: () => shared }))
-      )
+      const seen = parts.git.view(root, viewer).then((sight) => sight?.forList())
+      let branches: ReturnType<typeof checkouts> | undefined
+      const shared = { config, sight: () => seen, checkedOut: () => (branches ??= checkouts(root, parts.git)) }
+      const glances = await Promise.all(items.map((pr) => openRow(root, project.value, pr, shared)))
       const git = service.fetched(project.value)
-      const branches = unassigned.map(({ name, at, ahead, behind }) => ({ name, updatedAt: at, ahead, behind }))
+      const unassignedBranches = unassigned.map(({ name, at, ahead, behind }) => ({
+        name,
+        updatedAt: at,
+        ahead,
+        behind
+      }))
       return {
         value: {
           project: project.value,
           items: glances,
-          branches,
+          branches: unassignedBranches,
           syncedAt,
           ...(problem && { problem }),
           ...(git && { git })
