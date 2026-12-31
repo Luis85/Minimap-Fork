@@ -5,7 +5,7 @@ import type { native, NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import { followsAlone, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { emptyComposer } from './native-draft'
-import { editedId, manualStart } from './native-queue-edits'
+import { editedId, manualStart } from '../../../shared/sessions/native-queue-ids'
 import { imageFile } from '../../../shared/sessions/native-context'
 
 export interface ReviewSource {

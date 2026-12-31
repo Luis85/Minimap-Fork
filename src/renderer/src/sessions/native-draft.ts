@@ -2,7 +2,7 @@ import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import { isUnattended } from '../../../shared/sessions/native-values'
 import type { Draft } from './native-queue'
 import { pendingPlanStart } from './native-plan'
-import { editedId, includeReplaced, manualStart, queueKeys } from './native-queue-edits'
+import { editedId, includeReplaced, manualStart, queueKeys } from '../../../shared/sessions/native-queue-ids'
 
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']

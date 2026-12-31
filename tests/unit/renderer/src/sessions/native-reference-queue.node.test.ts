@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
 import { mergeWaiting } from '@src/renderer/src/sessions/native-draft'
 import { followsAutomatically } from '@src/renderer/src/sessions/native-queue'
-import { editedId, manualStart } from '@src/renderer/src/sessions/native-queue-edits'
+import { editedId, manualStart } from '@src/shared/sessions/native-queue-ids'
 
 const first = {
   id: 'one',

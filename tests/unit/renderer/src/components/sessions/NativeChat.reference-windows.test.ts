@@ -2,7 +2,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
-import { manualStart } from '@src/renderer/src/sessions/native-queue-edits'
+import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'

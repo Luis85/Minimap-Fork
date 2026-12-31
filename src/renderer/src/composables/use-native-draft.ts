@@ -14,7 +14,8 @@ import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
-import { directEdit, editedId, includeReplaced, manualStart, savingEdits } from '../sessions/native-queue-edits'
+import { directEdit, editedId, includeReplaced, manualStart } from '../../../shared/sessions/native-queue-ids'
+import { savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
   draftContent,

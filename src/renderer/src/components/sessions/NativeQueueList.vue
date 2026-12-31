@@ -6,7 +6,7 @@ import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { editQueued, removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
-import { manualStart } from '../../sessions/native-queue-edits'
+import { manualStart } from '../../../../shared/sessions/native-queue-ids'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ cwd?: string | undefined; draft: Draft; deciding: boolean }>()
