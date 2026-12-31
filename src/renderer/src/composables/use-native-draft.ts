@@ -10,6 +10,7 @@ import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
+import { usePaneLeaveGuard } from '../stores/leave-guards'
 import { useNativeChatStore } from '../stores/native-chat'
 import { useNativeDraftLeave } from './use-native-draft-leave'
 import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
@@ -312,21 +313,20 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function needsSave() {
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
-  const departure = useNativeDraftLeave(
-    {
-      value: draft,
-      owns: () => store.existing(sessionId) === draft,
-      drop: () => store.discardDraft(sessionId),
-      resume: () => (disposed ? leave() : schedule()),
-      content,
-      needsSave,
-      commit,
-      conflict: () => !!conflict.value,
-      disposed: () => disposed,
-      onDiscard: () => clearTimeout(timer)
-    },
-    pane
-  )
+  const departure = useNativeDraftLeave({
+    pane,
+    value: draft,
+    owns: () => store.existing(sessionId) === draft,
+    drop: () => store.discardDraft(sessionId),
+    resume: () => (disposed ? leave() : schedule()),
+    content,
+    needsSave,
+    commit,
+    conflict: () => !!conflict.value,
+    disposed: () => disposed,
+    onDiscard: () => clearTimeout(timer)
+  })
+  if (pane) usePaneLeaveGuard(pane, departure.confirmLeave, needsSave)
 
   function schedule() {
     departure.changed()

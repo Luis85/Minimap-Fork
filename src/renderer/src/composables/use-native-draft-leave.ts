@@ -2,11 +2,11 @@ import { onScopeDispose } from 'vue'
 import type { PaneId } from '../../../shared/pane'
 import { onPaneLeave } from '../frame/view-transitions'
 import type { Draft } from '../sessions/native-queue'
-import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useEditingStore } from '../stores/editing'
 import { m } from './use-i18n'
 
 interface DraftLeave {
+  pane: PaneId | undefined
   value: Draft
   owns(): boolean
   drop(): void
@@ -32,8 +32,8 @@ const closing = new WeakMap<Draft, Discard>()
 
 /** Verwerfen gilt für den angegebenen Text und den laufenden Schließversuch.
  * Bleibt der Chat offen, darf eine inzwischen eingetroffene Ablehnung die Zeile wieder anhalten. */
-export function useNativeDraftLeave(draft: DraftLeave, pane?: PaneId) {
-  const { value, content, needsSave, commit } = draft
+export function useNativeDraftLeave(draft: DraftLeave) {
+  const { pane, value, content, needsSave, commit } = draft
   const editing = useEditingStore()
   let discarded = closing.get(value)
   if (discarded) discarded.view = draft
@@ -123,14 +123,11 @@ export function useNativeDraftLeave(draft: DraftLeave, pane?: PaneId) {
     }
     return true
   }
-  if (pane) {
-    const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
-    onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else {
+  if (!pane) {
     onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
   }
   return {
+    confirmLeave,
     changed() {
       // Die neue Eingabe darf wieder gespeichert werden. Die noch ausstehende
       // Entscheidung dieses Fensters muss die zurückgestellte Ablehnung auflösen.

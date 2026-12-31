@@ -1,9 +1,12 @@
 import { defineStore } from 'pinia'
+import { onScopeDispose } from 'vue'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { LeaveDecision } from '../explorer/edit-guard'
 import type { View } from '../frame/view-history'
 import { leavePanes } from '../frame/view-transitions'
 import { useEditingStore } from './editing'
+
+type Guard = (signal?: AbortSignal) => Promise<boolean>
 
 /**
  * Wer den Hauptbereich verlassen darf: Dateien mit Änderungen fragen, eine
@@ -36,7 +39,6 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Ein Feld mit einer Canvas mit ungeschriebenen Änderungen fragt, bevor ihre Ansicht verschwindet. `true`:
    * weiter. Gefragt wird, wenn ein Weg das Feld schließt (`navigate` in `stores/view.ts`).
    */
-  type Guard = (signal?: AbortSignal) => Promise<boolean>
   const leaveGuards = new Map<PaneId, Guard>()
   /** Ob die Ansicht mit Wächter gerade Ungespeichertes hat, ohne zu fragen; etwa für die Rückfrage beim Löschen. */
   const preparations = new Map<PaneId, () => Promise<LeaveDecision | undefined>>()
@@ -130,6 +132,13 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     hasGuardedUnsaved
   }
 })
+
+/** Der Wächter gehört zur angezeigten Ansicht, auch wenn dasselbe Feld später erneut erscheint. */
+export function usePaneLeaveGuard(pane: PaneId, guard: Guard, unsaved: () => boolean) {
+  const guards = useLeaveGuardsStore()
+  guards.registerLeaveGuard(pane, guard, unsaved)
+  onScopeDispose(() => guards.unregisterLeaveGuard(pane, guard))
+}
 
 /** Nur die Prüfungen beim Seitenwechsel. An- und Abmelden gehört den jeweiligen Ansichten. */
 export function useNavigationGuards() {
