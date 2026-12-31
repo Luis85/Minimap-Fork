@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'vitest'
 import { is, pipe, string, uuid } from 'valibot'
 import { native } from '@src/shared/contract/native'
-import { editedId } from '@src/shared/sessions/native-queue-ids'
+import { directEdit, editedId } from '@src/shared/sessions/native-queue-ids'
 import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
 import { savedChats } from '@tests/fakes/native-history'
 import { deferred } from '@tests/support/deferred'
@@ -306,6 +306,45 @@ it('startet nach Bedienwechsel ohne Grundkontext nur die aktuelle Fassung der an
   expect(restored.history).toMatchObject([firstTurn, { commandId: id, references: withoutBase.references }])
   expect(restored.draft?.text).toBe('Eingabe aus B')
   expect(restored.draft?.items[1]).toEqual(other)
+})
+
+it('sperrt den zweiten Sofortstart derselben Änderung nach Bedienwechsel vor der Sicherung', async () => {
+  const { chat, input, original, other } = await queued()
+  expect(await chat.send(input)).toMatchObject({ reason: 'invalid', referenceCount: 51 })
+  await expectNoDelivery(chat, original.id)
+  expect(await chat.detach()).toStrictEqual({ value: true })
+  const { draft } = valueOf(await chat.reopen())
+  const id = draft?.items[0]?.id
+  if (!id) throw Error('Gesicherte Zeile fehlt')
+  expectRecoveryId(id, original.id)
+  expect(draft?.items).toStrictEqual([{ ...original, id }, other])
+  const b = page(2)
+  expect(valueOf(await chat.read(b)).draft).toStrictEqual(draft)
+
+  // Beide Fenster ändern dieselbe Zeile und klicken vor Ablauf der 180 ms für die Sicherung.
+  const { call, send, window: a } = chat.current
+  const { sessionId, references } = input
+  expect(references).toHaveLength(50)
+  const prompt = 'Vergleiche die Notizen'
+  const commandId = directEdit(id)
+  const secondId = directEdit(id)
+  if (!commandId || !secondId) throw Error('Kennung für Sofortstart fehlt')
+  expect(secondId).not.toBe(commandId)
+  const request = { sessionId, commandId, prompt, references, options: input.options }
+  const accepted = structuredClone(await call(native.start, request, a))
+  const history = [firstTurn, { commandId, prompt, references, events: events('Geprüft') }]
+  expect(accepted).toMatchObject({ value: { history } })
+  expect(chat.starts[1]?.references).toEqual(references)
+  expect(chat.starts.map((start) => start.prompt)).toEqual([greeting, prompt])
+
+  send(native.unsubscribe, sessionId, a)
+  const reply = await call(native.start, { ...request, commandId: secondId }, b)
+  expect.soft(reply).toHaveProperty('reason', 'busy')
+  expect.soft(await call(native.start, request, b)).toEqual(accepted)
+  const restored = valueOf(await chat.reopen(b))
+  expect.soft(restored.history).toMatchObject(history)
+  expect.soft(restored.draft?.items).toContainEqual(other)
+  expect(chat.starts.map((start) => start.prompt)).toEqual([greeting, prompt])
 })
 
 async function renewManualId() {
