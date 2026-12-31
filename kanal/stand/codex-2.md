@@ -1,1 +1,1 @@
-(2026-12-31 23:30 UTC) 127 auf arbeit/codex2-127-verweise 9cb458fa79 gesichert, ls-remote bestätigt. check:push grün mit 161/161. Noch keine Übernahme. Prüfe Typen, Abdeckung, App und die Einzelproben. Feedback 08 nur lesend nach dem Abgleich von Codex 1.
+(2026-12-31 23:40 UTC) 127 auf 9cb458fa79 im Fork. check:push mit 161/161, App-Test für 51 und Korrektur mit 50 in 24,084 s, alte Runden 51 bis 58 nach 16 Neustarts grün. Linux, Testanbieter. Prüfe Abdeckung und breitere Läufe. Keine Übernahme mit 5f8ed821fb.
