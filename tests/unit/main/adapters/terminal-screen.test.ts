@@ -1,6 +1,7 @@
 /** Tasten, Zeichnen und Zurückstellen am Terminal (remote-control/482). */
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { terminalMode } from '@src/main/adapters/terminal-mode'
 import { keysOf, terminalScreen } from '@src/main/adapters/terminal-screen'
 import type { ScreenLine, ScreenView } from '@src/main/ports/terminal-screen'
 import { fakeTty } from '@tests/fakes/tty'
@@ -20,7 +21,7 @@ function setup() {
   const host = new EventEmitter()
   let lines: ScreenLine[] = [{ text: 'eins' }]
   const view = { render: vi.fn(() => lines), key: vi.fn<ScreenView['key']>(), end: vi.fn() }
-  const open = terminalScreen(stdin, stdout as never, host).open(view)
+  const open = terminalScreen(stdin, stdout as never, host, terminalMode(stdin, host)).open(view)
   return { stdin, type, raw, written, stdout, host, view, open, show: (next: ScreenLine[]) => void (lines = next) }
 }
 
@@ -70,6 +71,7 @@ it('gibt Tasten weiter und stellt das Terminal beim Schließen genau einmal zur�
   await vi.waitFor(() => expect(view.key).toHaveBeenCalledWith({ char: 'w' }))
   open.dispose()
   open.dispose()
+  await new Promise((resolve) => setImmediate(resolve))
   expect(raw.mock.calls).toEqual([[true], [false]])
   expect(written.filter((text) => text.includes('\u001B[?1049l'))).toHaveLength(1)
   expect(host.listenerCount('exit') + stdout.listenerCount('resize')).toBe(0)
