@@ -27,6 +27,7 @@ interface Discard {
 
 // Der Tab kann während einer Dateisicherung ausgehängt und wieder angezeigt werden.
 // Die Entscheidung gehört dem Entwurf, bis der Schließversuch tatsächlich endet.
+const checking = new WeakSet<Draft>()
 const closing = new WeakMap<Draft, Discard>()
 
 /** Verwerfen gilt für den angegebenen Text und den laufenden Schließversuch.
@@ -98,9 +99,17 @@ export function useNativeDraftLeave(draft: DraftLeave, pane?: PaneId) {
     }
   }
   async function confirmLeave(signal?: AbortSignal) {
-    // Ein zweites Schließen darf die noch offene Entscheidung nicht durch
-    // einen erneuten Sicherungsversuch für denselben Text überholen.
-    if (closing.get(value)?.text === content()) return false
+    // Schon während der ersten Sicherung darf derselbe Entwurf nur einmal
+    // fragen. Danach gilt die Antwort bis zum Ende des Schließversuchs.
+    if (checking.has(value) || closing.get(value)?.text === content()) return false
+    checking.add(value)
+    try {
+      return await decide(signal)
+    } finally {
+      checking.delete(value)
+    }
+  }
+  async function decide(signal?: AbortSignal) {
     while (needsSave()) {
       if (await commit()) return true
       const before = content()
