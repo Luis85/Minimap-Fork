@@ -16,11 +16,14 @@ const props = defineProps<{
   archive: boolean
   address?: string
   seen: Map<string, string>
+  /** So viele angehängte Sessions stehen darunter (535). */
+  attached?: number
 }>()
 defineEmits<{ open: [row: RemoteInboxRow]; start: []; archives: [] }>()
 const t = useRemoteText()
 const { device } = useConnection()
 const showActions = computed(() => props.address && !props.archive)
+const count = computed(() => props.rows.length + (props.attached ?? 0))
 const portraitWidth = computed(() => (props.project ? 'w-11' : 'w-10'))
 function emptyLabel() {
   if (props.archive) return t.value.inbox.emptyArchive
@@ -43,7 +46,8 @@ function participants(row: RemoteInboxRow) {
 <template>
   <div v-if="showActions" class="flex min-h-12 items-center gap-1 border-t border-default pt-1">
     <h2 class="m-0 grow text-base font-semibold">
-      {{ t.chats.people.sessions }} <span class="text-sm font-normal text-muted">{{ rows.length }}</span>
+      {{ t.chats.people.sessions }}
+      <span class="text-sm font-normal text-muted">{{ count }}</span>
     </h2>
     <UButton :icon="Archive" color="neutral" variant="ghost" @click="$emit('archives')">{{ t.inbox.archive }}</UButton>
     <UButton
@@ -55,7 +59,7 @@ function participants(row: RemoteInboxRow) {
       @click="$emit('start')"
     />
   </div>
-  <p v-if="!rows.length" class="py-4 text-sm text-muted">
+  <p v-if="!count" class="py-4 text-sm text-muted">
     {{ emptyLabel() }}
   </p>
   <div v-for="row in rows" :key="row.id" class="flex min-w-0 items-center">

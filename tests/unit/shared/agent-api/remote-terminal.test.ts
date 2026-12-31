@@ -8,6 +8,7 @@ import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arran
 import { remoteChangePullCheck } from '@src/shared/agent-api/operations/remote-change-pull-check'
 import { remoteLinkPullTickets } from '@src/shared/agent-api/operations/remote-link-pull-tickets'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteAssignAgent } from '@src/shared/agent-api/operations/remote-assign-agent'
 import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { REMOTE_CHECK_OPERATIONS } from '@src/shared/agent-api/operations/remote-checks'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
@@ -32,6 +33,7 @@ it('beschränkt Terminal, offene Projekte, Freigaben, die Ordnung der Pull Reque
     remoteReportView,
     remoteMarkRead,
     remoteAnswerQuestion,
+    remoteAssignAgent,
     ...REMOTE_CHECK_OPERATIONS
   ])
   for (const operation of [
@@ -43,7 +45,8 @@ it('beschränkt Terminal, offene Projekte, Freigaben, die Ordnung der Pull Reque
     remoteArrangePull,
     remoteRankBacklog,
     remoteReportView,
-    remoteAnswerQuestion
+    remoteAnswerQuestion,
+    remoteAssignAgent
   ]) {
     expect(isMcpTool(operation)).toBe(false)
     expect(traitsOf(operation).stability).toBe('experimental')

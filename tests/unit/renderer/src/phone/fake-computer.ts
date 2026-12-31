@@ -17,6 +17,7 @@ import {
 } from '@src/shared/remote'
 import type { RemoteGrantRefusal } from '@src/shared/remote/grants'
 import { remoteHeaders } from '@src/shared/remote/headers'
+import type { AssignRefusal } from '@src/shared/remote/agent-sessions'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
@@ -38,6 +39,7 @@ import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from 
 import type { RemoteSeen } from '@src/shared/remote/seen'
 import type { RemoteSight } from '@src/shared/remote/sight'
 import type { RemoteUpdate } from '@src/shared/remote/update'
+import { fakeAssign } from './fake-assign'
 import { fakeGroups } from './fake-groups'
 import { fakeChecks } from './fake-checks'
 import { fakeGrants } from './fake-grants'
@@ -89,6 +91,8 @@ export function fakeComputer() {
     pulls: false,
     /** Warum eine Entscheidung über eine Freigabe nicht gilt. */
     refuseGrant: undefined as RemoteGrantRefusal | undefined,
+    /** Warum er eine Session keinem Agenten zuordnet. */
+    refuseAssign: undefined as AssignRefusal | undefined,
     inbox: false,
     /** Die Fassung der Seite, die er ausliefert; die Seite im Test ist „alt“. */
     page: 'alt',
@@ -240,6 +244,7 @@ export function fakeComputer() {
   const questions = fakeQuestions(views, () => state.control)
   const orders: Record<string, (body: never) => Response> = {
     [remotePaths.groups]: group,
+    [remotePaths.assign]: fakeAssign(rows, state),
     [remotePaths.grants]: granting.decide,
     ...{ [remotePaths.checks]: checking.order, [remotePaths.checkGroups]: checking.saveGroup },
     [remotePaths.access]: checking.decide,

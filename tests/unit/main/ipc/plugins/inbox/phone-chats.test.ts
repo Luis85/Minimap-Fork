@@ -29,6 +29,7 @@ describe('lesen', () => {
     const { rows, contacts } = await list()
     expect(contacts.map(({ name }) => name)).toEqual(expect.arrayContaining(['Reviewer']))
     expect(contacts.map(({ name }) => name)).not.toContain('Ausgeschaltet')
+    expect((await list()).resting?.map(({ name }) => name)).toEqual(['Ausgeschaltet'])
     expect(rows).toMatchObject([{ id: threadId, agents: ['Reviewer'], excerpt: 'Soll ich?', asks: 'decision' }])
     const chat = await open(threadId)
     expect(chat.messages).toMatchObject([{ from: 'Reviewer', asks: { decision: true, ...question } }])

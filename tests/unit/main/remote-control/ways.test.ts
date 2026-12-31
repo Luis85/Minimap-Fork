@@ -46,7 +46,8 @@ const atGate: Record<string, string> = {
   'checks.decideAccess': 'remote.decide-access',
   show: 'remote.report-view',
   markRead: 'remote.mark-read',
-  answer: 'remote.answer-question'
+  answer: 'remote.answer-question',
+  assign: 'remote.assign-agent'
 }
 /** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
 const harmless = ['current', 'withToken', 'pulls.available', 'refused']

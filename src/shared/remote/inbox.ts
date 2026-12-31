@@ -37,7 +37,11 @@ export const remoteInboxList = v.object({
       id: v.string(),
       name: v.string(),
       agentChats: v.exactOptional(v.literal(true)),
-      contacts: v.optional(v.array(inboxContact))
+      contacts: v.optional(v.array(inboxContact)),
+      /** Deaktivierte Agenten: Sie behalten ihre Sessions (535). */
+      resting: v.exactOptional(v.array(inboxContact)),
+      /** Die anderen offenen Arbeitskopien mit derselben Inbox (`RemoteProject`). */
+      copies: v.exactOptional(v.array(v.string()))
     })
   )
 })

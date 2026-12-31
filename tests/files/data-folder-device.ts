@@ -19,6 +19,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
     seen: () => true,
+    assign: async () => ({}),
     answer: async ({ question }) => ({
       taken: true,
       question: {
@@ -155,6 +156,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     }),
     'remote.report-view': none({ shown: true, step: 1 }),
     'remote.mark-read': none({ session: 's1', sequence: 1 }),
+    'remote.assign-agent': none({ session: 's1', more: [], agent: 'agent:design' }),
     'remote.answer-question': none({
       session: 's1',
       question: 'q1',

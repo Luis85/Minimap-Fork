@@ -36,6 +36,7 @@ import { provideOpening } from './use-references'
 import { usePulls } from './use-pulls'
 import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
+import { useSessionAgents } from './use-session-agents'
 import { useSessions } from './use-sessions'
 import { useSight } from './use-sight'
 import { useSheet } from './use-sheet'
@@ -230,6 +231,10 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     go({ ...origin(), form: true })
   }
   const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
+  const owners = useSessionAgents({
+    ...{ rows, projects: inbox.projects, refresh },
+    refused: (reason) => (news.value = t.value.owners.reason[reason])
+  })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
   /** Das Geöffnete gibt es nicht mehr. */
@@ -326,6 +331,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       target,
       sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
       groups,
+      owners,
       backlog: { ...pulls, handed },
       inbox,
       agents,
