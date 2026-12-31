@@ -87,7 +87,7 @@ Der Nutzer am 31.12.2026 (über die Projektleitung): Am Server starten nur seine
   - Ein Lauf, den ein Neustart unterbricht, beginnt nicht erneut. Bei Aufträgen mit gemeinsamem Anspruch nennt das Handy ihn als unklar mit „Neu beauftragen“, wie bisher.
   - Nicht geprobt: ein echtes Handy, der laufende Server und ein echtes Modell. Die Tests bauen nur den Anbieter und das Handy nach.
 - 31.12.2026, nach der Gegenlesung behoben:
-  - **Starten nur, wo es wirkt:** Ist der Ordner der Nachricht zu, steht „Ordner zu · Am Rechner öffnen“ da (`window-closed`), sonst „Wartet auf Start“ (`awaiting-start`).
+  - **Starten nur, wo es wirkt:** Ist der Ordner der Nachricht zu, steht „Ordner zu · Unter Projekte öffnen“ da (`window-closed`), sonst „Wartet auf Start“ (`awaiting-start`).
   - **Warteschlange:** Was auf den Nutzer wartet, belegt keinen Platz. Die übrigen Grenzen zählen nur Laufendes und Starts, sie waren nicht betroffen.
   - **Ruhe am Server:** Ohne Fenster sinken die Lesezugriffe je Projekt von etwa 330 auf 8 je Minute. Es bleibt der Blick auf HEAD alle 30 s.
   - **Fortsetzen:** Es verlangt zusätzlich das Recht für Freigaben, denn es löst, was der Nutzer am Rechner anhielt. Der Notstopp braucht nur „Sessions starten“, weil er nichts beginnt.

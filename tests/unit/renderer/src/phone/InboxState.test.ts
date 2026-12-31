@@ -48,7 +48,7 @@ it.each<[string, Pick<InboxOrder, 'state'> & Partial<InboxOrder>, string[]]>([
   ['wartet wegen einer Pause', { state: 'queued', why: 'paused' }, ['Wartet', 'Inbox pausiert']],
   ['nicht gestartet', { state: 'blocked', why: 'unstarted' }, ['Angehalten', 'Nicht gestartet · Neu senden']],
   ['noch ohne Auftrag', { state: 'queued', why: 'pending' }, ['Wartet', 'Noch nicht begonnen']],
-  ['aus einem Ordner, der zu ist', { state: 'queued', why: 'folder-closed' }, ['Ordner zu · Am Rechner öffnen']],
+  ['aus einem Ordner, der zu ist', { state: 'queued', why: 'folder-closed' }, ['Ordner zu · Unter Projekte öffnen']],
   ['ohne Journal', { state: 'blocked', why: 'journal' }, ['Angehalten', 'Zustellung gestört · Minimap neu starten']],
   ['ohne Recht', { state: 'blocked', why: 'rights' }, ['Angehalten', 'Nicht erlaubt · Profil prüfen']],
   ['an einer Grenze', { state: 'blocked', why: 'limit' }, ['Angehalten', 'Grenze erreicht · Am Rechner ändern']],

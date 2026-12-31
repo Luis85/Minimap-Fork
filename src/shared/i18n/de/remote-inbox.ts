@@ -65,7 +65,7 @@ export const remoteInbox = {
     journal: 'Zustellung gestört · Minimap neu starten',
     unstarted: 'Nicht gestartet · Neu senden',
     pending: 'Noch nicht begonnen',
-    'folder-closed': 'Ordner zu · Am Rechner öffnen'
+    'folder-closed': 'Ordner zu · Unter Projekte öffnen'
   } satisfies Record<InboxWhy, string>,
   /** Notstopp für alle Ordner und zurück. */
   emergency: 'Notstopp',

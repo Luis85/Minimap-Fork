@@ -59,7 +59,7 @@ export const remoteInbox: typeof german = {
     journal: 'Delivery failed · Restart Minimap',
     unstarted: 'Not started · Send again',
     pending: 'Not begun yet',
-    'folder-closed': 'Folder closed · Open it on the computer'
+    'folder-closed': 'Folder closed · Open it under Projects'
   },
   emergency: 'Emergency stop',
   emergencyAsk: 'Stop all agents in all folders?',
