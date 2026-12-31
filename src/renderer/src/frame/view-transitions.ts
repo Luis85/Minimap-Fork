@@ -71,31 +71,51 @@ function sameFrame(a: Frame, b: Frame): boolean {
   return a.tabs === b.tabs && a.maximized === b.maximized && a.paneCount === b.paneCount
 }
 
+// Nur der erfolgreiche Abschluss dieses Versuchs darf eine vorgemerkte
+// Entscheidung ausführen. Bis dahin kann das Feld in einem anderen Tab ruhen.
+const approvedLeaves = new WeakMap<AbortSignal, Set<() => void>>()
+
+export function onPanesApproved(signal: AbortSignal, work: () => void): boolean {
+  const callbacks = approvedLeaves.get(signal)
+  callbacks?.add(work)
+  return !!callbacks
+}
+
+export async function leavePanes(confirm: (signal: AbortSignal) => Promise<boolean>): Promise<boolean> {
+  const attempt = new AbortController()
+  const callbacks = new Set<() => void>()
+  approvedLeaves.set(attempt.signal, callbacks)
+  let finished = false
+  try {
+    finished = await confirm(attempt.signal)
+    if (finished) for (const work of callbacks) work()
+    return finished
+  } finally {
+    approvedLeaves.delete(attempt.signal)
+    if (!finished) attempt.abort()
+  }
+}
+
 /**
  * Fragt für Felder, die gehen, wie beim Schließen einer geänderten Datei (Speichern, Verwerfen, Abbrechen) und führt
  * die Antworten aus, sobald alle feststehen; `false`: abgebrochen, ein Speichern scheiterte, `current` gilt nicht
  * mehr oder beim letzten Blick (`holds`) ist neuer Text da. Auch vor dem Abschalten einer Erweiterung, deren Felder dann schließen (erweiterungen/08).
  */
-export async function finishPanes(
+export function finishPanes(
   guards: Pick<NavigationHost['guards'], 'prepare'>,
   leaving: readonly PaneId[],
   current: () => boolean
 ): Promise<boolean> {
-  const attempt = new AbortController()
-  let finished = false
-  try {
-    const decisions = await guards.prepare(leaving, current, attempt.signal)
+  return leavePanes(async (signal) => {
+    const decisions = await guards.prepare(leaving, current, signal)
     if (!decisions) return false
     for (const decision of decisions) {
       if (!current() || (decision.save && !(await decision.save()))) return false
     }
     if (!current() || !decisions.every(({ holds }) => holds?.() ?? true)) return false
     for (const decision of decisions) decision.finish?.()
-    finished = true
     return true
-  } finally {
-    if (!finished) attempt.abort()
-  }
+  })
 }
 
 /** Plant zusammengehörige Schritte und bestätigt Abgänge, bevor der Store den neuen Stand übernimmt. */

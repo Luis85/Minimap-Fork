@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { LeaveDecision } from '../explorer/edit-guard'
 import type { View } from '../frame/view-history'
+import { leavePanes } from '../frame/view-transitions'
 import { useEditingStore } from './editing'
 
 /**
@@ -85,21 +86,12 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“.
    * Verwerfen gilt erst, wenn der Weg nach der letzten Prüfung auch wirklich gelingt.
    */
-  async function confirm(
-    panes: PaneScope,
-    goes?: () => boolean,
-    proceed?: () => false | Promise<boolean>
-  ): Promise<boolean> {
-    const leaving = new AbortController()
-    let allowed = false
-    try {
-      if (!(await mayLeave(panes, leaving.signal))) return false
+  function confirm(panes: PaneScope, goes?: () => boolean, proceed?: () => false | Promise<boolean>): Promise<boolean> {
+    return leavePanes(async (signal) => {
+      if (!(await mayLeave(panes, signal))) return false
       if (!(await editing.confirmLeave(panes, goes && { goes }))) return false
-      allowed = proceed ? await proceed() : true
-      return allowed
-    } finally {
-      if (!allowed) leaving.abort()
-    }
+      return proceed ? proceed() : true
+    })
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */

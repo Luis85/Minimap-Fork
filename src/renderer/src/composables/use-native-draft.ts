@@ -10,7 +10,6 @@ import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
-import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useNativeChatStore } from '../stores/native-chat'
 import { useNativeDraftLeave } from './use-native-draft-leave'
 import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
@@ -249,7 +248,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const choice = conflict.value
     return (data: SavedDraft | undefined, current: Conversation) => {
       if (disposed || base !== revision) return
-      if (!ready) return restore(data, current)
+      if (!ready) {
+        if (departure.keepDiscard(() => restore(data, current))) schedule()
+        return
+      }
       // Die eigene Schreibantwort kann noch unterwegs sein. Eine offene
       // Entwurfswahl folgt dagegen der jüngsten fremden Fassung.
       if (!data || choice !== conflict.value || ownRevision(data.revision)) return
@@ -273,7 +275,6 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     ready = true
     // Die Antwort des laufenden Starts gehört zur jüngsten Ansicht desselben Entwurfs.
     if (draft.queue.sending) draft.queue.reopened = refused
-    schedule()
   }
   function choose(useStored: boolean) {
     const stored = conflict.value
@@ -312,6 +313,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
   const departure = useNativeDraftLeave({
+    value: draft,
+    owns: () => store.existing(sessionId) === draft,
+    drop: () => store.discardDraft(sessionId),
+    resume: () => (disposed ? leave() : schedule()),
     content,
     needsSave,
     commit,
@@ -319,12 +324,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     disposed: () => disposed,
     onDiscard: () => clearTimeout(timer)
   })
-  const { confirmLeave } = departure
-  if (pane) {
-    const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
-    onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else departure.guardWindow()
+  departure.guard(pane)
 
   function schedule() {
     departure.changed()
@@ -345,10 +345,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     }
   )
   function leave() {
-    if (departure.discarded()) {
-      if (disposed) store.discardDraft(sessionId)
-      return
-    }
+    if (departure.leave()) return
     schedule()
     clearTimeout(timer)
     void flush()
@@ -417,7 +414,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (departure.deferDuringQuestions(pause?.revision, () => void refused(item, commandId, result))) return
     // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
     // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
-    const save = departure.notePause(() => {
+    const save = departure.keepDiscard(() => {
       const unchanged = applyPause(commandId, pause)
       requireManualStart(queue, item, pause?.id)
       if (unchanged) saved = content()

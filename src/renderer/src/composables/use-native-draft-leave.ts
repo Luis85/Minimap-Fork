@@ -1,8 +1,16 @@
 import { onScopeDispose } from 'vue'
+import type { PaneId } from '../../../shared/pane'
+import { onPanesApproved } from '../frame/view-transitions'
+import type { Draft } from '../sessions/native-queue'
+import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useEditingStore } from '../stores/editing'
 import { m } from './use-i18n'
 
 interface DraftLeave {
+  value: Draft
+  owns(): boolean
+  drop(): void
+  resume(): void
   content(): string
   needsSave(): boolean
   commit(): Promise<boolean>
@@ -11,12 +19,23 @@ interface DraftLeave {
   onDiscard(): void
 }
 
+interface Discard {
+  text: string | undefined
+  approved: boolean
+  view: DraftLeave
+}
+
+// Der Tab kann während einer Dateisicherung ausgehängt und wieder angezeigt werden.
+// Die Entscheidung gehört dem Entwurf, bis der Schließversuch tatsächlich endet.
+const closing = new WeakMap<Draft, Discard>()
+
 /** Verwerfen gilt für den angegebenen Text und den laufenden Schließversuch.
  * Bleibt der Chat offen, darf eine inzwischen eingetroffene Ablehnung die Zeile wieder anhalten. */
 export function useNativeDraftLeave(draft: DraftLeave) {
-  const { content, needsSave, commit } = draft
+  const { value, content, needsSave, commit } = draft
   const editing = useEditingStore()
-  let discarded: { text: string | undefined; approved: boolean } | undefined
+  let discarded = closing.get(value)
+  if (discarded) discarded.view = draft
   let asking = false
   let pending: { revision: string | undefined; apply: () => void } | undefined
   function applyRefusal() {
@@ -28,11 +47,31 @@ export function useNativeDraftLeave(draft: DraftLeave) {
     discarded = undefined
     applyRefusal()
   }
+  function finish(decision: Discard, allowed: boolean) {
+    if (closing.get(value) !== decision) return
+    closing.delete(value)
+    const { view } = decision
+    if (!view.owns()) return
+    if (allowed) {
+      decision.approved = true
+      if (view.disposed() && decision.text === content()) view.drop()
+      return
+    }
+    decision.text = undefined
+    stay()
+    if (view !== draft) view.resume()
+  }
   function discard(text: string, signal?: AbortSignal) {
-    const decision = { text, approved: false }
+    const decision = { text, approved: false, view: draft }
+    closing.delete(value)
     discarded = decision
     draft.onDiscard()
     if (!signal) return
+    if (onPanesApproved(signal, () => finish(decision, true))) {
+      closing.set(value, decision)
+      signal.addEventListener('abort', () => finish(decision, false), { once: true })
+      return
+    }
     // Nur dieser Schließversuch darf das Verwerfen zurücknehmen. Eine ältere
     // Rückfrage in einem anderen Feld kann noch auf das Speichern warten.
     signal.addEventListener(
@@ -72,8 +111,13 @@ export function useNativeDraftLeave(draft: DraftLeave) {
     return true
   }
   return {
-    confirmLeave,
-    guardWindow() {
+    guard(pane?: PaneId) {
+      if (pane) {
+        const guards = useLeaveGuardsStore()
+        guards.registerLeaveGuard(pane, confirmLeave, needsSave)
+        onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
+        return
+      }
       onScopeDispose(
         editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave)
       )
@@ -84,9 +128,14 @@ export function useNativeDraftLeave(draft: DraftLeave) {
       if (discarded) discarded.text = undefined
     },
     discarded: () => discarded?.text === content(),
-    // Die neue Kennung gehört zur abgewiesenen Zeile. Sie darf keine Sicherung
-    // des beim Schließen verworfenen Eingabetexts auslösen.
-    notePause(change: () => void) {
+    leave() {
+      if (discarded?.text !== content()) return false
+      if (draft.disposed() && closing.get(value) !== discarded && draft.owns()) draft.drop()
+      return true
+    },
+    // Die neue Kennung der abgewiesenen Zeile kann auch beim Wiederöffnen
+    // eintreffen. Sie darf den verworfenen Eingabetext nicht mitsichern.
+    keepDiscard(change: () => void) {
       const current = discarded?.text === content() ? discarded : undefined
       change()
       if (current) current.text = content()
