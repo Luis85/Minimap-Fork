@@ -17,7 +17,7 @@ defineEmits<{ unlink: [path: string] }>()
 const actions = useSidebarActions()
 const workflow = useWorkflowStateStore()
 /** Was das Board nicht kennt, etwa nur in einem anderen Worktree, lässt sich nicht öffnen. */
-const known = computed(() => new Set(workflow.tickets.map(({ path }) => path)))
+const known = computed(() => new Set<string>(workflow.tickets.map(({ path }) => path)))
 const t = usePrMessages()
 const words = computed(() => t.value.pullRequests.progress)
 const items = computed(() => props.tickets.items.toSorted((a, b) => Number(!!a.built) - Number(!!b.built)))
