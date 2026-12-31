@@ -99,6 +99,15 @@ function refusalOf(reason: NativeReason): RemoteStartRefusal['reason'] {
   return reason === 'permission-required' || reason === 'account-off' ? 'changed' : 'failed'
 }
 
+/**
+ * Ein späterer Stopp ersetzt die Ablehnung wegen zu vieler Verweise samt ihrer Zahl.
+ * Der Branch eines bereits angelegten Worktrees bleibt in der Antwort.
+ */
+function launchRefusal(result: RemoteStartRefusal | Begun, stop: RemoteStartRefusal | undefined, place: Opened) {
+  const refusal = stop && 'referenceCount' in result ? stop : { ...result, ...stop }
+  return { ...refusal, ...(place.branch !== undefined && { worktree: place.branch }) }
+}
+
 /** Die Ursache fürs Protokoll. Eine Meldung, die aus dem Auftrag zitiert, etwa ein gescheiterter Aufruf, fällt weg. */
 function causeOf(error: unknown, prompt = ''): Error {
   const { name, message, stack = '' } = error instanceof Error ? error : new Error(String(error))
@@ -316,9 +325,7 @@ export function sessionStarter({
     const { path, branch } = place
     if (watch.signal.aborted && path !== undefined && branch !== undefined && input.place.kind === 'new-worktree')
       await worktrees.leave(input.root, { path, branch }, input.place.idea)
-    const stop = stopped()
-    const refusal = stop && 'referenceCount' in result ? stop : { ...result, ...stop }
-    return { ...refusal, ...(place.branch !== undefined && { worktree: place.branch }) }
+    return launchRefusal(result, stopped(), place)
   }
 
   /** Ein Schritt antwortete nicht. Kam der Auftrag schon beim Agenten an, bleibt der Chat und zeigt, wie es weitergeht. */

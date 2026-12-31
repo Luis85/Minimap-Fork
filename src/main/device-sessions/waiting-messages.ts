@@ -114,6 +114,7 @@ const inOrder = (one: Waiting, other: Waiting): number =>
   Number(!!one.barred) - Number(!!other.barred) || one.place - other.place
 const missingIn = (outcome: WaitingOutcome): ReadonlySet<string> =>
   new Set(typeof outcome === 'object' && 'missing' in outcome ? outcome.missing.map(mentionKey) : [])
+const pauseFor = (outcome: Missing | TooMany): 'missing' | TooMany => ('missing' in outcome ? 'missing' : outcome)
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
 /** Was davon einen Neustart überlebt. */
@@ -270,7 +271,7 @@ export function waitingMessages(
     if (outcome === 'sent' || (outcome === 'early' && running !== undefined))
       queue.after = running ?? snapshot.lastRun?.runId
     else if (outcome === 'occupied') awaitFolder(item, queue)
-    else if (typeof outcome === 'object') pause(queue, 'missing' in outcome ? 'missing' : outcome)
+    else if (typeof outcome === 'object') pause(queue, pauseFor(outcome))
     else block(item, queue, outcome, delayAfter(queue, outcome))
   }
   /** Wann es der nächste Versuch wert ist; `undefined`: nicht von selbst. */
