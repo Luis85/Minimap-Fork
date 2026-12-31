@@ -300,6 +300,7 @@ export function directory(
     await list()
     return current() ? readNow(id) : undefined
   }
+  const pullBackend = createPullBackend(pulls, pullSessions, projects, sources.features)
   const backend: Pick<RemoteChat, 'list' | 'read' | 'earlier' | 'watch'> = {
     list,
     read,
@@ -361,7 +362,7 @@ export function directory(
         (await pages.ofChat(environment, session.id)).flatMap(({ page }) => (page.gone ? [] : [page])),
       workOf
     }),
-    pulls: { waiting: pulls.waiting, sync: pulls.sync, readAtOnce: pulls.readAtOnce, hand: pulls.hand },
+    pulls: { waiting: pulls.waiting, sync: pulls.sync, readAtOnce: pullBackend.readAtOnce, hand: pulls.hand },
     inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
     agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
     pages
@@ -396,7 +397,7 @@ export function directory(
         type === 'session' ? !!(await checked(id, remote.allowed)) : !!(await projects.checked(id)),
       projects: projects.visible
     },
-    pulls: { backend: createPullBackend(pulls, pullSessions, projects, sources.features), available: pulls.available },
+    pulls: { backend: pullBackend, available: pulls.available },
     async isHeld(id) {
       const target = targetOf(id)
       return !!target && pullSessions.isHeld(target)

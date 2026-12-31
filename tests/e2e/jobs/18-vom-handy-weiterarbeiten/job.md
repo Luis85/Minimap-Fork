@@ -219,3 +219,21 @@ Was darunter liegt: die Ansicht (`tests/unit/renderer/src/phone/Checks.test.ts`)
 7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.
 8. Der Agent legt eine Sichtprüfung an (`confirm`), der Mensch gibt sie frei, der Agent startet sie → am Handy „Zu prüfen“ mit dem Text. Sein Versuch zu antworten → `human-only`, sie wartet weiter.
 9. Notiz schreiben, „Durchgefallen“ → Rückfrage; „Durchgefallen“ → der Agent liest genau ein Ergebnis: `failed`, von einem Menschen.
+
+## 12. Sehen, wie weit ein Pull Request ist, ohne GitHub
+
+Datei: `fortschritt-eines-pull-requests.e2e.mjs`
+
+- **Auslöser:** Der Nutzer will unterwegs wissen, wie weit ein Pull Request ist, an dem am Rechner gerade gearbeitet wird.
+- **Ergebnis:** Fortschritt und Tickets kommen aus den Dateien am Rechner, ohne Commit, Push oder GitHub. Von dort führt ein Tipp zu jedem Ticket, und der Nutzer löst oder verknüpft Tickets.
+- **Grenzen:** Akte und Tickets auf der Platte, Handyseite, Rechte je Gerät, HTTPS. git antwortet aus einer Aufzeichnung, GitHub gar nicht.
+
+Was darunter liegt: Verknüpfen über CLI und MCP mit jeder Ablehnung (`tests/unit/main/ipc/plugins/pull-requests/ticket-links.test.ts`), Arbeitskopie, Branch und Plattform mit echtem Git (`tests/unit/main/ipc/plugins/pull-requests/local-first.real-git.test.ts`), jede Form der Ansicht (`tests/unit/renderer/src/phone/PullTickets.test.ts`), dieselben Daten im Fenster (`tests/unit/renderer/src/components/pull-requests/PrTickets.test.ts`).
+
+### Journey: Der Fortschritt kommt vom Rechner, führt zu jedem Ticket und folgt den Dateien
+
+1. Nordlicht mit einem Pull Request öffnen, der 70 Tickets hat; GitHub antwortet nicht. Handy koppeln, beide Rechte erlauben.
+2. Backlog → „CSV-Export“ → Details, „24 von 70 gebaut“ und Beschreibung in dieser Folge.
+3. Aufklappen → 70 Tickets, offene zuerst; eines antippen → sein Text; „Zurück“ → dieselbe Stelle der offenen Liste.
+4. Ein Agent erledigt ein Ticket in der Datei → „25 von 70 gebaut“, ohne Neuladen.
+5. Ein Ticket lösen → „25 von 69 gebaut“, in der Akte fehlt es; das Fenster am Rechner nennt dieselbe Zahl.

@@ -293,6 +293,10 @@ const INPUTS: Readonly<Record<string, object>> = {
       confirmed: true
     }
   },
+  'remote.link-pull-tickets': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    order: { pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', link: ['.scratch/a/issues/01-a.md'], unlink: [] }
+  },
   'remote.rank-backlog': {
     project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
     kind: 'epic',
@@ -404,6 +408,7 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.decide-grant',
       'remote.arrange-pull',
       'remote.change-pull-check',
+      'remote.link-pull-tickets',
       'remote.rank-backlog',
       'remote.report-view',
       'remote.mark-read',

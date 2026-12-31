@@ -85,6 +85,13 @@ it('jede Antwort gehört zum Ordner des Tokens, ohne ein Fenster', async () => {
     expect(await said('workflow-runs', { id })).toMatchObject({ runs: [{ name }] })
     expect(await said('workflow-logs', { id, run: 71, attempt: 2 })).toMatchObject({ text: name })
     expect(await said('claim', { repository: `org/${name}`, number: 1 })).toMatchObject({ claim: { machine: name } })
+    // Schreibt: Dafür reicht „Sehen“ mit Inhalt nicht.
+    asked.add('pull-requests.link-tickets')
+    const changes = { changes: [{ pull: id, link: ['shop/1'] }] }
+    expect(await ask(folder, ['pull-requests', 'link-tickets', JSON.stringify(changes)])).toMatchObject({
+      ok: false,
+      reason: 'access-pending'
+    })
     for (const [verb, snapshot] of [
       ['watch-state', { on: false, at: null }],
       ['watch-claims', { stands: [] }]

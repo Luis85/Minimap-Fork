@@ -44,15 +44,18 @@ async function openPull(part: Partial<RemotePull> = {}, sessions: string[] = [])
   return page
 }
 
-it('zeigt die Arbeit vor dem Text: Tickets mit Fortschritt, dann die Beschreibung, dann Details', async () => {
+it('zeigt Details, Fortschritt und Beschreibung in fester Folge', async () => {
   const page = await openPull({ progress: { built: 1, total: 1 } })
-  expect(page.findAll('.view section > h2').map((item) => item.text())).toEqual(['Tickets', 'Beschreibung', 'Details'])
-  expect(page.get('.view [data-slot=progress]').text()).toBe('1 von 1 Tickets gebaut')
+  expect(page.findAll('.view section > h2').map((item) => item.text())).toEqual([
+    'Details',
+    'Fortschritt1 von 1 gebaut',
+    'Beschreibung'
+  ])
 })
 
 it('führt von der Übersicht zu den fehlgeschlagenen Prüfungen und schlägt vor, sie zu beheben', async () => {
   const page = await openPull()
-  const failed = page.get('[data-slot=failed-checks]')
+  const failed = page.get('[data-slot=note]')
   expect(failed.text()).toBe('2 Prüfungen fehlgeschlagenUnit, E2E')
   await failed.trigger('click')
   await settle()

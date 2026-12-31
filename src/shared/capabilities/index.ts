@@ -20,6 +20,7 @@ import { projectChecks } from './project-checks'
 import { pullRequestHandover } from './pull-request-handover'
 import { pullRequestSource } from './pull-request-source'
 import { pullRequestSessions } from './pull-request-sessions'
+import { pullRequestTickets } from './pull-request-tickets'
 import { pullRequestView } from './pull-request-view'
 import { reviewThreads } from './review-threads'
 import { sessionTools } from './session-tools'
@@ -39,6 +40,7 @@ export const capabilities = {
   'pull-request-source': pullRequestSource,
   'pull-request-view': pullRequestView,
   'pull-request-sessions': pullRequestSessions,
+  'pull-request-tickets': pullRequestTickets,
   'project-checks': projectChecks,
   'pull-request-handover': pullRequestHandover,
   'inbox-chats': inboxChats,

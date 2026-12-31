@@ -1,5 +1,5 @@
 /**
- * Die lesenden Einträge des Fensters zu Pull Requests (git/14): Sie fragen ihre Operation am Tor, wie CLI und Agenten, und
+ * Die Einträge des Fensters zu Pull Requests, hinter denen eine Operation steht (git/14, remote-control/530): Sie fragen ihre Operation am Tor, wie CLI und Agenten, und
  * behalten Kennung und Antwortform. Was am Fenster hängt, bleibt hier: Ohne Umgebung ist nichts zu holen, und einen Abruf
  * der Einzelheiten bricht das Fenster mit `cancel` ab, unter der Nummer, die es ihm gab.
  */
@@ -7,6 +7,7 @@ import type { WindowWorkflowRequest } from '../../../../shared/pr-actions'
 import {
   pullRequestsClaim,
   pullRequestsInspect,
+  pullRequestsLinkTickets,
   pullRequestsList,
   pullRequestsWorkflowLogs,
   pullRequestsWorkflowRuns
@@ -15,6 +16,7 @@ import type { ClaimTarget } from '../../../../shared/pull-request-claim'
 import type { WindowConnection } from '../../../ports/connection'
 import type { AgentOperationParts } from '../../routes/agent-operations'
 import { askOperation } from '../../routes/gate-answers'
+import { oneTold } from './ticket-links'
 
 type Read = Extract<WindowWorkflowRequest, { op: 'list' | 'logs' }>
 
@@ -32,6 +34,7 @@ export function pullRequestLookUps({ operations, reading }: LookUpParts) {
   const runs = askOperation(operations, pullRequestsWorkflowRuns)
   const logs = askOperation(operations, pullRequestsWorkflowLogs)
   const claim = askOperation(operations, pullRequestsClaim)
+  const link = askOperation(operations, pullRequestsLinkTickets)
   const placed = (sender: WindowConnection) => operations.registry.environmentOf(sender) !== undefined
 
   return {
@@ -64,6 +67,11 @@ export function pullRequestLookUps({ operations, reading }: LookUpParts) {
       }
       const answer = await logs({ ...target, run: input.run, attempt: input.attempt }, sender)
       return 'reason' in answer ? answer : { value: { kind: 'logs' as const, ...answer } }
+    },
+    async linkTickets({ id, ...order }: { id: string; link: string[]; unlink: string[] }, sender: WindowConnection) {
+      if (!placed(sender)) return { reason: 'failed' } as const
+      const answer = await link({ changes: [{ pull: id, ...order }] }, sender)
+      return oneTold('reason' in answer ? undefined : answer.results[0])
     },
     async claim(input: ClaimTarget, sender: WindowConnection) {
       if (!placed(sender)) return absent

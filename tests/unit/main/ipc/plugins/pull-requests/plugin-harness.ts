@@ -31,8 +31,14 @@ export const root = absolutePath('/projects/demo')
 export const otherRoot = absolutePath('/projects/other')
 export const settled = () => new Promise<void>((done) => setImmediate(done))
 
-/** `listed`: was der Abgleich holt; `files`: die Datensätze im Ordner. */
-export function setUp(listed: PullRequest[] = [], files: Record<string, string> = {}) {
+/** `listed`: was der Abgleich holt; `files`: die Datensätze im Ordner; `branch`: was dort ausgecheckt ist. */
+export function setUp(listed: PullRequest[] = [], files: Record<string, string> = {}, branch?: string) {
+  const git = fakeGit()
+  if (branch !== undefined) {
+    const value = `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
+    git.workflow.listWorktrees = async () => ({ value })
+    git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'k', busy: false }] })
+  }
   const { appData } = memoryAppData()
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents()
@@ -58,9 +64,10 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
   const parts = {
     agentGate,
     settings,
-    git: fakeGit(),
+    git,
     files: memoryFiles(files),
     watcher: fakeFileWatcher(),
+    boardConfig: { read: (_root: string, defaults: unknown) => ({ value: defaults }) },
     prProfile: jsonPullRequests(appData),
     workflows,
     chatWakes,

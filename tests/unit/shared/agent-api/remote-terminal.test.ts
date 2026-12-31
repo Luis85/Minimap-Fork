@@ -6,6 +6,7 @@ import { remoteDecideGrant, remoteGrants } from '@src/shared/agent-api/operation
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteChangePullCheck } from '@src/shared/agent-api/operations/remote-change-pull-check'
+import { remoteLinkPullTickets } from '@src/shared/agent-api/operations/remote-link-pull-tickets'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
 import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { REMOTE_CHECK_OPERATIONS } from '@src/shared/agent-api/operations/remote-checks'
@@ -26,6 +27,7 @@ it('beschränkt Terminal, offene Projekte, Freigaben, die Ordnung der Pull Reque
     remoteProjects,
     remoteArrangePull,
     remoteChangePullCheck,
+    remoteLinkPullTickets,
     remoteRankBacklog,
     remoteReportView,
     remoteMarkRead,

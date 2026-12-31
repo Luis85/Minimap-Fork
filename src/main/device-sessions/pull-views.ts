@@ -9,6 +9,8 @@ import type { PullViews } from './sources'
 
 type Read = Awaited<ReturnType<PullViews['read']>>
 type Opened = Extract<Read, { value: unknown }>['value']
+type Content = Awaited<ReturnType<PullViews['content']>>
+type Current = Extract<Content, { value: unknown }>['value']
 /** Ein Pull Request nach seiner Kennung auf dem Rechner. */
 interface Target {
   root: AbsolutePath
@@ -28,6 +30,13 @@ const FRESH_MS = 30_000
 const PROBLEM_FRESH_MS = 3_000
 /** So viele Pull Requests bleiben im Speicher. */
 const MOST = 30
+
+/** Tickets, Titel und Beschreibung vom Rechner, der Rest aus `before`: Ein älterer Stand ersetzt nie den neueren (531). */
+function withContent({ view: before }: Opened, { glance, view, recorded }: Current): Opened {
+  if (!recorded) return { glance, view: { ...before, tickets: view.tickets } }
+  const { descriptionCut: _cut, ...rest } = before
+  return { glance, view: { ...rest, ...view } }
+}
 
 const isWhole = ({ view }: Opened): boolean => !view.problem && !!view.checks && !!view.comments
 
@@ -69,7 +78,10 @@ function sharedReads(now: () => number) {
 
 export function pullViews(now: () => number) {
   const full = sharedReads(now)
-  const local = shortMemory<Read>(() => PROBLEM_FRESH_MS, now)
+  /** Mit dem Vergleich in Git; die Tickets darin erneuert `content`. */
+  const local = shortMemory<Read>((read) => ('value' in read ? FRESH_MS : PROBLEM_FRESH_MS), now)
+  const freshContents = () => shortMemory<Content>(() => PROBLEM_FRESH_MS, now)
+  let contents = freshContents()
   const kept = new Map<string, { value: Opened; at: number }>()
 
   function keep(key: string, value: Opened): void {
@@ -93,9 +105,20 @@ export function pullViews(now: () => number) {
     return { value: { ...value, view }, at: last.at }
   }
 
+  /** Was gerade auf dem Rechner steht. */
+  const contentOf = (offer: PullViews, { root, pull: id }: Target): Promise<Content> =>
+    contents(keyOf({ root, pull: id }), () => offer.content({ root, id }).catch(() => unavailable))
+  /** `shown` mit diesem Inhalt; ließ er sich nicht lesen, bleibt der alte. `missing`: Es gibt ihn nicht mehr. */
+  function joined(shown: Shown, content: Content): Shown | { reason: 'missing' } {
+    if ('value' in content) return { ...shown, value: withContent(shown.value, content.value) }
+    return content.reason === 'missing' ? { reason: 'missing' } : shown
+  }
+
   const keyOf = ({ root, pull }: Target): string => JSON.stringify([root, pull])
 
   return {
+    /** Tickets, Titel und Beschreibung liest die nächste Frage neu; was die Plattform nannte, bleibt gemerkt. */
+    renew: () => void (contents = freshContents()),
     /** Der volle Stand; fragt die Plattform. */
     async full(
       offer: PullViews,
@@ -109,19 +132,23 @@ export function pullViews(now: () => number) {
         if ('value' in fresh && isWhole(fresh.value)) keep(key, fresh.value)
         return fresh
       })
-      return read && 'value' in read ? withKept(key, read.value) : read
+      if (!read || 'reason' in read) return read
+      return joined(withKept(key, read.value), await contentOf(offer, target))
     },
-    /** Ohne auf die Plattform zu warten: der letzte Stand, sonst der aus Git. */
+    /** Ohne auf die Plattform zu warten: ihr letzter Stand, sonst der aus Git, immer mit den Tickets von jetzt. */
     async atOnce(offer: PullViews, target: Target): Promise<Shown | Extract<Read, { reason: unknown }>> {
       const key = keyOf(target)
       const { root, pull: id } = target
+      const content = contentOf(offer, target)
       const last = kept.get(key)
-      if (last) return now() - last.at < FRESH_MS ? { value: last.value } : { ...last, pending: true }
+      if (last)
+        return joined(now() - last.at < FRESH_MS ? { value: last.value } : { ...last, pending: true }, await content)
       const read = await local(key, () =>
         offer.read({ root, id, local: true, signal: new AbortController().signal }).catch(() => unavailable)
       )
       if (!('value' in read)) return read
-      return { value: read.value, ...(read.value.glance.platform && { pending: true as const }) }
+      const { platform } = read.value.glance
+      return joined({ value: read.value, ...(platform && { pending: true as const }) }, await content)
     }
   }
 }

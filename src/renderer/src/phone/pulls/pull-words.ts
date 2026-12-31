@@ -1,7 +1,7 @@
 /** Zustände und Zeiten eines Pull Requests als Wörter. */
 import type { PrCheckState, PrView } from '../../../../shared/pull-request-view'
 import { prReference } from '../../../../shared/pr-platform'
-import type { RemotePull } from '../../../../shared/remote/pulls'
+import type { pullWaits, RemotePull } from '../../../../shared/remote/pulls'
 import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
 import type { PullTab } from '../route'
@@ -21,6 +21,9 @@ export function ciOf(checks: PrView['checks']): Ci | undefined {
 const checkOrder: readonly PrCheckState[] = ['failed', 'running', 'cancelled', 'unknown', 'passed', 'skipped']
 export const inUrgency = (checks: NonNullable<PrView['checks']>): NonNullable<PrView['checks']> =>
   checks.toSorted((a, b) => checkOrder.indexOf(a.state) - checkOrder.indexOf(b.state))
+
+/** Worauf ein Pull Request bei dir wartet, außer auf rote Prüfungen: Die stehen für sich. */
+export type PullWait = Exclude<NonNullable<ReturnType<typeof pullWaits>>, 'ci'>
 
 /** Die Namen der fehlgeschlagenen Prüfungen. */
 export const failedNames = (checks: PrView['checks']): string[] =>

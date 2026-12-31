@@ -19,6 +19,7 @@
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
     "remote.change-pull-check": "control",
+    "remote.link-pull-tickets": "control",
     "remote.grants": "control",
     "remote.decide-grant": "control",
     "remote.checks": "paired",
@@ -189,6 +190,15 @@
         "pullRequests.inspect"
       ],
       "why": "Ein Feld der Antwort (Z219)."
+    },
+    {
+      "way": "GET /pull-ticket/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.inspect"
+      ],
+      "why": "Ein Feld der Antwort (remote-control/532)."
     },
     {
       "way": "GET /find/",
@@ -430,6 +440,14 @@
       "within": "projects",
       "operations": [
         "remote.change-pull-check"
+      ]
+    },
+    {
+      "way": "POST /pull-tickets",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.link-pull-tickets"
       ]
     },
     {

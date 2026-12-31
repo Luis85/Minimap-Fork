@@ -44,7 +44,7 @@ describe('am Pull Request', () => {
   it('geht mit einem Tippen hin und wieder zurück', async () => {
     const page = await opened({ ready: true })
     await click(page, 'An Autopilot geben')
-    expect(page.get('.view [role="status"]').text()).toBe('Wartet auf Autopilot')
+    expect(page.get('.view [data-slot=state][role=status]').text()).toBe('Wartet auf Autopilot')
     expect(has(page, 'An Autopilot geben')).toBe(false)
     await click(page, 'Zurücknehmen')
     expect(orders()).toEqual([
@@ -67,7 +67,7 @@ describe('am Pull Request', () => {
     computer.pulls.rows[0]!.handover = 'running'
     await click(page, 'Zurücknehmen')
     expect(page.get('[role="alert"]').text()).toBe('Ein Rechner hat schon angefangen.')
-    expect(page.get('.view [role="status"]').text()).toBe('Autopilot arbeitet')
+    expect(page.get('.view [data-slot=state][role=status]').text()).toBe('Autopilot arbeitet')
     expect(has(page, 'Zurücknehmen')).toBe(false)
   })
 
