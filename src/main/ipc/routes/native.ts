@@ -27,7 +27,8 @@ import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
-import { nativeCommands, pauseWindowRow, windowStartReply } from './native-commands'
+import { nativeCommands, windowStartReply } from './native-commands'
+import type { QueuePause } from '../../../shared/sessions/native-queue-pause'
 import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
@@ -285,17 +286,17 @@ export function routeNative(
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: glanceFrom(page, glance)
         }
-        let pause: ReturnType<typeof pauseWindowRow>
+        let pause: QueuePause | undefined
         const run = async (signal?: AbortSignal) => {
           const current = () => !signal?.aborted && options.current()
           const result = await startNative(item, input, { ...options, current })
-          if ('referenceCount' in result) pause = pauseWindowRow(sessions, item.entry, input)
+          if ('referenceCount' in result) pause = sessions.pauseDraft(item.entry, input)
           return result
         }
         const reply = remote?.operations
           ? await sendWindowTurn(remote.operations, page, { draft: input, run })
           : await run()
-        return windowStartReply(reply, input.commandId, item.entry, pause)
+        return windowStartReply(reply, input.commandId, item.entry, options.current() ? pause : undefined)
       }),
     interrupt: (input, page) =>
       write(page, input.sessionId, (item) =>

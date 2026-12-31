@@ -3,6 +3,8 @@ import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
+import { includeReplaced } from '../../shared/sessions/native-queue-ids'
+import { pauseSavedRow } from '../../shared/sessions/native-queue-pause'
 import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
@@ -183,6 +185,22 @@ export function createNativeSessions(
     if ('reason' in result) entry.draft = previous
     else if (previous?.items.length || previous?.plan || previous?.review) overview.changed(root)
     return result
+  }
+
+  /** Eine abgewiesene Zeile darf auch nach dem Schließen des Fensters nicht von
+   * selbst starten. Bei einem Schreibfehler bleibt die Pause für die nächste
+   * Sicherung vorgemerkt. Nur eine erfolgreiche Sicherung erhält einen Beleg. */
+  function pauseDraft(entry: NativeEntry, input: Parameters<typeof startNative>[1]) {
+    const found = find(entry.environment, input.sessionId)
+    if ('reason' in found || found.value.entry !== entry) return
+    const change = pauseSavedRow(entry.draft, input)
+    if (!change) return
+    const sent = new Map(entry.conversation.history.map(({ commandId, prompt }) => [commandId, prompt]))
+    if (includeReplaced(sent).has(input.commandId)) return
+    entry.draft = change.draft
+    const result = save(entry, { event: true })
+    overview.changed(entry.environment)
+    if ('value' in result) return change.pause
   }
 
   /** `localId`: der Name einer Session in der App, wenn zwei Konten dieselbe ID haben (mehrere-konten/03). */
@@ -400,6 +418,7 @@ export function createNativeSessions(
     ),
     fork,
     saveDraft,
+    pauseDraft,
     open,
     openLinked: openBound,
     claimFolder: folders.claim,
