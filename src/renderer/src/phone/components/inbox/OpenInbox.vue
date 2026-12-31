@@ -17,6 +17,7 @@ import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import WaitingLine from '../ui/WaitingLine.vue'
 import StaleNotice from '../ui/StaleNotice.vue'
 import ConversationHeading from './ConversationHeading.vue'
 import InboxDock from './InboxDock.vue'
@@ -33,14 +34,14 @@ function back() {
   else navigation.go({ tab: 'inbox' }, id)
 }
 const id = row.value?.id ?? ''
-const { chat, fresh, failed, problem, acting, refresh, move } = useInboxChat(id, {
+const { chat, fresh, failed, problem, acting, retry, move } = useInboxChat(id, {
   gone: () => (props.conversation ? emit('back') : navigation.lost({ tab: 'inbox' }, t.value.inbox.gone)),
   changed: () => void inbox.refresh()
 })
 const shown = computed(() => chat.value?.row ?? row.value)
 const recent = computed(() => {
   const value = chat.value
-  if (!value || !props.compact || openQuestion(value) || value.orders.length) return value
+  if (!value || !props.compact || openQuestion(value)) return value
   return { ...value, earlier: 0, messages: value.messages.slice(-2) }
 })
 watch(
@@ -66,7 +67,10 @@ const scrolled = useFollowEnd(
   computed(() => (props.compact ? null : follow.value)),
   () => (props.compact ? undefined : `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`)
 )
-const stale = computed(() => failed.value && !fresh.value)
+const loadingLayout = computed(() => (props.compact ? 'grid min-h-36 items-center [&>*]:mt-0' : ''))
+const loadingShape = computed(() => (props.compact ? {} : { form: 'chat' as const }))
+const updating = computed(() => !failed.value && !fresh.value)
+const progress = computed(() => (acting.value ? t.value.sending : updating.value ? t.value.waits.messages : undefined))
 const locked = computed(() => acting.value || !online.value || !fresh.value)
 /** Was dieses Gerät an der Unterhaltung ändern darf; im Archiv nichts. */
 const allowed = computed(() => device.value.start && !!chat.value && !chat.value.row.archived)
@@ -101,7 +105,7 @@ async function archive(): Promise<void> {
 <template>
   <ScreenView v-if="shown">
     <template #header>
-      <slot name="heading">
+      <slot name="heading" :row="shown">
         <ConversationHeading
           :row="shown"
           :context="context"
@@ -113,10 +117,13 @@ async function archive(): Promise<void> {
     </template>
     <ScreenContent ref="content" :chat="!compact" @scroll.passive="scrolled">
       <slot name="history" />
-      <LoadingState v-if="!recent" :text="t.waits.messages" form="chat" :failed="failed" @retry="refresh" />
+      <div v-if="!recent" :class="loadingLayout">
+        <LoadingState :text="t.waits.messages" v-bind="loadingShape" :failed="failed" @retry="retry" />
+      </div>
       <InboxThread
         v-else
         :compact="compact"
+        :bubbles="!!conversation"
         v-model:option="option"
         :chat="recent"
         :allowed="allowed"
@@ -127,7 +134,8 @@ async function archive(): Promise<void> {
     </ScreenContent>
     <template v-if="chat" #footer>
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
-      <StaleNotice :stale="stale" @retry="refresh" />
+      <WaitingLine v-if="progress" class="mx-4 py-1" :text="progress" :late="t.waits.late" />
+      <StaleNotice :stale="failed" @retry="retry" />
       <ConfirmDock
         v-if="asked"
         :question="t.inbox.confirm[asked.action](asked.order.agent)"

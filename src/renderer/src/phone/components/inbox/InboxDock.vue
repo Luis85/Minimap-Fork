@@ -56,7 +56,7 @@ const next = computed<InboxMove | undefined>(() => {
   return to.value && body ? { kind: 'send', chat: id, to: to.value.address, body } : undefined
 })
 const words = computed(() => {
-  if (!question.value) return undefined
+  if (!question.value) return props.chat.row.primary ? { empty: t.value.chats.people.writeMain } : undefined
   const { decision, options } = question.value.asks
   const note = decision || props.option !== ''
   return {

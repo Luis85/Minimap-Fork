@@ -7,6 +7,7 @@ import AgentSearch from './AgentSearch.vue'
 import AgentStart from './AgentStart.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 import { usePhone } from '../../composables/use-phone'
@@ -16,7 +17,7 @@ import AgentSections from './AgentSections.vue'
 const projectId = defineModel<string>('projectId', { required: true })
 const filters = ['all', 'unread', 'questions'] as const
 const filter = defineModel<AgentFilter>('filter', { required: true })
-const { projects } = usePhone().inbox
+const { projects, failed, refresh } = usePhone().inbox
 const props = defineProps<{
   project: ChatProject | undefined
   rows: RemoteInboxRow[]
@@ -70,6 +71,7 @@ const chooseProject = computed(() => projects.value.length > 1 || !props.project
       </div>
     </template>
     <ScreenContent>
+      <StaleNotice :stale="failed" @retry="refresh" />
       <div role="region" :aria-label="captions[filter]">
         <AgentSections
           v-if="project"

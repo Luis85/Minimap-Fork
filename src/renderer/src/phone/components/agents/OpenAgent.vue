@@ -14,6 +14,7 @@ import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import WaitingLine from '../ui/WaitingLine.vue'
 import StaleNotice from '../ui/StaleNotice.vue'
 import AgentDock from './AgentDock.vue'
 import AgentFields from './AgentFields.vue'
@@ -135,7 +136,10 @@ const back = (): void =>
       </div>
     </ScreenContent>
     <template v-if="draft" #footer>
-      <span class="visually-hidden" role="status">{{ saved && !changed ? t.agents.saved : '' }}</span>
+      <WaitingLine v-if="acting" class="mx-4 py-1" :text="t.working" :late="t.waits.late" />
+      <span v-else-if="saved && !changed" class="mx-4 py-2 text-sm text-success" role="status">{{
+        t.agents.saved
+      }}</span>
       <AgentDock
         :allowed="allowed"
         :changed="changed || isNew"

@@ -31,7 +31,12 @@ const { matches, busy, failed, retry } = useChatSearch(
   () => props.rows,
   () => props.archive
 )
-const showRows = computed(() => needle.value && (matches.value.length || (!people.value.length && !busy.value)))
+const fallback = computed(() =>
+  people.value.length || matches.value.length ? t.value.chats.people.localOnly : t.value.chats.people.noLocal
+)
+const showRows = computed(
+  () => needle.value && (matches.value.length || (!people.value.length && !busy.value && !failed.value))
+)
 async function show() {
   visible.value = true
   await nextTick()
@@ -76,7 +81,7 @@ async function close() {
     </div>
     <div class="px-2">
       <p v-if="busy || failed" role="status" class="px-2 text-sm text-muted">
-        {{ busy ? t.waits.chats : t.chats.people.localOnly }}
+        {{ busy ? t.waits.chats : fallback }}
       </p>
       <UButton v-if="failed" variant="ghost" @click="retry">{{ t.retry }}</UButton>
       <AgentRows :people="people" @pick="$emit('pick', $event)" />

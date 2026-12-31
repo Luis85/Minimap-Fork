@@ -17,6 +17,7 @@ import { groupSpot, projectsOf, rowSpot, sessionGroups, type RowPart } from '../
 import { treesOf, type ChatTree } from '../../sessions/tree'
 import GrantList from '../grants/GrantList.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 
 import ChatFilters from './ChatFilters.vue'
@@ -143,6 +144,7 @@ onUnmounted(() => own.edit(undefined))
     </template>
     <ScreenContent>
       <GrantList />
+      <StaleNotice v-if="order.group === 'agent'" :stale="inbox.failed.value" @retry="inbox.refresh" />
       <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty v-else-if="suggestAgents" :icon="MessageCircle" :title="t.chats.people.sessions">
         <UButton color="neutral" variant="outline" @click="order = { ...order, group: 'agent' }"

@@ -104,8 +104,8 @@ const description = computed(() => agent.value?.role || project.value?.name || '
   <OpenAgent v-if="place" :from-chat="place" @back="closeProfile" />
   <OpenInbox v-else-if="detail" :key="detail.id" :conversation="detail" @back="detail = undefined" />
   <OpenInbox v-else-if="agent && compact" :key="'compact-' + compact.id" :conversation="compact" compact @back="back">
-    <template #heading>
-      <AgentHeading :agent="agent" @profile="profile = true" :note="description" @back="back" />
+    <template #heading="{ row }">
+      <AgentHeading :agent="agent" @profile="profile = true" :row="row" :note="description" @back="back" />
     </template>
     <template #sessions>
       <AgentSessions

@@ -11,6 +11,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { SHIPPED_AGENT_ADDRESS } from '../../../../../shared/agent-profiles/shipped-agent'
 import AgentRecipient from './AgentRecipient.vue'
 import ComposerDock from '../composer/ComposerDock.vue'
+import WaitingLine from '../ui/WaitingLine.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 
 const props = defineProps<{ project: ChatProject; contact?: InboxContact; primary: boolean }>()
@@ -46,7 +47,7 @@ const ready = computed(
   () => online.value && !!recipient.value && !!text.value.trim() && device.value.start && !target.shown.value
 )
 const words = computed(() => ({
-  empty: props.primary ? t.value.chats.people.main : t.value.newSession,
+  empty: props.primary ? t.value.chats.people.writeMain : t.value.newSession,
   name: props.primary ? t.value.chats.people.main : t.value.newSession
 }))
 const listenersKey = key + '-listeners'
@@ -64,6 +65,7 @@ async function submit() {
   const sent = text.value
   const agent = recipient.value
   if (!ready.value || acting.value || !agent || absent.value) return
+  problem.value = undefined
   const { chat, reason } = await act(
     {
       kind: 'begin',
@@ -84,6 +86,7 @@ async function submit() {
 }
 </script>
 <template>
+  <WaitingLine v-if="acting" class="mx-4 py-1" :text="t.sending" :late="t.waits.late" />
   <ScreenNotice alert :text="absent ? t.chats.people.invalidMembers : undefined" />
   <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
   <details v-if="contact && canInvite" class="max-h-36 overflow-y-auto px-4 text-sm">

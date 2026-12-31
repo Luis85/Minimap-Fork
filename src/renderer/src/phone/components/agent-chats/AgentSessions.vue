@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxState from '../inbox/InboxState.vue'
 import { computed } from 'vue'
 import { Archive, Plus } from '@lucide/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -66,7 +67,9 @@ function participants(row: RemoteInboxRow) {
       </template>
       <span v-if="row.archived">{{ t.inbox.archive }}</span>
       <span class="truncate">{{ relationship(row) }}</span>
-      <AgeWord class="shrink-0" :class="{ 'max-[359px]:sr-only': project }" :ms="row.quietMs" />
+      <InboxState :row="row" :mark="!!project"
+        ><AgeWord class="shrink-0" :class="{ 'max-[359px]:sr-only': project }" :ms="row.quietMs"
+      /></InboxState>
       <span v-if="unread(row)" class="shrink-0 rounded-full bg-primary px-2 text-xs font-semibold text-inverted"
         >1<span class="sr-only"> {{ t.chats.people.unread }}</span></span
       >

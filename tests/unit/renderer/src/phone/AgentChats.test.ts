@@ -303,3 +303,12 @@ it('öffnet das bearbeitbare Profil und kehrt zum Hauptchat desselben Agenten zu
   expect(page.text()).not.toContain('Hauptchat · Reviewer')
   expect(page.find('textarea').exists()).toBe(true)
 })
+
+it('zeigt laufende Arbeit in Liste und Hauptchat und kennzeichnet das Schreibziel ohne Zusatzzeile', async () => {
+  computer.inbox.add(a, { row: { projectId: project, primary: true, lead, members: [lead], running: true } })
+  const page = await overview()
+  expect(page.get('[data-slot=state]').text()).toContain('Arbeitet')
+  await choose(page, 'Reviewer')
+  expect(page.get('header [data-slot=state]').text()).toContain('Arbeitet')
+  expect(page.get('textarea').attributes('placeholder')).toBe('Im Hauptchat schreiben')
+})

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxState from '../inbox/InboxState.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import { Archive } from '@lucide/vue'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -10,7 +11,7 @@ const t = useRemoteText()
 </script>
 <template>
   <ScreenTop :title="row.primary ? t.chats.people.main : row.title" long @back="$emit('back')">
-    <span class="truncate">{{ context }}</span>
+    <span role="status" class="min-w-0 truncate"><InboxState :row="row">{{ context }}</InboxState></span>
     <template #end>
       <UButton
         v-if="allowed && !row.primary"

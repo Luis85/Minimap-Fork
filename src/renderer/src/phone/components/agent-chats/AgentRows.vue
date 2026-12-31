@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxState from '../inbox/InboxState.vue'
 import { computed } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import AgeWord from '../ui/AgeWord.vue'
@@ -16,7 +17,7 @@ const words = computed(() => t.value.chats.people)
     <RowButton :title="contact.name" plain @click="$emit('pick', contact.address)">
       <template #mark><AgentPortrait :address="contact.address" :name="contact.name" /></template>
       <span v-if="contact.role" class="truncate">{{ contact.role }}</span>
-      <AgeWord v-if="preview" :ms="preview.quietMs" />
+      <InboxState v-if="preview" :row="preview"><AgeWord :ms="preview.quietMs" /></InboxState>
       <span v-if="unread" class="rounded-full bg-primary px-2 text-xs font-semibold text-inverted"
         >{{ unread }}<span class="sr-only"> {{ words.unread }}</span></span
       >
