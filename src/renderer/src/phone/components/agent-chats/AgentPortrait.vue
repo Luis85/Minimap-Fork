@@ -13,9 +13,9 @@ const initials = computed(() =>
 </script>
 <template>
   <span
-    class="inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-default"
+    class="agent-portrait inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-default"
     :class="small ? 'size-7 text-xs' : 'size-11 text-base'"
-    :style="{ backgroundColor: 'hsl(' + hue + ' 55% 83%)', color: 'hsl(' + hue + ' 56% 20%)' }"
+    :style="{ '--agent-hue': hue }"
     :title="name"
     aria-hidden="true"
     >{{ initials }}</span
