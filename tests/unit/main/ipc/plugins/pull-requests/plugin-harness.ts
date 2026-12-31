@@ -34,10 +34,11 @@ export const settled = () => new Promise<void>((done) => setImmediate(done))
 /** `listed`: was der Abgleich holt; `files`: die Datensätze im Ordner; `branch`: was dort ausgecheckt ist. */
 export function setUp(listed: PullRequest[] = [], files: Record<string, string> = {}, branch?: string) {
   const git = fakeGit()
-  if (branch !== undefined)
-    git.workflow.listWorktrees = async () => ({
-      value: `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
-    })
+  if (branch !== undefined) {
+    const value = `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
+    git.workflow.listWorktrees = async () => ({ value })
+    git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'k', busy: false }] })
+  }
   const { appData } = memoryAppData()
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents()
