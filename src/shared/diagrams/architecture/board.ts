@@ -4,10 +4,6 @@ import { umlDocument } from '../uml/board'
 import { DIAGRAM_WORDS } from '../words'
 import type { Design } from './model'
 
-const captions = {
-  de: { open: 'Offen', decided: 'Entschieden', suggest: 'Vorschlag', cost: 'Abwägung', round: 'Stand' },
-  en: { open: 'Open', decided: 'Decided', suggest: 'Proposal', cost: 'Trade-off', round: 'Revision' }
-}
 const colors: Record<string, string> = { person: '3', system: '5', container: '4', component: '4', code: '6' }
 
 /** Dieselben Textkarten, Verbindungen und Rastermaße wie in den UML-Sichten. */
@@ -44,7 +40,7 @@ function structure(design: Design, id: string) {
   return doc
 }
 function reviewCard(design: Design, q: Design['questions'][number], y: number): CanvasNode {
-  const w = captions[design.language]
+  const w = DIAGRAM_WORDS[design.language].picture.review
   const d = q.decision
   const title = [q.id, d ? w.decided : w.open, q.question].join('  ·  ')
   const lines = [q.alternatives.join('   /   '), w.suggest + ' · ' + q.recommendation, w.cost + ' · ' + q.tradeoff]
@@ -66,7 +62,11 @@ function reviewCard(design: Design, q: Design['questions'][number], y: number): 
 
 /** IDs sind pro Sicht stabil, auch wenn ein Element in mehreren Sichten vorkommt. */
 export function architectureBoard(design: Design, round: number): CanvasDoc {
-  const stamp = [design.c4.title, captions[design.language].round + ' ' + round, design.c4.revision].join('  ·  ')
+  const stamp = [
+    design.c4.title,
+    DIAGRAM_WORDS[design.language].picture.review.round + ' ' + round,
+    design.c4.revision
+  ].join('  ·  ')
   const frame: CanvasNode = { id: 'architecture', type: 'group', label: stamp, x: -64, y: -96, width: 1000, height: 0 }
   const board: CanvasDoc = {
     nodes: [frame],
