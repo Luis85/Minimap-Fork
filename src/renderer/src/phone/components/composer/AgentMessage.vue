@@ -59,7 +59,8 @@ async function submit() {
     v-model="text"
     :ready="ready"
     :locked="busy"
-    :placeholder="t.chats.people.writeMain"
+    rests
+    :placeholder="t.placeholder"
     :label="t.chats.people.main"
     @send="submit"
   >
