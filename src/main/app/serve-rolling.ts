@@ -10,7 +10,7 @@ import { shown } from './own-command'
 /** So viele Einträge bleiben; ältere stehen in der Datei. */
 const KEPT = 2_000
 
-export interface RollingEntry {
+interface RollingEntry {
   text: string
   tone?: ScreenLine['tone']
   /** Bleibt stehen, wenn die Ansicht nur das Wichtige zeigt. */
