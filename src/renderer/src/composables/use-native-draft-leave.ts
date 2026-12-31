@@ -1,6 +1,6 @@
 import { onScopeDispose } from 'vue'
 import type { PaneId } from '../../../shared/pane'
-import { onPanesApproved } from '../frame/view-transitions'
+import { onPaneLeave } from '../frame/view-transitions'
 import type { Draft } from '../sessions/native-queue'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useEditingStore } from '../stores/editing'
@@ -31,7 +31,7 @@ const closing = new WeakMap<Draft, Discard>()
 
 /** Verwerfen gilt für den angegebenen Text und den laufenden Schließversuch.
  * Bleibt der Chat offen, darf eine inzwischen eingetroffene Ablehnung die Zeile wieder anhalten. */
-export function useNativeDraftLeave(draft: DraftLeave) {
+export function useNativeDraftLeave(draft: DraftLeave, pane?: PaneId) {
   const { value, content, needsSave, commit } = draft
   const editing = useEditingStore()
   let discarded = closing.get(value)
@@ -57,9 +57,10 @@ export function useNativeDraftLeave(draft: DraftLeave) {
       if (view.disposed() && decision.text === content()) view.drop()
       return
     }
+    const resume = decision.text !== undefined && (view !== draft || !pending)
     decision.text = undefined
     stay()
-    if (view !== draft) view.resume()
+    if (resume) view.resume()
   }
   function discard(text: string, signal?: AbortSignal) {
     const decision = { text, approved: false, view: draft }
@@ -67,7 +68,7 @@ export function useNativeDraftLeave(draft: DraftLeave) {
     discarded = decision
     draft.onDiscard()
     if (!signal) return
-    if (onPanesApproved(signal, () => finish(decision, true))) {
+    if (pane && onPaneLeave(signal, pane, (left) => finish(decision, left))) {
       closing.set(value, decision)
       signal.addEventListener('abort', () => finish(decision, false), { once: true })
       return
@@ -97,6 +98,9 @@ export function useNativeDraftLeave(draft: DraftLeave) {
     }
   }
   async function confirmLeave(signal?: AbortSignal) {
+    // Ein zweites Schließen darf die noch offene Entscheidung nicht durch
+    // einen erneuten Sicherungsversuch für denselben Text überholen.
+    if (closing.get(value)?.text === content()) return false
     while (needsSave()) {
       if (await commit()) return true
       const before = content()
@@ -110,18 +114,14 @@ export function useNativeDraftLeave(draft: DraftLeave) {
     }
     return true
   }
+  if (pane) {
+    const guards = useLeaveGuardsStore()
+    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
+    onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
+  } else {
+    onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
+  }
   return {
-    guard(pane?: PaneId) {
-      if (pane) {
-        const guards = useLeaveGuardsStore()
-        guards.registerLeaveGuard(pane, confirmLeave, needsSave)
-        onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-        return
-      }
-      onScopeDispose(
-        editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave)
-      )
-    },
     changed() {
       // Die neue Eingabe darf wieder gespeichert werden. Die noch ausstehende
       // Entscheidung dieses Fensters muss die zurückgestellte Ablehnung auflösen.

@@ -312,19 +312,21 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function needsSave() {
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
-  const departure = useNativeDraftLeave({
-    value: draft,
-    owns: () => store.existing(sessionId) === draft,
-    drop: () => store.discardDraft(sessionId),
-    resume: () => (disposed ? leave() : schedule()),
-    content,
-    needsSave,
-    commit,
-    conflict: () => !!conflict.value,
-    disposed: () => disposed,
-    onDiscard: () => clearTimeout(timer)
-  })
-  departure.guard(pane)
+  const departure = useNativeDraftLeave(
+    {
+      value: draft,
+      owns: () => store.existing(sessionId) === draft,
+      drop: () => store.discardDraft(sessionId),
+      resume: () => (disposed ? leave() : schedule()),
+      content,
+      needsSave,
+      commit,
+      conflict: () => !!conflict.value,
+      disposed: () => disposed,
+      onDiscard: () => clearTimeout(timer)
+    },
+    pane
+  )
 
   function schedule() {
     departure.changed()
@@ -408,6 +410,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       if (needsConflictRead(result)) await refreshConflict(revision, commandId)
       return
     }
+    // Die Anzeige gehört zur Zeile, auch wenn sie beim Tabwechsel bereits
+    // unter der vom Kern bestätigten Pausenkennung zurückkommt.
+    item.referenceCount = count
     // Schon während der ersten Rückfrage darf die Antwort den Text nicht
     // mitsichern. Verwerfen bleibt bis zur letzten Rückfrage wirksam.
     const pause = 'pause' in result ? result.pause : undefined
@@ -418,7 +423,6 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       const unchanged = applyPause(commandId, pause)
       requireManualStart(queue, item, pause?.id)
       if (unchanged) saved = content()
-      item.referenceCount = count
     })
     if (save) await savePause()
   }

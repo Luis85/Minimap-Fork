@@ -86,11 +86,15 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“.
    * Verwerfen gilt erst, wenn der Weg nach der letzten Prüfung auch wirklich gelingt.
    */
-  function confirm(panes: PaneScope, goes?: () => boolean, proceed?: () => false | Promise<boolean>): Promise<boolean> {
+  function confirm(
+    panes: PaneScope,
+    goes?: () => boolean,
+    proceed?: () => Promise<false | readonly PaneId[]>
+  ): Promise<boolean> {
     return leavePanes(async (signal) => {
       if (!(await mayLeave(panes, signal))) return false
       if (!(await editing.confirmLeave(panes, goes && { goes }))) return false
-      return proceed ? proceed() : true
+      return proceed ? proceed() : panes
     })
   }
 

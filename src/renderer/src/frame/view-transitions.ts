@@ -1,4 +1,4 @@
-import type { PaneId } from '../../../shared/pane'
+import type { PaneId, PaneScope } from '../../../shared/pane'
 import type { LeaveDecision } from '../explorer/edit-guard'
 import type { Layout } from './layout'
 import { leavingOf } from './content-queries'
@@ -17,7 +17,11 @@ interface NavigationHost {
     pageGuarded?(): boolean
     hasUnsaved(panes: readonly PaneId[]): boolean
     /** `goes`: Ginge der Weg jetzt noch? Sonst verwirft auch „Verwerfen“ nichts. */
-    confirm(panes: readonly PaneId[], goes: () => boolean, proceed: () => false | Promise<boolean>): Promise<boolean>
+    confirm(
+      panes: readonly PaneId[],
+      goes: () => boolean,
+      proceed: () => Promise<false | readonly PaneId[]>
+    ): Promise<boolean>
     prepare(
       panes: readonly PaneId[],
       current: () => boolean,
@@ -73,23 +77,26 @@ function sameFrame(a: Frame, b: Frame): boolean {
 
 // Nur der erfolgreiche Abschluss dieses Versuchs darf eine vorgemerkte
 // Entscheidung ausführen. Bis dahin kann das Feld in einem anderen Tab ruhen.
-const approvedLeaves = new WeakMap<AbortSignal, Set<() => void>>()
+type OnLeave = (left: PaneScope) => void
+const approvedLeaves = new WeakMap<AbortSignal, Set<OnLeave>>()
 
-export function onPanesApproved(signal: AbortSignal, work: () => void): boolean {
+export function onPaneLeave(signal: AbortSignal, pane: PaneId, work: (left: boolean) => void): boolean {
   const callbacks = approvedLeaves.get(signal)
-  callbacks?.add(work)
+  callbacks?.add((left) => work(left === 'all' || left.includes(pane)))
   return !!callbacks
 }
 
-export async function leavePanes(confirm: (signal: AbortSignal) => Promise<boolean>): Promise<boolean> {
+export async function leavePanes(confirm: (signal: AbortSignal) => Promise<false | PaneScope>): Promise<boolean> {
   const attempt = new AbortController()
-  const callbacks = new Set<() => void>()
+  const callbacks = new Set<OnLeave>()
   approvedLeaves.set(attempt.signal, callbacks)
   let finished = false
   try {
-    finished = await confirm(attempt.signal)
-    if (finished) for (const work of callbacks) work()
-    return finished
+    const left = await confirm(attempt.signal)
+    if (left === false) return false
+    finished = true
+    for (const work of callbacks) work(left)
+    return true
   } finally {
     approvedLeaves.delete(attempt.signal)
     if (!finished) attempt.abort()
@@ -114,7 +121,7 @@ export function finishPanes(
     }
     if (!current() || !decisions.every(({ holds }) => holds?.() ?? true)) return false
     for (const decision of decisions) decision.finish?.()
-    return true
+    return leaving
   })
 }
 
@@ -190,15 +197,22 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     }
     // Beim Sichern bleibt das Fenster bedienbar: Verlässt der Plan inzwischen weitere Felder mit Ungespeichertem,
     // galt die Antwort nicht für sie (dateien/98).
-    const goes = (): boolean => {
+    // Ein währenddessen verschobenes oder gesperrtes Feld kann dagegen bleiben,
+    // obwohl der ursprüngliche Tab schließt. Nur die letzten Abgänge zählen.
+    const recheck = (): false | PaneId[] => {
       const now = frameNow()
-      const added = leavingPlan(now, list.reduce(advance, now)).filter((pane) => !leaving.includes(pane))
-      return how.valid?.() !== false && !guards.hasUnsaved(added)
+      const left = leavingPlan(now, list.reduce(advance, now))
+      const added = left.filter((pane) => !leaving.includes(pane))
+      return how.valid?.() !== false && !guards.hasUnsaved(added) && left
     }
     return guards.confirm(
       leaving,
-      goes,
-      () => goes() && navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
+      () => recheck() !== false,
+      async () => {
+        const left = recheck()
+        if (left === false) return false
+        return (await navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)) && left
+      }
     )
   }
 
