@@ -9,9 +9,10 @@ import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-conte
 import { native } from '@src/shared/contract/native'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import { applyNativeEvent } from '@src/shared/sessions/native-session'
+import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, id, link } from './native-chat-context-world'
-import { heldStart, paused, props, started, task } from './native-chat-late-start-world'
+import { editQueued, heldStart, paused, props, started, task } from './native-chat-late-start-world'
 import { files, refusal, refuseWithPause, replyQuote, withBase } from './native-chat-reference-refusal'
 
 afterEach(() => {
@@ -283,7 +284,10 @@ async function refusedWhileDisconnected() {
   return { ...chat, pause, starts }
 }
 
-async function reconnectAfterLong({ wrapper, other, otherPinia, server }: Awaited<ReturnType<typeof pendingLong>>) {
+async function reconnectAfterLong(
+  { wrapper, other, otherPinia, server }: Awaited<ReturnType<typeof pendingLong>>,
+  choice: 'local' | 'stored'
+) {
   wrapper.unmount()
   await flushPromises()
   expect(server.state.history).toHaveLength(1)
@@ -294,11 +298,16 @@ async function reconnectAfterLong({ wrapper, other, otherPinia, server }: Awaite
   await flushPromises()
   expect(other.get('.transcript').text()).toContain(long.text)
   expect(other.find('.native-work-context .attachment').exists()).toBe(false)
-  // Nur auf die alte Zeile klicken, falls sie nach dem Abgleich noch angeboten wird.
-  const next = other.find('.queue .next')
-  if (other.findAll('section.queue li p')[0]?.text() === long.text && next.exists()) await next.trigger('click')
+  const next = other.get<HTMLButtonElement>('.queue .next')
+  expect(next.element.disabled).toBe(true)
+  await next.trigger('click')
   await flushPromises()
+  expect(server.state.history).toHaveLength(1)
+  await other.get(`.queue .${choice}`).trigger('click')
   await vi.advanceTimersByTimeAsync(180)
+  expect(other.find('.queue .stored').exists()).toBe(false)
+  paused(other, [short.text])
+  expect(other.get<HTMLButtonElement>('.queue .next').element.disabled).toBe(false)
   other.unmount()
   await flushPromises()
 }
@@ -330,7 +339,7 @@ it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die a
   })
   await vi.advanceTimersByTimeAsync(180)
   expect(server.saved.items).toEqual([short])
-  await reconnectAfterLong(chat)
+  await reconnectAfterLong(chat, 'stored')
   expectLongSentOnce(chat, pause.id)
 })
 
@@ -371,6 +380,49 @@ it('sendet die alte Zeile nach Versand des übernommenen Entwurfs nicht noch ein
   })
   await vi.advanceTimersByTimeAsync(180)
   expect(server.saved.items).toEqual([short])
-  await reconnectAfterLong(chat)
+  await reconnectAfterLong(chat, 'local')
   expectLongSentOnce(chat, commandId)
+})
+
+it('erhält bei der lokalen Wahl die neue Eingabe und lässt den entfernten Auftrag fort', async () => {
+  const { wrapper, api, server, start } = await heldStart({ items: [long, short] })
+  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
+  await field.setValue('Nächste Frage')
+  server.saved = { ...server.saved, text: 'Andere Eingabe', revision: 'r2', items: [short] }
+  const { sessionId } = props
+  api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+  await flushPromises()
+  await wrapper.get('.queue .local').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(field.element.value).toBe('Nächste Frage')
+  expect(server.saved).toMatchObject({ text: 'Nächste Frage', items: [short] })
+  paused(wrapper, [short.text])
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('bietet nach einer eigenen Sicherung keine veraltete Warteschlange zur Wahl an', async () => {
+  const { wrapper, api, server, start } = await heldStart({ items: [long, short] })
+  const original = structuredClone(server.saved)
+  const reading = deferred<void>()
+  api.answer(native.snapshot, async () => {
+    await reading.promise
+    return { value: { ...server.state, draft: original } }
+  })
+  const { sessionId } = props
+  const calls = api.native.snapshot.mock.calls.length
+  api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+  await flushPromises()
+  expect(api.native.snapshot).toHaveBeenCalledTimes(calls + 1)
+  try {
+    await editQueued(wrapper, 'Prüfe nur die Fußnoten')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(server.saved.revision).not.toBe(original.revision)
+    expect(server.saved.items[0]?.id).not.toBe(long.id)
+  } finally {
+    reading.resolve()
+  }
+  await flushPromises()
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  paused(wrapper, ['Prüfe nur die Fußnoten', short.text])
+  expect(start).not.toHaveBeenCalled()
 })
