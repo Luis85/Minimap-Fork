@@ -85,11 +85,18 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Verworfen wird nur, wenn der Weg dann noch ginge (`goes`).
    */
   async function confirm(panes: PaneScope, goes?: () => boolean): Promise<boolean> {
-    return (await mayLeave(panes)) && (await editing.confirmLeave(panes, goes && { goes }))
+    const allowed = (await mayLeave(panes)) && (await editing.confirmLeave(panes, goes && { goes }))
+    if (!allowed) editing.stayIn(panes)
+    return allowed
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */
   async function prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
+    const decisions = await preparePanes(panes, current)
+    if (!decisions) editing.stayIn(panes)
+    return decisions
+  }
+  async function preparePanes(panes: readonly PaneId[], current: () => boolean) {
     const decisions: LeaveDecision[] = []
     for (const pane of panes) {
       if (!current()) return undefined

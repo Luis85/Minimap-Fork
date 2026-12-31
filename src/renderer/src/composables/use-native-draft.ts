@@ -47,6 +47,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
   let saved = draft.review ? undefined : draftContent(snapshotDraft(draft))
+  let asking = false
   let refusalOnStay: (() => void) | undefined
   let ready = false
   let dirty = false
@@ -292,17 +293,32 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function needsSave() {
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
+  function stay() {
+    discarded = undefined
+    const handle = refusalOnStay
+    refusalOnStay = undefined
+    handle?.()
+  }
+  async function askLeave() {
+    asking = true
+    try {
+      return await editing.ask(draftQuestion(!!conflict.value))
+    } finally {
+      asking = false
+    }
+  }
   async function confirmLeave() {
     while (needsSave()) {
       if (await commit()) return true
       const before = content()
-      const choice = await editing.ask(draftQuestion(!!conflict.value))
-      if (choice === 'cancel') return false
+      const choice = await askLeave()
       if (choice === 'discard' && before === content()) {
         discarded = before
         clearTimeout(timer)
         return true
       }
+      stay()
+      if (choice === 'cancel') return false
     }
     return true
   }
@@ -312,14 +328,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
   } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
 
-  onScopeDispose(
-    editing.onStay(() => {
-      discarded = undefined
-      const handle = refusalOnStay
-      refusalOnStay = undefined
-      handle?.()
-    })
-  )
+  onScopeDispose(editing.onStay(stay, pane))
 
   function schedule() {
     discarded = undefined
@@ -376,9 +385,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       if (queue.items[0] === item) queue.failed = true
       return
     }
-    // Während einer weiteren Rückfrage bleibt das Verwerfen wirksam. Nur
-    // wenn der Nutzer im Fenster bleibt, übernehmen wir die späte Antwort.
-    if (discarded !== undefined) {
+    // Schon während der ersten Rückfrage darf die Antwort den Text nicht
+    // mitsichern. Verwerfen bleibt bis zur letzten Rückfrage wirksam.
+    if (asking || discarded !== undefined) {
       refusalOnStay = () => void refused(item, commandId, result)
       return
     }

@@ -90,13 +90,17 @@ export const useEditingStore = defineStore('editing', () => {
     return () => leaveChecks.delete(check)
   }
 
-  const stays = new Set<() => void>()
-  /** Läuft, wenn das Fenster nach einer solchen Frage doch bleibt: Dann gilt auch kein „Verwerfen“ mehr daraus. */
-  function onStay(work: () => void): () => void {
-    stays.add(work)
+  const stays = new Map<() => void, PaneId | undefined>()
+  /** Bleibt das Fenster oder ein betroffenes Feld, gilt sein „Verwerfen“ nicht mehr. */
+  function onStay(work: () => void, pane?: PaneId): () => void {
+    stays.set(work, pane)
     return () => stays.delete(work)
   }
-  const stay = () => stays.forEach((work) => work())
+  function stay(panes?: PaneScope) {
+    for (const [work, pane] of stays) {
+      if (panes === undefined || (pane !== undefined && (panes === 'all' || panes.includes(pane)))) work()
+    }
+  }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
@@ -358,6 +362,7 @@ export const useEditingStore = defineStore('editing', () => {
     addLeaveCheck,
     addHold,
     onStay,
+    stayIn: (panes: PaneScope) => stay(panes),
     asking,
     register,
     unregister,
