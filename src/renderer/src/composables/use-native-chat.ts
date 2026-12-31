@@ -35,7 +35,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const feed = useConversation(sessionId, observed, pane)
   const { snapshot } = feed
   const capabilities = shallowRef<NativeCapabilities>()
-  const contextProblem = ref<ReturnType<typeof contextFailure> | 'workContextChanged'>()
+  const contextProblem = ref<ReturnType<typeof contextFailure> | 'workContextChanged' | number>()
   const profileRefused = ref(false)
   const busy = ref(false)
   const refused = ref(false)
@@ -155,11 +155,21 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   }
   watch(snapshot, () => void loadOptions(), { once: true })
 
-  function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>, contextChanged: boolean) {
+  // Nach einer Korrektur stimmt die gemeldete Anzahl nicht mehr.
+  watch([() => draft.references.length, () => !!draft.quote, () => !!contexts.attachedFor(sessionId)], () => {
+    if (typeof contextProblem.value !== 'number') return
+    contextProblem.value = undefined
+    if (reason.value === 'invalid') refused.value = false
+  })
+  type Refusal = Extract<Awaited<ReturnType<typeof sendMessage>>, { reason: NativeReason }>
+  function rejected(result: Refusal, requested: NonNullable<typeof draft.options>, commandId: string) {
+    const cause = result.reason
     reason.value = cause
     refused.value = true
     const reference = draft.references.length ? contextFailure(cause) : undefined
-    contextProblem.value = contextChanged ? 'workContextChanged' : reference
+    contextProblem.value =
+      messages.refusedReferenceCount(commandId, result) ??
+      ('contextChanged' in result ? 'workContextChanged' : reference)
     profileRefused.value =
       !contextProblem.value &&
       requested.profile !== 'read-only' &&
@@ -246,9 +256,9 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       return
     return item
   }
-  function failedAttempt(commandId: string, result: { reason: NativeReason }) {
+  function failedAttempt(commandId: string, result: Refusal) {
     if ('refusedCommandId' in result && result.refusedCommandId === commandId) feed.persisted.refused(commandId)
-    if (queue.items[0]?.id === commandId) queue.failed = true
+    messages.failQueued(queue, commandId, result)
     accountStopped(result.reason)
   }
   async function sendQueued(after?: NativeDraft['after']) {
@@ -261,6 +271,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       const saving = feed.persisted.prepareStart(item)
       if (saving && (!(await saving) || queue.items[0] !== item)) return
       const commandId = item.id
+      delete item.referenceCount
       item.attempted = commandId
       queue.failed = false
       const result = await sendMessage(item, commandId, after, context)
@@ -269,6 +280,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
       if (queue.items[0] !== item || item.id !== commandId) return
       queue.items.shift()
+      queue.failed = !!messages.queuedReferenceCount(queue.items[0])
       if (!disconnected.value) feed.reset(result.value)
       if (context.active() && followsAlone(item.options.profile) && messages.followsAutomatically(queue.items[0]))
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
@@ -305,7 +317,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     try {
       if (message.planAction && !(await planSaved(commandId, options))) return
       const result = await sendMessage(message, commandId, undefined, context)
-      if ('reason' in result) return rejected(result.reason, options, 'contextChanged' in result)
+      if ('reason' in result) return rejected(result, options, commandId)
       reason.value = undefined
       refused.value = false
       if (!implement && result.value.snapshot.sessionId === sessionId) confirmInput()

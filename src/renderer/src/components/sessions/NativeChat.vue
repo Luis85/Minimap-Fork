@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
+import { MAX_NATIVE_REFERENCES } from '../../../../shared/sessions/native-context'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
 import { api } from '../../app/api'
@@ -44,6 +45,8 @@ const activePane = computed(() => !props.pane || view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
 const problem = computed(() => {
   if (disconnected.value) return t.value.error
+  if (typeof contextProblem.value === 'number')
+    return messages.value.nativeReferences.tooMany(contextProblem.value, MAX_NATIVE_REFERENCES)
   if (contextProblem.value) return messages.value.nativeReferences[contextProblem.value]
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })

@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import { MAX_NATIVE_REFERENCES } from '../../../../shared/sessions/native-context'
 import { useShownSurface } from '../../composables/use-shown-surface'
 import { shownReferences } from '../../sessions/shown-native-references'
 import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { editQueued, removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
+import {
+  editQueued,
+  removeQueued,
+  missingAttachments,
+  requiresChoice,
+  queuedReferenceCount,
+  type Draft
+} from '../../sessions/native-queue'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ cwd?: string | undefined; draft: Draft }>()
@@ -24,6 +32,8 @@ function summary(item: Draft['queue']['items'][number]) {
   return [model, effort, access, ...item.references.map(referenceLabel)].filter(Boolean).join(' · ')
 }
 function reason(item: Draft['queue']['items'][number]) {
+  const count = queuedReferenceCount(item)
+  if (count !== undefined) return messages.value.nativeReferences.tooMany(count, MAX_NATIVE_REFERENCES)
   if (missingAttachments(item)) return t.value.missing
   if (requiresChoice(item, props.draft.options)) return t.value.choose
 }
@@ -47,8 +57,8 @@ function apply() {
 <template>
   <ol>
     <li v-for="(item, index) in queue.items" :key="editorKey(item)">
-      <div>{{ summary(item) }}</div>
       <div v-if="reason(item)" role="status">{{ reason(item) }}</div>
+      <div>{{ summary(item) }}</div>
       <blockquote v-if="item.quote">{{ item.quote }}</blockquote>
       <template v-if="edit && edit.id === editorKey(item)">
         <textarea

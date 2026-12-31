@@ -1,6 +1,7 @@
 import { planRunning, type NativePlan, type PlanAction } from '../../../shared/sessions/native-plan'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
-import type { NativeDraft } from '../../../shared/contract/native'
+import type { OutputOf } from '../../../shared/contract/define'
+import type { native, NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import { followsAlone, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { emptyComposer } from './native-draft'
@@ -35,9 +36,33 @@ interface QueuedMessage extends Message {
   id: string
   attempted?: string
   refusedCommandId?: string
+  referenceCount?: number
   edited?: boolean
   savingId?: boolean
   editorKey?: string
+}
+
+/** Auch ein ungültiger Dateiverweis hat den Grund `invalid`. Nur der Hauptprozess
+ * kennt die Zahl nach der Ergänzung um den Grundkontext. */
+export function refusedReferenceCount(commandId: string, result: OutputOf<typeof native.start>) {
+  if (!('referenceCount' in result) || result.reason !== 'invalid') return
+  if (result.refusedCommandId !== undefined && result.refusedCommandId !== commandId) return
+  return result.referenceCount
+}
+
+type Attempt = Partial<Pick<QueuedMessage, 'id' | 'attempted' | 'referenceCount'>>
+
+/** Die Ablehnung bleibt beim Verschieben an der Zeile, gilt aber nicht für eine neue Fassung. */
+export function queuedReferenceCount(item: Attempt | undefined) {
+  if (item && item.attempted === item.id) return item.referenceCount
+}
+
+export function failQueued(queue: Draft['queue'], commandId: string, result: OutputOf<typeof native.start>) {
+  const item = queue.items.find((row) => row.id === commandId)
+  if (!item) return
+  const count = refusedReferenceCount(commandId, result)
+  if (count !== undefined) item.referenceCount = count
+  if (queue.items[0] === item) queue.failed = true
 }
 
 /** Eine geänderte Nachricht darf beim nächsten Laden nicht unter der
@@ -124,8 +149,10 @@ export function confirmedRun(
   return value.history.at(-1)?.commandId === commandId ? state.runId : null
 }
 
-export function followsAutomatically(item: (Message & { id?: string }) | undefined) {
-  return !!item && followsAlone(item.options.profile) && (!item.id || !manualStart(item.id))
+export function followsAutomatically(item: (Message & Attempt) | undefined) {
+  return (
+    !!item && !queuedReferenceCount(item) && followsAlone(item.options.profile) && (!item.id || !manualStart(item.id))
+  )
 }
 
 export function queueReady(
@@ -249,8 +276,11 @@ export function moveQueued({ queue }: Draft, index: number, delta: 1 | -1) {
   const item = queue.items[index]
   if (queue.sending || !item || !queue.items[target]) return
   queue.waiting = null
+  const previous = queuedReferenceCount(queue.items[0])
   queue.items.splice(index, 1)
   queue.items.splice(target, 0, item)
+  const current = queuedReferenceCount(queue.items[0])
+  if (previous || current) queue.failed = !!current
 }
 export function recoverQueued(draft: Draft, index: number) {
   const item = draft.queue.items[index]
@@ -266,7 +296,7 @@ export function recoverQueued(draft: Draft, index: number) {
 export function removeQueued({ queue }: Draft, index: number) {
   if (queue.sending) return
   queue.items.splice(index, 1)
-  if (index === 0) queue.failed = false
+  if (index === 0) queue.failed = !!queuedReferenceCount(queue.items[0])
   if (!followsAutomatically(queue.items[0])) queue.waiting = null
 }
 
