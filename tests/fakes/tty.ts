@@ -22,10 +22,13 @@ export function fakeTty(system: PlatformId) {
     if (!end || (system === 'win32' && !reading)) return
     const ready = held.slice(0, end)
     held = held.slice(end)
-    const lost = system === 'win32' && !raw && switched > 1
-    if (!raw) switched = 0
-    if (lost) return
-    stream.write(raw ? ready : ready.replaceAll('\r', '\n'))
+    if (raw) stream.write(ready)
+    else writeLines(ready.replaceAll('\r', '\n'))
+  }
+  function writeLines(lines: string): void {
+    const lost = system === 'win32' && switched > 1
+    switched = 0
+    if (!lost) stream.write(lines)
   }
 
   const stdin = {
