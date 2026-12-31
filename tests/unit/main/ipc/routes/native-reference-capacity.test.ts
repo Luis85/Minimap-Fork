@@ -374,7 +374,7 @@ it('startet nach Bedienwechsel ohne Grundkontext nur die aktuelle Fassung der an
   expect(restored.draft?.items[1]).toEqual(other)
 })
 
-it('sperrt nach der zweiten Ablehnung auch die alte manuelle Kennung beim Bedienwechsel', async () => {
+async function renewManualId() {
   const { chat, input, original, other } = await refuseAfterSwitch(false)
   const { draft } = valueOf(await chat.reopen())
   const retryId = draft?.items[0]?.id
@@ -389,12 +389,18 @@ it('sperrt nach der zweiten Ablehnung auch die alte manuelle Kennung beim Bedien
   const id = editedId(retryId, true)
   const saved = { ...draft, revision: 'r4', items: [{ ...original, id }, other] }
   await chat.save(saved, draft.revision)
-  chat.current.send(native.unsubscribe, input.sessionId, chat.current.window)
-  expect(await chat.detach()).toStrictEqual({ value: true })
-
   const { workContext: _context, ...withoutBase } = input
   expect(withoutBase.references).toHaveLength(50)
-  const send = (commandId: string) => chat.current.call(native.start, { ...withoutBase, commandId }, b)
+  const send = (commandId: string, window = b) => chat.current.call(native.start, { ...withoutBase, commandId }, window)
+  return { chat, b, retryId, id, saved, other, withoutBase, send }
+}
+
+it('sperrt nach der zweiten Ablehnung auch die alte manuelle Kennung beim Bedienwechsel', async () => {
+  const { chat, b, retryId, id, saved, withoutBase, send } = await renewManualId()
+  const { sessionId, prompt, references } = withoutBase
+  chat.current.send(native.unsubscribe, sessionId, chat.current.window)
+  expect(await chat.detach()).toStrictEqual({ value: true })
+
   // B kennt noch die erste manuelle Kennung und sendet ohne weitere Sicherung.
   expect.soft(await send(retryId)).toStrictEqual({ reason: 'busy' })
   expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting])
@@ -403,10 +409,31 @@ it('sperrt nach der zweiten Ablehnung auch die alte manuelle Kennung beim Bedien
   expect.soft(restored.history).toMatchObject([firstTurn])
 
   const accepted = await send(id)
-  const history = [firstTurn, { commandId: id, prompt: input.prompt, references: withoutBase.references }]
+  const history = [firstTurn, { commandId: id, prompt, references }]
   expect.soft(accepted).toMatchObject({ value: { history } })
   expect(await send(id)).toEqual(accepted)
-  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting, input.prompt])
+  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting, prompt])
+})
+
+it.each<[string, boolean]>([
+  ['vor dem Sichern der restlichen Warteschlange', false],
+  ['nach dem Sichern der restlichen Warteschlange', true]
+])('sperrt nach Versand die alte manuelle Kennung beim Bedienwechsel (%s)', async (_, saveAfterSend) => {
+  const { chat, b, retryId, id, saved, other, withoutBase, send } = await renewManualId()
+  const { sessionId, prompt, references } = withoutBase
+  expect(await chat.detach()).toStrictEqual({ value: true })
+  const history = [firstTurn, { commandId: id, prompt, references, events: events('Geprüft') }]
+  const accepted = structuredClone(await send(id, chat.current.window))
+  expect(accepted).toMatchObject({ value: { history } })
+
+  // A entfernt wie der Renderer die bestätigte Zeile. B klickt aus seiner früheren Ansicht.
+  const remaining = saveAfterSend ? { ...saved, revision: 'r5', items: [other] } : saved
+  if (saveAfterSend) await chat.save(remaining, saved.revision)
+  chat.current.send(native.unsubscribe, sessionId, chat.current.window)
+  expect.soft(await send(retryId)).toStrictEqual({ reason: 'busy' })
+  expect.soft(await send(id)).toEqual(accepted)
+  expect.soft(await chat.reopen(b)).toMatchObject({ value: { draft: remaining, history } })
+  expect(chat.starts.map((start) => start.prompt)).toEqual([greeting, prompt])
 })
 
 it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenbeleg zu geben', async () => {
