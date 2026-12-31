@@ -66,7 +66,7 @@ export function replacedByPause(
   commandId: string,
   history: readonly { commandId: string }[]
 ) {
-  if (!draft?.items.length || manualStart(commandId)) return false
+  if (!draft?.items.length) return false
   if (stillQueued(draft.items, commandId)) return false
   const origin = queueOrigin(commandId)
   const paused = draft.items.some(({ id }) => manualStart(id) && queueOrigin(id) === origin)

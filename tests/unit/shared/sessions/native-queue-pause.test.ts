@@ -4,7 +4,7 @@ import * as v from 'valibot'
 import { entryPath } from '@src/shared/brands'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { pauseSavedRow } from '@src/shared/sessions/native-queue-pause'
-import { replacedByPause } from '@src/shared/sessions/native-queue-ids'
+import { editedId, replacedByPause } from '@src/shared/sessions/native-queue-ids'
 
 type Row = SavedDraft['items'][number]
 type Request = Parameters<typeof pauseSavedRow>[1]
@@ -77,6 +77,9 @@ it('sperrt die alte Kennung und lässt eine Wiederherstellung oder eine bestäti
   const held = { ...saved, items: [other, paused] }
   expect(replacedByPause(held, row.id, [])).toBe(true)
   expect(replacedByPause(held, `edit:${token}:${row.id}`, [])).toBe(true)
+  const former = editedId(paused.id, true)
+  expect(replacedByPause(held, former, [])).toBe(true)
+  expect(replacedByPause(held, former, [{ commandId: former }])).toBe(false)
   expect(replacedByPause(held, paused.id, [])).toBe(false)
   expect(replacedByPause(held, other.id, [])).toBe(false)
   expect(replacedByPause(held, row.id, [{ commandId: row.id }])).toBe(false)
