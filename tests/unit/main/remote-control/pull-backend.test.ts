@@ -121,6 +121,13 @@ it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks,
   expect(place).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
 })
 
+it('nennt das Projekt schon im ersten Stand, bevor die Plattform antwortet', async () => {
+  const { backend, first } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  expect(await backend.readAtOnce(id)).toMatchObject({ projectId: first, view: { tickets: view.tickets } })
+  expect(await backend.readAtOnce(crypto.randomUUID())).toBeUndefined()
+})
+
 it('liest ein verknüpftes Ticket allein, nur im eigenen Projekt, und nennt sonst nichts', async () => {
   const { backend, first, third, read, ticket, place } = setup()
   const { id } = (await backend.list(first)).rows[0]!

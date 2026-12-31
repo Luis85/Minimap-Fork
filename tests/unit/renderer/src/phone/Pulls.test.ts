@@ -346,8 +346,6 @@ describe('Pull Request', () => {
     computer.pullViews.set('a', 'pending')
     const page = await openPull()
     expect(page.get('[data-slot=part-state]').text()).toBe('Angaben kommen vom Rechner')
-    // Was die Liste schon weiß, steht da.
-    expect(page.get('[data-slot=details] dl').text()).toContain('minimap')
     const reads = () => computer.reads.filter((path) => path === '/pull/a').length
     await settle(3_000)
     expect(reads()).toBeGreaterThan(1)

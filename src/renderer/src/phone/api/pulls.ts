@@ -9,9 +9,10 @@ import { remotePullCheckDone, type RemotePullCheckOrder } from '../../../../shar
 import {
   remotePullTicketsDone,
   type PullTicketsRefusal,
-  type RemotePullTicketsOrder
+  type RemotePullTicketsOrder,
+  pullTicketPath
 } from '../../../../shared/remote/pull-tickets'
-import { pullTicketPath, remoteItems, remotePaths } from '../../../../shared/remote'
+import { remoteItems, remotePaths } from '../../../../shared/remote'
 import { remoteRanked, type RankingRefusal, type RemoteRanking } from '../../../../shared/remote/ranking'
 import {
   remoteArranged,

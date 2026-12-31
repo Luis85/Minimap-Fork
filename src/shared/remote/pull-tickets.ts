@@ -1,5 +1,6 @@
 /** Tickets vom Handy aus mit einem Pull Request verknüpfen und lösen (remote-control/530). Rein. */
 import * as v from 'valibot'
+import { remoteItems } from '.'
 
 /** So viele auf einmal; das Handy schickt meist eines. */
 const MOST = 100
@@ -29,3 +30,7 @@ export const remotePullTicketsDone = v.union([
   v.object({ reason: v.picklist(pullTicketsRefusals) })
 ])
 export type RemotePullTicketsDone = v.InferOutput<typeof remotePullTicketsDone>
+
+/** Das Ticket mit diesem Pfad am Pull Request `id`. */
+export const pullTicketPath = (id: string, path: string): string =>
+  `${remoteItems.pullTicket}${id}/${encodeURIComponent(path)}`

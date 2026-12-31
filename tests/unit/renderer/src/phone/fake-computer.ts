@@ -27,8 +27,6 @@ import {
   pullNeedsYou,
   type RemoteArranged,
   type RemoteArrangement,
-  type RemoteHanded,
-  type RemoteHandover,
   type RemotePull,
   type RemotePullAnswer,
   type RemotePullList,
@@ -43,6 +41,7 @@ import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeGroups } from './fake-groups'
 import { fakeChecks } from './fake-checks'
 import { fakeGrants } from './fake-grants'
+import { fakeHandover } from './fake-handover'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
 import { fakeQuestions } from './fake-questions'
@@ -158,9 +157,7 @@ export function fakeComputer() {
   const works = new Map<string, RemoteWork>()
   const worked: (RemoteWorkDone | 'pending' | 'lost')[] = []
 
-  /** Antworten auf die Übergabe eines Pull Requests der Reihe nach; ohne Eintrag gelingt sie. */
-  const handed: (RemoteHanded | 'lost')[] = []
-
+  const { handed, hand } = fakeHandover(pulls, () => state.start)
   /** Die Antwort als JSON, ohne eine der Status, mit dem der Rechner ablehnt. */
   const found = (answer: object | false | undefined, refusal: number): Response =>
     answer ? Response.json(answer) : new Response('', { status: refusal })
@@ -190,19 +187,6 @@ export function fakeComputer() {
     if (token !== state.invitation) return new Response('', { status: 401 })
     state.invitation = ''
     return new Response(state.token)
-  }
-  function hand({ pull, move }: RemoteHandover): Response {
-    if (!state.start) return new Response('', { status: 403 })
-    const answer = handed.shift() ?? {}
-    if (answer === 'lost') throw new TypeError('Failed to fetch')
-    const row = pulls.rows.find(({ id }) => id === pull)
-    if (row && !answer.reason) {
-      delete row.ready
-      delete row.handover
-      delete row.question
-      Object.assign(row, move === 'take-back' ? { ready: true } : { handover: 'queued' })
-    }
-    return Response.json(answer)
   }
   /** Je Schritt der Stand davor, für „Rückgängig“; `arranged`: vorbereitete Antworten der Reihe nach. */
   const steps: ReturnType<typeof placesOf>[] = []

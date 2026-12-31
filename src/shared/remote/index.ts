@@ -58,10 +58,8 @@ export const remotePaths = {
   handover: '/handover',
   /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
   arrange: '/arrange',
-  /** Ein eigener Check eines Pull Requests (`./pull-checks`) und eine offene Gruppe des Projekts (`./checks`). */
-  ...{ pullChecks: '/pull-checks', checkGroups: '/check-groups' },
-  /** Tickets mit einem Pull Request verknüpfen oder lösen (`./pull-tickets`). */
-  pullTickets: '/pull-tickets',
+  /** Tickets mit einem Pull Request verknüpfen oder lösen (`./pull-tickets`) und ein eigener Check (`./pull-checks`); eine offene Gruppe (`./checks`). */
+  ...{ pullTickets: '/pull-tickets', pullChecks: '/pull-checks', checkGroups: '/check-groups' },
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
   /** Welche Session das Handy gerade zeigt (`./sight`). */
@@ -96,9 +94,8 @@ export const remoteItems = {
   pull: '/pull/',
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',
-  pullSessions: '/pull-sessions/',
-  /** Ein verknüpftes Ticket zum Lesen, wie `pullTicketPath` es schreibt. */
-  pullTicket: '/pull-ticket/',
+  /** Seine Sessions, und ein verknüpftes Ticket zum Lesen, wie `pullTicketPath` es schreibt (`./pull-tickets`). */
+  ...{ pullSessions: '/pull-sessions/', pullTicket: '/pull-ticket/' },
   /** Projekt und Check, bei einem eigenen auch der Pull Request, wie `checkContentPath` sie schreibt. */
   checkContent: '/check-content/',
   /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
@@ -120,10 +117,6 @@ export const remoteItems = {
   /** Einträge aus Minimap suchen, wie `findPath` es schreibt (`./mentions`). */
   find: '/find/'
 } as const
-
-/** Das Ticket mit diesem Pfad am Pull Request `id`. */
-export const pullTicketPath = (id: string, path: string): string =>
-  `${remoteItems.pullTicket}${id}/${encodeURIComponent(path)}`
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
 export const historyPath = (id: string, before: number): string => `${remoteItems.history}${id}/${before}`

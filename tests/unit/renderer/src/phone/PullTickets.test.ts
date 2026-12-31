@@ -71,6 +71,16 @@ const chosen = (page: VueWrapper, name: string) => {
 const orders = () => computer.sent.filter(({ path }) => path === '/pull-tickets').map(({ body }) => body)
 
 describe('Fortschritt', () => {
+  it('zeigt schon vor der ersten Antwort des Rechners, was die Liste weiß', async () => {
+    const page = await openPull()
+    await click(page, 'Zurück')
+    computer.pullsAtOnce.clear()
+    await open(page)
+    expect(page.get('[data-slot=part-state]').text()).toBe('Angaben kommen vom Rechner')
+    expect(page.get('[data-slot=details] dl').text()).toContain('minimap')
+    expect(part(page).text()).toContain('1 von 3 gebaut')
+  })
+
   it('steht zugeklappt mit Zahl und Balken da und zeigt aufgeklappt die offenen Tickets zuerst', async () => {
     const page = await openPull()
     const fold = part(page).get('button')
