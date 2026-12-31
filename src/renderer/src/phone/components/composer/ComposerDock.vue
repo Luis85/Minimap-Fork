@@ -52,6 +52,13 @@ const slots =
 provide(composerField, shallowRef<HTMLTextAreaElement | null>(null))
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
+const separate = computed(
+  () =>
+    ['question', 'talk-question', 'pull-question', 'terminal', 'busy-terminal'].includes(props.at) ||
+    !!props.images?.count ||
+    !!props.images?.mentions.list.length
+)
+
 const { contacts, recipient, direct, pick, reset } = useComposerAgent(
   props,
   () => separate.value,
@@ -69,13 +76,6 @@ watch(
   },
   { flush: 'sync' }
 )
-const separate = computed(
-  () =>
-    ['question', 'talk-question', 'pull-question', 'terminal', 'busy-terminal'].includes(props.at) ||
-    !!props.images?.count ||
-    !!props.images?.mentions.list.length
-)
-
 const place = computed(() => COMPOSER_PLACES[props.at])
 const shown = computed(() => composerWords(props.at, t.value, props.words))
 const attachable = computed(() => (place.value.files ? props.images : undefined))
