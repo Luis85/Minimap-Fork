@@ -100,11 +100,15 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     while (saving) await saving
     return !disposed && !unsaved.value && !conflict.value && content() === saved
   }
-  function prepareStart(item: (typeof draft.queue.items)[number]) {
+  function prepareStart(item: (typeof draft.queue.items)[number], automatic: boolean) {
     if (draft.queue.failed) return prepareRetry(item)
+    const known = previous.find((row) => row.id === item.id)
+    // Ein anderes Fenster kann die Zeile inzwischen angehalten haben. Auch bei
+    // kurzem Lauf erst das Entfernen des Vorgängers gegen die Revision sichern.
+    if (automatic && known) return rejected ? Promise.resolve(false) : commit()
     // Vor der Übergabe muss die neue Kennung auch auf der Platte stehen.
-    if (manualStart(item.id) && !previous.some((row) => row.id === item.id)) return commit()
-    const old = item.edited && previous.find((row) => row.id === item.id)
+    if (manualStart(item.id) && !known) return commit()
+    const old = item.edited && known
     // Bei der Erstsicherung gibt es noch keine bestätigte Fassung. Erst ihre Antwort
     // entscheidet, mit welcher Kennung die inzwischen bearbeitete Nachricht starten kann.
     if (item.edited && !old && saving) return commit()
@@ -362,7 +366,11 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     replaceAttempt(queue, commandId, id)
     item.id = id
     item.referenceCount = count
-    await commit()
+    // Auch nach dem Schließen gegen die ursprüngliche Revision sichern.
+    // Verwerfen und eine bereits abgewiesene Revision gelten weiter.
+    if (discarded !== undefined || rejected) return
+    if (disposed) leave()
+    else await commit()
   }
   return {
     restore,

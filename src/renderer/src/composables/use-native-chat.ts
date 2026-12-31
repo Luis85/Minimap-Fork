@@ -157,12 +157,16 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
 
   // Auch eine Korrektur vor der Antwort entwertet die gemeldete Anzahl.
   const nextSelection = latest()
-  watch([() => draft.references.length, () => !!draft.quote, () => !!contexts.attachedFor(sessionId)], () => {
-    nextSelection()
-    if (typeof contextProblem.value !== 'number') return
-    contextProblem.value = undefined
-    if (reason.value === 'invalid') refused.value = false
-  })
+  watch(
+    [() => draft.references.length, () => !!draft.quote, () => !!contexts.attachedFor(sessionId)],
+    () => {
+      nextSelection()
+      if (typeof contextProblem.value !== 'number') return
+      contextProblem.value = undefined
+      if (reason.value === 'invalid') refused.value = false
+    },
+    { flush: 'sync' }
+  )
   type Refusal = Extract<Awaited<ReturnType<typeof sendMessage>>, { reason: NativeReason }>
   function rejected(result: Refusal, requested: NonNullable<typeof draft.options>, current: () => boolean) {
     const count = messages.refusedReferenceCount(result)
@@ -265,7 +269,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const context = sendContext()
-      const saving = feed.persisted.prepareStart(item)
+      const saving = feed.persisted.prepareStart(item, !!after)
       if (saving && (!(await saving) || queue.items[0] !== item)) return
       const commandId = item.id
       delete item.referenceCount
