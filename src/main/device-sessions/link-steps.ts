@@ -117,7 +117,7 @@ export function plannedLinks(
     claimed ||= onlyOne(wish.kind)
     const step: LinkStep = { how: 'link', wish, target, replaces: others }
     const ask = askFor(target, theirs)
-    if (ask) for (const one of theirs) joint.set(linkKey(one), ask)
+    if (ask) for (const one of others) joint.set(linkKey(one), ask)
     return { ref: wish, step, ...(ask && { ask }) }
   }
   function linked(wish: LinkWish): PlannedLink {
@@ -172,4 +172,23 @@ export function overtaken(
 export function reached(step: LinkStep, links: readonly ChatLink[]): boolean {
   const now = links.find((one) => sameLink(one, step.how === 'link' ? step.wish : step.link))
   return step.how === 'link' ? now !== undefined && (!step.wish.working || now.working === true) : now === undefined
+}
+
+export const keyOf = (step: LinkStep): string => linkKey(step.how === 'link' ? step.wish : step.link)
+
+/** Was nicht gelöst wird, weil das, was es ersetzen sollte, scheiterte (`failed`, je `keyOf`); mit dessen Grund. */
+export function withoutSuccessor(
+  steps: readonly LinkStep[],
+  failed: ReadonlyMap<string, TargetRefusal>
+): Map<LinkStep, TargetRefusal> {
+  const held = new Map<LinkStep, TargetRefusal>()
+  for (const step of steps) {
+    if (step.how !== 'unlink') continue
+    const next = steps.find(
+      (one) => one.how === 'link' && failed.has(keyOf(one)) && one.replaces.some((old) => sameLink(old, step.link))
+    )
+    const reason = next && failed.get(keyOf(next))
+    if (reason) held.set(step, reason)
+  }
+  return held
 }

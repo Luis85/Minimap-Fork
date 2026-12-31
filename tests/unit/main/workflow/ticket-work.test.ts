@@ -12,6 +12,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { sessionLookup, ticketSessionState } from '@src/shared/workflow/board'
 import type { Change } from '@src/shared/workflow/apply-change'
 import { defaultConfig } from '@src/shared/workflow/config'
+import type { BoardWorktree } from '@src/shared/workflow/worktree-tickets'
 import { ticketClaim } from '@src/shared/workflow/ticket-claim'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -39,6 +40,19 @@ function setup(there = text()) {
 }
 beforeEach(() => setup())
 
+/** Je Ordner eine eigene Fassung; alle außer dem Hauptordner sind aktive Worktrees. */
+function folders(versions: Record<string, string>) {
+  const at = new Map(Object.entries(versions).map(([base, there]) => [base, memoryFiles({ [path]: there })]))
+  const main = at.get(root)!
+  const of = (base: string) => at.get(base) ?? main
+  write.files = {
+    ...main,
+    readText: (base, ...more) => of(base).readText(base, ...more),
+    update: ((base: never, ...more: [never, never]) => of(base).update(base, ...more)) as EnvironmentFiles['update']
+  }
+  write.state.worktreesOf = () =>
+    [...at.keys()].filter((base) => base !== root).map((base) => ({ path: base })) as unknown as BoardWorktree[]
+}
 const inFiles = () => write.state.readWorkflow(write.files, root, '.scratch')
 async function shown() {
   const { tickets } = withBoardSessions(await inFiles(), write.state.sessions!.of(root))
@@ -97,18 +111,47 @@ describe('Von einem zum anderen', () => {
     expect(await seen()).toEqual(WORKS)
   })
 
-  it('auch nicht, was nur im Hauptordner steht, während das Board die Fassung im Worktree zeigt', async () => {
-    setup(text('sessions: ["s1"]\n'))
-    const copy = absolutePath('/env/wt')
-    const [main, there] = [write.files, memoryFiles({ [path]: text() })]
-    const at = (base: string) => (base === copy ? there : main)
-    write.files = {
-      ...main,
-      readText: (base, ...more) => at(base).readText(base, ...more),
-      update: ((base: never, ...more: [never, never]) => at(base).update(base, ...more)) as EnvironmentFiles['update']
+  it('auch nicht, was nur im Hauptordner oder in einem anderen Worktree steht, während das Board eine Fassung ohne sie zeigt', async () => {
+    const works = text('sessions: ["s1"]\n')
+    for (const versions of [
+      { '/env': works, '/env/wt': text() },
+      { '/env': text(), '/env/wt': text(), '/env/other': works }
+    ]) {
+      setup()
+      folders(versions)
+      await writeTicket(write, entryPath(path), undefined, byUser, absolutePath('/env/wt'))
+      expect(write.state.sessions!.of(root)).toEqual([])
     }
-    await writeTicket(write, entryPath(path), undefined, byUser, copy)
-    expect(write.state.sessions!.of(root)).toEqual([])
+  })
+
+  it('auch nicht der Agent, wenn erst eine andere Fassung den Chat in der Datei nennt', async () => {
+    await byAgent()
+    await write.files.update(root, entryPath(path), async () => text('sessions: ["s1"]\n'))
+    expect(await seen()).toEqual(WORKS)
+  })
+
+  it('auch nicht über ein anderes Ticket mit derselben Nummer', async () => {
+    const works = text('sessions: ["s1"]\n')
+    const second = '.scratch/chat/issues/01-zwei.md'
+    write.files = memoryFiles({ [path]: works, [second]: text().replace('Eins', 'Zwei') })
+    await writeTicket(write, entryPath(second), undefined, byUser)
+    const { tickets } = withBoardSessions(await inFiles(), write.state.sessions!.of(root))
+    expect(tickets.find((one) => one.path === path)?.onlyLinked).toBeUndefined()
+  })
+
+  it('auch nicht über ein verschwundenes Ticket mit demselben Titel', async () => {
+    const works = text('sessions: ["s1"]\n')
+    await change(byUser)
+    write.state.readWorkflow = createWorkflowReader()
+    write.files = memoryFiles({ '.scratch/west/issues/07-eins.md': works.replace('# 01', '# 07') })
+    expect(await seen()).toEqual(WORKS)
+  })
+
+  it('bleibt bloß verknüpft, was der Nutzer nach dem Agenten verknüpft', async () => {
+    await byAgent()
+    await change(byUser)
+    expect((await inFiles()).tickets[0]!.sessions).toEqual(['s1'])
+    expect(await seen()).toEqual(LINKED)
   })
 
   it('wird Arbeit, sobald der Agent es nennt oder ein Start aus dem Ticket kommt', async () => {

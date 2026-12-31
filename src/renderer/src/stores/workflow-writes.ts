@@ -16,7 +16,7 @@ import { reportError } from '../errors/report-error'
 import { isFeatureLink, type BoardLink, type TicketLink } from '../sessions/dialog-preset'
 import { describeChange, statusLabel } from '../workflow/ticket-words'
 import type { PendingChange } from '../workflow/ticket-view'
-import { samePending } from '../../../shared/workflow/pending-links'
+import { samePending, withWaiting } from '../../../shared/workflow/pending-links'
 import { relinkSteps, sessionOwners } from '../workflow/link-ticket'
 import { pendingNotice } from '../workflow/workflow-notices'
 import { NOTICE_TTL, useNoticesStore } from './notices'
@@ -271,7 +271,8 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
    * Wiederholen; beim Umhängen (`remember: false`) nicht, denn dort bleibt die
    * alte Verknüpfung stehen und ein späteres Wiederholen hinge sie doppelt an.
    */
-  async function writeLink(link: BoardLink & { sessionId: SessionId }, remember = true): Promise<boolean> {
+  async function writeLink(wished: BoardLink & { sessionId: SessionId }, remember = true): Promise<boolean> {
+    const link = isFeatureLink(wished) ? wished : withWaiting(wished, failedLinks.value)
     const done = isFeatureLink(link)
       ? await featureLinkWritten(link.feature, link.sessionId)
       : await ticketLinkWritten(link)
@@ -340,8 +341,11 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
     if (target && !place) return false
     const ids = linkIdsOf(sessionId)
     const { add, drop } = relinkSteps(sessionOwners(ids, state.tickets, state.features), target, from)
-    const linked = drop && worksAt(drop, ids) ? undefined : (true as const)
-    if (add && !(await writeLink({ ...add, ...('path' in add && { linked }), sessionId }, !drop))) return false
+    const works = !!drop && worksAt(drop, ids)
+    // Dort bloß verknüpft: Sonst arbeitete sie nach dem Umzug an keinem von beiden.
+    const onto = add ?? (works && target && !isFeatureLink(target) && !worksAt(target, ids) ? target : undefined)
+    const linked = works ? undefined : (true as const)
+    if (onto && !(await writeLink({ ...onto, ...('path' in onto && { linked }), sessionId }, !drop))) return false
     const links = m().workflow.links
     if (drop && !(await unlinkFrom(drop, ids))) {
       notices.showNotice(links.unlinkFailed)

@@ -13,6 +13,11 @@ const MAX_PENDING_LINKS = 100
 type LinkPlace = Pick<PendingLink, 'sessionId' | 'path'>
 /** Eine Session kann mehrere Ziele haben (remote-control/536); jedes steht für sich. */
 export const samePending = (a: LinkPlace, b: LinkPlace): boolean => a.sessionId === b.sessionId && a.path === b.path
+/** Wartet für dasselbe Ziel noch die Verknüpfung eines Starts, bleiben ihre Bedeutung und ihre Zielspalte (536). */
+export function withWaiting<T extends PendingLink>(link: T, waiting: readonly PendingLink[]): T {
+  const start = waiting.find((one) => samePending(one, link))
+  return start && !start.linked ? { ...link, linked: undefined, stage: link.stage ?? start.stage } : link
+}
 const keyOf = ({ sessionId, path }: LinkPlace): string => JSON.stringify([sessionId, path])
 
 const byEnvironment = new Map<string, Map<string, PendingLink>>()

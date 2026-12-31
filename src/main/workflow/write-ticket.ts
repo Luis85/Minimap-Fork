@@ -154,12 +154,22 @@ async function releaseRows(write: BoardWrite, ticket: Ticket, sessionIds: readon
   return state.sessions.unlink(environmentPath, looseFrom('ticket', own, sessionIds, targets))
 }
 
-/** Ob die Session vor dem Schreiben schon am Ticket hängt, auch nur in der Fassung des Hauptordners. */
-async function alreadyLinked(write: BoardWrite, ticket: Ticket, id: SessionId, copy?: AbsolutePath): Promise<boolean> {
-  const { state, files, environmentPath } = write
-  if (withTicketSessions(ticket, state.sessions?.of(environmentPath) ?? []).sessions.includes(id)) return true
-  const main = copy && (await readEntry(files, environmentPath, ticket.path))
-  return !!main && !!readTicket(ticket.path, main.text, main.version)?.sessions.includes(id)
+/**
+ * Ob die Session vor dem Schreiben schon in der Datei steht, in irgendeiner Fassung, oder am Ticket arbeitet. Auch eine
+ * Fassung, die sich nicht lesen lässt, zählt: Dann hält die Session das Ticket.
+ */
+async function alreadyLinked({ state, files, environmentPath }: BoardWrite, ticket: Ticket, id: SessionId) {
+  const { sessions, onlyLinked = [] } = withTicketSessions(ticket, state.sessions?.of(environmentPath) ?? [])
+  if (ticket.sessions.includes(id) || (sessions.includes(id) && !onlyLinked.includes(id))) return true
+  const copies = (state.worktreesOf?.(environmentPath) ?? []).map(({ path }) => gitFolder(path))
+  const inFiles = await Promise.all(
+    [environmentPath, ...copies].map(async (base) => {
+      const read = await files.readText(base, ticket.path)
+      if ('reason' in read) return read.reason !== 'missing'
+      return !!readTicket(ticket.path, read.text, read.version)?.sessions.includes(id)
+    })
+  )
+  return inFiles.includes(true)
 }
 
 /**
@@ -212,7 +222,7 @@ export async function writeTicket(
         refused = 'outside'
         return undefined
       }
-      if (change.kind === 'linkSession') known = await alreadyLinked(write, ticket, change.sessionId, copy)
+      if (change.kind === 'linkSession') known = await alreadyLinked(write, ticket, change.sessionId)
       const facts = await gatherFacts(write, ticket, change, copy)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
       if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text, text))) {

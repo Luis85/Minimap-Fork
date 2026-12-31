@@ -153,6 +153,37 @@ describe('Nur verknüpft oder an der Arbeit (remote-control/536)', () => {
     expect(linkChanges()).toMatchObject([{ linked: true }])
   })
 
+  it('arbeitet nach dem Ziehen am neuen weiter, auch wenn die Session dort schon bloß verknüpft war', async () => {
+    workflow.snapshot = snapshot({
+      tickets: [
+        ticket({ feature: 'alpha', number: '01', path: T01, sessions: ['s-2'] }),
+        ticket({ feature: 'alpha', number: '02', path: T02, sessions: ['s-2'], onlyLinked: [sid('s-2')] })
+      ]
+    })
+    await useWorkflowWritesStore().relinkSession(sid('s-2'), { path: T02 }, { path: T01 })
+    const calls = fakeApi().workflow.update.mock.calls.map(([{ path, change }]) => [path, change])
+    expect(calls).toEqual([
+      [T02, { kind: 'linkSession', sessionId: 's-2', stage: undefined, linked: undefined }],
+      [T01, { kind: 'unlinkSession', sessionIds: ['s-2'] }]
+    ])
+  })
+
+  it('behält beim Verknüpfen von Hand, was eine wartende Startverknüpfung an diesem Ticket sagt', async () => {
+    const api = fakeApi()
+    const writes = useWorkflowWritesStore()
+    api.workflow.update.mockResolvedValue({ kind: 'refused', reason: 'outside' })
+    await writes.writeLink({ path: T02, stage: 'build', sessionId: sid('s-2') })
+    await writes.relinkSession(sid('s-2'), { path: T02 })
+    const start = { sessionId: 's-2', path: T02, stage: 'build' }
+    expect(writes.failedLinks).toEqual([start])
+    expect(api.workflow.rememberLink).toHaveBeenLastCalledWith(start)
+    api.workflow.update.mockResolvedValue({ kind: 'saved', ticket: workflow.tickets[1]! })
+    await writes.relinkSession(sid('s-2'), { path: T02 })
+    expect(linkChanges()).toHaveLength(3)
+    expect(linkChanges()[2]).toEqual({ kind: 'linkSession', sessionId: 's-2', stage: 'build', linked: undefined })
+    expect(writes.failedLinks).toEqual([])
+  })
+
   it('schreibt nichts an einem Ticket, an dem die Session schon arbeitet', async () => {
     await useWorkflowWritesStore().relinkSession(sid('s-1'), { path: T01 })
     expect(linkChanges()).toEqual([])

@@ -150,7 +150,36 @@ it.each([
   const sessions = jsonBoardSessions(memoryAppData().appData, 'posix')
   deps.board = { ...deps.board, sessions }
   if (linked)
-    sessions.link(environment, [{ kind: 'ticket', id: 'board/12', title: 'Karte', session: chat, linked: true }])
+    sessions.link(environment, [
+      { kind: 'ticket', id: 'board/12', title: 'Karte', session: chat, linked: true, file: TICKET }
+    ])
+  expect(await startTicketUnattended(deps, environment, TICKET)).toHaveProperty(linked ? 'sessionId' : 'reason')
+  expect(cli).toHaveBeenCalledTimes(linked ? 1 : 0)
+  native.dispose()
+})
+
+it.each([
+  ['startet nicht, wenn der Chat während der Vorbereitung anfängt, daran zu arbeiten', undefined],
+  ['startet, wenn der Agent es währenddessen nur verknüpft', true as const]
+])('%s (remote-control/536)', async (_name, linked) => {
+  const { native, activity } = setup()
+  const opened = await native.open(environment)
+  if ('reason' in opened) throw Error(opened.reason)
+  const session = opened.value.snapshot.sessionId
+  await put(environment, TICKET, ticketText())
+  const cli = vi.fn<ClaudeProcess['runClaude']>(started)
+  const sessions = jsonBoardSessions(memoryAppData().appData, 'posix')
+  const row = { kind: 'ticket' as const, id: 'board/12', title: 'Karte', session }
+  // Eine Zeile gibt es schon vorher: Beim zweiten Blick zählt sie nicht als Eintrag der Datei.
+  if (linked) sessions.link(environment, [{ ...row, linked }])
+  const { deps } = startDependencies(cli, {
+    prepare: async () => {
+      sessions.link(environment, [{ ...row, ...(linked && { linked }) }])
+      return { ok: true }
+    }
+  })
+  deps.ticketAvailable = activity.ticketAvailable
+  deps.board = { ...deps.board, sessions }
   expect(await startTicketUnattended(deps, environment, TICKET)).toHaveProperty(linked ? 'sessionId' : 'reason')
   expect(cli).toHaveBeenCalledTimes(linked ? 1 : 0)
   native.dispose()

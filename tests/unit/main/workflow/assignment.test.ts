@@ -107,7 +107,8 @@ it('beginnt den Auftrag auch, wenn der Nutzer vorher einen Chat bloß verknüpft
   const { title, hash } = ticket(text)
   await store.begin(state, root, config, entry, hash)
   expect(store.read(root, entry)).toBeNull()
-  state.sessions.link(root, [{ kind: 'ticket', id: ticketId(ticket(text)), title, session: sid('s1'), linked: true }])
+  const [id, byHand] = [ticketId(ticket(text)), { linked: true as const, file: ticket(text).path }]
+  state.sessions.link(root, [{ kind: 'ticket', id, title, session: sid('s1'), ...byHand }])
   await store.begin(state, root, config, entry, hash)
   expect(store.read(root, entry)?.hash).toBe(hash)
 })

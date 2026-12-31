@@ -18,7 +18,10 @@ const board = (...tickets: [number: string, title: string, sessions?: string[]][
     root: '.scratch',
     features: [],
     unreadable: [],
-    tickets: tickets.map(([number, title, sessions = []]) => ({ feature: 'chat', number, title, sessions }))
+    tickets: tickets.map(([number, title, sessions = []]) => ({
+      ...{ feature: 'chat', number, title, sessions },
+      path: `chat/${number}`
+    }))
   }) as unknown as WorkflowSnapshot
 const shown = (snapshot: WorkflowSnapshot, ...rows: BoardSession[]) =>
   withBoardSessions(snapshot, rows).tickets.map(({ sessions }) => sessions)
@@ -46,16 +49,32 @@ const linked = (one: BoardSession): BoardSession => ({ ...one, linked: true })
 describe('bloß verknüpft oder an der Arbeit (536)', () => {
   const snapshot = board(['01', 'Eins', ['s1']], ['02', 'Zwei'])
 
-  it('nennt, wozu eine Zeile es sagt, auch in der Datei, und keine, die daran arbeitet', () => {
+  /** Von Hand verknüpft, beim Schreiben dieser Datei. */
+  const byHand = (one: BoardSession, file = one.id): BoardSession => ({ ...linked(one), file })
+  const links = (rows: BoardSession[]) => withBoardSessions(snapshot, rows).tickets.map(({ onlyLinked }) => onlyLinked)
+
+  it('nennt, wozu eine Zeile es sagt, und keine, die daran arbeitet', () => {
     const rows = [
-      ...[linked(row('chat/01', 'Eins')), linked(row('chat/01', 'Eins', 's2'))],
+      ...[byHand(row('chat/01', 'Eins')), linked(row('chat/01', 'Eins', 's2'))],
       ...[row('chat/02', 'Zwei', 's3'), linked(row('chat/02', 'Zwei', 's3'))]
     ]
-    const { tickets } = withBoardSessions(snapshot, rows)
-    expect(tickets.map(({ onlyLinked }) => onlyLinked)).toEqual([['s1', 's2'], undefined])
+    expect(links(rows)).toEqual([['s1', 's2'], undefined])
     expect(withTicketSessions(snapshot.tickets[0]!, rows)).toMatchObject({
       ...{ sessions: ['s1', 's2'], onlyLinked: ['s1', 's2'] }
     })
+  })
+
+  it('glaubt es zu einer Session in der Datei nur einer Zeile, die beim Schreiben genau dieser Datei entstand', () => {
+    const others = [
+      linked(row('chat/01', 'Eins')),
+      byHand(row('chat/01', 'Früher')),
+      byHand(row('chat/09', 'Eins'), 'chat/01'),
+      byHand(row('chat/01', 'Eins'), 'chat/01-zwei')
+    ]
+    for (const one of others) {
+      expect(links([one])).toEqual([undefined, undefined])
+      expect(withTicketSessions(snapshot.tickets[0]!, [one]).onlyLinked).toBeUndefined()
+    }
   })
 })
 
@@ -94,6 +113,15 @@ describe('Ablage', () => {
     store.link(root, [linked(row('chat/01', 'Eins'))])
     expect(store.of(root)[0]).toEqual(row('chat/01', 'Eins'))
     expect(heard).toHaveBeenCalledTimes(2)
+  })
+
+  it('merkt sich die Datei, sobald der Nutzer verknüpft, und behält sie, wenn danach der Agent verknüpft', () => {
+    const store = jsonBoardSessions(memoryAppData().appData, 'posix')
+    const byHand = { ...linked(row('chat/01', 'Eins')), file: 'chat/01' }
+    store.link(root, [linked(row('chat/01', 'Eins'))])
+    store.link(root, [byHand])
+    store.link(root, [linked(row('chat/01', 'Eins'))])
+    expect(store.of(root)).toEqual([byHand])
   })
 
   it('meldet nur wirkliche Änderungen, mit der Umgebung', () => {

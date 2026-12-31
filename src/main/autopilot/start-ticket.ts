@@ -121,6 +121,8 @@ const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailur
  */
 interface StartPlan extends SelectedTicket {
   entry: EntryPath
+  /** Das Ticket mit den Verknüpfungen, die der Rechner sich jetzt dazu merkt. */
+  now: () => Ticket
   needed: EntryPath[]
   config: WorkflowConfig
   owner: Connection
@@ -165,7 +167,8 @@ async function planStart(
   const found = await selectedTicket(deps.files, environmentPath, entry, existing, settings)
   if ('reason' in found) return found
   const { base } = found
-  const ticket = withTicketSessions(found.ticket, deps.board.sessions?.of(environmentPath) ?? [])
+  const now = () => withTicketSessions(found.ticket, deps.board.sessions?.of(environmentPath) ?? [])
+  const ticket = now()
   const language = deps.language()
   const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
   if (typeof template === 'string') return early(template)
@@ -185,7 +188,7 @@ async function planStart(
   const needed = neededFiles(base === environmentPath, entry, feature)
   return {
     entry,
-    ...{ ...found, ticket },
+    ...{ ...found, ticket, now },
     needed,
     config,
     owner,
@@ -491,7 +494,7 @@ async function launchSession(
   async function canLaunch() {
     if (deps.canLaunch && !(await deps.canLaunch())) return false
     const allowed = await eligible(deps, environmentPath, plan, settings)
-    const available = await (deps.ticketAvailable?.(environmentPath, plan.ticket, verify) ?? verify())
+    const available = await (deps.ticketAvailable?.(environmentPath, plan.now(), verify) ?? verify())
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {

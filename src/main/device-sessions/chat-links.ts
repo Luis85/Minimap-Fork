@@ -24,10 +24,12 @@ import { readDocument } from './documents'
 import type { NativeItem, RemoteSources } from './sources'
 import { linksIn, type LinksNow } from './links-in'
 import {
+  keyOf,
   linkQuestion,
   overtaken,
   plannedLinks,
   reached,
+  withoutSuccessor,
   type LinkChanges,
   type LinkStep,
   type PlannedLink
@@ -57,7 +59,6 @@ const chatOf = ({ snapshot: { sessionId, providerId, accountId } }: NativeItem):
   accountId
 })
 const refOf = ({ kind, id }: LinkRef): LinkRef => ({ kind, id })
-const keyOf = (step: LinkStep): string => linkKey(step.how === 'link' ? step.wish : step.link)
 const listOf = <T extends LinkRef>(one: T | readonly T[] | undefined): readonly T[] =>
   one === undefined ? [] : 'kind' in one ? [one] : one
 
@@ -170,7 +171,11 @@ export function linkedChats(
         return !failure
       })
       const old = now.links.filter((one) => made.some(({ replaces }) => replaces.some((other) => sameLink(one, other))))
-      const asked = now.links.filter((one) => open.some((step) => step.how === 'unlink' && sameLink(step.link, one)))
+      const held = withoutSuccessor(wished, failed)
+      for (const [step, reason] of held) failed.set(keyOf(step), reason)
+      const asked = now.links.filter((one) =>
+        open.some((step) => step.how === 'unlink' && !held.has(step) && sameLink(step.link, one))
+      )
       const left = await remove(item, now.targets, [...asked, ...old.filter((one) => !asked.includes(one))], tell)
       for (const [link, failure] of left) {
         const step = made.find(({ replaces }) => replaces.some((other) => sameLink(link, other)))

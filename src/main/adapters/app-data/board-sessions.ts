@@ -13,7 +13,8 @@ const schema = v.object({
   id: v.pipe(v.string(), v.nonEmpty()),
   title: v.string(),
   session: sessionIdSchema,
-  linked: v.exactOptional(v.literal(true))
+  linked: v.exactOptional(v.literal(true)),
+  file: v.exactOptional(v.string())
 })
 const same = (one: BoardSession, other: BoardSession): boolean =>
   one.kind === other.kind && one.id === other.id && one.session === other.session
@@ -22,7 +23,8 @@ const same = (one: BoardSession, other: BoardSession): boolean =>
 function added(rows: BoardSession[], one: BoardSession): BoardSession[] {
   const known = rows.find((row) => same(row, one))
   if (!known) return [...rows, one]
-  return known.linked && !one.linked ? rows.map((row) => (row === known ? one : row)) : rows
+  const byHand = one.file !== undefined && (one.file !== known.file || one.title !== known.title)
+  return known.linked && (!one.linked || byHand) ? rows.map((row) => (row === known ? one : row)) : rows
 }
 
 /** Unter Windows gilt jede Schreibweise des Ordners; geschrieben wird unter der ersten. */

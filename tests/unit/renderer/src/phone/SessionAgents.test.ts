@@ -275,6 +275,20 @@ describe('Auf der Seite des Agenten', () => {
     expect(page.find('section[aria-label="Verknüpft"]').exists()).toBe(false)
   })
 
+  it('sagt, wenn sich die Ziele nicht laden ließen, statt keine zu zeigen, und versucht es auf Wunsch noch einmal', async () => {
+    computer.rows[0]!.agent = mia.address
+    const place = `${project}/${mia.address}`
+    computer.agentLinks.set(place, {} as never)
+    const page = await agentPage('Mia')
+    const section = page.get('section[aria-label="Verknüpft"]')
+    expect(section.get('[role="alert"]').text()).toBe('Nicht geladen')
+    computer.agentLinks.set(place, { links: [{ kind: 'epic', id: 'handy', title: 'Handy', session: 'a' }] })
+    await section.get('button').trigger('click')
+    await settle()
+    expect(section.find('[role="alert"]').exists()).toBe(false)
+    expect(section.findAll('li')).toHaveLength(1)
+  })
+
   it('lässt ohne das Recht weder anhängen noch lösen', async () => {
     computer.rows[0]!.agent = mia.address
     computer.state.control = false

@@ -20,13 +20,19 @@ function holderOf(row: Named, targets: readonly Named[]): string | undefined {
 const joined = <T extends { sessions: SessionId[] }>(one: T, rows: readonly BoardSession[] | undefined): T =>
   rows?.length ? { ...one, sessions: [...new Set([...one.sessions, ...rows.map(({ session }) => session)])] } : one
 
+/** Ob diese Zeile entstand, als der Nutzer die Session von Hand in genau dieses Ticket schrieb. */
+const writtenByHand = ({ linked, file, id, title }: BoardSession, ticket: Ticket): boolean =>
+  linked === true && file === ticket.path && id === ticketId(ticket) && title === ticket.title
+
 /**
- * Beim Ticket dazu, welche bloß verknüpft sind. Das sagt nur eine Zeile mit `linked`, auch zu einer Session in der Datei;
- * ohne eine arbeitet daran, wer dort steht (remote-control/536).
+ * Beim Ticket dazu, welche bloß verknüpft sind (remote-control/536). Wer in der Datei steht, arbeitet daran, außer eine
+ * Zeile belegt das Verknüpfen von Hand (`writtenByHand`): Sonst gäbe eine, die nur ähnlich heißt oder zu einer anderen
+ * Fassung gehört, das Ticket für einen zweiten Schreiber frei.
  */
 function joinedTicket(ticket: Ticket, rows: readonly BoardSession[] = []): Ticket {
+  const says = rows.filter((row) => !ticket.sessions.includes(row.session) || writtenByHand(row, ticket))
   const working = new Set(rows.flatMap(({ linked, session }) => (linked ? [] : [session])))
-  const onlyLinked = [...new Set(rows.map(({ session }) => session))].filter((id) => !working.has(id))
+  const onlyLinked = [...new Set(says.map(({ session }) => session))].filter((id) => !working.has(id))
   return { ...joined(ticket, rows), ...(onlyLinked.length > 0 && { onlyLinked }) }
 }
 
@@ -77,7 +83,7 @@ export const namedTickets = (tickets: readonly Ticket[]): Named[] =>
 
 /**
  * Was sich der Rechner merkt, wenn eine Session in die Datei kommt. Verknüpft der Nutzer sie bloß (`linked`), eine Zeile,
- * die das sagt; war sie schon am Ticket (`known`), bleibt es, wie es war. Sonst arbeitet sie daran, und eine Zeile
+ * die das für diese Datei sagt; stand sie schon darin oder arbeitet sie daran (`known`), bleibt es, wie es war. Sonst arbeitet sie daran, und eine Zeile
  * braucht es nur, wenn eine andere noch das Gegenteil sagt.
  */
 export function rowForLink(
@@ -86,7 +92,7 @@ export function rowForLink(
   rows: readonly BoardSession[]
 ): BoardSession | undefined {
   const row = { kind: 'ticket' as const, id: ticketId(ticket), title: ticket.title, session }
-  if (linked) return known ? undefined : { ...row, linked }
+  if (linked) return known ? undefined : { ...row, linked, file: ticket.path }
   const denied = (one: BoardSession) =>
     one.linked && one.kind === 'ticket' && one.session === session && (one.id === row.id || one.title === row.title)
   return rows.some(denied) ? row : undefined
