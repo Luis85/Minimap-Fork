@@ -1,10 +1,8 @@
 <script setup lang="ts">
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
 import { agentSections, ownedSessions } from '../../sessions/owned-sessions'
-import AgentSessions from '../agent-chats/AgentSessions.vue'
 import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
 import type { ChatProject } from '../../inbox/agent-chats'
-import GroupTitle from '../ui/GroupTitle.vue'
 import { computed, nextTick, onUnmounted, shallowRef } from 'vue'
 import { useChatMoves } from '../../composables/use-chat-moves'
 import { useChatOrder } from '../../composables/use-chat-order'
@@ -17,6 +15,7 @@ import { treeOf, treesOf, type ChatTree } from '../../sessions/tree'
 import GrantList from '../grants/GrantList.vue'
 
 import AgentPicker from './AgentPicker.vue'
+import AgentSectionTop from './AgentSectionTop.vue'
 import SessionListState from './SessionListState.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
@@ -99,6 +98,7 @@ async function closeLook(): Promise<void> {
 }
 /** Für Vorleser; zu sehen ist es an der Zeile. */
 const told = shallowRef('')
+const news = computed(() => (released.value === undefined ? told.value : t.value.owners.released(released.value)))
 async function attached(title: string, agent: string): Promise<void> {
   told.value = t.value.owners.attached(title, agent)
   await closeLook()
@@ -136,18 +136,11 @@ onUnmounted(() => own.edit(undefined))
       />
       <StartingRow v-if="begun !== undefined" :text="begun" />
       <template v-for="{ key, name, items, group } in sections" :key="key">
-        <section v-if="order.group === 'agent'" class="-mx-2">
-          <GroupTitle class="wrap-anywhere"
-            >{{ name ?? t.chats.unassigned }} · {{ items.length + (group?.trees.length ?? 0) }}</GroupTitle
-          >
-          <AgentSessions
-            v-if="items.length"
-            :rows="items"
-            :seen="inbox.seen"
-            :archive="false"
-            @open="$emit('open', $event.id)"
-          />
-        </section>
+        <AgentSectionTop
+          v-if="order.group === 'agent'"
+          :section="{ key, name, items, group }"
+          @open="$emit('open', $event.id)"
+        />
         <SessionGroup
           v-if="group"
           :group="group"
@@ -165,9 +158,7 @@ onUnmounted(() => own.edit(undefined))
         />
       </template>
       <span class="visually-hidden" role="status">{{ said }}</span>
-      <span class="visually-hidden" role="status">{{
-        released === undefined ? told : t.owners.released(released)
-      }}</span>
+      <span class="visually-hidden" role="status">{{ news }}</span>
       <AgentPicker v-if="looks?.tree" :tree="looks.tree" @close="closeLook" @done="attached(looks.row.title, $event)" />
       <RowSheet
         v-else-if="looks && looks.part !== 'agent'"

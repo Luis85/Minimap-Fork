@@ -172,6 +172,22 @@ it('gruppiert nach Agent: Angehängtes steht unter seinem Namen, ein entfernter 
   expect(headings(page)).toEqual(['Mia · 2', 'Ohne Zuordnung · 1'])
 })
 
+it('trennt zwei gleichnamige Agenten und folgt einem neuen Namen', async () => {
+  const twin = { address: 'agent:design-2', name: 'Mia' }
+  computer.inbox.list.projects[0]!.contacts!.push(twin)
+  computer.rows[0]!.agent = mia.address
+  computer.rows[2]!.agent = twin.address
+  const page = await sessions()
+  expect(row(page, 'Server').text()).toContain('Mia · agent:design-2')
+  await page.get('select[aria-label="Gruppierung"]').setValue('agent')
+  await settle()
+  expect(headings(page)).toEqual(['Mia · agent:design · 1', 'Mia · agent:design-2 · 1'])
+  page.unmount()
+  twin.name = 'Lea'
+  history.replaceState(null, '', '/')
+  expect(headings(await pairedPage())).toEqual(['Lea · 1', 'Mia · 1'])
+})
+
 describe('Auf der Seite des Agenten', () => {
   it('hängt mehrere auf einmal an, zeigt sie dort und löst sie einzeln', async () => {
     const page = await agentPage('Mia')

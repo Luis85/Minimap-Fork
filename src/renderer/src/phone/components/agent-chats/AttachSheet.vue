@@ -39,7 +39,8 @@ async function attach(): Promise<void> {
 
 <template>
   <BottomSheet :title="t.owners.choose" :note="agent.name" steady @close="$emit('close')">
-    <form class="flex h-dvh max-h-full flex-col" @submit.prevent="attach">
+    <!-- Hier rollt nur die Liste: Der Auslauf des Blatts (24 px) liegt unter dem Knopf, statt ihn abzublenden. -->
+    <form class="relative z-1 -mb-6 flex h-dvh max-h-full flex-col" @submit.prevent="attach">
       <div v-if="free.length" class="flex-none px-4 pt-1 pb-2">
         <input
           v-model="query"
@@ -70,7 +71,7 @@ async function attach(): Promise<void> {
           {{ free.length ? t.owners.noHit : t.owners.none }}
         </p>
       </div>
-      <div class="flex-none px-4 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <div class="flex-none px-4 pt-2 pb-3">
         <p v-if="problem" class="mt-0 mb-2 text-error" role="alert">{{ t.owners.reason[problem] }}</p>
         <UButton type="submit" block size="lg" :loading="underway" :disabled="!picked.length || !online">{{
           t.owners.confirm(picked.length)

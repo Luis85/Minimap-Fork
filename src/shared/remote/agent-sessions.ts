@@ -18,7 +18,7 @@ export type RemoteAssignment = v.InferOutput<typeof remoteAssignment>
  * Warum nichts geändert ist. `gone`: Eine der Sessions oder das Recht gibt es nicht mehr. `closed`: Ein Projekt ist zu.
  * `no-agent`: Diesen Agenten gibt es im Projekt der Session nicht. `taken`: Eine gehört schon zu einem anderen.
  */
-export const assignRefusals = ['gone', 'closed', 'no-agent', 'taken', 'failed'] as const
+const assignRefusals = ['gone', 'closed', 'no-agent', 'taken', 'failed'] as const
 export type AssignRefusal = (typeof assignRefusals)[number]
 
 /** Ohne Grund ist es geschehen. */

@@ -66,6 +66,21 @@ it('überschreibt keinen anderen Agenten: Das zweite Gerät erfährt es, und nic
   expect(await owners()).toMatchObject({ [cli[0]!]: DESIGN, [cli[1]!]: undefined })
 })
 
+it('geht bei jeder Session der Liste, wo sie auch läuft', async () => {
+  const { assign, rows, device } = await setUp()
+  rows.push(inTerminal('c', { location: 'background' }), inTerminal('d', { location: 'terminal', hostApp: 'vscode' }))
+  const listed = async (): Promise<RemoteRow[]> => JSON.parse((await device.call('/sessions')).data)
+  const elsewhere = (await listed()).filter(({ kind }) => kind === 'terminal')
+  expect(new Set(elsewhere.map(({ place }) => place)).size).toBeGreaterThan(1)
+  expect(
+    await assign(
+      elsewhere.map(({ id }) => id),
+      DESIGN
+    )
+  ).toEqual({})
+  expect((await listed()).filter(({ agent }) => agent === DESIGN)).toHaveLength(4)
+})
+
 it('gibt eine Session frei, deren Agenten es nicht mehr gibt', async () => {
   const { assign, owners, own, agents } = await setUp()
   await assign([own], DESIGN)
