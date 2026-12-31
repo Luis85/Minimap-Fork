@@ -86,6 +86,7 @@ export const pullRequests = {
       : `Auf dem Rechner liegen ${count} Commits, die noch nicht auf ${platform} sind`,
   rewritten: (platform: string): string =>
     `Der Branch wurde auf ${platform} umgeschrieben, auf dem Rechner liegt noch der alte Stand`,
+  further: (platform: string): string => `${platform} ist weiter als dieser Rechner`,
   open: 'Offen',
   priority: 'Priorität · Rang 1 zuerst',
   restricted: 'Ausgeblendete PRs behalten ihren Rang',

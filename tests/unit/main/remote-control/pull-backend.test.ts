@@ -1,4 +1,5 @@
 /** Je Aufruf genau ein geprüftes Projekt. Weitere Worktrees dürfen die Prüfung nicht ausweiten. */
+import { noContent } from '@tests/fakes/pull-views'
 import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import { phoneNames, projectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
@@ -68,7 +69,7 @@ function setup() {
   const current = () => true
   const projects = projectIds(remote, current, phoneNames('schluessel'))
   const pulls = remotePulls({
-    source: () => ({ list, past, read, refresh: async () => ({ value: {} }) }),
+    source: () => ({ list, past, content: noContent, read, refresh: async () => ({ value: {} }) }),
     handover: () => undefined,
     renewed: async () => undefined,
     handToAutopilot: async (_target, work) => work(),

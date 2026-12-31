@@ -6,7 +6,7 @@ import type { NativeItem, PullSessions, PullViews } from '@src/main/device-sessi
 import type { RemoteTarget } from '@src/main/device-sessions/visible-sessions'
 import type { Session } from '@src/shared/session'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
-import { noPast } from '@tests/fakes/pull-views'
+import { noContent, noPast } from '@tests/fakes/pull-views'
 import { sid } from '@tests/fakes/session-id'
 import { absolutePath } from '@src/shared/brands'
 import { inTerminal, root, shared } from './computer'
@@ -33,6 +33,7 @@ async function computer(features: BacklogFeature[], named: string[] = []) {
   const glance = { id: 'pr', title: 'CSV', stage: null, draft: true, review: false, blocked: false, blockers: [] }
   const views: PullViews = {
     past: noPast,
+    content: noContent,
     refresh: async () => ({ value: {} }),
     read: async () => ({ reason: 'busy' }),
     list: async ({ root: path }) => ({

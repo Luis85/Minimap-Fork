@@ -188,7 +188,10 @@ export function createLive(remote: Remote) {
     /** Die Features, die sein Datensatz auf GitHub nennt; `undefined`, wenn er keine nennt oder nicht gelesen ist. */
     features: (project: string, { platform }: PullRequest): string[] | undefined =>
       platform ? projects.get(project)?.features.get(platform.head) : undefined,
-    /** `glance`: Wer gleich etwas zeigen will, bekommt nach kurzer Zeit nichts; das Lesen geht weiter und gilt beim nächsten Mal. */
+    /**
+     * Seine Tickets an der Spitze seines Branches auf dem Rechner, sonst am Commit auf GitHub (remote-control/531).
+     * `glance`: Wer gleich etwas zeigen will, bekommt nach kurzer Zeit nichts; das Lesen geht weiter und gilt beim nächsten Mal.
+     */
     async tickets(
       root: AbsolutePath,
       project: string,
@@ -196,11 +199,10 @@ export function createLive(remote: Remote) {
       glance = false
     ): Promise<CommitTicket[] | undefined> {
       const live = liveOf(project)
-      const published = pr.platform && live.tickets.get(pr.platform.head)
       const { commit } = pr
-      if (published?.length || !commit) return published ?? undefined
-      const read = tipOf(root, live, pr, commit)
-      return glance ? untilAborted(read, AbortSignal.timeout(GLANCE_MS), undefined) : read
+      const tip = commit ? tipOf(root, live, pr, commit) : undefined
+      const read = tip && (await (glance ? untilAborted(tip, AbortSignal.timeout(GLANCE_MS), undefined) : tip))
+      return read ?? (pr.platform && live.tickets.get(pr.platform.head)) ?? undefined
     }
   }
 }

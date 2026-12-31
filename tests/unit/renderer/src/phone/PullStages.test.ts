@@ -1,6 +1,7 @@
 // Ein Pull Request öffnet aus Git, die Plattform kommt nach (remote-control/214).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { remoteItems } from '@src/shared/remote'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { click, open, openTab, pairedPage, settle } from './phone-page'
@@ -75,6 +76,29 @@ it('steht aus Git da, solange GitHub nicht antwortet; Prüfungen und Diskussion 
   expect(page.find('[data-slot=pull-tabs]').exists()).toBe(false)
 })
 
+it('zeigt neue Tickets und Beschreibung vom Rechner von selbst und lässt stehen, was GitHub nannte', async () => {
+  const fetch = vi.fn(computer.fetch)
+  vi.stubGlobal('fetch', fetch)
+  const { page, panel } = await openPull({ checks, comments })
+  const asked = () => fetch.mock.calls.filter(([path]) => String(path).includes(remoteItems.pull)).length
+  const before = asked()
+  const row = { ...computer.pullsAtOnce.get('a') } as RemotePullView
+  const tickets = { items: [{ name: 'export/04 CSV schreiben', state: 'Fertig' }], total: 1 }
+  computer.pullsAtOnce.set('a', { ...row, view: { ...git, description: 'Neu beschrieben.', tickets } })
+  await settle(15_000)
+  expect(panel()).toMatch(/export\/04 CSV schreiben\s*Fertig.*Neu beschrieben/s)
+  // Fällt der Rechner kurz aus, bleibt alles stehen.
+  computer.pullsAtOnce.delete('a')
+  await settle(15_000)
+  expect(panel()).toContain('Neu beschrieben.')
+  await click(page, 'Prüfungen')
+  expect(panel()).toContain('Lint')
+  await click(page, 'Diskussion')
+  expect(panel()).toContain('Bitte prüfen')
+  // Dafür fragt niemand die Plattform.
+  expect(asked()).toBe(before)
+})
+
 it('nennt in einem Satz, was fehlt, und lässt stehen, was da ist', async () => {
   const { page, panel, arrive } = await openPull({ checks, problem: 'unavailable' })
   expect(panel()).toMatch(/^Nicht verfügbar\s*Erneut/)
@@ -95,12 +119,13 @@ it.each([
   [
     { ahead: 0, rewritten: true as const },
     'Der Branch wurde auf GitHub umgeschrieben, auf dem Rechner liegt noch der alte Stand'
-  ]
+  ],
+  [{ ahead: 0, further: true as const }, 'GitHub ist weiter als dieser Rechner']
 ])('zeigt den Stand von GitHub und sagt ruhig, was der Rechner anders hat (%o)', async (apart, sentence) => {
   const { page, panel } = await openPull({ checks, comments, apart })
   expect(page.get('[data-slot=apart]').text()).toBe(sentence)
   await click(page, 'Änderungen')
-  expect(panel()).toMatch(/^Auf dem Rechner|^Der Branch/)
+  expect(panel()).toMatch(/^Auf dem Rechner|^Der Branch|^GitHub ist weiter/)
   expect(panel()).toContain('src/export.ts')
   expect(panel()).not.toContain('Erneut versuchen')
   await click(page, 'Prüfungen')

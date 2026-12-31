@@ -21,6 +21,7 @@ import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
 import { touchedBy, type CheckOutcome, type ProjectCheck, type PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
+import { isRecorded } from './state'
 
 export { prTickets } from './checks'
 
@@ -60,9 +61,14 @@ interface PrTicket {
 function isBuilt({ ticket }: PrTicket, config: WorkflowConfig): boolean {
   return !!ticket && isBuiltColumn(columnOf(ticket, config), config)
 }
-function progressOf(tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
+/** So viele Tickets hat er; gelesen sind höchstens `MAX_TICKETS` davon. */
+const ticketCount = ({ tickets: named }: PullRequest, read: readonly PrTicket[]): number =>
+  Math.max(named.length, read.length)
+/** Was nicht gelesen ist, zählt als offen. */
+function progressOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
   if (!tickets.length) return {}
-  return { progress: { built: tickets.filter((ticket) => isBuilt(ticket, config)).length, total: tickets.length } }
+  const built = tickets.filter((ticket) => isBuilt(ticket, config)).length
+  return { progress: { built, total: ticketCount(pr, tickets) } }
 }
 
 /** Die jüngste Frage im ersten ungebauten Ticket, das eine hat: Der Autopilot baut der Reihe nach. */
@@ -121,7 +127,7 @@ function openGlance(pr: PullRequest, tickets: readonly PrTicket[], config: Workf
   const { platform, updatedAt } = pr
   const { ci, conflict } = platform?.signals ?? {}
   const handover = handoverOf(pr)
-  const { progress } = progressOf(tickets, config)
+  const { progress } = progressOf(pr, tickets, config)
   const question = handover === 'question' ? questionIn(tickets, config) : undefined
   // Alles gebaut und niemand mehr daran: Jetzt ist der Nutzer dran, auch wenn die Plattform noch einen Entwurf zeigt.
   const built = !!progress && progress.built === progress.total && !handover
@@ -334,7 +340,7 @@ export function viewOf(
 ): PrView {
   const { assignees, branch, platform } = pr
   // Die Liste der Plattform kann den Text kürzen; ohne eigenen Datensatz gilt der volle aus den Einzelheiten.
-  const full = pr.local || 'reason' in result ? undefined : result.value.description
+  const full = isRecorded(pr) || 'reason' in result ? undefined : result.value.description
   const description = full ?? pr.description
   return {
     description: startOf(description, MAX_DESCRIPTION),
@@ -345,7 +351,7 @@ export function viewOf(
     base: targetOf(pr),
     tickets: {
       items: tickets.map((ticket) => ticketView(ticket, config)),
-      total: Math.max(pr.tickets.length, tickets.length)
+      total: ticketCount(pr, tickets)
     },
     ...inspected(result, outcomes),
     ...('value' in result && result.value.projectChecks && pr.local && !pr.closed && { checksOpen: true as const })

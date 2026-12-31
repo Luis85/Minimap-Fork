@@ -2,7 +2,7 @@
  * Pull Requests auf dem Handy (remote-control/12): was der Hauptprozess selbst prüft und was über den lokalen Server mit
  * gültigem Zugang geht. Der Anbieter ist nachgestellt; nichts hier fragt GitHub.
  */
-import { noPast } from '@tests/fakes/pull-views'
+import { noContent, noPast } from '@tests/fakes/pull-views'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
@@ -56,6 +56,7 @@ function computer() {
     return { value: { project, items: [glance('github-org-' + project)], syncedAt: 400_000 } }
   })
   const read = vi.fn<Views['read']>(async ({ id }) => ({ value: { glance: glance(id), view } }))
+  const content = vi.fn<Views['content']>(noContent)
   const refresh = vi.fn<Views['refresh']>(async () => ({ value: {} }))
   const hand = vi.fn<Handover['hand']>(async () => ({ value: true }))
   const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'github' }))
@@ -64,7 +65,7 @@ function computer() {
   const chatsOn = vi.fn<Parts['chatsOn']>(async () => new Map())
   const own = jsonPullOrder(memoryAppData().appData)
   const pulls = remotePulls({
-    source: () => (state.on ? { list, past: noPast, read, refresh } : undefined),
+    source: () => (state.on ? { list, past: noPast, content, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
     renewed,
     handToAutopilot,
@@ -75,7 +76,7 @@ function computer() {
     nameOf: phoneNames('schluessel'),
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot, chatsOn }
+  return { pulls, open, state, clock, list, read, content, refresh, hand, renewed, handToAutopilot, chatsOn }
 }
 
 describe('im Hauptprozess', () => {
@@ -276,6 +277,45 @@ describe('im Hauptprozess', () => {
     expect(other).toMatchObject({ view: { head: 'b', apart: { ahead: 1 } } })
     expect(other).not.toHaveProperty('view.checks')
     expect(other).not.toHaveProperty('agoMs')
+  })
+
+  it('nennt immer die Tickets von jetzt, auch neben gemerkten Prüfungen und ohne die Plattform zu fragen', async () => {
+    const { pulls, read, content, clock } = computer()
+    const id = (await pulls.list()).rows[0]!.id
+    const checks: PrView['checks'] = [{ name: 'Lint', state: 'passed' }]
+    const old = { ...view, head: 'a', checks, descriptionCut: true as const }
+    read.mockResolvedValue({ value: { glance: glance('x', { progress: { built: 0, total: 1 } }), view: old } })
+    const now = (state: string, built: number, recorded = true) =>
+      content.mockResolvedValue({
+        value: {
+          glance: glance('x', { progress: { built, total: 1 } }),
+          view: { ...fromFiles, description: 'Neu', tickets: { items: [{ name: 'a/01', state }], total: 1 } },
+          recorded
+        }
+      })
+    const { comments: _comments, ...fromFiles } = view
+    now('Bauen', 0)
+    // Auch der volle Stand trägt, was seit seinem Beginn auf dem Rechner geschah.
+    expect(await pulls.read(id)).toMatchObject({ view: { checks, description: 'Neu', tickets: { total: 1 } } })
+    clock.advance(4_000)
+    now('Prüfen', 1)
+    for (const shown of [await pulls.readAtOnce(id), await pulls.read(id)]) {
+      expect(shown).toMatchObject({
+        row: { progress: { built: 1, total: 1 } },
+        view: { checks, description: 'Neu', tickets: { items: [{ state: 'Prüfen' }] } }
+      })
+      expect(shown).not.toHaveProperty('view.descriptionCut')
+    }
+    // Ohne eigene Akte ist der Text der Liste gekürzt: Dann gilt der aus den Einzelheiten.
+    clock.advance(4_000)
+    now('Prüfen', 1, false)
+    expect(await pulls.readAtOnce(id)).toMatchObject({
+      view: { description: 'Export', tickets: { items: [{ state: 'Prüfen' }] } }
+    })
+    expect(read).toHaveBeenCalledOnce()
+    clock.advance(4_000)
+    content.mockResolvedValue({ reason: 'missing' })
+    expect(await pulls.readAtOnce(id)).toBeUndefined()
   })
 
   it('vergisst den gemerkten Stand mit einer Übergabe', async () => {

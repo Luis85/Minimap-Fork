@@ -83,6 +83,7 @@ export const pullRequests: PullRequestsMessages = {
       ? `1 commit on the computer is not on ${platform} yet`
       : `${count} commits on the computer are not on ${platform} yet`,
   rewritten: (platform) => `The branch was rewritten on ${platform}; the computer still has the old version`,
+  further: (platform) => `${platform} is ahead of this computer`,
   open: 'Open',
   priority: 'Priority · rank 1 first',
   restricted: 'Hidden PRs keep their rank',

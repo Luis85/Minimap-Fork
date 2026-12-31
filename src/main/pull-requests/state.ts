@@ -153,6 +153,13 @@ export function joinIdentity(state: ProjectState, p: PullRequest) {
     state.order = state.order.filter((id) => id !== p.id).map((id) => (id === linked.id ? p.id : id))
   }
 }
+/**
+ * Ob es seine Akte auf diesem Rechner gibt, in einer Arbeitskopie oder einem Branch. Dann nennt sie Titel, Beschreibung und
+ * Tickets, auch wenn die Plattform anderes sagt (remote-control/531).
+ */
+export const isRecorded = ({ local, commit }: Pick<PullRequest, 'local' | 'commit'>): boolean =>
+  local || commit !== undefined
+
 function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
   const personal = state.personal[p.id]
   const item = {
@@ -162,9 +169,8 @@ function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
   }
   if (!personal) return item
   // Stufe und Arbeitsstand sagt der Datensatz, auch einer aus einem nicht ausgecheckten Branch.
-  const recorded = p.local || p.commit !== undefined
   const { favorite, notes, approval, sessions, approvedAt, assignments = [] } = personal
-  return recorded
+  return isRecorded(p)
     ? { ...item, favorite, notes: [...notes], approval, sessions, approvedAt, assignments }
     : { ...item, ...personal }
 }

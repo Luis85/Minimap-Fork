@@ -54,6 +54,17 @@ export const pullRequestView = defineCapability({
         sync: false
       }),
       /**
+       * Nur, was in der Akte und den Tickets auf dem Rechner steht (remote-control/531): ohne Netz und ohne Vergleich der
+       * Dateien, so günstig, dass eine offene Seite es immer wieder fragt. `recorded`: Es gibt die Akte hier; sonst kommt
+       * die Beschreibung gekürzt aus der Liste der Plattform.
+       */
+      content: method({
+        input: v.object({ root, id: v.string() }),
+        output: v.object({ glance: prGlance, view: prView, recorded: v.boolean() }),
+        reasons: ['busy', 'missing'],
+        sync: false
+      }),
+      /**
        * Die Einzelheiten; fragt GitHub, wenn der PR dort liegt. Was fehlt, begründet `problem`. `local`: nur, was der
        * Rechner hat, ohne auf die Plattform zu warten; was dort fehlt, ist dann kein Problem.
        */

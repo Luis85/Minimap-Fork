@@ -14,9 +14,13 @@ export function usePrApart(source: () => Compared | undefined) {
   return computed(() => {
     const { platform, apart } = source() ?? {}
     if (!platform || !apart) return undefined
-    const { ahead, rewritten, platforms } = messages.value.pullRequests
+    const { ahead, rewritten, further, platforms } = messages.value.pullRequests
     const name = platforms[platform]
-    const said = [...(apart.rewritten ? [rewritten(name)] : []), ...(apart.ahead > 0 ? [ahead(apart.ahead, name)] : [])]
+    const said = [
+      ...(apart.rewritten ? [rewritten(name)] : []),
+      ...(apart.further ? [further(name)] : []),
+      ...(apart.ahead > 0 ? [ahead(apart.ahead, name)] : [])
+    ]
     return said.join('. ')
   })
 }
