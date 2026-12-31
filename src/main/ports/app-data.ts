@@ -38,7 +38,7 @@ export const APP_FILES = {
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
-  /** Der alte gemeinsame Bestand der Chats und die drei Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
+  /** Der alte gemeinsame Bestand der Chats und die vier Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
   nativeSessions: 'native-sessions.json',
   /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
   nativeSessionsTail: 'native-sessions-tail.json',
@@ -46,6 +46,8 @@ export const APP_FILES = {
   nativeOwnerOptions: 'native-owner-options.json',
   /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
   nativeAllowedBy: 'native-allowed-by.json',
+  /** Startbelege aus dem gemeinsamen Bestand vor dem Umzug der Chats. */
+  nativeCommandReceipts: 'native-command-receipts.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
