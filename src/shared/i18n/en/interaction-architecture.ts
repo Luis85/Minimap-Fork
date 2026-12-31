@@ -2,6 +2,7 @@
 import type { InteractionArchitectureMessages } from '../de/interaction-architecture'
 
 export const interactionArchitecture: InteractionArchitectureMessages = {
+  review: { open: 'Open', decided: 'Decided', suggest: 'Proposal', cost: 'Trade-off', round: 'Revision' },
   views: 'View',
   viewKind: {
     context: 'System context',

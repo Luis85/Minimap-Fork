@@ -35,7 +35,10 @@ export function composeWorkPhase(
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
   const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files, events })
   const protectRemoval = createRemovalProtection(
-    { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
+    {
+      ...{ files, workContexts, ports: parts.pluginPorts, log },
+      ...{ prProfile: profile.pullRequests, workflows: profile.workflows }
+    },
     () => late.get('git')
   )
   const gitService = assembleGit({
@@ -108,7 +111,7 @@ export function composeWorkPhase(
         automation: gitService.automation,
         github: parts.github,
         handedPulls: parts.handedPulls,
-        increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts }, profile),
+        increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts, log }, profile),
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),

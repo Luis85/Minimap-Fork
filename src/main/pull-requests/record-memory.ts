@@ -58,6 +58,23 @@ function atOnce(kind: string, stamp: string | undefined, last: Stamped | undefin
   return stamp && last?.stamp === stamp ? last.known : undefined
 }
 
+/**
+ * Was von den Akten, die `wanted` nicht nimmt, gemerkt bleibt: Wer nur einen Teil will, vergisst den Rest nicht
+ * (remote-control/538). Ohne den alten Stempel, etwa weil sie sich änderte oder jetzt zu ist, bleibt keine.
+ */
+function passedOver(
+  list: readonly { name: string; stamp?: string | undefined }[],
+  before: ReadonlyMap<string, Stamped> | undefined,
+  wanted: (id: string) => boolean
+): Map<string, Stamped> {
+  const kept = new Map<string, Stamped>()
+  for (const { name, stamp } of list) {
+    const last = before?.get(name)
+    if (last && stamp && last.stamp === stamp && !wanted(name.slice(0, -'.md'.length))) kept.set(name, last)
+  }
+  return kept
+}
+
 /** Eine Akte, die sich nicht lesen ließ; nichts, wenn die Datei keine sein muss. */
 function unreadCopy(
   reason: FileReason,
@@ -78,6 +95,8 @@ export function recordMemory(files: Files, watched?: RecordFolders, now: () => n
   const contents = new Map<string, Known>()
   /** Je Ordner, was zuletzt darin stand. */
   const whole = new Map<AbsolutePath, Held>()
+  /** Je Umgebung die Ordner, die Git zuletzt nannte. */
+  const listed = new Map<AbsolutePath, ReadonlySet<AbsolutePath>>()
   /** Die Liste der Zugangsdaten, mit der alles hier gelesen wurde. */
   let credentials: object | undefined
   /** Zählt, wie oft alles verfiel: Was davor zu lesen begann, merkt sich danach niemand mehr. */
@@ -101,8 +120,21 @@ export function recordMemory(files: Files, watched?: RecordFolders, now: () => n
     return known
   }
 
-  /** Vergisst Inhalte, die in keinem Ordner mehr stehen. */
-  function tidy(): void {
+  /**
+   * Vergisst Inhalte, die in keinem Ordner mehr stehen, und mit `root` die Ordner, die für diese Umgebung zuletzt noch
+   * dabei waren und jetzt in `trees` fehlen, etwa nach dem Entfernen eines Worktrees (remote-control/538).
+   */
+  function tidy(root?: AbsolutePath, trees: Iterable<AbsolutePath> = []): void {
+    if (root) {
+      const now = new Set([root, ...trees])
+      const gone = [...(listed.get(root) ?? [])].filter((folder) => !now.has(folder))
+      listed.set(root, now)
+      for (const folder of gone) {
+        folders.delete(folder)
+        whole.delete(folder)
+        watched?.unfollow(folder)
+      }
+    }
     const used = new Set(
       [...folders.values()].flatMap((folder) => [...folder].map(([name, one]) => keyOf(name, one.known)))
     )
@@ -180,7 +212,7 @@ export function recordMemory(files: Files, watched?: RecordFolders, now: () => n
       return { reason: list.reason }
     }
     const before = folders.get(root)
-    const now = new Map<string, Stamped>()
+    const now = passedOver(list, before, wanted)
     const found: (ReadRecord | UnreadCopy | undefined)[] = []
     for (const { name, kind, stamp } of list) {
       const id = name.slice(0, -'.md'.length)

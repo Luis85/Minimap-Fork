@@ -41,6 +41,9 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
   }
   const { appData } = memoryAppData()
   const log = { error: vi.fn(), info: vi.fn() }
+  /** Die benannten Vorgänge, wie die Aufzeichnung der Leistung sie bekäme. */
+  const names: string[] = []
+  const during = <T>(name: string, run: () => T): T => (names.push(name), run())
   const events = recordingEvents()
   const local = localEvents(vi.fn())
   const workflows = jsonWorkflows(appData)
@@ -64,6 +67,7 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
   const parts = {
     agentGate,
     settings,
+    log: { ...log, during },
     git,
     files: memoryFiles(files),
     watcher: fakeFileWatcher(),
@@ -118,6 +122,7 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
     )
   return {
     gate,
+    names,
     pullRequestGit,
     /** Stand und Strom für das Fenster eines Ordners; ohne Angabe der eigene. */
     stand: (operation: string, environment = root) => stand(operation, environment),

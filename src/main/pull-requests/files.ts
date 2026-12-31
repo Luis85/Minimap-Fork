@@ -226,7 +226,7 @@ export async function scan(
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(memory, other, reading)))
-  memory.tidy()
+  memory.tidy(root, branches.values())
   await settle(files, reading)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
   catalog.invalid += catalog.unread.size + catalog.unsure.size
@@ -291,8 +291,11 @@ export async function persist(
   return { value: item }
 }
 
-/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git) {
-  const catalog = await scan(files, root, git)
+/**
+ * Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. Wer öfter fragt, gibt jedes Mal
+ * dasselbe `memory` über denselben `files`; ohne liest jeder Aufruf alle Akten aller Arbeitskopien (remote-control/538).
+ */
+export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git, memory?: RecordMemory) {
+  const catalog = await scan(files, root, git, { ...(memory && { memory }) })
   return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }
