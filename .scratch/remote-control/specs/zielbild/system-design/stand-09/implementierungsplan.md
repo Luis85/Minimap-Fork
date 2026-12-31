@@ -1,6 +1,6 @@
 # Agentenzentrierte Chats für Remote Control Mobile
 
-[Stand 09](README.md) · [Entscheidungen](entscheidungen.md) · [Abnahme](abnahme.md) · [Umsetzungscheck 516](bereitschaft.md)
+[Stand 09](README.md) · [Entscheidungen](entscheidungen.md) · [Abnahme](abnahme.md) · [Umsetzungscheck 525](bereitschaft.md)
 
 ## Problem
 
@@ -38,13 +38,13 @@ Im Projekt finde ich Mia, beantworte ihre Frage im Hauptchat und starte unabhän
 
 ## Lieferfolge
 
-Alle Tickets starten in der Triage. Die Blocker bilden die interne Reihenfolge ab. Die externen Voraussetzungen aus Ticket 516 gelten zusätzlich.
+Alle Tickets starten in der Triage. Die Blocker bilden die interne Reihenfolge ab. Die externen Voraussetzungen aus Ticket 525 gelten zusätzlich.
 
 | Reihenfolge | Ticket | Anforderungen | Wartet auf |
 | --- | --- | --- | --- |
-| 1 | [516 · Verträge für Hauptchat und gemeinsame Gespräche abgleichen](../../../../issues/516-abgleich.md) | A1, A3, A4, A7 | – |
-| 2 | [517 · Agenten und Gesprächsziele für das Handy auflösen](../../../../issues/517-zuordnung.md) | A1, A2, A3, A7 | 516 |
-| 3 | [518 · Die wichtigste Frage je Agent auf dem Handy finden](../../../../issues/518-liste.md) | A1, A2, A7 | 517 |
+| 1 | [525 · Verträge für Hauptchat und gemeinsame Gespräche abgleichen](../../../../issues/525-abgleich.md) | A1, A3, A4, A7 | – |
+| 2 | [526 · Agenten und Gesprächsziele für das Handy auflösen](../../../../issues/526-zuordnung.md) | A1, A2, A3, A7 | 525 |
+| 3 | [518 · Die wichtigste Frage je Agent auf dem Handy finden](../../../../issues/518-liste.md) | A1, A2, A7 | 526 |
 | 4 | [519 · Im Hauptchat schreiben und die Übersicht behalten](../../../../issues/519-hauptchat.md) | A3, A7 | 518 |
 | 5 | [520 · Mit einem Agenten eine unabhängige Session beginnen](../../../../issues/520-neustart.md) | A3, A5, A7 | 519 |
 | 6 | [521 · Projektwissen für frische Chats gezielt nachladen](../../../../issues/521-wissen.md) | A5, A7 | 520 |

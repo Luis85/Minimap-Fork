@@ -1,4 +1,4 @@
-# 516: Verträge für Hauptchat und gemeinsame Gespräche abgleichen
+# 525: Verträge für Hauptchat und gemeinsame Gespräche abgleichen
 
 **What to build:** Stand 09 mit den offenen Tickets 268, 282, 325, 332 und 333 sowie ADR 0066 auf einen gemeinsamen Implementierungsweg bringen.
 

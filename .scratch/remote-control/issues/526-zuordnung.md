@@ -1,10 +1,10 @@
-# 517: Agenten und Gesprächsziele für das Handy auflösen
+# 526: Agenten und Gesprächsziele für das Handy auflösen
 
 **What to build:** Das Handy kann direkte und gemeinsame Gespräche eindeutig dem Projekt und den sichtbaren Agenten zuordnen.
 
 **Type:** task
 
-**Blocked by:** 516
+**Blocked by:** 525
 
 **Status:** needs-triage
 
