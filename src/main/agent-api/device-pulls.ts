@@ -25,7 +25,9 @@ export function pullView(original: AgentOperation): DeviceView | undefined {
     const handler = {
       scope: callerScope,
       async run({ input, device, signal }) {
-        const value = await device?.targets.pulls?.inspect(input.project, input.id, signal, input.part)
+        const { project, id: pull, ticket, part } = input
+        const wanted = ticket === undefined ? part : { ticket }
+        const value = await device?.targets.pulls?.inspect(project, pull, signal, wanted)
         if (!value) return { reason: 'missing' }
         if (!device?.caller.start && value.sessions) {
           const sessions = { ...value.sessions }

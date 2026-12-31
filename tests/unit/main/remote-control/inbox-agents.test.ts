@@ -78,7 +78,7 @@ describe('Inbox', () => {
       { id: chatId, title: 'Review', agents: ['Reviewer'], excerpt: 'Fertig.', project: 'shop', quietMs: 60_000 }
     ])
     expect(list.projects).toEqual([
-      { id: idOf('/shop'), name: 'shop', contacts },
+      { id: idOf('/shop'), name: 'shop', contacts, copies: [idOf('/shop-kopie')] },
       { id: idOf('/blog'), name: 'blog', contacts }
     ])
     expect(JSON.stringify([list, await inbox.read(chatId)])).not.toMatch(/"\/|updatedAt/)

@@ -1,11 +1,12 @@
 // Ausgangslage für Job 18 „Vom Handy aus weiterarbeiten“ (job.md): Nordlicht mit Chats, die ein Ersatz beantwortet
 // (`MINIMAP_E2E_KONTEN=1`, tests/e2e/build/account-chat.ts), und das Bedienfeld „Remote Control“ am Rechner. Server,
 // Zertifikat, Kopplung und Handyseite sind echt (tests/e2e/build/remote-host.ts).
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness.mjs'
 import { openPhone } from '../../support/phone.mjs'
+import { project } from '../../support/shared.mjs'
 
 const profile = join(e2eRoot, 'profile')
 /** Zertifikat und Schlüssel der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
@@ -111,3 +112,59 @@ export async function pairPhone(share) {
 export const allowStarts = () => byRole('checkbox', 'Sessions starten erlauben', panel()).click()
 /** Erlaubt ihm auch zu steuern: umbenennen, wecken, Verknüpfungen lösen. */
 export const allowControl = () => byRole('checkbox', 'Freigaben und Terminaleingaben erlauben', panel()).click()
+
+const pullFiles = {
+  record: join(project, '.minimap', 'pull-requests', 'pr-export.md'),
+  area: join(project, '.scratch', 'export'),
+  // Antworten von git im Testprofil (tests/fakes/platform.ts) und woran Minimap den Git-Ordner dazu erkennt.
+  answers: join(e2eRoot, 'git-antworten.json'),
+  head: join(project, 'HEAD')
+}
+/** Der Pfad des Tickets `number` von `bigPullRequest`, wie die Akte ihn nennt. */
+export const exportTicket = (number) => `.scratch/export/issues/${String(number).padStart(2, '0')}-schritt.md`
+export const pullRecord = () => readFile(pullFiles.record, 'utf8')
+/** Legt `text` als Ticket ab, wie ein Agent, der in der Arbeitskopie schreibt. */
+export const writeExportTicket = (number, status) =>
+  writeFile(
+    join(project, exportTicket(number)),
+    `# ${number}: Schritt ${number}\n\n**Status:** ${status}\n\nWas zu tun ist.\n`
+  )
+
+/**
+ * Ein Pull Request „CSV-Export“ mit `count` verknüpften Tickets, davon `built` erledigt; sein Branch ist in Nordlicht
+ * ausgecheckt. Er steht auf GitHub, das in der Test-App niemand erreicht. Nach `useStartState()`.
+ */
+export function useBigPullRequest({ count, built }) {
+  test.beforeEach(async () => {
+    const head = 'a'.repeat(40)
+    const checkout = `worktree ${project.replaceAll('\\', '/')}\nHEAD ${head}\nbranch refs/heads/feature/export\n\n`
+    const answers = [
+      { args: ['--version'], stdout: 'git version 2.48.1\n' },
+      { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], cwd: project, stdout: `${head}\n` },
+      { args: ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd: project, stdout: 'feature/export\n' },
+      { args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'], cwd: project, stdout: checkout }
+    ]
+    await writeFile(pullFiles.answers, JSON.stringify(answers))
+    await writeFile(pullFiles.head, 'ref: refs/heads/feature/export\n')
+    await mkdir(join(pullFiles.area, 'issues'), { recursive: true })
+    await writeFile(join(pullFiles.area, 'spec.md'), '# Export\n')
+    const numbers = Array.from({ length: count }, (_, index) => index + 1)
+    for (const number of numbers) await writeExportTicket(number, number <= built ? 'resolved' : 'ready-for-agent')
+    await mkdir(join(project, '.minimap', 'pull-requests'), { recursive: true })
+    const url = 'https://github.com/beispiel/nordlicht/pull/12'
+    await writeFile(
+      pullFiles.record,
+      [
+        '---\nschema_version: 3\nid: pr-export\ntitle: CSV-Export\nstage: in-development\nassignees: [kim]',
+        'collaborators: []\nblocked_by: []\nbranch: feature/export\nbase: main',
+        `tickets:\n${numbers.map((number) => `  - ${exportTicket(number)}`).join('\n')}`,
+        `github: { number: 12, url: '${url}', state: open, draft: true, author: kim, assignees: [kim], labels: ['stage:in-development'], head_sha: ${head} }`,
+        '---\n\n# CSV-Export\n\nListen lassen sich als CSV speichern.\n'
+      ].join('\n')
+    )
+  })
+  test.afterEach(async () => {
+    for (const path of Object.values(pullFiles)) await rm(path, { recursive: true, force: true })
+    await rm(join(profile, 'extension-data', 'pull-requests', 'data.json'), { force: true })
+  })
+}

@@ -53,6 +53,7 @@ export interface Profile {
   chatReads: ChatReadStore
   chatGroups: ChatGroups
   chatOrder: import('./chat-order').ChatOrder
+  sessionAgents: import('./session-agents').SessionAgents
   pullOrder: import('./pull-order').PullOrder
   heldMessages: import('./held-messages').HeldMessages
   answerSenders: import('./answer-senders').AnswerSenders

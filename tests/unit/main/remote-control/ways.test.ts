@@ -29,8 +29,10 @@ const atGate: Record<string, string> = {
   'pulls.past': 'pull-requests.list',
   'pulls.read': 'pull-requests.inspect',
   'pulls.sessions': 'pull-requests.inspect',
+  'pulls.ticket': 'pull-requests.inspect',
   'pulls.arrange': 'remote.arrange-pull',
   'pulls.changeCheck': 'remote.change-pull-check',
+  'pulls.linkTickets': 'remote.link-pull-tickets',
   'pulls.rank': 'remote.rank-backlog',
   'grants.list': 'remote.grants',
   'grants.decide': 'remote.decide-grant',
@@ -44,7 +46,8 @@ const atGate: Record<string, string> = {
   'checks.decideAccess': 'remote.decide-access',
   show: 'remote.report-view',
   markRead: 'remote.mark-read',
-  answer: 'remote.answer-question'
+  answer: 'remote.answer-question',
+  assign: 'remote.assign-agent'
 }
 /** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
 const harmless = ['current', 'withToken', 'pulls.available', 'refused']

@@ -48,6 +48,8 @@ export interface Route {
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
   part?: PullTab
+  /** Die Liste seiner Tickets ist aufgeklappt (remote-control/532). */
+  unfolded?: true
   /** Die geöffnete Unterhaltung der Inbox. */
   inbox?: RemoteInboxRow
   /** Die Agenten der offenen Projekte. */
@@ -70,7 +72,7 @@ export interface Route {
   pageFrom?: string
   /** Die Stelle im Chat oder die Zeile unter „Features“, von der aus `pull` oder `link` aufging; „Zurück“ setzt den Fokus wieder dorthin. */
   spot?: string
-  /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
+  /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. Über `pull` eines seiner Tickets: der Pfad im Projekt. */
   ticket?: string
   /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */
   link?: LinkRef

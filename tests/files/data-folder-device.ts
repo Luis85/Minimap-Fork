@@ -19,6 +19,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
     seen: () => true,
+    assign: async () => ({}),
     answer: async ({ question }) => ({
       taken: true,
       question: {
@@ -32,6 +33,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
       inspect: async () => undefined,
       arrange: async () => ({}),
       recordOf: async () => undefined,
+      renew: () => {},
       rank: async () => ({ revision: 'r2' })
     },
     terminal: () => ({
@@ -72,7 +74,7 @@ export const deviceParts: Pick<AgentApiHandlerParts, 'granting' | 'projectChecks
 
 const ABSENT = [
   ...['remote.check-content', 'remote.check-document', 'remote.order-check'],
-  ...['remote.save-check-group', 'remote.change-pull-check', 'remote.decide-access']
+  ...['remote.save-check-group', 'remote.change-pull-check', 'remote.link-pull-tickets', 'remote.decide-access']
 ]
 
 export async function deviceAnswer(
@@ -134,6 +136,10 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
         confirmed: true
       }
     }),
+    'remote.link-pull-tickets': none({
+      project: PROJECT,
+      order: { pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', link: ['.scratch/a/issues/01-a.md'], unlink: [] }
+    }),
     'remote.rank-backlog#epic': none({
       project: PROJECT,
       kind: 'epic',
@@ -150,6 +156,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     }),
     'remote.report-view': none({ shown: true, step: 1 }),
     'remote.mark-read': none({ session: 's1', sequence: 1 }),
+    'remote.assign-agent': none({ session: 's1', more: [], agent: 'agent:design' }),
     'remote.answer-question': none({
       session: 's1',
       question: 'q1',

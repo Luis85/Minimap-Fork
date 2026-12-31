@@ -22,7 +22,9 @@ export const inboxChats = defineCapability({
           agentChats: v.exactOptional(v.literal(true)),
           rows: v.array(inboxGlance),
           /** An wen eine neue Unterhaltung gehen kann. */
-          contacts: v.array(inboxContact)
+          contacts: v.array(inboxContact),
+          /** Die deaktivierten Agenten: Sie nehmen nichts an, behalten aber ihre Sessions. */
+          resting: v.exactOptional(v.array(inboxContact))
         }),
         reasons: [],
         sync: false

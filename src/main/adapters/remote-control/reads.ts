@@ -201,6 +201,15 @@ async function readTicket(rest: string, scope: RequestScope) {
   return readSlowly(scope, () => scope.chat.pages.ticket(page, ticket))
 }
 
+/** `rest`: Pull Request und Pfad, wie `pullTicketPath` sie schreibt. */
+async function readPullTicket(rest: string, scope: RequestScope) {
+  const [, id, encoded = ''] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,3000})$/) ?? []
+  const path = decoded(encoded)
+  if (!id || !path || path.length > 1024) return scope.finish(400)
+  const { pulls } = scope.chat
+  return readOffered(scope, pulls, () => pulls.ticket(id, path))
+}
+
 /** `rest`: Session, Art und Kennung, wie `linkedPath` sie schreibt. */
 async function readLinked(rest: string, scope: RequestScope) {
   const [, session, kind, id] = rest.match(/^([0-9a-f-]{36})\/([a-z-]{1,20})\/([^/]{1,600})$/) ?? []
@@ -237,6 +246,7 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.place, (id, scope) => readAhead(scope, () => scope.chat.ideas.place(id))],
   [remoteItems.work, (id, scope) => readAhead(scope, () => scope.chat.works.look(id))],
   [remoteItems.pullSessions, readPullSessions],
+  [remoteItems.pullTicket, readPullTicket],
   [
     inboxSearchPath,
     (rest, scope) => {

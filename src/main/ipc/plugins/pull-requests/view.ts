@@ -18,6 +18,7 @@ import {
 import {
   checkouts,
   glanceOf,
+  isRecorded,
   isSettled,
   lastDone,
   MAX_TICKETS,
@@ -58,10 +59,11 @@ interface Shared {
 
 type Shut = { reason: 'outside-scope' }
 
+/** Was für ein Gerät zu ist, fehlt überall, auch im Fenster. */
+const viewer = { kind: 'device' } as const
+
 const refusal = (reason: PrReason | 'outside-scope') =>
   ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
-/** Gelesen wird für ein Gerät: Was dafür zu ist, fehlt überall. */
-const viewer = { kind: 'device' } as const
 const only = (id: string) => (items: readonly PullRequest[]) => items.filter((pr) => pr.id === id)
 /** So viele erledigte nennt eine Seite. */
 const PAST = 30
@@ -81,9 +83,10 @@ export function pullRequestViews(
   }
   const reading = (root: AbsolutePath) => service.readingFor(root, viewer)
   /**
-   * Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen
-   * Rechner. `glance`: ohne auf GitHub zu warten. `sight` und `checkedOut`: die Sicht und welcher Branch wo liegt; eine
-   * Liste nimmt für alle Zeilen dieselben.
+   * Wie sie gerade in den Dateien der Arbeitskopie seines Branches stehen, auch ohne Commit. Ist er nicht ausgecheckt,
+   * an der Spitze des Branches auf dem Rechner, sonst am Commit auf GitHub (remote-control/531). `glance`: ohne auf
+   * GitHub zu warten. `sight` und `checkedOut`: die Sicht und welcher Branch wo liegt; eine Liste nimmt für alle Zeilen
+   * dieselben. `only`: nur dieses, wenn es verknüpft ist. Leer ist die Antwort auch, solange Git noch liest.
    */
   async function ticketsOf(
     root: AbsolutePath,
@@ -91,17 +94,30 @@ export function pullRequestViews(
     pr: PullRequest,
     {
       glance = false,
+      only,
       sight = () => parts.git.view(root, viewer),
-      checkedOut
-    }: Partial<Shared> & { glance?: boolean | undefined } = {}
+      checkedOut = () => checkouts(root, parts.git)
+    }: Partial<Shared> & { glance?: boolean | undefined; only?: string } = {}
   ) {
-    const published = await service.ticketsAt(root, project, pr, glance)
-    if (!published?.length)
-      return prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS), checkedOut)
+    const recorded = isRecorded(pr)
+    // Ein Branch auf dem Rechner kann zufällig heißen wie der eines Forks.
+    const checkout = pr.branch && (recorded || !pr.platform?.fork) ? (await checkedOut()).get(pr.branch) : undefined
+    // Liegt die Akte in einer anderen Arbeitskopie, ist unklar, welche gilt.
+    const mine = !!checkout && (!pr.worktree || pr.worktree === checkout)
+    const wanted = (path: string) => only === undefined || path === only
+    const inFiles = (paths: readonly string[]) =>
+      prTickets({ ...parts, files }, root, pr, paths.filter(wanted).slice(0, MAX_TICKETS), checkedOut)
+    if (mine && recorded) return inFiles(pr.tickets)
+    const known = await service.ticketsAt(root, project, pr, glance)
+    if (known === 'late') return []
+    // Liegt der Branch auf dem Rechner, sagt der Hauptordner nichts über ihn.
+    if (!known?.length) return pr.commit && !mine ? [] : inFiles(pr.tickets)
     const seen = await sight()
     if (!seen) return []
-    const shut = await Promise.all(published.map(({ path }) => seen.shutEntry(path)))
-    return published.filter((_, index) => !shut[index])
+    const shut = await Promise.all(known.map(({ path }) => seen.shutEntry(path)))
+    const open = known.filter(({ path }, index) => !shut[index] && wanted(path))
+    // Ohne Akte auf dem Rechner sagt GitHub, welche es sind; ihr Stand kommt trotzdem aus der Arbeitskopie.
+    return mine ? inFiles(open.map(({ path }) => path)) : open
   }
   /** Die Zeile eines offenen, mit seinen Features: aus der Akte auf dem Rechner, sonst aus der auf GitHub, sonst aus den Tickets. */
   async function openRow(
@@ -198,6 +214,24 @@ export function pullRequestViews(
     async refresh({ root, now }) {
       const done = await service.refresh(root, now)
       return 'reason' in done ? refusal(done.reason) : { value: {} }
+    },
+    async content({ root, id }) {
+      const found = await pick(root, id)
+      if ('reason' in found) return found
+      const { project, pr } = found
+      const [tickets, config] = await Promise.all([
+        ticketsOf(root, project, pr, { glance: true }),
+        workflowConfigOf(parts, root)
+      ])
+      const { problem: _unasked, ...view } = viewOf(pr, tickets, config, { reason: 'busy' })
+      return { value: { glance: glanceOf(pr, tickets, config), view, recorded: isRecorded(pr) } }
+    },
+    async ticket({ root, id, path }) {
+      const found = await pick(root, id)
+      if ('reason' in found) return found
+      const { project, pr } = found
+      const [read] = (await ticketsOf(root, project, pr, { only: path })).map(({ ticket }) => ticket)
+      return read ? { value: { title: read.title, markdown: read.markdown } } : { reason: 'missing' }
     },
     async read({ root, id, local, signal }) {
       if (signal.aborted) return refusal('unavailable')

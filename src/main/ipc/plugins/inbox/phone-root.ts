@@ -25,15 +25,19 @@ export async function openInbox({ coordinator, model }: InboxSources, context: A
   }
 }
 
+type Profile = InboxSnapshot['profiles'][number]
+const rests = ({ activation, provider }: Profile): boolean => provider !== 'mailbox' && activation === 'disabled'
+const contactOf = ({ id, name, description }: Profile): InboxContact => ({
+  address: `agent:${id}`,
+  name,
+  ...(description && { role: description.slice(0, 120) })
+})
+/** Die deaktivierten Agenten: Ihnen schreibt niemand, ihre Sessions behalten sie (remote-control/535). */
+export const restingOf = ({ profiles }: InboxSnapshot): InboxContact[] => profiles.filter(rests).map(contactOf)
+
 /** An wen ein Mensch schreiben kann: die Agenten des Projekts, die etwas annehmen, und der mitgelieferte. */
 export function contactsOf({ profiles }: InboxSnapshot): InboxContact[] {
-  const own = profiles
-    .filter(({ activation, provider }) => provider === 'mailbox' || activation !== 'disabled')
-    .map(({ id, name, description }) => ({
-      address: `agent:${id}`,
-      name,
-      ...(description && { role: description.slice(0, 120) })
-    }))
+  const own = profiles.filter((profile) => !rests(profile)).map(contactOf)
   if (profiles.some(({ id }) => id === SHIPPED_AGENT_ID)) return own
   return [{ address: `agent:${SHIPPED_AGENT_ID}`, name: SHIPPED_AGENT_NAME }, ...own]
 }

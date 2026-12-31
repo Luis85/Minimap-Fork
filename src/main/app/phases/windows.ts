@@ -216,6 +216,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       steering: windows.steering,
       ticketCopies: createTicketCopyViews(previewFields),
       projectChecks: () => core.capabilities.get('project-checks'),
+      pullTickets: () => core.capabilities.get('pull-request-tickets'),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,

@@ -229,8 +229,41 @@ export const remotePulls = {
     cancelled: 'Abgebrochen',
     unknown: 'Unbekannt'
   },
+  /** Der Fortschritt mit seinen Tickets (532). */
+  progress: {
+    title: 'Fortschritt',
+    built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} gebaut`,
+    missing: 'Auf dem Rechner nicht gefunden, zählt als offen',
+    none: 'Noch keine Tickets verknüpft',
+    link: 'Tickets verknüpfen',
+    change: 'Tickets ändern',
+    ticketGone: 'Dieses Ticket ist nicht mehr verknüpft.'
+  },
+  /** Das Blatt zum Verknüpfen und Lösen (530). */
+  links: {
+    title: 'Tickets dieser Arbeit',
+    field: 'Nummer oder Titel',
+    linked: 'Verknüpft',
+    more: 'Weitere',
+    onlyUnlink: 'Dieses Gerät kann Tickets nur lösen. Mehr erlaubst du am Rechner.',
+    refused: {
+      gone: 'Diese Arbeit ist nicht mehr verfügbar.',
+      'no-ticket': 'Dieses Ticket gibt es auf dem Rechner nicht mehr.',
+      'no-record': 'Diese Arbeit steht nur bei der Plattform. Verknüpfen geht erst, wenn sie auf dem Rechner liegt.',
+      'pull-closed': 'Die Arbeit ist schon abgeschlossen.',
+      damaged: 'Ihre Angaben auf dem Rechner sind beschädigt oder widersprechen sich.',
+      'in-use': 'Am Rechner ändert sie gerade jemand. Noch einmal versuchen.',
+      failed: 'Nicht gespeichert.',
+      forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
+      uncertain: 'Keine Antwort vom Rechner. Noch einmal versuchen schadet nicht.'
+    }
+  },
+  /** Kurze Zeilen oben in den Details, die zum Ausführlichen führen. */
+  next: 'Nächster Schritt',
+  /** Blockiert, aber niemand sagt wodurch. */
+  unnamed: 'Ohne Angabe',
+  asks: 'Autopilot fragt',
   tickets: 'Tickets',
-  ticketUnread: 'Nicht lesbar',
   details: 'Details',
   branch: 'Branch',
   commits: (count: number, more: boolean): string => (count === 1 ? '1 Commit' : `${count}${more ? '+' : ''} Commits`),

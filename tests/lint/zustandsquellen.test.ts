@@ -41,6 +41,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Welche Chats Ungelesenes haben, an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/groups.ts':
     'Die eigenen Gruppen der Chats an dieselben Listen; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/agent-sessions.ts':
+    'Welche Session zu welchem Agenten gehört, an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/order.ts':
     'Die eigene Reihenfolge der Chats an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/lapsed-messages.ts':

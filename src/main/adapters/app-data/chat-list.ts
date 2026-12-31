@@ -1,5 +1,5 @@
 /**
- * Wie der Nutzer seine Sessions ordnet (remote-control/382): Favorit, Gelesen, Gruppe und Reihenfolge in einer Datei,
+ * Wie der Nutzer seine Sessions ordnet (remote-control/382): Favorit, Gelesen, Gruppe, Agent und Reihenfolge in einer Datei,
  * `userData/chat-list.json`. Vorher waren es vier; die übernimmt sie einmal und lässt sie liegen. Eine beendete Session
  * behält ihren Eintrag: Setzt sie jemand fort, steht sie wieder da, wo sie war. Er geht erst mit dem gelöschten Chat.
  */
@@ -11,6 +11,7 @@ import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatGroups, ChatGroupsChange } from '../../ports/chat-groups'
 import type { ChatOrder } from '../../ports/chat-order'
 import type { ChatReadStore } from '../../ports/chat-reads'
+import type { SessionAgents } from '../../ports/session-agents'
 import type { SessionFavorites } from '../../ports/session-favorites'
 import { usableContent, writeFailure } from '../../ports/stored-content'
 
@@ -23,7 +24,9 @@ const entry = v.looseObject({
   favorite: part(v.literal(true)),
   group: part(v.pipe(v.string(), v.nonEmpty())),
   /** Die Nummer des letzten gesehenen Ereignisses. */
-  read: part(position)
+  read: part(position),
+  /** Die Adresse des Agenten, zu dem sie gehört (remote-control/535). */
+  agent: part(v.pipe(v.string(), v.nonEmpty()))
 })
 const named = v.pipe(
   v.fallback(v.record(v.string(), v.unknown()), {}),
@@ -98,6 +101,7 @@ interface ChatList {
   chatReads: ChatReadStore
   chatGroups: ChatGroups
   chatOrder: ChatOrder
+  sessionAgents: SessionAgents
   /** Nimmt die Einträge dieser Zeilen weg. `false`: Es steht vielleicht noch etwas da. */
   forget(sessions: ReadonlySet<string>): boolean
   /** Die Datei war kaputt: Es gilt, was die vier von vorher noch sagen. */
@@ -160,6 +164,11 @@ export function jsonChatList(data: Pick<AppData, 'read' | 'update'>, now: () => 
     chatOrder: {
       list: () => known()?.order ?? [],
       save: (order) => change((before) => ({ ...before, order: [...order] }))
+    },
+    sessionAgents: {
+      of: (session) => entryOf(session)?.agent,
+      assign: (sessions, agent) =>
+        change((before) => sessions.reduce((list, session) => withEntry(list, session, { agent }), before))
     },
     forget(sessions) {
       const before = known()

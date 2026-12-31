@@ -29,6 +29,7 @@ export const remoteChats: typeof German = {
     tapAgain: 'Tap the chat bubble below again to see your agents.',
     sessions: 'Sessions',
     agents: 'Agents',
+    agent: 'Agent',
     main: 'Main chat',
     history: 'Open history',
     fresh: 'New session',

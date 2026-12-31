@@ -36,6 +36,7 @@ import { provideOpening } from './use-references'
 import { usePulls } from './use-pulls'
 import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
+import { useSessionAgents } from './use-session-agents'
 import { useSessions } from './use-sessions'
 import { useSight } from './use-sight'
 import { useSheet } from './use-sheet'
@@ -170,40 +171,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   )
   if (paired.value) void start.resume()
   const begin = useTreeStart(start.start, defaults)
-  const {
-    origin,
-    show,
-    showDraft,
-    showAbout,
-    showMenu,
-    part,
-    closeForm,
-    openPull,
-    closePull,
-    openSession,
-    openAside,
-    closeSession,
-    openNext,
-    openMap,
-    activate,
-    closeMap,
-    suggestStart,
-    openInbox,
-    ofChecks,
-    openAgents,
-    openAgent,
-    openPages,
-    openPage,
-    closePage,
-    openTicket,
-    closeTicket,
-    openLink,
-    openReference,
-    closeLink,
-    openPicture,
-    closePicture,
-    withdraw
-  } = useWays({
+  const { origin, openAside, withdraw, ofChecks, ...ways } = useWays({
     route,
     trail,
     move,
@@ -263,6 +231,10 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     go({ ...origin(), form: true })
   }
   const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
+  const owners = useSessionAgents({
+    ...{ rows, projects: inbox.projects, refresh },
+    refused: (reason) => (news.value = t.value.owners.reason[reason])
+  })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
   /** Das Geöffnete gibt es nicht mehr. */
@@ -343,36 +315,9 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         ...gate,
         lost,
         origin,
-        show,
-        showDraft,
-        showAbout,
-        showMenu,
-        part,
-        closeForm,
-        openPull,
-        closePull,
-        openSession,
-        closeSession,
-        openNext,
-        openMap,
-        activate,
-        closeMap,
-        suggestStart,
+        ...ways,
         beginAt,
-        openInbox,
         ...ofChecks,
-        openAgents,
-        openAgent,
-        openPages,
-        openPage,
-        closePage,
-        openTicket,
-        closeTicket,
-        openLink,
-        openReference,
-        closeLink,
-        openPicture,
-        closePicture,
         toProjects: () => go(home()),
         toSettings: () => go({ tab: 'device' })
       },
@@ -386,6 +331,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       target,
       sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
       groups,
+      owners,
       backlog: { ...pulls, handed },
       inbox,
       agents,

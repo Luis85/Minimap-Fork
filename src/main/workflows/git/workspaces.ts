@@ -1,4 +1,3 @@
-import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -9,7 +8,7 @@ import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
 import { localTip, pullTips } from './pull-tip'
-import { commitWorkspace, releaseCommits } from './commit-workspace'
+import { commitWorkspace, commitReleases } from './commit-workspace'
 import { mergedWorkspace } from './merged-workspace'
 import { pullSlot, pullWorkspace } from './pull-workspace'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
@@ -150,7 +149,5 @@ export function workspaces(parts: Sources) {
       return unavailable
     }
   }
-  const releaseWorkspaces = (root: AbsolutePath, runs: () => readonly WorkflowRun[]) =>
-    releaseCommits(parts, root, runs)
-  return { owned, prepareWorkspace, releaseWorkspaces }
+  return { owned, prepareWorkspace, releaseWorkspaces: commitReleases(parts) }
 }

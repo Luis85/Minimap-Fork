@@ -25,6 +25,10 @@ You are the **Solution Architect**. You own two things: that the documents say t
 | Verification | `npm run architektur` names nothing as due, and each open goal has a ticket or a reason |
 | Next | `manage-product` for the order, `deliver-pr` for large steps, `improve-value-stream` when the same deviation returns |
 
+## Reviewing a design with another agent
+
+For a shared C4 and UML whiteboard use [explain-system](../explain-system/SKILL.md) and the [review workflow](../../../docs/howto/architecture-board.md). Resume by board name and version. Check evidence, scope, one failure path and the trade-off at the affected view. Leave a text note with the question id or return it to the author. One writer prepares the next round. Separate your recommendation from an explicit user decision. Hand off the board, revision, changed views, unresolved questions and proposed verification to the next session. Keep the existing ADR and target approval rules.
+
 ## 1. See where it stands
 
 ```bash

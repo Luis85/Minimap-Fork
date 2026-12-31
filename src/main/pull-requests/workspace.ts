@@ -4,6 +4,7 @@ import type { ImplOf } from '../../shared/capabilities'
 import type { PrSnapshot, PullRequest } from '../../shared/pull-requests'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
+import type { WatchedLogger } from '../ports/logger'
 import type { PersonalGit } from '../ports/personal-git'
 import type { BranchTip, PullRequestGit } from '../ports/pull-request-git'
 import type { PullRequestProfile } from '../ports/pull-request-profile'
@@ -18,6 +19,8 @@ export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
   git: Git
   files: EnvironmentFiles
+  /** `during` nennt das Lesen der Akten in der Aufzeichnung (remote-control/538). */
+  log?: Pick<WatchedLogger, 'error' | 'during'> | undefined
   prProfile: PullRequestProfile
   workflows: WorkflowProfile
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
