@@ -98,3 +98,36 @@ export function expectFreshItem(saved: SavedDraft, text: string, commandId: stri
   expect(saved.items).toEqual([task(text, expect.any(String))])
   expect(saved.items[0]?.id).not.toBe(commandId)
 }
+
+type FollowUpChat = Awaited<ReturnType<typeof heldStart>>
+type FollowUpProof = 'passend' | 'andere Kennung' | 'ohne' | 'bearbeitet'
+
+export function resolveFollowUpStart(
+  reply: FollowUpChat['reply'],
+  reason: 'permission-required' | 'storage' | 'unclear',
+  proof: FollowUpProof,
+  commandId: string
+) {
+  if (proof === 'ohne' || proof === 'bearbeitet') reply.resolve({ reason })
+  else reply.resolve({ reason, refusedCommandId: proof === 'passend' ? commandId : 'anderer' })
+}
+
+export function expectOpenFollowUps(
+  { wrapper, start, server }: FollowUpChat,
+  proof: FollowUpProof,
+  foreign: ReturnType<typeof task>[],
+  commandId: string
+) {
+  const expected = proof === 'passend' ? [...foreign, task('A', commandId)] : foreign
+  if (proof === 'bearbeitet') {
+    expected.push(task('Neuer Folgeauftrag', expect.any(String)))
+    expect(server.saved.items[2]?.id).not.toBe(commandId)
+  }
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(start).toHaveBeenCalledOnce()
+  expect.soft(server.saved.items).toEqual(expected)
+  paused(
+    wrapper,
+    expected.map((item) => item.text)
+  )
+}
