@@ -1,75 +1,29 @@
 /** Die Verweisgrenze gilt auch für den Grundkontext, den der Hauptprozess beim Senden ergänzt. */
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { is, pipe, string, uuid, type InferInput } from 'valibot'
-import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
+import { createWorkContexts } from '@src/main/work-contexts'
 import { native } from '@src/shared/contract/native'
 import type { savedDraft } from '@src/shared/sessions/native-draft'
 import { editedId } from '@src/shared/sessions/native-queue-ids'
 import type { NativeStart } from '@src/shared/sessions/native-provider'
-import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
+import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { savedChats } from '@tests/fakes/native-history'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { deferred } from '@tests/support/deferred'
-import { env, files, goal, user, valueOf } from '../../work-contexts/mcp-seed'
+import { env, files, valueOf } from '../../work-contexts/mcp-seed'
 import { page } from './native-harness'
-import { referenceApp, referenceFiles as names, referenceGreeting as greeting } from './native-reference-app'
+import {
+  prepareReferenceChat,
+  referenceApp,
+  referenceGoal as targetGoal,
+  referenceGreeting as greeting,
+  referenceOptions as options
+} from './native-reference-app'
 
 type Draft = InferInput<typeof savedDraft>
-const options = { model: 'm', profile: 'read-only' as const, effort: null }
-const base = { kind: 'attachment', name: BASE_ATTACHMENT }
-const targetGoal = { ...goal, text: 'Vergleiche die Fristen in den Notizen.' }
-
-function createContext(contexts: WorkContexts, title: string, entries: (typeof goal)[]) {
-  return contexts.as(user).create(env, {
-    operationId: crypto.randomUUID(),
-    title,
-    entries,
-    provenance: { origin: 'user' },
-    template: 'feature'
-  })
-}
-
 type App = Awaited<ReturnType<typeof referenceApp>>
-
-async function greet({ call, window }: App, contexts: WorkContexts, count: 48 | 49, commandId: string) {
-  const { snapshot } = valueOf(await call(native.open, 'codex', window))
-  const { sessionId } = snapshot
-  const origin = valueOf(await createContext(contexts, 'Anfang', []))
-  expect(await contexts.attachSession(env, origin.id, snapshot, undefined, true)).toEqual({ value: true })
-  const first = { sessionId, commandId, prompt: greeting, options, references: [] }
-  const { history } = valueOf(await call(native.start, first, window))
-  const answer = history[0]?.events.find((event) => event.kind === 'text-delta')
-  if (answer?.kind !== 'text-delta') throw Error('Antwort zum Zitieren fehlt')
-  expect(answer.text).toBe('Hallo')
-  const references = names.slice(0, count).map((entry) => ({ kind: 'file' as const, entry }))
-  const draft = { revision: 'r1', text: 'Prüfe die Notizen', quote: answer.text, references, options, items: [] }
-  return { snapshot, origin, draft }
-}
-
-async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaited<ReturnType<typeof greet>>) {
-  const { sessionId } = snapshot
-  const { id, projectId, revision, entries } = valueOf(await createContext(contexts, 'Notizen', [targetGoal]))
-  const structure = valueOf(await contexts.structure(env, id))
-  const rights = valueOf(await contexts.access(env, id))
-  const attached = { revision, digest: baseDigest(baseContext(entries, structure, rights.sections)) }
-  expect(await contexts.attachSession(env, id, snapshot, attached, false)).toEqual({ value: true })
-  const grants = async () => valueOf(await contexts.access(env, id)).grants
-  const initialGrants = await grants()
-  expect(initialGrants).toEqual([])
-  const links = () => contexts.sessionLinks(env)
-  const selection = await links()
-  expect(selection).toMatchObject({
-    value: {
-      links: [
-        { session: sessionId, contextId: origin.id, role: 'none', origin: true },
-        { session: sessionId, contextId: id, role: 'target', attached }
-      ],
-      uses: []
-    }
-  })
-  return { projectId, workContext: { id, ...attached }, selection, links, initialGrants, grants }
-}
+const base = { kind: 'attachment', name: BASE_ATTACHMENT }
 
 async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
   const store = memoryWorkContextStore()
@@ -80,12 +34,11 @@ async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
   const starts: NativeStart[] = []
   let current = await referenceApp(data, contexts, starts)
   onTestFinished(() => current.sessions.dispose())
-  const chat = await greet(current, contexts, count, greetingId)
   const {
     draft,
-    snapshot: { sessionId }
-  } = chat
-  const { workContext, ...target } = await switchTarget(contexts, chat)
+    sessionId,
+    target: { workContext, ...target }
+  } = await prepareReferenceChat(current, contexts, count, greetingId)
 
   async function save(next: Draft, previous: string | null) {
     const input = { sessionId, previous, draft: next }
