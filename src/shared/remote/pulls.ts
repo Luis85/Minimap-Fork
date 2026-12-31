@@ -96,7 +96,7 @@ const remoteComment = v.object({
 })
 const remotePullView = v.object({
   row: remotePull,
-  /** Die Kennung seines Projekts, für Aufträge an seine Checks (checks/23); fehlt, solange nur Bekanntes dasteht. */
+  /** Die Kennung seines Projekts, für Aufträge an seine Checks (checks/23) und die Suche nach Tickets (530). */
   projectId: v.exactOptional(v.pipe(v.string(), v.uuid())),
   view: v.object({
     ...view,

@@ -6,7 +6,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../../shared/remote'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
+import { pullWaits, type RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import type { StartProblem } from '../../api/starts'
 import { askedQuestion } from '../../pulls/asked-question'
@@ -24,8 +24,11 @@ import SessionStart from '../start/SessionStart.vue'
 import PullDock from './PullDock.vue'
 import PullFamily from './PullFamily.vue'
 import PullHead from './PullHead.vue'
+import PullNotes from './PullNotes.vue'
 import PullNow from './PullNow.vue'
 import PullPanel from './PullPanel.vue'
+import PullProgress from './PullProgress.vue'
+import PullSessions from './PullSessions.vue'
 import PullTabs from './PullTabs.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
@@ -59,16 +62,20 @@ const emit = defineEmits<{
   /** Hier antworten statt an die verknüpfte Session schreiben. */
   release: []
   device: []
+  /** Eines seiner Tickets zum Lesen; der Pfad im Projekt. */
+  ticket: [path: string]
 }>()
 /** Die Nachricht im Eingabefeld. */
 const prompt = defineModel<string>({ required: true })
 const tab = defineModel<PullTab>('tab', { required: true })
+/** Die Liste der Tickets steht offen da. */
+const unfolded = defineModel<boolean>('unfolded', { required: true })
 const overview = computed(() => tab.value === 'overview')
 const t = useRemoteText()
 const messages = usePrMessages()
 const { online, cut, device } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
-const { answer, awaited, failed, load } = usePull(props.pull.id, () => emit('gone'))
+const { answer, awaited, failed, load, lookAgain } = usePull(props.pull.id, () => emit('gone'))
 
 const {
   running: handing,
@@ -112,6 +119,19 @@ const failing = computed(() => {
   if (failedChecks.value.length) return failedChecks.value
   return row.value.ci === 'failed' && !checked.value && !done.value ? [] : undefined
 })
+const waits = computed(() => {
+  const reason = pullWaits(now.value)
+  // Rote Prüfungen und die Frage des Autopiloten haben ihre eigene Zeile.
+  return reason === 'ci' || (reason === 'answer' && now.value.handover) ? undefined : reason
+})
+/** Der Chat, der auf dich wartet. */
+const asking = computed(() => sessions.value.find(({ status }) => status === 'needs-you'))
+const more = useTemplateRef('more')
+/** Von einer kurzen Zeile oben zum Ausführlichen. */
+function toMore(): void {
+  more.value?.focus({ preventScroll: true })
+  more.value?.scrollIntoView({ block: 'start' })
+}
 /** Arbeitet hier schon eine Session daran, steht die Frage nur noch zum Lesen da. */
 const question = computed(() => {
   if (!row.value.question) return undefined
@@ -175,22 +195,47 @@ const locked = computed(() => handing.value || !online.value || working.value ||
         @retry="load"
         @fix="suggestFix"
       >
-        <template v-if="overview">
-          <PullNow
-            v-model:picked="picked"
-            :pull="now"
-            :allowed="device.start"
-            :locked="locked"
-            :question="question"
+        <template #notes>
+          <PullNotes
+            :handover="now.handover"
+            :question="question?.subject"
             :failed="failing"
             :loading="awaited"
-            :solve="solve"
-            :sessions="sessions"
-            @hand="hand(row.id, $event)"
+            :waits="waits"
+            @more="toMore"
             @checks="reveal('checks')"
-            @open="$emit('open', $event)"
-            @solve="suggestSolution(row.base)"
+            @answer="asking && $emit('open', asking)"
           />
+        </template>
+        <template #sessions>
+          <PullSessions v-if="sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
+        </template>
+        <template #progress>
+          <PullProgress
+            v-model:unfolded="unfolded"
+            :pull="row.id"
+            :progress="now.progress"
+            :tickets="view?.tickets"
+            :linkable="device.control && online && !done"
+            :project="device.start ? answer?.projectId : undefined"
+            @ticket="$emit('ticket', $event)"
+            @changed="lookAgain"
+          />
+        </template>
+        <template #more>
+          <div ref="more" tabindex="-1" class="scroll-mt-4 outline-none">
+            <PullNow
+              v-model:picked="picked"
+              :pull="now"
+              :allowed="device.start"
+              :locked="locked"
+              :question="question"
+              :solve="solve"
+              :waits="waits"
+              @hand="hand(row.id, $event)"
+              @solve="suggestSolution(row.base)"
+            />
+          </div>
           <PullFamily :pull="row" />
         </template>
       </PullPanel>

@@ -11,7 +11,7 @@ import {
   type PullTicketsRefusal,
   type RemotePullTicketsOrder
 } from '../../../../shared/remote/pull-tickets'
-import { remoteItems, remotePaths } from '../../../../shared/remote'
+import { pullTicketPath, remoteItems, remotePaths } from '../../../../shared/remote'
 import { remoteRanked, type RankingRefusal, type RemoteRanking } from '../../../../shared/remote/ranking'
 import {
   remoteArranged,
@@ -19,6 +19,7 @@ import {
   remotePullAnswer,
   remotePullList,
   remotePullSessions,
+  remotePullTicketAnswer,
   remoteWaiting,
   type ArrangementRefusal,
   type RemoteArrangement,
@@ -26,6 +27,7 @@ import {
   type RemotePullAnswer,
   type RemotePullList,
   type RemotePullSessions,
+  type RemotePullTicketAnswer,
   type RemoteWaiting
 } from '../../../../shared/remote/pulls'
 import { read, type Send, type Unread } from './sessions'
@@ -60,6 +62,16 @@ export async function readPull(send: Send, id: string, left: AbortSignal): Promi
 /** Derselbe Pull Request, ohne auf die Plattform zu warten (remote-control/214). */
 export async function readPullAtOnce(send: Send, id: string, left: AbortSignal): Promise<RemotePullAnswer | Unread> {
   return read(remotePullAnswer, await patient(() => send(remoteItems.pullAtOnce + id, undefined, left)))
+}
+
+/** Eines seiner Tickets zum Lesen; `path`: im Projekt. */
+export async function readPullTicket(
+  send: Send,
+  id: string,
+  path: string,
+  left: AbortSignal
+): Promise<RemotePullTicketAnswer | Unread> {
+  return read(remotePullTicketAnswer, await patient(() => send(pullTicketPath(id, path), undefined, left)))
 }
 
 /** Welche Sessions der Liste zu ihm gehören und ob dort eine beginnen kann. */

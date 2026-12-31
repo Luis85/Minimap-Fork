@@ -22,6 +22,9 @@ const checkOrder: readonly PrCheckState[] = ['failed', 'running', 'cancelled', '
 export const inUrgency = (checks: NonNullable<PrView['checks']>): NonNullable<PrView['checks']> =>
   checks.toSorted((a, b) => checkOrder.indexOf(a.state) - checkOrder.indexOf(b.state))
 
+/** Worauf ein Pull Request bei dir wartet, außer auf rote Prüfungen: Die stehen für sich. */
+export type PullWait = Exclude<NonNullable<ReturnType<typeof pullWaits>>, 'ci'>
+
 /** Die Namen der fehlgeschlagenen Prüfungen. */
 export const failedNames = (checks: PrView['checks']): string[] =>
   (checks ?? []).filter(({ state }) => state === 'failed').map(({ name }) => name)

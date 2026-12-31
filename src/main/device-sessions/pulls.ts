@@ -92,8 +92,9 @@ export function remotePulls(parts: PullsParts) {
   const { source, handover, renewed, handToAutopilot, chatsOn, featuresIn, own, remote, current, nameOf, now } = parts
   const ids = new Map<string, string>()
   const copies = new Map<AbsolutePath, Copy>()
+  const freshLists = () => shortMemory<Listed>(() => LIST_FRESH_MS, now)
   const readAfresh = () => ({
-    lists: shortMemory<Listed>(() => LIST_FRESH_MS, now),
+    lists: freshLists(),
     views: pullViews(now)
   })
   let memory = readAfresh()
@@ -421,6 +422,11 @@ export function remotePulls(parts: PullsParts) {
     },
     pastAt,
     readAt,
+    /** Hier änderte sich eine Akte: Was vom Rechner kommt, liest die nächste Frage neu, ohne die Plattform (530). */
+    renew() {
+      memory.lists = freshLists()
+      memory.views.renew()
+    },
     ticketAt,
     combine,
     available: () => current() && !!source(),

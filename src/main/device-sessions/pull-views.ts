@@ -80,7 +80,8 @@ export function pullViews(now: () => number) {
   const full = sharedReads(now)
   /** Mit dem Vergleich in Git; die Tickets darin erneuert `content`. */
   const local = shortMemory<Read>((read) => ('value' in read ? FRESH_MS : PROBLEM_FRESH_MS), now)
-  const contents = shortMemory<Content>(() => PROBLEM_FRESH_MS, now)
+  const freshContents = () => shortMemory<Content>(() => PROBLEM_FRESH_MS, now)
+  let contents = freshContents()
   const kept = new Map<string, { value: Opened; at: number }>()
 
   function keep(key: string, value: Opened): void {
@@ -116,6 +117,8 @@ export function pullViews(now: () => number) {
   const keyOf = ({ root, pull }: Target): string => JSON.stringify([root, pull])
 
   return {
+    /** Tickets, Titel und Beschreibung liest die nächste Frage neu; was die Plattform nannte, bleibt gemerkt. */
+    renew: () => void (contents = freshContents()),
     /** Der volle Stand; fragt die Plattform. */
     async full(
       offer: PullViews,

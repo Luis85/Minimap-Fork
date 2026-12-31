@@ -28,6 +28,8 @@ const props = defineProps<{
   fix: 'ready' | 'waits' | undefined
 }>()
 defineEmits<{ retry: []; fix: [] }>()
+/** Was die Übersicht außer Details und Beschreibung zeigt (`PullOverview.vue`). */
+defineSlots<{ notes?(): unknown; sessions?(): unknown; progress?(): unknown; more?(): unknown }>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const view = computed(() => props.answer?.view)
@@ -79,15 +81,30 @@ const apart = usePrApart(() =>
 </script>
 
 <template>
+  <PullOverview v-if="tab === 'overview'" :pull="row" :view="view" :no-worktree="noWorktree" :loading="loading">
+    <template #notes><slot name="notes" /></template>
+    <template #state>
+      <PartState
+        :ago-ms="shownAgo"
+        :absent="absent"
+        :reason="reason"
+        :waits="loading ? waits : undefined"
+        @retry="$emit('retry')"
+      />
+      <p v-if="apart" data-slot="apart" class="m-0 text-sm wrap-anywhere text-muted" role="status">{{ apart }}</p>
+    </template>
+    <template #sessions><slot name="sessions" /></template>
+    <template #progress><slot name="progress" /></template>
+    <template #more><slot name="more" /></template>
+  </PullOverview>
   <PartState
-    v-if="hasState"
+    v-else-if="hasState"
     :ago-ms="shownAgo"
     :absent="absent"
     :reason="reason"
     :waits="loading ? waits : undefined"
     @retry="$emit('retry')"
   />
-  <slot />
   <!-- Vom Rechner selbst: Sie warten nicht auf die Plattform. -->
   <PullProjectChecks
     v-if="tab === 'checks'"
@@ -98,18 +115,17 @@ const apart = usePrApart(() =>
     :done="!!row.done"
     @changed="$emit('retry')"
   />
-  <p v-if="apart" data-slot="apart" class="mt-3 mb-0 text-sm wrap-anywhere text-muted" role="status">{{ apart }}</p>
-  <LoadingShape v-if="shown === 'loading'" :form="tab === 'overview' ? 'text' : 'rows'" />
-  <div v-else-if="shown && view" :class="{ settles: arrived }">
-    <PullOverview
-      v-if="shown === 'overview'"
-      :view="view"
-      :project="row.project"
-      :progress="row.progress"
-      :ci="row.ci"
-      :no-worktree="noWorktree"
-    />
-    <PullChanges v-else-if="shown === 'changes'" :files="view.files" />
+  <p
+    v-if="apart && tab !== 'overview'"
+    data-slot="apart"
+    class="mt-3 mb-0 text-sm wrap-anywhere text-muted"
+    role="status"
+  >
+    {{ apart }}
+  </p>
+  <LoadingShape v-if="shown === 'loading' && tab !== 'overview'" form="rows" />
+  <div v-else-if="shown && view && tab !== 'overview'" :class="{ settles: arrived }">
+    <PullChanges v-if="shown === 'changes'" :files="view.files" />
     <PullChecks v-else-if="shown === 'checks'" :checks="view.checks" :fix="fix" @fix="$emit('fix')" />
     <PullDiscussion v-else :comments="view.comments" />
   </div>

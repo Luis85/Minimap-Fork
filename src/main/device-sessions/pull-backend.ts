@@ -1,6 +1,7 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
 import type { RemoteArranged, RemoteArrangement, RemotePullList } from '../../shared/remote/pulls'
 import type { DevicePulls, PullListWish, PullPart } from '../ports/device-pulls'
+import type { RemotePulls } from '../ports/remote-control'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { BacklogFeatures } from '../ports/backlog-features'
 import type { projectIds } from './phone-ids'
@@ -14,7 +15,7 @@ export function createPullBackend(
   pullSessions: ReturnType<typeof pullSessionAccess>,
   projects: ReturnType<typeof projectIds>,
   board: BacklogFeatures | undefined
-): DevicePulls {
+): DevicePulls & Pick<RemotePulls, 'readAtOnce'> {
   function project(id: string) {
     const target = pulls.targetOf(id)
     return target && projects.idOf(target.root)
@@ -47,6 +48,13 @@ export function createPullBackend(
     return { ...(known && { details: known }), ...(sessions && { sessions }), ...(ticket && { ticket }) }
   }
 
+  /** Mit dem Projekt: Tickets verknüpfen geht so, bevor die Plattform antwortet (530). */
+  async function readAtOnce(id: string) {
+    const read = await pulls.readAtOnce(id)
+    const own = read && 'view' in read ? project(id) : undefined
+    return own === undefined ? read : { ...read, projectId: own }
+  }
+
   async function arrange(
     project: string,
     order: RemoteArrangement,
@@ -77,5 +85,5 @@ export function createPullBackend(
       })
     )
   }
-  return { list, inspect, arrange, recordOf, rank, project, combine }
+  return { list, inspect, readAtOnce, arrange, recordOf, renew: pulls.renew, rank, project, combine }
 }

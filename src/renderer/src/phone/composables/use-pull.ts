@@ -62,12 +62,12 @@ export function usePull(id: string, gone: () => void) {
   }
   const load = (): Promise<void> => reading(() => take(readPull))
 
-  /** Still: Weder das Laden noch ein Fehlschlag ist zu sehen. */
+  /** Still, auch während die Plattform noch antwortet: Weder das Laden noch ein Fehlschlag ist zu sehen. */
   async function lookAgain(): Promise<void> {
     const before = answer.value
-    if (!before || loading.value) return
+    if (!before) return
     const read = await readPullAtOnce(send, id, left.signal)
-    // Kam inzwischen ein voller Stand, ist er der neuere.
+    // Kam inzwischen ein anderer Stand, ist er der neuere.
     if (left.signal.aborted || answer.value !== before) return
     if ('row' in read) answer.value = withContent(before, read)
     else if (read.reason === 'gone') missing()
@@ -77,7 +77,7 @@ export function usePull(id: string, gone: () => void) {
   void reading(async () => (await take(readPullAtOnce)) || take(readPull))
   useReturn(() => void load())
   useRepeat(
-    () => !!answer.value && !loading.value,
+    () => !!answer.value,
     () => CONTENT_MS,
     lookAgain
   )
@@ -93,5 +93,5 @@ export function usePull(id: string, gone: () => void) {
   })
   /** Es lädt, oder es lädt weiter, sobald der Rechner wieder antwortet. */
   const awaited = computed(() => loading.value || (failed.value && cut.value))
-  return { answer, loading, awaited, failed, load }
+  return { answer, loading, awaited, failed, load, lookAgain }
 }

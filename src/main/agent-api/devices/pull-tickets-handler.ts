@@ -23,6 +23,7 @@ export function pullTicketsHandler({ pullTickets }: PullTicketsParts) {
       // Zwischen Annahme und Auftrag kann der Rechner das Recht entziehen.
       if (!stillAllowed(call)) return { reason: 'access-revoked' }
       const done = await provider.link({ root: scope.environment, pull, ...tickets })
+      device?.targets.pulls?.renew()
       if ('value' in done) return { ok: true, value: done.value }
       return { reason: done.reason === 'unavailable' ? 'failed' : done.reason }
     }

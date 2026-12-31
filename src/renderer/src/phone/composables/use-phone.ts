@@ -173,6 +173,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const {
     origin,
     show,
+    unfold,
     showDraft,
     showAbout,
     showMenu,
@@ -344,6 +345,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         lost,
         origin,
         show,
+        unfold,
         showDraft,
         showAbout,
         showMenu,

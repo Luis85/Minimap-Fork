@@ -30,6 +30,8 @@ export interface DevicePulls {
   arrange(project: string, order: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
   /** Seine Kennung auf dem Rechner, wenn er zu diesem offenen Projekt gehört. */
   recordOf(project: string, id: string): Promise<string | undefined>
+  /** Seine Akte änderte sich eben: Die nächste Antwort liest sie neu, ohne die Plattform zu fragen. */
+  renew(): void
   rank(order: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
   /** Die Handyseite ordnet Kennungen zu und führt die geprüften Antworten zusammen. */
   project(id: string): string | undefined
