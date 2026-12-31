@@ -1,138 +1,30 @@
 <script setup lang="ts">
-/** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
-import UButton from '@nuxt/ui/components/Button.vue'
-import { MessageCircle } from '@lucide/vue'
-import { computed, nextTick, onUnmounted, shallowRef } from 'vue'
-import { useChatMoves } from '../../composables/use-chat-moves'
-import { useChatOrder } from '../../composables/use-chat-order'
-import { useChosenProject } from '../../composables/use-chosen-project'
-import { useConnection } from '../../composables/use-connection'
+/** Agentengespräche aus der Gruppierung öffnen und zum gewählten Projekt zurückkehren. */
+import { computed, shallowRef, watchEffect, watch } from 'vue'
 import { usePhone } from '../../composables/use-phone'
-import { useRemoteText } from '../../composables/use-remote-text'
-import { groupSpot, projectsOf, rowSpot, sessionGroups, type RowPart } from '../../sessions/session-groups'
-import { treesOf, type ChatTree } from '../../sessions/tree'
-import GrantList from '../grants/GrantList.vue'
-import LoadingState from '../ui/LoadingState.vue'
-import ViewEmpty from '../ui/ViewEmpty.vue'
-import ChatFilters from './ChatFilters.vue'
-import GroupDock from './GroupDock.vue'
-import OrderHint from './OrderHint.vue'
-import RowSheet from './RowSheet.vue'
-import SessionGroup from './SessionGroup.vue'
-import StartingRow from './StartingRow.vue'
-import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenTop from '../frame/ScreenTop.vue'
-import ScreenView from '../frame/ScreenView.vue'
+import OpenInbox from '../inbox/OpenInbox.vue'
+import SessionDirectory from './SessionDirectory.vue'
 
-const { navigation, sessions, project, starts, groups: own } = usePhone()
-const { starting, elsewhere: begun } = starts
-const { editing } = own
-/** Fehlt, solange die erste Liste noch unterwegs ist. */
-const { rows, failed } = sessions
-const t = useRemoteText()
-const { device } = useConnection()
-const chosen = useChosenProject(() => projectsOf(rows.value ?? []))
-const order = useChatOrder()
-const shown = computed(() => (rows.value ?? []).filter((row) => row.project === project.value))
-/** Ohne einen Chat gäbe es nichts zu ordnen. */
-const latest = computed(() => (shown.value.length ? sessionGroups(shown.value, order.value, own.list.value) : []))
-const { groups, ordering, possible, ready, stuck, hold, move, step, said } = useChatMoves(latest, {
-  control: () => device.value.control,
-  own: () => order.value.sort === 'own'
+const { inbox, project } = usePhone()
+const team = computed(() => inbox.projects.value.find((p) => p.name === project.value))
+const available = computed(() =>
+  (inbox.rows.value ?? []).filter((r) => team.value && r.projectId === team.value.id && !r.archived)
+)
+const selected = shallowRef<string>()
+const conversation = computed(() => available.value.find((row) => row.id === selected.value))
+function closeConversation() {
+  selected.value = undefined
+}
+watch(project, closeConversation)
+watchEffect((cleanup) => {
+  if (!conversation.value) return
+  inbox.toDirectory.value = closeConversation
+  cleanup(() => {
+    inbox.toDirectory.value = undefined
+  })
 })
-/** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
-const elsewhere = computed(() => {
-  const others = (rows.value ?? []).filter((row) => row.project !== project.value)
-  return treesOf(others).filter(({ front }) => front.status === 'needs-you').length
-})
-/** Das Gespräch wechselt die Gruppe; der Fokus geht mit. */
-async function favor(tree: ChatTree): Promise<void> {
-  const done = sessions.favor(tree)
-  await nextTick()
-  document.getElementById(groupSpot({ tree }))?.focus({ preventScroll: true })
-  await done
-}
-/** Das Feld geht zu; der Fokus geht dorthin zurück, wo es aufging, oder zu „Neue Gruppe“. */
-async function closeEditing(): Promise<void> {
-  const from = editing.value
-  own.edit(undefined)
-  await nextTick()
-  const spot = (from && document.getElementById(groupSpot(from))) ?? document.getElementById(groupSpot({}))
-  spot?.focus({ preventScroll: true })
-}
-/** Was gerade über der Übersicht offen ist. */
-const looked = shallowRef<{ id: string; part: RowPart }>()
-const looks = computed(() => {
-  const { id, part } = looked.value ?? {}
-  const row = rows.value?.find((one) => one.id === id)
-  return row && part && { row, part }
-})
-/** Der Fokus geht zurück an die Zeile. */
-async function closeLook(): Promise<void> {
-  const { id } = looked.value ?? {}
-  looked.value = undefined
-  await nextTick()
-  if (id !== undefined) document.getElementById(rowSpot(id))?.focus({ preventScroll: true })
-}
-function sortOwn(): void {
-  order.value = { ...order.value, sort: 'own' }
-  stuck.value = undefined
-}
-onUnmounted(() => own.edit(undefined))
 </script>
-
 <template>
-  <ScreenView>
-    <template #header>
-      <ScreenTop :title="chosen || t.tabs.chats" root>
-        <span v-if="chosen">{{ t.tabs.chats }}</span>
-        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
-      </ScreenTop>
-      <ChatFilters
-        v-if="rows?.length"
-        v-model:order="order"
-        v-model:ordering="ordering"
-        :movable="possible"
-        :grouping="device.control"
-        @create="own.edit({})"
-      />
-    </template>
-    <ScreenContent>
-      <GrantList />
-      <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
-      <ViewEmpty
-        v-else-if="!groups.length && !starting && begun === undefined"
-        :icon="MessageCircle"
-        :title="t.chats.empty"
-        :text="device.start ? t.chats.first : t.chats.forbidden"
-      >
-        <UButton v-if="!device.start" color="neutral" variant="outline" @click="navigation.toSettings">{{
-          t.toDevice
-        }}</UButton>
-      </ViewEmpty>
-      <StartingRow v-if="begun !== undefined" :text="begun" />
-      <SessionGroup
-        v-for="group in groups"
-        :key="group.key"
-        :group="group"
-        :alone="groups.length === 1"
-        :grouping="order.group === 'own'"
-        :ordering="ordering"
-        :movable="possible"
-        :within="project"
-        :ready="() => ready(group)"
-        @favor="favor"
-        @hold="hold"
-        @move="(from, to) => move(group, from, to)"
-        @step="(from, by) => step(group, from, by)"
-        @show="(row, part) => (looked = { id: row.id, part })"
-      />
-      <span class="visually-hidden" role="status">{{ said }}</span>
-      <RowSheet v-if="looks" :key="looks.row.id" v-bind="looks" @close="closeLook" />
-    </ScreenContent>
-    <template #footer>
-      <OrderHint v-if="stuck" :why="stuck" @close="stuck = undefined" @sort="sortOwn" />
-      <GroupDock v-if="editing" :key="groupSpot(editing)" :editing="editing" @close="closeEditing" />
-    </template>
-  </ScreenView>
+  <OpenInbox v-if="conversation" :key="conversation.id" :conversation="conversation" @back="closeConversation" />
+  <SessionDirectory v-else :team="team" :available="available" @open="selected = $event" />
 </template>

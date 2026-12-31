@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { remoteItems, remotePaths } from '../../../../shared/remote'
 import {
+  inboxSearchPath,
   remoteInboxAnswer,
   remoteInboxDone,
   remoteInboxList,
@@ -13,8 +14,20 @@ import {
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
-export async function listInbox(send: Send): Promise<RemoteInboxList | Unread> {
-  return read(remoteInboxList, await patient(() => send(remotePaths.inbox)))
+export async function listInbox(
+  send: Send,
+  search?: { project: string; term: string }
+): Promise<RemoteInboxList | Unread> {
+  return read(
+    remoteInboxList,
+    await patient(() =>
+      send(
+        search
+          ? inboxSearchPath + search.project + '/' + encodeURIComponent(search.term.replace(/\p{Surrogate}/gu, '�'))
+          : remotePaths.inbox
+      )
+    )
+  )
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */

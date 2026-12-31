@@ -19,7 +19,7 @@ const inboxAsks = v.picklist([
 export type InboxAsk = v.InferOutput<typeof inboxAsks>
 
 /** Ein Agent als Empfänger: seine Adresse und sein Name. */
-export const inboxContact = v.object({ address: v.string(), name: v.string() })
+export const inboxContact = v.object({ address: v.string(), name: v.string(), role: v.exactOptional(v.string()) })
 export type InboxContact = v.InferOutput<typeof inboxContact>
 
 export const inboxGlance = v.object({
@@ -27,6 +27,13 @@ export const inboxGlance = v.object({
   title: v.string(),
   /** Die Namen der Agenten darin. */
   agents: v.array(v.string()),
+  /** Stabile Adressen in der Reihenfolge des Fadens. Ältere Rechner liefern nur Namen. */
+  members: v.exactOptional(v.array(v.string())),
+  lead: v.exactOptional(v.string()),
+  primary: v.exactOptional(v.literal(true)),
+  latest: v.exactOptional(v.string()),
+  prompt: v.exactOptional(v.string()),
+  askedAt: v.exactOptional(v.number()),
   archived: v.exactOptional(v.literal(true)),
   /** Wann die letzte Nachricht kam (ms seit 1970). */
   updatedAt: v.number(),
@@ -87,7 +94,13 @@ export const inboxMove = v.variant('kind', [
   }),
   v.strictObject({ kind: v.literal('send'), chat: id, to: address, body }),
   /** Beginnt eine Unterhaltung. */
-  v.strictObject({ kind: v.literal('begin'), to: address, body }),
+  v.strictObject({
+    kind: v.literal('begin'),
+    to: address,
+    body,
+    primary: v.exactOptional(v.literal(true)),
+    listeners: v.exactOptional(v.pipe(v.array(address), v.maxLength(12)))
+  }),
   v.strictObject({ kind: v.literal('archive'), chat: id, on: v.boolean() }),
   v.strictObject({ kind: v.literal('order'), chat: id, order: id, action: v.picklist(inboxOrderActions) })
 ])

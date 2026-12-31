@@ -67,10 +67,18 @@ function glanceOf(
   deliveries: readonly Delivery[]
 ): InboxGlance {
   const last = thread.messages.at(-1)
+  const members = thread.participants.filter((address) => address.startsWith('agent:'))
+  const lead = members[0]
+  const question = thread.lifecycle === 'open' ? openQuestions(thread.messages).at(-1) : undefined
   const running = deliveries.some(({ threadId, status }) => threadId === thread.id && status === 'running')
   return {
     id: thread.id,
     title: thread.title,
+    members,
+    ...(lead && { lead }),
+    ...(thread.primary && { primary: true as const }),
+    ...(last && last.from !== INBOX_OWNER && { latest: last.id }),
+    ...(question && { prompt: shortened(question.body, EXCERPT), askedAt: Date.parse(question.createdAt) }),
     agents: thread.participants.filter((address) => address !== INBOX_OWNER).map(nameOf),
     updatedAt: Date.parse(last?.createdAt ?? thread.createdAt),
     excerpt: shortened((last?.body ?? thread.body).replace(/\s+/g, ' ').trim(), EXCERPT),
@@ -155,7 +163,8 @@ export function phoneChats(parts: ChatParts): Chats {
     snapshot: InboxSnapshot,
     key: string,
     { to, body }: Pick<Extract<InboxMove, { kind: 'send' }>, 'to' | 'body'>,
-    chat?: string
+    chat?: string,
+    initial?: { primary?: string; listeners?: string[] }
   ) => {
     const message = {
       idempotencyKey: key,
@@ -166,7 +175,7 @@ export function phoneChats(parts: ChatParts): Chats {
       references: []
     }
     return postFromInbox(
-      { context, snapshot, writer, coordinator, live, inboxProfile: parts.inboxProfile },
+      { context, snapshot, writer, coordinator, live, ...(initial && { initial }), inboxProfile: parts.inboxProfile },
       chat === undefined ? { ...message, mode: 'addressed' } : { ...message, threadId: chat }
     )
   }
@@ -182,12 +191,61 @@ export function phoneChats(parts: ChatParts): Chats {
     return delivery.control(root, { id: order, action })
   }
 
+  async function begin(
+    context: AbsolutePath,
+    root: AbsolutePath,
+    key: string,
+    move: Extract<InboxMove, { kind: 'begin' }>,
+    snapshot: InboxSnapshot
+  ): ReturnType<Chats['act']> {
+    if (move.primary) return beginMain(context, root, key, move)
+    const listeners = move.listeners
+    if (listeners?.some((address) => address === move.to || !contactsOf(snapshot).some((c) => c.address === address)))
+      return { reason: 'recipient' }
+    const sent = await post(context, snapshot, key, move, undefined, listeners?.length ? { listeners } : undefined)
+    return 'reason' in sent ? refused(sent.reason) : { value: { chat: sent.id } }
+  }
+  const first = new Map<string, Promise<void>>()
+  async function beginMain(
+    context: AbsolutePath,
+    root: AbsolutePath,
+    key: string,
+    move: Extract<InboxMove, { kind: 'begin' }>
+  ): ReturnType<Chats['act']> {
+    if (move.listeners?.length) return { reason: 'changed' }
+    const slot = JSON.stringify([root, move.to])
+    const before = first.get(slot)
+    let release = () => {}
+    const turn = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    first.set(slot, turn)
+    try {
+      await before
+      const inbox = await opened(context)
+      if (!inbox || inbox.root !== root) return unavailable
+      const existing = inbox.snapshot.threads.find((t) => t.primary && t.participants.includes(move.to))
+      if (existing && existing.primary !== key) return { reason: 'changed' }
+      const sent = await post(context, inbox.snapshot, key, move, undefined, { primary: key })
+      return 'reason' in sent ? refused(sent.reason) : { value: { chat: sent.id } }
+    } finally {
+      release()
+      if (first.get(slot) === turn) first.delete(slot)
+    }
+  }
   return {
-    async list({ root: context }) {
+    async list({ root: context, search }) {
       const inbox = await opened(context)
       if (!inbox) return unavailable
       const { snapshot, attention, deliveries, nameOf } = inbox
+      const needle = search?.trim().toLowerCase()
       const rows = snapshot.threads
+        .filter(
+          (thread) =>
+            !needle ||
+            [thread.title, ...thread.participants.map(nameOf)].some((t) => t.toLowerCase().includes(needle)) ||
+            thread.messages.some((m) => m.body.toLowerCase().includes(needle))
+        )
         .map((thread) =>
           glanceOf(
             thread,
@@ -197,8 +255,8 @@ export function phoneChats(parts: ChatParts): Chats {
           )
         )
         .toSorted((a, b) => b.updatedAt - a.updatedAt)
-        .filter(({ asks }, at) => asks || at < ROWS)
-      return { value: { inbox: inbox.id, rows, contacts: contactsOf(snapshot) } }
+        .filter(({ asks, primary }, at) => primary || asks || at < ROWS)
+      return { value: { inbox: inbox.id, agentChats: true as const, rows, contacts: contactsOf(snapshot) } }
     },
     async read({ root: context, id }) {
       const inbox = await opened(context)
@@ -228,13 +286,11 @@ export function phoneChats(parts: ChatParts): Chats {
       const inbox = root && (await opened(context))
       if (!inbox || inbox.root !== root) return unavailable
       const { snapshot, deliveries } = inbox
-      if (move.kind === 'begin') {
-        const sent = await post(context, snapshot, key, move)
-        return 'reason' in sent ? refused(sent.reason) : { value: { chat: sent.id } }
-      }
+      if (move.kind === 'begin') return begin(context, root, key, move, snapshot)
       if (move.kind === 'send') return settled(move.chat, await post(context, snapshot, key, move, move.chat))
       if (move.kind === 'order') return settled(move.chat, await control(root, deliveries, move))
       if (move.kind === 'archive') {
+        if (move.on && snapshot.threads.some((t) => t.id === move.chat && t.primary)) return { reason: 'changed' }
         const change = { kind: move.on ? 'archive' : 'reopen' } as const
         return settled(move.chat, await writer.change(root, { threadId: move.chat, change }))
       }

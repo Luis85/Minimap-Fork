@@ -11,6 +11,7 @@ import { useConnection } from './use-connection'
 import type { useOpened } from './use-opened'
 
 interface Parts {
+  agents: Readonly<Ref<boolean>>
   route: Readonly<Ref<Route>>
   opened: Pick<ReturnType<typeof useOpened>, 'session' | 'form'>
   rows: Readonly<Ref<RemoteRow[] | undefined>>
@@ -18,7 +19,7 @@ interface Parts {
   openAside: (row: RemoteRow) => void
 }
 
-export function useTarget({ route, opened, rows, openAside }: Parts) {
+export function useTarget({ route, opened, rows, openAside, agents }: Parts) {
   const { paired } = useConnection()
   const kept = shallowRef<StoredTarget | undefined>(paired.value ? storedTarget() : undefined)
   if (!paired.value) storeTarget(undefined)
@@ -39,6 +40,8 @@ export function useTarget({ route, opened, rows, openAside }: Parts) {
   })
   /** Ein Chat ist zu sehen oder wird begonnen, nicht nur etwas, das über ihm liegt. */
   const resting = computed(() => {
+    // In der Agentenansicht bestimmt der Empfänger das Ziel. Die Verknüpfung bleibt für andere Ansichten erhalten.
+    if (route.value.tab === 'chats' && agents.value) return true
     const { page, ticket, link: linked } = route.value
     return !page && !ticket && !linked && (opened.form.value !== undefined || !!opened.session.value)
   })

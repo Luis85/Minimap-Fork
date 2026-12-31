@@ -64,6 +64,7 @@ function submit(): void {
   </div>
   <StartProgress docked :starting="starting" :problem="problem" :text="message" :images="images" @retry="submit" />
   <ComposerDock
+    :agent-project="project"
     at="pull-question"
     :model-value="starting ? '' : prompt"
     :allowed="allowed"

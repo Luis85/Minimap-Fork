@@ -15,10 +15,11 @@ export const inboxChats = defineCapability({
   main: {
     methods: {
       list: method({
-        input: v.object({ root }),
+        input: v.object({ root, search: v.exactOptional(v.pipe(v.string(), v.maxLength(160))) }),
         output: v.object({
           /** Die Kennung der Inbox: Alle Worktrees eines Projekts teilen sich eine. */
           inbox: v.string(),
+          agentChats: v.exactOptional(v.literal(true)),
           rows: v.array(inboxGlance),
           /** An wen eine neue Unterhaltung gehen kann. */
           contacts: v.array(inboxContact)

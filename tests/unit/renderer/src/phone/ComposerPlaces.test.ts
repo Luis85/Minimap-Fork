@@ -70,7 +70,7 @@ async function pull(question?: string): Promise<VueWrapper> {
   return page
 }
 async function talk(asks?: { decision: boolean; options: string[] }): Promise<VueWrapper> {
-  computer.inbox.addProject(PROJECT, 'minimap')
+  if (!computer.inbox.list.projects.length) computer.inbox.addProject(PROJECT, 'minimap')
   const messages = asks && [{ id: ASKED, from: 'Reviewer', agoMs: 1_000, body: 'Soll ich?', asks }]
   computer.inbox.add(TALK, { row: { title: 'Doku', ...(asks && { asks: 'question' }) }, ...(messages && { messages }) })
   const page = await pairedPage()
@@ -84,7 +84,6 @@ interface Expected {
   words: [name: string, empty: string, send: string | undefined]
   choices?: string[]
   files?: true
-  rests?: true
   draft: readonly [store: 'drafts' | 'orders', key: string]
   sent: Record<string, unknown>
 }
@@ -95,7 +94,7 @@ const start = {
   ...{ provider: 'claude', model: 'opus', effort: null, profile: 'ask-first' }
 }
 const prompt = { path: '/prompt', id: CHAT, sequence: 1, prompt: 'Weiter' }
-const inChat = { files: true, rests: true, draft: ['drafts', CHAT] } as const
+const inChat = { files: true, draft: ['drafts', CHAT] } as const
 
 const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expected]> = {
   'Liste der Chats': [
@@ -103,7 +102,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Auftrag', 'Neuer Chat', 'Senden'],
       choices: [LINK, ...START],
-      ...{ files: true, rests: true, draft: ['orders', ''] },
+      ...{ files: true, draft: ['orders', ''] },
       sent: { ...start, folder: 'main' }
     }
   ],
@@ -112,7 +111,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Auftrag', 'Neue Session', 'Senden'],
       choices: [LINK, ...START],
-      ...{ files: true, rests: true, draft: ['orders', 'p'] },
+      ...{ files: true, draft: ['orders', 'p'] },
       sent: { ...start, folder: { pull: 'p' } }
     }
   ],
@@ -121,7 +120,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Eigene Antwort', 'Eigene Antwort', 'Antworten'],
       choices: [LINK, ...START],
-      ...{ files: true, rests: true, draft: ['orders', 'p'] },
+      ...{ files: true, draft: ['orders', 'p'] },
       sent: { ...start, folder: { pull: 'p', question: 'Welches Format?' } }
     }
   ],
@@ -140,15 +139,15 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
   ],
   'Liste der Inbox': [
     async () => {
-      computer.inbox.addProject(PROJECT, 'minimap')
+      if (!computer.inbox.list.projects.length) computer.inbox.addProject(PROJECT, 'minimap')
       const page = await pairedPage()
       await openTab(page, 'Inbox')
       return page
     },
     {
       words: ['Auftrag', 'Neue Unterhaltung', 'Senden'],
-      choices: [LINK, 'An'],
-      ...{ rests: true, draft: ['drafts', 'inbox'] },
+      choices: [LINK],
+      ...{ draft: ['drafts', 'inbox'] },
       sent: { path: '/inbox', project: PROJECT, move: { kind: 'begin', to: 'agent:reviewer', body: 'Weiter' } }
     }
   ],
@@ -157,7 +156,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Nachricht', 'Nachricht', 'Senden'],
       choices: [LINK],
-      ...{ rests: true, draft: ['drafts', TALK] },
+      ...{ draft: ['drafts', TALK] },
       sent: { path: '/inbox', move: { kind: 'send', chat: TALK, to: 'agent:reviewer', body: 'Weiter' } }
     }
   ],
@@ -166,7 +165,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Antworten', 'Antworten', 'Senden'],
       choices: [LINK],
-      ...{ rests: true, draft: ['drafts', `${ASKED} answer`] },
+      ...{ draft: ['drafts', `${ASKED} answer`] },
       sent: { path: '/inbox', move: { kind: 'answer', chat: TALK, message: ASKED, note: 'Weiter' } }
     }
   ],
@@ -233,7 +232,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Nachricht', 'Nachricht', 'Senden'],
       choices: ['Abzweigen'],
-      ...{ files: true, rests: true, draft: ['drafts', 'a'] },
+      ...{ files: true, draft: ['drafts', 'a'] },
       sent: { ...prompt, id: 'a' }
     }
   ],
@@ -254,7 +253,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
 }
 
 it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur an sein Ziel', async (_name, place) => {
-  const [enter, { words, choices = [], files = false, rests = false, draft, sent }] = place
+  const [enter, { words, choices = [], files = false, draft, sent }] = place
   const page = await enter()
   const box = () => page.findAll('.phone-composer').at(-1)!
   const field = () => box().get('textarea')
@@ -263,7 +262,8 @@ it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur
     const name = item.attributes('aria-label') ?? item.text()
     return name.startsWith(LINK) ? LINK : name
   }
-  expect(!box().classes('open')).toBe(rests)
+  if (_name === 'Liste der Inbox') expect(box().get('[data-slot=agent-recipient]').text()).toContain('Reviewer')
+  expect(box().classes('open')).toBe(box().element.contains(document.activeElement))
   // Im Lauf steht „Senden“ erst da, wenn jemand schreibt.
   await field().trigger('focusin')
   const before = computer.sent.length
@@ -292,3 +292,34 @@ it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur
   })
   expect(orders).toEqual([sent])
 })
+
+it.each(Object.entries(places))(
+  '%s: kann an einen Projektagenten schreiben, ohne die Aktion der Seite auszuführen',
+  async (name, place) => {
+    localStorage.setItem('minimap-chat-view', 'sessions')
+    computer.inbox.addProject(PROJECT, 'minimap')
+    const team = computer.inbox.list.projects[0]!
+    team.agentChats = true
+    team.contacts!.push({ address: 'agent:mia', name: 'Mia' })
+    const page = await place[0]()
+    const box = () => page.findAll('.phone-composer').at(-1)!
+    await box().get('[data-slot=agent-recipient]').trigger('click', { button: 0 })
+    await settle()
+    const items = [...document.querySelectorAll<HTMLElement>('[role=menuitemcheckbox]')]
+    items.find((item) => item.textContent.includes('Mia'))!.click()
+    await settle()
+    const before = computer.sent.length
+    await box().get('textarea').setValue('Bitte prüfen')
+    await box().trigger('submit')
+    await settle()
+    const orders = computer.sent.slice(before)
+    expect(orders).toHaveLength(1)
+    expect(orders[0]).toMatchObject({
+      path: '/inbox',
+      body: { project: PROJECT, move: { kind: 'begin', to: 'agent:mia', body: 'Bitte prüfen' } }
+    })
+    expect(computer.inbox.act.mock.calls[0]?.[0].move).toMatchObject(
+      ['Liste der Inbox', 'Liste der Chats'].includes(name) ? { kind: 'begin' } : { primary: true }
+    )
+  }
+)

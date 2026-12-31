@@ -84,6 +84,7 @@ function helped(): void {
   />
   <ComposerDock
     v-model="text"
+    :agent-project="session.projectId"
     :at="splitting ? 'map-branch' : 'map'"
     :words="splitting ? undefined : words"
     :ready="(splitting ? !gone : takes) && written"

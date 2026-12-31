@@ -50,6 +50,8 @@ export const publicationSchema = v.strictObject({
   terminal: v.optional(v.boolean(), false),
   threadId: v.optional(inboxIdSchema),
   title: v.optional(threadSchema.entries.title),
+  primary: threadSchema.entries.primary,
+  listeners: v.exactOptional(threadSchema.entries.participants),
   mode: v.optional(v.picklist(['addressed', 'round']), 'addressed'),
   to: fields.to,
   kind: fields.kind,
@@ -103,7 +105,8 @@ export function publicationDocument(
     title: input.title ?? input.body.trim().split('\n')[0]!.slice(0, 1000),
     mode: input.mode,
     body: '',
-    participants: [...new Set(['human:owner', input.actor, ...input.to])],
+    participants: [...new Set(['human:owner', input.actor, ...input.to, ...(input.listeners ?? [])])],
+    ...(input.primary && { primary: input.primary }),
     references: input.references,
     lifecycle: 'open'
   }

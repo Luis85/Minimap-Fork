@@ -109,12 +109,14 @@ function submit(): void {
     </ScreenContent>
     <template #footer>
       <ComposerDock
+        :agent-project="place.project"
         at="form"
         :model-value="starting ? '' : prompt"
         :allowed="allowed"
         :ready="ready"
         :locked="starting"
         :images="starting ? undefined : images"
+        :free-start="!source"
         :focused="!source"
         @update:model-value="prompt = $event"
         @device="$emit('device')"

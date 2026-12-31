@@ -6,7 +6,8 @@
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { composerField, recipientMenu } from '../../composables/use-recipient-menu'
+import { inject, provide, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { Plus } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
@@ -39,8 +40,6 @@ const props = defineProps<{
   action?: string | undefined
   /** Der Knopf nennt sein Wort, statt nur den Pfeil zu zeigen. */
   labelled?: boolean
-  /** Leer und ohne Fokus steht nur eine Zeile da; Ort und Auswahl kommen mit dem Tippen. */
-  rests?: boolean
   /** Ohne Sendeknopf, wo der Text einen anderen Weg nimmt. */
   silent?: boolean
   /** Ein Lauf lässt sich anhalten. */
@@ -53,9 +52,11 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
 /** `way`: der Weg zwischen Chat und Mindmap, direkt vor „Senden“. */
-const slots = defineSlots<{ way?(): unknown; place?(): unknown; options?(): unknown }>()
+const slots = defineSlots<{ toolbar?(): unknown; way?(): unknown; place?(): unknown; options?(): unknown }>()
+const single = () => !slots.options && !slots.place
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
+const destination = inject(composerField, null)
 const field = useTemplateRef('field')
 const box = useTemplateRef('box')
 const line = useTemplateRef('line')
@@ -90,7 +91,10 @@ const ready = computed(() => {
   if (!props.ready || props.locked || (ended.value && fresh.value)) return false
   return !props.images?.blocked && !(props.imagesWait && attached.value)
 })
-const open = computed(() => !props.rests || active.value || !!text.value || attached.value || !!props.images?.reading)
+const waiting = computed(() => !!(props.waits || props.locked))
+const choosing = ref(false)
+provide(recipientMenu, choosing)
+const open = computed(() => active.value || choosing.value || !!menu.value)
 useGrowth(box, line, () => open.value)
 useFittingWords(box)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
@@ -143,6 +147,7 @@ function keepFocus(event: MouseEvent): void {
   if (event.target instanceof Element && !event.target.closest('textarea, select, input')) event.preventDefault()
 }
 onMounted(() => {
+  if (destination) destination.value = field.value
   if (props.focused) field.value?.focus()
 })
 </script>
@@ -151,7 +156,7 @@ onMounted(() => {
   <form
     ref="box"
     class="phone-composer"
-    :class="{ open, single: !slots.options && !slots.place, tabbed }"
+    :class="{ open, single: single(), tabbed }"
     @submit.prevent="submit"
     @mousedown="keepFocus"
     @focusin="active = true"
@@ -172,6 +177,7 @@ onMounted(() => {
     <p v-else-if="note" class="refused">{{ note }}</p>
     <!-- Immer da: Was erst mit seinem Text entsteht, lesen Screenreader oft nicht vor. -->
     <span class="visually-hidden" role="status">{{ spoken }}</span>
+    <div v-if="slots.toolbar" v-show="open" class="composer-toolbar"><slot name="toolbar" /></div>
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div ref="line" class="editor">
       <textarea
@@ -231,7 +237,7 @@ onMounted(() => {
       :name="name"
       :ready="ready"
       :locked="!!locked"
-      :waits="!!(waits || locked)"
+      :waits="waiting"
       :fresh="fresh"
       @interrupt="$emit('interrupt')"
     />
@@ -248,6 +254,7 @@ onMounted(() => {
   flex: 1 1 100%;
   grid-template:
     'notes notes notes notes notes' auto
+    'toolbar toolbar toolbar toolbar toolbar' auto
     'add text options beside go' auto / auto minmax(0, 1fr) auto auto auto;
   align-content: end;
   align-items: end;
@@ -270,6 +277,7 @@ onMounted(() => {
 .open:not(.single) {
   grid-template:
     'notes notes notes notes notes' auto
+    'toolbar toolbar toolbar toolbar toolbar' auto
     'place place place place place' auto
     'text text text text text' auto
     'add options options beside go' auto / auto minmax(0, 1fr) auto auto auto;
@@ -285,6 +293,14 @@ onMounted(() => {
   grid-area: notes;
 }
 
+.composer-toolbar {
+  display: flex;
+  grid-area: toolbar;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline: 4px;
+}
 .place {
   display: flex;
   grid-area: place;
@@ -311,9 +327,9 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  max-height: min(8lh, 30dvh);
+  max-height: 44px;
   padding: 10px 0;
-  overflow-y: auto;
+  overflow: hidden;
   color: var(--text);
   font: inherit;
   line-height: 1.5;
@@ -327,7 +343,11 @@ textarea {
   field-sizing: content;
 }
 
-/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
+.open textarea {
+  max-height: min(8lh, 30dvh);
+  overflow-y: auto;
+}
+
 textarea::placeholder {
   overflow: hidden;
   color: var(--composer-label);
