@@ -30,7 +30,8 @@ import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{ team: ChatProject | undefined; available: RemoteInboxRow[] }>()
 defineEmits<{ open: [id: string] }>()
-const { inbox, sessions, project, starts, groups: own } = usePhone()
+const { inbox, sessions, project, starts, groups: own, owners: attachments } = usePhone()
+const { released } = attachments
 const { starting, elsewhere: begun } = starts
 const { editing } = own
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
@@ -164,7 +165,9 @@ onUnmounted(() => own.edit(undefined))
         />
       </template>
       <span class="visually-hidden" role="status">{{ said }}</span>
-      <span class="visually-hidden" role="status">{{ told }}</span>
+      <span class="visually-hidden" role="status">{{
+        released === undefined ? told : t.owners.released(released)
+      }}</span>
       <AgentPicker v-if="looks?.tree" :tree="looks.tree" @close="closeLook" @done="attached(looks.row.title, $event)" />
       <RowSheet
         v-else-if="looks && looks.part !== 'agent'"

@@ -15,10 +15,14 @@ const mayAll = { control: true, start: true }
 async function setUp() {
   /** Die Agenten je Projekt; `undefined`: Die Inbox lässt sich nicht lesen. */
   const agents: Record<string, string[] | undefined> = { [root]: [DESIGN, REVIEW], '/other': [DESIGN, 'agent:other'] }
+  /** Die deaktivierten darunter. */
+  const resting = new Set<string>()
   const list = vi.fn<Chats['list']>(async ({ root: at }) => {
     const found = agents[at]
     if (!found) throw new Error('nicht zu lesen')
-    return { value: { inbox: at, rows: [], contacts: found.map((address) => ({ address, name: 'Design' })) } }
+    const contact = (address: string) => ({ address, name: 'Design' })
+    const contacts = found.filter((address) => !resting.has(address)).map(contact)
+    return { value: { inbox: at, rows: [], contacts, resting: [...resting].map(contact) } }
   })
   const setup = await computer({ sources: { inboxChats: () => ({ list }) as unknown as Chats } })
   const { rows, chat } = setup
@@ -35,7 +39,7 @@ async function setUp() {
   const own = listed.find(({ kind }) => kind === 'native')!.id
   const cli = listed.filter(({ kind }) => kind === 'terminal').map(({ id }) => id)
   const owners = async () => Object.fromEntries((await read()).map(({ id, agent }) => [id, agent]))
-  return { ...setup, agents, list, device, assign, owners, own, cli }
+  return { ...setup, agents, resting, list, device, assign, owners, own, cli }
 }
 
 it('hängt einen Chat und laufende Sessions im Terminal an und löst sie wieder', async () => {
@@ -70,6 +74,33 @@ it('gibt eine Session frei, deren Agenten es nicht mehr gibt', async () => {
   expect((await owners())[own]).toBe(REVIEW)
 })
 
+it('lässt einem deaktivierten Agenten seine Sessions und hängt keine neuen an ihn', async () => {
+  const { assign, owners, own, cli, resting } = await setUp()
+  await assign([own], DESIGN)
+  resting.add(DESIGN)
+  expect(await assign([own], REVIEW)).toEqual({ reason: 'taken' })
+  expect((await owners())[own]).toBe(DESIGN)
+  expect(await assign([cli[0]!], DESIGN)).toEqual({ reason: 'no-agent' })
+})
+
+it('nimmt keine Session mit, die das Handy nicht mehr sehen darf, auch nicht als weitere', async () => {
+  const { assign, owners, cli, rows } = await setUp()
+  rows.at(-1)!.archived = true
+  expect(await assign(cli, DESIGN)).toEqual({ reason: 'gone' })
+  expect((await owners())[cli[0]!]).toBeUndefined()
+})
+
+it('nennt an jeder Session eines offenen Projekts, wohin sie gehört', async () => {
+  const { device, windows, other } = await setUp()
+  const homes = async () => {
+    const listed: RemoteRow[] = JSON.parse((await device.call('/sessions')).data)
+    return listed.filter(({ kind }) => kind === 'terminal').map(({ home }) => home)
+  }
+  expect(await homes()).toEqual([expect.any(String), expect.any(String)])
+  windows.splice(windows.indexOf(other), 1)
+  expect(await homes()).toEqual([undefined, undefined])
+})
+
 it('nimmt nur Agenten des eigenen Projekts, auch wenn mehrere Sessions zugleich kommen', async () => {
   const { assign, owners, own, cli, list } = await setUp()
   expect(await assign([own], 'agent:other')).toEqual({ reason: 'no-agent' })
@@ -85,6 +116,8 @@ it('sagt, wenn Session oder Projekt fehlen oder es sich nicht lesen oder speiche
   expect(await assign([own, crypto.randomUUID()], DESIGN)).toEqual({ reason: 'gone' })
   agents[root] = undefined
   expect(await assign([own], DESIGN)).toEqual({ reason: 'failed' })
+  // Zum Lösen braucht es die Agenten nicht.
+  expect(await assign([own])).toEqual({})
   agents[root] = [DESIGN]
   const { assign: save } = sources.sessionAgents
   sources.sessionAgents.assign = () => false

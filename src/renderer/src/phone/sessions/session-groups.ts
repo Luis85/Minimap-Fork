@@ -2,7 +2,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteGroup } from '../../../../shared/remote/groups'
 import type { InboxContact } from '../../../../shared/inbox-view'
 import type { ChatProject } from '../inbox/agent-chats'
-import { agentOf } from './session-agents'
+import { agentOf, projectOf } from './session-agents'
 import { treesOf, type ChatTree } from './tree'
 
 /**
@@ -72,12 +72,16 @@ export function groupSpot({ group, tree }: { group?: RemoteGroup; tree?: ChatTre
   return 'group-' + (group?.id ?? 'new')
 }
 
+/** Dieselbe Adresse gibt es in jedem Projekt, und zwei Projekte können gleich heißen. */
+export const agentKey = (project: string | undefined, address: string | undefined): string =>
+  address === undefined ? 'unassigned' : [project, address].join(' ')
+
 /** Je Agent seine Gespräche, darunter die ohne einen. */
 function byAgent(trees: readonly ChatTree[], projects: readonly ChatProject[]): ChatGroup[] {
   const groups = new Map<string, ChatGroup & { by: 'agent' }>()
   for (const tree of trees) {
     const agent = agentOf(tree, projects)
-    const key = agent?.address ?? 'unassigned'
+    const key = agentKey(projectOf(tree.root, projects)?.id, agent?.address)
     const group = groups.get(key)
     if (group) group.trees.push(tree)
     else groups.set(key, { by: 'agent', key, agent, trees: [tree] })

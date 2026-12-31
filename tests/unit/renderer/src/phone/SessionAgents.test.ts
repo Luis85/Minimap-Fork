@@ -23,7 +23,7 @@ beforeEach(() => {
   const written = { writable: true, control: true }
   computer.add({ id: 'a', title: 'Suchindex', projectId: project }, written)
   computer.add({ id: 'b', title: 'Umlaute', projectId: project, origins: [{ session: 'a' }] }, written)
-  computer.add({ id: 't', title: 'Server', kind: 'terminal', place: 'terminal', status: 'running' })
+  computer.add({ id: 't', title: 'Server', kind: 'terminal', place: 'terminal', status: 'running', home: project })
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {
@@ -87,6 +87,51 @@ describe('Im Menü der Session', () => {
     expect(agents()).toEqual([undefined, undefined, mia.address])
   })
 
+  it('schickt einen zweiten Auftrag nach dem ersten, statt ihn zu verschlucken', async () => {
+    computer.rows.forEach((one) => (one.agent = mia.address))
+    const page = await sessions()
+    let answer = () => {}
+    const slow = new Promise<void>((done) => (answer = done))
+    vi.stubGlobal('fetch', async (...input: Parameters<typeof computer.fetch>) => {
+      if (String(input[0]).endsWith('/assign') && !orders().length) await slow
+      return computer.fetch(...input)
+    })
+    await chooseFor(page, 'Suchindex', 'Vom Agenten lösen')
+    await chooseFor(page, 'Server', 'Vom Agenten lösen')
+    expect(orders()).toEqual([])
+    answer()
+    await settle()
+    await settle()
+    expect(orders()).toEqual([
+      { session: 'a', more: ['b'] },
+      { session: 't', more: [] }
+    ])
+    expect(agents()).toEqual([undefined, undefined, undefined])
+    expect(page.text()).toContain('„Server“ gehört zu keinem Agenten mehr.')
+  })
+
+  it('nennt einen deaktivierten Agenten weiter und bietet ihn nicht an', async () => {
+    const team = computer.inbox.list.projects[0]!
+    team.contacts!.splice(team.contacts!.indexOf(mia), 1)
+    team.resting = [mia]
+    computer.rows[0]!.agent = mia.address
+    const page = await sessions()
+    expect(row(page, 'Suchindex').text()).toContain('Mia')
+    await chooseFor(page, 'Server', 'An einen Agenten hängen')
+    expect(dialog(page).text()).not.toContain('Mia')
+  })
+
+  it('findet die Agenten auch für die andere Arbeitskopie desselben Projekts', async () => {
+    const copy = crypto.randomUUID()
+    computer.inbox.list.projects[0]!.copies = [copy]
+    computer.rows[2]!.home = copy
+    const page = await sessions()
+    await chooseFor(page, 'Server', 'An einen Agenten hängen')
+    await row(page, 'Mia').trigger('click')
+    await settle()
+    expect(orders()).toEqual([{ session: 't', more: [], agent: mia.address }])
+  })
+
   it('nennt den Grund und lässt die Wahl offen, wenn ein anderes Gerät schneller war', async () => {
     computer.state.refuseAssign = 'taken'
     const page = await sessions()
@@ -148,7 +193,15 @@ describe('Auf der Seite des Agenten', () => {
     computer.rows[0]!.agent = reviewer
     computer.rows[1]!.agent = reviewer
     computer.add({ id: 'x', title: 'Fremd', project: 'andere', projectId: crypto.randomUUID() }, { writable: true })
-    // Ein anderes Projekt mit demselben Namen.
+    // Ein anderes Projekt mit demselben Namen, auch mit einer Session im Terminal, und ein geschlossenes.
+    computer.add({
+      id: 'z',
+      title: 'Vetter im Terminal',
+      kind: 'terminal',
+      place: 'terminal',
+      home: crypto.randomUUID()
+    })
+    computer.add({ id: 'c', title: 'Zu', kind: 'terminal', place: 'terminal', closed: true })
     computer.add({ id: 'y', title: 'Namensvetter', projectId: crypto.randomUUID() }, { writable: true })
     const page = await agentPage('Mia')
     await click(page, 'Bestehende Sessions anhängen')

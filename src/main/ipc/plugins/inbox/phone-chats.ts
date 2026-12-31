@@ -29,7 +29,7 @@ import {
   type InboxThreadWriter
 } from '../../../agent-inbox'
 import type { InboxProfile } from '../../../ports/inbox-profile'
-import { contactsOf, openInbox, unavailable, type InboxSources } from './phone-root'
+import { contactsOf, openInbox, restingOf, unavailable, type InboxSources } from './phone-root'
 
 type Chats = ImplOf<'inbox-chats', 'main'>
 type Thread = InboxSnapshot['threads'][number]
@@ -256,7 +256,13 @@ export function phoneChats(parts: ChatParts): Chats {
         )
         .toSorted((a, b) => b.updatedAt - a.updatedAt)
         .filter(({ asks, primary }, at) => primary || asks || at < ROWS)
-      return { value: { inbox: inbox.id, agentChats: true as const, rows, contacts: contactsOf(snapshot) } }
+      const resting = restingOf(snapshot)
+      return {
+        value: {
+          ...{ inbox: inbox.id, agentChats: true as const, rows, contacts: contactsOf(snapshot) },
+          ...(resting.length && { resting })
+        }
+      }
     },
     async read({ root: context, id }) {
       const inbox = await opened(context)

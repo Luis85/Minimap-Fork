@@ -20,7 +20,7 @@ import { chatReferences } from './chat-references'
 import { connectedChats } from './connected'
 import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
-import { agentsOfProject, remoteInbox } from './inbox'
+import { remoteInbox } from './inbox'
 import { remoteArrivals } from './arrivals'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
@@ -99,10 +99,7 @@ export function directory(
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
   const groups = groupAccess(sources.groups, sessionOf, current)
   const order = remoteOrder(sources.order, sessionOf, current)
-  const owners = agentSessions({
-    ...{ store: sources.sessionAgents, targetOf, isOpen: remote.isOpen, current },
-    agentsIn: agentsOfProject(sources.inboxChats)
-  })
+  const owners = agentSessions({ sources, targetOf, allowed: remote.allowed, isOpen: remote.isOpen, current })
   const chatsOf = knownChats(sessions, knownId)
   const kind = inputKind({ sources, remote, targetOf, writable })
   const terminal = terminalService(sources, targetOf)
@@ -157,22 +154,8 @@ export function directory(
     }
   })
   const { list, begun, seen } = sessionRows({
-    ...{
-      sessions,
-      remote,
-      projects,
-      favorites,
-      groups,
-      owners,
-      order,
-      waiting,
-      pullsOf,
-      chatAt,
-      writable,
-      current,
-      now
-    },
-    ...{ targetOf, reads: sources.reads, questionsIn: questions.waitingIn },
+    ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
+    ...{ owners, targetOf, reads: sources.reads, questionsIn: questions.waitingIn },
     ids: { idOf, knownId, keepOnly }
   })
   const references = projectReferences({
@@ -406,9 +389,7 @@ export function directory(
     targets: {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
       sessionId: (id) => targetOf(id)?.session.id,
-      answer: questions.answer,
-      assign: owners.assign,
-      seen,
+      ...{ answer: questions.answer, assign: owners.assign, seen },
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
       ...{ terminal, starts, writer },

@@ -68,8 +68,8 @@ export function sessionRows(parts: RowParts) {
       ...(group !== undefined && { group }),
       ...(agent !== undefined && { agent })
     }
-    if (target.session.kind !== 'native') return row
     const projectId = target.open ? projects.idOf(target.environment.path) : undefined
+    if (target.session.kind !== 'native') return { ...row, ...(projectId !== undefined && { home: projectId }) }
     const item = target.open ? parts.chatAt(target) : undefined
     const waits = item && { ...waiting.countOf(item), status: waiting.statusOf(item, row.status) }
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {

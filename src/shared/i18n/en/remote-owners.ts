@@ -14,6 +14,7 @@ export const remoteOwners: typeof German = {
   noHit: 'No matches',
   closed: 'Project closed',
   noAgents: 'No agents in this project',
+  unread: 'Agents not loaded',
   reason: {
     gone: 'This no longer exists.',
     closed: 'The project is closed.',

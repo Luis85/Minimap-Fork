@@ -7,6 +7,7 @@ import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRowDrag } from '../../composables/use-row-drag'
+import { contactLabel } from '../../inbox/agent-chats'
 import { pullNumber } from '../../pulls/pull-words'
 import { groupSpot, type ChatGroup, type RowPart } from '../../sessions/session-groups'
 import type { RemoteRow } from '../../../../../shared/remote'
@@ -65,7 +66,10 @@ function without({ project, pull }: RemoteRow, branch = false): ('project' | 'pu
     ...(group.by === 'pull' && group.pull?.id === pull?.id ? (['pull'] as const) : [])
   ]
 }
-const agentFor = (tree: ChatTree) => (props.group.by === 'agent' ? undefined : owners.agentOf(tree)?.name)
+function agentFor(tree: ChatTree): string | undefined {
+  const agent = props.group.by === 'agent' ? undefined : owners.agentOf(tree)
+  return agent && contactLabel(agent, owners.projectOf(tree.root)?.contacts ?? [])
+}
 /** Diese Gespräche zeigen alle Zweige. */
 const unfolded = ref<ReadonlySet<string>>(new Set())
 /** Wohin sich das Gespräch an dieser Stelle verschieben lässt. */

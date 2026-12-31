@@ -8,25 +8,29 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import type { Disposable } from '../ports/disposable'
 import type { SessionAgents } from '../ports/session-agents'
+import { agentsOfProject } from './inbox'
 import type { RemoteTarget } from './visible-sessions'
 
+type InboxChats = Parameters<typeof agentsOfProject>[0]
 interface AssignParts {
-  store: SessionAgents
-  targetOf: (id: string) => Pick<RemoteTarget, 'session' | 'environment'> | undefined
+  sources: { sessionAgents: SessionAgents; inboxChats: InboxChats }
+  targetOf: (id: string) => RemoteTarget | undefined
+  /** Ob das Handy diese Session noch sehen darf. */
+  allowed: (target: RemoteTarget) => Promise<boolean>
   /** Ob das Projekt ein Fenster hat. */
   isOpen: (root: AbsolutePath) => boolean
-  /** Die Adressen der Agenten eines Projekts; `undefined`: gerade nicht zu lesen. */
-  agentsIn: (root: AbsolutePath) => Promise<ReadonlySet<string> | undefined>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
 }
 
-export function agentSessions({ store, targetOf, isOpen, agentsIn, current }: AssignParts) {
+export function agentSessions({ sources, targetOf, allowed, isOpen, current }: AssignParts) {
+  const store = sources.sessionAgents
+  const agentsIn = agentsOfProject(sources.inboxChats)
   const listeners = new Set<() => void>()
 
   /** Die Agenten je Projekt dieser Sessions. */
   async function agentsOf(roots: readonly AbsolutePath[]) {
-    const read = new Map<AbsolutePath, ReadonlySet<string>>()
+    const read = new Map<AbsolutePath, NonNullable<Awaited<ReturnType<typeof agentsIn>>>>()
     for (const root of new Set(roots)) {
       const agents = await agentsIn(root)
       if (!agents) return undefined
@@ -48,7 +52,11 @@ export function agentSessions({ store, targetOf, isOpen, agentsIn, current }: As
       const { agent } = order
       const before = chosen(order)
       if ('reason' in before) return before
-      const agents = await agentsOf(before.found.map(({ environment }) => environment.path))
+      const seen = await Promise.all(before.found.map((target) => allowed(target)))
+      if (seen.includes(false)) return { reason: 'gone' }
+      // Lösen geht auch, wenn sich die Inbox nicht lesen lässt.
+      const roots = agent === undefined ? [] : before.found.map(({ environment }) => environment.path)
+      const agents = await agentsOf(roots)
       if (!agents) return { reason: 'failed' }
       // Das Lesen dauert: Recht, Projekt und Sessions müssen danach noch gelten. Ab hier wartet nichts mehr, zwei Geräte
       // kommen also nacheinander dran.
@@ -57,14 +65,14 @@ export function agentSessions({ store, targetOf, isOpen, agentsIn, current }: As
       if ('reason' in now) return now
       const known = now.found.map(({ session, environment }) => ({
         key: identityOf(session),
-        there: agents.get(environment.path) ?? new Set<string>()
+        there: agents.get(environment.path)
       }))
       if (agent !== undefined) {
-        if (known.some(({ there }) => !there.has(agent))) return { reason: 'no-agent' }
-        // Ein Agent, den es nicht mehr gibt, hält keine Session fest.
+        if (known.some(({ there }) => !there?.open.has(agent))) return { reason: 'no-agent' }
+        // Ein deaktivierter Agent behält seine Sessions, ein entfernter hält keine fest.
         const isTaken = known.some(({ key, there }) => {
           const owner = store.of(key)
-          return owner !== undefined && owner !== agent && there.has(owner)
+          return owner !== undefined && owner !== agent && there?.all.has(owner)
         })
         if (isTaken) return { reason: 'taken' }
       }

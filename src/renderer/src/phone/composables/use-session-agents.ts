@@ -18,19 +18,40 @@ interface Around {
   refused: (reason: NotAssigned) => void
 }
 
+/** Die Kennungen in Aufträge geteilt, die der Rechner annimmt. Ein Gespräch bleibt beisammen, solange es in einen passt. */
+function parcels(trees: readonly ChatTree[]): string[][] {
+  const parts: string[][] = [[]]
+  for (const { members } of trees) {
+    const ids = members.map(({ id }) => id)
+    if (parts.at(-1)!.length + ids.length > ASSIGN_LIMIT) parts.push([])
+    for (const id of ids) {
+      if (parts.at(-1)!.length === ASSIGN_LIMIT) parts.push([])
+      parts.at(-1)!.push(id)
+    }
+  }
+  return parts.filter((part) => part.length > 0)
+}
+
 export function useSessionAgents({ rows, projects, refresh, refused }: Around) {
   const { send } = useConnection()
   /** Ein Auftrag ist unterwegs. */
   const underway = shallowRef(false)
 
-  /** Ohne Grund ist es geschehen; ohne `agent` gehören sie danach zu keinem. */
-  async function assign(trees: readonly ChatTree[], agent?: string): Promise<NotAssigned | undefined> {
-    if (underway.value) return undefined
+  /** Der Titel des Gesprächs, das zuletzt jemand löste, für Vorleser. */
+  const released = shallowRef<string>()
+  let before: Promise<unknown> = Promise.resolve()
+
+  /** Ohne Grund ist es geschehen; ohne `agent` gehören sie danach zu keinem. Ein zweiter Auftrag wartet auf den ersten. */
+  function assign(trees: readonly ChatTree[], agent?: string): Promise<NotAssigned | undefined> {
+    const own = before.then(() => sent(trees, agent))
+    before = own.catch(() => undefined)
+    return own
+  }
+  async function sent(trees: readonly ChatTree[], agent?: string): Promise<NotAssigned | undefined> {
     underway.value = true
+    released.value = undefined
     try {
-      const ids = trees.flatMap(({ members }) => members.map(({ id }) => id))
-      for (let from = 0; from < ids.length; from += ASSIGN_LIMIT) {
-        const [session, ...more] = ids.slice(from, from + ASSIGN_LIMIT)
+      for (const [session, ...more] of parcels(trees)) {
         if (session === undefined) break
         const reason = await assignAgent(send, { session, more, ...(agent !== undefined && { agent }) })
         if (reason) return reason
@@ -42,7 +63,7 @@ export function useSessionAgents({ rows, projects, refresh, refused }: Around) {
     }
   }
   return {
-    underway,
+    ...{ underway, released },
     projectOf: (row: RemoteRow) => projectOf(row, projects.value),
     agentOf: (tree: ChatTree) => agentOf(tree, projects.value),
     treesWith: (project: ChatProject, address?: string) => treesWith(rows.value ?? [], project, address),
@@ -51,6 +72,7 @@ export function useSessionAgents({ rows, projects, refresh, refused }: Around) {
     async release(tree: ChatTree): Promise<boolean> {
       const reason = await assign([tree])
       if (reason) refused(reason)
+      else released.value = tree.root.title
       return !reason
     }
   }

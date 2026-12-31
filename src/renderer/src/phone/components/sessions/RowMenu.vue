@@ -25,7 +25,7 @@ const props = defineProps<{
   ways?: readonly (-1 | 1)[]
 }>()
 const emit = defineEmits<{ favor: []; step: [by: -1 | 1]; show: [part: RowPart] }>()
-const { groups, inbox, owners } = usePhone()
+const { groups, owners } = usePhone()
 const { list } = groups
 const t = useRemoteText()
 const { device } = useConnection()
@@ -53,13 +53,14 @@ async function release(tree: ChatTree): Promise<void> {
   await nextTick()
   document.getElementById(groupSpot({ tree }))?.focus({ preventScroll: true })
 }
-/** Sein Agent; fehlt, wo es die Erweiterung nicht gibt oder ihre Liste noch unterwegs ist. */
+/** Sein Agent; fehlt, wo es die Erweiterung nicht gibt. */
 function agentOf(tree: ChatTree): DropdownMenuItem[] {
-  const { attach, release: label, closed, noAgents } = t.value.owners
-  if (!device.value.inbox || !inbox.list.value) return []
+  const { attach, release: label, closed, noAgents, unread } = t.value.owners
+  if (!device.value.inbox) return []
   if (owners.agentOf(tree)) return [{ label, icon: Unlink, onSelect: () => void release(tree) }]
-  const hasAgents = !!owners.projectOf(tree.root)?.contacts?.length
-  const why = tree.root.closed ? closed : hasAgents ? undefined : noAgents
+  const contacts = owners.projectOf(tree.root)?.contacts
+  const missing = contacts ? noAgents : unread
+  const why = tree.root.closed ? closed : contacts?.length ? undefined : missing
   return [
     {
       label: attach,

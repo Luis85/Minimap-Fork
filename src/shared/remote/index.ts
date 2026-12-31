@@ -62,14 +62,12 @@ export const remotePaths = {
   ...{ pullTickets: '/pull-tickets', pullChecks: '/pull-checks', checkGroups: '/check-groups' },
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
-  /** Sessions an einen Agenten hängen oder lösen (`./agent-sessions`). */
-  assign: '/assign',
   /** Welche Session das Handy gerade zeigt (`./sight`). */
   sight: '/sight',
   /** Bis wohin ein Chat zu sehen war (`./seen`). */
   seen: '/seen',
-  /** Die Antwort auf die Frage eines Agenten (`./question`). */
-  answer: '/answer',
+  /** Die Antwort auf die Frage eines Agenten (`./question`); Sessions an einen Agenten hängen oder lösen (`./agent-sessions`). */
+  ...{ answer: '/answer', assign: '/assign' },
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
@@ -301,10 +299,8 @@ export const remoteRow = v.object({
   lapsed: v.optional(v.number()),
   /** Ein Favorit; er steht in der Übersicht oben. */
   favorite: v.optional(v.literal(true)),
-  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
-  group: v.optional(v.string()),
-  /** Die Adresse des Agenten, zu dem sie gehört (`./agent-sessions`); es muss ihn nicht mehr geben. */
-  agent: v.optional(v.string()),
+  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`), die Adresse ihres Agenten (`./agent-sessions`), den es nicht mehr geben muss, und das offene Projekt einer Session ohne `projectId`. */
+  ...{ group: v.optional(v.string()), agent: v.optional(v.string()), home: v.optional(v.string()) },
   /** Der Agent schrieb oder fragte, seit zuletzt jemand das Ende sah (remote-control/294). */
   unread: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */

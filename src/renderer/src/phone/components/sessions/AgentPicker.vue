@@ -22,9 +22,9 @@ const t = useRemoteText()
 const problem = shallowRef<NotAssigned>()
 const contacts = computed(() => owners.projectOf(props.tree.root)?.contacts ?? [])
 
-async function pick({ address, name }: InboxContact): Promise<void> {
-  problem.value = await owners.assign([props.tree], address)
-  if (!problem.value) emit('done', name)
+async function pick(contact: InboxContact): Promise<void> {
+  problem.value = await owners.assign([props.tree], contact.address)
+  if (!problem.value) emit('done', contactLabel(contact, contacts.value))
 }
 </script>
 

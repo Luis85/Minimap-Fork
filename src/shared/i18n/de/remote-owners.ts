@@ -15,6 +15,7 @@ export const remoteOwners = {
   /** Warum es im Menü nicht geht. */
   closed: 'Projekt geschlossen',
   noAgents: 'Keine Agenten in diesem Projekt',
+  unread: 'Agenten nicht geladen',
   reason: {
     gone: 'Das gibt es nicht mehr.',
     closed: 'Das Projekt ist geschlossen.',

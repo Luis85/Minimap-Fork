@@ -1,6 +1,6 @@
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import { contactLabel, type ChatProject } from '../inbox/agent-chats'
-import type { ChatGroup, ChatOrder } from './session-groups'
+import { agentKey, type ChatGroup, type ChatOrder } from './session-groups'
 
 /** Eine Session gehört nur der Leitung. Die Reihenfolge der Mitlesenden spielt keine Rolle. */
 export function ownedSessions(project: ChatProject | undefined, rows: RemoteInboxRow[], sort: ChatOrder['sort']) {
@@ -38,7 +38,7 @@ export function agentSections(
   const contacts = project?.contacts ?? []
   const sections = new Map<string, AgentSection>()
   for (const { address, name, items } of owned) {
-    const key = address ?? 'unassigned'
+    const key = agentKey(project?.id, address)
     sections.set(key, { key, name, items, group: undefined })
   }
   for (const group of groups) {
