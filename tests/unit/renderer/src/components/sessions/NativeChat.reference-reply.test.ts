@@ -69,10 +69,15 @@ async function closeDuringStart() {
   return chat
 }
 
-it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal und ohne Entwurfskonflikt', async () => {
-  const { api, pinia, reply, server, start } = await closeDuringStart()
-  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+async function reopenDuringStart() {
+  const chat = await closeDuringStart()
+  const wrapper = mountWithApp(NativeChat, { props, api: chat.api, pinia: chat.pinia }).wrapper
   await flushPromises()
+  return { ...chat, wrapper }
+}
+
+it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal und ohne Entwurfskonflikt', async () => {
+  const { api, wrapper: reopened, reply, server, start } = await reopenDuringStart()
   expect(api.native.saveDraft).not.toHaveBeenCalled()
   reply.resolve(refusal)
   await vi.advanceTimersByTimeAsync(180)
@@ -86,10 +91,10 @@ it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal
   expect(start).toHaveBeenCalledOnce()
 })
 
-it('sichert bei später Ablehnung während einer weiteren Rückfrage keinen verworfenen Eingabetext', async () => {
-  const { wrapper, api, pinia, server, reply, start } = await pendingStart()
-  const discarded = 'Vergleiche danach die Überschriften'
-  await wrapper.get('form textarea').setValue(discarded)
+const input = 'Vergleiche danach die Überschriften'
+
+async function reachSecondLeaveQuestion({ wrapper, api, pinia, reply }: Awaited<ReturnType<typeof pendingStart>>) {
+  await wrapper.get('form textarea').setValue(input)
   const save = api.native.saveDraft
   save.mockResolvedValueOnce({ reason: 'storage' })
 
@@ -102,7 +107,7 @@ it('sichert bei später Ablehnung während einer weiteren Rückfrage keinen verw
   api.emit('app.leaveRequested', 1)
   await flushPromises()
   expect(save).toHaveBeenCalledOnce()
-  expect(save.mock.calls[0]![0].draft.text).toBe(discarded)
+  expect(save.mock.calls[0]![0].draft.text).toBe(input)
   expect(editing.asking?.message).toBe('Chatentwurf nicht gespeichert')
   editing.asking!.resolve('discard')
   await flushPromises()
@@ -110,14 +115,80 @@ it('sichert bei später Ablehnung während einer weiteren Rückfrage keinen verw
 
   reply.resolve(refusal)
   await vi.advanceTimersByTimeAsync(180)
+  expect(editing.asking?.message).toContain('Plan.md')
+  expect(save.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+  return editing
+}
+
+it.each([
+  { state: 'im geöffneten Chat', open: pendingStart },
+  { state: 'nach dem Wiederöffnen', open: reopenDuringStart }
+])(
+  'sichert $state bei später Ablehnung während einer weiteren Rückfrage keinen verworfenen Eingabetext',
+  async ({ open }) => {
+    const chat = await open()
+    const { wrapper, api, server, start } = chat
+    const editing = await reachSecondLeaveQuestion(chat)
+    editing.asking!.resolve('discard')
+    await flushPromises()
+    expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
+    wrapper.unmount()
+    await flushPromises()
+
+    expect(server.saved.text).toBe('')
+    expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+    expect(start).toHaveBeenCalledOnce()
+  }
+)
+
+it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die abgelehnte Zeile', async () => {
+  const chat = await pendingStart()
+  const { wrapper, api, server, start } = chat
+  const editing = await reachSecondLeaveQuestion(chat)
+  editing.asking!.resolve('cancel')
+  await flushPromises()
+
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: false })
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
+  paused(wrapper, [first.text, second.text])
+  expect(wrapper.get('.queue .next').attributes('disabled')).toBeUndefined()
+  expect(start).toHaveBeenCalledOnce()
+
+  await vi.advanceTimersByTimeAsync(180)
+  api.emit('app.leaveRequested', 2)
+  await flushPromises()
+  expect(editing.asking?.message).toContain('Plan.md')
   editing.asking!.resolve('discard')
   await flushPromises()
-  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
+  expect(api.app.answerLeave).toHaveBeenCalledTimes(2)
+  expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 2, allowed: true })
   wrapper.unmount()
   await flushPromises()
 
-  expect(server.saved.text).toBe('')
-  expect(save.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(discarded)
+  expect(server.saved.text).toBe(input)
+  const waiting = { ...first, id: server.saved.items[0]!.id }
+  expect(server.saved.items).toEqual([waiting, second])
+  expect(manualStart(waiting.id)).toBe(true)
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('sichert die späte Ablehnung nach erneutem Schließen mit dem zuletzt gesicherten Eingabetext', async () => {
+  const { wrapper, api, reply, server, start } = await reopenDuringStart()
+  await wrapper.get('form textarea').setValue(input)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+  expect(server.saved.text).toBe(input)
+  expect(server.saved.items).toEqual([first, second])
+  wrapper.unmount()
+  await flushPromises()
+
+  reply.resolve(refusal)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.text).toBe(input)
+  const waiting = { ...first, id: server.saved.items[0]!.id }
+  expect(server.saved.items).toEqual([waiting, second])
+  expect(manualStart(waiting.id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
 
