@@ -1,5 +1,5 @@
 /**
- * Zu viele Verweise nach dem Schließen des Chats oder nach dem Einfügen
+ * Zu viele Verweise beim Schließen und Wiederöffnen des Chats oder nach dem Einfügen
  * des Seitenzitats in der rechten Seitenleiste (native-agent-sessions/127).
  */
 import { flushPromises } from '@vue/test-utils'
@@ -8,6 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import RightSidebarReading from '@src/renderer/src/components/frame/RightSidebarReading.vue'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { manualStart } from '@src/renderer/src/sessions/native-queue-edits'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { usePageContextStore } from '@src/renderer/src/stores/page-context'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { entryPath } from '@src/shared/brands'
@@ -41,21 +42,84 @@ async function withBase({ api, pinia }: { api: FakeApi; pinia: Pinia }) {
   await flushPromises()
 }
 
-async function closeDuringStart() {
+async function pendingStart() {
   const chat = await heldStart({ items: [first, second] })
   await withBase(chat)
-  const { wrapper, start, server } = chat
+  const { wrapper, start } = chat
   paused(wrapper, [first.text, second.text])
   await wrapper.get('.queue .next').trigger('click')
   await flushPromises()
   expect(start).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ prompt: first.text, references: [...files, replyQuote], workContext })
+    expect.objectContaining({
+      commandId: first.id,
+      prompt: first.text,
+      references: [...files, replyQuote],
+      workContext
+    })
   )
+  return chat
+}
+
+async function closeDuringStart() {
+  const chat = await pendingStart()
+  const { wrapper, server } = chat
   wrapper.unmount()
   await flushPromises()
   expect(server.saved.items).toEqual([first, second])
   return chat
 }
+
+it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal und ohne Entwurfskonflikt', async () => {
+  const { api, pinia, reply, server, start } = await closeDuringStart()
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  reply.resolve(refusal)
+  await vi.advanceTimersByTimeAsync(180)
+
+  expect.soft(api.native.saveDraft).toHaveBeenCalledOnce()
+  expect(reopened.find('.queue .stored').exists()).toBe(false)
+  paused(reopened, [first.text, second.text])
+  const waiting = { ...first, id: server.saved.items[0]!.id }
+  expect(server.saved.items).toEqual([waiting, second])
+  expect(manualStart(waiting.id)).toBe(true)
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('sichert bei später Ablehnung während einer weiteren Rückfrage keinen verworfenen Eingabetext', async () => {
+  const { wrapper, api, pinia, server, reply, start } = await pendingStart()
+  const discarded = 'Vergleiche danach die Überschriften'
+  await wrapper.get('form textarea').setValue(discarded)
+  const save = api.native.saveDraft
+  save.mockResolvedValueOnce({ reason: 'storage' })
+
+  const editing = useEditingStore(pinia)
+  editing.follow()
+  editing.addLeaveCheck(
+    async () => (await editing.askUnsaved('Plan.md')) === 'discard',
+    () => true
+  )
+  api.emit('app.leaveRequested', 1)
+  await flushPromises()
+  expect(save).toHaveBeenCalledOnce()
+  expect(save.mock.calls[0]![0].draft.text).toBe(discarded)
+  expect(editing.asking?.message).toBe('Chatentwurf nicht gespeichert')
+  editing.asking!.resolve('discard')
+  await flushPromises()
+  expect(editing.asking?.message).toContain('Plan.md')
+
+  reply.resolve(refusal)
+  await vi.advanceTimersByTimeAsync(180)
+  editing.asking!.resolve('discard')
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
+  wrapper.unmount()
+  await flushPromises()
+
+  expect(server.saved.text).toBe('')
+  expect(save.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(discarded)
+  expect(start).toHaveBeenCalledOnce()
+})
 
 it('hält die erst nach dem Schließen abgelehnte Zeile auch nach Kaltstart und vorgezogenem Auftrag an', async () => {
   const { api, reply, server, start } = await closeDuringStart()
