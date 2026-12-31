@@ -10,9 +10,11 @@ import {
   checkOutcomeSchema,
   checkOverviewSchema,
   DOCUMENT_REFUSALS,
+  GROUP_REFUSALS,
   projectCheckSchema,
   PULL_CHECK_REFUSALS,
-  pullCheckChangeSchema
+  pullCheckChangeSchema,
+  saveGroupEntries
 } from '../pr-checks'
 import { defineCapability, method } from './define'
 
@@ -83,6 +85,13 @@ export const projectChecks = defineCapability({
         }),
         output: v.null(),
         reasons: [],
+        sync: false
+      }),
+      /** Der Mensch legt eine offene Gruppe des Projekts an oder ändert Titel und Pflicht (checks/25). */
+      saveGroup: method({
+        input: v.object({ environment: folder, group: v.object(saveGroupEntries) }),
+        output: v.null(),
+        reasons: GROUP_REFUSALS,
         sync: false
       }),
       /**

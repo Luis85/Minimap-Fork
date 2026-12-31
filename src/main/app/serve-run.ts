@@ -33,6 +33,8 @@ export interface RunningCore {
   confirmLogout?(reason: CoreHeldReason): Promise<boolean>
   /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */
   requests: Pick<AccessRequests, 'watch' | 'answer'>
+  /** Die Datei seines Protokolls, die das Terminal mitliest (remote-control/482). */
+  logFile: string
 }
 
 /** Was `minimap stop` an der Tür bekommt: ein Grund, bei `not-checked` vielleicht mit Ursache, oder der Kern endet gleich. */

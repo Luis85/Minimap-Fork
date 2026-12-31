@@ -25,6 +25,7 @@
     "remote.check-content": "control",
     "remote.check-document": "paired",
     "remote.order-check": "control",
+    "remote.save-check-group": "control",
     "remote.access-requests": "control",
     "remote.decide-access": "control",
     "remote.rank-backlog": "control",
@@ -493,6 +494,14 @@
       "within": "projects",
       "operations": [
         "remote.order-check"
+      ]
+    },
+    {
+      "way": "POST /check-groups",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.save-check-group"
       ]
     },
     {

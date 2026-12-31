@@ -9,7 +9,8 @@ import type {
   remoteCheckContentOperation,
   remoteCheckDocumentOperation,
   remoteChecks,
-  remoteOrderCheck
+  remoteOrderCheck,
+  remoteSaveCheckGroup
 } from '../../../shared/agent-api/operations/remote-checks'
 import type { AbsolutePath } from '../../../shared/brands'
 import { pullEvents } from '../../../shared/contract/workflow-runs'
@@ -86,10 +87,10 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         if ('reason' in read) return read
         const automatic = await automaticIn(runs)
         if (!automatic) return failed
-        const { checks, broken } = read
+        const { checks, groups, broken } = read
         return {
           ok: true as const,
-          value: { checks: checks.map((one) => ({ ...one, ...automatic(one.workflow, one.on) })), broken }
+          value: { checks: checks.map((one) => ({ ...one, ...automatic(one.workflow, one.on) })), groups, broken }
         }
       })
   }
@@ -230,10 +231,24 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         return carryOut(runs, environment, one, call.input, () => find(call))
       })
   }
+  const saveGroup: OperationHandler<typeof remoteSaveCheckGroup> = {
+    device: true,
+    scope: callerScope,
+    async run(call) {
+      const { project: _project, ...group } = call.input
+      const provider = parts.projectChecks?.()
+      if (!provider) return failed
+      if (!stillAllowed(call)) return { reason: 'access-revoked' }
+      const saved = await provider.saveGroup({ environment: call.scope.environment, group })
+      if ('value' in saved) return done
+      return { reason: saved.reason === 'unavailable' ? 'failed' : saved.reason }
+    }
+  }
   return {
     'remote.checks': list,
     'remote.check-content': content,
     'remote.check-document': document,
-    'remote.order-check': order
+    'remote.order-check': order,
+    'remote.save-check-group': saveGroup
   } as const
 }

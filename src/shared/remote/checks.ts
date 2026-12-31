@@ -2,7 +2,15 @@
 import * as v from 'valibot'
 import { GRANT_LEVELS } from '../agent-api/access'
 import { accessHolderSchema } from '../agent-api/access-overview'
-import { CHECK_STARTS, checkDocumentSchema, checkOverviewEntries, DOCUMENT_REFUSALS } from '../pr-checks'
+import {
+  CHECK_STARTS,
+  checkDocumentSchema,
+  checkOverviewEntries,
+  DOCUMENT_REFUSALS,
+  GROUP_REFUSALS,
+  openGroupSchema,
+  saveGroupEntries
+} from '../pr-checks'
 import { grantRequestSchema } from '../workflows/grant-requests'
 import { remoteItems } from '.'
 
@@ -22,7 +30,11 @@ const remoteCheck = v.object({
   events: starts
 })
 export type RemoteCheck = v.InferOutput<typeof remoteCheck>
-export const remoteCheckOverview = v.object({ checks: v.array(remoteCheck), broken: v.array(v.string()) })
+export const remoteCheckOverview = v.object({
+  checks: v.array(remoteCheck),
+  groups: v.array(openGroupSchema),
+  broken: v.array(v.string())
+})
 
 /** `since`: seit wann er wartet; mit einer neueren Bitte gilt die Entscheidung nicht. */
 export const remoteAccessRequest = v.object({
@@ -116,6 +128,15 @@ export const remoteCheckOrder = v.pipe(
   v.check(({ order, confirmed }) => confirmed === true || !twice.includes(order))
 )
 export type RemoteCheckOrder = v.InferOutput<typeof remoteCheckOrder>
+
+/** Eine offene Gruppe des Projekts anlegen, oder mit Namen und gezeigtem Stand ändern (checks/25). */
+export const remoteCheckGroupOrder = v.pipe(
+  v.strictObject({ project: uuid, ...saveGroupEntries }),
+  v.check(({ name, revision }) => (name === undefined) === (revision === undefined))
+)
+export type RemoteCheckGroupOrder = v.InferOutput<typeof remoteCheckGroupOrder>
+export const remoteCheckGroupRefused = v.object({ reason: v.picklist([...GROUP_REFUSALS, 'right']) })
+export type RemoteCheckGroupRefusal = v.InferOutput<typeof remoteCheckGroupRefused>['reason']
 
 const accessDecisionEntries = {
   project: uuid,

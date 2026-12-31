@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 3b325d56389fcf2cc158b4f68c46015f149054041e70e96d7f3c8a8c50eef499
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 11d8e1f4e2fe4534d21e053cbfaf1678a208df7aa7c1d6652e713818cd733bcb
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11478,7 +11478,7 @@ const prCheckSchema = object({
 * `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
 * `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
 * Ergebnis; `skipped` und `absent` nur bei einem Check, der woanders läuft: dort übersprungen, dort unbekannt;
-* `unavailable`: nicht zu ermitteln.
+* `empty` nur bei einer offenen Gruppe: Sie hat noch keine Checks; `unavailable`: nicht zu ermitteln.
 */
 const PROJECT_CHECK_STATES = [
 	"passed",
@@ -11492,6 +11492,7 @@ const PROJECT_CHECK_STATES = [
 	"missing",
 	"skipped",
 	"absent",
+	"empty",
 	"unavailable"
 ];
 /**
@@ -11532,7 +11533,9 @@ const checkFieldsSchema = strictObject({
 	})),
 	category: exactOptional(word(50)),
 	labels: pipe(array(word(50)), maxLength(20), check((labels) => new Set(labels).size === labels.length)),
-	required: boolean()
+	required: boolean(),
+	/** In diese offene Gruppe kommt er (checks/25); fehlt es, bleibt, was in der Datei steht. */
+	group: exactOptional(word(64))
 });
 /**
 * Einen eigenen Check eines Pull Requests anlegen, ändern oder löschen (checks/21). `revision`: der gezeigte Stand seiner
@@ -11564,6 +11567,10 @@ const projectCheckSchema = object({
 	manual: exactOptional(literal(true)),
 	/** Er gehört nur zu diesem Pull Request (checks/20); die übrigen kommen vom Projekt und sind hier fest. */
 	own: exactOptional(literal(true)),
+	/** Eine Gruppe, die jeder Pull Request selbst füllt (checks/25); ihr Ergebnis folgt aus ihren Checks (`withGroups`). */
+	open: exactOptional(literal(true)),
+	/** Die offene Gruppe, zu der er gehört. */
+	group: exactOptional(string()),
 	/** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
 	remote: exactOptional(string()),
 	does: exactOptional(checkDeed),
@@ -11669,9 +11676,24 @@ const checkOverviewRow = object({
 		durationMs: number$1()
 	}))
 });
-/** `broken`: Dateien, die kein gültiger Check sind. */
+/** Eine offene Gruppe des Projekts (checks/25) mit dem Stand ihrer Datei. */
+const openGroupSchema = object({
+	name: string(),
+	title: string(),
+	required: boolean(),
+	revision: string()
+});
+/** Ohne `name` und `revision` eine neue. */
+const saveGroupEntries = {
+	name: exactOptional(word(64)),
+	revision: exactOptional(word(200)),
+	title: word(200),
+	required: boolean()
+};
+/** `broken`: Dateien, die kein gültiger Check sind; `groups`: die offenen Gruppen, bei einem Pull Request keine. */
 const checkOverviewSchema = object({
 	checks: array(checkOverviewRow),
+	groups: array(openGroupSchema),
 	broken: array(string())
 });
 const checkOverviewEntries = checkOverviewRow.entries;

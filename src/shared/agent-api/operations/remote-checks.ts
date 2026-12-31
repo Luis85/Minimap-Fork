@@ -4,7 +4,7 @@
  * Zugriff bekommt. Was er am Fenster nur selbst darf, darf auch hier kein Agent (`callers: 'device'`). Rein.
  */
 import * as v from 'valibot'
-import { checkDocumentSchema } from '../../pr-checks'
+import { checkDocumentSchema, type GroupRefusal } from '../../pr-checks'
 import { CHECK_REFUSALS, remoteAccessRequest, remoteCheckOverview } from '../../remote/checks'
 import { grantRequestSchema } from '../../workflows/grant-requests'
 import { deviceInputs } from '../device-inputs'
@@ -72,6 +72,22 @@ export const remoteOrderCheck = defineOperation({
     'can approve it. failed: nothing changed.'
 })
 
+export const remoteSaveCheckGroup = defineOperation({
+  ...write,
+  id: 'remote.save-check-group',
+  idempotent: false,
+  input: deviceInputs['remote.save-check-group'],
+  output: v.strictObject({}),
+  reasons: { gone: absent, changed: 'conflict', exists: 'conflict', failed: refusals.failed } as const satisfies Record<
+    GroupRefusal,
+    OwnReasonClass
+  >,
+  description:
+    'Create an open check group of the project, which every pull request fills with checks of its own, or change its title ' +
+    'and whether it is required, from a paired device that may approve. gone: there is no such group. changed: its file has ' +
+    'another content by now. exists: a check already has this title. failed: nothing changed.'
+})
+
 export const remoteAccessRequests = defineOperation({
   ...read,
   id: 'remote.access-requests',
@@ -97,6 +113,7 @@ export const REMOTE_CHECK_OPERATIONS = [
   remoteCheckContentOperation,
   remoteCheckDocumentOperation,
   remoteOrderCheck,
+  remoteSaveCheckGroup,
   remoteAccessRequests,
   remoteDecideAccess
 ] as const

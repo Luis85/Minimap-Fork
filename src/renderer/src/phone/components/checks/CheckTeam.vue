@@ -10,6 +10,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import GroupTitle from '../ui/GroupTitle.vue'
 import RowButton from '../ui/RowButton.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
+import CheckGroups from './CheckGroups.vue'
 import CheckRow from './CheckRow.vue'
 
 const props = defineProps<{ project: RemoteCheckProject; /** Es stehen mehrere Projekte da. */ named: boolean }>()
@@ -22,7 +23,9 @@ const rows = computed(() =>
 )
 const waits = computed(() => groups.value.access.length + groups.value.grants.length + groups.value.waiting.length > 0)
 const broken = computed(() => props.project.overview?.broken ?? [])
-const empty = computed(() => !waits.value && !rows.value.length && !broken.value.length)
+const empty = computed(
+  () => !waits.value && !rows.value.length && !broken.value.length && !props.project.overview?.groups.length
+)
 </script>
 
 <template>
@@ -56,6 +59,12 @@ const empty = computed(() => !waits.value && !rows.value.length && !broken.value
       <GroupTitle>{{ t.checks[group.id] }}</GroupTitle>
       <CheckRow v-for="check in group.checks" :key="check.name" :project="project.id" :check="check" />
     </template>
+    <CheckGroups
+      v-if="project.overview"
+      :project="project.id"
+      :groups="project.overview.groups"
+      @changed="checks.refresh"
+    />
     <p
       v-for="file in broken"
       :key="file"

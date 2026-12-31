@@ -317,6 +317,7 @@ const INPUTS: Readonly<Record<string, object>> = {
     order: 'run',
     confirmed: true
   },
+  'remote.save-check-group': { project: '72735b70-acda-4680-820c-de02ba3f46b4', title: 'Kriterien', required: true },
   'remote.access-requests': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
   'remote.decide-access': {
     project: '72735b70-acda-4680-820c-de02ba3f46b4',
@@ -413,6 +414,7 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.check-content',
       'remote.check-document',
       'remote.order-check',
+      'remote.save-check-group',
       'remote.access-requests',
       'remote.decide-access'
     ])

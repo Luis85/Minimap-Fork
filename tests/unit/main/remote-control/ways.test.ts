@@ -40,6 +40,7 @@ const atGate: Record<string, string> = {
   'checks.document': 'remote.check-document',
   'checks.access': 'remote.access-requests',
   'checks.order': 'remote.order-check',
+  'checks.saveGroup': 'remote.save-check-group',
   'checks.decideAccess': 'remote.decide-access',
   show: 'remote.report-view',
   markRead: 'remote.mark-read',

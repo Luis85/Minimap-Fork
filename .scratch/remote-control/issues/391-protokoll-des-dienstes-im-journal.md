@@ -31,3 +31,4 @@ Gelesen auf `115c11bda4`, gemessen am 29.12.2026 am Rechner des Nutzers.
   - Prüfung: critical · Test je Art · manual
 
 ## Comments
+- 30.12.2026, aus 482: Der erste Befund stimmt so nicht. Ohne Fenster schreibt der Kern sein Protokoll nur in `main.log` (`prepareProcess` in `src/main/app/app-entry.ts`), auf stdout stehen nur Ereignisse. Das Menü im Terminal liest darum die Datei mit (`src/main/adapters/log-tail.ts`); für das Journal wäre das derselbe Weg, ohne dass ein langsamer Leser den Kern anhält.

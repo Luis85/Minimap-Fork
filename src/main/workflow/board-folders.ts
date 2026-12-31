@@ -8,7 +8,7 @@ import { gitFolder } from '../../shared/git/worktrees'
 import { collect } from '../../shared/util/collect'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
+import { watchApart, type FileWatch, type FileWatcher, type WatchEvent } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import { resolveRoot } from './read'
 import type { BoardWorktreesOf } from './worktree-board'
@@ -124,7 +124,7 @@ export class BoardFolders implements Disposable {
             return
           }
           const target = resolved.path
-          this.worktrees.set(path, watcher.watch(target, { depth: 2 }, this.events(root, target, path)))
+          this.worktrees.set(path, watchApart(watcher, path, target, { depth: 2 }, this.events(root, target, path)))
         },
         (error: unknown) => {
           if (root === this.root && this.worktrees.get(path) === undefined) this.unwatched(path)

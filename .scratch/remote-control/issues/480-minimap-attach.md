@@ -1,10 +1,10 @@
-# 480: `minimap attach` verbindet ein Terminal am Rechner mit der Shell
+# 480: `minimap terminal` und `minimap attach`: ein Terminal am Rechner als Client
 
-**What to build:** In jedem Terminal des Rechners verbindet `minimap attach <id>` mit einer Shell, die Minimap hält. Sie verhält sich dort wie direkt gestartet, und das Handy schreibt weiter mit.
+**What to build:** `minimap terminal` startet am Rechner eine Shell im Server und verbindet sich mit ihr. In jedem Terminal des Rechners verbindet `minimap attach <id>` mit einer Shell, die Minimap hält. Sie verhält sich dort wie direkt gestartet, und das Handy schreibt weiter mit.
 
 **Type:** task
 
-**Blocked by:** 478
+**Blocked by:** 478, 510
 
 **Status:** needs-triage
 
@@ -16,6 +16,8 @@ Der Weg führt über die lokale Tür der CLI (ADR 0034), nicht über das Netz.
 
 ## Abnahmekriterien
 
+- [ ] `minimap terminal` startet die Shell des Nutzers im aktuellen Ordner und verbindet sich. Liegt der Ordner in keinem offenen Projekt, sagt der Befehl das und startet nichts. Läuft kein Server, nennt er `minimap serve --background`.
+  - Prüfung: critical · Test je Fall, auch in einem Worktree · manual
 - [ ] `minimap attach` ohne Kennung nimmt die einzige laufende Shell oder listet sie zur Wahl; mit Kennung verbindet es direkt.
   - Prüfung: standard · Test je Fall, auch ohne laufende Shell und ohne laufendes Minimap · manual
 - [ ] Alle Tasten samt Strg+C, Strg+D und Strg+Z, Maus, Farben, Einfügen und Vollbildprogramme wirken wie in einer direkt gestarteten Shell.
@@ -32,3 +34,4 @@ Der Weg führt über die lokale Tür der CLI (ADR 0034), nicht über das Netz.
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer.
+- 30.12.2026: Um `minimap terminal` erweitert ([Server als Engine](../specs/server-als-engine.md)). Eine neue Shell übernimmt keine Variablen, die nur im aufrufenden Terminal gesetzt sind.

@@ -27,6 +27,7 @@ export const prChecks = {
       missing: 'Not run',
       skipped: 'Skipped',
       absent: 'Not found',
+      empty: 'Still empty',
       'not-run': 'Not run',
       unavailable: 'Unreadable'
     },

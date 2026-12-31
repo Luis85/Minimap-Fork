@@ -21,6 +21,7 @@ const matrix = [
   ['remote.check-content', 'project', 'control', undefined],
   ['remote.check-document', 'project', 'paired', undefined],
   ['remote.order-check', 'project', 'control', undefined],
+  ['remote.save-check-group', 'project', 'control', undefined],
   ['remote.access-requests', 'project', 'control', undefined],
   ['remote.decide-access', 'project', 'control', undefined],
   ['remote.arrange-pull', 'project', 'control', undefined],

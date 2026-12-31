@@ -18,6 +18,7 @@ import {
   type CheckProblem,
   type CheckTags,
   type Checks,
+  type OpenGroup,
   type RemoteCheck
 } from './model'
 
@@ -36,13 +37,13 @@ function duration(value: string): number | undefined {
   return ms > 0 && ms <= LONGEST_MS ? ms : undefined
 }
 
-const list = <T extends v.GenericSchema>(item: T) =>
+const maybeEmpty = <T extends v.GenericSchema>(item: T) =>
   v.pipe(
     v.array(item),
-    v.nonEmpty(),
     v.maxLength(100),
     v.check((items) => new Set(items).size === items.length)
   )
+const list = <T extends v.GenericSchema>(item: T) => v.pipe(maybeEmpty(item), v.nonEmpty())
 const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
 /** Ein Pfad im Projekt; Sterne stehen für beliebige Namen, `**` auch für Ordner. */
 const isPattern = (value: string) => {
@@ -60,7 +61,8 @@ const FIELDS = {
     v.trim(),
     v.check((target) => !/[\r\n]/.test(target) && v.is(serviceActionSchema, { kind: 'command', target }))
   ),
-  checks: list(v.pipe(v.string(), v.regex(CHECK_NAME))),
+  /** Leer: Jeder Pull Request füllt die Gruppe (checks/25). */
+  checks: maybeEmpty(v.pipe(v.string(), v.regex(CHECK_NAME))),
   confirm: word(2000),
   /** Der Pfad eines Markdown-Dokuments ab dem Projektordner. */
   document: v.pipe(v.string(), v.maxLength(500)),
@@ -73,10 +75,12 @@ const FIELDS = {
     v.string(),
     v.check((value) => duration(value) !== undefined)
   ),
-  required: v.boolean()
+  required: v.boolean(),
+  group: v.pipe(v.string(), v.regex(CHECK_NAME))
 }
 const schema = v.partial(v.strictObject(FIELDS))
 type Fields = v.InferOutput<typeof schema>
+type Definition = CheckDefinition | RemoteCheck | OpenGroup
 
 function parsed(text: string): Record<string, unknown> | undefined {
   const doc = parseDocument(text, { uniqueKeys: true })
@@ -96,6 +100,8 @@ function scriptProblem(run: string): CheckProblem['reason'] | undefined {
   return SCRIPT.test(run) ? undefined : 'value'
 }
 
+const isOpen = ({ checks }: Record<string, unknown>) => Array.isArray(checks) && !checks.length
+
 function fieldProblems(raw: Record<string, unknown>): Omit<CheckProblem, 'file'>[] {
   const problems: Omit<CheckProblem, 'file'>[] = []
   for (const [field, value] of Object.entries(raw)) {
@@ -105,22 +111,25 @@ function fieldProblems(raw: Record<string, unknown>): Omit<CheckProblem, 'file'>
   if (ONE_OF.filter((field) => field in raw).length !== 1) problems.push({ reason: 'choice' })
   // Eine Gruppe wartet auf ihre Checks, deren Grenzen gelten; ein Mensch hat Zeit.
   else if (!('run' in raw || 'command' in raw) && 'timeout' in raw) problems.push({ field: 'timeout', reason: 'field' })
-  // Was woanders läuft, startet Minimap auch nicht von selbst, und ein Dokument wartet ohne Start auf seinen Leser.
-  if (('remote' in raw || 'document' in raw) && 'on' in raw) problems.push({ field: 'on', reason: 'field' })
+  // Was woanders läuft, startet Minimap auch nicht von selbst; ein Dokument und eine offene Gruppe laufen gar nicht.
+  if (('remote' in raw || 'document' in raw || isOpen(raw)) && 'on' in raw)
+    problems.push({ field: 'on', reason: 'field' })
   return problems
 }
 
 const isEvent = (value: string): value is CheckEvent => (CHECK_EVENTS as readonly string[]).includes(value)
 
-const tagsOf = ({ category, labels, covers }: Fields): CheckTags => ({
+const tagsOf = ({ category, labels, covers, group }: Fields): CheckTags & { group?: string } => ({
+  ...(group !== undefined && { group }),
   ...(category !== undefined && { category }),
   ...(labels && { labels }),
   ...(covers && { covers })
 })
 
-function definitionOf(name: string, fields: Fields): CheckDefinition | RemoteCheck {
+function definitionOf(name: string, fields: Fields): Definition {
   const { title = name, run, command, checks = [], confirm, on = [], timeout, required = false } = fields
   if (fields.remote !== undefined) return { name, title, required, ...tagsOf(fields), remote: fields.remote }
+  if (isOpen(fields)) return { name, title, required, ...tagsOf(fields), open: true }
   const base = { name, title, on: on.filter(isEvent), required, ...tagsOf(fields) }
   if (confirm !== undefined) return { ...base, confirm }
   if (fields.document !== undefined) return { ...base, document: fields.document }
@@ -141,7 +150,7 @@ function pathProblems({ run, document }: Fields): Omit<CheckProblem, 'file'>[] {
 }
 
 /** Eine Datei für sich; Verweise auf andere Checks prüft `readChecks`. */
-function readOne(file: string, text: string): CheckDefinition | RemoteCheck | CheckProblem[] {
+function readOne(file: string, text: string): Definition | CheckProblem[] {
   const name = file.replace(/\.yaml$/, '')
   if (name === file || !CHECK_NAME.test(name)) return [{ file, reason: 'name' }]
   const raw = parsed(text)
@@ -174,11 +183,15 @@ export interface CheckFile {
   pull?: string
 }
 
-/** Am Pull Request startet noch nichts von selbst: Einschalten lässt sich nur, was im Projekt steht. */
+/**
+ * Am Pull Request startet noch nichts von selbst: Einschalten lässt sich nur, was im Projekt steht. Auch eine offene Gruppe
+ * gibt es nur dort; einer beitreten kann nur ein Check eines Pull Requests.
+ */
 function readFile({ file, text, pull }: CheckFile): ReturnType<typeof readOne> {
   const read = readOne(file, text)
-  if (pull === undefined) return read
-  if (Array.isArray(read)) return read.map((problem) => ({ ...problem, pull }))
+  if (Array.isArray(read)) return pull === undefined ? read : read.map((problem) => ({ ...problem, pull }))
+  if (pull === undefined) return 'group' in read ? [{ file, field: 'group', reason: 'field' }] : read
+  if ('open' in read) return [{ file, pull, field: 'checks', reason: 'value' }]
   return 'on' in read && read.on.length ? [{ file, pull, field: 'on', reason: 'field' }] : { ...read, pull }
 }
 
@@ -202,6 +215,10 @@ function incomplete(known: Map<string, CheckDefinition>): CheckDefinition[] {
   return gone
 }
 
+/** Die Checks, die eine Gruppe nennen, die es nicht gibt oder die nicht offen ist. */
+const ungrouped = (checks: readonly (CheckDefinition | RemoteCheck)[], groups: readonly OpenGroup[]) =>
+  checks.filter(({ group }) => group !== undefined && !groups.some(({ name }) => name === group))
+
 /**
  * `there`: welche der genannten Skripte und Dokumente es gibt, als Pfade ab dem Projekt. Die Checks eines Pull Requests dürfen in ihren
  * Gruppen die des Projekts nennen, nicht umgekehrt, und keinen ihrer Namen tragen.
@@ -210,6 +227,7 @@ export function readChecks(files: readonly CheckFile[], there: Pick<ReadonlySet<
   const known = new Map<string, CheckDefinition>()
   const problems: CheckProblem[] = []
   const remotes: RemoteCheck[] = []
+  const groups: OpenGroup[] = []
   const project = new Set(files.filter(({ pull }) => pull === undefined).map(({ file }) => file))
   const problem = (one: Pick<CheckDefinition, 'name' | 'pull'>, more: Pick<CheckProblem, 'field' | 'reason'>) =>
     problems.push({ file: checkFileOf(one.name), ...(one.pull !== undefined && { pull: one.pull }), ...more })
@@ -220,6 +238,7 @@ export function readChecks(files: readonly CheckFile[], there: Pick<ReadonlySet<
     else if ('run' in read && !there.has(read.run)) problem(read, { field: 'run', reason: 'script' })
     else if ('document' in read && !there.has(read.document)) problem(read, { field: 'document', reason: 'document' })
     else if ('remote' in read) remotes.push(read)
+    else if ('open' in read) groups.push(read)
     else known.set(read.name, read)
   }
   for (const name of cyclic(known)) {
@@ -227,7 +246,10 @@ export function readChecks(files: readonly CheckFile[], there: Pick<ReadonlySet<
     known.delete(name)
   }
   for (const one of incomplete(known)) problem(one, { field: 'checks', reason: 'check' })
-  return { checks: [...known.values()], remotes, problems }
+  const checks = [...known.values()]
+  // Er gilt trotzdem und steht für sich: Ein älterer Branch kennt eine neue Gruppe noch nicht.
+  for (const one of ungrouped([...checks, ...remotes], groups)) problem(one, { field: 'group', reason: 'group' })
+  return { checks, remotes, groups, problems }
 }
 
 /** Die Skripte und Dokumente, auf die diese Dateien zeigen, soweit sie sich lesen lassen. */

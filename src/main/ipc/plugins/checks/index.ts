@@ -24,6 +24,7 @@ import { changedFilesIn } from './changed-files'
 import { checkDocument } from './document'
 import { checkFolder, checkFolders } from './folder'
 import { checkHandlers } from './operations'
+import { saveOpenGroup } from './open-groups'
 import { pullCheckChange } from './pull-changes'
 import { projectStanding } from './standing'
 
@@ -85,6 +86,7 @@ export const checksMain = defineMainPlugin(checksWithContract, {
         ...{ files, measurements, pulls, foldersOf, git: git.workflow },
         change: pullCheckChange({ files, pulls, foldersOf, git: git.workflow }),
         document: checkDocument({ files, pulls, foldersOf, measurements, git: git.workflow }),
+        saveGroup: saveOpenGroup(files),
         originOf: (environment) => originIn(context.core, environment),
         gate: extensionGate(checksPlugin.id)
       })

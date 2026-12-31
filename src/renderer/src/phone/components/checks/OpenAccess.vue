@@ -3,7 +3,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import { accessKey } from '../../checks/check-rows'
-import { sendAccess, type CheckOutcome } from '../../api/checks'
+import { sendAccess, type OrderOutcome } from '../../api/checks'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -23,7 +23,7 @@ const l = computed(() => t.value.checks.access)
 const { online, send } = useConnection()
 const asking = ref(false)
 const busy = ref(false)
-const problem = ref<Exclude<CheckOutcome, 'done'>>()
+const problem = ref<Exclude<OrderOutcome, 'done'>>()
 const gone = computed(() => !busy.value && !checks.access.value.some((one) => accessKey(one) === accessKey(opened)))
 const notice = computed(() => {
   if (gone.value || problem.value === 'gone') return l.value.gone

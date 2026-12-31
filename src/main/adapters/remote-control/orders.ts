@@ -26,7 +26,7 @@ import { remoteRanking } from '../../../shared/remote/ranking'
 import { remoteAnswer } from '../../../shared/remote/question'
 import { remoteSeen } from '../../../shared/remote/seen'
 import { remoteSight } from '../../../shared/remote/sight'
-import { decideAccess, orderCheck } from './checks'
+import { decideAccess, orderCheck, saveGroup } from './checks'
 import { decideGrant } from './grants'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
@@ -280,6 +280,7 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.agents, orderAgents],
   [remotePaths.grants, decideGrant],
   [remotePaths.checks, orderCheck],
+  [remotePaths.checkGroups, saveGroup],
   [remotePaths.access, decideAccess],
   [remotePaths.prompt, sendPrompt]
 ])

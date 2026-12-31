@@ -255,7 +255,7 @@ export function fakeComputer() {
   const orders: Record<string, (body: never) => Response> = {
     [remotePaths.groups]: group,
     [remotePaths.grants]: granting.decide,
-    [remotePaths.checks]: checking.order,
+    ...{ [remotePaths.checks]: checking.order, [remotePaths.checkGroups]: checking.saveGroup },
     [remotePaths.access]: checking.decide,
     [remotePaths.answer]: questions.answer,
     [remotePaths.switcher]: openProject,

@@ -18,6 +18,8 @@ export const checks: typeof de = {
     script: 'script missing',
     document: 'document: a human reads and accepts it, or it is missing',
     check: 'named check missing or not valid',
+    group: 'open group missing; it exists only in the project, with checks: []',
+    open: 'open group: it does not run itself, only its checks at the pull request',
     'no-branch': 'no folder with its branch',
     'no-diff': 'cannot be compared with its base branch',
     'pull-closed': 'pull request already merged or closed',

@@ -6,7 +6,7 @@
  */
 import type { CheckDeed, ProjectCheck } from '../pr-checks'
 import { shortVersion, type Measurement } from './measurements'
-import type { CheckDefinition, RemoteCheck } from './model'
+import type { CheckDefinition, OpenGroup, RemoteCheck } from './model'
 import type { CheckWorkflow } from './workflows'
 
 /** Ein Lauf eines Checks, beendet oder noch offen. `own`: Er lief für diesen Pull Request oder in dessen Ordner. */
@@ -38,13 +38,14 @@ function deedOf(check: CheckDefinition | RemoteCheck): CheckDeed {
 }
 /** Was von einem Check schon seine Definition sagt. */
 const base = (check: CheckDefinition | RemoteCheck) => {
-  const { name, title, required, category, labels, covers, pull } = check
+  const { name, title, required, category, labels, covers, pull, group } = check
   return {
     ...{ name, title, required, does: deedOf(check) },
     ...(category !== undefined && { category }),
     ...(labels && { labels }),
     ...(covers && { covers }),
     ...(pull !== undefined && { own: true as const }),
+    ...(group !== undefined && { group }),
     ...(('confirm' in check || 'document' in check) && { manual: true as const })
   }
 }
@@ -54,6 +55,9 @@ export const remoteStanding = (check: RemoteCheck): ProjectCheck => ({
   remote: check.remote,
   state: 'unavailable'
 })
+
+/** Eine offene Gruppe (checks/25), noch ohne ihre Checks; `withGroups` gibt ihr danach deren Ergebnis. */
+export const groupStanding = ({ pull: _pull, ...group }: OpenGroup): ProjectCheck => ({ ...group, state: 'empty' })
 
 const withoutResult = ({ state }: CheckEvidence) => state === 'cancelled' || state === 'broken'
 

@@ -64,6 +64,7 @@ function core({
       end,
       sessionEnd,
       serverOn: true,
+      logFile: '/logs/main.log',
       requests: { watch() {}, answer: () => 'gone' }
     })
     run.doorChanged({ state: 'open' })

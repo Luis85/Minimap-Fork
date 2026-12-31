@@ -465,3 +465,35 @@ it(
     expect(await say('inspect', { name: 'eigen' })).toMatchObject({ reason: 'not-found' })
   }
 )
+
+it('aus einer offenen Pflicht-Gruppe nimmt ein Agent keinen Check', { timeout: LIMIT }, async () => {
+  const { cli, git, repo, env } = await realGitRepo()
+  const runGit: World['runGit'] = (args, options) => spawnGit('git', args, { ...options, env })
+  const { say, write } = await world({ folder: repo, gitCli: cli, runGit })
+  await git('switch', '-c', 'feature')
+  const draft = { title: 'CSV', description: '', branch: 'feature', base: 'main', tickets: [], contextId: 'a' }
+  write('.minimap/pull-requests/pr-csv.md', writeRecord(newRecord('pr-csv', draft)))
+  write('.minimap/checks/kriterien.yaml', 'checks: []\nrequired: true\n')
+  write('.minimap/checks/ideen.yaml', 'checks: []\n')
+  const pull = 'pr-csv'
+  const save = (name: string, text: string, revision: string | null = null) =>
+    say('save', { name, text, revision, pull })
+  const inGroup = (group: string) => `confirm: Stimmen die Umlaute?\ngroup: ${group}\n`
+
+  expect((await say('list')).result).toMatchObject({
+    groups: [{ name: 'ideen' }, { name: 'kriterien', required: true }]
+  })
+  expect(await say('run', { name: 'kriterien' })).toMatchObject({ reason: 'open' })
+  expect(await save('fremd', inGroup('lint'))).toMatchObject({ reason: 'group' })
+
+  const added = (await save('umlaute', inGroup('kriterien'))).result as { revision: string }
+  // Ergänzen und ändern darf er, löschen und herausnehmen nicht.
+  expect(await say('remove', { name: 'umlaute', revision: added.revision, pull })).toMatchObject({ reason: 'required' })
+  expect(await save('umlaute', inGroup('ideen'), added.revision)).toMatchObject({ reason: 'required' })
+  expect(await save('umlaute', 'confirm: x\nrequired: true\n', added.revision)).toMatchObject({ reason: 'required' })
+  const changed = await save('umlaute', inGroup('kriterien').replace('?', ' überall?'), added.revision)
+  expect(changed).toMatchObject({ ok: true })
+
+  const idea = (await save('idee', inGroup('ideen'))).result as { revision: string }
+  expect(await say('remove', { name: 'idee', revision: idea.revision, pull })).toMatchObject({ ok: true })
+})

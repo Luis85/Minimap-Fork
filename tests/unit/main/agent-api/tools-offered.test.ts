@@ -256,6 +256,7 @@ const WITHOUT_TOOL = [
   'remote.check-content',
   'remote.check-document',
   'remote.order-check',
+  'remote.save-check-group',
   'remote.access-requests',
   'remote.decide-access',
   'git.working-state',

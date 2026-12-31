@@ -235,6 +235,7 @@ describe('Kernoperationen (agenten-zugriff/14)', () => {
       'remote.check-content',
       'remote.check-document',
       'remote.order-check',
+      'remote.save-check-group',
       'remote.access-requests',
       'remote.decide-access'
     ])
