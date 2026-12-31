@@ -32,6 +32,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
       inspect: async () => undefined,
       arrange: async () => ({}),
       recordOf: async () => undefined,
+      renew: () => {},
       rank: async () => ({ revision: 'r2' })
     },
     terminal: () => ({

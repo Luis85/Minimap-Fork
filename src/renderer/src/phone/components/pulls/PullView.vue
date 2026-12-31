@@ -214,7 +214,7 @@ const locked = computed(() => handing.value || !online.value || working.value ||
           <PullProgress
             v-model:unfolded="unfolded"
             :pull="row.id"
-            :progress="now.progress"
+            :progress="(answer?.row ?? pull).progress"
             :tickets="view?.tickets"
             :linkable="device.control && online && !done"
             :project="device.start ? answer?.projectId : undefined"

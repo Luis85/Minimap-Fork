@@ -1,5 +1,5 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
-import type { RemoteArranged, RemoteArrangement, RemotePullList } from '../../shared/remote/pulls'
+import type { RemoteArranged, RemoteArrangement, RemotePullAnswer, RemotePullList } from '../../shared/remote/pulls'
 import type { DevicePulls, PullListWish, PullPart } from '../ports/device-pulls'
 import type { RemotePulls } from '../ports/remote-control'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
@@ -49,9 +49,10 @@ export function createPullBackend(
   }
 
   /** Mit dem Projekt: Tickets verknüpfen geht so, bevor die Plattform antwortet (530). */
-  async function readAtOnce(id: string) {
+  async function readAtOnce(id: string): Promise<RemotePullAnswer | undefined> {
     const read = await pulls.readAtOnce(id)
-    const own = read && 'view' in read ? project(id) : undefined
+    if (!read || !('view' in read)) return read
+    const own = project(id)
     return own === undefined ? read : { ...read, projectId: own }
   }
 

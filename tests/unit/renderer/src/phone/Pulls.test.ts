@@ -270,12 +270,11 @@ describe('Liste', () => {
 })
 
 describe('Pull Request', () => {
-  it('zeigt Beschreibung ohne wirksame Verweise, Tickets mit Stand und Details', async () => {
+  it('zeigt Beschreibung ohne wirksame Verweise und Details', async () => {
     csv()
     const page = await openPull()
     const text = page.get('[role="tabpanel"]').text()
     expect(text).toContain('Listen exportieren.')
-    expect(text).toMatch(/export\/04 CSV schreiben\s*Prüfen.*export\/05-weg\s*Nicht lesbar/)
     expect(text).toMatch(/csv → main.*3 Commits, 9 Dateien/)
     expect(page.find('[role="tabpanel"] a[href]').exists()).toBe(false)
     expect(page.find('[role="tabpanel"] img').exists()).toBe(false)
@@ -319,7 +318,8 @@ describe('Pull Request', () => {
     csv({ problem })
     const page = await openPull()
     expect(page.get('[data-slot=part-state]').text()).toContain(word)
-    expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
+    expect(page.get('[role="tabpanel"]').text()).toContain('Listen exportieren.')
+    expect(page.get('[data-slot=progress]').text()).toContain('von 2 gebaut')
     await click(page, 'Prüfungen')
     expect(page.get('[role="tabpanel"]').text()).toMatch(new RegExp('^' + word))
     csv()
@@ -345,7 +345,9 @@ describe('Pull Request', () => {
     csv()
     computer.pullViews.set('a', 'pending')
     const page = await openPull()
-    expect(page.get('[role="tabpanel"]').text()).toBe('Angaben kommen vom Rechner')
+    expect(page.get('[data-slot=part-state]').text()).toBe('Angaben kommen vom Rechner')
+    // Was die Liste schon weiß, steht da.
+    expect(page.get('[data-slot=details] dl').text()).toContain('minimap')
     const reads = () => computer.reads.filter((path) => path === '/pull/a').length
     await settle(3_000)
     expect(reads()).toBeGreaterThan(1)

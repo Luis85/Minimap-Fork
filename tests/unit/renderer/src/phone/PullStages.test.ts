@@ -56,7 +56,7 @@ async function openPull(full?: Partial<View>, atOnce: Partial<RemotePullView> = 
 
 it('steht aus Git da, solange GitHub nicht antwortet; Prüfungen und Diskussion laden für sich', async () => {
   const { page, panel, arrive } = await openPull()
-  expect(panel()).toMatch(/Prüfung fehlgeschlagen\s*Lädt ….*export\/04 CSV schreiben.*Listen exportieren.*csv → main/s)
+  expect(panel()).toMatch(/Prüfung fehlgeschlagen\s*Lädt ….*csv → main.*0 von 1 gebaut.*Listen exportieren/s)
   await click(page, 'Änderungen')
   expect(panel()).toContain('src/export.ts')
   for (const [tab, sentence] of [
@@ -85,6 +85,7 @@ it('zeigt neue Tickets und Beschreibung vom Rechner von selbst und lässt stehen
   const row = { ...computer.pullsAtOnce.get('a') } as RemotePullView
   const tickets = { items: [{ name: 'export/04 CSV schreiben', state: 'Fertig' }], total: 1 }
   computer.pullsAtOnce.set('a', { ...row, view: { ...git, description: 'Neu beschrieben.', tickets } })
+  await click(page, 'Fortschritt0 von 1 gebaut')
   await settle(15_000)
   expect(panel()).toMatch(/export\/04 CSV schreiben\s*Fertig.*Neu beschrieben/s)
   // Fällt der Rechner kurz aus, bleibt alles stehen.
@@ -101,7 +102,7 @@ it('zeigt neue Tickets und Beschreibung vom Rechner von selbst und lässt stehen
 
 it('nennt in einem Satz, was fehlt, und lässt stehen, was da ist', async () => {
   const { page, panel, arrive } = await openPull({ checks, problem: 'unavailable' })
-  expect(panel()).toMatch(/^Nicht verfügbar\s*Erneut/)
+  expect(page.get('[data-slot=details]').text()).toMatch(/Nicht verfügbar\s*Erneut$/)
   expect(panel()).toContain('Listen exportieren.')
   await click(page, 'Prüfungen')
   expect(panel()).toContain('Lint')
@@ -159,13 +160,13 @@ it('schreibt die Nummer wie die Plattform', async () => {
 
 it('behält den Platz der roten Prüfungen, wenn die Plattform ausfällt', async () => {
   const { page, arrive } = await openPull()
-  const failed = () => page.get('[data-slot=failed-checks]').text()
+  const failed = () => page.get('[data-slot=note]').text()
   expect(failed()).toMatch(/Prüfung fehlgeschlagen\s*Lädt …/)
   await arrive({ problem: 'offline' })
   expect(failed()).toMatch(/Prüfung fehlgeschlagen\s*Kein Stand der Plattform/)
   await arrive({ checks: [{ name: 'Lint', state: 'passed' }] })
   await click(page, 'Erneut')
-  expect(page.find('[data-slot=failed-checks]').exists()).toBe(false)
+  expect(page.find('[data-slot=note]').exists()).toBe(false)
 })
 
 it('fragt von selbst nach, wenn nur die Dateien zu spät kamen', async () => {

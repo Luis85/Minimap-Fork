@@ -46,6 +46,7 @@ import { fakeGrants } from './fake-grants'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
 import { fakeQuestions } from './fake-questions'
+import { fakeTickets } from './fake-tickets'
 
 export interface Sent {
   path: string
@@ -139,6 +140,7 @@ export function fakeComputer() {
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
   /** Was der Rechner ohne die Plattform hat; ohne Eintrag kann er das gerade nicht lesen. */
   const pullsAtOnce = new Map<string, RemotePullAnswer>()
+  const tickets = fakeTickets(pullsAtOnce, () => state.control)
   /** Sessions je Pull Request; ohne Eintrag kennt der Rechner ihn nicht. */
   const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
@@ -262,7 +264,7 @@ export function fakeComputer() {
     [remotePaths.sync]: sync,
     [remotePaths.handover]: hand,
     [remotePaths.arrange]: arrange,
-    [remotePaths.pullChecks]: checking.change,
+    ...{ [remotePaths.pullChecks]: checking.change, [remotePaths.pullTickets]: tickets.link },
     [remotePaths.rank]: rank,
     [remotePaths.start]: () => begin(starts),
     [remotePaths.publish]: () => begin(published),
@@ -306,6 +308,8 @@ export function fakeComputer() {
     if (!state.pulls) return new Response('', { status: 404 })
     const ofPull = idIn(remoteItems.pullSessions, path)
     if (ofPull !== undefined) return readPullSessions(ofPull)
+    const ticket = idIn(remoteItems.pullTicket, path)
+    if (ticket !== undefined) return tickets.read(ticket)
     const whole = pullLists[path]
     if (whole) return whole()
     const from = idIn(remoteItems.pastPulls, path)
@@ -438,7 +442,7 @@ export function fakeComputer() {
     pastPulls,
     pullViews,
     arranged,
-    pullsAtOnce,
+    ...{ pullsAtOnce, tickets },
     pullSessions,
     reads,
     finds,
