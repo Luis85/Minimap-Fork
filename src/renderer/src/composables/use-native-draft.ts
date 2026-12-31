@@ -50,7 +50,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let ready = false
   let dirty = false
   let rejected = false
-  let writing: string | undefined
+  let writing: { content: string; revision: string } | undefined
   let saving: Promise<void> | undefined
   let disposed = false
   let revision: string | null = null
@@ -128,7 +128,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     clearTimeout(timer)
     dirty = false
     const data = { ...snapshotDraft(draft), revision: crypto.randomUUID() }
-    writing = draftContent(data)
+    writing = { content: draftContent(data), revision: data.revision }
     const visible = data.items.slice(draft.queue.unconfirmed?.length ?? 0)
     const changes = savingEdits(draft.queue.items, previous, visible)
     try {
@@ -143,7 +143,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
         writing = undefined
         dirty = false
         clearTimeout(timer)
-        if (!disposed) await refreshConflict(base)
+        if (!disposed && !conflict.value) await refreshConflict(base)
         return
       }
       // Eine späte Antwort darf die Grundlage eines neu geöffneten Chats nicht ersetzen.
@@ -151,7 +151,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       revision = data.revision
       previous = data.items
       saved = draftContent(data)
-      writing = saved
+      writing = { content: saved, revision }
       for (const { item, old, id } of changes) {
         if (item.id !== old) continue
         replaceAttempt(draft.queue, old, id)
@@ -245,11 +245,15 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   /** Eine eigene Sicherung während des Lesens macht die Antwort für den Entwurf zu alt. */
   function beforeRead() {
     const base = revision
+    const choice = conflict.value
     return (data: SavedDraft | undefined, current: Conversation) => {
       if (disposed || base !== revision) return
       if (!ready) return restore(data, current)
-      if (!data || saving || conflict.value || data.revision === revision) return
-      if (!missingQueueRow(draft.queue, previous, data.items)) return
+      // Die eigene Schreibantwort kann noch unterwegs sein. Eine offene
+      // Entwurfswahl folgt dagegen der jüngsten fremden Fassung.
+      if (!data || choice !== conflict.value || data.revision === revision || data.revision === writing?.revision)
+        return
+      if (!choice && !missingQueueRow(draft.queue, previous, data.items)) return
       historyOf(data, current)
       conflict.value = data
     }
@@ -328,7 +332,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     // Revision nicht erneut schreiben und damit die Bedienung wieder sperren.
     if (rejected) return
     // Zwei Schließversuche während derselben Sicherung schreiben diese nur einmal.
-    dirty = content() !== (writing ?? saved)
+    dirty = content() !== (writing?.content ?? saved)
     if (!dirty && !saving && !conflict.value) unsaved.value = false
     clearTimeout(timer)
     if (dirty && ready && !conflict.value) timer = setTimeout(() => void flush(), 180)

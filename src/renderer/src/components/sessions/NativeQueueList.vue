@@ -9,7 +9,7 @@ import { editQueued, removeQueued, missingAttachments, requiresChoice, type Draf
 import { manualStart } from '../../../../shared/sessions/native-queue-ids'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
-const props = defineProps<{ cwd?: string | undefined; draft: Draft; deciding: boolean }>()
+const props = defineProps<{ cwd?: string | undefined; draft: Draft; canRecover: boolean }>()
 const queue = props.draft.queue
 useShownSurface(() => {
   const shown = queue.items.flatMap((item) => shownReferences(props.cwd, item.references, item.attachments) ?? [])
@@ -75,7 +75,7 @@ function apply() {
           :draft="draft"
           :index="index"
           :locked="locked"
-          :recover="!deciding && (!!reason(item) || (item.references.length > 0 && manualStart(item.id)))"
+          :recover="canRecover && (!!reason(item) || (item.references.length > 0 && manualStart(item.id)))"
         />
         <button type="button" class="button quiet edit" :disabled="locked" @click="begin(editorKey(item), item.text)">
           {{ t.edit }}

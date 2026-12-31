@@ -86,7 +86,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
       </button>
     </div>
     <p v-if="queue.failed" role="alert">{{ t.failed }}</p>
-    <NativeQueueList :cwd="cwd" :draft="draft" :deciding="deciding" v-model="edit" />
+    <NativeQueueList :cwd="cwd" :draft="draft" :can-recover="ready" v-model="edit" />
     <small v-if="queue.waiting">{{ t.hint }}</small>
   </section>
   <NativeQueueControls v-if="active" :active="active" :draft="draft" :ready="ready" :capabilities="capabilities" />
