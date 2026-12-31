@@ -9,6 +9,7 @@
  * (`writes.relinkSession`).
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { workingIds } from '../../../../shared/workflow/board'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowWritesStore } from '../../stores/workflow-writes'
@@ -18,6 +19,7 @@ import type { BoardLink } from '../../sessions/dialog-preset'
 import WorkflowDialog from './WorkflowDialog.vue'
 import LinkGroupList from './LinkGroupList.vue'
 import type { SessionId } from '../../../../shared/brands'
+import type { Ticket } from '../../../../shared/workflow/model'
 
 const props = defineProps<{ sessionId: SessionId }>()
 const emit = defineEmits<{ close: [] }>()
@@ -32,19 +34,27 @@ const busy = ref(false)
 const groups = computed(() => linkGroups(board.features, board.tickets, props.sessionId, query.value))
 const anyOpen = computed(() => anyLinkable(board.features))
 
-/** Wo die Session jetzt hängt, als „Alpha #02“ oder „Alpha“. */
-const current = computed(() =>
-  sessionOwners(writes.linkIdsOf(props.sessionId), board.tickets, board.features).map((owner) => {
+/** Der Titel des Tickets und, wenn die Session unter einer dieser IDs daran arbeitet, auch das. */
+const detailOf = (found: Ticket, ids: readonly SessionId[]): string =>
+  [found.title, ...(workingIds(found).some((id) => ids.includes(id)) ? [t.value.workflow.links.working] : [])].join(
+    ' · '
+  )
+
+/** Wo die Session jetzt hängt, als „Alpha #02“ mit dem Titel des Tickets oder „Alpha“, und ob sie daran arbeitet. */
+const current = computed(() => {
+  const ids = writes.linkIdsOf(props.sessionId)
+  return sessionOwners(ids, board.tickets, board.features).map((owner) => {
     if ('feature' in owner)
       return { place: owner, key: `feature ${owner.feature}`, name: featureTitle(board.features, owner.feature) }
     const found = board.tickets.find(({ path }) => path === owner.path)
     return {
       place: owner,
       key: owner.path,
-      name: found ? `${featureTitle(board.features, found.feature)} #${found.number}` : owner.path
+      name: found ? `${featureTitle(board.features, found.feature)} #${found.number}` : owner.path,
+      detail: found && detailOf(found, ids)
     }
   })
-)
+})
 
 async function once(write: () => Promise<boolean>): Promise<void> {
   if (busy.value) return
@@ -86,8 +96,11 @@ function linkFirst(): void {
     @submit="linkFirst"
   >
     <ul v-if="current.length" ref="list" class="current">
-      <li v-for="({ place, key, name }, at) in current" :key="key">
-        <span>{{ name }}</span>
+      <li v-for="({ place, key, name, detail }, at) in current" :key="key">
+        <span>
+          <span class="name">{{ name }}</span>
+          <small v-if="detail">{{ detail }}</small>
+        </span>
         <button
           type="button"
           class="button quiet unlink"
@@ -136,5 +149,11 @@ function linkFirst(): void {
 .current span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.current small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
 }
 </style>

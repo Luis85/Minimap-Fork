@@ -327,6 +327,7 @@ export const settings = {
     changeTitle: 'Verknüpfung ändern',
     change: 'Verknüpfung ändern …',
     unlink: 'Lösen',
+    working: 'Arbeitet daran',
     unlinkFrom: (id: string) => `Verknüpfung mit ${id} lösen`,
     pickHint: 'Die Session kommt an das Ticket oder Feature; die Spalte eines Tickets bleibt.',
     filter: 'Tickets und Features filtern',

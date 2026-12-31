@@ -292,6 +292,7 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
     changeTitle: 'Change link',
     change: 'Change link …',
     unlink: 'Remove',
+    working: 'Working on it',
     unlinkFrom: (id) => `Remove link to ${id}`,
     pickHint: 'The session is added to the ticket or feature; a ticket keeps its column.',
     filter: 'Filter tickets and features',

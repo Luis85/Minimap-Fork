@@ -42,13 +42,14 @@ const picks = (wrapper: ReturnType<typeof mountDialog>['wrapper']) =>
   wrapper.findAll('button.pick').map((b) => b.text())
 
 const currents = (wrapper: ReturnType<typeof mountDialog>['wrapper']) =>
-  wrapper.findAll('.current li span').map((one) => one.text())
+  wrapper.findAll('.current .name').map((one) => one.text())
 
 describe('LinkTicketDialog', () => {
   it('zeigt je Feature das Feature als wählbare Überschrift und die offenen Tickets, ohne die der Session und ohne geschlossene', () => {
     const { wrapper } = mountDialog()
     expect(wrapper.get('h1').text()).toBe('Verknüpfung ändern')
     expect(currents(wrapper)).toEqual(['Alpha #01'])
+    expect(wrapper.findAll('.current small').map((one) => one.text())).toEqual(['Titel 01 · Arbeitet daran'])
     expect(wrapper.findAll('section.group h2').map((h) => h.text())).toEqual(['Alpha', 'Beta'])
     expect(wrapper.findAll('section.group h2 button.pick')).toHaveLength(2)
     expect(picks(wrapper)).toHaveLength(4)
