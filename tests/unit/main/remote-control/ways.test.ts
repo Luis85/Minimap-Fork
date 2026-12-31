@@ -47,6 +47,7 @@ const atGate: Record<string, string> = {
   show: 'remote.report-view',
   markRead: 'remote.mark-read',
   answer: 'remote.answer-question',
+  routines: 'remote.routines',
   assign: 'remote.assign-agent'
 }
 /** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
@@ -194,6 +195,7 @@ it('die Wegeliste nennt je Operation das Recht, das das Tor verlangt', () => {
   /** Welche der vier möglichen Geräte ein Recht haben, in der Folge von `devices`. */
   const holders: Record<string, boolean[]> = {
     paired: [true, true, true, true],
+    both: [false, false, false, true],
     control: [false, true, false, true],
     start: [false, false, true, true],
     'control or start': [false, true, true, true]

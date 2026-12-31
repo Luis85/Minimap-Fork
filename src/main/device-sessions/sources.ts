@@ -222,6 +222,7 @@ export interface RemoteSources {
   pullHandover: () => PullHandover | undefined
   /** Wer die Unterhaltungen der Inbox (remote-control/80) und ihre Agenten (81) kennt, ebenso. */
   inboxChats: () => InboxChats | undefined
+  routines?: import('./routines').RoutineService | undefined
   agentProfiles: () => AgentProfiles | undefined
   /** Wer die Berichte der Projekte kennt (remote-control/143), ebenso. */
   agentPages: () => AgentPages | undefined

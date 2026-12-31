@@ -124,6 +124,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   list(f.workflowGrantRequests, 'approvals', { workflow: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
+  list(f.routines, 'rows', { root })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })
   list(f.personaEvidence, 'entries', { path: root, persona: name })
   list(f.personaDrafts, 'entries', { path: join(root, 'personas', 'a.md') })

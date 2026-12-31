@@ -8,6 +8,7 @@ import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arran
 import { remoteChangePullCheck } from '@src/shared/agent-api/operations/remote-change-pull-check'
 import { remoteLinkPullTickets } from '@src/shared/agent-api/operations/remote-link-pull-tickets'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteRoutines } from '@src/shared/agent-api/operations/remote-routines'
 import { remoteAssignAgent } from '@src/shared/agent-api/operations/remote-assign-agent'
 import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { REMOTE_CHECK_OPERATIONS } from '@src/shared/agent-api/operations/remote-checks'
@@ -34,6 +35,7 @@ it('beschränkt Terminal, offene Projekte, Freigaben, die Ordnung der Pull Reque
     remoteMarkRead,
     remoteAnswerQuestion,
     remoteAssignAgent,
+    remoteRoutines,
     ...REMOTE_CHECK_OPERATIONS
   ])
   for (const operation of [

@@ -114,6 +114,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   interactions: text(openAnswers, [{ at: ['environments'], nested: ['environmentId', 'workdir'] }]),
   interactionTemplates: text(lengthOf, listOf('projects')),
   /** Ein Auftrag gilt nur mit seiner Session und der Kennung ihres Ordners. */
+  routines: { fate: 'left', places: listOf('rows', 'root'), count: one },
   nativeAutomations: { fate: 'left', places: listOf('jobs', 'root', 'cwd'), count: one },
 
   windowState: setting(),

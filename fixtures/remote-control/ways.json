@@ -32,6 +32,7 @@
     "remote.rank-backlog": "control",
     "remote.answer-question": "control",
     "remote.assign-agent": "control",
+    "remote.routines": "both",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -561,6 +562,14 @@
       "within": "projects",
       "operations": [
         "remote.answer-question"
+      ]
+    },
+    {
+      "way": "POST /routines",
+      "right": "both",
+      "within": "projects",
+      "operations": [
+        "remote.routines"
       ]
     },
     {

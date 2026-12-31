@@ -11,6 +11,12 @@ import type { DeviceOrder, DeviceStarts, DeviceWriter } from './device-orders'
 /** Der Bestand hinter den Kennungen, die ein Gerät nennt; ein Pfad kommt nie von ihm. */
 export interface DeviceTargets {
   writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
+  routines?:
+    | ((
+        root: AbsolutePath,
+        action: import('../../shared/remote/routines').RoutineOrder['action']
+      ) => import('../../shared/remote/routines').RoutineReply)
+    | undefined
   starts?: DeviceStarts
   pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect' | 'arrange' | 'rank' | 'recordOf' | 'renew'>
   sessions?: Pick<import('./remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
