@@ -1,8 +1,6 @@
 import { computed, onScopeDispose, ref, shallowReactive, shallowRef, watch, type InjectionKey } from 'vue'
 import type { PaneId } from '../../../shared/pane'
-import { useEditingStore } from '../stores/editing'
-import { useLeaveGuardsStore } from '../stores/leave-guards'
-import { m } from './use-i18n'
+import { useNativeDraftLeave } from './use-native-draft-leave'
 import type { SessionId } from '../../../shared/brands'
 import type { InferOutput } from 'valibot'
 import type { OutputOf } from '../../../shared/contract/define'
@@ -43,14 +41,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   const unsaved = ref(false)
   const conflict = shallowRef<SavedDraft>()
   const readingConflict = ref(false)
-  const editing = useEditingStore()
-  let discarded: { text: string } | undefined
   const content = () => draftContent(snapshotDraft(draft))
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
   let saved = draft.review ? undefined : draftContent(snapshotDraft(draft))
-  let asking = false
-  let refusalOnStay: (() => void) | undefined
   let ready = false
   let dirty = false
   let rejected = false
@@ -309,54 +303,17 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function needsSave() {
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
-  function stay() {
-    discarded = undefined
-    const handle = refusalOnStay
-    refusalOnStay = undefined
-    handle?.()
-  }
-  async function askLeave() {
-    asking = true
-    try {
-      return await editing.ask(draftQuestion(!!conflict.value))
-    } finally {
-      asking = false
-    }
-  }
-  async function confirmLeave(signal?: AbortSignal) {
-    while (needsSave()) {
-      if (await commit()) return true
-      const before = content()
-      const choice = await askLeave()
-      if (choice === 'discard' && before === content()) {
-        // Nur dieser Abgang kann sein Verwerfen zurücknehmen. Eine ältere
-        // Rückfrage in einem anderen Feld kann noch auf das Speichern warten.
-        const decision = { text: before }
-        discarded = decision
-        signal?.addEventListener(
-          'abort',
-          () => {
-            if (!disposed && !asking && (!discarded || discarded === decision)) stay()
-          },
-          { once: true }
-        )
-        clearTimeout(timer)
-        return true
-      }
-      stay()
-      if (choice === 'cancel') return false
-    }
-    return true
-  }
-  if (pane) {
-    const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
-    onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else
-    onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
+  const departure = useNativeDraftLeave(pane, {
+    content,
+    needsSave,
+    commit,
+    conflict: () => !!conflict.value,
+    disposed: () => disposed,
+    onDiscard: () => clearTimeout(timer)
+  })
 
   function schedule() {
-    discarded = undefined
+    departure.changed()
     // Auch nach der Lesefrist darf eine späte Startantwort die abgewiesene
     // Revision nicht erneut schreiben und damit die Bedienung wieder sperren.
     if (rejected) return
@@ -368,7 +325,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   }
   watch(() => snapshotDraft(draft), schedule)
   function leave() {
-    if (discarded?.text === content()) {
+    if (departure.discarded()) {
       if (disposed) store.discardDraft(sessionId)
       return
     }
@@ -429,10 +386,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (count === undefined) return
     // Schon während der ersten Rückfrage darf die Antwort den Text nicht
     // mitsichern. Verwerfen bleibt bis zur letzten Rückfrage wirksam.
-    if (asking || discarded !== undefined) {
-      refusalOnStay = () => void refused(item, commandId, result)
-      return
-    }
+    if (departure.deferUntilStay(() => void refused(item, commandId, result))) return
     // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
     // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
     const pause = 'pause' in result ? result.pause : undefined
@@ -454,21 +408,6 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     choose,
     commit,
     notice: () => waiting.value?.notice
-  }
-}
-
-function draftQuestion(conflict: boolean) {
-  const text = m().nativeChat.queue
-  return {
-    message: text.leaveUnsaved,
-    detail: conflict ? text.conflict : text.leaveDetail,
-    choices: [
-      ...(!conflict ? [{ id: 'retry', label: text.saveAgain }] : []),
-      { id: 'cancel', label: text.returnToDraft },
-      { id: 'discard', label: text.discardChanges }
-    ],
-    defaultId: 'cancel',
-    cancelId: 'cancel'
   }
 }
 
