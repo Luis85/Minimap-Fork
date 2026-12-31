@@ -83,8 +83,8 @@ export const namedTickets = (tickets: readonly Ticket[]): Named[] =>
 
 /**
  * Was sich der Rechner merkt, wenn eine Session in die Datei kommt. Verknüpft der Nutzer sie bloß (`linked`), eine Zeile,
- * die das für diese Datei sagt; stand sie schon darin oder arbeitet sie daran (`known`), bleibt es, wie es war. Sonst arbeitet sie daran, und eine Zeile
- * braucht es nur, wenn eine andere noch das Gegenteil sagt.
+ * die das für diese Datei sagt; stand sie schon darin oder arbeitet sie daran (`known`), bleibt es, wie es war. Sonst
+ * arbeitet sie daran, und eine Zeile braucht es nur, wenn eine andere noch das Gegenteil sagt.
  */
 export function rowForLink(
   ticket: Ticket,
