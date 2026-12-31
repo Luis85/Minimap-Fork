@@ -5,6 +5,7 @@ import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
+import { workContexts } from '@src/shared/contract/work-contexts'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
@@ -41,15 +42,22 @@ async function openQueue(items: SavedDraft['items']) {
   return chat
 }
 
-async function completeShort({ wrapper, pinia, api, server, start }: Awaited<ReturnType<typeof heldStart>>) {
+type Chat = Awaited<ReturnType<typeof heldStart>>
+
+async function completeShort(
+  { wrapper, pinia, api, server, start }: Chat,
+  context: typeof workContext | null = workContext
+) {
   const accepted = started(short.id, short.text)
   const { runId, sequence } = accepted.snapshot
   api.answer(native.start, () => {
     server.state = accepted
-    const use = { session: sessionId, contextId: id, revision: attached.revision, commandId: short.id, at: 2 }
-    api.workContexts.sessions.mockResolvedValue({
-      value: { links: [{ ...link, attached: undefined }], uses: [{ ...use, outcome: 'sent' }] }
-    })
+    if (context) {
+      const use = { session: sessionId, contextId: id, revision: attached.revision, commandId: short.id, at: 2 }
+      api.workContexts.sessions.mockResolvedValue({
+        value: { links: [{ ...link, attached: undefined }], uses: [{ ...use, outcome: 'sent' }] }
+      })
+    }
     return { value: accepted }
   })
   await wrapper.get('.queue .next').trigger('click')
@@ -60,7 +68,7 @@ async function completeShort({ wrapper, pinia, api, server, start }: Awaited<Ret
     prompt: short.text,
     options: short.options,
     references: [],
-    workContext
+    ...(context && { workContext: context })
   })
   expect(useWorkContextSessionsStore(pinia).attachedFor(sessionId)).toBeUndefined()
   api.answer(native.start, () => ({ reason: 'busy' }))
@@ -79,7 +87,10 @@ function expectNotes(wrapper: VueWrapper) {
   expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(text)
 }
 
-it('hält den abgelehnten Auftrag nach Seitenverlust auch ohne den inzwischen verbrauchten Grundkontext an', async () => {
+it.each([
+  { change: 'auch ohne den inzwischen verbrauchten Grundkontext', detach: false },
+  { change: 'auch nach „Ohne Kontext“', detach: true }
+])('hält den abgelehnten Auftrag nach Seitenverlust $change an', async ({ detach }) => {
   const chat = await openQueue([notes, short])
   const { wrapper, api, start, server, reply } = chat
   await wrapper.get('.queue .next').trigger('click')
@@ -99,17 +110,37 @@ it('hält den abgelehnten Auftrag nach Seitenverlust auch ohne den inzwischen ve
 
   const waiting = { ...notes, id: expect.any(String) }
   expect(server.saved.items).toEqual([waiting, short])
+  if (detach) {
+    // Beim Wiederöffnen ist eine neuere Fassung verfügbar. Die alte bleibt angehängt, bis der Nutzer sie abwählt.
+    api.workContexts.read.mockResolvedValue({
+      value: { ...summary, revision: attached.revision + 1, entries: [goal], conflicts: [] }
+    })
+  }
   const reopened = mountWithApp(NativeChat, { props, api })
   await useWorkContextSessionsStore(reopened.pinia).load()
   await flushPromises()
   paused(reopened.wrapper, [notes.text, short.text])
   expectNotes(reopened.wrapper)
+  if (detach) {
+    api.answer(workContexts.detachSession, () => {
+      api.workContexts.sessions.mockResolvedValue({
+        value: { links: [{ ...link, role: 'none', attached: undefined }], uses: [] }
+      })
+      return { value: true }
+    })
+    const without = reopened.wrapper.get('.native-work-context .notice button.quiet')
+    expect(without.text()).toBe('Ohne Kontext')
+    await without.trigger('click')
+    await flushPromises()
+    expect(api.workContexts.detachSession).toHaveBeenCalledExactlyOnceWith({ session: sessionId })
+    expect(reopened.wrapper.find('.native-work-context .notice').exists()).toBe(false)
+  }
   await reopened.wrapper.get('section.queue .down').trigger('click')
   await vi.advanceTimersByTimeAsync(180)
   expect(server.saved.items).toEqual([short, waiting])
   expect(start).toHaveBeenCalledOnce()
 
-  await completeShort({ ...chat, ...reopened })
+  await completeShort({ ...chat, ...reopened }, detach ? null : workContext)
   expect(start).toHaveBeenCalledTimes(2)
   paused(reopened.wrapper, [notes.text])
   expectNotes(reopened.wrapper)
@@ -117,17 +148,20 @@ it('hält den abgelehnten Auftrag nach Seitenverlust auch ohne den inzwischen ve
   expect(server.saved.items).toEqual([waiting])
 })
 
-it('startet einen nie abgelehnten Folgeauftrag mit 48 Dateien und Zitat nach dem kurzen Auftrag automatisch', async () => {
-  const next = { ...notes, references: files.slice(0, 48) }
-  const chat = await openQueue([short, next])
-  const after = await completeShort(chat)
-  expect(chat.start).toHaveBeenCalledTimes(2)
-  expect(chat.start).toHaveBeenLastCalledWith({
-    sessionId,
-    commandId: expect.any(String),
-    prompt: next.text,
-    options: next.options,
-    references: [...next.references, quote],
-    after
-  })
-})
+it.each([48, 49])(
+  'startet einen nie abgelehnten Folgeauftrag mit %i Dateien und Zitat nach dem kurzen Auftrag automatisch',
+  async (count) => {
+    const next = { ...notes, references: files.slice(0, count) }
+    const chat = await openQueue([short, next])
+    const after = await completeShort(chat)
+    expect(chat.start).toHaveBeenCalledTimes(2)
+    expect(chat.start).toHaveBeenLastCalledWith({
+      sessionId,
+      commandId: expect.any(String),
+      prompt: next.text,
+      options: next.options,
+      references: [...next.references, quote],
+      after
+    })
+  }
+)
