@@ -32,7 +32,7 @@ export function useComposerAgent(props: Destination, member: (address: string) =
   const recipient = computed(() =>
     selected.value ? contacts.value.find((c) => c.address === selected.value) : props.recipient
   )
-  const direct = computed(() => !!selected.value)
+  const direct = computed(() => selected.value && team.value?.id)
   watch([() => team.value?.id, () => props.at, () => opened.session.value?.id], () => {
     selected.value = ''
   })
@@ -43,5 +43,5 @@ export function useComposerAgent(props: Destination, member: (address: string) =
       member(address)
     } else selected.value = address
   }
-  return { team, contacts, recipient, direct, pick }
+  return { contacts, recipient, direct, pick }
 }

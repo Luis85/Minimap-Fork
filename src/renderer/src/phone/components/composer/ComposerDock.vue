@@ -49,7 +49,7 @@ const slots =
   >()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
-const { team, contacts, recipient, direct, pick } = useComposerAgent(props, (address) => emit('recipient', address))
+const { contacts, recipient, direct, pick } = useComposerAgent(props, (address) => emit('recipient', address))
 const confirmation = ref('')
 function sent(name: string) {
   pick('')
@@ -81,6 +81,7 @@ const frame = computed(() => ({
   disabled: (form.value && props.locked) || undefined
 }))
 /** Bei jedem Zeichnen gefragt: Ein Slot kommt oft erst mit der Antwort des Rechners, und das meldet Vue nicht. */
+const hasToolbar = () => !!slots.toolbar || contacts.value.length > 0
 function parts() {
   const above = place.value.above.filter((one) => slots[one])
   const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
@@ -97,12 +98,12 @@ function parts() {
     <p>{{ t.noRight }}</p>
     <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
-  <ScreenDock v-else-if="direct && team">
+  <ScreenDock v-else-if="direct">
     <AgentMessage
-      :key="team.id"
+      :key="direct"
       v-model="text"
       :separate="separate"
-      :project="team.id"
+      :project="direct"
       :recipient="recipient"
       :contacts="contacts"
       :members="members"
@@ -112,7 +113,7 @@ function parts() {
     />
   </ScreenDock>
   <ScreenDock v-else v-bind="frame">
-    <p v-if="confirmation" role="status" class="m-0 pb-1 text-sm text-muted">{{ confirmation }}</p>
+    <p role="status" class="m-0 pb-1 text-sm text-muted empty:hidden">{{ confirmation }}</p>
     <slot name="keys" />
     <PhoneComposer
       v-model="text"
@@ -132,7 +133,7 @@ function parts() {
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >
-      <template v-if="slots.toolbar || contacts.length" #toolbar>
+      <template v-if="hasToolbar()" #toolbar>
         <slot name="toolbar">
           <AgentRecipient
             :contacts="contacts"
