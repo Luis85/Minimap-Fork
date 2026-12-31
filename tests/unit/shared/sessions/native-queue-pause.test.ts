@@ -104,6 +104,20 @@ it('erkennt die versandte Fassung auch nach dem Entfernen aus der Warteschlange'
   expect(replacedByPause(remaining, 'unabhängig', sent)).toBe(false)
 })
 
+it('erkennt die schon bestätigte Direktbearbeitung vor der Sicherung der übrigen Zeilen', () => {
+  const first = `send:${token}:${paused.id}`
+  const second = `send:${crypto.randomUUID()}:${paused.id}`
+  const sent = [{ commandId: first }]
+  expect(replacedByPause(saved, first, sent)).toBe(false)
+  expect(replacedByPause(saved, second, sent)).toBe(true)
+  expect(replacedByPause(saved, paused.id, sent)).toBe(true)
+  expect(replacedByPause(saved, second, [{ commandId: paused.id }])).toBe(true)
+  const sibling = { ...row, id: editedId(paused.id) }
+  const both = { ...saved, items: [sibling, paused] }
+  expect(replacedByPause(both, sibling.id, sent)).toBe(false)
+  expect(replacedByPause(both, `send:${token}:${sibling.id}`, sent)).toBe(false)
+})
+
 it('liefert ohne gesicherten Entwurf keinen Pausenbeleg', () => {
   expect(pauseSavedRow(undefined, request)).toBeUndefined()
 })

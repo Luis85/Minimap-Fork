@@ -58,6 +58,13 @@ function stillQueued(items: Row[], id: string): boolean {
   return edit?.kind === 'send' && stillQueued(items, edit.previous)
 }
 
+// Eine Quittung für den Sofortstart ersetzt nur dessen direkten Vorgänger.
+// Eine weitere, eigenständig gespeicherte Fassung bleibt bedienbar.
+function directSource(id: string): string {
+  const edit = version(id)
+  return edit?.kind === 'send' ? directSource(edit.previous) : id
+}
+
 /** Ein anderes Fenster kann die Warteschlange noch vor einer Ablehnung gelesen
  * haben. Die alte Kennung darf neben der angehaltenen Fassung nicht starten.
  * Eine noch vorhandene Zeile oder ein bereits quittierter Start bleibt eigenständig. */
@@ -66,8 +73,11 @@ export function replacedByPause(
   commandId: string,
   history: readonly { commandId: string }[]
 ) {
-  if (draft && stillQueued(draft.items, commandId)) return false
   if (history.some((turn) => turn.commandId === commandId)) return false
+  if (draft && stillQueued(draft.items, commandId)) {
+    const source = directSource(commandId)
+    return manualStart(source) && history.some((turn) => directSource(turn.commandId) === source)
+  }
   const origin = queueOrigin(commandId)
   const paused = (id: string) => manualStart(id) && queueOrigin(id) === origin
   // Nach erfolgreichem Versand steht die neue Kennung nur noch im Verlauf.
