@@ -1,5 +1,5 @@
 ---
-stage: review
+stage: verify
 ---
 
 # 26: Unter Windows fehlen Ergebnisse und Automatik von Checks

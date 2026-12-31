@@ -1,5 +1,5 @@
 ---
-stage: review
+stage: verify
 ---
 
 # 517: Unter Windows geht die erste Antwort nach dem Menü verloren
