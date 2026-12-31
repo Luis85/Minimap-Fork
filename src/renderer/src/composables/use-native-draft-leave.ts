@@ -18,7 +18,7 @@ interface DraftLeave {
 export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave) {
   const { content, needsSave, commit } = draft
   const editing = useEditingStore()
-  let discarded: { text: string; approved: boolean } | undefined
+  let discarded: { text: string | undefined; approved: boolean } | undefined
   let asking = false
   let refusalOnStay: (() => void) | undefined
   function applyRefusal() {
@@ -40,7 +40,7 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
     signal.addEventListener(
       'abort',
       () => {
-        if (!draft.disposed() && !asking && (!discarded || discarded === decision)) stay()
+        if (!draft.disposed() && !asking && discarded === decision) stay()
       },
       { once: true }
     )
@@ -82,7 +82,9 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
 
   return {
     changed() {
-      discarded = undefined
+      // Die neue Eingabe darf wieder gespeichert werden. Die noch ausstehende
+      // Entscheidung dieses Fensters muss die zurückgestellte Ablehnung auflösen.
+      if (discarded) discarded.text = undefined
     },
     discarded: () => discarded?.text === content(),
     // Die neue Kennung gehört zur abgewiesenen Zeile. Sie darf keine Sicherung
@@ -94,7 +96,7 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
       return !current
     },
     deferDuringQuestions(handle: () => void) {
-      if (!asking && (!discarded || discarded.approved)) return false
+      if (!asking && (discarded?.text === undefined || discarded.approved)) return false
       refusalOnStay = handle
       return true
     }
