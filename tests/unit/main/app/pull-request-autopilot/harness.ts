@@ -4,6 +4,7 @@
  */
 import { activateGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { windowsOf } from '@tests/fakes/workflow-runs'
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
@@ -179,6 +180,7 @@ export async function setUp(options: Setup = {}) {
     settings,
     git: fakeGit(),
     files: memoryFiles(files),
+    watcher: fakeFileWatcher(),
     prProfile: jsonPullRequests(appData),
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },

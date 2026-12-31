@@ -3,6 +3,10 @@ import type { Allowed } from './core-glieder-erlaubt'
 
 export const PULL_REQUESTS: readonly Allowed[] = [
   {
+    member: 'watcher',
+    reason: 'Aktenordner je Worktree (performance/18); `files.changed` lässt `.minimap` aus.'
+  },
+  {
     member: 'git',
     reason: 'Der Port `Git` für Branches, Worktrees und Merge (architecture/134); rohes Git schließt Q21 aus.'
   },

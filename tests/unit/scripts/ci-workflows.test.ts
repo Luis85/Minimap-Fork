@@ -133,12 +133,12 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
-  it('misst Coverage nur unter Linux: in vier Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
+  it('misst Coverage nur unter Linux: in fünf Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
     expect(runs(checks).filter(([, run]) => /npm (test|run test:(shard|merge))\b|--coverage/.test(run))).toEqual([
-      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/4'],
+      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/${{ strategy.job-total }}'],
       ['coverage', 'npm run test:merge']
     ])
-    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3, 4] } })
+    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3, 4, 5] } })
     expect(runList(checks, 'coverage')).toEqual([
       'npm run test:merge',
       'npm run quality:health',

@@ -11,6 +11,7 @@ import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { WorkContexts } from '../work-contexts'
 import type { Fetches } from './fetches'
 import type { Catalog } from './files'
+import type { RecordFolders } from './record-folders'
 import type { ProjectState } from './state'
 
 export interface PrParts {
@@ -22,6 +23,8 @@ export interface PrParts {
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
   /** Die Abrufe bei der Plattform, geteilt mit den Ansprüchen; ohne Angabe eigene. */
   fetches?: Fetches | undefined
+  /** Wer weiß, ob sich an den Akten etwas getan hat; ohne sieht jeder Abruf nach. */
+  recordFolders?: RecordFolders | undefined
   /** Wer die Checks des Projekts kennt (`project-checks`); bei jeder Frage neu. */
   projectChecks?: () => ImplOf<'project-checks', 'main'> | undefined
   ports: { pullRequestGit: PullRequestGit; prPersonalGit?: PersonalGit | undefined }

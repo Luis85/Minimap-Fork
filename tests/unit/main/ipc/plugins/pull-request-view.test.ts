@@ -221,6 +221,7 @@ it('lässt weg, was GitHub nicht mehr als offen nennt, auch wenn der Datensatz h
     const save = async (number: number, title: string) => {
       const path = entryPath(`.minimap/pull-requests/pr-${number}.md`)
       await core.files.writeText(root, path, writeRecord(linked(number, title)), 'absent')
+      core.watcher.at(`${root}/.minimap/pull-requests`)?.touch(`pr-${number}.md`)
     }
     const shown = async () => {
       const listed = await view()!.list({ root })
@@ -348,7 +349,7 @@ it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst 
   expect(await handover()!.asked({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
 })
 
-it('liest für mehrere Listen zur selben Zeit nur einmal je Sicht, danach wieder neu', async () => {
+it('liest für mehrere Listen zur selben Zeit nur einmal je Sicht, danach erst wieder nach einer Änderung', async () => {
   const { view, sessions, core } = setup()
   const list = vi.spyOn(core.files, 'list')
   await Promise.all([view()!.list({ root }), view()!.list({ root }), sessions()!.places({ root })])
@@ -356,7 +357,29 @@ it('liest für mehrere Listen zur selben Zeit nur einmal je Sicht, danach wieder
   // Die Listen des Geräts teilen sich eine Lesung; die Orte liest der Kern ohne dessen Sicht.
   expect(records()).toBe(2)
   await view()!.list({ root })
+  expect(records()).toBe(2)
+  core.watcher.at(`${root}/.minimap/pull-requests`)!.touch('pr-csv.md')
+  await view()!.list({ root })
   expect(records()).toBe(3)
+})
+
+it('fragt für eine Liste nicht je Zeile, welcher Branch wo liegt', async () => {
+  const more = Object.fromEntries(
+    Array.from({ length: 8 }, (_, at) => {
+      const given = { title: 'Mehr ' + at, description: '', branch: 'csv', base: 'main', contextId: 'a' }
+      const record = newRecord('mehr-' + at, { ...given, tickets: ['.scratch/export/issues/04-csv.md'] })
+      return [`.minimap/pull-requests/mehr-${at}.md`, writeRecord(record)]
+    })
+  )
+  const asked = async (files: Record<string, string>) => {
+    const { view, git } = setup(null, files)
+    const list = vi.spyOn(git.workflow, 'listWorktrees')
+    const read = await view()!.list({ root })
+    return { calls: list.mock.calls.length, rows: 'value' in read ? read.value.items.length : read }
+  }
+  const [few, many] = [await asked({}), await asked(more)]
+  expect(many.rows).toBe(Number(few.rows) + 8)
+  expect(many.calls).toBe(few.calls)
 })
 
 it('bietet nach dem Abschalten nichts mehr an', () => {
