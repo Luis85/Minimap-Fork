@@ -355,7 +355,8 @@ it('sendet die alte Zeile nach Versand des übernommenen Entwurfs nicht noch ein
 
   const send = wrapper.get<HTMLButtonElement>('form .send')
   expect(send.element.disabled).toBe(false)
-  await send.trigger('click')
+  expect(send.element.type).toBe('submit')
+  await wrapper.get('form').trigger('submit')
   await flushPromises()
   expect(start).toHaveBeenCalledTimes(2)
   const { commandId } = start.mock.calls[1]![0]
