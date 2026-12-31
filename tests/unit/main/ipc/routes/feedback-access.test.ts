@@ -1,6 +1,7 @@
 /** Die Anmeldung am Router und die Gültigkeit eines Aufrufs bis zur Freigabe am Tor (release/08). */
 import { expect, it, vi } from 'vitest'
 import { feedback as api } from '@src/shared/contract/feedback'
+import { deferred } from '@tests/support/deferred'
 import { fakePage } from '@tests/fakes/connection'
 import { fields, valueOf } from '../../agent-api/feedback.testutil'
 import { closed, delayScope, setup } from './feedback.testutil'
@@ -111,6 +112,26 @@ it('hält die neue Anmeldung bei verspätetem Fehler der vorherigen offen', asyn
   await expect(pending).rejects.toThrow('operation-failed')
   expect(leave.registration(page)).toBe(registration)
   expect(await call(api.list, { registration }, page)).toEqual({ value: [] })
+})
+
+it('verwirft eine verspätete Liste, ohne die neue Anmeldung zu schließen', async () => {
+  const { page, call, answer, leave } = setup()
+  const list = deferred<{ ok: true; value: [] }>()
+  answer.mockReturnValueOnce(list.promise)
+  const pending = call(api.open, undefined, page)
+  expect(answer).toHaveBeenCalledOnce()
+  const { registration } = valueOf(await call(api.open, undefined, page))
+  list.resolve({ ok: true, value: [] })
+  expect(await pending).toEqual(closed)
+  expect(leave.registration(page)).toBe(registration)
+  expect(await call(api.list, { registration }, page)).toEqual({ value: [] })
+})
+
+it('gibt den Schutz bei einem Speicherfehler ohne Wiederherstellung frei', async () => {
+  const { page, call, answer, leave } = setup()
+  answer.mockResolvedValueOnce({ reason: 'feedback-storage' })
+  expect(await call(api.open, undefined, page)).toEqual({ reason: 'feedback-storage' })
+  expect(leave.hasProtectedPage()).toBe(false)
 })
 
 it('räumt eine erfolglose Anmeldung auf und überspringt keine abgelehnte Eingabe', async () => {

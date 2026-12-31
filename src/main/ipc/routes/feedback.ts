@@ -57,6 +57,11 @@ function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: Wind
   }
 }
 
+/** Nur die Wiederherstellung braucht auch nach einer Absage eine Anmeldung. */
+function canRecover(reason: keyof typeof feedbackList.reasons) {
+  return reason === 'feedback-corrupt' || reason === 'feedback-newer'
+}
+
 function dialogs(parts: Parts, operations: AgentOperationParts) {
   const editors = new WindowPart<ReturnType<typeof editor>>()
   const { scopeOf } = operations
@@ -70,6 +75,10 @@ function dialogs(parts: Parts, operations: AgentOperationParts) {
     return active?.registration === registration ? active : undefined
   }
 
+  function stillOpening(scope: ConnectionScope, sender: WindowConnection, registration: number) {
+    return scope.alive && !blocked(sender) && registered(sender, registration) !== undefined
+  }
+
   /** Die Anmeldung schützt bereits die erste Eingabe und endet auch bei einer überholten Antwort. */
   async function open(sender: WindowConnection) {
     if (blocked(sender)) return closed
@@ -80,9 +89,9 @@ function dialogs(parts: Parts, operations: AgentOperationParts) {
     let keep = false
     try {
       const drafts = await list({}, sender, stop.signal)
-      if (!scope.alive || blocked(sender) || !registered(sender, registration)) return closed
+      if (!stillOpening(scope, sender, registration)) return closed
       if ('reason' in drafts) {
-        keep = drafts.reason === 'feedback-corrupt' || drafts.reason === 'feedback-newer'
+        keep = canRecover(drafts.reason)
         return keep ? { ...drafts, registration } : drafts
       }
       const version = parts.appFiles.info().version
