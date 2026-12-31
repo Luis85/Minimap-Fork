@@ -15,6 +15,7 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { memoryHistory, savedChats } from '@tests/fakes/native-history'
 import { testNativeSessions } from '@tests/fakes/native-registry'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+import { deferred } from '@tests/support/deferred'
 import { routeHarness } from '@tests/support/route-harness'
 import { env, files, goal, user, valueOf } from '../../work-contexts/mcp-seed'
 import { page } from './native-harness'
@@ -47,7 +48,7 @@ async function app(data: ReturnType<typeof nativeAppData>, contexts: WorkContext
   const sessions = testNativeSessions(history, provider, fakeNativeFolders(), workspace)
   const registry = { environmentOf: () => ({ name: 'Projekt', path: env }) }
   const scopes = createConnectionScopes(vi.fn())
-  const { call } = routeHarness((router) =>
+  const { call, send } = routeHarness((router) =>
     routeNative(
       router,
       sessions,
@@ -64,7 +65,7 @@ async function app(data: ReturnType<typeof nativeAppData>, contexts: WorkContext
       contexts.sourceGate
     )
   )
-  return { call, window: page(1), history, sessions }
+  return { call, send, window: page(1), history, sessions }
 }
 
 function createContext(contexts: WorkContexts, title: string, entries: (typeof goal)[]) {
@@ -150,17 +151,21 @@ async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
     }
   }
   const send = (input: ReturnType<typeof request>) => current.call(native.start, input, current.window)
-  const read = () => current.call(native.snapshot, sessionId, current.window)
-  async function reopen() {
+  const read = (window = current.window) => current.call(native.snapshot, sessionId, window)
+  async function reopen(window?: App['window']) {
     current.sessions.dispose()
     current = await app(data, contexts, starts)
-    const result = await read()
+    const result = await read(window)
     expect.soft(current.history.fateOf(sessionId)).toBeUndefined()
     expect.soft(current.history.notices()).toEqual([])
     return result
   }
   return {
     data,
+    store,
+    get current() {
+      return current
+    },
     draft,
     starts,
     ...target,
@@ -293,13 +298,17 @@ function expectRecoveryId(id: string | undefined, previous: string) {
 
 it('sichert die Pause nach einem Schreibfehler auch ohne das sendende Fenster', async () => {
   const { chat, original, other, first, input } = await queued()
+  const { sessions } = chat.current
+  expect(sessions.outstanding(env)).toBe(false)
   const update = vi.spyOn(chat.data, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
   const reply = await chat.sendFromOtherWindow(input)
   expect.soft(update.mock.calls[0]?.[0]).toMatch(/^native-chats\/.+\.jsonl$/)
   expect.soft(reply).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
 
   // Spätestens beim Beenden wiederholt der Kern die gescheiterte Sicherung.
+  expect.soft(sessions.outstanding(env)).toBe(true)
   const { draft, history } = valueOf(await chat.reopen())
+  expect.soft(sessions.outstanding(env)).toBe(false)
   await expectNoDelivery(chat, original.id)
   expect.soft(history).toMatchObject([firstTurn])
   if (!draft) throw Error('Gesicherte Warteschlange fehlt')
@@ -321,6 +330,55 @@ it('lässt die durch eine abgeschlossene Sendung ersetzte Zeile bei 51 Verweisen
   await expectNoDelivery(chat, original.id)
   expect.soft(restored.history).toMatchObject([sent])
   expect(restored.draft).toStrictEqual(first)
+})
+
+it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenbeleg zu geben', async () => {
+  const { chat, original, other, first, input } = await queued()
+  const { call, send, window: a } = chat.current
+  const { sessionId } = input
+  const b = page(2)
+  expect(input.references).toHaveLength(50)
+  expect(valueOf(await chat.read()).draft).toStrictEqual(first)
+  const saved = { ...first, revision: 'r3', text: 'Eingabe aus B', items: [other, original] }
+
+  // Nur die Antwort des Bestands wartet. Die Vormerkung steht schon in SQLite.
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const reserve = chat.store.reserveContext.bind(chat.store)
+  vi.spyOn(chat.store, 'reserveContext').mockImplementationOnce(async (...args) => {
+    const reserved = await reserve(...args)
+    entered.resolve()
+    await release.promise
+    return reserved
+  })
+  const pending = chat.send(input)
+  try {
+    await Promise.race([entered.promise, pending])
+    expect(await chat.uses(original.id)).toMatchObject({
+      value: [{ contextId: input.workContext.id, outcome: 'pending' }]
+    })
+    expect(await chat.read(b)).toHaveProperty('value.observing', true)
+    send(native.unsubscribe, sessionId, a)
+    expect(valueOf(await chat.read(b)).draft).toStrictEqual(first)
+    const edit = { sessionId, previous: first.revision, draft: saved }
+    expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
+    const observer = valueOf(await chat.read())
+    expect(observer.observing).toBe(true)
+    expect(observer).not.toHaveProperty('draft')
+  } finally {
+    release.resolve()
+  }
+  expect.soft(await pending).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
+  const { draft } = valueOf(await chat.read(b))
+  if (!draft) throw Error('Gesicherte Warteschlange fehlt')
+  const id = draft.items[1]?.id
+  expectRecoveryId(id, original.id)
+  expect.soft(draft.revision).not.toBe(saved.revision)
+  expect(draft).toStrictEqual({ ...saved, revision: draft.revision, items: [other, { ...original, id }] })
+  const restored = valueOf(await chat.reopen(page(2)))
+  expect(restored.draft).toStrictEqual(draft)
+  expect(restored.history).toMatchObject([firstTurn])
+  await expectNoDelivery(chat, original.id)
 })
 
 async function rejectQueued(change: Change) {
