@@ -118,10 +118,16 @@ async function expectDelivered(sessionId, targetId) {
   const { conversation: stored } = await chat()
   expect(stored.snapshot.sessionId).toBe(sessionId)
   expect(stored.history).toMatchObject([first, second])
-  expect((await bindings(sessionId)).uses).toMatchObject([
+  const { uses, grants } = await bindings(sessionId)
+  expect(grants).toMatchObject([
+    { scope: 'session', use: 'target', session: sessionId, instance: 'codex', agent: 'codex', account: 'local' }
+  ])
+  expect(grants[0]).not.toHaveProperty('revoked')
+  expect(uses).toMatchObject([
     { contextId: targetId, commandId: stored.history[1].commandId, revision: 1, outcome: 'sent' }
   ])
   await expectStarts(first, { ...second, contents })
+  return grants
 }
 
 /** Über den Arbeitsstand wieder öffnen, auch wenn vorher ein anderer Tab vorn war. */
@@ -263,6 +269,7 @@ nordlicht(({ restartAndOpenProject }) => {
           { contextId: targetId, role: 'target', attached: { revision: 1 } }
         ])
         expect(prepared.uses).toEqual([])
+        expect(prepared.grants).toEqual([])
         return prepared
       })
 
@@ -292,10 +299,10 @@ nordlicht(({ restartAndOpenProject }) => {
         await expectStarts(first)
       })
 
-      await test.step('Den korrigierten Auftrag selbst senden', async () => {
+      const granted = await test.step('Den korrigierten Auftrag selbst senden', async () => {
         await send().click()
         await expect(conversation().getByText(answer, { exact: true })).toBeVisible()
-        await expectDelivered(sessionId, targetId)
+        return expectDelivered(sessionId, targetId)
       })
 
       await test.step('Nach erneutem Neustart stehen beide Runden mit allen Verweisen im Chat', async () => {
@@ -303,7 +310,7 @@ nordlicht(({ restartAndOpenProject }) => {
         await restartAndOpenProject({ env, afterExit: 'clean' })
         await openFromTarget()
         await expect(conversation().getByText(answer, { exact: true })).toBeVisible()
-        await expectDelivered(sessionId, targetId)
+        expect(await expectDelivered(sessionId, targetId)).toEqual(granted)
       })
     })
   })
