@@ -2,6 +2,7 @@
 import type { ServerResponse } from 'node:http'
 import * as v from 'valibot'
 import { idIn, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { inboxSearchPath } from '../../../shared/remote/inbox'
 import { remoteHeaders } from '../../../shared/remote/headers'
 import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
@@ -236,6 +237,17 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.place, (id, scope) => readAhead(scope, () => scope.chat.ideas.place(id))],
   [remoteItems.work, (id, scope) => readAhead(scope, () => scope.chat.works.look(id))],
   [remoteItems.pullSessions, readPullSessions],
+  [
+    inboxSearchPath,
+    (rest, scope) => {
+      const [project, encoded, extra] = rest.split('/')
+      const term = decoded(encoded ?? '').trim()
+      if (extra !== undefined || !project || !v.is(v.pipe(v.string(), v.uuid()), project) || !term || term.length > 160)
+        return scope.finish(400)
+      const { inbox } = scope.chat
+      return readOffered(scope, inbox, () => inbox.list({ project, term }))
+    }
+  ],
   [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
   [remoteItems.agent, readAgent],
   [remoteItems.checkContent, readCheckContent],

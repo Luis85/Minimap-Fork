@@ -35,11 +35,13 @@ it('zeigt den Stand und alle Punkte, ohne Freigabe nur Protokoll und Ende', () =
   const { menu, text } = setup()
   expect(text()).toContain('Minimap-Server · läuft seit 08:52:36')
   expect(text()).toContain('1  Protokoll live ansehen')
-  expect(text()).toContain('2  Server beenden')
+  expect(text()).toContain('4  Server beenden')
   expect(text()).not.toContain('Geräte')
   menu.heard(news({ devices: [phone(first)] }))
   expect(text()).toContain('Remote Control: an · https://192.168.1.2:47831\nGeräte: 1')
-  expect(text()).toMatch(/1 .*Protokoll.*\n.*2 .*koppeln\n.*3 .*Geräte und Rechte\n.*4 .*ausschalten\n.*5 .*beenden/u)
+  expect(text()).toMatch(
+    /1 .*Protokoll.*\n.*2 .*Ereignisse.*\n.*3 .*Leistung.*\n.*4 .*koppeln\n.*5 .*Geräte und Rechte\n.*6 .*ausschalten\n.*7 .*beenden/u
+  )
 })
 
 it('öffnet das Protokoll, zeigt neue Zeilen und kehrt mit Esc zurück', () => {
@@ -57,7 +59,7 @@ it('öffnet das Protokoll, zeigt neue Zeilen und kehrt mit Esc zurück', () => {
 it('koppelt: holt einen Code, zeigt ihn mit Bild und meldet das neue Gerät', () => {
   const { menu, press, text, orders } = setup()
   menu.heard(news())
-  press('2')
+  press('4')
   expect(orders()).toEqual([{ do: 'pair' }])
   expect(text()).toContain('Code wird geholt')
   menu.heard(news({ open: { ...open, code: '123456' }, to: 'pair' }))
@@ -80,7 +82,7 @@ it('zeigt den Code nach „--pair“ gleich, in einem kleinen Fenster ohne Bild'
 it('ändert Rechte genau eines Geräts und entfernt es erst nach Rückfrage', () => {
   const { menu, press, text, selected, orders } = setup()
   menu.heard(news({ devices: [phone(first), phone(second, 'iPad', { start: true })] }))
-  press('3', 'down', 'enter')
+  press('5', 'down', 'enter')
   expect(text()).toContain('iPad')
   expect(text()).toContain('Freigaben beantworten: nicht erlaubt')
   expect(text()).toContain('Sessions starten: erlaubt')
@@ -99,7 +101,7 @@ it('ändert Rechte genau eines Geräts und entfernt es erst nach Rückfrage', ()
 it('hält die Wahl am Gerät fest, auch wenn ein anderes davor geht', () => {
   const { menu, press, selected, text } = setup()
   menu.heard(news({ devices: [phone(first), phone(second, 'iPad')] }))
-  press('3', 'down')
+  press('5', 'down')
   menu.heard(news({ devices: [phone(second, 'iPad')] }))
   expect(selected()).toContain('iPad')
   press('enter')
@@ -110,7 +112,7 @@ it('hält die Wahl am Gerät fest, auch wenn ein anderes davor geht', () => {
 it('nimmt übrige Erlaubnisse eines Chats nach Rückfrage zurück', () => {
   const { menu, press, text, orders } = setup()
   menu.heard(news({ left: [{ session: first, title: 'Export', project: 'minimap' }] }))
-  press('3')
+  press('5')
   expect(text()).toContain('Erlaubnisse gelten noch: Export (minimap, entferntes Gerät)')
   press('1', '2')
   expect(orders()).toEqual([{ do: 'take-back', session: first }])
@@ -119,11 +121,11 @@ it('nimmt übrige Erlaubnisse eines Chats nach Rückfrage zurück', () => {
 it('schaltet nach Rückfrage aus, ohne sie wieder ein, und nennt ein Problem', () => {
   const { menu, press, text, orders } = setup()
   menu.heard(news())
-  press('4', '2')
+  press('6', '2')
   menu.heard({ event: 'remote-state', devices: [], to: 'off' })
   expect(text()).toContain('Remote Control: aus')
   expect(text()).not.toContain('koppeln')
-  press('3')
+  press('5')
   menu.heard({ event: 'remote-state', devices: [], to: 'on', problem: 'failed' })
   expect(text()).toContain('Remote Control nicht eingeschaltet')
   expect(orders()).toEqual([{ do: 'off' }, { do: 'on' }])
@@ -131,9 +133,9 @@ it('schaltet nach Rückfrage aus, ohne sie wieder ein, und nennt ein Problem', (
 
 it('beendet erst nach „Ja“, mit Strg+C sofort, und zeigt, was den Server hält', () => {
   const { menu, press, text, stop } = setup()
-  press('2', 'enter')
+  press('4', 'enter')
   expect(stop).not.toHaveBeenCalled()
-  press('2', '2')
+  press('4', '2')
   expect(stop).toHaveBeenCalledTimes(1)
   expect(text()).toContain('Server wird beendet')
   menu.say('Kern läuft weiter: Session arbeitet\n')

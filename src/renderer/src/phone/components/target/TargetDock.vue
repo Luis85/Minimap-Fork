@@ -33,6 +33,7 @@ const focused = target.takeFocus()
   />
   <ComposerDock
     v-model="text"
+    :agent-project="row?.projectId"
     at="linked"
     :words="words"
     :ready="takes && written"

@@ -27,11 +27,17 @@ const FILE_LIMIT = 1024 * 1024
 const MESSAGE_LIMIT = 1000
 const FRAME_LIMIT = 8
 
+/** Der Vorgang jeder Zeile im Leistungsprotokoll. */
+export const PERFORMANCE_SAMPLE = 'performance.sample'
+
 /**
  * In welche Datei der Vorgang schreibt: Was ein fremdes Gerät beliebig oft oder unter beliebig vielen Adressen auslösen
- * kann, verdrängt `main.log` nicht.
+ * kann, verdrängt `main.log` nicht; ebenso wenig das Leistungsprotokoll mit seinen vielen Zeilen (remote-control/516).
  */
-const fileOf = (operation: string) => (operation === UNLIMITED_ATTEMPT ? 'pairing' : 'main')
+function fileOf(operation: string) {
+  if (operation === PERFORMANCE_SAMPLE) return 'performance'
+  return operation === UNLIMITED_ATTEMPT ? 'pairing' : 'main'
+}
 
 /** Die laufende Datei `name` des Protokolls in `folder`. */
 export const logFileIn = (folder: string, name = 'main'): string => join(folder, `${name}.log`)

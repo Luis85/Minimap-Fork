@@ -72,11 +72,16 @@ export async function shareComputer() {
 }
 
 /**
- * Die Seite zeigt die Chats. Ihre Überschrift nennt das Projekt; wo man ist, sagt der Reiter.
+ * Die Chats beginnen bei den Agenten. Erneutes Tippen öffnet die Sessionliste mit den laufenden Aufträgen.
  * @param {import('@playwright/test').Page} page
  */
-export const expectChats = (page) =>
-  expect(page.getByRole('navigation').getByRole('button', { name: /^Chats/ })).toHaveAttribute('aria-current', 'page')
+export async function openSessions(page) {
+  const chats = page.getByRole('navigation').getByRole('button', { name: /^Chats/ })
+  await expect(chats).toHaveAttribute('aria-current', 'page')
+  await expect(chats).toHaveAttribute('aria-description', 'Zu Sessions wechseln')
+  await chats.click()
+  await expect(chats).toHaveAttribute('aria-description', 'Zu Agenten wechseln')
+}
 
 /**
  * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten.
@@ -90,7 +95,7 @@ export async function connectPhone({ url, code }) {
 }
 
 /**
- * Koppelt das Handy und wählt darauf das offene Projekt: Es zeigt dessen Chats.
+ * Koppelt das Handy, wählt das offene Projekt und öffnet die Sessionliste.
  * @param {{ url: string, code: string }} share
  */
 export async function pairPhone(share) {
@@ -98,7 +103,7 @@ export async function pairPhone(share) {
   // An der Zeile steht noch, ob darin etwas auf dich wartet.
   const opened = byRole('region', 'Geöffnet', phone.page)
   await byRole('button', new RegExp(`^${projectName}`), opened).click()
-  await expectChats(phone.page)
+  await openSessions(phone.page)
   return phone
 }
 

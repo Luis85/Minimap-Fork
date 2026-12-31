@@ -45,6 +45,7 @@ const { device } = useConnection()
 const t = useRemoteText()
 const title = computed(() => {
   const { group } = props
+  if (group.by === 'agent') return t.value.chats.unassigned
   if (group.by === 'favorite') return t.value.chats.favorites
   if (group.by === 'project') return group.project
   if (group.by === 'own') return group.group?.name ?? t.value.groups.rest

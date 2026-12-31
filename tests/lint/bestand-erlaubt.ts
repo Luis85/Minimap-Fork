@@ -141,6 +141,7 @@ export const PROFILE_NAMES: readonly Names[] = [
   { file: 'src/main/app/native-host-parts.ts', names: ['checkout-writers', 'codex'], reason: HANDS_OVER },
   { file: 'src/main/app/ollama-host-parts.ts', names: ['ollama', 'ollama-turns'], reason: HANDS_OVER },
   { file: 'src/main/app/phases/providers.ts', names: ['events'], reason: HANDS_OVER },
+  { file: 'src/main/app/phases/surface.ts', names: ['events'], reason: HANDS_OVER },
   { file: 'src/main/app/profile-host-parts.ts', names: ['native-chats', 'workflow-runs'], reason: HANDS_OVER },
   { file: 'src/main/app/remote-host.ts', names: ['remote-control'], reason: HANDS_OVER },
   { file: 'src/main/app/request-routes.ts', names: ['outside-file-sync'], reason: HANDS_OVER },

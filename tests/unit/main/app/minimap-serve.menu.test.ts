@@ -17,30 +17,47 @@ it('öffnet mit „bereit“, liest die genannte Datei mit, bittet mit Strg+C um
   const sent: string[] = []
   const unfollowed = vi.fn()
   const logTail = vi.fn<LogTail>(() => ({ dispose: unfollowed }))
+  const eventTail = vi.fn<LogTail>(() => ({ dispose: unfollowed }))
   let line: (text: string) => void = () => {}
   const launch = vi.fn<CoreLauncher['launch']>(async (onLine) => {
     line = onLine
     return { send: (text) => void sent.push(text), kill: () => {}, ended: end.promise }
   })
+  const files = { log: '/profil/logs/main.log', performance: '/profil/logs/performance.log', events: '/profil/events' }
   const { screen, text, press, isOpen } = fakeTerminalScreen()
   const say = (what: string) => void said.push(what)
   const done = runMinimapCli({
     ...{ argv: ['serve'], env: { MINIMAP_LANGUAGE: 'de' }, cwd: '/', locale: 'de-DE', door, interactive: true },
     serve: {
-      ...{ linuxRoot: false, launcher: { launch }, door, signals: new EventEmitter(), screen, logTail },
+      ...{ linuxRoot: false, launcher: { launch }, door, signals: new EventEmitter(), screen, logTail, eventTail },
       ...{ say: { out: say, error: say }, input: fakeTerminalInput().input }
     }
   })
   await vi.waitFor(() => expect(launch).toHaveBeenCalled())
   expect(isOpen()).toBe(false)
-  line(coreEventLine({ event: 'ready', server: 'on', log: '/profil/logs/main.log' }))
+  line(coreEventLine({ event: 'ready', server: 'on', files }))
   expect(isOpen()).toBe(true)
   expect(said).toEqual(['Kern bereit\n'])
   expect(logTail).toHaveBeenCalledWith('/profil/logs/main.log', expect.any(Function))
   const at = new Date(Date.now() + 1_000).toISOString()
-  logTail.mock.lastCall?.[1](JSON.stringify({ at, level: 'warn', operation: 'main-thread.blocked', ms: 5_116 }))
+  logTail.mock.calls[0]?.[1](JSON.stringify({ at, level: 'warn', operation: 'main-thread.blocked', ms: 5_116 }))
   press('1')
   expect(text()).toContain('main-thread.blocked  ms=5116')
+  press('back', '2')
+  expect(eventTail).toHaveBeenCalledWith('/profil/events', expect.any(Function))
+  eventTail.mock.lastCall?.[1](JSON.stringify({ name: 'app.updated', id: 'a:1', at: Date.now() + 1_000, payload: {} }))
+  expect(text()).toContain('App · Aktualisiert')
+  press('back', '3', 's')
+  expect(sent.splice(0)).toEqual(['{"performance":"on"}'])
+  line(coreEventLine({ event: 'performance-log', on: true }))
+  expect(text()).toContain('Leistungsprotokoll: /profil/logs/performance.log')
+  const values = { load: 97, memoryMb: 890, freeMb: 4_700, chats: 1, pauseMs: 40 }
+  logTail.mock.calls[1]?.[1](JSON.stringify({ at, ...values }))
+  expect(text()).toContain('97 %')
+  press('back')
+  expect(text()).toContain('Leistungsprotokoll: schreibt mit')
+  press('3', 'S')
+  expect(sent.splice(0)).toEqual(['{"performance":"off"}'])
   press('back', 'interrupt')
   expect(sent).toEqual(['stop'])
   line(coreEventLine({ event: 'busy', reason: 'session-running' }))
@@ -48,5 +65,5 @@ it('öffnet mit „bereit“, liest die genannte Datei mit, bittet mit Strg+C um
   end.resolve({ code: 0, errors: '' })
   expect(await done).toMatchObject({ exitCode: 0 })
   expect(isOpen()).toBe(false)
-  expect(unfollowed).toHaveBeenCalledTimes(1)
+  expect(unfollowed).toHaveBeenCalledTimes(3)
 })

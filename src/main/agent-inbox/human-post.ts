@@ -17,6 +17,8 @@ type Context = {
   writer: Pick<InboxThreadWriter, 'create' | 'send'>
   coordinator: Pick<InboxCoordinator, 'resolve' | 'publish'> | undefined
   live: () => boolean
+  /** Nur beim Anlegen. Mitlesende sind keine Empfänger eines Auftrags. */
+  initial?: { primary?: string; listeners?: string[] }
   inboxProfile?: InboxProfile | undefined
 }
 const unavailable = { reason: 'unavailable' } as const
@@ -93,11 +95,15 @@ export async function postFromInbox(parts: Context, input: Input): Promise<ChatW
   const binding = await coordinator.resolve(context)
   if ('reason' in binding || !live()) return unavailable
   if ('threadId' in input && current?.thread.schemaVersion !== 2) return writer.send(binding.value.root, input)
-  const permitted = () => input.to.every((id) => canReceive(snapshot, id, binding.value.id, parts.inboxProfile))
+  const initial = 'threadId' in input ? undefined : parts.initial
+  const permitted = () =>
+    [...input.to, ...(initial?.listeners ?? [])].every((id) =>
+      canReceive(snapshot, id, binding.value.id, parts.inboxProfile)
+    )
   if (!permitted()) return { reason: 'invalid-recipients' }
   const receipt = await coordinator.publish(
     context,
-    commandFor(binding.value.id, input, current?.parent),
+    { ...commandFor(binding.value.id, input, current?.parent), ...initial },
     async () => live() && permitted()
   )
   if ('reason' in receipt) return refusal(receipt)

@@ -13,6 +13,7 @@ import {
   type InboxGlance
 } from '../inbox-view'
 
+export const inboxSearchPath = '/inbox-search/'
 const uuid = v.pipe(v.string(), v.uuid())
 const ago = v.pipe(v.number(), v.minValue(0))
 const { updatedAt: _updatedAt, ...glance } = inboxGlance.entries
@@ -21,6 +22,7 @@ export const remoteInboxRow = v.object({
   ...glance,
   /** Name des offenen Projekts. */
   project: v.string(),
+  projectId: v.exactOptional(uuid),
   /** So lange liegt die letzte Nachricht zurück. */
   quietMs: ago
 })
@@ -29,7 +31,14 @@ export type RemoteInboxRow = v.InferOutput<typeof remoteInboxRow>
 export const remoteInboxList = v.object({
   rows: v.array(remoteInboxRow),
   /** Je offenem Projekt (`RemoteProject`), an wen eine neue Unterhaltung gehen kann; ohne `contacts` ließ sich die Inbox nicht lesen. */
-  projects: v.array(v.object({ id: v.string(), name: v.string(), contacts: v.optional(v.array(inboxContact)) }))
+  projects: v.array(
+    v.object({
+      id: v.string(),
+      name: v.string(),
+      agentChats: v.exactOptional(v.literal(true)),
+      contacts: v.optional(v.array(inboxContact))
+    })
+  )
 })
 export type RemoteInboxList = v.InferOutput<typeof remoteInboxList>
 
@@ -57,6 +66,11 @@ export const remoteInboxDone = v.object({
 export type RemoteInboxDone = v.InferOutput<typeof remoteInboxDone>
 
 /** Eine Zeile mit der Dauer seit ihrer letzten Nachricht statt des Zeitpunkts. */
-export function inboxRow({ updatedAt, ...row }: InboxGlance, project: string, now: number): RemoteInboxRow {
-  return { ...row, project, quietMs: Math.max(0, now - updatedAt) }
+export function inboxRow(
+  { updatedAt, ...row }: InboxGlance,
+  project: string,
+  now: number,
+  projectId?: string
+): RemoteInboxRow {
+  return { ...row, project, ...(projectId && { projectId }), quietMs: Math.max(0, now - updatedAt) }
 }

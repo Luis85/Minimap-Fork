@@ -93,3 +93,29 @@ it('kennt ohne die Erweiterung keine der Adressen', async () => {
   for (const path of ['/inbox', '/inbox-chat/' + chatId, '/agents', `/agent/${project}/reviewer`])
     expect((await call(path)).status).toBe(404)
 })
+
+it('sucht im gewählten Projekt mit dem dekodierten und gekürzten Suchtext', async () => {
+  const { chat, inbox } = computer()
+  const { call } = await pairedDevice(chat, cleanups)
+  const term = 'Entwürfe / Prüfung'
+  const path = '/inbox-search/' + project + '/'
+  expect((await call(path + encodeURIComponent('  ' + term + '  '))).status).toBe(200)
+  expect(inbox.list).toHaveBeenCalledExactlyOnceWith({ project, term })
+  expect((await call(path + 'a'.repeat(160))).status).toBe(200)
+})
+
+it('überspringt die Suche bei fehlendem Projekt oder ungültigem Suchtext', async () => {
+  const { chat, inbox } = computer()
+  const { call } = await pairedDevice(chat, cleanups)
+  for (const suffix of [
+    '/frage',
+    'projekt/frage',
+    project,
+    project + '/%20',
+    project + '/a/b',
+    project + '/' + 'a'.repeat(161)
+  ]) {
+    expect((await call('/inbox-search/' + suffix)).status, suffix).toBe(400)
+  }
+  expect(inbox.list).not.toHaveBeenCalled()
+})

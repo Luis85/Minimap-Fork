@@ -9,6 +9,8 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 
 ## Pläne
 
+- [Agentenzentrierte Chats](specs/zielbild/system-design/stand-09/implementierungsplan.md) · Hauptchat, gemeinsame Sessions und Archiv am Handy, Tickets 518 bis 526.
+
 - [Remote Control per CLI](specs/cli-server.md) · Server im Kern von #369, Rechte je Projekt und Live-Updates.
 - [Server als Engine](specs/server-als-engine.md): der Server als Kern, App, CLI, Terminals und Handy als Clients, interaktiv oder im Hintergrund.
 - [Gemeinsames Terminal](specs/gemeinsames-terminal.md): eine Shell, die das Handy startet und die auch das Standardterminal am Rechner zeigt.

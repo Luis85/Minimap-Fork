@@ -197,7 +197,7 @@ export interface RemoteChecks {
 export interface RemoteInbox {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
-  list(): Promise<RemoteInboxList>
+  list(search?: { project: string; term: string }): Promise<RemoteInboxList>
   /** Ohne diese Unterhaltung in einem offenen Projekt nichts. */
   read(id: string): Promise<RemoteInboxAnswer | undefined>
   act(order: RemoteInboxOrder, authorized: () => boolean): Promise<RemoteInboxDone>

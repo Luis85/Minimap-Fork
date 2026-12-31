@@ -1,6 +1,7 @@
 /**
  * Merkt sich gelesene Akten (remote-control/213). Dieselben liegen in jeder Arbeitskopie: Eine unveränderte Datei wird
- * nicht noch einmal gelesen, derselbe Inhalt nur einmal geparst.
+ * nicht noch einmal gelesen, derselbe Inhalt nur einmal geparst. Mit `watched` sieht `held` in einen Ordner, in dem sich
+ * nichts getan hat, gar nicht erst hinein (performance/18).
  *
  * Ein Datensatz geht auch in Prompts, darum liegt Minimaps Datenordner für ihn außerhalb (agenten-zugriff/65); ein Name,
  * den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei.
@@ -11,6 +12,7 @@ import { parseRecord, type RecordContent } from '../../shared/pull-request-recor
 import { createSerially } from '../../shared/util/serially'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { FolderStand, RecordFolders } from './record-folders'
 import { unreadFile, unreadRecord, type Unread } from './unread'
 
 export interface ReadRecord extends RecordContent {
@@ -36,6 +38,20 @@ interface Stamped {
   known: Known
 }
 
+/** Die Akten eines Ordners, wie sie beim Stand `stand` darin standen. */
+interface Held {
+  copies: readonly (ReadRecord | UnreadCopy)[]
+  stand: FolderStand
+  at: number
+}
+
+/** Geht eine Meldung des Wächters verloren, stimmt der Stand spätestens nach dieser Zeit wieder. */
+const HELD_MS = 60_000
+
+const sameCopies = (one: Held['copies'], other: Held['copies']): boolean =>
+  one.length === other.length &&
+  one.every(({ path, version }, i) => path === other[i]?.path && version === other[i]?.version)
+
 /** Was ohne Lesen feststeht: Es ist keine Datei, oder sie ist unverändert. */
 function atOnce(kind: string, stamp: string | undefined, last: Stamped | undefined) {
   if (kind !== 'file') return { reason: 'not-a-file' as const }
@@ -53,13 +69,19 @@ function unreadCopy(
   return unread && { ...unread, root, path }
 }
 
-export function recordMemory(files: Files) {
+export function recordMemory(files: Files, watched?: RecordFolders, now: () => number = () => performance.now()) {
   const seen = agentView(files)
   const inTurn = createSerially()
   /** Je Ordner und Datei, welcher Inhalt dort zuletzt stand. */
   const folders = new Map<AbsolutePath, Map<string, Stamped>>()
   /** Je Name und Fassung, was darin steht: Der Name entscheidet mit, ob es diese Akte ist. */
   const contents = new Map<string, Known>()
+  /** Je Ordner, was zuletzt darin stand. */
+  const whole = new Map<AbsolutePath, Held>()
+  /** Die Liste der Zugangsdaten, mit der alles hier gelesen wurde. */
+  let credentials: object | undefined
+  /** Zählt, wie oft alles verfiel: Was davor zu lesen begann, merkt sich danach niemand mehr. */
+  let epoch = 0
   const keyOf = (name: string, { version }: Pick<Known, 'version'>) => `${version}\0${name}`
 
   async function knownAt(root: AbsolutePath, path: EntryPath, name: string): Promise<Known | { reason: FileReason }> {
@@ -87,10 +109,9 @@ export function recordMemory(files: Files) {
     for (const key of contents.keys()) if (!used.has(key)) contents.delete(key)
   }
 
-  /** Eine eigene Kopie: Wer sie bekommt, trägt Ordner und Sperren darin ein. */
   function copyOf({ version, record, unread }: Known, root: AbsolutePath, path: EntryPath) {
-    if (!record) return unread && { ...structuredClone(unread), root, path }
-    const { damage, item, ...rest } = structuredClone(record)
+    if (!record) return unread && { ...unread, root, path }
+    const { damage, item, ...rest } = record
     return {
       ...rest,
       ...(damage && { damage }),
@@ -99,19 +120,60 @@ export function recordMemory(files: Files) {
     }
   }
 
+  /** Nennt die Liste der Zugangsdaten jetzt anderes, gilt nichts Gelesenes weiter: Eine Akte kann dazugekommen sein. */
+  function checkCredentials(): void {
+    const latest = files.dataFolder?.credentialsNow()
+    if (latest === credentials) return
+    credentials = latest
+    folders.clear()
+    contents.clear()
+    forget()
+  }
+
   /**
    * Die Akten in `folder`, die `wanted` nimmt, auch die beschädigten, oder warum sich der Ordner nicht lesen ließ. Was
-   * keine Akte ist, fehlt. Liest schon jemand diese Arbeitskopie, wartet der Nächste: Er listet selbst auf und liest nur,
-   * was sich seither geändert hat.
+   * keine Akte ist, fehlt. Sie gehören dem Gedächtnis: Wer etwas daran ändert, nimmt eine Kopie. Liest schon jemand diese
+   * Arbeitskopie, wartet der Nächste: Er listet selbst auf und liest nur, was sich seither geändert hat.
    */
   const read = (root: AbsolutePath, folder: EntryPath, wanted: (id: string) => boolean = () => true) =>
     inTurn(root, () => readFolder(root, folder, wanted))
+
+  /** Wie `read` für den ganzen Ordner, ohne nachzusehen, solange sein Wächter nichts gemeldet hat. */
+  const held = (root: AbsolutePath, folder: EntryPath) =>
+    inTurn(root, async () => {
+      checkCredentials()
+      const stand = watched?.standOf(root)
+      const last = whole.get(root)
+      if (stand && last?.stand === stand && now() - last.at < HELD_MS) return last.copies
+      const [at, began] = [now(), epoch]
+      const copies = await readFolder(root, folder, () => true)
+      // Einen Ordner, den es nicht gibt, beobachtet niemand: Der Wächter sähe dauernd nach, ob er entsteht.
+      if ('reason' in copies) {
+        whole.delete(root)
+        watched?.unfollow(root)
+      } else {
+        if (began === epoch) whole.set(root, { copies, stand, at })
+        // Es tat sich etwas, und niemand meldete es: Der Wächter hängt wohl an einem umbenannten Ordner.
+        if (stand && last?.stand === stand && stand === watched?.standOf(root) && !sameCopies(last.copies, copies))
+          watched?.unfollow(root)
+        watched?.follow(root, folder)
+      }
+      return copies
+    })
+
+  /** Die App schrieb selbst, und die Meldung des Wächters steht noch aus. */
+  function forget(): void {
+    epoch++
+    whole.clear()
+  }
 
   async function readFolder(
     root: AbsolutePath,
     folder: EntryPath,
     wanted: (id: string) => boolean
-  ): Promise<(ReadRecord | UnreadCopy)[] | { reason: FileReason }> {
+  ): Promise<readonly (ReadRecord | UnreadCopy)[] | { reason: FileReason }> {
+    checkCredentials()
+    const began = epoch
     const list = await seen.list(root, folder, { stamps: true })
     if ('reason' in list) {
       folders.delete(root)
@@ -135,10 +197,12 @@ export function recordMemory(files: Files) {
         found.push(copyOf(known, root, path))
       }
     }
-    folders.set(root, now)
+    if (began === epoch) folders.set(root, now)
     return found.filter((copy) => copy !== undefined)
   }
 
-  return { read, tidy }
+  return { read, held: { read: held, tidy }, tidy, forget }
 }
-export type RecordMemory = ReturnType<typeof recordMemory>
+export type RecordMemory = Pick<ReturnType<typeof recordMemory>, 'tidy'> & {
+  read: ReturnType<typeof recordMemory>['held']['read']
+}

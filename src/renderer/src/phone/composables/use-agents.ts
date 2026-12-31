@@ -21,7 +21,8 @@ export function useAgents(wanted: () => boolean) {
   const failed = ref(false)
   /** Je Agent, nur im Speicher: Ein Rollenprompt ist zu lang für den Speicher des Tabs. */
   const drafts = reactive(new Map<string, AgentDraft>())
-  const active = (): boolean => paired.value && device.value.inbox && wanted()
+  const fromChat = ref(false)
+  const active = (): boolean => paired.value && device.value.inbox && (wanted() || fromChat.value)
 
   const refresh = useRepeat(
     active,
@@ -37,5 +38,5 @@ export function useAgents(wanted: () => boolean) {
     projects.value = undefined
     drafts.clear()
   }
-  return { projects, failed, refresh, drafts, reset }
+  return { projects, failed, refresh, drafts, reset, fromChat }
 }

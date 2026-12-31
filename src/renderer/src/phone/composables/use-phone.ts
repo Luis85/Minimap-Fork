@@ -126,12 +126,14 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const pullsSeen = (): boolean => route.value.tab === 'pulls' && (wide.value || !route.value.pull)
   const pulls = usePulls(() => (route.value.tab === 'home' ? homePulls.value : pullsSeen()), pullsSeen)
   const waitingPulls = useWaitingPulls(pulls.read)
-  const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  const inbox = useInbox(
+    () => route.value.tab === 'chats' || (route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  )
   const agents = useAgents(() => !!route.value.agents)
   const checks = useChecks(() => route.value)
   const grants = useGrants(() => route.value.grant)
   const waiting = computed(() => ({
-    chats: count.value + grants.items.value.length,
+    chats: inbox.showingAgents.value ? inbox.unread.value : count.value + grants.items.value.length,
     inbox: inbox.count.value,
     pulls: waitingPulls.value
   }))
@@ -220,7 +222,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     projects,
     go
   })
-  const target = useTarget({ route, opened, rows, openAside })
+  const target = useTarget({ route, opened, rows, openAside, agents: inbox.showingAgents })
   watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
   const { composing, named, problemHere, startingHere, startingElsewhere, unattachedHere, written } = useSheet({
     rows,
@@ -269,8 +271,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     news.value = text
   }
   const lastChat = useLastChat({ route, rows, project: projects.name, reading })
-  const { toTab } = useProjectGate({
-    ...{ route, opened, rows, projects, go, chat: lastChat },
+  const gate = useProjectGate({
+    ...{ route, opened, rows, projects, go, inbox, chat: lastChat },
     reopen({ session, place }) {
       reopen({ tab: 'chats' }, { tab: 'chats', session }, place)
       settle()
@@ -338,7 +340,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       navigation: {
         route,
         go,
-        toTab,
+        ...gate,
         lost,
         origin,
         show,

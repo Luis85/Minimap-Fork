@@ -9,8 +9,8 @@ beforeEach(async () => void (bench = await phoneBench()))
 afterEach(() => bench.dispose())
 
 const act = (move: InboxMove, key: string = crypto.randomUUID()) => bench.chats.act({ root: bench.root, key, move })
-async function list() {
-  const read = await bench.chats.list({ root: bench.root })
+async function list(search?: string) {
+  const read = await bench.chats.list({ root: bench.root, ...(search && { search }) })
   if ('reason' in read) throw new Error(read.reason)
   return read.value
 }
@@ -42,6 +42,8 @@ describe('lesen', () => {
     const { messages, earlier } = await open(threadId)
     expect([messages.length, earlier]).toEqual([51, 1])
     expect(messages[0]?.body).toBe('Noch offen?')
+    expect((await list('NOCH OFFEN')).rows).toHaveLength(1)
+    expect((await list('unbekannt')).rows).toHaveLength(0)
     expect(messages.at(-1)).toMatchObject({ cut: true })
   })
 
@@ -98,5 +100,28 @@ describe('handeln', () => {
     expect(await act({ ...move, order: running.id, action: 'retry' })).toEqual({ reason: 'changed' })
     expect(await act({ ...move, order: running.id })).toEqual({ value: { chat } })
     expect(bench.controlled).toEqual([{ id: running.id, action: 'stop' }])
+  })
+})
+
+describe('Agentenansicht', () => {
+  it('behält genau einen Hauptchat trotz zweier gleichzeitiger Erstkontakte', async () => {
+    const move = { kind: 'begin', primary: true, to: 'agent:reviewer', body: 'Erste Frage' } as const
+    const key = crypto.randomUUID()
+    const [one, two] = await Promise.all([act(move, key), act(move)])
+    expect([one, two].filter((result) => 'value' in result)).toHaveLength(1)
+    const rows = (await list()).rows
+    expect(rows).toMatchObject([{ primary: true, lead: move.to, members: [move.to] }])
+    if ('value' in one) expect(await act(move, key)).toEqual(one)
+    expect(await act({ kind: 'archive', chat: rows[0]!.id, on: true })).toEqual({ reason: 'changed' })
+  })
+  it('nimmt Mitleser auf, beauftragt nur den Koordinator und lässt ausgeschaltete Agenten draußen', async () => {
+    const move = { kind: 'begin' as const, to: 'agent:reviewer', body: 'Ein gemeinsames Thema' }
+    expect(await act({ ...move, listeners: ['agent:aus'] })).toEqual({ reason: 'recipient' })
+    const other = (await list()).contacts.find((c) => c.address !== move.to)!
+    const result = await act({ ...move, listeners: [other.address] })
+    expect(result).toHaveProperty('value')
+    const [row] = (await list()).rows
+    expect(row).toMatchObject({ lead: move.to, members: [move.to, other.address] })
+    expect((await open(row!.id)).contacts).toHaveLength(2)
   })
 })

@@ -91,8 +91,9 @@ it('sagt sichtbar, wenn der Browser das Kopieren nicht zulässt', async () => {
 
 it('kopiert auch Nachrichten der Inbox und die Beschreibung eines Pull Requests', async () => {
   const messages = { id: 'm', from: 'Reviewer', agoMs: 1_000, body: fence }
+  computer.inbox.add('copy', { messages: [messages] })
   const inbox = mount(InboxThread, {
-    props: { chat: { messages: [messages], orders: [] } as never, allowed: false, locked: false, option: '' }
+    props: { chat: computer.inbox.chats.get('copy')!, allowed: false, locked: false, option: '' }
   })
   await settle()
   expect(inbox.findAll('.chat-code-copy button, button[aria-label="Text kopieren"]')).toHaveLength(2)

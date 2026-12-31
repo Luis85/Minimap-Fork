@@ -35,6 +35,7 @@ import {
   CORE_STOP_LINE,
   coreEventLine,
   readAccessAnswer,
+  readPerformanceOrder,
   readServedOrder,
   type AccessAnswer,
   type CoreEvent
@@ -224,9 +225,9 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, waiting, requests, share, sharesWithApp, logFile }: RunningCore): void {
+  function opened({ serverOn, waiting, requests, share, sharesWithApp, files }: RunningCore): void {
     say({
-      ...{ event: 'ready', server: serverOn ? 'on' : 'off', log: logFile },
+      ...{ event: 'ready', server: serverOn ? 'on' : 'off', files },
       ...(waiting && { waiting }),
       ...(!share && sharesWithApp && { shares: 'app' })
     })
@@ -262,16 +263,27 @@ export function serveCore(
     say({ event: 'access-answered', request: answer.request, outcome })
   }
 
+  /** Vor „bereit“ gibt es kein Menü, das darum bitten könnte. */
+  function turnPerformanceLog(on: boolean): void {
+    const running = started()
+    if (!running) return
+    running.performanceLog.turn(on)
+    say({ event: 'performance-log', on })
+  }
+
   channel.onLine((line) => {
     if (line === SERVICE_STOP_LINE) return stopService()
     if (line === CORE_STOP_LINE) return press()
     const answer = readAccessAnswer(line)
     if (answer) return answered(answer)
+    const measure = readPerformanceOrder(line)
+    if (measure !== undefined) return turnPerformanceLog(measure)
     const order = readServedOrder(line)
     if (order) devices?.order(order)
   })
   channel.onEnd(() => {
     alone = true
+    core?.performanceLog.turn(false)
     devices?.end()
     leave()
   })

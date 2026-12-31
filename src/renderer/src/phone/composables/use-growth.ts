@@ -1,7 +1,6 @@
 /**
  * Lässt das Eingabefeld von der Kapsel zum Kasten wachsen und zurück, im Takt der Tastatur (remote-control/231, 219).
- * Beide Bewegungen beginnen mit demselben Bild: Zu sehen ist eine einzige. Beim Öffnen gleitet die Textzeile mit. Schließen
- * kann sich nur ein leeres Feld: Der Platzhalter erscheint dann gleich an seinem Platz in der Kapsel (278).
+ * Beide Bewegungen beginnen mit demselben Bild: Zu sehen ist eine einzige. Beim Öffnen gleitet die Textzeile mit. Auch mit Entwurf kehrt das Feld beim Verlassen zur Kapsel zurück.
  */
 import { watch, type Ref } from 'vue'
 import { KEYBOARD_TIMING, moves } from '../frame/glide'

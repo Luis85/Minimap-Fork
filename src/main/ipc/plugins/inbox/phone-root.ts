@@ -29,7 +29,11 @@ export async function openInbox({ coordinator, model }: InboxSources, context: A
 export function contactsOf({ profiles }: InboxSnapshot): InboxContact[] {
   const own = profiles
     .filter(({ activation, provider }) => provider === 'mailbox' || activation !== 'disabled')
-    .map(({ id, name }) => ({ address: `agent:${id}`, name }))
+    .map(({ id, name, description }) => ({
+      address: `agent:${id}`,
+      name,
+      ...(description && { role: description.slice(0, 120) })
+    }))
   if (profiles.some(({ id }) => id === SHIPPED_AGENT_ID)) return own
   return [{ address: `agent:${SHIPPED_AGENT_ID}`, name: SHIPPED_AGENT_NAME }, ...own]
 }

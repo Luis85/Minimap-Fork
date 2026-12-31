@@ -65,16 +65,30 @@ async function readCriterionSource(parts: TicketSources, anchor: AbsolutePath, p
 }
 
 /** Bei einem fehlenden lokalen Quellbranch nie die Ticketfassung aus dem Hauptordner übernehmen. */
-async function trustedCheckout(parts: TicketSources, root: AbsolutePath, pr: PullRequest) {
-  const branches = await checkouts(root, parts.git)
+async function trustedCheckout(
+  parts: TicketSources,
+  root: AbsolutePath,
+  pr: PullRequest,
+  checkedOut = () => checkouts(root, parts.git)
+) {
+  const branches = await checkedOut()
   const checkout = pr.branch ? branches.get(pr.branch) : undefined
   if (pr.worktree && checkout !== pr.worktree) return
   return pr.local ? checkout : (checkout ?? root)
 }
 
-/** Die Tickets eines PRs aus demselben Ordner wie ihre Prüfungen; `ticket` fehlt, wenn es sich dort nicht lesen lässt. */
-export async function prTickets(parts: TicketSources, root: AbsolutePath, pr: PullRequest, paths: readonly string[]) {
-  const anchor = paths.length ? await trustedCheckout(parts, root, pr) : undefined
+/**
+ * Die Tickets eines PRs aus demselben Ordner wie ihre Prüfungen; `ticket` fehlt, wenn es sich dort nicht lesen lässt.
+ * `checkedOut`: welcher Branch wo liegt; eine Liste sieht dafür einmal nach, nicht je Zeile (performance/18).
+ */
+export async function prTickets(
+  parts: TicketSources,
+  root: AbsolutePath,
+  pr: PullRequest,
+  paths: readonly string[],
+  checkedOut?: () => ReturnType<typeof checkouts>
+) {
+  const anchor = paths.length ? await trustedCheckout(parts, root, pr, checkedOut) : undefined
   return Promise.all(
     paths.map(async (path) => ({ path, ticket: anchor && (await readCriterionSource(parts, anchor, path)) }))
   )

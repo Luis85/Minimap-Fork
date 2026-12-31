@@ -24,7 +24,7 @@ const frame = useTemplateRef('frame')
 const panes = computed(() => frame.value?.panes ?? null)
 const { back, over } = provideWayBack()
 const { phone, wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading } = providePhone(panes, over)
-const { route, toTab } = phone.navigation
+const { route, toTab, chatTab } = phone.navigation
 const { shown: linked } = phone.target
 /** Solange eine Gruppe ihren Namen bekommt, steht unten ihr Feld. */
 const { editing } = phone.groups
@@ -53,7 +53,7 @@ const pull = useEdgeSwipe(panes, { left: () => back() ?? wayBack(), right: wayFo
     <template v-if="linked && !editing" #foot><TargetDock :key="linked.id" :session="linked" /></template>
     <template #over><TopSheet /><SwipeHint v-if="pull" :pull="pull" /></template>
     <template #navigation>
-      <TabBar :tab="route.tab" :waiting="waiting" :offered="device" @select="toTab" />
+      <TabBar :chat-tab="chatTab" :tab="route.tab" :waiting="waiting" :offered="device" @select="toTab" />
     </template>
   </PhoneFrame>
 </template>

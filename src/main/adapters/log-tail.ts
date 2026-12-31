@@ -6,18 +6,19 @@
  * das Umbenennen unter Windows nicht daran scheitert.
  */
 import { open } from 'node:fs/promises'
+import type { Disposable } from '../ports/disposable'
 import type { LogTail } from '../ports/log-tail'
 
 const LOOK_EVERY_MS = 500
 /** So viel vom Ende steht am Anfang da. */
-const FIRST_BYTES = 64 * 1024
+export const FIRST_BYTES = 64 * 1024
 /** Mehr liest ein Blick nicht; der nächste liest weiter. */
 const MOST_BYTES = 1024 * 1024
 
 const previousOf = (file: string): string => file.replace(/\.log$/u, '.previous.log')
 
 /** Die ganzen Zeilen ab `from` und wo die nächste beginnt; `size`: wie groß die Datei gerade ist. */
-async function readFrom(file: string, from: (size: number) => number) {
+export async function readFrom(file: string, from: (size: number) => number) {
   const handle = await open(file, 'r')
   try {
     const { size } = await handle.stat()
@@ -32,16 +33,36 @@ async function readFrom(file: string, from: (size: number) => number) {
   }
 }
 
-export function logTail(lookEveryMs = LOOK_EVERY_MS): LogTail {
+/** Blickt immer wieder nach, bis zum Abmelden; danach meldet auch ein laufender Blick nichts mehr. */
+export function following(
+  look: (tell: (lines: readonly string[]) => void) => Promise<void>,
+  onLine: (line: string) => void,
+  lookEveryMs = LOOK_EVERY_MS
+): Disposable {
+  let stopped = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function tell(lines: readonly string[]): void {
+    for (const line of lines) if (!stopped) onLine(line)
+  }
+  async function follow(): Promise<void> {
+    // Fehlt die Datei oder ist sie gerade nicht lesbar, sieht der nächste Blick wieder nach.
+    await look(tell).catch(() => {})
+    if (!stopped) timer = setTimeout(() => void follow(), lookEveryMs)
+  }
+  void follow()
+  return {
+    dispose() {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }
+}
+
+export function logTail(lookEveryMs?: number): LogTail {
   return (file, onLine) => {
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout> | undefined
     let at: number | undefined
 
-    function tell(lines: readonly string[]): void {
-      for (const line of lines) if (!stopped) onLine(line)
-    }
-    async function look(): Promise<void> {
+    async function look(tell: (lines: readonly string[]) => void): Promise<void> {
       const begun = at
       if (begun === undefined) {
         const first = await readFrom(file, (size) => Math.max(size - FIRST_BYTES, 0))
@@ -58,17 +79,6 @@ export function logTail(lookEveryMs = LOOK_EVERY_MS): LogTail {
       const rest = await readFrom(previousOf(file), () => begun).catch(() => undefined)
       tell(rest?.lines ?? [])
     }
-    async function follow(): Promise<void> {
-      // Fehlt die Datei oder ist sie gerade nicht lesbar, sieht der nächste Blick wieder nach.
-      await look().catch(() => {})
-      if (!stopped) timer = setTimeout(() => void follow(), lookEveryMs)
-    }
-    void follow()
-    return {
-      dispose() {
-        stopped = true
-        clearTimeout(timer)
-      }
-    }
+    return following(look, onLine, lookEveryMs)
   }
 }

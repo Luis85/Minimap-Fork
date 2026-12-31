@@ -35,21 +35,34 @@ export function remoteInbox({ source, remote, projects, current, now }: InboxPar
     return target && current() && remote.isOpen(target.path) ? target : undefined
   }
 
-  async function list(): ReturnType<RemoteInbox['list']> {
+  function readProjects(offer: InboxChats, search?: { project: string; term: string }) {
+    return Promise.all(
+      remote
+        .openProjects()
+        .filter((p) => !search || projects.idOf(p.path) === search.project)
+        .map(async ({ path, name }) => ({
+          path,
+          name,
+          listed: search
+            ? await offer.list({ root: path, search: search.term }).catch(() => unavailable)
+            : await memory(path, () => offer.list({ root: path }).catch(() => unavailable))
+        }))
+    )
+  }
+  async function list(search?: { project: string; term: string }): ReturnType<RemoteInbox['list']> {
     const offer = source()
     if (!offer || !current()) return { rows: [], projects: [] }
-    const read = await Promise.all(
-      remote.openProjects().map(async ({ path, name }) => ({
-        path,
-        name,
-        listed: await memory(path, () => offer.list({ root: path }).catch(() => unavailable))
-      }))
-    )
+    const read = await readProjects(offer, search)
+    if (!current()) return { rows: [], projects: [] }
+    return combine(read)
+  }
+
+  function combine(read: Awaited<ReturnType<typeof readProjects>>) {
     const answer: Awaited<ReturnType<RemoteInbox['list']>> = { rows: [], projects: [] }
     const seen = new Set<string>()
     for (const { path, name, listed } of read) {
       const id = projects.idOf(path)
-      if (id === undefined) continue
+      if (id === undefined || !remote.isOpen(path)) continue
       if ('reason' in listed) {
         answer.projects.push({ id, name })
         continue
@@ -57,10 +70,12 @@ export function remoteInbox({ source, remote, projects, current, now }: InboxPar
       const { inbox, rows, contacts } = listed.value
       if (seen.has(inbox)) continue
       seen.add(inbox)
-      answer.projects.push({ id, name, contacts })
+      const enhanced = listed.value.agentChats
+      answer.projects.push({ id, name, contacts, ...(enhanced && { agentChats: enhanced }) })
+      const projectId = enhanced ? id : undefined
       for (const row of rows) {
         targets.set(row.id, { path, name })
-        answer.rows.push(inboxRow(row, name, now()))
+        answer.rows.push(inboxRow(row, name, now(), projectId))
       }
     }
     return answer

@@ -55,6 +55,7 @@ const change = (part: Partial<ChatOrder>): void => void (order.value = { ...orde
       >{{ t.groups.create }}</UButton
     >
     <FilterChip
+      class="max-[439px]:[&>span]:sr-only max-[439px]:px-3"
       :label="t.chats.sort"
       :value="order.sort"
       :options="sorts"

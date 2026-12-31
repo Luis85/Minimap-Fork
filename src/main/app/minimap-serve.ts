@@ -15,7 +15,8 @@
  * Bittet ein Aufrufer um eine Stufe, fragt der Befehl den Menschen im Terminal (`serve-questions.ts`, agenten-zugriff/46),
  * aber nur an einem interaktiven; sonst bleibt die Anfrage offen.
  *
- * Zwischen den Rückfragen steht dort das Menü mit dem mitlaufenden Protokoll (`serve-menu.ts`, remote-control/482).
+ * Zwischen den Rückfragen steht dort das Menü mit dem mitlaufenden Protokoll, den Ereignissen und der Leistung
+ * (`serve-menu.ts`, remote-control/482, 516).
  *
  * `--remote` gibt genau diese Ordner frei (remote-control/85). Läuft der Kern schon, bekommt er die Auswahl nicht, und der
  * Befehl endet mit `core-running`: Eine Freigabe entsteht nur mit dem Start.
@@ -63,6 +64,8 @@ export interface ServeParts {
   screen?: TerminalScreen | undefined
   /** Liest für das Menü das Protokoll des Kerns mit. */
   logTail?: LogTail | undefined
+  /** Ebenso die Ereignisse; er bekommt den Ordner ihres Journals. */
+  eventTail?: LogTail | undefined
   /** So lange darf der Kern bis „bereit“ brauchen (`READY_WITHIN_MS`). Tests kürzen. */
   readyWithinMs?: number
   /** So lange darf ein Kern, der nicht bereit wurde, danach noch geordnet enden. */
@@ -106,6 +109,8 @@ function heard(event: CoreEvent, watched: Watched, say: ServeParts['say'], words
     case 'service-ending':
       watched.stopping = true
       return say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
+    case 'performance-log':
+      return watched.menu?.measures(event.on)
     case 'busy':
       watched.stopping = false
       say.error(`${words.serve.busy(heldBy(event, words))}\n`)
@@ -161,6 +166,20 @@ function questionsFor(watched: Watched, parts: ServeParts, words: Words, send: C
   watched.questions = createServeQuestions({ input, words, send, interrupt, say: say.out, idle })
 }
 
+/** Liest für das Menü mit, was der Kern schreibt. */
+function followed(
+  files: NonNullable<Extract<CoreEvent, { event: 'ready' }>['files']>,
+  { logTail, eventTail }: ServeParts,
+  menu: ReturnType<typeof createServeMenu>
+) {
+  menu.writesTo(files.performance)
+  return [
+    logTail?.(files.log, menu.logged),
+    logTail?.(files.performance, menu.measured),
+    eventTail?.(files.events, menu.happened)
+  ]
+}
+
 /** Wartet auf das Ende des Kerns; wird er nicht rechtzeitig bereit, bittet sie ihn darum und setzt es dann durch. */
 async function endOf(core: CoreProcess, watched: Watched, parts: ServeParts): Promise<CoreEnd> {
   const { signals, readyWithinMs = READY_WITHIN_MS, endWithinMs = 5_000 } = parts
@@ -202,12 +221,12 @@ async function coreComes(door: AgentDoorClient): Promise<boolean> {
 /** Ein Start des Kerns bis zu dessen Ende; `held`: Ein anderer Kern hält die Instanz, dieser startete darum nicht. */
 async function serveOnce(parts: ServeParts, words: Words, choice: ServeChoice): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
-  let following: Disposable | undefined
+  let following: (Disposable | undefined)[] = []
   const onLine = (line: string): void => {
     const event = readCoreEvent(line)
     if (!event) return
     const { menu } = watched
-    if (menu && event.event === 'ready' && event.log) following = parts.logTail?.(event.log, menu.logged)
+    if (menu && event.event === 'ready' && event.files) following = followed(event.files, parts, menu)
     heard(event, watched, menu ? { out: menu.say, error: menu.say } : parts.say, words)
   }
   const args = serveArguments(choice)
@@ -218,7 +237,7 @@ async function serveOnce(parts: ServeParts, words: Words, choice: ServeChoice): 
   questionsFor(watched, parts, words, (line) => core.send(line))
   const { code, errors } = await endOf(core, watched, parts)
   watched.questions?.dispose()
-  following?.dispose()
+  for (const tail of following) tail?.dispose()
   if (watched.failed) return ownRefusal(watched.failed, words)
   if (code === 0 && (watched.ready || watched.stopping)) return { stdout: '', stderr: '', exitCode: 0 }
   if (watched.ready) return ownRefusal('core-ended', words)

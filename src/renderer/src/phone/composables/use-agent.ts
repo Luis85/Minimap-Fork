@@ -38,6 +38,7 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
 
   async function load(): Promise<void> {
     if (id === undefined) return
+    failed.value = false
     const read = await readAgent(send, project, id, left.signal)
     if (left.signal.aborted) return
     const reason = 'reason' in read ? read.reason : undefined
