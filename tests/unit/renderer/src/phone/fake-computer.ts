@@ -293,20 +293,26 @@ export function fakeComputer() {
     [remotePaths.pullFeatures]: () => Response.json({ ...board, ...pulls, projects: withRanking() }),
     [remotePaths.waiting]: readWaiting
   }
-  function readPulls(path: string): Response {
-    if (!state.pulls) return new Response('', { status: 404 })
-    const ofPull = idIn(remoteItems.pullSessions, path)
-    if (ofPull !== undefined) return readPullSessions(ofPull)
-    const ticket = idIn(remoteItems.pullTicket, path)
-    if (ticket !== undefined) return tickets.read(ticket)
-    const whole = pullLists[path]
-    if (whole) return whole()
-    const from = idIn(remoteItems.pastPulls, path)
-    if (from !== undefined) return Response.json(pastPage(Number(from)))
-    const atOnce = idIn(remoteItems.pullAtOnce, path)
-    if (atOnce !== undefined) return Response.json(pullsAtOnce.get(atOnce) ?? { reason: 'unavailable' })
-    const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
+  function readPull(id: string): Response {
+    const view = pullViews.get(id)
     return view === 'pending' ? new Response('', { status: 202 }) : found(view, 404)
+  }
+  /** Was es je Pull Request, Ticket oder Seite zu lesen gibt. */
+  const pullItems: [item: string, read: (id: string) => Response][] = [
+    [remoteItems.pullSessions, readPullSessions],
+    [remoteItems.pullTicket, tickets.read],
+    [remoteItems.pastPulls, (from) => Response.json(pastPage(Number(from)))],
+    [remoteItems.pullAtOnce, (id) => Response.json(pullsAtOnce.get(id) ?? { reason: 'unavailable' })],
+    [remoteItems.pull, readPull]
+  ]
+  function readPulls(path: string): Response {
+    const whole = state.pulls ? pullLists[path] : undefined
+    if (whole) return whole()
+    for (const [item, read] of state.pulls ? pullItems : []) {
+      const id = idIn(item, path)
+      if (id !== undefined) return read(id)
+    }
+    return new Response('', { status: 404 })
   }
   function marksIn(id: string, from: number, end: number) {
     const { turns, own, pages: cards, made, pictures: sentIn, links } = marks.get(id) ?? {}
