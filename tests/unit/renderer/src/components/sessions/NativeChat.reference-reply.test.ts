@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
@@ -188,7 +189,7 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   expect(start).toHaveBeenCalledOnce()
 })
 
-async function reopenInSplitTab() {
+async function reopenInSplitTab(isDirty = () => true) {
   const chat = await closeDuringStart()
   const { api, pinia } = chat
   const view = useViewStore(pinia)
@@ -209,16 +210,17 @@ async function reopenInSplitTab() {
   useSettingsStore(pinia).set('autoSave', false)
   const saveFile = vi.fn(async () => true)
   const autoSave = vi.fn(async () => false)
-  editing.register(filePane, {
+  const guard = {
     path: file,
     name: file,
-    isDirty: () => true,
+    isDirty,
     canAutoSave: () => true,
     save: saveFile,
     autoSave,
     snapshot: () => ({ draft: 'Ergänzung', base: { text: '', hash: 'h1' } })
-  })
-  return { chat: { ...chat, wrapper }, view, tabs, tab, chatPane, filePane, editing, saveFile, autoSave }
+  }
+  editing.register(filePane, guard)
+  return { chat: { ...chat, wrapper }, view, tabs, tab, chatPane, filePane, editing, saveFile, autoSave, guard }
 }
 
 it.each([
@@ -252,6 +254,38 @@ it.each([
   await vi.advanceTimersByTimeAsync(180)
   expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
+})
+
+it('behält die späte Ablehnung, wenn eine weitere Datei das Schließen des Tabs verhindert', async () => {
+  let dirty = true
+  const { chat, view, tabs, tab, editing, saveFile, guard } = await reopenInSplitTab(() => dirty)
+  const saving = deferred<boolean>()
+  saveFile.mockReturnValueOnce(saving.promise)
+  await prepareFailedLeave(chat)
+  const closing = tabs.closeTab(tab)
+  await flushPromises()
+  expectChatQuestion(chat).resolve('discard')
+  await flushPromises()
+  expectFileQuestion(editing)
+  editing.asking!.resolve('save')
+  const pause = await refuseWithPause(chat)
+  expect(saveFile).toHaveBeenCalledOnce()
+
+  const path = 'Neu.txt'
+  expect(await view.navigate({ type: 'split', edge: 'bottom', content: { kind: 'file', path } })).toBe(true)
+  editing.register(tabs.paneOfFile(path)!, { ...guard, path, name: path, isDirty: () => true })
+  expect(editing.hasUnsaved([tabs.paneOfFile(path)!])).toBe(true)
+  dirty = false
+  saving.resolve(true)
+  expect(await closing).toBe(false)
+  expect(tabs.frontTab?.id).toBe(tab)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(chat.wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  expect.soft(chat.wrapper.findAll('section.queue li [role="status"]')[0]?.text()).toBe(warning)
+  expect.soft(useNativeChatStore(chat.pinia).existing(sessionId)?.queue.items[0]?.id).toBe(pause.id)
+  expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
+  expect.soft(chat.server.saved.text).toBe(input)
+  expect(chat.start).toHaveBeenCalledOnce()
 })
 
 async function typeWhileSavingFile<T>(refuse: (chat: PendingChat) => Promise<T>) {
