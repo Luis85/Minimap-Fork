@@ -1,9 +1,8 @@
 /**
- * Zu viele Verweise beim Schließen und Wiederöffnen des Chats oder nach dem Einfügen
+ * Zu viele Verweise im offenen Chat, beim Schließen und Wiederöffnen oder nach dem Einfügen
  * des Seitenzitats in der rechten Seitenleiste (native-agent-sessions/127).
  */
 import { flushPromises } from '@vue/test-utils'
-import type { Pinia } from 'pinia'
 import { afterEach, expect, it, vi } from 'vitest'
 import RightSidebarReading from '@src/renderer/src/components/frame/RightSidebarReading.vue'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
@@ -13,15 +12,14 @@ import { usePageContextStore } from '@src/renderer/src/stores/page-context'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
-import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
-import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { deferred } from '@tests/support/deferred'
-import { fakeApi, type FakeApi } from '@tests/unit/api-module'
+import { fakeApi } from '@tests/unit/api-module'
 import { session } from '@tests/unit/builders'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
-import { attached, goal, id, initial, layouts, link, rights, summary } from './native-chat-context-world'
+import { attached, id, initial, link } from './native-chat-context-world'
 import { editQueued, heldStart, paused, props, started, task } from './native-chat-late-start-world'
+import { files, refusal, refuseWithPause, replyQuote, withBase } from './native-chat-reference-refusal'
 
 afterEach(() => {
   unmountLeftovers()
@@ -29,22 +27,10 @@ afterEach(() => {
 })
 
 const { sessionId } = props
-const files = Array.from({ length: 49 }, (_, n) => ({ kind: 'file' as const, entry: entryPath(`Notiz-${n}.txt`) }))
-const replyQuote = { kind: 'quote' as const, text: 'Hallo' }
 const first = { ...task('Prüfe die Notizen', 'a'), quote: replyQuote.text, references: files }
 const second = task('Lies das Projektziel', 'b')
-const workContext = { id, ...attached }
-const refusal = { reason: 'invalid', referenceCount: 51 } as const
 const warning = 'Dieser Auftrag enthält 51 Verweise, zulässig sind höchstens 50.'
-
-async function withBase({ api, pinia }: { api: FakeApi; pinia: Pinia }) {
-  api.workContexts.sessions.mockResolvedValue({ value: { links: [link], uses: [] } })
-  api.workContexts.read.mockResolvedValue({ value: { ...summary, entries: [goal], conflicts: [] } })
-  api.workContexts.structure.mockResolvedValue({ value: layouts })
-  api.workContexts.access.mockResolvedValue({ value: { sections: rights, grants: [] } })
-  await useWorkContextSessionsStore(pinia).load()
-  await flushPromises()
-}
+const workContext = { id, ...attached }
 
 async function pendingStart() {
   const chat = await heldStart({ items: [first, second] })
@@ -103,6 +89,27 @@ function expectWaitingItems({ server }: PendingChat) {
   return waiting
 }
 
+it('übernimmt die bestätigte Pause im offenen Chat und sichert die nächste Eingabe auf dieser Revision', async () => {
+  const chat = await pendingStart()
+  const { wrapper, api, server, start } = chat
+  const pause = await refuseWithPause(chat)
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(server.saved.revision).toBe(pause.revision)
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(manualStart(pause.id)).toBe(true)
+  expect(wrapper.get('section.queue li [role="status"]').text()).toBe(warning)
+  paused(wrapper, [first.text, second.text])
+
+  await wrapper.get('form textarea').setValue(input)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(api.native.saveDraft).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ previous: pause.revision }))
+  expect(server.saved.text).toBe(input)
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(start).toHaveBeenCalledOnce()
+})
+
 async function prepareFailedLeave({ wrapper, api }: PendingChat) {
   await wrapper.get('form textarea').setValue(input)
   api.native.saveDraft.mockResolvedValueOnce({ reason: 'storage' })
@@ -142,7 +149,7 @@ async function reachSecondLeaveQuestion(chat: PendingChat) {
   await flushPromises()
   expect(editing.asking?.message).toContain(file)
 
-  await receiveRefusal(chat)
+  await refuseWithPause(chat)
   expect(editing.asking?.message).toContain(file)
   expect(chat.api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
   return editing
@@ -174,7 +181,7 @@ it('sichert bei einer Ablehnung während der ersten Rückfrage keinen danach ver
   const chat = await pendingStart()
   const { wrapper, api, server, start } = chat
   const { editing, question } = await reachFirstWindowQuestion(chat)
-  await receiveRefusal(chat)
+  await refuseWithPause(chat)
   expect(editing.asking?.id).toBe(question.id)
   question.resolve('discard')
   await flushPromises()

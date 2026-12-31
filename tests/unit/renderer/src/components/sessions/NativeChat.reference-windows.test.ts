@@ -4,11 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
-import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
-import { attached, goal, id, layouts, link, rights, summary } from './native-chat-context-world'
+import { attached, id, link } from './native-chat-context-world'
 import { heldStart, paused, props, started, task } from './native-chat-late-start-world'
+import { files, refusal, refuseWithPause, replyQuote, withBase } from './native-chat-reference-refusal'
 
 afterEach(() => {
   unmountLeftovers()
@@ -16,24 +16,14 @@ afterEach(() => {
 })
 
 const short = task('Lies das Projektziel', 'one')
-const long = {
-  ...task('Prüfe alle Notizen', 'two'),
-  quote: 'Hallo',
-  references: Array.from({ length: 49 }, (_, i) => ({ kind: 'file' as const, entry: entryPath(`Notiz-${i}.txt`) }))
-}
-const refusal = { reason: 'invalid', referenceCount: 51 } as const
+const long = { ...task('Prüfe alle Notizen', 'two'), quote: replyQuote.text, references: files }
 
 async function pendingLong(first: 'short' | 'long') {
   const items = first === 'short' ? [short, long] : [long, short]
   const chat = await heldStart({ items })
-  const { wrapper, pinia, api, start } = chat
+  const { wrapper, api, start } = chat
   const other = mountWithApp(NativeChat, { props, api })
-  api.workContexts.sessions.mockResolvedValue({ value: { links: [link], uses: [] } })
-  api.workContexts.read.mockResolvedValue({ value: { ...summary, entries: [goal], conflicts: [] } })
-  api.workContexts.structure.mockResolvedValue({ value: layouts })
-  api.workContexts.access.mockResolvedValue({ value: { sections: rights, grants: [] } })
-  for (const store of [pinia, other.pinia]) await useWorkContextSessionsStore(store).load()
-  await flushPromises()
+  await withBase(chat, other.pinia)
   paused(
     other.wrapper,
     items.map((row) => row.text)
@@ -103,7 +93,7 @@ it.each(['offen', 'geschlossen'])(
   'hält den abgelehnten Auftrag auch neben dem fremden Entwurf an (erstes Fenster %s)',
   async (state) => {
     const chat = await pendingLong('long')
-    const { other, wrapper, server, reply } = chat
+    const { other, wrapper, server } = chat
     await other.get('section.queue .down').trigger('click')
     const field = other.get<HTMLTextAreaElement>('form textarea')
     expect(field.element.value).toBe('')
@@ -113,8 +103,7 @@ it.each(['offen', 'geschlossen'])(
     expect(server.saved.items).toEqual([short, long])
 
     if (state === 'geschlossen') wrapper.unmount()
-    reply.resolve(refusal)
-    await vi.advanceTimersByTimeAsync(180)
+    await refuseWithPause(chat)
     expect(server.saved.text).toBe('Entwurf B')
     // Eine offene Entwurfswahl im ersten Fenster bleibt unbeantwortet.
     await completeShort(chat, other)
