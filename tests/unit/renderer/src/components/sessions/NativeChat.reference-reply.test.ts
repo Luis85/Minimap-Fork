@@ -80,6 +80,10 @@ function expectChatQuestion({ api, pinia }: PendingChat) {
   return question!
 }
 
+function expectFileQuestion(editing: ReturnType<typeof useEditingStore>) {
+  expect(editing.asking?.message).toContain(file)
+}
+
 async function receiveRefusal({ reply }: PendingChat) {
   reply.resolve(refusal)
   await vi.advanceTimersByTimeAsync(180)
@@ -103,10 +107,10 @@ async function reachSecondLeaveQuestion(chat: PendingChat) {
   const { editing, question } = await reachFirstWindowQuestion(chat)
   question.resolve('discard')
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
 
   await refuseWithPause(chat)
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   expect(chat.api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
   return editing
 }
@@ -141,7 +145,7 @@ it('sichert bei einer Ablehnung während der ersten Rückfrage keinen danach ver
   expect(editing.asking?.id).toBe(question.id)
   question.resolve('discard')
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   editing.asking!.resolve('discard')
   await flushPromises()
   expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
@@ -171,7 +175,7 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   await vi.advanceTimersByTimeAsync(180)
   api.emit('app.leaveRequested', 2)
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   editing.asking!.resolve('discard')
   await flushPromises()
   expect(api.app.answerLeave).toHaveBeenCalledTimes(2)
@@ -233,9 +237,9 @@ it.each([
   }
   question.resolve('discard')
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   if (!empty) await receiveRefusal(chat)
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   editing.asking!.resolve(empty ? 'save' : 'cancel')
   expect(await leaving).toBe(false)
   expect(tabs.frontTab?.id).toBe(tab)
@@ -262,7 +266,7 @@ async function typeWhileSavingFile<T>(refuse: (chat: PendingChat) => Promise<T>)
   expect(editing.asking?.id).toBe(question.id)
   question.resolve('discard')
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   editing.asking!.resolve('save')
   await flushPromises()
   expect(autoSave).toHaveBeenCalledOnce()
@@ -327,7 +331,7 @@ it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer
   autoSave.mockReturnValueOnce(saving.promise)
   const switching = view.switchWorkspace(undefined)
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   editing.asking!.resolve('save')
   await flushPromises()
   expect(autoSave).toHaveBeenCalledOnce()
@@ -342,7 +346,7 @@ it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer
   saving.resolve(false)
   expect(await switching).toBe(false)
   await flushPromises()
-  expect(editing.asking?.message).toContain(file)
+  expectFileQuestion(editing)
   editing.asking!.resolve('discard')
   expect(await closing).toBe(true)
   wrapper.unmount()

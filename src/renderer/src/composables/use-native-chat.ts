@@ -176,6 +176,9 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     refused.value = true
     const reference = draft.references.length ? contextFailure(cause) : undefined
     contextProblem.value = count ?? ('contextChanged' in result ? 'workContextChanged' : reference)
+    reconsiderProfile(cause, requested)
+  }
+  function reconsiderProfile(cause: NativeReason, requested: NonNullable<typeof draft.options>) {
     profileRefused.value =
       !contextProblem.value &&
       requested.profile !== 'read-only' &&

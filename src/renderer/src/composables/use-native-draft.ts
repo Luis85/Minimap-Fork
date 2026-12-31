@@ -412,21 +412,21 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (!disposed) await commit()
     else if (store.existing(sessionId) === draft) leave()
   }
-  async function refused(
-    item: (typeof draft.queue.items)[number],
-    commandId: string,
-    result: OutputOf<typeof native.start>
-  ) {
-    const { queue } = draft
-    // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
-    if (item.id !== commandId || !queue.items.includes(item)) return
+  type Queued = (typeof draft.queue.items)[number]
+  type StartReply = OutputOf<typeof native.start>
+  function recordRefusal(item: Queued, commandId: string, result: StartReply) {
     // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
     if ('refusedCommandId' in result && result.refusedCommandId === commandId) item.refusedCommandId = commandId
     const count = refusedReferenceCount(result)
-    if (count === undefined) {
-      if (queue.items[0] === item) queue.failed = true
-      return
-    }
+    if (count === undefined && draft.queue.items[0] === item) draft.queue.failed = true
+    return count
+  }
+  async function refused(item: Queued, commandId: string, result: StartReply) {
+    const { queue } = draft
+    // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
+    if (item.id !== commandId || !queue.items.includes(item)) return
+    const count = recordRefusal(item, commandId, result)
+    if (count === undefined) return
     // Schon während der ersten Rückfrage darf die Antwort den Text nicht
     // mitsichern. Verwerfen bleibt bis zur letzten Rückfrage wirksam.
     if (asking || discarded !== undefined) {
