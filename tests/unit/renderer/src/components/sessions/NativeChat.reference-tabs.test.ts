@@ -2,6 +2,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { deferred } from '@tests/support/deferred'
@@ -10,6 +13,7 @@ import { paused, props } from './native-chat-late-start-world'
 import { expectWaitingItems, first, input, refuseWithPause, second, warning } from './native-chat-reference-refusal'
 import {
   closeChat,
+  closeDuringStart,
   expectChatQuestion,
   expectFileQuestion,
   file,
@@ -134,3 +138,59 @@ it.each(timings)(
     expect(chat.start).toHaveBeenCalledOnce()
   }
 )
+
+it('behält den Chatentwurf, wenn das Feld während der Sicherung gesperrt wird', async () => {
+  const chat = await closeDuringStart()
+  const { api, pinia, start, server } = chat
+  const editing = useEditingStore(pinia)
+  const tabs = useViewTabsStore(pinia)
+  await tabs.newWorkspaceTab()
+  await useViewOpenStore(pinia).open({ kind: 'session', id: sessionId, reading: false })
+  const tab = tabs.frontTab!.id
+  const pane = tabs.paneOfSession(sessionId)!
+  const open = () => mountWithApp(NativeChat, { props: { ...props, pane }, api, pinia }).wrapper
+  const wrapper = open()
+  await flushPromises()
+
+  const saving = deferred<{ reason: 'storage' }>()
+  api.native.saveDraft.mockReturnValueOnce(saving.promise)
+  await wrapper.get('form textarea').setValue(input)
+  await wrapper.get('button.close-pane').trigger('click')
+  await flushPromises()
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+  expect(editing.asking).toBeUndefined()
+  await wrapper.get('button.pane-more').trigger('click')
+  await wrapper.get('[data-command="pane-lock"]').trigger('click')
+  expect(wrapper.find('button.unlock-pane').exists()).toBe(true)
+
+  saving.resolve({ reason: 'storage' })
+  await flushPromises()
+  const question = expectChatQuestion(chat)
+  const pause = await refuseWithPause(chat)
+  expect(editing.asking?.id).toBe(question.id)
+  question.resolve('discard')
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect(editing.asking).toBeUndefined()
+  expect(tabs.frontTab?.id).toBe(tab)
+  expect(tabs.paneOfSession(sessionId)).toBe(pane)
+  expect(tabs.inFront(pane)).toBe(true)
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  expect.soft(wrapper.findAll('section.queue li [role="status"]')[0]?.text()).toBe(warning)
+  expect.soft(useNativeChatStore(pinia).existing(sessionId)?.queue.items[0]?.id).toBe(pause.id)
+
+  expect(await tabs.newWorkspaceTab()).toBe(true)
+  expect(tabs.mountedTabs.map(({ id }) => id)).not.toContain(tab)
+  await closeChat(wrapper)
+  expect(await tabs.showTab(tab)).toBe(true)
+  expect(tabs.inFront(pane)).toBe(true)
+  const reopened = open()
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  expect.soft(server.saved.text).toBe(input)
+  paused(reopened, [first.text, second.text])
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(manualStart(pause.id)).toBe(true)
+  expect(start).toHaveBeenCalledOnce()
+})
