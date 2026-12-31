@@ -26,7 +26,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function sendWithoutBase({ api, wrapper, start }: PendingChat) {
+function expectPausedDraft(chat: PendingChat, pausedId: string) {
+  const { api, wrapper, server, start } = chat
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(server.saved.text).toBe('')
+  expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+  expect(expectWaitingItems(chat).id).toBe(pausedId)
+  expect(start).toHaveBeenCalledOnce()
+}
+
+async function sendWithoutBase(chat: PendingChat, pausedId: string) {
+  const { api, wrapper, server, start } = chat
   api.answer(workContexts.detachSession, () => {
     api.workContexts.sessions.mockResolvedValue({
       value: { links: [{ ...link, role: 'none', attached: undefined }], uses: [] }
@@ -37,27 +47,31 @@ async function sendWithoutBase({ api, wrapper, start }: PendingChat) {
   await vi.advanceTimersByTimeAsync(180)
   expect(api.workContexts.detachSession).toHaveBeenCalledExactlyOnceWith({ session: props.sessionId })
   expect(wrapper.find('.native-work-context .attachment').exists()).toBe(false)
-  expect(start).toHaveBeenCalledOnce()
+  expectPausedDraft(chat, pausedId)
 
   const references = [...files, replyQuote]
   api.answer(native.start, ({ commandId, prompt }) => ({ value: started(commandId, prompt, references) }))
   await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
   await vi.advanceTimersByTimeAsync(180)
   expect(start).toHaveBeenCalledTimes(2)
-  expect(start).toHaveBeenLastCalledWith({
+  expect.soft(start).toHaveBeenLastCalledWith({
     sessionId: props.sessionId,
-    commandId: expect.any(String),
+    commandId: pausedId,
     prompt: first.text,
     options: first.options,
     references
   })
+  expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(wrapper.findAll('section.queue li p').map((row) => row.text())).toEqual([second.text])
+  expect(server.saved.items).toEqual([second])
 }
 
 it.each(['vor', 'nach'])(
   'zeigt in A bei Abbruch in B die Ablehnung weiter (Antwort %s der Zustimmung in A)',
   async (when) => {
     const chat = await pendingStart()
-    const { api, pinia, wrapper, server, start } = chat
+    const { api, pinia, wrapper } = chat
     const { saveDraft } = api.native
     const editing = useEditingStore(pinia)
     editing.follow()
@@ -69,23 +83,21 @@ it.each(['vor', 'nach'])(
     expect(saveDraft.mock.calls[0]![0].draft.text).toBe(input)
     expect(editing.asking?.message).toBe('Chatentwurf nicht gespeichert')
 
-    if (when === 'vor') await refuseWithPause(chat)
+    const earlyPause = when === 'vor' ? await refuseWithPause(chat) : undefined
     expect(api.app.answerLeave).not.toHaveBeenCalled()
     editing.asking!.resolve('discard')
     await flushPromises()
     expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
 
     // Der Hauptprozess fragt nun B. Bricht B ab, bleibt A ohne weitere Nachricht geöffnet.
-    if (when === 'nach') await refuseWithPause(chat)
+    const pause = earlyPause ?? (await refuseWithPause(chat))
     await vi.advanceTimersByTimeAsync(180)
     paused(wrapper, [first.text, second.text])
     const row = wrapper.get('section.queue li')
     expect.soft(row.findAll('[role="status"]').map((notice) => notice.text())).toEqual([warning])
-    expect(server.saved.text).toBe('')
-    expect(saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
-    expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
-    expect(start).toHaveBeenCalledOnce()
+    expect(manualStart(pause.id)).toBe(true)
+    expectPausedDraft(chat, pause.id)
 
-    await sendWithoutBase(chat)
+    await sendWithoutBase(chat, pause.id)
   }
 )
