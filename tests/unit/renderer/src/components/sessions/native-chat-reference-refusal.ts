@@ -2,14 +2,14 @@
 import { flushPromises } from '@vue/test-utils'
 import type { Pinia } from 'pinia'
 import * as v from 'valibot'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import { pauseSavedRow } from '@src/shared/sessions/native-queue-pause'
 import type { FakeApi } from '@tests/unit/api-module'
 import { attached, goal, id, layouts, link, rights, summary } from './native-chat-context-world'
-import { type heldStart, task } from './native-chat-late-start-world'
+import { heldStart, paused, task } from './native-chat-late-start-world'
 
 export const files = Array.from({ length: 49 }, (_, n) => ({
   kind: 'file' as const,
@@ -38,4 +38,33 @@ export async function refuseWithPause({ start, server, reply }: Awaited<ReturnTy
   reply.resolve({ ...refusal, pause: change.pause })
   await vi.advanceTimersByTimeAsync(180)
   return change.pause
+}
+
+export const input = 'Vergleiche danach die Überschriften'
+export const second = task('Lies das Projektziel', 'b')
+
+export async function pendingStart() {
+  const chat = await heldStart({ items: [first, second] })
+  await withBase(chat)
+  const { wrapper, start } = chat
+  paused(wrapper, [first.text, second.text])
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      commandId: first.id,
+      prompt: first.text,
+      references: [...files, replyQuote],
+      workContext
+    })
+  )
+  return chat
+}
+
+export type PendingChat = Awaited<ReturnType<typeof pendingStart>>
+
+export function expectWaitingItems({ server }: PendingChat) {
+  const waiting = { ...first, id: server.saved.items[0]!.id }
+  expect(server.saved.items).toEqual([waiting, second])
+  return waiting
 }

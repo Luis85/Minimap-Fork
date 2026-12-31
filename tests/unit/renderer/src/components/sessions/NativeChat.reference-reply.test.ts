@@ -11,13 +11,18 @@ import { native } from '@src/shared/contract/native'
 import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, id, link } from './native-chat-context-world'
-import { editQueued, heldStart, paused, props, started, task } from './native-chat-late-start-world'
+import { editQueued, paused, props, started } from './native-chat-late-start-world'
 import {
+  expectWaitingItems,
   files,
   first,
+  input,
+  pendingStart,
+  type PendingChat,
   refusal,
   refuseWithPause,
   replyQuote,
+  second,
   warning,
   withBase,
   workContext
@@ -29,25 +34,6 @@ afterEach(() => {
 })
 
 const { sessionId } = props
-const second = task('Lies das Projektziel', 'b')
-
-async function pendingStart() {
-  const chat = await heldStart({ items: [first, second] })
-  await withBase(chat)
-  const { wrapper, start } = chat
-  paused(wrapper, [first.text, second.text])
-  await wrapper.get('.queue .next').trigger('click')
-  await flushPromises()
-  expect(start).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      commandId: first.id,
-      prompt: first.text,
-      references: [...files, replyQuote],
-      workContext
-    })
-  )
-  return chat
-}
 
 async function closeDuringStart() {
   const chat = await pendingStart()
@@ -78,67 +64,7 @@ it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal
   expect(start).toHaveBeenCalledOnce()
 })
 
-const input = 'Vergleiche danach die Überschriften'
 const file = 'Plan.md'
-type PendingChat = Awaited<ReturnType<typeof pendingStart>>
-
-function expectWaitingItems({ server }: PendingChat) {
-  const waiting = { ...first, id: server.saved.items[0]!.id }
-  expect(server.saved.items).toEqual([waiting, second])
-  return waiting
-}
-
-it('übernimmt die bestätigte Pause im offenen Chat und sichert die nächste Eingabe auf dieser Revision', async () => {
-  const chat = await pendingStart()
-  const { wrapper, api, server, start } = chat
-  const pause = await refuseWithPause(chat)
-  expect(api.native.saveDraft).not.toHaveBeenCalled()
-  expect(wrapper.find('.queue .stored').exists()).toBe(false)
-  expect(server.saved.revision).toBe(pause.revision)
-  expect(expectWaitingItems(chat).id).toBe(pause.id)
-  expect(manualStart(pause.id)).toBe(true)
-  expect(wrapper.get('section.queue li [role="status"]').text()).toBe(warning)
-  paused(wrapper, [first.text, second.text])
-
-  await wrapper.get('form textarea').setValue(input)
-  await vi.advanceTimersByTimeAsync(180)
-  expect(api.native.saveDraft).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ previous: pause.revision }))
-  expect(server.saved.text).toBe(input)
-  expect(expectWaitingItems(chat).id).toBe(pause.id)
-  expect(wrapper.find('.queue .stored').exists()).toBe(false)
-  expect(start).toHaveBeenCalledOnce()
-})
-
-it('sichert den Text auf der bestätigten Pausenrevision, wenn die laufende Sicherung danach busy meldet', async () => {
-  const chat = await pendingStart()
-  const { wrapper, server, api, start } = chat
-  const { saveDraft } = api.native
-  const saving = deferred<{ reason: 'busy' }>()
-  saveDraft.mockReturnValueOnce(saving.promise)
-  const field = wrapper.get('form textarea')
-  await field.setValue(input)
-  await vi.advanceTimersByTimeAsync(180)
-  expect(saveDraft).toHaveBeenCalledOnce()
-  expect(saveDraft.mock.calls[0]![0].draft.text).toBe(input)
-
-  const pause = await refuseWithPause(chat)
-  expect(saveDraft.mock.calls[0]![0].previous).toBe(pause.previous)
-  saving.resolve({ reason: 'busy' })
-  await vi.advanceTimersByTimeAsync(180)
-  expect.soft(server.saved.text).toBe(input)
-  expect(expectWaitingItems(chat).id).toBe(pause.id)
-  expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
-
-  const previous = server.saved.revision
-  await field.setValue('Prüfe auch die Fußnoten')
-  await vi.advanceTimersByTimeAsync(180)
-  expect.soft(server.saved.text).toBe('Prüfe auch die Fußnoten')
-  expect(saveDraft.mock.calls.map(([call]) => call.previous)).toEqual([pause.previous, pause.revision, previous])
-  expect(expectWaitingItems(chat).id).toBe(pause.id)
-  expect(manualStart(pause.id)).toBe(true)
-  expect(wrapper.find('.queue .stored').exists()).toBe(false)
-  expect(start).toHaveBeenCalledOnce()
-})
 
 async function prepareFailedLeave({ wrapper, api }: PendingChat) {
   await wrapper.get('form textarea').setValue(input)
@@ -324,7 +250,7 @@ it.each([
   expect(start).toHaveBeenCalledOnce()
 })
 
-it('behält beim Weiterschreiben während der Dateisicherung die Ablehnung nach gescheitertem Workspacewechsel', async () => {
+async function typeWhileSavingFile<T>(refuse: (chat: PendingChat) => Promise<T>) {
   const { chat, view, editing, autoSave } = await reopenInSplitTab()
   const saving = deferred<boolean>()
   autoSave.mockReturnValueOnce(saving.promise)
@@ -332,7 +258,7 @@ it('behält beim Weiterschreiben während der Dateisicherung die Ablehnung nach 
   const switching = view.switchWorkspace(undefined)
   await flushPromises()
   const question = expectChatQuestion(chat)
-  await receiveRefusal(chat)
+  const pause = await refuse(chat)
   expect(editing.asking?.id).toBe(question.id)
   question.resolve('discard')
   await flushPromises()
@@ -343,6 +269,11 @@ it('behält beim Weiterschreiben während der Dateisicherung die Ablehnung nach 
 
   const field = chat.wrapper.get<HTMLTextAreaElement>('form textarea')
   await field.setValue('Neuer Text')
+  return { chat, field, saving, switching, pause }
+}
+
+it('behält beim Weiterschreiben während der Dateisicherung die Ablehnung nach gescheitertem Workspacewechsel', async () => {
+  const { chat, field, saving, switching } = await typeWhileSavingFile(receiveRefusal)
   saving.resolve(false)
   expect(await switching).toBe(false)
   await vi.advanceTimersByTimeAsync(180)
@@ -353,6 +284,32 @@ it('behält beim Weiterschreiben während der Dateisicherung die Ablehnung nach 
   expect(field.element.value).toBe('Neuer Text')
   expect(chat.server.saved.text).toBe('Neuer Text')
   expect(chat.start).toHaveBeenCalledOnce()
+})
+
+it('sichert die neue Eingabe, wenn die bestätigte Pause erst nach dem gescheiterten Wechsel nachgelesen wird', async () => {
+  const { chat, saving, switching, pause } = await typeWhileSavingFile(refuseWithPause)
+  const { api, server, wrapper, start } = chat
+  const { snapshot, saveDraft } = api.native
+  const reads = snapshot.mock.calls.length
+  const reading = deferred<Awaited<ReturnType<typeof snapshot>>>()
+  snapshot.mockReturnValueOnce(reading.promise)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenNthCalledWith(2, expect.objectContaining({ previous: pause.previous }))
+  expect(snapshot).toHaveBeenCalledTimes(reads + 1)
+  const draft = server.saved
+  expect(draft.revision).toBe(pause.revision)
+
+  saving.resolve(false)
+  expect(await switching).toBe(false)
+  reading.resolve({ value: { ...server.state, draft } })
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect.soft(server.saved.text).toBe('Neuer Text')
+  expect(saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous: pause.revision }))
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(manualStart(pause.id)).toBe(true)
+  paused(wrapper, [first.text, second.text])
+  expect(start).toHaveBeenCalledOnce()
 })
 
 it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer Workspacewechsel scheitert', async () => {
