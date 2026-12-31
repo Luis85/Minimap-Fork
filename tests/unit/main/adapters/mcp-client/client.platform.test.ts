@@ -133,8 +133,10 @@ describe('MCP-Client über HTTP (ollama-integration/11)', () => {
     const portFile = join(folder, `port-${Date.now()}-${Math.random()}`)
     const child = spawn(process.execPath, [script, '--http', portFile], { stdio: 'ignore' })
     children.push(child)
-    for (let tries = 0; tries < 200 && !existsSync(portFile); tries++) await new Promise((done) => setTimeout(done, 25))
-    const port = readFileSync(portFile, 'utf8')
+    // Die Datei entsteht leer; erst mit der Nummer darin ist der Server bereit.
+    const readPort = () => (existsSync(portFile) ? readFileSync(portFile, 'utf8') : '')
+    for (let tries = 0; tries < 200 && !readPort(); tries++) await new Promise((done) => setTimeout(done, 25))
+    const port = readPort()
     return { child, server: { name: 'web', transport: { type: 'http', url: `http://127.0.0.1:${port}/mcp` } } as const }
   }
 
