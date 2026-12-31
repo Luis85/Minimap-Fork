@@ -197,7 +197,9 @@ Ein Auftrag darf höchstens 50 Verweise enthalten. Auch Zitate, Anhänge und der
 4. Wähle **Mit Kontext senden**. Minimap zeigt die Anzahl und die Grenze an. Der Anbieter erhält den Auftrag nicht. Text, Zitat und Dateien bleiben im Entwurf. Der Grundkontext steht weiter auf **Angehängt · Noch nicht gesendet**.
 5. Entferne eine Datei über **Bezug entfernen**. Sende den Auftrag mit den verbleibenden 50 Verweisen selbst. Das erneute Öffnen des Chats löst keinen Versand aus.
 
-Steht die abgelehnte Nachricht in der Warteschlange, bleibt sie auch nach erneutem Öffnen angehalten. Stehen zwei Fassungen zur Wahl, entscheide zuerst, ob du den **Gespeicherten Entwurf** oder den **Aktuellen Entwurf** behalten möchtest. Wird **In den Entwurf übernehmen** angeboten, muss dein aktueller Entwurf dafür ganz leer sein, auch ohne Zitat, Bezüge, Anhänge oder Empfänger.
+Eine abgelehnte Nachricht in der Warteschlange bleibt auch nach dem Wiederöffnen angehalten. Wechselst du das Fenster, kann Minimap dich nach dem Klick auf **Nächste senden** fragen, welchen Entwurf du behalten möchtest. Wähle **Gespeicherten Entwurf** oder **Aktuellen Entwurf**. Die Auswahl allein schickt die angehaltene Nachricht nicht ab. Prüfe, welche Nachricht jetzt an erster Stelle steht, bevor du erneut **Nächste senden** wählst.
+
+Wird **In den Entwurf übernehmen** angeboten, muss dein aktueller Entwurf dafür ganz leer sein, auch ohne Zitat, Bezüge, Anhänge oder Empfänger.
 
 Hast du zu viele Quellen zum Nachladen bestätigt, ändere die Auswahl unter [**Wissensquellen**](remote-control.md#einträge-aus-minimap-in-nachrichten) und wähle im Chat **Nächste senden**.
 
