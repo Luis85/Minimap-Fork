@@ -273,6 +273,8 @@ const WITHOUT_TOOL = [
   'git.clean-up-preview',
   'git.remove-entries-preview',
   'git.show-worktree-file',
+  'canvas.uml',
+  'canvas.draw-uml',
   'checks.list',
   'checks.inspect',
   'checks.source',

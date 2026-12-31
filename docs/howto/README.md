@@ -26,6 +26,7 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [E2E-Journey](e2e-journey.md) ([Strategie](../e2e-teststrategie.md)) | 2 bis 6 |
 | [Feld am Ticket](feld-am-ticket.md) | 6 bis 10, dazu bis zu 17 mit Testdaten |
 | [Neuer Diagrammtyp](neuer-diagrammtyp.md) | 2 (Typ, Liste), dazu das erzeugte Bündel |
+| [UML mit Agenten im Whiteboard](uml-whiteboard.md) | 14 Diagrammarten mit Beispielen |
 | [Clickdummy mit der Werkbank](clickdummy.md) | keine: Einstieg `main.ts` und Entwürfe als `.vue` unter `.scratch/`, nichts in `src/` |
 | [Code dokumentieren](code-dokumentieren.md) | keine zusätzlichen: der Kommentar steht am Code |
 | [Neues beobachtetes Ding](beobachtetes-ding.md) | 3 bis 5, meist 4 |

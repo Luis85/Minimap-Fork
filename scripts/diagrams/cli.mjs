@@ -12,10 +12,13 @@ import { storyPage } from '../../src/shared/diagrams/story-page.ts'
 import { DIAGRAM_THEMES } from '../../src/shared/diagrams/theme.ts'
 import { DIAGRAM_TYPES } from '../../src/shared/diagrams/types/index.ts'
 import { DIAGRAM_WORDS } from '../../src/shared/diagrams/words.ts'
+import { umlDocs, whiteboard } from './whiteboard.mjs'
 import { findBrowser, writePng } from './browser.mjs'
 import { changedSince, checkSources } from './sources.mjs'
 
 const USAGE = [
+  'uml [kind]',
+  'whiteboard <model.json> [--out <new.canvas>]',
   'types',
   'docs <type>',
   'questions [<id>]',
@@ -234,6 +237,8 @@ export async function runDiagrams(argv, browser = findBrowser(), changesOf = cha
   if (typeof parsed === 'string') return misuse(parsed)
   const { values, positionals } = parsed
   const [command, subject] = positionals
+  if (command === 'uml') return umlDocs(subject)
+  if (command === 'whiteboard') return whiteboard(subject, values.out)
   if (command === 'types') return good({ types: DIAGRAM_TYPES.map(({ id, purpose }) => ({ id, purpose })) })
   if (command === 'docs') return docs(subject)
   if (command === 'questions') return questions(subject)

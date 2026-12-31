@@ -1,11 +1,30 @@
 ---
 name: explain-system
-description: Explains a project to the user as a story in pictures, from the system context down to components, flows, states and data, with the evidence in the code. Works on a fresh clone without starting Minimap, installing or building anything; needs only Node. Use when asked for a system context, C4, architecture, sequence, state, ER or other diagram, or to explain an unknown project ("Systemkontext-Diagramm", "zeig mir die Architektur", "erklär mir das Projekt", "wie hängt das zusammen").
+description: Explains a project to the user as a story in pictures, from the system context down to components, flows, states and data, with the evidence in the code. Works on a fresh clone without starting Minimap, installing or building anything; needs only Node. Use for editable UML whiteboards (all 14 UML diagram kinds), a system context, C4, architecture, sequence, state, ER or other diagram, or to explain an unknown project ("Systemkontext-Diagramm", "zeig mir die Architektur", "erklär mir das Projekt", "wie hängt das zusammen").
 ---
 
 # Explain a system in pictures
 
 You read the project and decide what matters. The commands check, lay out and draw: the same file always gives the same picture. `D` is `diagrams.mjs` in this skill's folder.
+
+## Editable UML whiteboards
+
+When the user wants a diagram on a whiteboard, choose the smallest view that answers their question. Use their language. A state machine explains what may happen next, a sequence shows who does what in order, and a class diagram explains relationships. Separate facts from proposals. Keep the first view small.
+
+With Minimap running, use the minimap MCP tool `call-operation` with `{"operation":"canvas.uml","input":{}}`. Repeat with `input.kind` to see the available roles, links and a complete example. Adapt its `example` to the project. Call `canvas.draw-uml` with `input: {name, model}` where name is a fresh file stem and model is the adapted example. Report the resulting relative path. Respect the access decision. Never overwrite an existing board or write into the personal library.
+
+For a standalone checkout without the app, the bundled commands work offline:
+
+```bash
+node "$D" uml
+node "$D" uml sequence
+node "$D" whiteboard sketch.uml.json
+node "$D" whiteboard sketch.uml.json --out Whiteboards/Sketch.canvas
+```
+
+Check the project's configured whiteboard folder first. Write only the `example` object to the JSON input file. For a revision, preserve human edits and choose a new board name. See `docs/howto/uml-whiteboard.md` for the notation and limits. Return the board and a short explanation of what to look at first.
+
+## Stories and rendered pictures
 
 ```bash
 node $D types                                   # diagram types and what each is for
