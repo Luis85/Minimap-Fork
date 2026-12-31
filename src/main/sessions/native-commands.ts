@@ -1,6 +1,7 @@
 import { recordReceipt, sameCommand, withdrawReceipt, type SubmittedDraft } from './native-command-receipts'
 import { messages } from '../../shared/i18n/current'
 import { MAX_PROMPT } from '../../shared/contract/values'
+import { queueOrigin } from '../../shared/sessions/native-queue-ids'
 import { remainingSteps, validSteps } from '../../shared/sessions/native-plan'
 import type { NativeEntry } from './native-store'
 import { followsAlone, type NativeInterrupt, type NativeSteer } from '../../shared/sessions/native-provider'
@@ -22,20 +23,22 @@ export type FramedDraft = SubmittedDraft & {
   contextOmitted?: true
 }
 
-/** Genau ein Start je Auftragskennung und Chat darf Anhänge vormerken,
- * auch bevor die erste Runde im Verlauf steht. */
+/** Pro Chat darf nur eine Fassung desselben Auftrags die Übergabe vorbereiten.
+ * Nach einem Bedienwechsel kennt ein Fenster womöglich noch die frühere Kennung.
+ * Im Verlauf und im Beleg behält jede Fassung ihre eigene Kennung. */
 export function commandStartGuard() {
   const preparing = new Set<string>()
   return async function prepareStart(
     commandId: string,
     send: () => Promise<NativeStartReply>
   ): Promise<NativeStartReply> {
-    if (preparing.has(commandId)) return { reason: 'busy' }
-    preparing.add(commandId)
+    const origin = queueOrigin(commandId)
+    if (preparing.has(origin)) return { reason: 'busy' }
+    preparing.add(origin)
     try {
       return await send()
     } finally {
-      preparing.delete(commandId)
+      preparing.delete(origin)
     }
   }
 }

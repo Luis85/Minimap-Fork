@@ -14,7 +14,8 @@ function version(id: string) {
   if (match && is(token, match[2])) return { kind: match[1], previous: match[3]! }
 }
 
-function queueOrigin(id: string): string {
+/** Gemeinsamer Ursprung der Fassungen einer Warteschlangenzeile, auch nach mehreren Bearbeitungen. */
+export function queueOrigin(id: string): string {
   const edit = version(id)
   return edit ? queueOrigin(edit.previous) : id
 }
