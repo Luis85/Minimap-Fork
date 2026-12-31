@@ -3,7 +3,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteLapsed } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, pairedPage, settle, stubResize } from './phone-page'
+import { button, click, narrow, pairedPage, settle, stubResize } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 const project = crypto.randomUUID()
@@ -36,10 +36,17 @@ async function address(page: VueWrapper, name: string) {
   items.find(({ textContent }) => textContent.includes(name))!.click()
   await settle()
 }
+async function enter(page: VueWrapper, title: string) {
+  await page
+    .findAll('[data-slot=row]')
+    .find((row) => row.text().startsWith(title))!
+    .trigger('click')
+  await settle()
+}
 const file = { kind: 'file' as const, id: 'src/alpha.ts', title: 'alpha.ts' }
 
 /** Eine wartende Nachricht im Chat; daneben steht im Feld schon ein Text an den Agenten. */
-async function writing(mentions: NonNullable<RemoteLapsed['mentions']> = []): Promise<VueWrapper> {
+async function writing(mentions: NonNullable<RemoteLapsed['mentions']> = [], regains = true): Promise<VueWrapper> {
   const lapsed = [{ id: crypto.randomUUID(), text: 'Bitte mit Index', why: 'off' as const, mentions }]
   computer.projects.push({ id: project, name: 'minimap' })
   computer.add(
@@ -47,10 +54,10 @@ async function writing(mentions: NonNullable<RemoteLapsed['mentions']> = []): Pr
     { status: 'needs-you', writable: true, lapsed }
   )
   const page = await pairedPage()
-  await open(page)
+  await enter(page, 'chat')
   await address(page, 'Reviewer')
   await page.get('.view textarea').setValue('Schau auf die Tests')
-  await click(page, 'Zurücknehmen')
+  if (regains) await click(page, 'Zurücknehmen')
   return page
 }
 
@@ -80,6 +87,45 @@ it('schickt danach jeden Text genau einmal an den angezeigten Empfänger', async
   ])
   expect(prompts()).toHaveLength(1)
   // Der Entwurf des Agenten ist verbraucht: Ein neuer Text folgt wieder der Wahl des Empfängers.
+  await page.get('.view textarea').setValue('Neu')
+  await address(page, 'Reviewer')
+  expect(field(page).value).toBe('Neu')
+})
+
+it('zeigt den beiseitegelegten Text nur in seinem Chat', async () => {
+  computer.add({ id: 'zweiter', title: 'Zweiter', status: 'free', projectId: project }, { writable: true })
+  const page = await writing()
+  await click(page, 'Zurück')
+  await enter(page, 'Zweiter')
+  await page.get('.view textarea').setValue('Neue Frage')
+  await address(page, 'Reviewer')
+  expect(field(page).value).toBe('Neue Frage')
+})
+
+it('nimmt nichts zurück, solange die Nachricht an den Agenten unterwegs ist', async () => {
+  const page = await writing([], false)
+  let arrive!: () => void
+  const answer = new Promise<void>((resolve) => (arrive = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST' && String(init.body).includes('Schau auf die Tests')) await answer
+    return computer.fetch(path, init)
+  })
+  await click(page, 'Senden')
+  expect(button(page, 'Zurücknehmen').attributes('disabled')).toBeDefined()
+  arrive()
+  await settle()
+  expect(button(page, 'Zurücknehmen').attributes('disabled')).toBeUndefined()
+  await click(page, 'Zurücknehmen')
+  expect(field(page).value).toBe('Bitte mit Index')
+  expect(computer.inbox.act).toHaveBeenCalledOnce()
+})
+
+it('vergisst einen geleerten Entwurf, sobald ein anderer Empfänger gewählt ist', async () => {
+  const page = await writing()
+  await address(page, 'Reviewer')
+  await page.get('.view textarea').setValue('')
+  expect(field(page).value).toBe('')
+  await address(page, 'Standard')
   await page.get('.view textarea').setValue('Neu')
   await address(page, 'Reviewer')
   expect(field(page).value).toBe('Neu')

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** Ein anderes Ziel als die Aktion der Seite. Keine Freigabe, Datei oder Terminaleingabe wird mitgeschickt. */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { InboxContact } from '../../../../../shared/inbox-view'
 import type { InboxProblem } from '../../api/inbox'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useConnection } from '../../composables/use-connection'
-import { agentDraftKey } from '../../composables/use-agent-draft'
+import { agentDraftKey, useAgentPlace } from '../../composables/use-agent-draft'
 import { useInboxOrder, sendMain } from '../../composables/use-inbox-order'
 import PhoneComposer from './PhoneComposer.vue'
 import WaitingLine from '../ui/WaitingLine.vue'
@@ -30,9 +30,10 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { act, acting } = useInboxOrder()
 const problem = ref<InboxProblem>()
-const key = computed(() => agentDraftKey(props.project, props.recipient?.address))
-/** Ein beiseitegelegter Entwurf geht vor, bis er abgeschickt oder geleert ist. */
-const own = computed(() => props.separate || sessions.drafts.has(key.value))
+const place = useAgentPlace()
+const key = computed(() => agentDraftKey(props.project, props.recipient?.address, place?.chat))
+/** Im Chat geht ein beiseitegelegter Entwurf vor, bis er abgeschickt oder geleert ist. */
+const own = computed(() => props.separate || (!!place && sessions.drafts.has(key.value)))
 const text = computed({
   get: () => (own.value ? sessions.draftOf(key.value) : original.value),
   set: (value: string) => {
@@ -44,8 +45,19 @@ const busy = computed(() => props.locked || acting.value)
 const ready = computed(
   () => online.value && device.value.start && !!text.value.trim() && !!props.recipient && !busy.value
 )
+/** Ein geleerter Entwurf gilt nicht mehr, sobald das Feld etwas anderes zeigt. */
+function dropEmpty(at: string): void {
+  if (!sessions.draftOf(at).trim()) sessions.drafts.delete(at)
+}
+dropEmpty(key.value)
+watch(key, (now, before) => [now, before].forEach(dropEmpty), { flush: 'sync' })
+const underway = (on: boolean): void => {
+  if (place) place.sending.value = on
+}
+watch(acting, underway, { flush: 'sync' })
 onBeforeUnmount(() => {
-  if (own.value && !text.value.trim()) sessions.drafts.delete(key.value)
+  dropEmpty(key.value)
+  underway(false)
 })
 async function submit() {
   const contact = props.recipient

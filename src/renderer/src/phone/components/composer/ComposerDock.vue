@@ -4,10 +4,10 @@
  * steht, gibt der Ort als Slot mit diesem Namen. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed, inject, onBeforeUnmount, provide, shallowRef, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, provide, shallowRef, ref, watch } from 'vue'
 import type { InboxContact } from '../../../../../shared/inbox-view'
 import { composerField } from '../../composables/use-recipient-menu'
-import { agentAside, agentDraftKey, type SetAgentAside } from '../../composables/use-agent-draft'
+import { agentDraftKey, useAgentPlace } from '../../composables/use-agent-draft'
 import { usePhone } from '../../composables/use-phone'
 import { useComposerAgent } from '../../composables/use-composer-agent'
 import AgentRecipient from '../agent-chats/AgentRecipient.vue'
@@ -61,24 +61,24 @@ const separate = computed(
     !!props.images?.mentions.list.length
 )
 
-const { contacts, recipient, direct, pick, reset } = useComposerAgent(
+const { contacts, recipient, chosen, direct, pick, reset } = useComposerAgent(
   props,
   () => separate.value,
   (address) => emit('recipient', address)
 )
 const { drafts } = usePhone().sessions
-const setAside: SetAgentAside = () => {
+const place = useAgentPlace()
+function setAside(): boolean {
   if (!direct.value) return false
-  const key = agentDraftKey(direct.value, recipient.value?.address)
+  const key = agentDraftKey(direct.value, chosen.value, place?.chat)
   const shared = !separate.value && !drafts.has(key)
   if (shared && text.value.trim()) drafts.set(key, text.value)
   reset()
   return shared
 }
-const aside = inject(agentAside, undefined)
-if (aside) aside.value = setAside
+if (place) place.aside.value = setAside
 onBeforeUnmount(() => {
-  if (aside?.value === setAside) aside.value = undefined
+  if (place?.aside.value === setAside) place.aside.value = undefined
 })
 const confirmation = ref('')
 function sent(name: string) {
@@ -92,11 +92,11 @@ watch(
   },
   { flush: 'sync' }
 )
-const place = computed(() => COMPOSER_PLACES[props.at])
+const spot = computed(() => COMPOSER_PLACES[props.at])
 const shown = computed(() => composerWords(props.at, t.value, props.words))
-const attachable = computed(() => (place.value.files ? props.images : undefined))
+const attachable = computed(() => (spot.value.files ? props.images : undefined))
 /** Der Weg zu einer laufenden Session; er steht immer vorn. */
-const targets = computed(() => place.value.below.some((one) => one === 'target'))
+const targets = computed(() => spot.value.below.some((one) => one === 'target'))
 /** Was hier etwas Neues beginnt oder in die Inbox geht, steht fest, solange es unterwegs ist. */
 const form = computed(() => props.at === 'form' || targets.value)
 const frame = computed(() => ({
@@ -106,8 +106,8 @@ const frame = computed(() => ({
 /** Bei jedem Zeichnen gefragt: Ein Slot kommt oft erst mit der Antwort des Rechners, und das meldet Vue nicht. */
 const hasToolbar = () => !!slots.toolbar || contacts.value.length > 0
 function parts() {
-  const above = place.value.above.filter((one) => slots[one])
-  const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
+  const above = spot.value.above.filter((one) => slots[one])
+  const below = spot.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
   return [
     ...(slots.way ? [{ name: 'way', slots: ['way'] } as const] : []),
     ...(above.length ? [{ name: 'place', slots: above } as const] : []),
@@ -147,7 +147,7 @@ function parts() {
       :placeholder="shown.empty"
       :action="shown.button"
       :labelled="!!shown.button"
-      :silent="place.button === 'none'"
+      :silent="spot.button === 'none'"
       :ready="ready"
       :locked="locked"
       :waits="waits"
