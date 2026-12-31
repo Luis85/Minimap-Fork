@@ -37,6 +37,7 @@ import { createPullRequestEvents } from './events'
 import { pullRequestLookUps } from './look-ups'
 import { pullRequestHandlers } from './operations'
 import { pullRequestSessions } from './sessions'
+import { ticketLinks } from './ticket-links'
 import { createPullRequestStreams } from './streams'
 import { pullRequestViews } from './view'
 
@@ -126,9 +127,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
       })
     )
+    const backlogOf = async (root: AbsolutePath) => (await workflowConfigOf(core, root)).root
     const features = createRecordFeatures({
       ...{ files: core.files, git: core.git },
-      backlogOf: async (root) => (await workflowConfigOf(core, root)).root
+      backlogOf
     })
     const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
     const unlisten = core.settings.onSet((key) => {
@@ -137,6 +139,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     context.own({ dispose: unlisten })
     return {
       service: { ...service, fetches, claims, streams, watch, features },
+      linkTickets: ticketLinks({ service, backlogOf, changed: (root) => core.autopilot.touch(root) }),
       reads: context.own(createReads()),
       ...pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
@@ -148,7 +151,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     'pull-request-sessions': ({ provided }) => provided.sessions,
     'pull-request-handover': ({ provided }) => provided.handover
   },
-  operations: ({ provided: { service } }) => pullRequestHandlers(service),
+  operations: ({ provided: { service, linkTickets } }) => pullRequestHandlers({ ...service, linkTickets }),
   routes(router, { core }, { provided: { service, reads } }) {
     const root = (sender: WindowConnection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const

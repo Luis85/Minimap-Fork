@@ -288,7 +288,8 @@ const WITHOUT_TOOL = [
   'pull-requests.inspect',
   'pull-requests.workflow-runs',
   'pull-requests.workflow-logs',
-  'pull-requests.claim'
+  'pull-requests.claim',
+  'pull-requests.link-tickets'
 ]
 
 const ownRun: Caller = {
