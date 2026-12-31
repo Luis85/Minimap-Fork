@@ -15,7 +15,7 @@ import { useNativeChatStore } from '../stores/native-chat'
 import { useNativeDraftLeave } from './use-native-draft-leave'
 import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
 import { directEdit, editedId, manualStart, replacedByPause } from '../../../shared/sessions/native-queue-ids'
-import { savingEdits } from '../sessions/native-queue-edits'
+import { missingQueueRow, rememberQueue, savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
   draftContent,
@@ -147,7 +147,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
         return
       }
       // Eine späte Antwort darf die Grundlage eines neu geöffneten Chats nicht ersetzen.
-      if ((draft.queue.confirmed?.revision ?? null) === revision) rememberQueue(data)
+      if ((draft.queue.confirmed?.revision ?? null) === revision) rememberQueue(draft.queue, data)
       revision = data.revision
       previous = data.items
       saved = draftContent(data)
@@ -231,13 +231,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     sequence = event.sequence
     planHistory[0].events.push(event)
   }
-  function rememberQueue({ items, revision }: Pick<SavedDraft, 'items' | 'revision'>) {
-    // Die Oberfläche hat diese Aufträge nur zurückgestellt, nicht entfernt.
-    const unconfirmed = new Set(draft.queue.unconfirmed?.map((row) => row.id))
-    draft.queue.confirmed = { items: items.filter((row) => !unconfirmed.has(row.id)), revision }
-  }
   function baseline(data: SavedDraft) {
-    rememberQueue(data)
+    rememberQueue(draft.queue, data)
     rejected = false
     revision = data.revision
     previous = data.items
@@ -247,8 +242,19 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const remaining = items.filter((item) => !sent.value.has(item.id))
     saved = draftContent({ ...data, items: [...unconfirmed, ...remaining, ...recovery] })
   }
+  /** Eine eigene Sicherung während des Lesens macht die Antwort für den Entwurf zu alt. */
+  function beforeRead() {
+    const base = revision
+    return (data: SavedDraft | undefined, current: Conversation) => {
+      if (disposed || base !== revision) return
+      if (!ready) return restore(data, current)
+      if (!data || saving || conflict.value || data.revision === revision) return
+      if (!missingQueueRow(draft.queue, previous, data.items)) return
+      historyOf(data, current)
+      conflict.value = data
+    }
+  }
   function restore(data: SavedDraft | undefined, current: Conversation) {
-    if (ready || disposed) return
     if (data) {
       historyOf(data, current)
       const { items, recovery, unconfirmed } = separateRecovery(draft.queue, attempts(data.items), sent.value, turns)
@@ -369,7 +375,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     }
     previous = previous.map((row) => (row.id === commandId ? { ...row, id: pause.id } : row))
     revision = pause.revision
-    if (draft.queue.confirmed?.revision === pause.previous) rememberQueue({ items: previous, revision })
+    if (draft.queue.confirmed?.revision === pause.previous) rememberQueue(draft.queue, { items: previous, revision })
     return unchanged
   }
   async function savePause() {
@@ -414,7 +420,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (save) await savePause()
   }
   return {
-    restore,
+    beforeRead,
     refused,
     prepareStart,
     remember,

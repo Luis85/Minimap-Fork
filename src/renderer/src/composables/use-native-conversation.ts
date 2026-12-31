@@ -73,11 +73,12 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     return revision() > after
   }
   async function reload() {
+    const restore = persisted.beforeRead()
     const result = await api.native.snapshot(sessionId)
     if ('reason' in result || disposed) return false
     observing.value = !!result.value.observing
     grants.value = result.value.grants ?? []
-    if (!observing.value) persisted.restore(result.value.draft, result.value)
+    if (!observing.value) restore(result.value.draft, result.value)
     reset(result.value)
     return true
   }
