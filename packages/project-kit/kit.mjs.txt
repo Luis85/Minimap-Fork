@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 24f72a349e913d939b1f9ac763dd1a070f30df2497658f91bc01291d142f6cbf
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 92a8d170951aa1f7b02a3451488787333ab099b381eddd1dee17b86bb4fd7028
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10392,6 +10392,11 @@ function featureIdList(raw) {
 */
 const collator = new Intl.Collator("en");
 
+/** Für den gesamten Auftrag einschließlich der vom Hauptprozess ergänzten Anhänge. */
+const MAX_NATIVE_REFERENCES = 50;
+const MAX_ATTACHMENTS = 8;
+/** Die tatsächliche Anzahl bei einer Ablehnung vor dem Start. */
+const excessReferenceCount = pipe(number$1(), safeInteger(), minValue(51));
 const maxContextBytes = 16777216;
 const extensions = "txt|md|log|csv|tsv|json|xml|html|css|js|ts|vue|py|rs|go|java|yaml|yml|toml|docx|xlsx|png|jpg|jpeg|webp".replace(/[a-z]/g, (letter) => "[" + letter + letter.toUpperCase() + "]");
 const fileName = new RegExp(String.raw`^[^\\/:*?"<>|]+\.(?:${extensions})$`);
