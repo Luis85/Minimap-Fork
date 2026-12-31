@@ -12,6 +12,7 @@ import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs, verifyPreview } from '../../sessions'
 import { native, type NativeArchiveReply } from '../../../shared/contract/native'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
+import { visibleConversation } from '../../../shared/sessions/native-visible-history'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
@@ -182,6 +183,11 @@ export function routeNative(
       controls.get(item.snapshot.sessionId) === page &&
       sessions.gitAllowed(item, writing)
   }
+  function revived(item: Item, reply: Awaited<ReturnType<Item['resume']>>) {
+    if ('reason' in reply) return reply
+    sessions.revive(item)
+    return { value: visibleConversation(reply.value) }
+  }
   const nativeRoutes = router.area(native, {
     deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
@@ -266,16 +272,10 @@ export function routeNative(
     resume: (input, page) =>
       write(page, typeof input === 'string' ? input : input.sessionId, async (item) => {
         const resumed = typeof input === 'string' ? await item.resume() : await item.resume(input.confirmLost)
-        if ('value' in resumed) sessions.revive(item)
-        return resumed
+        return revived(item, resumed)
       }),
     // Nur dieser Klick bestätigt eine geänderte Anmeldung; kein Lauf ohne Nutzer ruft ihn (mehrere-konten/20, D22).
-    acceptLogin: (id, page) =>
-      write(page, id, async (item) => {
-        const resumed = await item.acceptLogin()
-        if ('value' in resumed) sessions.revive(item)
-        return resumed
-      }),
+    acceptLogin: (id, page) => write(page, id, async (item) => revived(item, await item.acceptLogin())),
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
@@ -375,7 +375,7 @@ export function routeNative(
       run(page, id, async (item) => {
         const ready = await watch(page, item)
         if ('reason' in ready) return ready
-        const current = reads ? await reads.snapshot(id, page) : item.entry.conversation
+        const current = reads ? await reads.snapshot(id, page) : visibleConversation(item.entry.conversation)
         if (!current) return missing
         const grants = item.grants().length ? { grants: [...item.grants()] } : {}
         return {

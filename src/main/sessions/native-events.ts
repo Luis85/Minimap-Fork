@@ -1,4 +1,5 @@
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
+import { visibleConversation } from '../../shared/sessions/native-visible-history'
 import { display, type NativeEntry } from './native-store'
 import type { SessionEventSource } from './session-events'
 
@@ -30,7 +31,7 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
   }
   function replay(after: number) {
     const events = buffer.filter((event) => event.sequence > after)
-    if (entry.conversation.snapshot.sequence - after !== events.length) return entry.conversation
+    if (entry.conversation.snapshot.sequence - after !== events.length) return visibleConversation(entry.conversation)
     return { events }
   }
   // Nur sichtbare Aktionen messen. Textstücke und Überlegungen erzeugen keine Zeitreihe.

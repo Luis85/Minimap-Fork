@@ -5,6 +5,7 @@ import { operationRequest } from '../../../shared/contract/operation-request'
 import type { NativeAnswer, NativeInterrupt, NativeSteer } from '../../../shared/sessions/native-provider'
 import type { WindowConnection } from '../../ports/connection'
 import type { NativeReply } from '../../ports/native-agent-provider'
+import { visibleConversation } from '../../../shared/sessions/native-visible-history'
 import type { NativeStartReply } from '../../ports/session-turns'
 import type { NativeEntry } from '../../ports/native-history'
 import { askGate, type AgentOperationParts } from './agent-operations'
@@ -16,8 +17,9 @@ export function windowStartReply(
   commandId: string,
   entry: Pick<NativeEntry, 'refusals' | 'conversation'>
 ) {
+  if ('value' in reply) return { value: visibleConversation(reply.value) }
   // Die Zahl wurde vor dem Start ermittelt und hat keinen eigenen Ablehnungsbeleg.
-  if (!('reason' in reply) || 'referenceCount' in reply) return reply
+  if ('referenceCount' in reply) return reply
   if (['unclear', 'timeout', 'connection-lost', 'invalid-result'].includes(reply.reason)) return reply
   const rows = entry.refusals?.filter((row) => row.commandId === commandId)
   if (rows?.length !== 1 || rows[0]?.reason !== reply.reason) return reply

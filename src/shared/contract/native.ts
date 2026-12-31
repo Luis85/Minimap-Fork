@@ -40,7 +40,14 @@ import {
 import { wokenList } from '../sessions/woken-by'
 import { sessionList } from './sessions'
 import { name } from './values'
-import { attachments, excessReferenceCount, skillId } from '../sessions/native-context'
+import {
+  attachmentName,
+  attachments,
+  excessReferenceCount,
+  MAX_ATTACHMENTS,
+  MAX_NATIVE_REFERENCES,
+  skillId
+} from '../sessions/native-context'
 import { filledEntry } from './values'
 import { event, message, none, request } from './define'
 import { attachedSchema } from '../work-contexts/session-links'
@@ -73,24 +80,38 @@ const events = eventList(false)
  */
 const storedReferences = v.pipe(
   v.array(v.unknown()),
-  v.transform((items) => items.filter((item) => v.is(nativeMessage.references, [item]))),
-  nativeMessage.references
+  v.transform((items) =>
+    items.flatMap((item) => {
+      const known = v.safeParse(nativeMessage.references, [item])
+      return known.success ? known.output : []
+    })
+  ),
+  // Früher hängte der Hauptprozess noch nach der Prüfung Grundkontext, Übergabe
+  // und Quellen an. Beim nächsten Sichern müssen auch diese Verweise erhalten bleiben.
+  v.maxLength(MAX_NATIVE_REFERENCES + MAX_ATTACHMENTS),
+  v.check((items) => items.slice(MAX_NATIVE_REFERENCES).every((item) => item.kind === 'attachment'))
 )
+const earlierAttachments = v.pipe(v.array(attachmentName), v.minLength(1), v.maxLength(MAX_ATTACHMENTS))
 const historyOf = (item?: typeof storedNativeEvent) =>
   v.array(
-    v.strictObject({
-      commandId: identifier,
-      submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
-      observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
-      promptPrefix: v.optional(nativeMessage.prompt),
-      /** Nur im laufenden Chat. Das strenge Format des Journals bleibt unverändert. */
-      contextOmitted: v.exactOptional(item ? v.never() : v.literal(true)),
-      /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
-      woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
-      prompt: nativeMessage.prompt,
-      references: v.optional(item ? storedReferences : nativeMessage.references),
-      events: eventList(true, item)
-    })
+    v.pipe(
+      v.strictObject({
+        commandId: identifier,
+        submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+        observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
+        promptPrefix: v.optional(nativeMessage.prompt),
+        /** Nur im laufenden Chat. Das strenge Format des Journals bleibt unverändert. */
+        contextOmitted: v.exactOptional(item ? v.never() : v.literal(true)),
+        /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
+        woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
+        prompt: nativeMessage.prompt,
+        references: v.optional(item ? storedReferences : nativeMessage.references),
+        /** Namen der weiteren Anhänge aus einer alten Runde. Nur für die Anzeige. */
+        earlierAttachments: v.exactOptional(item ? v.never() : earlierAttachments),
+        events: eventList(true, item)
+      }),
+      v.check((turn) => !turn.earlierAttachments || turn.references?.length === MAX_NATIVE_REFERENCES)
+    )
   )
 export const conversation = v.strictObject({ snapshot: nativeSnapshot, history: historyOf() })
 /** Der gespeicherte Verlauf im Journal: liest auch Altformen der Ereignisse (`storedNativeEvent`). */

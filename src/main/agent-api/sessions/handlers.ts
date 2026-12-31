@@ -9,6 +9,7 @@ import type {
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { HeldCaller } from '../../../shared/agent-api/caller'
 import { hasHolder, isOwner } from '../../../shared/agent-api/caller'
+import { visibleConversation } from '../../../shared/sessions/native-visible-history'
 import { absolutePathSchema } from '../../../shared/brands'
 import { safeParse } from 'valibot'
 import type { HistoryEntry, SessionOverviews } from '../../../shared/session'
@@ -73,7 +74,10 @@ async function historyOf(parts: SessionReaders, environment: AbsolutePath, row: 
 function conversationOf(parts: SessionReaders, environment: AbsolutePath, session: SessionId) {
   const native = parts.native?.().find(environment, session)
   if (!native || 'reason' in native) return missing
-  return { ok: true as const, value: { entries: [], more: false, conversation: native.value.entry.conversation } }
+  return {
+    ok: true as const,
+    value: { entries: [], more: false, conversation: visibleConversation(native.value.entry.conversation) }
+  }
 }
 
 export function sessionHandlers(parts?: SessionReaders) {
