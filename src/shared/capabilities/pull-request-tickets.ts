@@ -4,11 +4,10 @@
  * nichts.
  */
 import * as v from 'valibot'
-import { MAX_PATH } from '../contract/values'
 import { pullTicketsRefusals } from '../remote/pull-tickets'
 import { defineCapability, method } from './define'
 
-const root = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
+const root = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 const paths = v.array(v.string())
 
 export const pullRequestTickets = defineCapability({

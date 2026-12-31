@@ -1,18 +1,15 @@
 <script setup lang="ts">
 /** Der Inhalt eines Reiters am Pull Request. Was von der Plattform kommt, lädt für sich oder nennt, warum es fehlt. */
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import type { RemotePull, RemotePullView } from '../../../../../shared/remote/pulls'
 import { usePrApart } from '../../../composables/use-pr-apart'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { missingParts } from '../../pulls/pull-words'
 import type { PullTab } from '../../route'
-import LoadingShape from '../ui/LoadingShape.vue'
 import PartState from './PartState.vue'
-import PullChanges from './PullChanges.vue'
-import PullChecks from './PullChecks.vue'
-import PullDiscussion from './PullDiscussion.vue'
 import PullOverview from './PullOverview.vue'
+import PullPart from './PullPart.vue'
 import PullProjectChecks from './PullProjectChecks.vue'
 
 const props = defineProps<{
@@ -56,9 +53,6 @@ const shown = computed(() => {
 })
 /** Der Reiter „Änderungen“ hat die Zeile nur, solange etwas fehlt: Er kommt vom Rechner und altert nicht. */
 const hasState = computed(() => props.tab !== 'changes' || !!reason.value || shown.value === 'loading')
-/** Eben stand hier noch das Gerüst: Dann blendet der Inhalt ein. */
-const arrived = ref(false)
-watch(shown, (_now, before) => (arrived.value = before === 'loading'))
 /** Ältere Fassungen nennen die Plattform nicht: Dann ist es GitHub, wie bei der Nummer. */
 const platform = computed(() => props.row.platform ?? 'github')
 const waits = computed(() => {
@@ -123,28 +117,5 @@ const apart = usePrApart(() =>
   >
     {{ apart }}
   </p>
-  <LoadingShape v-if="shown === 'loading' && tab !== 'overview'" form="rows" />
-  <div v-else-if="shown && view && tab !== 'overview'" :class="{ settles: arrived }">
-    <PullChanges v-if="shown === 'changes'" :files="view.files" />
-    <PullChecks v-else-if="shown === 'checks'" :checks="view.checks" :fix="fix" @fix="$emit('fix')" />
-    <PullDiscussion v-else :comments="view.comments" />
-  </div>
+  <PullPart v-if="tab !== 'overview'" :part="shown" :view="view" :fix="fix" @fix="$emit('fix')" />
 </template>
-
-<style scoped>
-.settles {
-  animation: settle 0.35s ease-out;
-}
-
-@keyframes settle {
-  from {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settles {
-    animation: none;
-  }
-}
-</style>

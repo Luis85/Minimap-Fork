@@ -136,6 +136,9 @@ const { fix, solve, suggestFix, suggestSolution } = useCheckFix({
   toChat: (at, text) => emit('open', at, text),
   toPull: (text) => emit('suggest', text)
 })
+/** Ohne Verbindung sagt schon der Rahmen, dass etwas fehlt. */
+const unread = computed(() => failed.value && !cut.value)
+const linkable = computed(() => device.value.control && online.value && !done.value)
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
 </script>
 
@@ -166,7 +169,7 @@ const locked = computed(() => handing.value || !online.value || working.value ||
         :row="now"
         :no-worktree="noWorktree"
         :loading="awaited"
-        :failed="failed && !cut"
+        :failed="unread"
         :fix="fix"
         @retry="load"
         @fix="suggestFix"
@@ -192,7 +195,7 @@ const locked = computed(() => handing.value || !online.value || working.value ||
             :pull="row.id"
             :progress="(answer?.row ?? pull).progress"
             :tickets="view?.tickets"
-            :linkable="device.control && online && !done"
+            :linkable="linkable"
             :project="device.start ? answer?.projectId : undefined"
             @ticket="$emit('ticket', $event)"
             @changed="lookAgain"

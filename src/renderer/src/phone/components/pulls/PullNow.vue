@@ -33,12 +33,15 @@ const closing = computed(() => {
   const words = props.waits === 'merge' ? acceptAt : openAt
   return { text: row.waits[props.waits], word: words[props.pull.platform ?? 'github'] }
 })
+const needed = computed(
+  () => !!props.pull.handover || !!props.question || !!closing.value || props.waits === 'conflict'
+)
 /** Die gewählte Antwort auf die Frage. */
 const picked = defineModel<string>('picked', { required: true })
 </script>
 
 <template>
-  <section v-if="pull.handover || question || closing || waits === 'conflict'" class="mt-5" :aria-label="t.pulls.next">
+  <section v-if="needed" class="mt-5" :aria-label="t.pulls.next">
     <div v-if="pull.handover" class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <HandoverState
         :state="pull.handover"

@@ -29,21 +29,25 @@ export function ticketLinks({ service, backlogOf, changed, wait = delay }: Parts
   return async (root, caller, orders) => {
     const results: TicketLinkResult[] = orders.map(({ pull }) => ({ pull, reason: 'busy' }))
     const backlog = await backlogOf(root)
+    /** Versucht, was noch offen ist; nennt den Grund, wenn weitere Versuche nichts brächten. */
+    async function attempt(open: readonly number[]) {
+      const left = open.map((index) => orders[index]!)
+      const answer = await service.linkTickets(root, caller, { orders: left, backlog })
+      if ('reason' in answer) return answer.reason === 'busy' ? undefined : answer.reason
+      for (const [at, index] of open.entries()) results[index] = answer.value[at]!
+      return undefined
+    }
     for (const ms of [0, ...RETRY_MS]) {
-      const left = results.flatMap((result, index) => (passing(result) ? [index] : []))
-      if (!left.length) break
+      const open = results.flatMap((result, index) => (passing(result) ? [index] : []))
+      if (!open.length) break
       if (ms) await wait(ms)
-      const orderAt = (index: number) => orders[index]!
-      const answer = await service.linkTickets(root, caller, { orders: left.map(orderAt), backlog })
-      if ('reason' in answer) {
-        if (answer.reason === 'busy') continue
-        // Was vorher schon gelang, steht: Dann nennt die Antwort je Pull Request, wie es ausging.
-        if (left.length === orders.length)
-          return { reason: answer.reason === 'outside-scope' ? 'outside-scope' : 'unavailable' }
-        for (const index of left) results[index] = { pull: orderAt(index).pull, reason: 'unavailable' }
-        break
-      }
-      for (const [at, index] of left.entries()) results[index] = answer.value[at]!
+      const refused = await attempt(open)
+      if (!refused) continue
+      if (open.length === orders.length)
+        return { reason: refused === 'outside-scope' ? 'outside-scope' : 'unavailable' }
+      // Was vorher schon gelang, steht: Dann nennt die Antwort je Pull Request, wie es ausging.
+      for (const index of open) results[index] = { pull: orders[index]!.pull, reason: 'unavailable' }
+      break
     }
     if (results.some((result) => 'changed' in result && result.changed)) changed(root)
     return { value: results }
@@ -55,12 +59,15 @@ const TOLD: Record<Extract<TicketLinkResult, { reason: string }>['reason'], Pull
   ...{ damaged: 'damaged', copies: 'damaged', stale: 'in-use', busy: 'in-use', unavailable: 'failed' }
 }
 
-/** Dasselbe zu einem Pull Request, für das Handy (`device`) und das Fenster (`owner`), mit deren Gründen. */
-export const linkOne =
-  (linkTickets: LinkTickets, kind: 'device' | 'owner'): ImplOf<'pull-request-tickets', 'main'>['link'] =>
+/** Das eine Ergebnis zu einem Pull Request, mit den Gründen, die Handy und Fenster kennen. */
+export const oneTold = (result: TicketLinkResult | undefined): { total: number } | { reason: PullTicketsRefusal } =>
+  !result ? { reason: 'failed' } : 'reason' in result ? { reason: TOLD[result.reason] } : { total: result.total }
+
+/** Für das Handy: ein Pull Request je Aufruf. */
+export const linkFromDevice =
+  (linkTickets: LinkTickets): ImplOf<'pull-request-tickets', 'main'>['link'] =>
   async ({ root, ...order }) => {
-    const answer = await linkTickets(root, { kind }, [order])
-    const [result] = 'value' in answer ? answer.value : []
-    if (!result) return { reason: 'failed' }
-    return 'reason' in result ? { reason: TOLD[result.reason] } : { value: { total: result.total } }
+    const answer = await linkTickets(root, { kind: 'device' }, [order])
+    const told = oneTold('value' in answer ? answer.value[0] : undefined)
+    return 'reason' in told ? told : { value: told }
   }

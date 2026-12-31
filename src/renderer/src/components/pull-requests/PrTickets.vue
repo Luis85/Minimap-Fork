@@ -4,20 +4,15 @@ import { computed, ref } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrTickets } from '../../composables/use-pr-tickets'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { active } from '../../pull-requests/list'
+import PrTicketList from './PrTicketList.vue'
 import PrTicketSearch from './PrTicketSearch.vue'
 
 const props = defineProps<{ pr: PullRequest }>()
-const actions = useSidebarActions()
 const t = usePrMessages()
 const words = computed(() => t.value.pullRequests.progress)
 const { state, failed, busy, problem, change } = usePrTickets(() => props.pr.id)
-const items = computed(() =>
-  (state.value?.tickets.items ?? []).toSorted((a, b) => Number(!!a.built) - Number(!!b.built))
-)
-const linked = computed(() => items.value.flatMap(({ path }) => path ?? []))
-const total = computed(() => state.value?.tickets.total ?? 0)
+const linked = computed(() => (state.value?.tickets.items ?? []).flatMap(({ path }) => path ?? []))
 const changeable = computed(() => props.pr.local && active(props.pr))
 const searching = ref(false)
 </script>
@@ -30,32 +25,12 @@ const searching = ref(false)
       <progress :value="state.progress.built" :max="state.progress.total" aria-hidden="true" />
       <details>
         <summary>{{ words.built(state.progress) }}</summary>
-        <ul>
-          <li v-for="(ticket, index) in items" :key="ticket.path ?? index" class="pr-row">
-            <button
-              v-if="ticket.path !== undefined && !ticket.missing"
-              type="button"
-              class="pr-entry"
-              @click="actions.openTicket(ticket.path)"
-            >
-              {{ ticket.name }}<small>{{ ticket.state }}</small>
-            </button>
-            <span v-else class="pr-entry gone">
-              {{ ticket.name }}<small>{{ ticket.state ?? words.missing }}</small>
-            </span>
-            <button
-              v-if="changeable && ticket.path !== undefined"
-              type="button"
-              class="button quiet"
-              :disabled="busy"
-              :aria-label="words.unlink(ticket.name)"
-              @click="change(ticket.path, false)"
-            >
-              ×
-            </button>
-          </li>
-        </ul>
-        <p v-if="total > items.length" class="pr-muted">{{ words.first(items.length, total) }}</p>
+        <PrTicketList
+          :tickets="state.tickets"
+          :changeable="changeable"
+          :disabled="busy"
+          @unlink="change($event, false)"
+        />
       </details>
     </template>
     <p v-else class="pr-muted">{{ words.none }}</p>
@@ -77,27 +52,12 @@ progress {
   overflow: hidden;
   background: var(--inset);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 progress::-webkit-progress-bar {
   background: transparent;
 }
 progress::-webkit-progress-value {
   background: var(--green);
-}
-ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-li.pr-row {
-  flex-wrap: nowrap;
-}
-.pr-entry {
-  flex: 1;
-  min-width: 0;
-}
-.pr-entry.gone {
-  cursor: default;
 }
 </style>

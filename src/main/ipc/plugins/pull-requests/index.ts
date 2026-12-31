@@ -37,7 +37,7 @@ import { createPullRequestEvents } from './events'
 import { pullRequestLookUps } from './look-ups'
 import { pullRequestHandlers } from './operations'
 import { pullRequestSessions } from './sessions'
-import { linkOne, ticketLinks } from './ticket-links'
+import { linkFromDevice, ticketLinks } from './ticket-links'
 import { createPullRequestStreams } from './streams'
 import { pullRequestViews } from './view'
 
@@ -142,7 +142,6 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       linkTickets: ticketLinks({ service, backlogOf, changed: (root) => core.autopilot.touch(root) }),
       reads: context.own(createReads()),
       ...pullRequestViews(core, service),
-      ownView: pullRequestViews(core, service, { kind: 'owner' }).view,
       sessions: pullRequestSessions(service)
     }
   },
@@ -150,11 +149,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   capabilities: {
     'pull-request-view': ({ provided }) => provided.view,
     'pull-request-sessions': ({ provided }) => provided.sessions,
-    'pull-request-tickets': ({ provided }) => ({ link: linkOne(provided.linkTickets, 'device') }),
+    'pull-request-tickets': ({ provided }) => ({ link: linkFromDevice(provided.linkTickets) }),
     'pull-request-handover': ({ provided }) => provided.handover
   },
   operations: ({ provided: { service, linkTickets } }) => pullRequestHandlers({ ...service, linkTickets }),
-  routes(router, { core }, { provided: { service, reads, ownView, linkTickets } }) {
+  routes(router, { core }, { provided: { service, reads, view } }) {
     const root = (sender: WindowConnection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
     const readKey = ({ id }: WindowConnection, read: string) => id + ' ' + read
@@ -173,6 +172,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         list: lookUps.list,
         inspect: lookUps.inspect,
         claim: lookUps.claim,
+        linkTickets: lookUps.linkTickets,
         workflows: async (input, sender) => {
           if (input.op === 'list' || input.op === 'logs') return lookUps.workflows(input, sender)
           const path = root(sender)
@@ -216,16 +216,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         tickets: async ({ id }, sender) => {
           const path = root(sender)
           if (!path) return absent
-          const read = await ownView.content({ root: path, id })
+          const read = await view.content({ root: path, id })
           if ('reason' in read) return read
-          const { glance, view } = read.value
-          return { value: { tickets: view.tickets, ...(glance.progress && { progress: glance.progress }) } }
-        },
-        linkTickets: async ({ id, link, unlink }, sender) => {
-          const path = root(sender)
-          if (!path) return { reason: 'failed' }
-          const done = await linkOne(linkTickets, 'owner')({ root: path, pull: id, link, unlink })
-          return 'value' in done ? done.value : { reason: done.reason === 'unavailable' ? 'failed' : done.reason }
+          const { glance, view: shown } = read.value
+          return { value: { tickets: shown.tickets, ...(glance.progress && { progress: glance.progress }) } }
         },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)

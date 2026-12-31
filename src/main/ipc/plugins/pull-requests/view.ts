@@ -59,6 +59,9 @@ interface Shared {
 
 type Shut = { reason: 'outside-scope' }
 
+/** Was für ein Gerät zu ist, fehlt überall, auch im Fenster. */
+const viewer = { kind: 'device' } as const
+
 const refusal = (reason: PrReason | 'outside-scope') =>
   ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
 const only = (id: string) => (items: readonly PullRequest[]) => items.filter((pr) => pr.id === id)
@@ -69,9 +72,7 @@ const COMPARE_MS = 500
 
 export function pullRequestViews(
   parts: Parts,
-  service: Service,
-  /** Für wen: Was für ein Gerät zu ist, fehlt ihm überall; das Fenster sieht alles. */
-  viewer: { readonly kind: 'device' | 'owner' } = { kind: 'device' }
+  service: Service
 ): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
   const files = agentView(parts.files, viewer)
   /** Die Läufe hinter den Checks des Projekts; was sich nicht lesen lässt, fehlt. */

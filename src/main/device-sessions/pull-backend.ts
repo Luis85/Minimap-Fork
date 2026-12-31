@@ -5,7 +5,7 @@ import type { RemotePulls } from '../ports/remote-control'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { BacklogFeatures } from '../ports/backlog-features'
 import type { projectIds } from './phone-ids'
-import type { remotePulls } from './pulls'
+import type { PullTarget, remotePulls } from './pulls'
 import type { pullSessionAccess } from './pull-sessions'
 
 const nothing = (): RemotePullList => ({ rows: [], branches: [], projects: [] })
@@ -30,22 +30,39 @@ export function createPullBackend(
     return (await projects.checked(project)) ? value : nothing()
   }
 
-  async function inspect(project: string, id: string, signal: AbortSignal, part?: PullPart) {
+  /** Sein Ort im geprüften Projekt; `undefined`, wenn es nicht (mehr) offen ist oder er nicht dazugehört. */
+  async function placed(project: string, id: string) {
     const root = await projects.checked(project)
-    if (signal.aborted || !root || !pulls.available()) return
-    const target = pulls.targetOf(id, root.path)
-    if (!target) return
-    const only = typeof part === 'object' ? part : undefined
-    const [details, sessions, ticket] = await Promise.all([
-      only || part === 'sessions' ? undefined : pulls.readAt(id, target, signal),
-      only || part === 'details' ? undefined : pullSessions.listAt(id, target),
-      only && pulls.ticketAt(target, only.ticket)
+    return root && pulls.available() ? pulls.targetOf(id, root.path) : undefined
+  }
+
+  async function inspect(project: string, id: string, signal: AbortSignal, part?: PullPart) {
+    const target = await placed(project, id)
+    if (signal.aborted || !target) return
+    const read =
+      typeof part === 'object'
+        ? await ticketAt(target, part.ticket)
+        : await detailsAt(project, id, { target, signal, part })
+    return Object.keys(read).length && !signal.aborted && (await placed(project, id)) ? read : undefined
+  }
+
+  async function ticketAt(target: PullTarget, path: string) {
+    const ticket = await pulls.ticketAt(target, path)
+    return ticket ? { ticket } : {}
+  }
+
+  async function detailsAt(
+    project: string,
+    id: string,
+    { target, signal, part }: { target: PullTarget; signal: AbortSignal; part: 'details' | 'sessions' | undefined }
+  ) {
+    const [details, sessions] = await Promise.all([
+      part === 'sessions' ? undefined : pulls.readAt(id, target, signal),
+      part === 'details' ? undefined : pullSessions.listAt(id, target)
     ])
-    if (signal.aborted || (!details && !sessions && !ticket)) return
-    if (!(await projects.checked(project)) || !pulls.available() || !pulls.targetOf(id, root.path)) return
     // Die Kennung des Projekts braucht das Handy für Aufträge an seine Checks (checks/23).
     const known = details && 'view' in details ? { ...details, projectId: project } : details
-    return { ...(known && { details: known }), ...(sessions && { sessions }), ...(ticket && { ticket }) }
+    return { ...(known && { details: known }), ...(sessions && { sessions }) }
   }
 
   /** Mit dem Projekt: Tickets verknüpfen geht so, bevor die Plattform antwortet (530). */
