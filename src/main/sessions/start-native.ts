@@ -12,6 +12,7 @@ import type { NativeConversation as Item } from './native-conversation'
 
 /** Der Blick des eigenen Fensters für den Turn (agenten-zugriff/11), wie `item.start` ihn nimmt. */
 type GlanceSource = NonNullable<Parameters<Item['start']>[5]>
+type StartReply = Awaited<ReturnType<Item['start']>>
 
 interface NativeStartOptions {
   by?: string
@@ -62,15 +63,7 @@ async function prepareAndStart(
   const inputDigest = commandDigest(input)
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
   if ('reason' in prepared) return prepared
-  const { branch, idea, conversation } = item.entry
-  const opens = branch && !idea && conversation.history.length === 0
-  const draft = {
-    ...prepared.draft,
-    ...(prepared.textOnly && { contextOmitted: true as const }),
-    ...(opens && { frame: promptText?.('main.frame') }),
-    ...(woken && { woken })
-  }
-  // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
+  const draft = frameDraft(item, prepared, promptText, woken)
   let locked = false
   const alive = async () => {
     if (!current() || (checkReferences && !(await checkReferences()))) return false
@@ -78,13 +71,13 @@ async function prepareAndStart(
     return !locked
   }
   // Wirft der Start, bleibt offen, ob der Auftrag hinausging: ungewiss, nie erneut (D22).
-  let reply: Awaited<ReturnType<typeof item.start>> | { reason: 'unclear' } = { reason: 'unclear' }
+  let reply: StartReply = { reason: 'unclear' }
   // Ein Speicherfehler vor `provider.start` ist eine Ablehnung, danach ungewiss (D22).
   let handedOver = false
   try {
     // Die Vormerkung überlebt einen unvollständigen Verlauf. Ohne den zugehörigen
     // Auftrag ist die Antwort ungewiss. Neue Quellen bleiben für den nächsten Auftrag.
-    if (prepared.repeated && !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)) {
+    if (missingRepeatedCommand(item, input, prepared.repeated)) {
       reply = { reason: 'wrong-request' }
       return { reason: 'unclear' } as const
     }
@@ -109,11 +102,11 @@ async function prepareAndStart(
       by,
       profileSource
     )
-    if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
+    if (deniedByContext(locked, reply)) reply = { reason: 'wrong-request' }
     // Die alte Antwort bleibt für eine unveränderte Anfrage gültig. Neu vorgemerkte
     // Quellen gibt die Abrechnung zurück. Ein neu angeforderter Grundkontext
     // ändert dagegen schon die Anfrage, also darf sie keinen alten Erfolg melden.
-    if (!handedOver && ('value' in reply || reply.reason === 'unclear')) {
+    if (isPreviousReply(handedOver, reply)) {
       const previous = reply
       reply = { reason: 'wrong-request' }
       if (!prepared.addedBase) return previous
@@ -122,4 +115,33 @@ async function prepareAndStart(
   } finally {
     await prepared.settle(reply, handedOver)
   }
+}
+
+function frameDraft(
+  item: Item,
+  prepared: { draft: NativeDraft; textOnly?: boolean },
+  promptText?: PromptTextOf,
+  woken?: WokenBy[]
+) {
+  const { branch, idea, conversation } = item.entry
+  const opens = branch && !idea && conversation.history.length === 0
+  return {
+    ...prepared.draft,
+    ...(prepared.textOnly && { contextOmitted: true as const }),
+    ...(opens && { frame: promptText?.('main.frame') }),
+    ...(woken && { woken })
+  }
+}
+
+function missingRepeatedCommand(item: Item, input: NativeDraft, repeated: boolean | undefined) {
+  return repeated && !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)
+}
+
+// Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
+function deniedByContext(locked: boolean, reply: StartReply) {
+  return locked && 'reason' in reply && reply.reason === 'permission-required'
+}
+
+function isPreviousReply(handedOver: boolean, reply: StartReply) {
+  return !handedOver && ('value' in reply || reply.reason === 'unclear')
 }
