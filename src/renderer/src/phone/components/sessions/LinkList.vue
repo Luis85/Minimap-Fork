@@ -4,7 +4,11 @@ import { computed } from 'vue'
 import { linkKey, linkKinds, linkName, type ChatLink } from '../../../../../shared/sessions/chat-links'
 import { useRemoteText } from '../../composables/use-remote-text'
 
-const props = defineProps<{ links: readonly T[] }>()
+const props = defineProps<{
+  links: readonly T[]
+  /** Ob ein Tipp etwas öffnen kann; was nicht, ist kein Knopf. */
+  reachable?: (link: T) => boolean
+}>()
 const emit = defineEmits<{ open: [link: T] }>()
 defineSlots<{ default?(props: { link: T; label: string }): unknown }>()
 const t = useRemoteText()
@@ -20,7 +24,7 @@ function rowOf(link: T) {
     by === 'agent' && words.byAgent
   ]
   // Ein Pull Request ohne Nummer steht noch in keinem Backlog.
-  const opens = state !== 'gone' && (kind !== 'pull-request' || isNumber(id))
+  const opens = state !== 'gone' && (kind !== 'pull-request' || isNumber(id)) && (props.reachable?.(link) ?? true)
   return {
     ...{ link, title, key: linkKey(link), name: linkName(words.kinds[kind], link, title) },
     notes: notes.filter(Boolean).join(' · '),

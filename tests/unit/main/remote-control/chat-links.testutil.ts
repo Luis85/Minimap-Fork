@@ -41,7 +41,7 @@ export async function linkedChat(
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
   vi.spyOn(sources.clock, 'wait').mockImplementation(() => new Promise(() => {}))
-  const { own, disconnect, of } = linkedChats(sessions, sources)
+  const { own, disconnect, of, ofEach } = linkedChats(sessions, sources)
   const ask = (input: Omit<Parameters<typeof own>[0], 'environment' | 'session'> = {}) =>
     own({ environment: root, session, ...input })
   const asked = () => (item.snapshot.phase === 'active' ? openRequests(item.snapshot) : [])
@@ -55,5 +55,5 @@ export async function linkedChat(
   }
   const at = (ref: LinkRef) => links.state.targets.find(({ kind, id }) => kind === ref.kind && id === ref.id)!.sessions
   const human = async (ref: LinkRef) => links.inFile(ref, session)
-  return { ask, own, of, item, links, sessions, session, asked, decide, at, human, disconnect }
+  return { ask, own, of, ofEach, item, links, sessions, session, asked, decide, at, human, disconnect }
 }

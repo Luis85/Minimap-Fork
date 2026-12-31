@@ -2,6 +2,7 @@ import type { LinkFailure, LinkMark, LinkMarks, LinkPlaces, LinkTarget } from '@
 import {
   onBoard,
   onlyMarked,
+  onlyOne,
   sameLink,
   type LinkKind,
   type LinkRef,
@@ -35,6 +36,14 @@ export function memoryLinks(targets: LinkTarget[] = []) {
     const onlyLinked = one.kind === 'ticket' && !working ? [...(merely ?? []), session] : merely
     return { ...one, sessions: [...one.sessions, session], onlyLinked: onlyLinked?.length ? onlyLinked : undefined }
   }
+  /** Wie die echte Ablage (`attachSession`): Ein neuer Arbeitsstand löst die Session still von jedem anderen. */
+  const leaveOthers = (ref: LinkRef, session: string) => {
+    state.targets = state.targets.map((one) =>
+      one.kind === ref.kind && !sameLink(one, ref)
+        ? { ...one, sessions: one.sessions.filter((id) => id !== session) }
+        : one
+    )
+  }
   /** Ein Mensch verknüpft am Rechner: Tickets und Features merken es sich in ihrer Datei. */
   const inFile = (ref: LinkRef, session: string) => {
     state.targets = state.targets.map((one) =>
@@ -55,7 +64,11 @@ export function memoryLinks(targets: LinkTarget[] = []) {
       state.targets.find((one) => sameLink(one, { kind: 'ticket', id }))?.sessions ?? [],
     onlyInWorktree: async (_root, refs) => refs.map((ref) => state.unmerged.some((one) => sameLink(one, ref))),
     link: async (_root, wishes, { sessionId }) =>
-      wishes.map((wish) => put(wish, (one) => joined(one, sessionId, wish))),
+      wishes.map((wish) => {
+        const failure = put(wish, (one) => joined(one, sessionId, wish))
+        if (failure === undefined && onlyOne(wish.kind)) leaveOthers(wish, sessionId)
+        return failure
+      }),
     unlink: async (_root, refs, gone) =>
       refs.map((ref) =>
         put(ref, (one) => ({

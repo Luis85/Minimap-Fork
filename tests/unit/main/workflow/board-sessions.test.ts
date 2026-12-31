@@ -46,14 +46,16 @@ const linked = (one: BoardSession): BoardSession => ({ ...one, linked: true })
 describe('bloß verknüpft oder an der Arbeit (536)', () => {
   const snapshot = board(['01', 'Eins', ['s1']], ['02', 'Zwei'])
 
-  it('nennt nur, was weder in der Datei steht noch an ihm arbeitet', () => {
+  it('nennt, wozu eine Zeile es sagt, auch in der Datei, und keine, die daran arbeitet', () => {
     const rows = [
       ...[linked(row('chat/01', 'Eins')), linked(row('chat/01', 'Eins', 's2'))],
       ...[row('chat/02', 'Zwei', 's3'), linked(row('chat/02', 'Zwei', 's3'))]
     ]
     const { tickets } = withBoardSessions(snapshot, rows)
-    expect(tickets.map(({ onlyLinked }) => onlyLinked)).toEqual([['s2'], undefined])
-    expect(withTicketSessions(snapshot.tickets[0]!, rows)).toMatchObject({ sessions: ['s1', 's2'], onlyLinked: ['s2'] })
+    expect(tickets.map(({ onlyLinked }) => onlyLinked)).toEqual([['s1', 's2'], undefined])
+    expect(withTicketSessions(snapshot.tickets[0]!, rows)).toMatchObject({
+      ...{ sessions: ['s1', 's2'], onlyLinked: ['s1', 's2'] }
+    })
   })
 })
 

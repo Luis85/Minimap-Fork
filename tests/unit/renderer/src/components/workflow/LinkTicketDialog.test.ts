@@ -5,6 +5,7 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { mountWithApp } from '@tests/unit/mount'
 import LinkTicketDialog from '@src/renderer/src/components/workflow/LinkTicketDialog.vue'
 import { seedWorkflow, settle } from './test-support'
+import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowWritesStore } from '@src/renderer/src/stores/workflow-writes'
 import { sid } from '@tests/fakes/session-id'
 
@@ -161,6 +162,48 @@ describe('LinkTicketDialog', () => {
     await settle()
     expect(relink).toHaveBeenCalledExactlyOnceWith('s-1', undefined, { feature: 'alpha' })
     expect(wrapper.emitted('close')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('setzt den Fokus nach dem Lösen auf das nächste „Lösen“, ohne eines ins Filterfeld (remote-control/536)', async () => {
+    const { wrapper, relink, pinia } = mountDialog([
+      t('alpha', '01', { sessions: ['s-1'] }),
+      t('alpha', '02', { sessions: ['s-1'] })
+    ])
+    const board = useWorkflowStateStore(pinia)
+    relink.mockImplementation(async (_session, _target, from) => {
+      const tickets = board.snapshot!.tickets.map((one) =>
+        from && 'path' in from && one.path === from.path ? { ...one, sessions: [] } : one
+      )
+      board.snapshot = { ...board.snapshot!, tickets }
+      return true
+    })
+    const focused = () => document.activeElement?.getAttribute('aria-label')
+    await wrapper.get('button.unlink').trigger('click')
+    await settle()
+    expect(focused()).toBe('Verknüpfung mit Alpha #02 lösen')
+    await wrapper.get('button.unlink').trigger('click')
+    await settle()
+    expect(document.activeElement).toBe(wrapper.get('input.filter').element)
+    wrapper.unmount()
+  })
+
+  it('hält gleichnamige Ziele auseinander', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper, pinia } = mountDialog(
+      [],
+      [
+        feature({ id: 'a', title: 'Gleich', sessions: ['s-1'] }),
+        feature({ id: 'b', title: 'Gleich', sessions: ['s-1'] })
+      ]
+    )
+    expect(currents(wrapper)).toEqual(['Gleich', 'Gleich'])
+    // Doppelte Schlüssel meldet Vue erst beim nächsten Zeichnen.
+    const board = useWorkflowStateStore(pinia)
+    board.snapshot = { ...board.snapshot!, features: board.snapshot!.features.toReversed() }
+    await nextTick()
+    expect(warned.mock.calls.flat().join()).not.toContain('Duplicate keys')
+    warned.mockRestore()
     wrapper.unmount()
   })
 })

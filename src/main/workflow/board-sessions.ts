@@ -20,9 +20,12 @@ function holderOf(row: Named, targets: readonly Named[]): string | undefined {
 const joined = <T extends { sessions: SessionId[] }>(one: T, rows: readonly BoardSession[] | undefined): T =>
   rows?.length ? { ...one, sessions: [...new Set([...one.sessions, ...rows.map(({ session }) => session)])] } : one
 
-/** Beim Ticket dazu, welche bloß verknüpft sind; wer in der Datei steht, arbeitet an ihm (remote-control/536). */
+/**
+ * Beim Ticket dazu, welche bloß verknüpft sind. Das sagt nur eine Zeile mit `linked`, auch zu einer Session in der Datei;
+ * ohne eine arbeitet daran, wer dort steht (remote-control/536).
+ */
 function joinedTicket(ticket: Ticket, rows: readonly BoardSession[] = []): Ticket {
-  const working = new Set([...ticket.sessions, ...rows.flatMap(({ linked, session }) => (linked ? [] : [session]))])
+  const working = new Set(rows.flatMap(({ linked, session }) => (linked ? [] : [session])))
   const onlyLinked = [...new Set(rows.map(({ session }) => session))].filter((id) => !working.has(id))
   return { ...joined(ticket, rows), ...(onlyLinked.length > 0 && { onlyLinked }) }
 }
@@ -71,6 +74,23 @@ export const needsBoard = (kind: BoardSession['kind'], { id, title }: Named, row
 /** Die Tickets, wie `looseFrom` sie braucht. */
 export const namedTickets = (tickets: readonly Ticket[]): Named[] =>
   tickets.map((ticket) => ({ id: ticketId(ticket), title: ticket.title }))
+
+/**
+ * Was sich der Rechner merkt, wenn eine Session in die Datei kommt. Verknüpft der Nutzer sie bloß (`linked`), eine Zeile,
+ * die das sagt; war sie schon am Ticket (`known`), bleibt es, wie es war. Sonst arbeitet sie daran, und eine Zeile
+ * braucht es nur, wenn eine andere noch das Gegenteil sagt.
+ */
+export function rowForLink(
+  ticket: Ticket,
+  { sessionId: session, linked, known }: { sessionId: SessionId; linked?: true | undefined; known: boolean },
+  rows: readonly BoardSession[]
+): BoardSession | undefined {
+  const row = { kind: 'ticket' as const, id: ticketId(ticket), title: ticket.title, session }
+  if (linked) return known ? undefined : { ...row, linked }
+  const denied = (one: BoardSession) =>
+    one.linked && one.kind === 'ticket' && one.session === session && (one.id === row.id || one.title === row.title)
+  return rows.some(denied) ? row : undefined
+}
 
 /** Ein einzelnes Ticket nach dem Schreiben, wie das Board es zeigt. */
 export function withTicketSessions(ticket: Ticket, rows: readonly BoardSession[]): Ticket {

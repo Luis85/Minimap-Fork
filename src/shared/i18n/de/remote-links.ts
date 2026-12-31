@@ -33,6 +33,12 @@ export const remoteLinks = {
   /** Die Überschrift einer Frage nach mehreren; je Ziel folgt eine Zeile. */
   releaseMany: (count: number): string => `${count} Verknüpfungen lösen?`,
   changeMany: (count: number): string => `${count} Verknüpfungen ändern?`,
+  /** Je Zeile einer gemischten Frage: was mit diesem Ziel geschieht. */
+  lines: {
+    release: (target: string): string => `Lösen: ${target}`,
+    replace: (old: string, target: string): string => `Ersetzen: ${old} durch ${target}`,
+    source: (target: string): string => `Verknüpfen, statt nur zu lesen: ${target}`
+  },
   release: (target: string): string => `Verknüpfung mit ${target} lösen`,
   source: (target: string): string => `${target} verknüpfen, statt nur daraus zu lesen?`,
   replace: (old: string, target: string): string => `${target} statt ${old} verknüpfen?`

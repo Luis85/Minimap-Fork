@@ -8,7 +8,7 @@
  * man löst (remote-control/536). Die Spalte eines Tickets bleibt
  * (`writes.relinkSession`).
  */
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowWritesStore } from '../../stores/workflow-writes'
@@ -35,10 +35,12 @@ const anyOpen = computed(() => anyLinkable(board.features))
 /** Wo die Session jetzt hängt, als „Alpha #02“ oder „Alpha“. */
 const current = computed(() =>
   sessionOwners(writes.linkIdsOf(props.sessionId), board.tickets, board.features).map((owner) => {
-    if ('feature' in owner) return { place: owner, name: featureTitle(board.features, owner.feature) }
+    if ('feature' in owner)
+      return { place: owner, key: `feature ${owner.feature}`, name: featureTitle(board.features, owner.feature) }
     const found = board.tickets.find(({ path }) => path === owner.path)
     return {
       place: owner,
+      key: owner.path,
       name: found ? `${featureTitle(board.features, found.feature)} #${found.number}` : owner.path
     }
   })
@@ -56,8 +58,17 @@ async function once(write: () => Promise<boolean>): Promise<void> {
 
 const linkTo = (target: BoardLink): Promise<void> =>
   once(() => writes.relinkSession(props.sessionId, target).finally(() => emit('close')))
-/** Der Dialog bleibt offen: Es kann mehr als eine zu lösen sein. */
-const release = (place: BoardLink): Promise<void> => once(() => writes.relinkSession(props.sessionId, undefined, place))
+const list = useTemplateRef('list')
+/** Der Dialog bleibt offen: Es kann mehr als eine zu lösen sein. Der Fokus geht zur nächsten, ohne eine zum Filter. */
+async function release(place: BoardLink, at: number): Promise<void> {
+  // Mit der letzten Verknüpfung verschwindet auch die Liste.
+  const form = list.value?.closest('form')
+  await once(() => writes.relinkSession(props.sessionId, undefined, place))
+  await nextTick()
+  const next = form?.querySelectorAll<HTMLElement>('button.unlink')[at]
+  const field = next ?? form?.querySelector<HTMLElement>('input.filter')
+  field?.focus()
+}
 const link = (path: string): Promise<void> => linkTo({ path })
 const linkFeature = (id: string): Promise<void> => linkTo({ feature: id })
 
@@ -74,15 +85,15 @@ function linkFirst(): void {
     @close="emit('close')"
     @submit="linkFirst"
   >
-    <ul v-if="current.length" class="current">
-      <li v-for="{ place, name } in current" :key="name">
+    <ul v-if="current.length" ref="list" class="current">
+      <li v-for="({ place, key, name }, at) in current" :key="key">
         <span>{{ name }}</span>
         <button
           type="button"
           class="button quiet unlink"
           :aria-label="t.workflow.links.unlinkFrom(name)"
           :disabled="busy"
-          @click="release(place)"
+          @click="release(place, at)"
         >
           {{ t.workflow.links.unlink }}
         </button>

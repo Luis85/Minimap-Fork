@@ -1,6 +1,7 @@
 /**
  * Die Ziele der Sessions eines Agenten (remote-control/536). Sessions einer anderen Arbeitskopie desselben Projekts haben
- * ihre eigene Projektkennung; jede wird einzeln gelesen. Ein älterer Rechner kennt den Weg nicht: Dann bleibt es leer.
+ * ihre eigene Projektkennung; jede wird einzeln gelesen, eine nach der anderen: Der Rechner liest dafür Board, Pull
+ * Requests und Git. Ein älterer Rechner kennt den Weg nicht: Dann bleibt es leer.
  */
 import { computed, shallowRef, watch, onScopeDispose, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
@@ -13,18 +14,32 @@ export function useAgentLinks(address: string, rows: Readonly<Ref<readonly Remot
   const { send } = useConnection()
   const links = shallowRef<readonly RemoteAgentLink[]>([])
   const left = new AbortController()
-  /** Die Projekte seiner Sessions und welche es sind; nur wenn sich das ändert, liest es neu. */
+  /** Die Projekte seiner Sessions und welche es sind; nur wenn sich diese Menge ändert, liest es neu, nie bei einem Status. */
   const places = computed(() => [...new Set(rows.value.flatMap(({ projectId, home }) => projectId ?? home ?? []))])
-  const watched = computed(() => JSON.stringify([places.value, rows.value.map(({ id, status }) => [id, status])]))
-  let asked = 0
-  async function load(): Promise<void> {
-    const turn = ++asked
-    const read = await Promise.all(places.value.map((project) => readAgentLinks(send, project, address, left.signal)))
-    if (left.signal.aborted || turn !== asked) return
-    const found = read.flatMap((one) => ('reason' in one ? [] : one.links))
-    // Ließ sich gerade nichts lesen, bleibt das Gelesene stehen.
-    if (!found.length && read.some((one) => 'reason' in one)) return
+  const watched = computed(() => JSON.stringify([places.value.toSorted(), rows.value.map(({ id }) => id).toSorted()]))
+  /** Je Projekt das zuletzt Gelesene: Lässt sich eines gerade nicht lesen, bleibt seines stehen. */
+  const known = new Map<string, readonly RemoteAgentLink[]>()
+  let [underway, again] = [false, false]
+  async function read(): Promise<void> {
+    const asked = places.value
+    for (const project of asked) {
+      const answer = await readAgentLinks(send, project, address, left.signal)
+      if (left.signal.aborted) return
+      if (!('reason' in answer)) known.set(project, answer.links)
+    }
+    const found = asked.flatMap((project) => known.get(project) ?? [])
     links.value = [...new Map(found.map((one) => [linkKey(one), one])).values()]
+  }
+  /** Höchstens ein Durchgang zugleich; was dazwischen kommt, holt genau einer danach. */
+  async function load(): Promise<void> {
+    again = true
+    if (underway) return
+    underway = true
+    while (again && !left.signal.aborted) {
+      again = false
+      await read()
+    }
+    underway = false
   }
   watch(watched, () => void load(), { immediate: true })
   onScopeDispose(() => left.abort())

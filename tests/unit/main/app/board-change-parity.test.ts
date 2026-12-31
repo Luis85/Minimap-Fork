@@ -72,6 +72,13 @@ const CHANGES: [string, BoardTicketChange, string, object, string][] = [
     { session: 's3', column: 'build' },
     's3'
   ],
+  [
+    OPEN,
+    { kind: 'linkSession', sessionId: sid('s3'), linked: true },
+    'board.link-session',
+    { session: 's3', linked: true },
+    's3'
+  ],
   [OPEN, { kind: 'unlinkSession', sessionIds: [sid('s1')] }, 'board.unlink-session', { sessions: ['s1'] }, 's2']
 ]
 

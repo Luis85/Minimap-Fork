@@ -250,6 +250,24 @@ describe('Auf der Seite des Agenten', () => {
     expect(page.find('section[aria-label="Verknüpft"]').exists()).toBe(true)
   })
 
+  it('bietet ein Ziel ohne sichtbare Session nicht zum Antippen an und öffnet über jede, die in der Liste steht', async () => {
+    computer.rows[0]!.agent = mia.address
+    computer.agentLinks.set(`${project}/${mia.address}`, {
+      links: [
+        { kind: 'ticket', id: 'chat/01', title: 'Eins', session: 'nirgends' },
+        { kind: 'ticket', id: 'chat/02', title: 'Zwei', session: 't' }
+      ]
+    })
+    computer.linked.set('t/ticket/chat%2F02', { title: 'Zwei', text: 'Alle Zeilen.' })
+    const page = await agentPage('Mia')
+    const section = page.get('section[aria-label="Verknüpft"]')
+    expect(section.findAll('li')).toHaveLength(2)
+    expect(section.findAll('button.target').map((one) => one.text())).toEqual([expect.stringContaining('Zwei')])
+    await section.get('button.target').trigger('click')
+    await settle()
+    expect(page.text()).toContain('Alle Zeilen.')
+  })
+
   it('zeigt bei einem älteren Rechner, der den Weg nicht kennt, keinen Abschnitt', async () => {
     computer.rows[0]!.agent = mia.address
     const page = await agentPage('Mia')

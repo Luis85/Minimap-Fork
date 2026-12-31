@@ -53,7 +53,7 @@ import type { Connection } from '../ports/connection'
 import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { linkStarted } from './link-started'
-import type { BoardWrite } from '../workflow'
+import { withTicketSessions, type BoardWrite } from '../workflow'
 
 import { ticketTurn, type TicketTurns } from './ticket-turn'
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
@@ -164,7 +164,8 @@ async function planStart(
   if (!entry) return early('ticket-unreadable')
   const found = await selectedTicket(deps.files, environmentPath, entry, existing, settings)
   if ('reason' in found) return found
-  const { ticket, base } = found
+  const { base } = found
+  const ticket = withTicketSessions(found.ticket, deps.board.sessions?.of(environmentPath) ?? [])
   const language = deps.language()
   const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
   if (typeof template === 'string') return early(template)
@@ -184,7 +185,7 @@ async function planStart(
   const needed = neededFiles(base === environmentPath, entry, feature)
   return {
     entry,
-    ...found,
+    ...{ ...found, ticket },
     needed,
     config,
     owner,

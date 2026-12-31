@@ -1,6 +1,7 @@
 /**
  * Sessions an Tickets und Features, die ein Agent verknüpfte (remote-control/265): nur auf diesem Rechner, damit keine
- * Kennung ins Repository gerät. Was ein Mensch am Board verknüpft, steht weiter in den Dateien (`sessions:`).
+ * Kennung ins Repository gerät. Was ein Mensch am Board verknüpft, steht weiter in den Dateien (`sessions:`); eine Zeile
+ * hier sagt dazu nur, dass es bloß verknüpft ist (remote-control/536).
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Disposable } from './disposable'
@@ -12,7 +13,10 @@ export interface BoardSession {
   /** Wie das Ziel hieß; daran findet das Board es nach einem Umzug wieder. */
   title: string
   session: SessionId
-  /** Bloß verknüpft; ohne das Feld arbeitet die Session daran, auch in jeder älteren Zeile (remote-control/536). */
+  /**
+   * Bloß verknüpft, auch wenn die Session in der Datei steht; ohne das Feld arbeitet sie daran, wie in jeder älteren
+   * Zeile (remote-control/536).
+   */
   linked?: true
 }
 

@@ -23,7 +23,15 @@ import { askOnce } from './ask-once'
 import { readDocument } from './documents'
 import type { NativeItem, RemoteSources } from './sources'
 import { linksIn, type LinksNow } from './links-in'
-import { linkQuestion, plannedLinks, reached, type LinkChanges, type LinkStep, type PlannedLink } from './link-steps'
+import {
+  linkQuestion,
+  overtaken,
+  plannedLinks,
+  reached,
+  type LinkChanges,
+  type LinkStep,
+  type PlannedLink
+} from './link-steps'
 import type { LinksRead } from './wake-links'
 
 interface LinkOrder {
@@ -62,11 +70,13 @@ export function linkedChats(
   /** Je Chat die geänderten Dateien, die sein Agent noch nicht erfuhr, etwa weil der Mensch erst später Ja sagte. */
   const unsaid = new Map<SessionId, Set<string>>()
   /** Woran der letzte Versuch je Chat und Ziel scheiterte; das Ja des Menschen kommt womöglich erst nach dem Aufruf. */
-  const failures = new Map<SessionId, Map<string, LinkFailure>>()
+  const failures = new Map<SessionId, Map<string, TargetRefusal>>()
 
-  function idsOf(item: NativeItem): SessionId[] {
+  const listOfSessions = ({ entry }: NativeItem) => sessions.overview.list(entry.environment).sessions
+  /** `all`: die schon gelesene Sessionliste seines Projekts. */
+  function idsOf(item: NativeItem, all = listOfSessions(item)): SessionId[] {
     const { sessionId } = item.snapshot
-    const listed = sessions.overview.list(item.entry.environment).sessions.find(({ id }) => id === sessionId)
+    const listed = all.find(({ id }) => id === sessionId)
     return [sessionId, ...(listed?.replaces ?? [])]
   }
   const marksOf = (ids: readonly string[]): LinkMark[] =>
@@ -132,18 +142,21 @@ export function linkedChats(
   }
 
   /** Verknüpft und löst erst danach, auch was es ersetzt: Scheitert etwas, geht keine Verknüpfung verloren. */
-  const carryOut = (item: NativeItem, steps: readonly LinkStep[], tell: boolean): Promise<Map<string, LinkFailure>> =>
+  const carryOut = (item: NativeItem, steps: readonly LinkStep[], tell: boolean): Promise<Map<string, TargetRefusal>> =>
     serially(item.snapshot.sessionId, async () => {
-      const failed = new Map<string, LinkFailure>()
+      const failed = new Map<string, TargetRefusal>()
       const now = await read(item)
-      const open = steps.filter((step) => !reached(step, now.links))
+      const wished = steps.filter((step) => !reached(step, now.links))
+      const late = overtaken(wished, now.links)
+      for (const [step, reason] of late) failed.set(keyOf(step), reason)
+      const open = wished.filter((step) => !late.has(step))
       if (!open.length) return failed
       const wanted = open.flatMap((step) => (step.how === 'link' ? [step] : []))
       const fresh = wanted.filter(({ wish }) => !now.links.some((one) => sameLink(one, wish)))
       const marked = fresh.map(({ target }) => target)
       // Zuerst die Marke: Ohne Verknüpfung am Ziel gilt sie nicht, eine Verknüpfung ohne Marke gälte als die des Menschen.
       if (marked.length && !mark(item, now.links, marked))
-        return new Map(open.map((step) => [keyOf(step), 'unavailable']))
+        return new Map([...failed, ...open.map((step) => [keyOf(step), 'unavailable'] as const)])
       const outcomes = wanted.length
         ? await places.link(
             item.entry.environment,
@@ -267,8 +280,9 @@ export function linkedChats(
     if (!first) return []
     try {
       const found = await places.targets(first.entry.environment, chatOf(first), true, { follows: true })
+      const all = listOfSessions(first)
       return items.map((item) => {
-        const ids = idsOf(item)
+        const ids = idsOf(item, all)
         return linksIn(found, marksOf(ids), ids)
       })
     } catch (error) {

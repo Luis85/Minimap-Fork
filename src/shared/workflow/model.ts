@@ -304,7 +304,11 @@ export type BoardTicketChange =
   /** Referenzen als Änderung, nicht als ganze Liste: Was andere ergänzt haben, bleibt. */
   | { kind: 'addReference'; path: string }
   | { kind: 'removeReference'; path: string }
-  | { kind: 'linkSession'; sessionId: SessionId; stage?: string | undefined }
+  /**
+   * Schreibt eine Session ans Ticket. Sie arbeitet dann daran, wie nach jedem Start; `linked`: Der Nutzer verknüpft sie
+   * bloß (remote-control/536), das merkt sich nur der Rechner.
+   */
+  | { kind: 'linkSession'; sessionId: SessionId; stage?: string | undefined; linked?: true | undefined }
   /**
    * Löst eine Session vom Ticket (sessions/55), unter allen ihren IDs (heutige
    * und frühere). Die Spalte bleibt; wird die Liste leer, fällt das Feld weg.

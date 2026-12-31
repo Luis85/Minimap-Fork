@@ -75,6 +75,24 @@ describe('Viele Ziele in einem Aufruf', () => {
     })
   })
 
+  it('hält die Grenze auch bei zwei Aufrufen zugleich', async () => {
+    const { ask } = await linkedChat(
+      'ask-first',
+      numbers(400).map(({ kind, id }) => target(kind, id))
+    )
+    const answers = await Promise.all([ask({ link: numbers(200) }), ask({ link: numbers(200, 201) })])
+    const results = answers.flatMap((one) => ('value' in one ? (one.value.results ?? []) : []))
+    expect(results.filter((one) => 'reason' in one && one.reason === 'too-many')).toHaveLength(200)
+    expect(await ask()).toMatchObject({ value: { links: { length: 200 } } })
+  })
+
+  it('liest für viele Chats die Sessionliste einmal', async () => {
+    const { ofEach, item, sessions } = await linkedChat()
+    const list = vi.spyOn(sessions.overview, 'list')
+    expect(await ofEach([item, item, item])).toHaveLength(3)
+    expect(list).toHaveBeenCalledOnce()
+  })
+
   it('liest die Ziele für hundert nicht öfter als für eines', async () => {
     const wanted = numbers(100)
     const { ask, of, item, links } = await linkedChat(
@@ -141,6 +159,78 @@ describe('Eine Rückfrage für alles, was dem Menschen gehört', () => {
         results: [{ outcome: 'linked' }, { reason: 'declined' }, { reason: 'declined' }]
       }
     })
+  })
+
+  it('löst einen Arbeitsstand des Menschen nicht nebenbei: Der neue wartet mit auf das Ja', async () => {
+    const { ask, human, decide, asked, at, session } = await linkedChat()
+    const next: LinkRef = { kind: 'work-context', id: 'k2' }
+    await human(context)
+    const swap = { link: [next, feature], unlink: [context] }
+    const refused = ask(swap)
+    await vi.waitFor(() => expect(asked()).toHaveLength(1))
+    expect([at(context), at(next), at(feature)]).toEqual([[session], [], [session]])
+    expect(await decide('deny')).toBe('Arbeitsstand: Titel k2 statt Arbeitsstand: Titel k1 verknüpfen?')
+    expect(await refused).toMatchObject({
+      value: { links: [feature, context], results: [{ reason: 'declined' }, {}, { reason: 'declined' }] }
+    })
+    expect(at(context)).toEqual([session])
+  })
+
+  it('ersetzt ihn nach dem Ja und sagt es je Ziel', async () => {
+    const { ask, human, decide } = await linkedChat()
+    const next: LinkRef = { kind: 'work-context', id: 'k2' }
+    await human(context)
+    const allowed = ask({ link: [next], unlink: [context] })
+    await decide('approve')
+    expect(await allowed).toMatchObject({
+      value: { links: [next], results: [{ outcome: 'linked' }, { outcome: 'unlinked' }] }
+    })
+  })
+
+  it('tauscht einen eigenen Arbeitsstand ohne Frage', async () => {
+    const { ask, asked } = await linkedChat()
+    const next: LinkRef = { kind: 'work-context', id: 'k2' }
+    await ask({ link: context })
+    expect(await ask({ link: [next], unlink: [context] })).toMatchObject({
+      value: { links: [next], results: [{ outcome: 'linked' }, { outcome: 'unlinked' }] }
+    })
+    expect(asked()).toEqual([])
+  })
+
+  it('löst auch keinen, den der Mensch erst nach dem Lesen verknüpfte', async () => {
+    const { ask, human, links, at, session } = await linkedChat()
+    const { targets } = links.places
+    vi.spyOn(links.places, 'targets').mockImplementationOnce(async (...order) => {
+      const read = await targets(...order)
+      await human(context)
+      return read
+    })
+    expect(await ask({ link: [{ kind: 'work-context', id: 'k2' }] })).toMatchObject({
+      value: { links: [context], results: [{ reason: 'occupied' }] }
+    })
+    expect(at(context)).toEqual([session])
+  })
+
+  it('sagt in jeder Zeile einer gemischten Frage, was geschieht', async () => {
+    const { ask, human, decide, links } = await linkedChat()
+    links.state.targets = links.state.targets.map((one) => (one.id === 'k2' ? { ...one, read: true } : one))
+    await human(ticket)
+    const next: LinkRef = { kind: 'work-context', id: 'k2' }
+    const reading = ask({ link: [next], unlink: [ticket] })
+    expect(await decide('deny')).toBe(
+      '2 Verknüpfungen ändern?\n' +
+        'Verknüpfen, statt nur zu lesen: Arbeitsstand: Titel k2\nLösen: Ticket chat/01: Titel chat/01'
+    )
+    await reading
+  })
+
+  it('nennt beim Ersetzen beide', async () => {
+    const { ask, human, decide } = await linkedChat()
+    await human(ticket)
+    await human(context)
+    const swap = ask({ link: [{ kind: 'work-context', id: 'k2' }], unlink: [ticket], replace: true })
+    expect((await decide('deny')).split('\n')[1]).toBe('Ersetzen: Arbeitsstand: Titel k1 durch Arbeitsstand: Titel k2')
+    await swap
   })
 
   it('macht aus einem Titel mit Umbruch keine zweite Zeile', async () => {

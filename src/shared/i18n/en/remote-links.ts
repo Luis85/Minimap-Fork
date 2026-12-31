@@ -32,6 +32,12 @@ export const remoteLinks: typeof german = {
   /** Die Überschrift einer Frage nach mehreren; je Ziel folgt eine Zeile. */
   releaseMany: (count) => `Remove ${count} links?`,
   changeMany: (count) => `Change ${count} links?`,
+  /** Je Zeile einer gemischten Frage: was mit diesem Ziel geschieht. */
+  lines: {
+    release: (target) => `Remove: ${target}`,
+    replace: (old, target) => `Replace: ${old} with ${target}`,
+    source: (target) => `Link instead of only reading: ${target}`
+  },
   release: (target) => `Remove the link to ${target}`,
   source: (target) => `Link ${target} instead of only reading from it?`,
   replace: (old, target) => `Link ${target} instead of ${old}?`

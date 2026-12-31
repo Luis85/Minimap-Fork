@@ -11,6 +11,7 @@ import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { GitWorkflow } from '../ports/git'
 import type { BoardState } from './board'
+import { withTicketSessions } from './board-sessions'
 import { copyOfTicket } from './worktree-board'
 
 type Source = Assignment['sources'][number]
@@ -97,7 +98,7 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
     const read = await files.readText(base, entry)
     if ('reason' in read) return
     const ticket = readTicket(entry, read.text, read.version)
-    return ticket && { ticket, base }
+    return ticket && { ticket: withTicketSessions(ticket, state.sessions?.of(environment) ?? []), base }
   }
 
   /**

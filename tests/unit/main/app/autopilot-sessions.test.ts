@@ -1,9 +1,11 @@
 import { memoryHistory } from '@tests/fakes/native-history'
 import { expect, it, vi } from 'vitest'
+import { jsonBoardSessions } from '@src/main/adapters/app-data/board-sessions'
 import { autopilotSessions } from '@src/main/app/autopilot-parts'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -130,6 +132,27 @@ it('fragt die Sessions gar nicht, wenn ein Ticket nur verknüpft ist (remote-con
   const linked = ticket({ sessions: [sid('a')], onlyLinked: [sid('a')] })
   expect(await activity.ticketAvailable(environment, linked)).toBe(true)
   expect(await activity.ticketAvailable(environment, ticket({ sessions: [sid('a')] }))).toBe(false)
+  native.dispose()
+})
+
+it.each([
+  ['startet trotz eines laufenden Chats, den der Nutzer nur verknüpfte', true],
+  ['startet nicht, wenn ein laufender Chat nach der Datei daran arbeitet', false]
+])('%s (remote-control/536)', async (_name, linked) => {
+  const { native, activity } = setup()
+  const opened = await native.open(environment)
+  if ('reason' in opened) throw Error(opened.reason)
+  const chat = opened.value.snapshot.sessionId
+  await put(environment, TICKET, `---\nsessions: ["${chat}"]\n---\n\n${ticketText()}`)
+  const cli = vi.fn<ClaudeProcess['runClaude']>(started)
+  const { deps } = startDependencies(cli)
+  deps.ticketAvailable = activity.ticketAvailable
+  const sessions = jsonBoardSessions(memoryAppData().appData, 'posix')
+  deps.board = { ...deps.board, sessions }
+  if (linked)
+    sessions.link(environment, [{ kind: 'ticket', id: 'board/12', title: 'Karte', session: chat, linked: true }])
+  expect(await startTicketUnattended(deps, environment, TICKET)).toHaveProperty(linked ? 'sessionId' : 'reason')
+  expect(cli).toHaveBeenCalledTimes(linked ? 1 : 0)
   native.dispose()
 })
 

@@ -16,7 +16,7 @@ const rest = computed(() => lines.value.slice(SHOWN))
 <template>
   <span class="lines">{{ lines.slice(0, SHOWN).join('\n') }}</span>
   <details v-if="rest.length">
-    <summary>{{ t.nativeDecision.further(rest.length) }}</summary>
+    <summary class="further">{{ t.nativeDecision.further(rest.length) }}</summary>
     <span class="lines">{{ rest.join('\n') }}</span>
   </details>
 </template>
@@ -30,5 +30,11 @@ const rest = computed(() => lines.value.slice(SHOWN))
 summary {
   padding: 6px 0;
   cursor: pointer;
+}
+
+/* Am Handy fingerbreit: eine Zeile von 20 px und zweimal 12 px Rand. */
+:global(.remote summary.further) {
+  min-height: 44px;
+  padding-block: 12px;
 }
 </style>

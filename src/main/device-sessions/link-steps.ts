@@ -27,10 +27,13 @@ export interface LinkChanges {
 export type LinkStep =
   /** `replaces`: was erst danach gelöst wird. */
   { how: 'link'; wish: LinkWish; target: LinkTarget; replaces: readonly ChatLink[] } | { how: 'unlink'; link: ChatLink }
+/** Zwei Schritte mit derselben Frage geschehen nur zusammen, beide erst nach dem Ja. */
 interface Ask {
-  /** Die ganze Frage, wenn es die einzige ist, und ihre Zeile unter mehreren. */
+  /** Die ganze Frage, wenn es die einzige ist. */
   alone: string
+  /** Ihre Zeile unter lauter Lösungen, und unter gemischten: Dort sagt sie selbst, was geschieht. */
   line: string
+  mixed: string
 }
 export type PlannedLink = { ref: LinkRef } & (
   | { outcome: LinkOutcome }
@@ -48,6 +51,18 @@ function named({ kind, id, title }: ChatLink | LinkTarget): string {
   const name = [linkName(words().kinds[kind], { kind, id }, title), title].filter(Boolean).join(': ')
   const line = name.replace(/[\s\p{Cc}\u2028\u2029]+/gu, ' ')
   return line.length > NAME_LENGTH ? `${line.slice(0, NAME_LENGTH - 1)}…` : line
+}
+
+/** Was einem Ziel weicht, von dem es nur eines gibt; was dort fort ist, steht ihm nicht im Weg. */
+const inPlaceOf = (links: readonly ChatLink[], wish: LinkRef): ChatLink[] =>
+  onlyOne(wish.kind) ? links.filter(({ kind, state }) => kind === wish.kind && state !== 'gone') : []
+
+/** Die Frage zu einem neuen Ziel: wenn es etwas des Menschen ersetzt, oder er es nur zum Lesen gab. */
+function askFor(target: LinkTarget, theirs: readonly ChatLink[]): Ask | undefined {
+  const [name, old] = [named(target), theirs.map(named).join(', ')]
+  const { replace, source, lines } = words()
+  if (theirs.length) return { alone: replace(old, name), line: name, mixed: lines.replace(old, name) }
+  return target.read && { alone: source(name), line: name, mixed: lines.source(name) }
 }
 
 /** Jedes Ziel einmal; `working` gilt, wenn es an einer Stelle steht. */
@@ -72,30 +87,38 @@ export function plannedLinks(
     if (locked(link)) return { ref, reason: 'read-only' }
     const step: LinkStep = { how: 'unlink', link }
     return link.by === 'human'
-      ? { ref, step, ask: { alone: words().remove(named(link)), line: named(link) } }
+      ? {
+          ref,
+          step,
+          ask: { alone: words().remove(named(link)), line: named(link), mixed: words().lines.release(named(link)) }
+        }
       : { ref, step }
   }
   const releases = gone.filter((ref) => !has(wishes, ref)).map(released)
   const freed = releases.filter((one) => 'step' in one && !one.ask).length
   let room = MAX_CHAT_LINKS - links.length + freed
   let claimed = false
+  /** Was mit einer neuen Verknüpfung zusammen geht, und deren Frage. */
+  const joint = new Map<string, Ask>()
 
-  /** Der eine Platz für einen Arbeitsstand: was ihm im Weg steht. In einem Aufruf bekommt ihn der erste. */
+  /**
+   * Der eine Platz für einen Arbeitsstand: was ihm im Weg steht. In einem Aufruf bekommt ihn der erste. Den alten löst
+   * die Ablage beim Verknüpfen von selbst; darum ist es auch dann ein Ersetzen, wenn der Auftrag ihn eigens löst.
+   */
   function placed(wish: LinkWish, target: LinkTarget): PlannedLink {
-    const others = links.filter(
-      ({ kind, state, id }) => onlyOne(wish.kind) && kind === wish.kind && state !== 'gone' && !has(gone, { kind, id })
-    )
+    const others = inPlaceOf(links, wish)
+    const inWay = others.filter((one) => !has(gone, one))
     if (onlyOne(wish.kind) && claimed) return { ref: wish, reason: 'occupied' }
-    if (others.length && !changes.replace) return { ref: wish, reason: 'occupied', inWay: others }
-    if (room + others.length < 1) return { ref: wish, reason: 'too-many' }
-    room += others.length - 1
+    if (inWay.length && !changes.replace) return { ref: wish, reason: 'occupied', inWay }
+    const theirs = others.filter(({ by }) => by === 'human')
+    const more = others.filter((one) => inWay.includes(one) || theirs.includes(one)).length
+    if (room + more < 1) return { ref: wish, reason: 'too-many' }
+    room += more - 1
     claimed ||= onlyOne(wish.kind)
     const step: LinkStep = { how: 'link', wish, target, replaces: others }
-    const theirs = others.filter(({ by }) => by === 'human')
-    const question = theirs.length
-      ? words().replace(theirs.map(named).join(', '), named(target))
-      : target.read && words().source(named(target))
-    return { ref: wish, step, ...(question && { ask: { alone: question, line: question } }) }
+    const ask = askFor(target, theirs)
+    if (ask) for (const one of theirs) joint.set(linkKey(one), ask)
+    return { ref: wish, step, ...(ask && { ask }) }
   }
   function linked(wish: LinkWish): PlannedLink {
     if (has(gone, wish)) return { ref: wish, reason: 'both' }
@@ -106,14 +129,43 @@ export function plannedLinks(
     if (!wish.working || link.working) return { ref: wish, outcome: 'unchanged' }
     return { ref: wish, step: { how: 'link', wish, target, replaces: [] } }
   }
-  return [...wishes.map(linked), ...releases]
+  const planned = wishes.map(linked)
+  const together = (one: PlannedLink): PlannedLink => {
+    const ask = 'step' in one ? joint.get(linkKey(one.ref)) : undefined
+    return ask ? { ...one, ask } : one
+  }
+  return [...planned, ...releases.map(together)]
 }
 
-/** Eine Frage für alle: allein der ganze Satz, sonst die Zahl und je Ziel eine Zeile. */
-export function linkQuestion(asks: readonly { step: LinkStep; ask: Ask }[]): string {
-  if (asks.length === 1) return asks[0]!.ask.alone
-  const all = asks.every(({ step }) => step.how === 'unlink') ? words().releaseMany : words().changeMany
-  return [all(asks.length), ...asks.map(({ ask }) => ask.line)].join('\n')
+/** Eine Frage für alle: allein der ganze Satz, sonst die Zahl und je Änderung eine Zeile. */
+export function linkQuestion(steps: readonly { step: LinkStep; ask: Ask }[]): string {
+  const asks = [...new Set(steps.map(({ ask }) => ask))]
+  if (asks.length === 1) return asks[0]!.alone
+  if (steps.every(({ step }) => step.how === 'unlink'))
+    return [words().releaseMany(asks.length), ...asks.map(({ line }) => line)].join('\n')
+  return [words().changeMany(asks.length), ...asks.map(({ mixed }) => mixed)].join('\n')
+}
+
+/**
+ * Was jetzt nicht mehr geht, obwohl der Plan es noch vorsah: Seitdem kam an diesem Chat etwas dazu. Einen anderen
+ * Arbeitsstand löst es nie, ohne dass der Schritt ihn nennt.
+ */
+export function overtaken(
+  steps: readonly LinkStep[],
+  links: readonly ChatLink[]
+): Map<LinkStep, 'too-many' | 'occupied'> {
+  const asked = links.filter((one) => steps.some((step) => step.how === 'unlink' && sameLink(step.link, one)))
+  const refused = new Map<LinkStep, 'too-many' | 'occupied'>()
+  let room = MAX_CHAT_LINKS - links.length + asked.length
+  for (const step of steps) {
+    if (step.how === 'unlink' || links.some((one) => sameLink(one, step.wish))) continue
+    const named = (one: ChatLink) => step.replaces.some((other) => sameLink(one, other))
+    const freed = links.filter((one) => named(one) && !asked.includes(one)).length
+    if (inPlaceOf(links, step.wish).some((one) => !named(one))) refused.set(step, 'occupied')
+    else if (room + freed < 1) refused.set(step, 'too-many')
+    else room += freed - 1
+  }
+  return refused
 }
 
 /** Ob das Ziel jetzt so steht, wie der Schritt es wollte. */

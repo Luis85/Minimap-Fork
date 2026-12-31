@@ -464,7 +464,7 @@ _Avoid_: Sperre, Anspruch (der folgt danach)
 _English_: Reservation
 
 **Anspruch** (Ticket):
-Wer ein Ticket nach dem Start hält: eine Session, die daran arbeitet und nicht sicher beendet ist (daraus gestartet, von Hand verknüpft oder vom Agenten so genannt; bloß verknüpfte halten es nicht), oder ein Workflow-Lauf mit offener Arbeit im Laufjournal. Er steht in gespeicherten Daten und übersteht einen Neustart. Hat ein anderer Rechner das Ticket, siehe *Auf anderem Rechner*.
+Wer ein Ticket nach dem Start hält: eine Session, die daran arbeitet und nicht sicher beendet ist (daraus gestartet oder vom Agenten so genannt, dazu jede Verknüpfung aus der Zeit vor remote-control/536; bloß verknüpfte halten es nicht, auch keine von Hand), oder ein Workflow-Lauf mit offener Arbeit im Laufjournal. Er steht in gespeicherten Daten und übersteht einen Neustart. Hat ein anderer Rechner das Ticket, siehe *Auf anderem Rechner*.
 _Avoid_: Reservierung (die gilt nur während des Starts), Sperre
 _English_: Claim
 
