@@ -29,14 +29,18 @@ const contexts: Record<string, ReturnType<typeof context>> = {
 }
 
 let mounted: { unmount(): void } | undefined
+let opened: ReturnType<typeof useWorkContextDraftsStore> | undefined
 afterEach(() => {
   mounted?.unmount()
   mounted = undefined
+  // Ein offener Entwurf sichert sich verzögert: Sonst liefe seine Uhr in einen späteren Test (testarchitektur/121).
+  for (const id of Object.keys(opened?.drafts ?? {})) opened?.forget(id)
+  opened = undefined
   vi.useRealTimers()
 })
 
 async function editor(id: string | undefined, stored: Record<string, WorkContextDraftState[]> = {}) {
-  const { wrapper, api } = mountWithApp(WorkContextPage, {
+  const { wrapper, api, pinia } = mountWithApp(WorkContextPage, {
     attach: true,
     props: { id },
     api: {
@@ -62,8 +66,9 @@ async function editor(id: string | undefined, stored: Record<string, WorkContext
     }
   })
   mounted = wrapper
+  const drafts = (opened = useWorkContextDraftsStore(pinia))
   await flushPromises()
-  return { wrapper, api }
+  return { wrapper, api, drafts }
 }
 type Wrapper = Awaited<ReturnType<typeof editor>>['wrapper']
 const textarea = (wrapper: Wrapper) => wrapper.get<HTMLTextAreaElement>('.panel textarea')
@@ -134,11 +139,10 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
   )
 
   it('der sichtbare Knopf bestätigt den gezeigten Text, auch wenn der Store vor dem nächsten Bild weiter ist', async () => {
-    const { wrapper, api } = await editor(a)
+    const { wrapper, api, drafts } = await editor(a)
     await editNotes(wrapper)
     await textarea(wrapper).setValue('Gezeigt')
     const confirm = wrapper.get<HTMLButtonElement>('.actions .button.primary')
-    const drafts = useWorkContextDraftsStore()
     drafts.change(a, 1, { kind: 'edit', id: entryA, text: 'Danach' })
     expect(textarea(wrapper).element.value).toBe('Gezeigt')
     confirm.element.click()
@@ -151,7 +155,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
   })
 
   it('Einträge anlegen und entfernen, Namen ändern: alles im Entwurf, bis bestätigt', async () => {
-    const { wrapper } = await editor(a)
+    const { wrapper, drafts } = await editor(a)
     await editNotes(wrapper)
     await wrapper.get('.section .button.add').trigger('click')
     expect(wrapper.findAll('.panel textarea')).toHaveLength(2)
@@ -161,7 +165,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     await wrapper.get('.refs button').trigger('click')
     await wrapper.get('.details input[type="text"]').setValue('Umbenannt')
     expect(wrapper.get('h1').text()).toBe('Umbenannt')
-    expect(useWorkContextDraftsStore().drafts[a]).toMatchObject({ title: 'Umbenannt' })
+    expect(drafts.drafts[a]).toMatchObject({ title: 'Umbenannt' })
     await wrapper.get('.actions .button:not(.primary)').trigger('click')
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe('A')
@@ -169,11 +173,11 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
   })
 
   it('Text in einem neuen Eintrag geht mit dem Anlegen in den Entwurf und in die Bestätigung', async () => {
-    const { wrapper, api } = await editor(a)
+    const { wrapper, api, drafts } = await editor(a)
     await editNotes(wrapper)
     await wrapper.get('.section .button.add').trigger('click')
     await wrapper.findAll('.panel textarea')[1]!.setValue('Neuer Text')
-    const added = useWorkContextDraftsStore().drafts[a]?.changes
+    const added = drafts.drafts[a]?.changes
     expect(added).toEqual([{ kind: 'add', entry: expect.objectContaining({ section: 'notes', text: 'Neuer Text' }) }])
     await wrapper.get('.actions .button.primary').trigger('click')
     await flushPromises()
@@ -220,7 +224,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
       const row = { id: other, base: 1, operationId: other, saved: 5 }
       const texted = (text: string) => ({ ...row, changes: [{ kind: 'edit' as const, id: entryA, text, base: 1 }] })
       const stored: Record<string, WorkContextDraftState[]> = { [a]: [texted('alt')] }
-      const { wrapper, api } = await editor(a, stored)
+      const { wrapper, api, drafts } = await editor(a, stored)
       vi.mocked(api.workContexts.discardDraft).mockImplementation(({ draftSaved }) => {
         if (draftSaved !== stored[a]![0]!.saved) return Promise.resolve({ reason: 'newer-draft' })
         stored[a] = []
@@ -238,7 +242,7 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
       await buttons.find((button) => button.text() === choice)!.trigger('click')
       await flushPromises()
       expect(wrapper.find('.others').exists()).toBe(false)
-      expect(useWorkContextDraftsStore().drafts[a]?.changes[0]).toEqual(shown && texted(shown).changes[0])
+      expect(drafts.drafts[a]?.changes[0]).toEqual(shown && texted(shown).changes[0])
       expect(wrapper.get('.meta').text()).not.toContain('Neuere Fassung')
     }
   )
