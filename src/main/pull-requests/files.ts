@@ -226,7 +226,7 @@ export async function scan(
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(memory, other, reading)))
-  memory.tidy()
+  memory.tidy(root, branches.values())
   await settle(files, reading)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
   catalog.invalid += catalog.unread.size + catalog.unsure.size

@@ -95,6 +95,8 @@ export function recordMemory(files: Files, watched?: RecordFolders, now: () => n
   const contents = new Map<string, Known>()
   /** Je Ordner, was zuletzt darin stand. */
   const whole = new Map<AbsolutePath, Held>()
+  /** Je Umgebung die Ordner, die Git zuletzt nannte. */
+  const listed = new Map<AbsolutePath, ReadonlySet<AbsolutePath>>()
   /** Die Liste der Zugangsdaten, mit der alles hier gelesen wurde. */
   let credentials: object | undefined
   /** Zählt, wie oft alles verfiel: Was davor zu lesen begann, merkt sich danach niemand mehr. */
@@ -118,8 +120,21 @@ export function recordMemory(files: Files, watched?: RecordFolders, now: () => n
     return known
   }
 
-  /** Vergisst Inhalte, die in keinem Ordner mehr stehen. */
-  function tidy(): void {
+  /**
+   * Vergisst Inhalte, die in keinem Ordner mehr stehen, und mit `root` die Ordner, die für diese Umgebung zuletzt noch
+   * dabei waren und jetzt in `trees` fehlen, etwa nach dem Entfernen eines Worktrees (remote-control/538).
+   */
+  function tidy(root?: AbsolutePath, trees: Iterable<AbsolutePath> = []): void {
+    if (root) {
+      const now = new Set([root, ...trees])
+      const gone = [...(listed.get(root) ?? [])].filter((folder) => !now.has(folder))
+      listed.set(root, now)
+      for (const folder of gone) {
+        folders.delete(folder)
+        whole.delete(folder)
+        watched?.unfollow(folder)
+      }
+    }
     const used = new Set(
       [...folders.values()].flatMap((folder) => [...folder].map(([name, one]) => keyOf(name, one.known)))
     )

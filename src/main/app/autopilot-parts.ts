@@ -61,7 +61,7 @@ import { createTicketClaims } from './ticket-claims'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 export function incrementsOf(
-  parts: Pick<PrParts, 'files' | 'git' | 'workContexts' | 'ports'>,
+  parts: Pick<PrParts, 'files' | 'git' | 'workContexts' | 'ports' | 'log'>,
   profile: { pullRequests: PrParts['prProfile']; workflows: PrParts['workflows'] }
 ) {
   const sources = { ...parts, prProfile: profile.pullRequests, workflows: profile.workflows }

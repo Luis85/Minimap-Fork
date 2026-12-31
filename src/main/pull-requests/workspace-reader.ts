@@ -20,6 +20,12 @@ export function workspaceReader(parts: PrParts, live: ReturnType<typeof createLi
   /** Was gerade je Aufrufer gelesen wird: Wer mit derselben Sicht fragt, wartet darauf. */
   const underway = new Map<string, ReturnType<typeof read>>()
 
+  /** Die Akten aller Arbeitskopien, in der Aufzeichnung unter ihrem Namen. */
+  function collected(root: AbsolutePath, memory: RecordMemory, seen?: Seen) {
+    const work = () => scan(files, root, parts.git, { memory, view: seen?.view })
+    return parts.log?.during ? parts.log.during('pull-requests.records', work) : work()
+  }
+
   /** `records`: woher die Akten kommen. Wer schreibt oder eben schrieb, sieht selbst nach. */
   async function read(
     root: AbsolutePath,
@@ -30,9 +36,8 @@ export function workspaceReader(parts: PrParts, live: ReturnType<typeof createLi
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
     live.apply(project, state)
-    const collected = () => scan(files, root, parts.git, { memory: records, view: seen?.view })
     const [catalog, branches, platform] = await Promise.all([
-      parts.log?.during ? parts.log.during('pull-requests.records', collected) : collected(),
+      collected(root, records, seen),
       remote.branches?.(root),
       remote.platform?.(root)
     ])

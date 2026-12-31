@@ -54,7 +54,7 @@ export function createRecordFeatures({ files, git, backlogOf }: Parts) {
     const next = new Map<number, readonly string[]>()
     for (const pull of pulls) if (pull.open && !pull.fork) next.set(pull.number, await featuresOf(pull))
     known.set(root, next)
-    memory.tidy()
+    memory.tidy(root, branches.values())
   }
 
   return {
