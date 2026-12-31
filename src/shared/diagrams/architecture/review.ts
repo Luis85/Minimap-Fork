@@ -7,12 +7,19 @@ import { architectureBoard } from './board'
 import { readDesign, type Design } from './model'
 
 type Part = CanvasDoc['nodes'][number] | CanvasDoc['edges'][number]
+interface Change {
+  id: string
+  change: 'added' | 'removed' | 'edited'
+  fields: string[]
+  before: string | undefined
+  after: string | undefined
+}
 const parts = (doc: CanvasDoc) => new Map([...doc.nodes, ...doc.edges].map((part) => [part.id, part]))
 const content = (part: Part | undefined) => (typeof part?.['text'] === 'string' ? part['text'] : part?.label)
 function changes(base: CanvasDoc, current: CanvasDoc) {
   const before = parts(base)
   const after = parts(current)
-  const result = []
+  const result: Change[] = []
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id)
     const b = after.get(id)
@@ -69,6 +76,20 @@ function lostDecision(previous: Design, next: Design) {
   const ids = new Set(next.questions.filter((q) => q.decision).map((q) => q.id))
   return previous.questions.find((q) => q.decision && !ids.has(q.id))
 }
+/** Eine von Hand gesetzte Position hat Vorrang vor den neu berechneten Rasterkoordinaten. */
+function keepPositions(review: Review, next: CanvasDoc) {
+  const before = parts(review.base)
+  const current = parts(review.doc)
+  for (const node of next.nodes) {
+    const was = before.get(node.id)
+    const moved = current.get(node.id)
+    if (!was || !moved) continue
+    for (const key of ['x', 'y'] as const) {
+      const value = moved[key]
+      if (typeof value === 'number' && value !== was[key]) node[key] = value
+    }
+  }
+}
 export function iterate(design: Design, review?: Review) {
   const round = (review?.round ?? 0) + 1
   const next = architectureBoard(design, round)
@@ -76,6 +97,7 @@ export function iterate(design: Design, review?: Review) {
   if (design.id !== review.model.id) return { problem: { path: '/id', rule: 'different_design' } }
   const lost = lostDecision(review.model, design)
   if (lost) return { problem: { path: '/questions', rule: 'missing_decision', id: lost.id } }
+  keepPositions(review, next)
   const { doc, conflicts } = mergeCanvas(review.base, review.doc, next)
   const ids = collisions(review, next, doc)
   if (conflicts.length || ids.length) return { problem: { path: '/from', rule: 'review_conflict', conflicts, ids } }
