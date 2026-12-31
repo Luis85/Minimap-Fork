@@ -109,6 +109,37 @@ it('übernimmt die bestätigte Pause im offenen Chat und sichert die nächste Ei
   expect(start).toHaveBeenCalledOnce()
 })
 
+it('sichert den Text auf der bestätigten Pausenrevision, wenn die laufende Sicherung danach busy meldet', async () => {
+  const chat = await pendingStart()
+  const { wrapper, server, api, start } = chat
+  const { saveDraft } = api.native
+  const saving = deferred<{ reason: 'busy' }>()
+  saveDraft.mockReturnValueOnce(saving.promise)
+  const field = wrapper.get('form textarea')
+  await field.setValue(input)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(saveDraft.mock.calls[0]![0].draft.text).toBe(input)
+
+  const pause = await refuseWithPause(chat)
+  expect(saveDraft.mock.calls[0]![0].previous).toBe(pause.previous)
+  saving.resolve({ reason: 'busy' })
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(server.saved.text).toBe(input)
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
+
+  const previous = server.saved.revision
+  await field.setValue('Prüfe auch die Fußnoten')
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(server.saved.text).toBe('Prüfe auch die Fußnoten')
+  expect(saveDraft.mock.calls.map(([call]) => call.previous)).toEqual([pause.previous, pause.revision, previous])
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(manualStart(pause.id)).toBe(true)
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(start).toHaveBeenCalledOnce()
+})
+
 async function prepareFailedLeave({ wrapper, api }: PendingChat) {
   await wrapper.get('form textarea').setValue(input)
   api.native.saveDraft.mockResolvedValueOnce({ reason: 'storage' })
