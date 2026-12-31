@@ -249,8 +249,8 @@ async function chooseReviewLine(wrapper: VueWrapper) {
   expect(wrapper.find('.review').exists()).toBe(false)
 }
 
-it.each(['ohne', 'mit'])('behält die direkt erneut gewählte Prüfzeile %s Wiederverbindung', async (connection) => {
-  const chat = await submittedWithReference(
+function submittedReviewLine() {
+  return submittedWithReference(
     reviewLine,
     async ({ api, wrapper }) => {
       api.answer(native.review, () => ({
@@ -270,6 +270,20 @@ it.each(['ohne', 'mit'])('behält die direkt erneut gewählte Prüfzeile %s Wied
     },
     reviewedConversation
   )
+}
+
+it('entfernt die bestätigte Prüfzeile, wenn nur neuer Text eingegeben wurde', async () => {
+  const chat = await submittedReviewLine()
+  await reconnect(chat)
+  expectReference(chat.wrapper, 'Quelltext · a.ts:2')
+  await chat.field.setValue('Weiter')
+  await chat.confirm()
+  expect(chat.field.element.value).toBe('Weiter')
+  expect(chat.wrapper.find('form .attached').exists()).toBe(false)
+})
+
+it.each(['ohne', 'mit'])('behält die direkt erneut gewählte Prüfzeile %s Wiederverbindung', async (connection) => {
+  const chat = await submittedReviewLine()
   if (connection === 'mit') await reconnect(chat)
   expectReference(chat.wrapper, 'Quelltext · a.ts:2')
   expect(chat.field.element.disabled || chat.field.element.readOnly).toBe(false)
