@@ -394,6 +394,13 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function applyPause(commandId: string, pause?: QueuePause) {
     if (!pause || revision !== pause.previous || !previous.some((row) => row.id === commandId)) return false
     const unchanged = saved === content()
+    // Die Rückfrage zum Schließen kann die Antwort so lange aufhalten, dass
+    // das Nachlesen genau diese eigene Pause schon als fremde Fassung zeigt.
+    if (conflict.value?.revision === pause.revision) {
+      conflict.value = undefined
+      rejected = false
+      planHistory = []
+    }
     previous = previous.map((row) => (row.id === commandId ? { ...row, id: pause.id } : row))
     revision = pause.revision
     if (draft.queue.confirmed?.revision === pause.previous) rememberQueue({ items: previous, revision })
