@@ -20,11 +20,11 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
   const editing = useEditingStore()
   let discarded: { text: string | undefined; approved: boolean } | undefined
   let asking = false
-  let refusalOnStay: (() => void) | undefined
+  let pending: { revision: string | undefined; apply: () => void } | undefined
   function applyRefusal() {
-    const handle = refusalOnStay
-    refusalOnStay = undefined
-    handle?.()
+    const refusal = pending
+    pending = undefined
+    refusal?.apply()
   }
   function stay() {
     discarded = undefined
@@ -95,9 +95,14 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
       if (current) current.text = content()
       return !current
     },
-    deferDuringQuestions(handle: () => void) {
+    // Nach dem Weiterschreiben kann das Nachlesen die eigene Pause schon vor
+    // der letzten Rückfrage bestätigen. Sie ist keine fremde Entwurfsfassung.
+    confirmPause(revision: string) {
+      if (!asking && discarded?.text === undefined && pending?.revision === revision) applyRefusal()
+    },
+    deferDuringQuestions(revision: string | undefined, apply: () => void) {
       if (!asking && (discarded?.text === undefined || discarded.approved)) return false
-      refusalOnStay = handle
+      pending = { revision, apply }
       return true
     }
   }
