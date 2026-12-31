@@ -57,6 +57,9 @@ const widens = computed(() =>
   asking.value && draft.value ? t.value.agents.right[draft.value.fields.capabilityProfile] : undefined
 )
 const saved = ref(false)
+const savedNow = computed(() => saved.value && !changed.value)
+const locked = computed(() => acting.value || !online.value || !settled.value)
+const readOnly = computed(() => acting.value || asking.value || !allowed.value || !settled.value)
 const stale = computed(() => !!draft.value && failed.value)
 /** Es wurde versucht, ohne Namen zu speichern. */
 const nameless = ref(false)
@@ -128,7 +131,7 @@ const back = (): void =>
           :draft="draft"
           :templates="templates"
           :targets="targets"
-          :locked="acting || asking || !allowed || !settled"
+          :locked="readOnly"
           :errors="errors"
           @write="write"
           @template="pickTemplate"
@@ -137,15 +140,13 @@ const back = (): void =>
     </ScreenContent>
     <template v-if="draft" #footer>
       <WaitingLine v-if="acting" class="mx-4 py-1" :text="t.working" :late="t.waits.late" />
-      <span v-else-if="saved && !changed" class="mx-4 py-2 text-sm text-success" role="status">{{
-        t.agents.saved
-      }}</span>
+      <span v-else-if="savedNow" class="mx-4 py-2 text-sm text-success" role="status">{{ t.agents.saved }}</span>
       <AgentDock
         :allowed="allowed"
         :changed="changed || isNew"
         :waits="!!loaded?.review"
         :widens="widens"
-        :locked="acting || !online || !settled"
+        :locked="locked"
         @save="store"
         @discard="reset"
         @keep="asking = false"

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
-import UButton from '@nuxt/ui/components/Button.vue'
-import { MessageCircle } from '@lucide/vue'
 import { ownedSessions } from '../../sessions/owned-sessions'
 import AgentSessions from '../agent-chats/AgentSessions.vue'
 import OpenInbox from '../inbox/OpenInbox.vue'
@@ -16,10 +14,8 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { groupSpot, projectsOf, rowSpot, sessionGroups, type RowPart } from '../../sessions/session-groups'
 import { treesOf, type ChatTree } from '../../sessions/tree'
 import GrantList from '../grants/GrantList.vue'
-import LoadingState from '../ui/LoadingState.vue'
-import StaleNotice from '../ui/StaleNotice.vue'
-import ViewEmpty from '../ui/ViewEmpty.vue'
 
+import SessionListState from './SessionListState.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
 import OrderHint from './OrderHint.vue'
@@ -30,20 +26,14 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { inbox, navigation, sessions, project, starts, groups: own } = usePhone()
+const { inbox, sessions, project, starts, groups: own } = usePhone()
 const { starting, elsewhere: begun } = starts
 const { editing } = own
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
-const { rows, failed } = sessions
+const { rows } = sessions
 const t = useRemoteText()
 const label = computed(() => (inbox.projects.value.length ? t.value.chats.people.sessions : t.value.tabs.chats))
 const { device } = useConnection()
-const empty = computed(() => {
-  const { chats } = t.value
-  if (!inbox.projects.value.length)
-    return { title: chats.empty, text: device.value.start ? chats.first : chats.forbidden }
-  return { title: chats.people.noSessions, text: chats.people.tapAgain }
-})
 const chosen = useChosenProject(() => projectsOf(rows.value ?? []))
 const order = useChatOrder()
 const team = computed(() => inbox.projects.value.find((p) => p.name === project.value))
@@ -83,7 +73,6 @@ const { groups, ordering, possible, ready, stuck, hold, move, step, said } = use
 const vacant = computed(
   () => !groups.value.length && !owners.value.length && !starting.value && begun.value === undefined
 )
-const suggestAgents = computed(() => vacant.value && available.value.length > 0)
 /** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(() => {
   const others = (rows.value ?? []).filter((row) => row.project !== project.value)
@@ -144,18 +133,12 @@ onUnmounted(() => own.edit(undefined))
     </template>
     <ScreenContent>
       <GrantList />
-      <StaleNotice v-if="order.group === 'agent'" :stale="inbox.failed.value" @retry="inbox.refresh" />
-      <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
-      <ViewEmpty v-else-if="suggestAgents" :icon="MessageCircle" :title="t.chats.people.sessions">
-        <UButton color="neutral" variant="outline" @click="order = { ...order, group: 'agent' }"
-          >{{ t.chats.groups.agent }} · {{ available.length }}</UButton
-        >
-      </ViewEmpty>
-      <ViewEmpty v-else-if="vacant" :icon="MessageCircle" :title="empty.title" :text="empty.text">
-        <UButton v-if="!device.start" color="neutral" variant="outline" @click="navigation.toSettings">{{
-          t.toDevice
-        }}</UButton>
-      </ViewEmpty>
+      <SessionListState
+        :group="order.group"
+        :vacant="vacant"
+        :available="available.length"
+        @show-agents="order = { ...order, group: 'agent' }"
+      />
       <StartingRow v-if="begun !== undefined" :text="begun" />
       <section v-for="owner in owners" :key="owner.key" class="-mx-2">
         <GroupTitle class="wrap-anywhere">{{ owner.title }} · {{ owner.items.length }}</GroupTitle>

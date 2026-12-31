@@ -43,3 +43,28 @@ Das Projekt, die Rollen und der Wechsel zwischen Hauptchat und gemeinsamer Arbei
 ## Grenzen
 
 Die technische Prüfung maß im dunklen Design für sekundäre Texte in der Liste 8,32 zu 1 und im Dialog 7,46 zu 1. Die Auswahl der Mitlesenden hat eine 44 Pixel hohe klickbare Zeile. Die Impeccable-Kommandozeile und ihr Overlay waren nicht verfügbar. Die Prüfung beruhte auf Quelltext, Browserinteraktion und Messungen im DOM. Auf dem iPhone bleiben VoiceOver, die Bildschirmtastatur und der Wechsel während eines echten Agentenlaufs zu prüfen.
+
+## Zweite Prüfung am Stand 1cb111cceb
+
+Die unabhängige Designprüfung ergab **30 von 40 Punkten** vor dem zweiten Feinschliff. Die Browserprüfung simulierte 1,5 Sekunden Verzögerung und einen Serverfehler bei 320 und 390 Pixeln. Der Impeccable-Detektor war weiterhin nicht verfügbar.
+
+| Kriterium | Punkte |
+| --- | ---: |
+| Systemstatus | 3 |
+| Erwartung und Sprache | 3 |
+| Kontrolle | 3 |
+| Konsistenz | 3 |
+| Fehlervermeidung | 3 |
+| Wiedererkennen | 2 |
+| Effizienz | 3 |
+| Ästhetik | 3 |
+| Fehlerbehebung | 4 |
+| Kontextuelle Hilfe | 3 |
+
+**Hauptchat.** Beim Übergang vom Ladeplatzhalter zum Fehler sprang die Sessionüberschrift um 170 Pixel. Ein kompakter Bereich reserviert nun Platz für beide Zustände. Beim Wiederholen zeigt die App den Ladevorgang. „Im Hauptchat schreiben“ nennt das Ziel im leeren Eingabefeld. Eine zusätzliche Beschriftung über dem Composer entfällt wie vereinbart.
+
+**Session und Gruppe.** Die gleiche Nachrichtenkomponente zeigt in Vorschau und Verlauf Bilder, Namen und Sprechblasen. Kopieren bleibt im Verlauf möglich. Der Kopf und die Listen verwenden die Statusanzeige der Inbox. Offene Anfragen haben Vorrang. Das Senden bleibt bis zur Aktualisierung gesperrt, damit ein langsamer Abruf die vorherige Nachricht nicht doppelt abschickt.
+
+**Suche und Verzeichnis.** Bei einem Serverfehler bezieht sich eine erfolglose Suche ausdrücklich auf bereits geladene Chats. Die Schaltfläche für den erneuten Versuch bleibt erreichbar. Der Filter folgt der gemeinsamen Session-Komponente. Der Wechsel per zweitem Tipp auf „Chats“ bleibt ohne Einweisung schwer zu entdecken.
+
+**Profil.** Die bestehende Profilseite zeigt laufende Änderungen und das erfolgreiche Speichern sichtbar an. Sie berücksichtigt weiterhin die vorhandenen Rechte und Bestätigungen.
