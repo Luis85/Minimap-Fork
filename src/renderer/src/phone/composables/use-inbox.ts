@@ -52,7 +52,7 @@ export function useInbox(shown: () => boolean) {
   const byAgent = ref(storedAgentView())
   watch(byAgent, storeAgentView)
   const projects = computed(() =>
-    active() ? (list.value?.projects.filter((p) => p.agentChats && p.contacts?.length) ?? []) : []
+    active() ? (list.value?.projects.filter((p) => p.agentChats && p.contacts !== undefined) ?? []) : []
   )
   const showingAgents = computed(() => byAgent.value && projects.value.length > 0)
   return {

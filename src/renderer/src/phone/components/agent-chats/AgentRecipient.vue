@@ -53,7 +53,7 @@ const name = computed(() =>
       type="button"
       variant="ghost"
       color="neutral"
-      class="min-h-11 min-w-11 max-w-full gap-2 rounded-full px-2 text-sm"
+      class="min-h-11 min-w-11 max-w-full shrink gap-2 rounded-full px-2 text-sm"
       :aria-label="words.changeRecipient + ' · ' + name"
     >
       <AgentPortrait v-if="recipient" :name="recipient.name" :address="recipient.address" small />

@@ -9,7 +9,7 @@ type Word = (text: Text) => string
 /** Über dem Text: wo und wofür. */
 export type ComposerAbove = 'folder' | 'spot' | 'later'
 /** Unter dem Text: wohin und womit, als Zeichen (remote-control/283). `target`: der Weg zu einer laufenden Session. */
-export type ComposerBelow = 'target' | 'project' | 'contact' | 'start' | 'access' | 'split' | 'pull' | 'deny' | 'type'
+export type ComposerBelow = 'target' | 'project' | 'start' | 'access' | 'split' | 'pull' | 'deny' | 'type'
 
 interface ComposerPlace {
   /** Ein neuer Chat, eine neue Unterhaltung, der Agent einer Unterhaltung, die Session selbst oder ihre offene Frage. */
@@ -73,10 +73,10 @@ export const COMPOSER_PLACES = {
     to: 'talk',
     name: order,
     empty: (text) => text.inbox.begin,
-    below: ['target', 'project', 'contact'],
+    below: ['target', 'project'],
     draft: () => 'inbox'
   },
-  talk: { ...talk, name: message, empty: message, below: ['target', 'contact'], draft: same },
+  talk: { ...talk, name: message, empty: message, below: ['target'], draft: same },
   'talk-question': { ...talk, name: reply, empty: reply, below: ['target'], draft: answerKey },
   chat: { ...chat, above: ['later'], below: ['access', 'pull'] },
   branch: { ...chat, to: 'chat', empty: thought, button: branch, above: ['spot'], below: ['access'] },

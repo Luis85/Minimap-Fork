@@ -27,11 +27,11 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { act, acting } = useInboxOrder()
 const problem = ref<InboxProblem>()
-const key = JSON.stringify(['direct', props.project])
+const key = computed(() => JSON.stringify(['direct', props.project, props.recipient?.address]))
 const text = computed({
-  get: () => (props.separate ? sessions.draftOf(key) : original.value),
+  get: () => (props.separate ? sessions.draftOf(key.value) : original.value),
   set: (value: string) => {
-    if (props.separate) sessions.drafts.set(key, value)
+    if (props.separate) sessions.drafts.set(key.value, value)
     else original.value = value
   }
 })

@@ -375,3 +375,12 @@ it('wechselt innerhalb der Gruppe und schreibt Außenstehenden separat', async (
     { kind: 'begin', primary: true, to: outside.address, body: 'Andere Frage' }
   ])
 })
+it('lässt den ersten Agenten auch ohne bisherige Kontakte anlegen', async () => {
+  const team = computer.inbox.list.projects[0]!
+  team.agentChats = true
+  team.contacts = []
+  const page = await pairedPage()
+  expect(page.text()).toContain('Noch keine Agenten')
+  await click(page, 'Agent anlegen')
+  expect(page.text()).toContain('Rollenprompt')
+})

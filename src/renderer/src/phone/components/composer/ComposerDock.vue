@@ -85,7 +85,6 @@ function parts() {
   const above = place.value.above.filter((one) => slots[one])
   const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
   return [
-    ...(slots.toolbar || contacts.value.length ? [{ name: 'toolbar', slots: ['toolbar'] } as const] : []),
     ...(slots.way ? [{ name: 'way', slots: ['way'] } as const] : []),
     ...(above.length ? [{ name: 'place', slots: above } as const] : []),
     ...(form.value || below.length ? [{ name: 'options', slots: below, targets: targets.value } as const] : [])
@@ -98,9 +97,8 @@ function parts() {
     <p>{{ t.noRight }}</p>
     <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
-  <ScreenDock v-else v-bind="frame">
+  <ScreenDock v-else-if="direct && team">
     <AgentMessage
-      v-if="direct && team"
       :key="team.id"
       v-model="text"
       :separate="separate"
@@ -112,31 +110,31 @@ function parts() {
       @pick="pick"
       @sent="sent"
     />
-    <template v-else>
-      <p v-if="confirmation" role="status" class="m-0 pb-1 text-sm text-muted">{{ confirmation }}</p>
-      <slot name="keys" />
-      <PhoneComposer
-        v-model="text"
-        :label="shown.name"
-        :placeholder="shown.empty"
-        :action="shown.button"
-        :labelled="!!shown.button"
-        :silent="place.button === 'none'"
-        :rests="place.rests"
-        :ready="ready"
-        :locked="locked"
-        :waits="waits"
-        :focused="focused"
-        :images="attachable"
-        :images-wait="imagesWait"
-        :interruptible="interruptible"
-        @send="$emit('send')"
-        @interrupt="$emit('interrupt')"
-      >
-        <template v-for="part in parts()" :key="part.name" #[part.name]>
-          <TargetChoice v-if="part.targets" />
+  </ScreenDock>
+  <ScreenDock v-else v-bind="frame">
+    <p v-if="confirmation" role="status" class="m-0 pb-1 text-sm text-muted">{{ confirmation }}</p>
+    <slot name="keys" />
+    <PhoneComposer
+      v-model="text"
+      :label="shown.name"
+      :placeholder="shown.empty"
+      :action="shown.button"
+      :labelled="!!shown.button"
+      :silent="place.button === 'none'"
+      :rests="place.rests"
+      :ready="ready"
+      :locked="locked"
+      :waits="waits"
+      :focused="focused"
+      :images="attachable"
+      :images-wait="imagesWait"
+      :interruptible="interruptible"
+      @send="$emit('send')"
+      @interrupt="$emit('interrupt')"
+    >
+      <template v-if="slots.toolbar || contacts.length" #toolbar>
+        <slot name="toolbar">
           <AgentRecipient
-            v-if="part.name === 'toolbar' && !slots.toolbar"
             :contacts="contacts"
             :members="members"
             :recipient="recipient"
@@ -144,9 +142,12 @@ function parts() {
             :disabled="!!locked"
             @pick="pick"
           />
-          <slot v-for="one in part.slots" :key="one" :name="one" />
-        </template>
-      </PhoneComposer>
-    </template>
+        </slot>
+      </template>
+      <template v-for="part in parts()" :key="part.name" #[part.name]>
+        <TargetChoice v-if="part.targets" />
+        <slot v-for="one in part.slots" :key="one" :name="one" />
+      </template>
+    </PhoneComposer>
   </ScreenDock>
 </template>

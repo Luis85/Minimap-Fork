@@ -111,7 +111,7 @@ async function submit() {
     @device="navigation.toSettings"
   >
     <template #toolbar>
-      <AgentRecipient :disabled="acting" :contacts="contacts" :recipient="recipient" @pick="pick" />
+      <AgentRecipient :disabled="acting || !contacts.length" :contacts="contacts" :recipient="recipient" @pick="pick" />
     </template>
   </ComposerDock>
 </template>

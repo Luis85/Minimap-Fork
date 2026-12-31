@@ -12,8 +12,9 @@ defineEmits<{ pick: [address: string]; open: [row: RemoteInboxRow] }>()
 const { seen, placement } = usePhone().inbox
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
+const fallback = computed(() => (props.project.contacts?.length ? words.value.empty : t.value.agents.empty))
 const empty = computed(
-  () => ({ questions: words.value.noQuestions, unread: words.value.allRead, all: words.value.empty })[props.filter]
+  () => ({ questions: words.value.noQuestions, unread: words.value.allRead, all: fallback.value })[props.filter]
 )
 const agents = computed(() => agentList(props.project.contacts ?? [], props.rows, props.filter, seen))
 const lists = computed(() => {
