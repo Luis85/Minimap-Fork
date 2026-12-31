@@ -344,14 +344,14 @@ it('lässt die durch eine abgeschlossene Sendung ersetzte Zeile bei 51 Verweisen
   expect(restored.draft).toStrictEqual(first)
 })
 
-async function refuseAfterSwitch(editInB: boolean) {
+async function refuseAfterSwitch(reorder: boolean) {
   const { chat, original, other, first, input } = await queued()
   const { call, send, window: a } = chat.current
   const { sessionId } = input
   const b = page(2)
   expect(input.references).toHaveLength(50)
   expect(valueOf(await chat.read()).draft).toStrictEqual(first)
-  const saved = editInB ? { ...first, revision: 'r3', text: 'Eingabe aus B', items: [other, original] } : first
+  const saved = { ...first, revision: 'r3', text: 'Eingabe aus B', items: reorder ? [other, original] : first.items }
 
   // Nur die Antwort des Bestands wartet. Die Vormerkung steht schon in SQLite.
   const entered = deferred<void>()
@@ -372,10 +372,9 @@ async function refuseAfterSwitch(editInB: boolean) {
     expect(await chat.read(b)).toHaveProperty('value.observing', true)
     send(native.unsubscribe, sessionId, a)
     expect(valueOf(await chat.read(b)).draft).toStrictEqual(first)
-    if (editInB) {
-      const edit = { sessionId, previous: first.revision, draft: saved }
-      expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
-    }
+    // Die erste eigene Sicherung übernimmt die Bedienung. Die alte Kennung der Zeile bleibt gleich.
+    const edit = { sessionId, previous: first.revision, draft: saved }
+    expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
     const observer = valueOf(await chat.read())
     expect(observer.observing).toBe(true)
     expect(observer).not.toHaveProperty('draft')
@@ -406,6 +405,7 @@ it('startet nach Bedienwechsel ohne Grundkontext nur die aktuelle Fassung der an
   expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting, input.prompt])
   const restored = valueOf(await chat.reopen(b))
   expect(restored.history).toMatchObject([firstTurn, { commandId: id, references: withoutBase.references }])
+  expect(restored.draft?.text).toBe('Eingabe aus B')
   expect(restored.draft?.items[1]).toEqual(other)
 })
 
