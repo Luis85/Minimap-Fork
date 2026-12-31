@@ -29,13 +29,18 @@ export function memoryLinks(targets: LinkTarget[] = []) {
   }
   const without = (all: readonly string[] | undefined, gone: readonly string[]) =>
     all?.filter((id) => !gone.includes(id))
-  /** Ohne `working` bloß verknüpft; ein zweites Mal macht daraus höchstens ein Arbeiten. */
-  function joined(one: LinkTarget, session: string, { working }: LinkWish): LinkTarget {
-    const merely = working ? without(one.onlyLinked, [session]) : one.onlyLinked
-    if (one.sessions.includes(session)) return { ...one, onlyLinked: merely?.length ? merely : undefined }
-    const onlyLinked = one.kind === 'ticket' && !working ? [...(merely ?? []), session] : merely
-    return { ...one, sessions: [...one.sessions, session], onlyLinked: onlyLinked?.length ? onlyLinked : undefined }
+  const orNone = (ids: readonly string[]) => (ids.length ? ids : undefined)
+  /** Wer danach bloß verknüpft ist: ohne `working` eine neue Session am Ticket; `working` nimmt sie heraus. */
+  function onlyLinkedAfter(one: LinkTarget, session: string, { working }: LinkWish): readonly string[] {
+    const before = one.onlyLinked ?? []
+    if (working) return before.filter((id) => id !== session)
+    return one.kind === 'ticket' && !one.sessions.includes(session) ? [...before, session] : before
   }
+  const joined = (one: LinkTarget, session: string, wish: LinkWish): LinkTarget => ({
+    ...one,
+    sessions: [...new Set([...one.sessions, session])],
+    onlyLinked: orNone(onlyLinkedAfter(one, session, wish))
+  })
   /** Wie die echte Ablage (`attachSession`): Ein neuer Arbeitsstand löst die Session still von jedem anderen. */
   const leaveOthers = (ref: LinkRef, session: string) => {
     state.targets = state.targets.map((one) =>
