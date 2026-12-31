@@ -4,7 +4,7 @@ import type { AbsolutePath } from '../../src/shared/brands'
 import { firstOf } from '../support/stream-reader'
 
 export const probeDevices = {
-  recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: false } : undefined),
+  recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: true } : undefined),
   onChange: () => () => {}
 }
 
@@ -19,6 +19,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
     seen: () => true,
+    routines: () => ({ rows: [] }),
     assign: async () => ({}),
     answer: async ({ question }) => ({
       taken: true,
