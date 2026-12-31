@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createInboxAccess, createInboxThreadWriter } from '@src/main/agent-inbox'
+import { createInboxAccess, createInboxThreadWriter, emptyDeliverySnapshot } from '@src/main/agent-inbox'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { phoneAgents } from '@src/main/ipc/plugins/inbox/phone-agents'
 import { phoneChats } from '@src/main/ipc/plugins/inbox/phone-chats'
@@ -28,6 +28,8 @@ export async function phoneBench() {
   await agent('aus', 'Ausgeschaltet', 'activation: disabled')
   const deliveries: Delivery[] = []
   const controlled: unknown[] = []
+  /** Was als eben vom Nutzer geschickt gemeldet wurde; nur das beginnt ohne Fenster. */
+  const sent: string[] = []
   const profile = jsonInbox(createAppData((...parts) => absolutePath(join(context, 'data', ...parts))))
   const sources = {
     coordinator,
@@ -40,7 +42,9 @@ export async function phoneBench() {
     ...(sources as unknown as Pick<Parts, 'coordinator' | 'model'>),
     writer: createInboxThreadWriter(files),
     delivery: {
-      read: async () => ({ deliveries }),
+      read: async () => ({ ...emptyDeliverySnapshot, journalAvailable: true, deliveries }),
+      catchUp: async () => undefined,
+      send: (_root: unknown, id: string) => void sent.push(id),
       control: async (_root: unknown, order: unknown) => (controlled.push(order), { ok: true })
     } as unknown as Parts['delivery'],
     autopilot: undefined,
@@ -53,7 +57,7 @@ export async function phoneBench() {
   })
   /** Ein Agent schreibt dir. */
   async function writes(body: string, part: object = {}) {
-    const sent = await coordinator.publish(
+    const written = await coordinator.publish(
       context,
       {
         inboxId,
@@ -68,8 +72,8 @@ export async function phoneBench() {
       },
       live
     )
-    if ('reason' in sent) throw new Error(sent.reason)
-    return sent
+    if ('reason' in written) throw new Error(written.reason)
+    return written
   }
   return {
     root: context,
@@ -79,6 +83,7 @@ export async function phoneBench() {
     writes,
     deliveries,
     controlled,
+    sent,
     dispose,
     textOf: (id: string) => readFile(fileOf(id), 'utf8')
   }

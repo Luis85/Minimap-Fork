@@ -44,6 +44,27 @@ export const remoteInbox: typeof german = {
     uncertain: 'Outcome unclear',
     blocked: 'On hold'
   },
+  why: {
+    paused: 'Inbox paused',
+    'agent-paused': 'Paused · Resume on the computer',
+    busy: 'After the running task',
+    limit: 'Limit reached · Change on the computer',
+    timeout: 'Time is up · Assign again',
+    account: 'Account not ready · Check sign-in',
+    model: 'Model missing · Check the profile',
+    rights: 'Not allowed · Check the profile',
+    mailbox: 'In the mailbox',
+    interrupted: 'Interrupted · Assign again',
+    locked: 'Folder locked · Trying again',
+    journal: 'Delivery failed · Restart Minimap',
+    unstarted: 'Not started · Send again',
+    pending: 'Not begun yet',
+    'folder-closed': 'Folder closed · Open it under Projects'
+  },
+  emergency: 'Emergency stop',
+  emergencyAsk: 'Stop all agents in all folders?',
+  resume: 'Resume',
+  resumeThere: 'Resume on the computer',
   action: { run: 'Start', retry: 'Try again', stop: 'Stop', cancel: 'Discard' },
   actionFor: (action: string, agent: string): string => `${action}: ${agent}`,
   confirm: {

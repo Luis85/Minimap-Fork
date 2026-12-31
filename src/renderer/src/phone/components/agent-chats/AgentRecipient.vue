@@ -31,6 +31,8 @@ function destination(contact: InboxContact) {
     return label(contact)
   return label(contact) + ' · ' + words.value.main
 }
+/** Darf er nur lesen, steht es vor dem Senden da (remote-control/504). */
+const rights = computed(() => (props.recipient?.readOnly ? t.value.agents.right['read-only'] : undefined))
 const items = computed(() =>
   choices.value.map((contact) => ({
     type: 'checkbox' as const,
@@ -63,11 +65,12 @@ const name = computed(() =>
       variant="ghost"
       color="neutral"
       class="min-h-11 min-w-11 max-w-full shrink gap-2 rounded-full px-2 text-sm"
-      :aria-label="words.changeRecipient + ' · ' + name"
+      :aria-label="[words.changeRecipient, name, rights].filter(Boolean).join(' · ')"
     >
       <AgentPortrait v-if="recipient" :name="recipient.name" :address="recipient.address" small />
       <Bot v-else :size="18" aria-hidden="true" />
       <span class="truncate">{{ name }}</span>
+      <span v-if="rights" class="shrink-0 text-xs text-muted">{{ rights }}</span>
       <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
     </UButton>
     <template #item-leading="{ item }"

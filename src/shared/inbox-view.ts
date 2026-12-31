@@ -19,7 +19,13 @@ const inboxAsks = v.picklist([
 export type InboxAsk = v.InferOutput<typeof inboxAsks>
 
 /** Ein Agent als Empfänger: seine Adresse und sein Name. */
-export const inboxContact = v.object({ address: v.string(), name: v.string(), role: v.exactOptional(v.string()) })
+export const inboxContact = v.object({
+  address: v.string(),
+  name: v.string(),
+  role: v.exactOptional(v.string()),
+  /** Er liest nur und ändert nichts im Projekt. */
+  readOnly: v.exactOptional(v.literal(true))
+})
 export type InboxContact = v.InferOutput<typeof inboxContact>
 
 export const inboxGlance = v.object({
@@ -67,6 +73,34 @@ export const inboxMessageView = v.object({
 })
 export type InboxMessageView = v.InferOutput<typeof inboxMessageView>
 
+/**
+ * Warum ein Auftrag nicht läuft (remote-control/504). `busy`: Ein anderer Lauf geht vor. `locked`: Der Ordner ist gerade
+ * gesperrt, etwa während eines Commits. `journal`: Bis zum Neustart beginnt nichts. `mailbox`: Sein eigenes Programm holt
+ * ihn ab. `unstarted`: Zu dieser Nachricht beginnt sicher nichts mehr. `pending`: Noch begann nichts, es kann aber folgen.
+ * `folder-closed`: Der Ordner, aus dem die Nachricht kommt, ist am Rechner nicht offen.
+ */
+const inboxWhy = v.picklist([
+  'paused',
+  'agent-paused',
+  'busy',
+  'limit',
+  'timeout',
+  'account',
+  'model',
+  'rights',
+  'mailbox',
+  'interrupted',
+  'locked',
+  'journal',
+  'unstarted',
+  'pending',
+  'folder-closed'
+])
+export type InboxWhy = v.InferOutput<typeof inboxWhy>
+
+/** Einen Grund aus einer neueren Fassung lässt eine ältere Seite weg, statt die ganze Unterhaltung abzulehnen. */
+const knownWhy = v.fallback(v.optional(inboxWhy), undefined)
+
 const inboxOrderActions = ['run', 'retry', 'stop', 'cancel'] as const
 /** Ein offener Auftrag an einen Agenten und was sich mit ihm tun lässt. */
 export const inboxOrder = v.object({
@@ -74,10 +108,14 @@ export const inboxOrder = v.object({
   agent: v.string(),
   state: v.picklist(['queued', 'approval', 'running', 'failed', 'uncertain', 'blocked']),
   actions: v.array(v.picklist(inboxOrderActions)),
+  why: v.exactOptional(knownWhy),
   /** Wie es weitergeht, entscheidet jemand am Rechner. */
   elsewhere: v.exactOptional(v.literal(true))
 })
 export type InboxOrder = v.InferOutput<typeof inboxOrder>
+
+/** Ob der Nutzer die Inbox anhielt; fehlt bei Rechnern, die `halt` noch nicht kennen. */
+export const inboxHalt = v.object({ paused: v.boolean() })
 
 const id = v.pipe(v.string(), v.uuid())
 const address = v.pipe(v.string(), v.maxLength(106), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
@@ -101,6 +139,8 @@ export const inboxMove = v.variant('kind', [
     primary: v.exactOptional(v.literal(true)),
     listeners: v.exactOptional(v.pipe(v.array(address), v.maxLength(12)))
   }),
+  /** Notstopp in allen Ordnern (`on`), oder die Inbox dieser Unterhaltung geht weiter. */
+  v.strictObject({ kind: v.literal('halt'), chat: id, on: v.boolean() }),
   v.strictObject({ kind: v.literal('archive'), chat: id, on: v.boolean() }),
   v.strictObject({ kind: v.literal('order'), chat: id, order: id, action: v.picklist(inboxOrderActions) })
 ])

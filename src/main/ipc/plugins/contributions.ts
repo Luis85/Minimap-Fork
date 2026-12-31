@@ -52,8 +52,9 @@ export interface MainContributions {
   /** Ein Ordner ist offen, mit Fenster oder ohne (`minimap serve`), einmal; was zurückkommt, endet, wenn er schließt. */
   environmentOpened?(root: AbsolutePath): Disposable
   /**
-   * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet (Inbox,
-   * Minimap-Agenten): Ohne Fenster beginnt sie nicht (E312, workflow-board/77).
+   * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet: Ohne
+   * Fenster beginnt nur, was der Nutzer gerade selbst schickt oder startet (E312, remote-control/504). Wer das
+   * unterscheidet, beginnt mit `environmentOpened` und hält alles andere an (Inbox, Minimap-Agenten).
    */
   windowOpened?(root: AbsolutePath): Disposable
   /** Ihr Abschnitt im Menü des Trays, oder keiner. */
