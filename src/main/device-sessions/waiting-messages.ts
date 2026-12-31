@@ -254,9 +254,10 @@ export function waitingMessages(
       if (setAside(item, queue, first)) return next(item, queue, alone)
       return
     }
+    // Schon beim ersten Hinweis auf eine Pause ist der Ordner wieder frei.
+    if (outcome !== 'occupied') queue.shut = 0
     goAfter(item, queue, outcome)
     if (outcome === 'sent') queue.declines = 0
-    if (outcome !== 'occupied') queue.shut = 0
     queue.unclear = outcome === 'unclear'
     follow(item, queue)
     changed()
