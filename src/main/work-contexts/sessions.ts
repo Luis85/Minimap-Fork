@@ -9,7 +9,7 @@
 import type { NativeDraft } from '../../shared/contract/native'
 import { messages } from '../../shared/i18n/current'
 import type { AgentRecipient } from '../../shared/work-contexts/access'
-import { BASE_ATTACHMENT, baseText } from '../../shared/work-contexts/base-context'
+import { BASE_ATTACHMENT, baseText, type BaseContext } from '../../shared/work-contexts/base-context'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { Attached, SessionLinks } from '../../shared/work-contexts/session-links'
 import type { NativeReason } from '../../shared/sessions/native-values'
@@ -349,19 +349,30 @@ async function withoutBase(
   return repeatedContext(uses, draft) ?? { ...unchanged(draft), textOnly: failedBinding || failedRead }
 }
 
+function attachedSections(base: BaseContext) {
+  // Was der Anhang trägt: die Abschnitte des Grundkontexts und die gezählten des Fortschritts.
+  const counted = Object.entries(PROGRESS_SECTIONS).flatMap(([key, section]) =>
+    base.progress[key as keyof typeof base.progress] ? [section] : []
+  )
+  return [...new Set([...base.sections.map((section) => section.section), ...counted])]
+}
+
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
 export function contextGate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce = silent): ContextGate {
   const holds = new WeakMap<Sending['entry'], Map<string, Held>>()
+
+  async function checkedUses(item: Sending, draft: NativeDraft): Promise<CheckedUses> {
+    const uses = await store.commandUses(draft.sessionId, draft.commandId)
+    if ('value' in uses) await rememberUse(store, holds, item, draft.commandId, uses.value)
+    const hold = holds.get(item.entry)?.get(draft.commandId)
+    return { ...uses, hold: typeof hold === 'object' ? 'busy' : hold }
+  }
+
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
       const project = await projectOf(item.entry.environment)
-      const readUses = async () => {
-        const uses = await store.commandUses(draft.sessionId, draft.commandId)
-        if ('value' in uses) await rememberUse(store, holds, item, draft.commandId, uses.value)
-        const hold = holds.get(item.entry)?.get(draft.commandId)
-        return { ...uses, hold: typeof hold === 'object' ? ('busy' as const) : hold }
-      }
+      const readUses = () => checkedUses(item, draft)
       if (!workContext) return withoutBase(draft, project, readUses)
       if ('reason' in project) {
         // Trotz belegter oder nicht lesbarer Bindung kann die Verwendung noch lesbar sein.
@@ -399,11 +410,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       const attachments = [...(draft.attachments ?? []), { name: BASE_ATTACHMENT, text }]
       const references = [...draft.references, { kind: 'attachment' as const, name: BASE_ATTACHMENT }]
       const recipient = recipientOf(item.snapshot)
-      // Was der Anhang trägt: die Abschnitte des Grundkontexts und die gezählten des Fortschritts.
-      const counted = Object.entries(PROGRESS_SECTIONS).flatMap(([key, section]) =>
-        base.progress[key as keyof typeof base.progress] ? [section] : []
-      )
-      const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
+      const sections = attachedSections(base)
       return {
         draft: { ...draft, attachments, references },
         addedBase: true,
