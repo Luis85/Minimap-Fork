@@ -44,7 +44,7 @@ async function pendingLong(first: 'short' | 'long') {
       workContext: { id, ...attached }
     })
   )
-  return { ...chat, other: other.wrapper }
+  return { ...chat, other: other.wrapper, otherPinia: other.pinia }
 }
 
 async function refusedAheadOfShort() {
@@ -155,10 +155,12 @@ it.each(['stored', 'local'])(
 )
 
 function acceptStarts({ api, server }: Awaited<ReturnType<typeof heldStart>>) {
+  const starts: string[] = []
   api.answer(native.start, ({ commandId, prompt, references }) => {
     const { snapshot, history } = server.state
     if (history.some((turn) => turn.commandId === commandId)) return { value: server.state }
     if (snapshot.phase !== 'free' || replacedByPause(server.saved, commandId, history)) return { reason: 'busy' }
+    starts.push(commandId)
     const turn = started(commandId, prompt, references).history[0]!
     const runId = parse(runIdSchema, `run-${snapshot.sequence}`)
     const event = { ...turn.events[0]!, sequence: snapshot.sequence + 1, runId }
@@ -167,6 +169,33 @@ function acceptStarts({ api, server }: Awaited<ReturnType<typeof heldStart>>) {
     server.state = { snapshot: next, history: [...history, { ...turn, events: [event] }] }
     return { value: server.state }
   })
+  return starts
+}
+
+async function detachBase({ api, start }: Awaited<ReturnType<typeof heldStart>>, view: VueWrapper) {
+  const { sessionId } = props
+  api.answer(workContexts.detachSession, () => {
+    api.workContexts.sessions.mockResolvedValue({
+      value: { links: [{ ...link, role: 'none', attached: undefined }], uses: [] }
+    })
+    return { value: true }
+  })
+  await view.get('.native-work-context .attachment .remove').trigger('click')
+  await flushPromises()
+  expect(api.workContexts.detachSession).toHaveBeenCalledExactlyOnceWith({ session: sessionId })
+  expect(view.find('.native-work-context .attachment').exists()).toBe(false)
+  expect(start).toHaveBeenCalledOnce()
+}
+
+function completeLong(server: Awaited<ReturnType<typeof heldStart>>['server']) {
+  const { sessionId } = props
+  const sent = server.state.history[0]!
+  const snapshot = server.state.snapshot
+  assert(snapshot.phase === 'active')
+  const completion = { kind: 'completed' as const, sessionId, runId: snapshot.runId, sequence: snapshot.sequence + 1 }
+  const finished = applyNativeEvent(snapshot, completion)
+  assert(!('reason' in finished))
+  server.state = { snapshot: finished, history: [{ ...sent, events: [...sent.events, completion] }] }
 }
 
 it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltstart nicht erneut an', async () => {
@@ -179,17 +208,7 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
   expect(manualStart(pause.id)).toBe(true)
   expect(server.saved.items).toEqual([{ ...long, id: pause.id }, short])
 
-  api.answer(workContexts.detachSession, () => {
-    api.workContexts.sessions.mockResolvedValue({
-      value: { links: [{ ...link, role: 'none', attached: undefined }], uses: [] }
-    })
-    return { value: true }
-  })
-  await other.get('.native-work-context .attachment .remove').trigger('click')
-  await flushPromises()
-  expect(api.workContexts.detachSession).toHaveBeenCalledExactlyOnceWith({ session: sessionId })
-  expect(other.find('.native-work-context .attachment').exists()).toBe(false)
-  expect(start).toHaveBeenCalledOnce()
+  await detachBase(chat, other)
 
   acceptStarts(chat)
   await other.get('.queue .next').trigger('click')
@@ -226,12 +245,7 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
   other.unmount()
   await flushPromises()
   // Der Anbieter läuft ohne offenes Fenster zu Ende. Nur der Verlauf wird fortgeschrieben.
-  const snapshot = server.state.snapshot
-  assert(snapshot.phase === 'active')
-  const completion = { kind: 'completed' as const, sessionId, runId: snapshot.runId, sequence: snapshot.sequence + 1 }
-  const finished = applyNativeEvent(snapshot, completion)
-  assert(!('reason' in finished))
-  server.state = { snapshot: finished, history: [{ ...sent, events: [...sent.events, completion] }] }
+  completeLong(server)
 
   const reopened = mountWithApp(NativeChat, { props, api })
   await useWorkContextSessionsStore(reopened.pinia).load()
@@ -252,4 +266,53 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
   expect(server.state.history.map(({ commandId, prompt }) => ({ commandId, prompt }))).toEqual([
     { commandId: sent.commandId, prompt: long.text }
   ])
+})
+
+it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die angehaltene Fassung schon erledigt ist', async () => {
+  const chat = await pendingLong('long')
+  const { wrapper, other, otherPinia, api, server, start } = chat
+  const { sessionId } = props
+  // B kennt die ursprüngliche Warteschlange und verpasst Ablehnung und Versand in A.
+  api.emitFor('native.resynced', sessionId, { sessionId, disconnected: true })
+  const pause = await refuseWithPause(chat)
+  expect(manualStart(pause.id)).toBe(true)
+  expect(server.saved.items).toEqual([{ ...long, id: pause.id }, short])
+
+  await detachBase(chat, wrapper)
+  const starts = acceptStarts(chat)
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenLastCalledWith({
+    sessionId,
+    commandId: pause.id,
+    prompt: long.text,
+    options: long.options,
+    references: [...files, replyQuote]
+  })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([short])
+  wrapper.unmount()
+  await flushPromises()
+  expect(server.state.history).toHaveLength(1)
+  completeLong(server)
+
+  await useWorkContextSessionsStore(otherPinia).load()
+  await other.get('.notice[role="alert"] button').trigger('click')
+  await flushPromises()
+  expect(other.get('.transcript').text()).toContain(long.text)
+  expect(other.find('.native-work-context .attachment').exists()).toBe(false)
+  // Nur auf die alte Zeile klicken, falls sie nach dem Abgleich noch angeboten wird.
+  const next = other.find('.queue .next')
+  if (other.findAll('section.queue li p')[0]?.text() === long.text && next.exists()) await next.trigger('click')
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  other.unmount()
+  await flushPromises()
+
+  expect.soft(starts).toEqual([pause.id])
+  expect
+    .soft(server.state.history.map(({ commandId, prompt }) => ({ commandId, prompt })))
+    .toEqual([{ commandId: pause.id, prompt: long.text }])
+  expect(server.saved.items).toEqual([short])
 })
