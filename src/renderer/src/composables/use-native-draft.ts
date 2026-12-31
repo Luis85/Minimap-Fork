@@ -43,7 +43,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   const conflict = shallowRef<SavedDraft>()
   const readingConflict = ref(false)
   const editing = useEditingStore()
-  let discarded: string | undefined
+  let discarded: { text: string } | undefined
   const content = () => draftContent(snapshotDraft(draft))
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
@@ -308,13 +308,23 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       asking = false
     }
   }
-  async function confirmLeave() {
+  async function confirmLeave(signal?: AbortSignal) {
     while (needsSave()) {
       if (await commit()) return true
       const before = content()
       const choice = await askLeave()
       if (choice === 'discard' && before === content()) {
-        discarded = before
+        // Nur dieser Abgang kann sein Verwerfen zurücknehmen. Eine ältere
+        // Rückfrage in einem anderen Feld kann noch auf das Speichern warten.
+        const decision = { text: before }
+        discarded = decision
+        signal?.addEventListener(
+          'abort',
+          () => {
+            if (discarded === decision && !disposed) stay()
+          },
+          { once: true }
+        )
         clearTimeout(timer)
         return true
       }
@@ -327,9 +337,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const guards = useLeaveGuardsStore()
     guards.registerLeaveGuard(pane, confirmLeave, needsSave)
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
-
-  onScopeDispose(editing.onStay(stay, pane))
+  } else
+    onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
 
   function schedule() {
     discarded = undefined
@@ -344,7 +353,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   }
   watch(() => snapshotDraft(draft), schedule)
   function leave() {
-    if (discarded === content()) {
+    if (discarded?.text === content()) {
       if (disposed) store.discardDraft(sessionId)
       return
     }

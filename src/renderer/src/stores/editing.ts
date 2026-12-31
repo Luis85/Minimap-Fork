@@ -73,7 +73,12 @@ export const useEditingStore = defineStore('editing', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
+  type LeaveCheck = (
+    revoke: () => void,
+    acknowledge: () => void,
+    reloads: boolean,
+    signal: AbortSignal
+  ) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
   /** Was gegen ein stilles Ende der App spricht, ohne dass beim Schließen jemand danach fragt (remote-control/121). */
   const holds: (() => boolean)[] = []
@@ -90,23 +95,24 @@ export const useEditingStore = defineStore('editing', () => {
     return () => leaveChecks.delete(check)
   }
 
-  const stays = new Map<() => void, PaneId | undefined>()
-  /** Bleibt das Fenster oder ein betroffenes Feld, gilt sein „Verwerfen“ nicht mehr. */
-  function onStay(work: () => void, pane?: PaneId): () => void {
-    stays.set(work, pane)
+  const stays = new Set<() => void>()
+  /** Läuft, wenn das Fenster nach einer solchen Frage doch bleibt: Dann gilt auch kein „Verwerfen“ mehr daraus. */
+  function onStay(work: () => void): () => void {
+    stays.add(work)
     return () => stays.delete(work)
   }
-  function stay(panes?: PaneScope) {
-    for (const [work, pane] of stays) {
-      if (panes === undefined || (pane !== undefined && (panes === 'all' || panes.includes(pane)))) work()
-    }
-  }
+  const stay = () => stays.forEach((work) => work())
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
-  async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
+  async function confirmWindowLeave(
+    drafts: DraftReference[],
+    revoke: () => void,
+    requestId: number,
+    signal: AbortSignal
+  ): Promise<boolean> {
     stopWaiting?.()
     for (const check of leaveChecks.keys())
-      if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
+      if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload, signal)))
         return false
     // Steht die Rückfrage dieses Fensters, fragt der Hauptprozess nicht zusätzlich.
     return confirmLeave('all', {
@@ -278,17 +284,22 @@ export const useEditingStore = defineStore('editing', () => {
       const drafts: DraftReference[] = []
       let revoked = false
       let approved = false
+      const leaving = new AbortController()
       function revoke() {
         revoked = true
         if (!approved) return
         api.app.answerLeave({ requestId, allowed: false })
+        leaving.abort()
         stay()
       }
-      void confirmWindowLeave(drafts, revoke, requestId)
+      void confirmWindowLeave(drafts, revoke, requestId, leaving.signal)
         .catch(() => false)
         .then((result) => {
           approved = result && !revoked
-          if (!approved) stay()
+          if (!approved) {
+            leaving.abort()
+            stay()
+          }
           api.app.answerLeave({ requestId, allowed: approved, ...(approved && drafts.length ? { drafts } : {}) })
         })
     })
@@ -362,7 +373,6 @@ export const useEditingStore = defineStore('editing', () => {
     addLeaveCheck,
     addHold,
     onStay,
-    stayIn: (panes: PaneScope) => stay(panes),
     asking,
     register,
     unregister,

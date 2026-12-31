@@ -35,13 +35,14 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Ein Feld mit einer Canvas mit ungeschriebenen Änderungen fragt, bevor ihre Ansicht verschwindet. `true`:
    * weiter. Gefragt wird, wenn ein Weg das Feld schließt (`navigate` in `stores/view.ts`).
    */
-  const leaveGuards = new Map<PaneId, () => Promise<boolean>>()
+  type Guard = (signal?: AbortSignal) => Promise<boolean>
+  const leaveGuards = new Map<PaneId, Guard>()
   /** Ob die Ansicht mit Wächter gerade Ungespeichertes hat, ohne zu fragen; etwa für die Rückfrage beim Löschen. */
   const preparations = new Map<PaneId, () => Promise<LeaveDecision | undefined>>()
   const unsavedChecks = new Map<PaneId, () => boolean>()
   function registerLeaveGuard(
     pane: PaneId,
-    guard: () => Promise<boolean>,
+    guard: Guard,
     unsaved?: () => boolean,
     prepare?: () => Promise<LeaveDecision | undefined>
   ): void {
@@ -51,7 +52,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     if (unsaved) unsavedChecks.set(pane, unsaved)
     else unsavedChecks.delete(pane)
   }
-  function unregisterLeaveGuard(pane: PaneId, guard: () => Promise<boolean>): void {
+  function unregisterLeaveGuard(pane: PaneId, guard: Guard): void {
     if (leaveGuards.get(pane) !== guard) return
     leaveGuards.delete(pane)
     preparations.delete(pane)
@@ -61,16 +62,16 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   function hasGuardedUnsaved(pane: PaneId): boolean {
     return unsavedChecks.get(pane)?.() ?? false
   }
-  async function mayLeave(panes: PaneScope): Promise<boolean> {
+  async function mayLeave(panes: PaneScope, signal: AbortSignal): Promise<boolean> {
     for (const pane of inScope(leaveGuards.keys(), panes))
-      if (!((await leaveGuards.get(pane)?.()) ?? true)) return false
+      if (!((await leaveGuards.get(pane)?.(signal)) ?? true)) return false
     return true
   }
   /** Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt. */
   const mayBeUnsaved = (pane: PaneId): boolean => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true)
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
   editing.addLeaveCheck(
-    () => mayLeave('all'),
+    (_revoke, _acknowledge, _reloads, signal) => mayLeave('all', signal),
     () => [...leaveGuards.keys()].some(mayBeUnsaved)
   )
   /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
@@ -85,20 +86,29 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Verworfen wird nur, wenn der Weg dann noch ginge (`goes`).
    */
   async function confirm(panes: PaneScope, goes?: () => boolean): Promise<boolean> {
-    const allowed = (await mayLeave(panes)) && (await editing.confirmLeave(panes, goes && { goes }))
-    if (!allowed) editing.stayIn(panes)
-    return allowed
+    const leaving = new AbortController()
+    let allowed = false
+    try {
+      allowed = (await mayLeave(panes, leaving.signal)) && (await editing.confirmLeave(panes, goes && { goes }))
+      return allowed
+    } finally {
+      if (!allowed) leaving.abort()
+    }
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */
-  async function prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
+  async function prepare(
+    panes: readonly PaneId[],
+    current: () => boolean,
+    signal?: AbortSignal
+  ): Promise<LeaveDecision[] | undefined> {
     const decisions: LeaveDecision[] = []
     for (const pane of panes) {
       if (!current()) return undefined
       const guard = leaveGuards.get(pane)
       if (!guard || unsavedChecks.get(pane)?.() === false) continue
       const prepareCanvas = preparations.get(pane)
-      const decision = prepareCanvas ? await prepareCanvas() : (await guard()) ? {} : undefined
+      const decision = prepareCanvas ? await prepareCanvas() : (await guard(signal)) ? {} : undefined
       if (!decision || leaveGuards.get(pane) !== guard) return undefined
       decisions.push(decision)
     }
@@ -111,7 +121,6 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     confirmPage,
     pageGuarded,
     hasUnsaved,
-    stayIn: editing.stayIn,
     confirm,
     prepare,
     registerLeaveGuard,
@@ -125,7 +134,6 @@ export function useNavigationGuards() {
   const guards = useLeaveGuardsStore()
   return {
     hasUnsaved: guards.hasUnsaved,
-    stayIn: guards.stayIn,
     confirm: guards.confirm,
     prepare: guards.prepare,
     confirmPage: guards.confirmPage,

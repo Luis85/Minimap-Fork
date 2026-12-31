@@ -18,9 +18,11 @@ interface NavigationHost {
     hasUnsaved(panes: readonly PaneId[]): boolean
     /** `goes`: Ginge der Weg jetzt noch? Sonst verwirft auch „Verwerfen“ nichts. */
     confirm(panes: readonly PaneId[], goes: () => boolean): Promise<boolean>
-    prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined>
-    /** Auch nach den Rückfragen kann das Speichern eines weiteren Feldes den Wechsel abbrechen. */
-    stayIn?(panes: readonly PaneId[]): void
+    prepare(
+      panes: readonly PaneId[],
+      current: () => boolean,
+      signal?: AbortSignal
+    ): Promise<LeaveDecision[] | undefined>
   }
 }
 
@@ -75,13 +77,14 @@ function sameFrame(a: Frame, b: Frame): boolean {
  * mehr oder beim letzten Blick (`holds`) ist neuer Text da. Auch vor dem Abschalten einer Erweiterung, deren Felder dann schließen (erweiterungen/08).
  */
 export async function finishPanes(
-  guards: Pick<NavigationHost['guards'], 'prepare' | 'stayIn'>,
+  guards: Pick<NavigationHost['guards'], 'prepare'>,
   leaving: readonly PaneId[],
   current: () => boolean
 ): Promise<boolean> {
+  const attempt = new AbortController()
   let finished = false
   try {
-    const decisions = await guards.prepare(leaving, current)
+    const decisions = await guards.prepare(leaving, current, attempt.signal)
     if (!decisions) return false
     for (const decision of decisions) {
       if (!current() || (decision.save && !(await decision.save()))) return false
@@ -91,7 +94,7 @@ export async function finishPanes(
     finished = true
     return true
   } finally {
-    if (!finished) guards.stayIn?.(leaving)
+    if (!finished) attempt.abort()
   }
 }
 
