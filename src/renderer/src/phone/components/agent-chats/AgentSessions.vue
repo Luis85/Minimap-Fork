@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Archive, Plus } from '@lucide/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
@@ -18,6 +19,8 @@ const props = defineProps<{
 defineEmits<{ open: [row: RemoteInboxRow]; start: []; archives: [] }>()
 const t = useRemoteText()
 const { device } = useConnection()
+const showActions = computed(() => props.address && !props.archive)
+const portraitWidth = computed(() => (props.project ? 'w-11' : 'w-10'))
 function emptyLabel() {
   if (props.archive) return t.value.inbox.emptyArchive
   return props.address ? t.value.chats.people.none : t.value.chats.people.empty
@@ -37,7 +40,7 @@ function participants(row: RemoteInboxRow) {
 }
 </script>
 <template>
-  <div v-if="address && !archive" class="flex min-h-12 items-center gap-1 border-t border-default pt-1">
+  <div v-if="showActions" class="flex min-h-12 items-center gap-1 border-t border-default pt-1">
     <h2 class="m-0 grow text-base font-semibold">
       {{ t.chats.people.sessions }} <span class="text-sm font-normal text-muted">{{ rows.length }}</span>
     </h2>
@@ -57,7 +60,7 @@ function participants(row: RemoteInboxRow) {
   <div v-for="row in rows" :key="row.id" class="flex min-w-0 items-center">
     <RowButton :single="!!project" :row="row.id" :plain="!!project" :title="title(row)" @click="$emit('open', row)">
       <template #mark>
-        <span :class="project ? 'w-11' : 'w-10'" class="flex -space-x-3">
+        <span :class="portraitWidth" class="flex -space-x-3">
           <AgentPortrait v-for="{ id, name } in participants(row)" :key="id" :address="id" :name="name" small />
         </span>
       </template>

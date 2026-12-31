@@ -49,9 +49,16 @@ const team = computed(() => inbox.projects.value.find((p) => p.name === project.
 const available = computed(() =>
   (inbox.rows.value ?? []).filter((r) => team.value && r.projectId === team.value.id && !r.archived)
 )
-const owners = computed(() =>
-  order.value.group === 'agent' ? ownedSessions(team.value, available.value, order.value.sort) : []
-)
+const owners = computed(() => {
+  if (order.value.group !== 'agent') return []
+  return ownedSessions(team.value, available.value, order.value.sort).map(({ address, name, items }) => ({
+    key: address ?? 'unknown',
+    title: name ?? t.value.chats.unassigned,
+    items
+  }))
+})
+const filterable = computed(() => rows.value?.length || available.value.length)
+const heading = computed(() => chosen.value || label.value)
 const selected = shallowRef<string>()
 const conversation = computed(() => available.value.find((row) => row.id === selected.value))
 function closeConversation() {
@@ -72,6 +79,10 @@ const { groups, ordering, possible, ready, stuck, hold, move, step, said } = use
   control: () => device.value.control,
   own: () => order.value.sort === 'own'
 })
+const vacant = computed(
+  () => !groups.value.length && !owners.value.length && !starting.value && begun.value === undefined
+)
+const suggestAgents = computed(() => vacant.value && available.value.length > 0)
 /** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(() => {
   const others = (rows.value ?? []).filter((row) => row.project !== project.value)
@@ -117,12 +128,12 @@ onUnmounted(() => own.edit(undefined))
   <OpenInbox v-if="conversation" :key="conversation.id" :conversation="conversation" @back="closeConversation" />
   <ScreenView v-else>
     <template #header>
-      <ScreenTop :title="chosen || label" root>
+      <ScreenTop :title="heading" root>
         <span v-if="chosen">{{ label }}</span>
         <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenTop>
       <ChatFilters
-        v-if="rows?.length || available.length"
+        v-if="filterable"
         v-model:order="order"
         v-model:ordering="ordering"
         :movable="possible"
@@ -133,28 +144,19 @@ onUnmounted(() => own.edit(undefined))
     <ScreenContent>
       <GrantList />
       <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
-      <ViewEmpty
-        v-else-if="!groups.length && available.length && !owners.length && !starting && begun === undefined"
-        :icon="MessageCircle"
-        :title="t.chats.people.sessions"
-      >
+      <ViewEmpty v-else-if="suggestAgents" :icon="MessageCircle" :title="t.chats.people.sessions">
         <UButton color="neutral" variant="outline" @click="order = { ...order, group: 'agent' }"
           >{{ t.chats.groups.agent }} · {{ available.length }}</UButton
         >
       </ViewEmpty>
-      <ViewEmpty
-        v-else-if="!groups.length && !owners.length && !starting && begun === undefined"
-        :icon="MessageCircle"
-        :title="empty.title"
-        :text="empty.text"
-      >
+      <ViewEmpty v-else-if="vacant" :icon="MessageCircle" :title="empty.title" :text="empty.text">
         <UButton v-if="!device.start" color="neutral" variant="outline" @click="navigation.toSettings">{{
           t.toDevice
         }}</UButton>
       </ViewEmpty>
       <StartingRow v-if="begun !== undefined" :text="begun" />
-      <section v-for="owner in owners" :key="owner.address ?? 'unknown'" class="-mx-2">
-        <GroupTitle class="wrap-anywhere">{{ owner.name ?? t.chats.unassigned }} · {{ owner.items.length }}</GroupTitle>
+      <section v-for="owner in owners" :key="owner.key" class="-mx-2">
+        <GroupTitle class="wrap-anywhere">{{ owner.title }} · {{ owner.items.length }}</GroupTitle>
         <AgentSessions :rows="owner.items" :seen="inbox.seen" :archive="false" @open="selected = $event.id" />
       </section>
       <SessionGroup
