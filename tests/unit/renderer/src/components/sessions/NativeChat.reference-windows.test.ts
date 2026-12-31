@@ -10,6 +10,7 @@ import { native } from '@src/shared/contract/native'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import { applyNativeEvent } from '@src/shared/sessions/native-session'
 import { deferred } from '@tests/support/deferred'
+import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, id, link } from './native-chat-context-world'
 import { editQueued, heldStart, paused, props, started, task } from './native-chat-late-start-world'
@@ -439,12 +440,16 @@ it('holt bei späterer Wahl des gespeicherten Entwurfs keinen inzwischen gesende
   const field = wrapper.get<HTMLTextAreaElement>('form textarea')
   paused(wrapper, [long.text, short.text])
 
+  // Ein Preload behält je Session nur das letzte Abo. Die zweite Ansicht
+  // bekommt für ihre Statusmeldungen eine eigene Verbindung.
+  api.native.onResynced.mockImplementation(createFakeApi().native.onResynced)
   const other = mountWithApp(NativeChat, { props, api }).wrapper
   await flushPromises()
   await takeLong(other, server)
   const taken = server.saved.revision
   other.unmount()
   await flushPromises()
+  expect(api.listeners('native.resynced')).toBe(1)
   api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
   await flushPromises()
   expect(wrapper.get('.queue .stored').text()).toBe('Gespeicherten Entwurf')
