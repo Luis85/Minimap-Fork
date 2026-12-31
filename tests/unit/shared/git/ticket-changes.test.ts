@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { ticketWorktrees, changeSummary } from '@src/shared/git/ticket-changes'
 import { sessionLookup } from '@src/shared/workflow/board'
+import { sid } from '@tests/fakes/session-id'
 import { session, ticket } from '@tests/unit/builders'
 
 const owner = { kind: 'ticket', number: '1', feature: 'alpha' } as const
@@ -17,6 +18,12 @@ it('verbindet Besitz, Ticketkopie und frühere Session-IDs, neueste zuerst, ohne
   ]
   const sources = ticketWorktrees(ticket({ sessions: ['alt'], worktree: '/c' }), trees, find)
   expect(sources.map((t) => t.path)).toEqual(['/b', '/a', '/c'])
+})
+it('zeigt Änderungen nur beim Ticket, an dem die Session arbeitet, nicht bei bloß verknüpften', () => {
+  const find = sessionLookup([session({ id: 'a', worktree: '/b' })])
+  const trees = [{ ...tree, path: '/b', owner: { kind: 'feature' as const, feature: 'alpha' } }]
+  expect(ticketWorktrees(ticket({ sessions: [sid('a')], onlyLinked: [sid('a')] }), trees, find)).toEqual([])
+  expect(ticketWorktrees(ticket({ sessions: [sid('a')] }), trees, find)).toHaveLength(1)
 })
 const file = { path: 'a', from: null, added: 3, deleted: 1, change: 'modified' } as const
 const open = { path: 'b', from: null, change: 'modified', staging: 'unstaged' } as const

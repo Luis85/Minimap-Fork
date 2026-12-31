@@ -12,13 +12,15 @@ export interface BoardSession {
   /** Wie das Ziel hieß; daran findet das Board es nach einem Umzug wieder. */
   title: string
   session: SessionId
+  /** Bloß verknüpft; ohne das Feld arbeitet die Session daran, auch in jeder älteren Zeile (remote-control/536). */
+  linked?: true
 }
 
 export interface BoardSessions {
   /** Ohne lesbare Ablage keine. */
   of(environment: AbsolutePath): readonly BoardSession[]
-  /** `false`: Es ließ sich nicht speichern. Schon verknüpft gilt als gespeichert. */
-  link(environment: AbsolutePath, one: BoardSession): boolean
+  /** `false`: Es ließ sich nicht speichern. Schon verknüpft gilt als gespeichert; aus „verknüpft“ wird „arbeitet daran“, nie umgekehrt. */
+  link(environment: AbsolutePath, more: readonly BoardSession[]): boolean
   /** Löst alle, für die `gone` gilt; ohne eine solche gilt es als gespeichert. */
   unlink(environment: AbsolutePath, gone: (one: BoardSession) => boolean): boolean
   /** Nach jeder Änderung, mit der Umgebung. */

@@ -12,6 +12,7 @@ import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { compareAssignment } from '@src/shared/workflow/assignment'
 import { prunedAssignments } from '@src/main/adapters/app-data/assignments-review'
 import { createAssignments } from '@src/main/workflow/assignment'
+import { sid } from '@tests/fakes/session-id'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -42,6 +43,14 @@ it('behält beim zweiten Start und nach zwei Nacharbeiten den ersten Auftrag sam
   for (const next of [original, changed, changed]) await store.capture(root, root, next)
   expect(store.read(root, entry)).toEqual(saved)
   expect(store.read(absolutePath('/other'), entry)).toBeNull()
+})
+it('hält den Urstand auch fest, wenn schon ein Chat verknüpft ist, aber keiner daran arbeitet (536)', async () => {
+  const begun = { ...original, stage: 'build', sessions: [sid('a')] }
+  const store = setup()
+  await store.capture(root, root, begun)
+  expect(store.read(root, entry)).toBeNull()
+  await store.capture(root, root, { ...begun, onlyLinked: [sid('a')] })
+  expect(store.read(root, entry)).toMatchObject({ commit: head })
 })
 it('gibt ausschließlich die unveränderte HTML-Referenz des Auftrags für das Studio zurück', async () => {
   const { appData } = memoryAppData()

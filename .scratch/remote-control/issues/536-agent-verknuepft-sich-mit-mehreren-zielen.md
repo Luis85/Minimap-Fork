@@ -27,24 +27,41 @@ Der Nutzer am 31.12.2026: „Agents müssen sich mit mehreren Tickets, Epics, Fe
 
 ## Abnahmekriterien
 
-- [ ] Ein Chat hat beliebig viele Tickets und Features nebeneinander, ebenso Epics und Pull Requests. Ein neues ersetzt keines mehr; `replace` alter Aufrufe schadet nicht.
+- [x] Ein Chat hat beliebig viele Tickets und Features nebeneinander, ebenso Epics und Pull Requests. Ein neues ersetzt keines mehr; `replace` alter Aufrufe schadet nicht.
   - Prüfung: critical · Vertragstest für CLI und MCP
+  - Beleg: `chat-links.test.ts` („stellt ein Ticket neben das andere, auch mit dem alten „replace““), `link-places.test.ts`, CLI und MCP über `face-examples.testutil.ts`
 - [ ] Neue Art „Session“: Der Agent verknüpft andere Sessions desselben Projekts, die er sehen darf. Beide Seiten zeigen die Verknüpfung. Sie gibt kein Leserecht, sendet nichts und weckt nicht.
   - Prüfung: critical · Vertragstest, auch mit einer Session, die er nicht sehen darf
-- [ ] Ein Aufruf nimmt mehrere Ziele zum Verknüpfen und Lösen, auch gemischt. Die Antwort nennt das Ergebnis je Ziel; ein Fehler lässt die anderen gelten. Dieselbe Form wie in 530 und 533. Ein einzelnes Ziel geht weiter wie bisher.
+- [x] Ein Aufruf nimmt mehrere Ziele zum Verknüpfen und Lösen, auch gemischt. Die Antwort nennt das Ergebnis je Ziel; ein Fehler lässt die anderen gelten. Dieselbe Form wie in 530 und 533. Ein einzelnes Ziel geht weiter wie bisher.
   - Prüfung: critical · Vertragstest mit altem und neuem Aufruf
-- [ ] Was der Nutzer verknüpft hat, löst ein Agent weiter nur nach Rückfrage. Betrifft ein Aufruf mehrere davon, kommt eine Frage mit der ganzen Liste.
+  - Beleg: `chat-links-many.test.ts` (gemischt, doppelt, je Ziel ein Ergebnis), alter Aufruf in `chat-links.test.ts` und `own-chat.test.ts`
+- [x] Was der Nutzer verknüpft hat, löst ein Agent weiter nur nach Rückfrage. Betrifft ein Aufruf mehrere davon, kommt eine Frage mit der ganzen Liste.
   - Prüfung: critical · Unit-Test
-- [ ] Bestehende Verknüpfungen bleiben. Verknüpfen ändert weiter keine Datei des Projekts (265) und verschiebt kein Ticket.
+  - Beleg: `chat-links-many.test.ts` (eine Frage mit Zahl und Zeile je Ziel, Nein lässt alle stehen), aufklappbar ab elf: `NativeDecision.test.ts`, `Approvals.test.ts`
+- [x] Bestehende Verknüpfungen bleiben. Verknüpfen ändert weiter keine Datei des Projekts (265) und verschiebt kein Ticket.
   - Prüfung: critical · Test mit bestehendem Bestand
-- [ ] Nur das Ticket, an dem der Chat arbeitet, ist für den Autopiloten gesperrt und zeigt „braucht dich“: das, aus dem er gestartet ist, oder eines, das der Agent ausdrücklich so nennt. Bestehende Verknüpfungen zählen wie bisher.
+  - Beleg: `link-places.test.ts` (Dateien unverändert, was in der Datei steht, zählt als Arbeit), `board-sessions.test.ts` (alte Zeilen ohne das neue Feld)
+- [x] Nur das Ticket, an dem der Chat arbeitet, ist für den Autopiloten gesperrt und zeigt „braucht dich“: das, aus dem er gestartet ist, oder eines, das der Agent ausdrücklich so nennt. Bestehende Verknüpfungen zählen wie bisher.
   - Prüfung: critical · Unit-Test je Fall, auch frei gestarteter Chat neben dem Autopiloten
-- [ ] Was bisher von „einem Ticket je Chat“ ausging, ist geprüft und steht hier: Kosten je Ticket (nichts doppelt gezählt), Start aus einem Ticket, Board, Abos auf „alle“ (239), Pull Request aus dem Chat.
+  - Beleg: `ticket-claim.test.ts`, `queue.test.ts`, `ticket-held.test.ts`, `autopilot-sessions.test.ts`, `linked-sessions.test.ts`
+- [x] Was bisher von „einem Ticket je Chat“ ausging, ist geprüft und steht hier: Kosten je Ticket (nichts doppelt gezählt), Start aus einem Ticket, Board, Abos auf „alle“ (239), Pull Request aus dem Chat.
   - Prüfung: critical · Liste im Ticket, Test je Stelle
+  - Beleg: Liste unter „Geprüfte Stellen“
 - [ ] Das Handy zeigt unter „Mehr zum Chat“ alle Verknüpfungen, nach Art geordnet, und löst jede einzeln. Auf der Seite des Agenten (535) stehen die Ziele seiner Sessions zusammengefasst, jedes einmal, je mit Weg dorthin.
   - Prüfung: critical · Komponententest · Nutzer
 - [ ] Eine Obergrenze von mindestens 200 Zielen je Chat steht in der Beschreibung; darüber lehnt Minimap ab. Das Öffnen eines Chats mit 100 Verknüpfungen liest nicht jedes Ziel einzeln.
   - Prüfung: critical · Unit-Test und Messung in eigener Instanz
+
+## Geprüfte Stellen (Teil 1)
+
+- **Kosten je Ticket:** unverändert, jedes Ticket voll, Summen einmal; bloß verknüpft zählt gleich (`tests/unit/shared/costs/assignment.test.ts`).
+- **Start aus einem Ticket:** Die Session arbeitet daran wie bisher, denn sie steht in der Datei oder ohne `linked` in `board-sessions.json`. Der Urstand entsteht auch, wenn vorher nur ein Chat verknüpft war (`assignment.test.ts`).
+- **Änderungen:** Der Worktree einer Session gilt nur für Tickets, an denen sie arbeitet (`ticket-changes.test.ts`).
+- **Board:** „braucht dich“ und der dringendste Status kommen nur von Sessions, die daran arbeiten; der Chip der Session nennt zuerst dieses Ticket (`linked-sessions.test.ts`, `board.sessions.test.ts`).
+- **Abos auf „alle“ (239):** bleiben ein Abo und eine Meldung je Ereignis, auch mit neuen Verknüpfungen (`link-wakes.test.ts`). Mit vielen Tickets wacht der Chat öfter auf.
+- **Pull Request aus dem Chat:** hängt nicht an der Zahl der Tickets; mehrere Pull Requests gingen schon. Unverändert: Hat der Autopilot einen davon, gilt der ganze Chat als gehalten.
+- **„Ticket 12“ im Chat:** bei mehreren Bereichen untippbar, nie das falsche (`chat-references.test.ts`).
+- **Desktop:** „Verknüpfung ändern“ fügt hinzu und löst einzeln; Ziehen nimmt nur die Verknüpfung mit, unter der die Session steht (`workflow-writes.relink.node.test.ts`, `LinkTicketDialog.test.ts`, `SessionTree.link.test.ts`).
 
 ## Comments
 
@@ -58,3 +75,5 @@ Der Nutzer am 31.12.2026: „Agents müssen sich mit mehreren Tickets, Epics, Fe
   - **Abos:** „alle“ bleibt ein Abo und ein Ereignis eine Meldung; mit vielen Tickets wacht der Chat öfter auf. Die Rückfrage listet jedes Ziel und wird bei 200 unlesbar.
   - **Neue Art „Session“:** Die Gegenseite fehlt ganz (`LinkMarks` kennt nur die eigene Richtung), ebenso das Aufräumen des Titels nach dem Löschen. Eine noch offene ältere Handyseite verwirft das ganze Blatt „Mehr zum Chat“, wenn sie die Art nicht kennt (`src/shared/remote/about.ts`); darum ein eigenes optionales Feld.
 - 31.12.2026, 15:31 Uhr, Projektleitung: Vom Nutzer entschieden („accepted“), siehe neues Kriterium. Kosten bleiben, wie sie sind. Zwei Pull Requests: erst Tickets, Features, Epics und Pull Requests, dann die Art „Session“.
+- 31.12.2026, Umsetzung: Teil 1 örtlich gebaut (Tickets, Features, Epics, Pull Requests). „Arbeitet an“ braucht ein Feld: `linked: true` an neuen, bloß verknüpften Zeilen in `board-sessions.json`; ohne das Feld arbeitet der Chat daran, darum gelten bestehende Verknüpfungen wie bisher. Die Handyansicht ist gebaut und durch `ChatLinks.test.ts`, `SessionAgents.test.ts` und `agent-sessions.test.ts` belegt; ihr Kriterium wartet auf den Blick des Nutzers. Offen bleibt die Art „Session“ (Teil 2).
+- 31.12.2026, Umsetzung: Gemessen auf dem kleinen Rechner, mit den Tickets dieses Projekts (3.209, Dateien im Speicher, echter Leseweg, je 9 Mal): Die Verknüpfungen eines Chats zu lesen dauert im Median 59 ms mit einer und 71 ms mit 100, beide Male wird das Board einmal gelesen. 100 auf einmal verknüpfen: 96 ms. Die Messung in einer eigenen Instanz der App steht noch aus, darum bleibt das Kriterium offen.

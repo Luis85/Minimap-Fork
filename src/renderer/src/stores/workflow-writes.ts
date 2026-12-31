@@ -16,7 +16,7 @@ import { reportError } from '../errors/report-error'
 import { isFeatureLink, type BoardLink, type TicketLink } from '../sessions/dialog-preset'
 import { describeChange, statusLabel } from '../workflow/ticket-words'
 import type { PendingChange } from '../workflow/ticket-view'
-import { samePlace, sessionOwners } from '../workflow/link-ticket'
+import { relinkSteps, sessionOwners } from '../workflow/link-ticket'
 import { pendingNotice } from '../workflow/workflow-notices'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useSessionsStore } from './sessions'
@@ -24,6 +24,12 @@ import { useWorkflowNavigationStore } from './workflow-navigation'
 import { useWorkflowNoticesStore, type WorkflowNotice } from './workflow-notices'
 import { useWorkflowStateStore } from './workflow-state'
 import type { SessionId } from '../../../shared/brands'
+
+/** Wo und wie ein Ort heißt. */
+interface Place {
+  path: string
+  label: string
+}
 
 export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   const state = useWorkflowStateStore()
@@ -293,7 +299,7 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   }
 
   /** Wo und wie ein Ort heißt: „#03“ für ein Ticket, der Name für ein Feature; `undefined`, wenn es ihn nicht gibt. */
-  function placeOf(target: BoardLink): { path: string; label: string } | undefined {
+  function placeOf(target: BoardLink): Place | undefined {
     if (!isFeatureLink(target)) {
       const found = findTicket(target.path)
       return found && { path: found.path, label: `#${found.number}` }
@@ -315,29 +321,32 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
 
   /**
    * Verknüpft eine Session von Hand mit einem Ticket oder Feature, ohne die
-   * Spalte zu ändern, oder löst sie (`target` fehlt): aus „Verknüpfen …“, dem
-   * Kontextmenü und durch Ziehen im Baum (sessions/54, sessions/55). Hängt sie
-   * schon woanders, kommt sie erst ans neue Ziel und geht dann von allen
-   * anderen, unter jeder ihrer IDs. `true`, wenn alles geschrieben ist.
+   * Spalte zu ändern: aus „Verknüpfen …“, dem Kontextmenü und durch Ziehen im
+   * Baum (sessions/54, sessions/55). Ihre anderen Verknüpfungen bleiben
+   * (remote-control/536); nur die an `from` geht, unter jeder ihrer IDs und
+   * erst, wenn die neue steht. Ohne `target` löst es allein `from`. `true`,
+   * wenn alles geschrieben ist.
    */
-  async function relinkSession(sessionId: SessionId, target?: BoardLink): Promise<boolean> {
+  async function relinkSession(sessionId: SessionId, target?: BoardLink, from?: BoardLink): Promise<boolean> {
     const place = target && placeOf(target)
     if (target && !place) return false
     const ids = linkIdsOf(sessionId)
-    const owners = sessionOwners(ids, state.tickets, state.features)
-    const already = !!target && owners.some((owner) => samePlace(owner, target))
-    // Schon dort und nirgends sonst: nichts zu tun.
-    if (already && owners.length === 1) return true
-    if (target && !already && !(await writeLink({ ...target, sessionId }, !owners.length))) return false
-    const results = await Promise.all(
-      owners.filter((owner) => !target || !samePlace(owner, target)).map((owner) => unlinkFrom(owner, ids))
-    )
-    const done = results.every(Boolean)
+    const { add, drop } = relinkSteps(sessionOwners(ids, state.tickets, state.features), target, from)
+    if (add && !(await writeLink({ ...add, sessionId }, !drop))) return false
     const links = m().workflow.links
-    if (!done) notices.showNotice(links.unlinkFailed)
-    else if (place) boardNotices.reportFor(place.path, links.linked(place.label), false)
-    else if (owners.length) notices.showNotice(links.unlinked)
-    return done
+    if (drop && !(await unlinkFrom(drop, ids))) {
+      notices.showNotice(links.unlinkFailed)
+      return false
+    }
+    reportRelinked(place, !!add || !!drop, drop && placeOf(drop))
+    return true
+  }
+
+  /** Sagt nach dem Umhängen, wo die Session jetzt hängt, oder ohne neuen Ort, wovon sie gelöst ist. */
+  function reportRelinked(place: Place | undefined, changed: boolean, left: Place | undefined): void {
+    const links = m().workflow.links
+    if (place && changed) boardNotices.reportFor(place.path, links.linked(place.label), false)
+    else if (!place && left) notices.showNotice(links.unlinked(left.label))
   }
 
   /** Eine gescheiterte Verknüpfung nicht mehr versuchen. */

@@ -101,6 +101,7 @@ export const en: Messages = {
     session: 'Allow for this session',
     all: 'Allow everything',
     more: 'More approvals',
+    further: (count: number) => `${count} more`,
     askAgain: 'Ask again',
     granted: {
       all: 'Everything allowed',

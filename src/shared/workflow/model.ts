@@ -184,6 +184,8 @@ export interface Ticket {
   references: string[]
   /** Die IDs aus `sessions:`, als Marke gelesen (`sessionIdsIn`). */
   sessions: SessionId[]
+  /** Welche davon bloß verknüpft sind (remote-control/536): Sie arbeiten nicht am Ticket und halten es nicht. */
+  onlyLinked?: SessionId[]
   /** Die Statuszeile vor dem Archivieren (Frontmatter `archived_from`), sonst leer. */
   archivedFrom: string
   /** Die Statuszeile vor dem Schließen (Frontmatter `resolved_from`), für „Wieder öffnen“, sonst leer. */

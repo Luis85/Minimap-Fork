@@ -112,8 +112,8 @@ export const remoteItems = {
   pageTicket: '/page-ticket/',
   /** Ein gesendetes Bild, wie `imagePath` es schreibt (`./images`). */
   image: '/image/',
-  /** Womit ein Chat verknüpft ist, zum Lesen, wie `linkedPath` es schreibt (`./about`). */
-  linked: '/linked/',
+  /** Ein verknüpftes Ziel zum Lesen und die Ziele der Sessions eines Agenten, wie `./about` sie schreibt. */
+  ...{ linked: '/linked/', agentLinks: '/agent-links/' },
   /** Einträge aus Minimap suchen, wie `findPath` es schreibt (`./mentions`). */
   find: '/find/'
 } as const

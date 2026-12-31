@@ -56,7 +56,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
   // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
   data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
-  profile.boardSessions.link(root, { kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) })
+  profile.boardSessions.link(root, [{ kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) }])
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
   windows.tabs.save(root, { tabs: [], active: null } as unknown as Parameters<typeof windows.tabs.save>[1])

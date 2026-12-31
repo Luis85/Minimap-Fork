@@ -35,9 +35,38 @@ beforeEach(() => {
 const texts = (): string[] => useNoticesStore().items.map(({ text }) => text)
 
 describe('Verknüpfung ändern (sessions/55)', () => {
+  it('stellt eine Verknüpfung neben die anderen und löst keine still (remote-control/536)', async () => {
+    const api = fakeApi()
+    const writes = useWorkflowWritesStore()
+    expect(await writes.relinkSession(sid('s-1'), { feature: 'alpha' })).toBe(true)
+    expect(await writes.relinkSession(sid('s-2'), { path: T02 })).toBe(true)
+    expect(api.workflow.unlinkFeatureSession).not.toHaveBeenCalled()
+    expect(api.workflow.update.mock.calls.map(([{ change }]) => change.kind)).toEqual(['linkSession'])
+    expect(await writes.relinkSession(sid('s-1'))).toBe(true)
+    expect(workflow.tickets[0]!.sessions).toEqual(['alt'])
+  })
+
+  it('zieht nur von dem Ort um, an dem sie gezogen wurde; die übrigen bleiben (remote-control/536)', async () => {
+    const api = fakeApi()
+    workflow.snapshot = snapshot({
+      features: workflow.features,
+      tickets: [
+        ticket({ feature: 'alpha', number: '01', path: T01, sessions: ['s-2'] }),
+        ticket({ feature: 'alpha', number: '02', path: T02 })
+      ]
+    })
+    expect(await useWorkflowWritesStore().relinkSession(sid('s-2'), { path: T02 }, { path: T01 })).toBe(true)
+    expect(api.workflow.update.mock.calls.map(([{ path, change }]) => [path, change.kind])).toEqual([
+      [T02, 'linkSession'],
+      [T01, 'unlinkSession']
+    ])
+    expect(api.workflow.unlinkFeatureSession).not.toHaveBeenCalled()
+    expect(workflow.features[0]!.sessions).toEqual(['s-2'])
+  })
+
   it('hängt von einem Ticket ans Feature um: erst die neue, dann die alte unter allen IDs', async () => {
     const api = fakeApi()
-    expect(await useWorkflowWritesStore().relinkSession(sid('s-1'), { feature: 'alpha' })).toBe(true)
+    expect(await useWorkflowWritesStore().relinkSession(sid('s-1'), { feature: 'alpha' }, { path: T01 })).toBe(true)
     expect(api.workflow.linkFeatureSession).toHaveBeenCalledWith({ feature: 'alpha', sessionId: 's-1' })
     expect(api.workflow.update).toHaveBeenCalledWith(
       expect.objectContaining({ path: T01, change: { kind: 'unlinkSession', sessionIds: ['s-1', 'alt'] } })
@@ -50,26 +79,26 @@ describe('Verknüpfung ändern (sessions/55)', () => {
 
   it('hängt vom Feature an ein Ticket um und nimmt sie sofort vom Feature', async () => {
     const api = fakeApi()
-    expect(await useWorkflowWritesStore().relinkSession(sid('s-2'), { path: T02 })).toBe(true)
+    expect(await useWorkflowWritesStore().relinkSession(sid('s-2'), { path: T02 }, { feature: 'alpha' })).toBe(true)
     expect(api.workflow.unlinkFeatureSession).toHaveBeenCalledWith({ feature: 'alpha', sessionIds: ['s-2'] })
     expect(workflow.features[0]!.sessions).toEqual([])
   })
 
-  it('löst ohne Ziel jede Verknüpfung', async () => {
+  it('löst ohne Ziel nur die genannte Verknüpfung', async () => {
     const api = fakeApi()
-    expect(await useWorkflowWritesStore().relinkSession(sid('s-1'))).toBe(true)
+    expect(await useWorkflowWritesStore().relinkSession(sid('s-1'), undefined, { path: T01 })).toBe(true)
     expect(api.workflow.linkFeatureSession).not.toHaveBeenCalled()
     expect(api.workflow.update).toHaveBeenCalledWith(
       expect.objectContaining({ path: T01, change: { kind: 'unlinkSession', sessionIds: ['s-1', 'alt'] } })
     )
-    expect(texts()).toContain('Die Session ist nicht mehr verknüpft.')
+    expect(texts()).toContain('Die Session ist nicht mehr mit #01 verknüpft.')
   })
 
   it('scheitert die neue Verknüpfung, bleibt die alte', async () => {
     const api = fakeApi()
     api.workflow.linkFeatureSession.mockResolvedValue({ kind: 'refused', reason: 'outside' })
     const writes = useWorkflowWritesStore()
-    expect(await writes.relinkSession(sid('s-1'), { feature: 'alpha' })).toBe(false)
+    expect(await writes.relinkSession(sid('s-1'), { feature: 'alpha' }, { path: T01 })).toBe(false)
     expect(api.workflow.update).not.toHaveBeenCalled()
     // Nicht gemerkt: ein späteres Wiederholen hinge sie doppelt an.
     expect(writes.failedLinks).toEqual([])
@@ -79,11 +108,11 @@ describe('Verknüpfung ändern (sessions/55)', () => {
 
   it('scheitert das Lösen, sagt ein Hinweis es', async () => {
     fakeApi().workflow.unlinkFeatureSession.mockResolvedValue({ kind: 'refused', reason: 'gone' })
-    expect(await useWorkflowWritesStore().relinkSession(sid('s-2'), { path: T02 })).toBe(false)
+    expect(await useWorkflowWritesStore().relinkSession(sid('s-2'), { path: T02 }, { feature: 'alpha' })).toBe(false)
     expect(texts()).toContain('Die bisherige Verknüpfung ließ sich nicht lösen.')
   })
 
-  it('schon dort und nirgends sonst: nichts geschrieben', async () => {
+  it('schon dort: nichts geschrieben', async () => {
     const api = fakeApi()
     expect(await useWorkflowWritesStore().relinkSession(sid('s-2'), { feature: 'alpha' })).toBe(true)
     expect(api.workflow.linkFeatureSession).not.toHaveBeenCalled()

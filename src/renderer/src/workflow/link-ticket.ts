@@ -93,6 +93,19 @@ export function sessionOwners(
 }
 
 /** Derselbe Ort? */
-export function samePlace(a: LinkPlace, b: LinkPlace): boolean {
+function samePlace(a: LinkPlace, b: LinkPlace): boolean {
   return 'feature' in a ? 'feature' in b && a.feature === b.feature : 'path' in b && a.path === b.path
+}
+
+/**
+ * Was zum Umhängen zu tun ist (remote-control/536): `add` fehlt, wenn die Session am Ziel schon hängt; `drop` ist nur der
+ * Ort, von dem sie kommt. Alle anderen Verknüpfungen bleiben.
+ */
+export function relinkSteps(owners: readonly LinkPlace[], target?: LinkPlace, from?: LinkPlace) {
+  const holds = (one: LinkPlace) => owners.some((owner) => samePlace(owner, one))
+  const moves = !(target && from && samePlace(from, target))
+  return {
+    add: target && !holds(target) ? target : undefined,
+    drop: from && moves && holds(from) ? from : undefined
+  }
 }

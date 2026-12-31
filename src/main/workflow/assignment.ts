@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Assignment } from '../../shared/workflow/assignment'
-import { sessionPhase } from '../../shared/workflow/board'
+import { sessionPhase, workingIds } from '../../shared/workflow/board'
 import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { featureFolderOf, relativePath } from '../../shared/workflow/paths'
@@ -78,7 +78,7 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
       const planned = ticket.status === 'ready-for-agent' && ticket.stage === config?.mapping['ready-for-agent']
       if (
         ticket.criteria.some((item) => item.checked || item.evidence?.length) ||
-        (ticket.sessions.length > 0 && ticket.stage !== '' && !planned)
+        (workingIds(ticket).length > 0 && ticket.stage !== '' && !planned)
       )
         return true
       const original = await snapshot(base, ticket)

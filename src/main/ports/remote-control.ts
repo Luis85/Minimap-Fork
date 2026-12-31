@@ -12,7 +12,7 @@ import type {
 import type { RemoteDetails } from '../../shared/remote/settings'
 import type { StartProgress } from '../../shared/remote/start-steps'
 import type { DeviceRights } from '../../shared/agent-api/devices'
-import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
+import type { RemoteAbout, RemoteAgentLinks, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
 import type { RemoteAnswer, RemoteAnswered } from '../../shared/remote/question'
@@ -224,6 +224,8 @@ export interface RemoteAbouts {
   read(id: string): Promise<RemoteAbout | undefined>
   /** Was dieser Chat verknüpft hat, zum Lesen (remote-control/238); nichts anderes aus dem Projekt. */
   linked(id: string, link: LinkRef): Promise<RemoteLinked | undefined>
+  /** Die Ziele aller Chats, die in diesem offenen Projekt an diesem Agenten hängen, jedes einmal (536). */
+  ofAgent(project: string, address: string): Promise<RemoteAgentLinks | undefined>
 }
 export interface RemoteChat {
   withToken(token: string): RemoteChat

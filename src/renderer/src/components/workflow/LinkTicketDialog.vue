@@ -3,9 +3,10 @@
  * „Mit Ticket oder Feature verknüpfen“: je Feature dieses Ordners das Feature
  * selbst (sessions/54) und seine offenen Tickets. Ein Klick verknüpft; Enter
  * im Filter nimmt den ersten Treffer. Hängt die Session schon, heißt der
- * Dialog „Verknüpfung ändern“, nennt die jetzige und bietet „Verknüpfung
- * lösen“; ein Klick hängt dann um (sessions/55). Die Spalte eines Tickets
- * bleibt (`writes.relinkSession`).
+ * Dialog „Verknüpfung ändern“ und nennt jede Verknüpfung mit „Lösen“
+ * (sessions/55); ein Klick stellt eine weitere daneben, gelöst wird nur, was
+ * man löst (remote-control/536). Die Spalte eines Tickets bleibt
+ * (`writes.relinkSession`).
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -34,26 +35,31 @@ const anyOpen = computed(() => anyLinkable(board.features))
 /** Wo die Session jetzt hängt, als „Alpha #02“ oder „Alpha“. */
 const current = computed(() =>
   sessionOwners(writes.linkIdsOf(props.sessionId), board.tickets, board.features).map((owner) => {
-    if ('feature' in owner) return featureTitle(board.features, owner.feature)
+    if ('feature' in owner) return { place: owner, name: featureTitle(board.features, owner.feature) }
     const found = board.tickets.find(({ path }) => path === owner.path)
-    return found ? `${featureTitle(board.features, found.feature)} #${found.number}` : owner.path
+    return {
+      place: owner,
+      name: found ? `${featureTitle(board.features, found.feature)} #${found.number}` : owner.path
+    }
   })
 )
 
-async function linkWith(write: () => Promise<boolean>): Promise<void> {
+async function once(write: () => Promise<boolean>): Promise<void> {
   if (busy.value) return
   busy.value = true
   try {
     await write()
   } finally {
     busy.value = false
-    emit('close')
   }
 }
 
-const relink = (target?: BoardLink): Promise<void> => linkWith(() => writes.relinkSession(props.sessionId, target))
-const link = (path: string): Promise<void> => relink({ path })
-const linkFeature = (id: string): Promise<void> => relink({ feature: id })
+const linkTo = (target: BoardLink): Promise<void> =>
+  once(() => writes.relinkSession(props.sessionId, target).finally(() => emit('close')))
+/** Der Dialog bleibt offen: Es kann mehr als eine zu lösen sein. */
+const release = (place: BoardLink): Promise<void> => once(() => writes.relinkSession(props.sessionId, undefined, place))
+const link = (path: string): Promise<void> => linkTo({ path })
+const linkFeature = (id: string): Promise<void> => linkTo({ feature: id })
 
 function linkFirst(): void {
   const first = firstLinkable(groups.value)
@@ -68,7 +74,20 @@ function linkFirst(): void {
     @close="emit('close')"
     @submit="linkFirst"
   >
-    <p v-if="current.length" class="current">{{ t.workflow.links.current(current.join(', ')) }}</p>
+    <ul v-if="current.length" class="current">
+      <li v-for="{ place, name } in current" :key="name">
+        <span>{{ name }}</span>
+        <button
+          type="button"
+          class="button quiet unlink"
+          :aria-label="t.workflow.links.unlinkFrom(name)"
+          :disabled="busy"
+          @click="release(place)"
+        >
+          {{ t.workflow.links.unlink }}
+        </button>
+      </li>
+    </ul>
     <p class="hint">{{ t.workflow.links.pickHint }}</p>
     <LinkGroupList
       v-model:query="query"
@@ -80,9 +99,6 @@ function linkFirst(): void {
       @ticket="link"
     />
     <template #actions>
-      <button v-if="current.length" type="button" class="button quiet unlink" :disabled="busy" @click="relink()">
-        {{ t.workflow.links.unlink }}
-      </button>
       <button type="button" class="button quiet" @click="emit('close')">
         {{ t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
@@ -92,10 +108,22 @@ function linkFirst(): void {
 
 <style scoped>
 .current {
+  max-height: 12em;
   margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
 }
 
-.unlink {
-  margin-right: auto;
+.current li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.current span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 </style>

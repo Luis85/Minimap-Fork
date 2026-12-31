@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { jsonBoardSessions } from '@src/main/adapters/app-data/board-sessions'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { BoardSession } from '@src/main/ports/board-sessions'
-import { withBoardSessions } from '@src/main/workflow/board-sessions'
+import { looseFrom, withBoardSessions, withTicketSessions } from '@src/main/workflow/board-sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -41,14 +41,67 @@ describe('withBoardSessions', () => {
   })
 })
 
+const linked = (one: BoardSession): BoardSession => ({ ...one, linked: true })
+
+describe('bloß verknüpft oder an der Arbeit (536)', () => {
+  const snapshot = board(['01', 'Eins', ['s1']], ['02', 'Zwei'])
+
+  it('nennt nur, was weder in der Datei steht noch an ihm arbeitet', () => {
+    const rows = [
+      ...[linked(row('chat/01', 'Eins')), linked(row('chat/01', 'Eins', 's2'))],
+      ...[row('chat/02', 'Zwei', 's3'), linked(row('chat/02', 'Zwei', 's3'))]
+    ]
+    const { tickets } = withBoardSessions(snapshot, rows)
+    expect(tickets.map(({ onlyLinked }) => onlyLinked)).toEqual([['s2'], undefined])
+    expect(withTicketSessions(snapshot.tickets[0]!, rows)).toMatchObject({ sessions: ['s1', 's2'], onlyLinked: ['s2'] })
+  })
+})
+
+describe('looseFrom', () => {
+  const eins = { id: 'chat/01', title: 'Eins' }
+  const loose = (targets: { id: string; title: string }[], ...rows: BoardSession[]) =>
+    rows.filter(looseFrom('ticket', eins, [sid('s1')], targets)).map(({ id }) => id)
+
+  it('löst nur dieses Ziel, auch wenn ein anderes genauso heißt', () => {
+    const other = { id: 'west/07', title: 'Eins' }
+    expect(loose([eins, other], row('chat/01', 'Eins'), row('west/07', 'Eins'), row('chat/01', 'Eins', 's2'))).toEqual([
+      'chat/01'
+    ])
+  })
+
+  it('findet es auch unter seiner früheren Nummer und seinem früheren Titel', () => {
+    expect(loose([eins], row('chat/09', 'Eins'), row('chat/01', 'Früher'))).toEqual(['chat/09', 'chat/01'])
+  })
+
+  it('lässt, was einem umgezogenen Ticket gehört, dessen Nummer es heute trägt', () => {
+    expect(loose([eins, { id: 'chat/05', title: 'Umgezogen' }], row('chat/01', 'Umgezogen'))).toEqual([])
+  })
+})
+
 describe('Ablage', () => {
   const root = absolutePath('/env')
+
+  it('macht aus einer Verknüpfung ein Arbeiten und nicht umgekehrt, viele in einem Schritt', () => {
+    const store = jsonBoardSessions(memoryAppData().appData, 'posix')
+    const heard = vi.fn()
+    store.onSaved(heard)
+    store.link(root, [linked(row('chat/01', 'Eins')), linked(row('chat/02', 'Zwei'))])
+    expect(store.of(root)).toHaveLength(2)
+    store.link(root, [row('chat/01', 'Eins')])
+    expect(store.of(root)[0]).toEqual(row('chat/01', 'Eins'))
+    store.link(root, [linked(row('chat/01', 'Eins'))])
+    expect(store.of(root)[0]).toEqual(row('chat/01', 'Eins'))
+    expect(heard).toHaveBeenCalledTimes(2)
+  })
 
   it('meldet nur wirkliche Änderungen, mit der Umgebung', () => {
     const store = jsonBoardSessions(memoryAppData().appData, 'posix')
     const heard = vi.fn()
     store.onSaved(heard)
-    expect([store.link(root, row('chat/01', 'Eins')), store.link(root, row('chat/01', 'Eins'))]).toEqual([true, true])
+    expect([store.link(root, [row('chat/01', 'Eins')]), store.link(root, [row('chat/01', 'Eins')])]).toEqual([
+      true,
+      true
+    ])
     expect(store.unlink(root, () => false)).toBe(true)
     expect(heard).toHaveBeenCalledExactlyOnceWith(root)
   })
@@ -68,7 +121,7 @@ describe('Ablage', () => {
       [APP_FILES.boardSessions]: { 'C:\\Work\\App': [row('chat/01', 'Eins')] }
     })
     const store = jsonBoardSessions(appData, 'win32')
-    store.link(absolutePath('c:\\work\\app'), row('chat/01', 'Eins', 's2'))
+    store.link(absolutePath('c:\\work\\app'), [row('chat/01', 'Eins', 's2')])
     expect(Object.keys(files.get(APP_FILES.boardSessions) as object)).toEqual(['C:\\Work\\App'])
     expect(store.of(absolutePath('c:\\work\\app'))).toHaveLength(2)
   })

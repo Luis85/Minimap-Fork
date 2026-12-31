@@ -7,6 +7,7 @@ import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
+import { sid } from '@tests/fakes/session-id'
 import { session, ticket } from '../../builders'
 import {
   environment,
@@ -121,6 +122,15 @@ it('hält eine abgerissene native Session auch nach dem Neustart', async () => {
   expect(await activity.ticketAvailable(environment, ticket({ sessions: [sessionId] }))).toBe(false)
   expect((await activity.sessionsOf(environment))?.at(-1)?.location).toBeUndefined()
   restored.dispose()
+})
+
+it('fragt die Sessions gar nicht, wenn ein Ticket nur verknüpft ist (remote-control/536)', async () => {
+  const { terminal, native, activity } = setup()
+  terminal.statusKnown.mockReturnValue(false)
+  const linked = ticket({ sessions: [sid('a')], onlyLinked: [sid('a')] })
+  expect(await activity.ticketAvailable(environment, linked)).toBe(true)
+  expect(await activity.ticketAvailable(environment, ticket({ sessions: [sid('a')] }))).toBe(false)
+  native.dispose()
 })
 
 it('hält bei unbekannter Liste, unlesbarer Übersicht und mehrdeutiger Kennung', async () => {

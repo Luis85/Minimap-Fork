@@ -226,6 +226,37 @@ describe('Auf der Seite des Agenten', () => {
     expect(dialog(page).text()).toContain('Keine Treffer')
   })
 
+  it('fasst die Ziele seiner Sessions zusammen und führt dorthin und zurück (536)', async () => {
+    computer.rows[0]!.agent = mia.address
+    computer.agentLinks.set(`${project}/${mia.address}`, {
+      links: [
+        { kind: 'ticket', id: 'chat/01', title: 'Export bauen', working: true, session: 'a' },
+        { kind: 'epic', id: 'handy', title: 'Handy', session: 'a' }
+      ]
+    })
+    computer.linked.set('a/ticket/chat%2F01', { title: 'Export bauen', text: 'Alle Spalten.' })
+    const page = await agentPage('Mia')
+    const section = page.get('section[aria-label="Verknüpft"]')
+    expect(section.findAll('li').map((one) => one.text())).toEqual([
+      expect.stringMatching(/chat\/01.*Export bauen.*Arbeitet daran/),
+      expect.stringMatching(/handy.*Handy/)
+    ])
+    await section.get('button.target').trigger('click')
+    await settle()
+    expect(page.text()).toContain('Alle Spalten.')
+    await page.findAll('button[aria-label="Zurück"]').at(-1)!.trigger('click')
+    await settle()
+    expect(page.text()).not.toContain('Alle Spalten.')
+    expect(page.find('section[aria-label="Verknüpft"]').exists()).toBe(true)
+  })
+
+  it('zeigt bei einem älteren Rechner, der den Weg nicht kennt, keinen Abschnitt', async () => {
+    computer.rows[0]!.agent = mia.address
+    const page = await agentPage('Mia')
+    expect(row(page, 'Suchindex').exists()).toBe(true)
+    expect(page.find('section[aria-label="Verknüpft"]').exists()).toBe(false)
+  })
+
   it('lässt ohne das Recht weder anhängen noch lösen', async () => {
     computer.rows[0]!.agent = mia.address
     computer.state.control = false

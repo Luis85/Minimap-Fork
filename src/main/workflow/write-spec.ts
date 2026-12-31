@@ -21,13 +21,15 @@ import { writeOutcome, type WriteOutcome } from './entries'
 export async function findFeature(
   { state, files, environmentPath, config }: BoardWrite,
   id: string
-): Promise<{ feature: Feature; tickets: Ticket[] } | { kind: 'refused'; reason: 'gone' | 'outside' }> {
+): Promise<
+  { feature: Feature; features: Feature[]; tickets: Ticket[] } | { kind: 'refused'; reason: 'gone' | 'outside' }
+> {
   const { features, tickets } = await state.readWorkflow(files, environmentPath, config.root)
   const feature = features.find((one) => one.id === id)
   if (!feature) return { kind: 'refused', reason: 'gone' }
   if (typeof (await files.kind(environmentPath, feature.path)) === 'object')
     return { kind: 'refused', reason: 'outside' }
-  return { feature, tickets }
+  return { feature, features, tickets }
 }
 
 /**
@@ -171,7 +173,7 @@ export async function unlinkFeatureSession(
   const found = await findFeature(write, input.feature)
   if ('kind' in found) return found
   const spec = childEntry(found.feature.path, 'spec.md')
-  const gone = looseFrom('feature', found.feature, input.sessionIds)
+  const gone = looseFrom('feature', found.feature, input.sessionIds, found.features)
   const result = await write.files.update(write.environmentPath, spec, (current) =>
     unlinkedSessionSpec(current, input.sessionIds)
   )
