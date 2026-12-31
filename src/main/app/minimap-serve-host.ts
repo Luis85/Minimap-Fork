@@ -8,6 +8,7 @@
  */
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { appProgramBeside, coreLauncher } from '../adapters/core-launcher'
+import { eventTail } from '../adapters/event-journal/tail'
 import { logTail } from '../adapters/log-tail'
 import { platform } from '../adapters/platform'
 import { terminalInput } from '../adapters/terminal-input'
@@ -40,6 +41,7 @@ export function hostServe({ env, program, doorFile }: ServeHost): ServeParts {
     // `dumb` kann nur Zeilen, etwa ein Terminal im Editor: Dort bleiben die getippten Befehle.
     screen: answers && env['TERM'] !== 'dumb' ? terminalScreen(process.stdin, process.stdout, process) : undefined,
     logTail: logTail(),
+    eventTail: eventTail(),
     launcher: coreLauncher({
       system: platform.id,
       env,

@@ -1,4 +1,5 @@
 /** Was der Zusammenbau dem Kern ohne Fenster (`serve-core.ts`) meldet (agenten-zugriff/32, 33). */
+import type { CoreEvent } from '../../shared/agent-api/core-events'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type {
   CoreHeldReason,
@@ -9,7 +10,10 @@ import type {
 import type { AccessRequests } from '../agent-api'
 import type { ServedShare } from '../ports/served-share'
 import type { CoreHeld } from '../quit'
+import type { PerformanceLog } from '../diagnostics'
 import type { RemoteChoice } from './serve-folders'
+
+type ServedFiles = NonNullable<Extract<CoreEvent, { event: 'ready' }>['files']>
 
 /** Der laufende Kern, sobald der Start durch ist. */
 export interface RunningCore {
@@ -33,8 +37,10 @@ export interface RunningCore {
   confirmLogout?(reason: CoreHeldReason): Promise<boolean>
   /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */
   requests: Pick<AccessRequests, 'watch' | 'answer'>
-  /** Die Datei seines Protokolls, die das Terminal mitliest (remote-control/482). */
-  logFile: string
+  /** Was das Terminal mitliest: Protokoll, Leistungsprotokoll und der Ordner der Ereignisse (remote-control/482, 516). */
+  files: ServedFiles
+  /** Das Leistungsprotokoll, das nur das Terminal einschaltet. */
+  performanceLog: Pick<PerformanceLog, 'turn'>
 }
 
 /** Was `minimap stop` an der Tür bekommt: ein Grund, bei `not-checked` vielleicht mit Ursache, oder der Kern endet gleich. */

@@ -1,6 +1,6 @@
 /**
  * Das Menü im Terminal von `minimap serve` (remote-control/482): der Stand des Servers und was der Mensch hier tun kann,
- * dazu das mitlaufende Protokoll (`serve-log.ts`). Entschieden wird wie bei den getippten Befehlen im Kern.
+ * dazu mitlaufend das Protokoll (`serve-log.ts`), die Ereignisse (`serve-events.ts`) und die Leistung (`serve-performance.ts`). Entschieden wird wie bei den getippten Befehlen im Kern.
  *
  * - Es ist nur offen, solange keine Rückfrage steht (`serve-questions.ts`); die braucht das Terminal zeilenweise.
  * - Die Wahl hängt an der Kennung, nie am Platz: Geht ein Gerät, während jemand Enter drückt, trifft es kein anderes.
@@ -9,12 +9,15 @@
  */
 import { renderUnicodeCompact } from 'uqr'
 import { SERVED_RIGHTS, type ServedDevice, type ServedNews, type ServedOrder } from '../../shared/agent-api/core-remote'
-import { servedOrderLine } from '../../shared/agent-api/core-events'
+import { performanceOrderLine, servedOrderLine } from '../../shared/agent-api/core-events'
 import type { Disposable } from '../ports/disposable'
 import type { OpenScreen, ScreenKey, ScreenLine, ScreenSize, TerminalScreen } from '../ports/terminal-screen'
 import { shown, type Words } from './own-command'
 import { rightsOf } from './serve-devices'
-import { clockOf, createServeLog } from './serve-log'
+import { createServeEvents } from './serve-events'
+import { createServeLog } from './serve-log'
+import { createServePerformance } from './serve-performance'
+import { clockOf } from './serve-rolling'
 
 interface MenuParts {
   screen: TerminalScreen
@@ -28,8 +31,12 @@ interface MenuParts {
   now?: () => Date
 }
 
+/** Die mitlaufenden Ansichten, in der Folge des Menüs. */
+const LIVE = ['log', 'events', 'performance'] as const
+type Live = (typeof LIVE)[number]
+
 type View =
-  | { at: 'menu' | 'log' | 'pair' | 'devices' }
+  | { at: 'menu' | Live | 'pair' | 'devices' }
   | { at: 'device'; id: string }
   | { at: 'confirm'; question: string; yes: () => void; back: View }
 
@@ -46,7 +53,13 @@ const NOTICES = 4
 export function createServeMenu({ screen, words, say, send, stop, now = () => new Date() }: MenuParts) {
   const { menu, remote } = words.serve
   const started = now()
-  const log = createServeLog(words, started)
+  const live = {
+    log: createServeLog(words, started),
+    events: createServeEvents(words, started),
+    performance: createServePerformance(words, started)
+  }
+  const isLive = (at: View['at']): at is Live => (LIVE as readonly string[]).includes(at)
+  let performanceFile = ''
   const since = clockOf(started)
   let news: ServedNews | undefined
   let view: View = { at: 'menu' }
@@ -63,7 +76,7 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
   function go(to: View): void {
     view = to
     selected = undefined
-    if (to.at === 'log') log.follow()
+    if (isLive(to.at)) live[to.at].follow()
   }
   function notice(text: string): void {
     notices = [...notices, ...text.split('\n').filter((line) => line.trim())].slice(-NOTICES)
@@ -75,7 +88,7 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
     const back = view
     go({ at: 'confirm', question, yes, back })
   }
-  const goes = (at: 'log' | 'devices') => (): void => go({ at })
+  const goes = (at: Live | 'devices') => (): void => go({ at })
   const back = (): Choice => ({ id: 'back', label: menu.back, run: leave })
 
   function mainChoices(): Choice[] {
@@ -90,7 +103,7 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
       stop()
     })
     return [
-      { id: 'log', label: menu.log.open, run: goes('log') },
+      ...LIVE.map((id) => ({ id, label: menu[id].open, run: goes(id) })),
       ...(on ? [{ id: 'pair', label: menu.pair, run: pair }] : []),
       ...(news ? [{ id: 'devices', label: menu.manage, run: goes('devices') }] : []),
       ...(news && !on ? [{ id: 'on', label: menu.turnOn, run: () => order({ do: 'on' }) }] : []),
@@ -128,6 +141,8 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
   function choices(): Choice[] {
     switch (view.at) {
       case 'log':
+      case 'events':
+      case 'performance':
         return []
       case 'menu':
         return mainChoices()
@@ -173,23 +188,29 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
     else if (typeof key === 'object' && /^[1-9]$/u.test(key.char)) list[Number(key.char) - 1]?.run()
   }
 
+  const isKey = (pressed: ScreenKey, char: string): boolean =>
+    typeof pressed === 'object' && pressed.char.toLowerCase() === char
+
   function key(pressed: ScreenKey): void {
     if (pressed === 'interrupt') return stop()
     notices = []
     if (pressed === 'back') leave()
-    else if (view.at === 'log') log.key(pressed)
+    else if (view.at === 'performance' && isKey(pressed, menu.performance.turnKey))
+      send(performanceOrderLine(!live.performance.isOn()))
+    else if (isLive(view.at)) live[view.at].key(pressed)
     else choose(pressed)
   }
 
   function standing(): ScreenLine[] {
-    const { warn, error } = log.problems()
+    const { warn, error } = live.log.problems()
     const open = news?.open
     const also = open?.by.includes('app') ? ` · ${remote.alsoOn}` : ''
     const state = open ? `${menu.remoteOn} · ${open.url}${also}` : menu.remoteOff
     return [
       { text: `${menu.title} · ${menu.since(since)}`, tone: 'title' },
       ...(news ? [{ text: `Remote Control: ${state}` }, { text: menu.devices(news.devices.length) }] : []),
-      { text: menu.problems(warn, error), tone: error > 0 ? 'error' : warn > 0 ? 'warn' : undefined }
+      { text: menu.problems(warn, error), tone: error > 0 ? 'error' : warn > 0 ? 'warn' : undefined },
+      ...(live.performance.isOn() ? [{ text: menu.performance.runs }] : [])
     ]
   }
 
@@ -222,6 +243,8 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
       case 'confirm':
         return [{ text: view.question, tone: 'title' }]
       case 'log':
+      case 'events':
+      case 'performance':
       case 'menu':
         return standing()
     }
@@ -229,7 +252,7 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
 
   function render(size: ScreenSize): ScreenLine[] {
     const hints = notices.map((text): ScreenLine => ({ text }))
-    if (view.at === 'log') return [...log.render({ ...size, rows: size.rows - hints.length }), ...hints]
+    if (isLive(view.at)) return [...live[view.at].render({ ...size, rows: size.rows - hints.length }), ...hints]
     const list = choices()
     const at = chosen(list)
     const items = list.map(({ label }, index): ScreenLine => {
@@ -245,7 +268,23 @@ export function createServeMenu({ screen, words, say, send, stop, now = () => ne
   return {
     /** Eine Zeile aus dem Protokoll des Kerns. */
     logged(line: string): void {
-      if (log.add(line)) opened?.changed()
+      if (live.log.add(line)) opened?.changed()
+    },
+    /** Eine Zeile aus dem Journal der Ereignisse. */
+    happened(line: string): void {
+      if (live.events.add(line)) opened?.changed()
+    },
+    /** Eine Zeile aus dem Leistungsprotokoll. */
+    measured(line: string): void {
+      if (live.performance.add(line)) opened?.changed()
+    },
+    /** Wo das Leistungsprotokoll steht, wenn es mitschreibt. */
+    writesTo: (file: string): void => void (performanceFile = file),
+    /** Der Kern schreibt das Leistungsprotokoll jetzt mit oder nicht mehr. */
+    measures(on: boolean): void {
+      live.performance.turned(on)
+      if (on) notice(menu.performance.started(shown(performanceFile)))
+      opened?.changed()
     },
     /** Sagt etwas: als Hinweis im offenen Menü, sonst auf dem Terminal und danach auch hier. */
     say(text: string): void {
