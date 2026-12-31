@@ -268,9 +268,9 @@ it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltsta
   ])
 })
 
-it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die angehaltene Fassung schon erledigt ist', async () => {
+async function refusedWhileDisconnected() {
   const chat = await pendingLong('long')
-  const { wrapper, other, otherPinia, api, server, start } = chat
+  const { wrapper, api, server } = chat
   const { sessionId } = props
   // B kennt die ursprüngliche Warteschlange und verpasst Ablehnung und Versand in A.
   api.emitFor('native.resynced', sessionId, { sessionId, disconnected: true })
@@ -280,18 +280,10 @@ it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die a
 
   await detachBase(chat, wrapper)
   const starts = acceptStarts(chat)
-  await wrapper.get('.queue .next').trigger('click')
-  await flushPromises()
-  expect(start).toHaveBeenCalledTimes(2)
-  expect(start).toHaveBeenLastCalledWith({
-    sessionId,
-    commandId: pause.id,
-    prompt: long.text,
-    options: long.options,
-    references: [...files, replyQuote]
-  })
-  await vi.advanceTimersByTimeAsync(180)
-  expect(server.saved.items).toEqual([short])
+  return { ...chat, pause, starts }
+}
+
+async function reconnectAfterLong({ wrapper, other, otherPinia, server }: Awaited<ReturnType<typeof pendingLong>>) {
   wrapper.unmount()
   await flushPromises()
   expect(server.state.history).toHaveLength(1)
@@ -309,10 +301,75 @@ it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die a
   await vi.advanceTimersByTimeAsync(180)
   other.unmount()
   await flushPromises()
+}
 
-  expect.soft(starts).toEqual([pause.id])
+function expectLongSentOnce(
+  { starts, server }: Awaited<ReturnType<typeof refusedWhileDisconnected>>,
+  commandId: string
+) {
+  expect.soft(starts).toEqual([commandId])
   expect
     .soft(server.state.history.map(({ commandId, prompt }) => ({ commandId, prompt })))
-    .toEqual([{ commandId: pause.id, prompt: long.text }])
+    .toEqual([{ commandId, prompt: long.text }])
   expect(server.saved.items).toEqual([short])
+}
+
+it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die angehaltene Fassung schon erledigt ist', async () => {
+  const chat = await refusedWhileDisconnected()
+  const { wrapper, server, start, pause } = chat
+  const { sessionId } = props
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenLastCalledWith({
+    sessionId,
+    commandId: pause.id,
+    prompt: long.text,
+    options: long.options,
+    references: [...files, replyQuote]
+  })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([short])
+  await reconnectAfterLong(chat)
+  expectLongSentOnce(chat, pause.id)
+})
+
+it('sendet die alte Zeile nach Versand des übernommenen Entwurfs nicht noch einmal', async () => {
+  const chat = await refusedWhileDisconnected()
+  const { wrapper, start, server, pause } = chat
+  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
+  expect(field.element.value).toBe('')
+  const recover = wrapper.get<HTMLButtonElement>('section.queue li:first-child .recover')
+  expect(recover.text()).toBe('In den Entwurf übernehmen')
+  expect(recover.element.disabled).toBe(false)
+  await recover.trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(field.element.value).toBe(long.text)
+  expect(server.saved).toMatchObject({
+    text: long.text,
+    quote: long.quote,
+    references: long.references,
+    items: [short]
+  })
+  expect(start).toHaveBeenCalledOnce()
+
+  const send = wrapper.get<HTMLButtonElement>('form .send')
+  expect(send.element.disabled).toBe(false)
+  await send.trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  const { commandId } = start.mock.calls[1]![0]
+  expect(commandId).not.toBe(long.id)
+  expect(commandId).not.toBe(pause.id)
+  expect(start).toHaveBeenLastCalledWith({
+    sessionId: props.sessionId,
+    commandId,
+    prompt: long.text,
+    options: long.options,
+    references: [...files, replyQuote]
+  })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([short])
+  await reconnectAfterLong(chat)
+  expectLongSentOnce(chat, commandId)
 })
