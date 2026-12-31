@@ -5,14 +5,8 @@ import { shownReferences } from '../../sessions/shown-native-references'
 import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import {
-  editQueued,
-  removeQueued,
-  missingAttachments,
-  requiresChoice,
-  queuedReferenceCount,
-  type Draft
-} from '../../sessions/native-queue'
+import { editQueued, removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
+import { manualStart } from '../../sessions/native-queue-edits'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ cwd?: string | undefined; draft: Draft }>()
@@ -32,7 +26,7 @@ function summary(item: Draft['queue']['items'][number]) {
   return [model, effort, access, ...item.references.map(referenceLabel)].filter(Boolean).join(' · ')
 }
 function reason(item: Draft['queue']['items'][number]) {
-  const count = queuedReferenceCount(item)
+  const count = item.referenceCount
   if (count !== undefined) return messages.value.nativeReferences.tooMany(count, MAX_NATIVE_REFERENCES)
   if (missingAttachments(item)) return t.value.missing
   if (requiresChoice(item, props.draft.options)) return t.value.choose
@@ -77,7 +71,12 @@ function apply() {
       </template>
       <template v-else>
         <p>{{ item.text }}</p>
-        <NativeQueueMove :draft="draft" :index="index" :locked="locked" :recover="!!reason(item)" />
+        <NativeQueueMove
+          :draft="draft"
+          :index="index"
+          :locked="locked"
+          :recover="!!reason(item) || (item.references.length > 0 && manualStart(item.id))"
+        />
         <button type="button" class="button quiet edit" :disabled="locked" @click="begin(editorKey(item), item.text)">
           {{ t.edit }}
         </button>

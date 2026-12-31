@@ -5,14 +5,15 @@ import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { m } from './use-i18n'
 import type { SessionId } from '../../../shared/brands'
 import type { InferOutput } from 'valibot'
-import type { conversation } from '../../../shared/contract/native'
+import type { OutputOf } from '../../../shared/contract/define'
+import type { conversation, native } from '../../../shared/contract/native'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
-import { replaceAttempt } from '../sessions/native-queue'
+import { refusedReferenceCount, replaceAttempt } from '../sessions/native-queue'
 import { directEdit, editedId, includeReplaced, manualStart, savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
@@ -340,10 +341,28 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       pending.length = 0
     }
   }
-  function refused(commandId: string) {
+  async function refused(
+    item: (typeof draft.queue.items)[number],
+    commandId: string,
+    result: OutputOf<typeof native.start>
+  ) {
+    const { queue } = draft
+    // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
+    if (item.id !== commandId || !queue.items.includes(item)) return
     // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
-    const item = draft.queue.items.find((row) => row.id === commandId)
-    if (item) item.refusedCommandId = commandId
+    if ('refusedCommandId' in result && result.refusedCommandId === commandId) item.refusedCommandId = commandId
+    const count = refusedReferenceCount(result)
+    if (count === undefined) {
+      if (queue.items[0] === item) queue.failed = true
+      return
+    }
+    // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
+    // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
+    const id = editedId(commandId, true)
+    replaceAttempt(queue, commandId, id)
+    item.id = id
+    item.referenceCount = count
+    await commit()
   }
   return {
     restore,

@@ -273,6 +273,8 @@ it.each([text, 'Geänderter Auftrag'])(
     await vi.advanceTimersByTimeAsync(180)
     expect(start).toHaveBeenCalledTimes(2)
     paused(reopened.wrapper, [prompt])
+    expect(reopened.wrapper.text()).not.toContain(warning)
+    expect(reopened.wrapper.get('section.queue li .recover').text()).toBe('In den Entwurf übernehmen')
     expect(server.saved.items).toEqual([saved])
     expect(manualStart(commandId)).toBe(true)
 

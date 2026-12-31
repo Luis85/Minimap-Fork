@@ -6,7 +6,7 @@ import type { NativeCapabilities } from '../../../../shared/sessions/native-prov
 import { queueActions } from '../../composables/use-native-draft'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChatStore } from '../../stores/native-chat'
-import { missingAttachments, queuedReferenceCount, queueReady } from '../../sessions/native-queue'
+import { missingAttachments, queueReady } from '../../sessions/native-queue'
 import NativeQueueControls from './NativeQueueControls.vue'
 import NativeQueueList from './NativeQueueList.vue'
 import NativeQueueRecovery from './NativeQueueRecovery.vue'
@@ -85,7 +85,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
         {{ sendLabel }}
       </button>
     </div>
-    <p v-if="queue.failed && !queuedReferenceCount(queue.items[0])" role="alert">{{ t.failed }}</p>
+    <p v-if="queue.failed" role="alert">{{ t.failed }}</p>
     <NativeQueueList :cwd="cwd" :draft="draft" v-model="edit" />
     <small v-if="queue.waiting">{{ t.hint }}</small>
   </section>
