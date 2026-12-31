@@ -170,7 +170,7 @@ async function setup() {
     )
   /** Die Akte wieder wie im Hauptordner. */
   const same = (folder: string, id: string) => copyFile(`${repo}/${RECORDS}/${id}.md`, `${folder}/${RECORDS}/${id}.md`)
-  return { tick, standing, same, shells, trees, runs, restart: () => (workflow.git = create()) }
+  return { tick, standing, same, shells, protectRemoval, trees, runs, restart: () => (workflow.git = create()) }
 }
 
 it('ohne Änderung liest ein weiterer Takt keine Akte, und die geschützten Worktrees bleiben', async () => {
@@ -221,4 +221,19 @@ it('solange ein Terminal darin offen ist, fragt kein Versuch den Schutz, und nic
   shells.length = 0
   await tick()
   expect(await standing()).toEqual([false, false, false])
+})
+
+it('öffnet ein Terminal erst, während der Schutz prüft, wird trotzdem nichts entfernt', async () => {
+  const { tick, standing, same, trees, shells, protectRemoval } = await setup()
+  for (const tree of trees) await same(tree, 'pr-e')
+  const ask = protectRemoval.getMockImplementation()!
+  protectRemoval.mockImplementation(async (...asked) => {
+    const kept = await ask(...asked)
+    shells.push(...trees)
+    return kept
+  })
+  // Der Schutz gab den ersten frei; die beiden anderen hält schon die Prüfung davor.
+  expect((await tick()).asked).toBe(1)
+  expect(await protectRemoval.mock.results[0]?.value).toBe(false)
+  expect(await standing()).toEqual([true, true, true])
 })

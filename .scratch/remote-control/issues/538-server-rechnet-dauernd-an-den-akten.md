@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 538: Der Server liest ununterbrochen die Akten der Pull Requests in allen Arbeitskopien
 
 **What to build:** Der Server rechnet nur, wenn sich etwas ändert. In Ruhe braucht er höchstens 5 % eines Kerns, auch mit 40 Arbeitskopien und offener Handyseite.
@@ -36,8 +40,9 @@ Verwandt: performance/18 (#448, half hier nicht), 399 (Prüfung gesperrter Pfade
   - Prüfung: critical · Test
 - [x] Ohne Änderung liest ein weiterer Durchgang keine Akte und parst keine. Ändert sich eine, wird nur diese gelesen.
   - Prüfung: critical · Test
-- [ ] Ändert sich die Liste der Zugangsdaten wirklich, gilt weiter nichts Gelesenes. Kein heute gesperrter Pfad wird lesbar.
+- [x] Ändert sich die Liste der Zugangsdaten wirklich, gilt weiter nichts Gelesenes. Kein heute gesperrter Pfad wird lesbar.
   - Prüfung: critical · vorhandene Tests unverändert grün, unabhängig gegengelesen
+  - Beleg: `tests/unit/main/project-map/closed-records.platform.test.ts`; zweimal unabhängig gegengelesen (31.12.2026), auch der Löschschutz
 - [x] Dauernd laufende Arbeit dieser Art trägt in der Aufzeichnung einen Namen, damit so ein Fall künftig sofort auffällt.
   - Prüfung: standard · Unit-Test
 - [ ] Am Server des Nutzers nach dem Einspielen: höchstens 5 % eines Kerns in Ruhe, gemessen über eine Minute; höchstens 15 %, während Sessions in Arbeitskopien schreiben.
@@ -57,3 +62,6 @@ Verwandt: performance/18 (#448, half hier nicht), 399 (Prüfung gesperrter Pfade
   - **Korrektur:** Der Löschschutz merkt sich Gelesenes, aber nur ein Ja gilt daraus. Frei gibt allein ein vollständiges frisches Lesen wie bisher. Vergebliche Versuche kommen nach dem nächsten Takt immer seltener, höchstens alle fünf Minuten; ein neuer Stand des Laufs oder ein Neustart versucht es sofort.
   - Belege: `tests/unit/main/app/protected-release.real-git.test.ts` (vorher rot, 90 statt 0 Akten je Takt), `tests/unit/main/app/pr-removal-remembered.test.ts`, für die Namen im Zusammenbau `tests/unit/main/app/compose-record-names.test.ts`.
   - Offen: Kriterium 3 (Gegenlesen, auch des Löschschutzes) und Kriterium 5 (Messung). Die Aufzeichnung nennt den Löschschutz `worktrees.protect-removal`.
+- 31.12.2026, Umsetzung: Zweite Gegenlesung ohne Fund, der vor dem Merge zu beheben wäre; kein Weg entfernt jetzt etwas, das vorher stehen blieb. Ergänzt: ein Test, in dem ein Terminal erst während der Prüfung aufgeht.
+  - Bekannter Rest: Gibt der Schutz frei und scheitert Git danach, liest jeder Versuch alles neu. Bei sechs solchen Worktrees sind das gerechnet 10 bis 14 % der Zeit, als Schub alle fünf Minuten.
+  - Kriterium 5 misst die Projektleitung nach dem Einspielen. Vergleichswert vorher: 106 % eines Kerns, 538.000 Leseaufrufe in 30 s.
