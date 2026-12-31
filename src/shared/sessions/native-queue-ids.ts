@@ -49,6 +49,14 @@ export function includeReplaced(sent: Map<string, string>) {
   return sent
 }
 
+// Beim direkten Klick kann die vorherige Fassung weiterhin in der Warteschlange
+// stehen, auch neben einer ausdrücklich wiederhergestellten Fassung desselben Ursprungs.
+function stillQueued(items: Row[], id: string): boolean {
+  if (items.some((row) => row.id === id)) return true
+  const edit = version(id)
+  return edit?.kind === 'send' && stillQueued(items, edit.previous)
+}
+
 /** Ein anderes Fenster kann die Warteschlange noch vor einer Ablehnung gelesen
  * haben. Die alte Kennung darf neben der angehaltenen Fassung nicht starten.
  * Eine noch vorhandene Zeile oder ein bereits quittierter Start bleibt eigenständig. */
@@ -58,7 +66,7 @@ export function replacedByPause(
   history: readonly { commandId: string }[]
 ) {
   if (!draft?.items.length || manualStart(commandId)) return false
-  if (draft.items.some((row) => row.id === commandId)) return false
+  if (stillQueued(draft.items, commandId)) return false
   const origin = queueOrigin(commandId)
   const paused = draft.items.some(({ id }) => manualStart(id) && queueOrigin(id) === origin)
   return paused && !history.some((turn) => turn.commandId === commandId)
