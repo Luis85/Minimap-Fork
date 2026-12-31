@@ -24,8 +24,14 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   useEditingStore().addHold(() => [...drafts.values()].some(({ queue }) => queue.items.length > 0))
   const contexts = useWorkContextSessionsStore()
   /** Ein angehängter, unveränderter Grundkontext geht einmalig mit (M15, Ticket 58). */
-  function start(input: NativeDraft) {
-    return contexts.send(input, (ready) => api.native.start(ready))
+  function start(input: NativeDraft, onLimit?: (reply: Awaited<ReturnType<typeof api.native.start>>) => Promise<void>) {
+    return contexts.send(input, async (ready) => {
+      const reply = await api.native.start(ready)
+      // Bereits vor dem Nachladen der Arbeitsstände sichern. Geht dabei die Seite
+      // verloren, bleibt genau diese Zeile bis zum ausdrücklichen Start stehen.
+      if ('referenceCount' in reply) await onLimit?.(reply)
+      return reply
+    })
   }
   function resume(id: SessionId, unclear = false) {
     return api.native.resume(unclear ? { sessionId: id, confirmLost: true } : id)

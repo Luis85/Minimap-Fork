@@ -201,7 +201,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     message: ReturnType<typeof messages.capture>,
     commandId: string,
     after?: NativeDraft['after'],
-    { review, current, wait, active } = sendContext()
+    { review, current, wait, active } = sendContext(),
+    onLimit?: Parameters<typeof store.start>[1]
   ) {
     const { attachments } = message
     const pending = review && { review, unchanged: messages.captureContext(draft, attachments) }
@@ -218,7 +219,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     // Offene Wahl, geänderter oder widerrufener Anhang: auch kein Folgeauftrag ohne Prüfung (Ticket 58).
     if (!current()) return { reason: 'wrong-request', contextChanged: true } as const
     // Eine gebundene Übergabe (Ticket 70) zeigt danach Ausgang oder Sperre.
-    if (!pending) return continuations.after(sessionId, () => store.start(input))
+    if (!pending) return continuations.after(sessionId, () => store.start(input, onLimit))
     return handoff.send(
       input,
       pending.review,
@@ -262,6 +263,30 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       return
     return item
   }
+  type Row = Draft['queue']['items'][number]
+  async function dispatchQueued(item: Row, context: ReturnType<typeof sendContext>, after?: NativeDraft['after']) {
+    const commandId = item.id
+    delete item.referenceCount
+    item.attempted = commandId
+    queue.failed = false
+    const handle = (result: Parameters<typeof feed.persisted.refused>[2]) => {
+      const notify = queue.reopened ?? feed.persisted.refused
+      return notify(item, commandId, result)
+    }
+    const result = await sendMessage(item, commandId, after, context, handle)
+    if ('reason' in result) {
+      accountStopped(result.reason)
+      if (!('referenceCount' in result)) await handle(result)
+      return
+    }
+    // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
+    // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
+    if (queue.items[0] !== item || item.id !== commandId) return
+    queue.items.shift()
+    if (!disconnected.value) feed.reset(result.value)
+    if (context.active() && followsAlone(item.options.profile) && messages.followsAutomatically(queue.items[0]))
+      queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
+  }
   async function sendQueued(after?: NativeDraft['after']) {
     const item = nextQueued(!!after)
     if (!item) return
@@ -269,28 +294,9 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const context = sendContext()
-      const attached = contexts.attachedFor(sessionId)
       const saving = feed.persisted.prepareStart(item, !!after)
       if (saving && (!(await saving) || queue.items[0] !== item)) return
-      const commandId = item.id
-      delete item.referenceCount
-      item.attempted = commandId
-      queue.failed = false
-      const result = await sendMessage(item, commandId, after, context)
-      if ('reason' in result) {
-        accountStopped(result.reason)
-        const refused = queue.reopened ?? feed.persisted.refused
-        await refused(item, commandId, result)
-        return
-      }
-      // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
-      // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
-      if (queue.items[0] !== item || item.id !== commandId) return
-      queue.items.shift()
-      if (attached && !contexts.attachedFor(sessionId)) messages.holdFullRows(queue)
-      if (!disconnected.value) feed.reset(result.value)
-      if (context.active() && followsAlone(item.options.profile) && messages.followsAutomatically(queue.items[0]))
-        queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
+      await dispatchQueued(item, context, after)
     } catch {
       if (queue.items[0]?.id === item.id) queue.failed = true
       feed.disconnected.value = true
