@@ -118,13 +118,13 @@ describe('Folgeauftrag im freien Chat', () => {
   })
 })
 
-async function queued(count: 50 | 51) {
+async function queued(count: 50 | 51, profile: 'read-only' | 'approval' = 'read-only') {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   onTestFinished(() => {
     vi.useRealTimers()
   })
   const gate = withReferences(count)
-  const run = await running({}, { context: gate.context })
+  const run = await running({}, { context: gate.context, profile })
   run.provider.capabilities = capabilities
   return { ...run, gate }
 }
@@ -174,6 +174,40 @@ describe('Vom Handy bereits eingereihte Nachricht', () => {
     await settle()
     expect(start).toHaveBeenCalledOnce()
     expect(gate.settle).not.toHaveBeenCalled()
+  })
+
+  it('wartet nach der Verweisablehnung auch nach „Wieder fragen“ auf „Fortsetzen“', async () => {
+    const { send, another, stock, item, read, report, settle, gate, start, act } = await queued(51, 'approval')
+    const other = await another()
+    expect(await stock.devices.setRights(stock.devices.list().at(-1)!.id, { control: false })).toEqual({ ok: true })
+    const prepare = vi.spyOn(gate.context, 'prepare')
+    const request = crypto.randomUUID()
+    expect(await send(prompt, undefined, request, other)).toEqual({ value: true })
+    gate.settle.mockImplementationOnce(async () => {
+      item.allowAll(true)
+    })
+    report({ kind: 'completed' })
+    await settle()
+    expect(gate.settle).toHaveBeenCalledExactlyOnceWith({ reason: 'invalid', referenceCount: 51 }, false)
+    expect((await read()).unasked).toBe(true)
+    expect(start).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(start).toHaveBeenCalledOnce()
+
+    expect(item.allowAll(false)).toEqual({ value: true })
+    const reduced = withReferences(50)
+    prepare.mockImplementation(reduced.context.prepare)
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(start).toHaveBeenCalledOnce()
+    expect(prepare).toHaveBeenCalledOnce()
+    expect((await read()).waiting).toMatchObject({ paused: true, referenceCount: 51, messages: [{ text: prompt }] })
+
+    expect(await act('go-on', '', other)).toEqual({ value: true })
+    await settle()
+    expect(start).toHaveBeenCalledTimes(2)
+    reduced.sent(start.mock.calls[1]![0])
+    expect((await read()).waiting).toBeUndefined()
   })
 })
 
