@@ -22,8 +22,6 @@ interface ComposerPlace {
   button: Word | 'arrow' | 'none'
   /** Nimmt Bilder und Dateien. */
   files: boolean
-  /** Leer und ohne Fokus nur eine Zeile. */
-  rests: boolean
   above: readonly ComposerAbove[]
   below: readonly ComposerBelow[]
   /** Der Schlüssel des Entwurfs. `id`: der Chat, Pull Request, die Unterhaltung oder die Frage. */
@@ -46,28 +44,26 @@ const start = {
   name: order,
   button: 'arrow',
   files: true,
-  rests: true,
   above: [],
   below: ['target', 'start'],
   draft: same
 } as const
-const talk = { to: 'agent', button: 'arrow', files: false, rests: true, above: [] } as const
+const talk = { to: 'agent', button: 'arrow', files: false, above: [] } as const
 const chat = {
   to: 'session',
   name: message,
   empty: message,
   button: 'arrow',
   files: true,
-  rests: true,
   draft: same
 } as const
-const terminal = { to: 'session', files: false, rests: false, above: [], below: ['type'], draft: same } as const
+const terminal = { to: 'session', files: false, above: [], below: ['type'], draft: same } as const
 
 export const COMPOSER_PLACES = {
   list: { ...start, empty: (text) => text.newChat, draft: () => '' },
   pull: { ...start, empty: (text) => text.newSession },
   'pull-question': { ...start, name: own, empty: own, button: reply },
-  form: { ...start, empty: message, rests: false, above: ['folder'], below: ['start'] },
+  form: { ...start, empty: message, above: ['folder'], below: ['start'] },
   letter: {
     ...talk,
     to: 'talk',
@@ -87,7 +83,6 @@ export const COMPOSER_PLACES = {
     empty: own,
     button: reply,
     files: false,
-    rests: false,
     above: [],
     below: ['deny'],
     draft: answerKey

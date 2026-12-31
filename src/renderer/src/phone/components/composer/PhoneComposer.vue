@@ -6,7 +6,8 @@
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { recipientMenu } from '../../composer/recipient-menu'
+import { provide, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { Plus } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
@@ -39,8 +40,6 @@ const props = defineProps<{
   action?: string | undefined
   /** Der Knopf nennt sein Wort, statt nur den Pfeil zu zeigen. */
   labelled?: boolean
-  /** Leer und ohne Fokus steht nur eine Zeile da; Ort und Auswahl kommen mit dem Tippen. */
-  rests?: boolean
   /** Ohne Sendeknopf, wo der Text einen anderen Weg nimmt. */
   silent?: boolean
   /** Ein Lauf lässt sich anhalten. */
@@ -91,7 +90,9 @@ const ready = computed(() => {
   return !props.images?.blocked && !(props.imagesWait && attached.value)
 })
 const waiting = computed(() => !!(props.waits || props.locked))
-const open = computed(() => !props.rests || active.value || !!text.value || attached.value || !!props.images?.reading)
+const choosing = ref(false)
+provide(recipientMenu, choosing)
+const open = computed(() => active.value || choosing.value || !!menu.value)
 useGrowth(box, line, () => open.value)
 useFittingWords(box)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
@@ -173,7 +174,7 @@ onMounted(() => {
     <p v-else-if="note" class="refused">{{ note }}</p>
     <!-- Immer da: Was erst mit seinem Text entsteht, lesen Screenreader oft nicht vor. -->
     <span class="visually-hidden" role="status">{{ spoken }}</span>
-    <div v-if="slots.toolbar" class="composer-toolbar"><slot name="toolbar" /></div>
+    <div v-if="slots.toolbar" v-show="open" class="composer-toolbar"><slot name="toolbar" /></div>
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div ref="line" class="editor">
       <textarea
@@ -340,6 +341,11 @@ textarea {
 }
 
 /* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
+.phone-composer:not(.open) textarea {
+  max-height: 44px;
+  overflow: hidden;
+}
+
 textarea::placeholder {
   overflow: hidden;
   color: var(--composer-label);

@@ -27,7 +27,12 @@ const recipientKey = key + '-to'
 const recipient = computed(() => {
   const chosen = sessions.draftOf(recipientKey)
   if (chosen) return contacts.value.find((c) => c.address === chosen)
-  return props.contact ?? contacts.value.find((c) => c.address === SHIPPED_AGENT_ADDRESS) ?? contacts.value[0]
+  return (
+    props.contact ??
+    inbox.preferred(props.project) ??
+    contacts.value.find((c) => c.address === SHIPPED_AGENT_ADDRESS) ??
+    contacts.value[0]
+  )
 })
 function pick(address: string) {
   if (acting.value) return
@@ -39,6 +44,7 @@ const text = computed({
   get: () => sessions.draftOf(key),
   set: (value: string) => {
     sessions.drafts.set(key, value)
+    if (!value && !props.contact) sessions.drafts.delete(recipientKey)
     // Der Entwurf behält sein Ziel, auch wenn sich die Kontaktliste in der Zwischenzeit ändert.
     if (!props.contact && recipient.value && value) sessions.drafts.set(recipientKey, recipient.value.address)
   }

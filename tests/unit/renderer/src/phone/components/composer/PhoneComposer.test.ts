@@ -93,7 +93,7 @@ describe('das Menü am Plus', () => {
   const words = (view: ReturnType<typeof composer>) => view.findAll('[role=menuitem]').map((item) => item.text())
 
   it('bietet genau zwei Wege, ohne dem Text Fokus und Schreibmarke zu nehmen', async () => {
-    const view = composer({ rests: true })
+    const view = composer()
     const { element } = view.get('textarea')
     element.focus()
     element.setSelectionRange(3, 3)
@@ -126,7 +126,7 @@ describe('das Menü am Plus', () => {
 
 // remote-control/231
 it('ist in Ruhe eine Kapsel und zeigt den Fokus deutlich, wenn die Tab-Taste hineinführt', async () => {
-  const view = composer({ rests: true, modelValue: '' })
+  const view = composer({ modelValue: '' })
   const form = view.get('form')
   expect(form.classes()).not.toContain('open')
   await view.get('textarea').trigger('focusin')
@@ -141,7 +141,7 @@ describe('Bewegung der Textzeile (278)', () => {
     const finish = vi.fn()
     const animate = vi.fn((_frames: Keyframe[], _timing: unknown) => ({ finish }) as unknown as Animation)
     vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
-    const view = composer({ rests: true, modelValue: '' })
+    const view = composer({ modelValue: '' })
     view.get<HTMLElement>('.editor').element.animate = animate as never
     view.get<HTMLElement>('form').element.animate = vi.fn(() => ({ finish })) as never
     return { view, finish, frames: () => animate.mock.calls.map(([frames]) => frames[0]) }

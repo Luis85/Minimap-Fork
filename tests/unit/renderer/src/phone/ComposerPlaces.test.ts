@@ -84,7 +84,6 @@ interface Expected {
   words: [name: string, empty: string, send: string | undefined]
   choices?: string[]
   files?: true
-  rests?: true
   draft: readonly [store: 'drafts' | 'orders', key: string]
   sent: Record<string, unknown>
 }
@@ -95,7 +94,7 @@ const start = {
   ...{ provider: 'claude', model: 'opus', effort: null, profile: 'ask-first' }
 }
 const prompt = { path: '/prompt', id: CHAT, sequence: 1, prompt: 'Weiter' }
-const inChat = { files: true, rests: true, draft: ['drafts', CHAT] } as const
+const inChat = { files: true, draft: ['drafts', CHAT] } as const
 
 const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expected]> = {
   'Liste der Chats': [
@@ -103,7 +102,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Auftrag', 'Neuer Chat', 'Senden'],
       choices: [LINK, ...START],
-      ...{ files: true, rests: true, draft: ['orders', ''] },
+      ...{ files: true, draft: ['orders', ''] },
       sent: { ...start, folder: 'main' }
     }
   ],
@@ -112,7 +111,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Auftrag', 'Neue Session', 'Senden'],
       choices: [LINK, ...START],
-      ...{ files: true, rests: true, draft: ['orders', 'p'] },
+      ...{ files: true, draft: ['orders', 'p'] },
       sent: { ...start, folder: { pull: 'p' } }
     }
   ],
@@ -121,7 +120,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Eigene Antwort', 'Eigene Antwort', 'Antworten'],
       choices: [LINK, ...START],
-      ...{ files: true, rests: true, draft: ['orders', 'p'] },
+      ...{ files: true, draft: ['orders', 'p'] },
       sent: { ...start, folder: { pull: 'p', question: 'Welches Format?' } }
     }
   ],
@@ -148,7 +147,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Auftrag', 'Neue Unterhaltung', 'Senden'],
       choices: [LINK],
-      ...{ rests: true, draft: ['drafts', 'inbox'] },
+      ...{ draft: ['drafts', 'inbox'] },
       sent: { path: '/inbox', project: PROJECT, move: { kind: 'begin', to: 'agent:reviewer', body: 'Weiter' } }
     }
   ],
@@ -157,7 +156,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Nachricht', 'Nachricht', 'Senden'],
       choices: [LINK],
-      ...{ rests: true, draft: ['drafts', TALK] },
+      ...{ draft: ['drafts', TALK] },
       sent: { path: '/inbox', move: { kind: 'send', chat: TALK, to: 'agent:reviewer', body: 'Weiter' } }
     }
   ],
@@ -166,7 +165,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Antworten', 'Antworten', 'Senden'],
       choices: [LINK],
-      ...{ rests: true, draft: ['drafts', `${ASKED} answer`] },
+      ...{ draft: ['drafts', `${ASKED} answer`] },
       sent: { path: '/inbox', move: { kind: 'answer', chat: TALK, message: ASKED, note: 'Weiter' } }
     }
   ],
@@ -233,7 +232,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
     {
       words: ['Nachricht', 'Nachricht', 'Senden'],
       choices: ['Abzweigen'],
-      ...{ files: true, rests: true, draft: ['drafts', 'a'] },
+      ...{ files: true, draft: ['drafts', 'a'] },
       sent: { ...prompt, id: 'a' }
     }
   ],
@@ -254,7 +253,7 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
 }
 
 it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur an sein Ziel', async (_name, place) => {
-  const [enter, { words, choices = [], files = false, rests = false, draft, sent }] = place
+  const [enter, { words, choices = [], files = false, draft, sent }] = place
   const page = await enter()
   const box = () => page.findAll('.phone-composer').at(-1)!
   const field = () => box().get('textarea')
@@ -264,7 +263,7 @@ it.each(Object.entries(places))('%s: zeigt und behält das Seine und schickt nur
     return name.startsWith(LINK) ? LINK : name
   }
   if (_name === 'Liste der Inbox') expect(box().get('[data-slot=agent-recipient]').text()).toContain('Reviewer')
-  expect(!box().classes('open')).toBe(rests)
+  expect(box().classes('open')).toBe(box().element.contains(document.activeElement))
   // Im Lauf steht „Senden“ erst da, wenn jemand schreibt.
   await field().trigger('focusin')
   const before = computer.sent.length

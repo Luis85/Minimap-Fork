@@ -27,7 +27,11 @@ const project = computed(() => projects.value.find(({ id }) => id === picked.val
 const contacts = computed(() => project.value?.contacts ?? [])
 const to = computed(() => {
   if (picked.value.to) return contacts.value.find((c) => c.address === picked.value.to)
-  return contacts.value.find((c) => c.address === SHIPPED_AGENT_ADDRESS) ?? contacts.value[0]
+  return (
+    inbox.preferred(project.value) ??
+    contacts.value.find((c) => c.address === SHIPPED_AGENT_ADDRESS) ??
+    contacts.value[0]
+  )
 })
 const text = computed({ get: () => sessions.draftOf(DRAFT), set: (value) => sessions.drafts.set(DRAFT, value) })
 const ready = computed(() => online.value && !!to.value && !!text.value.trim())

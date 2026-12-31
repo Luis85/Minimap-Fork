@@ -6,6 +6,7 @@ import { useConnection } from './use-connection'
 
 interface Destination {
   at: ComposerPlaceName
+  freeStart?: boolean
   agentProject?: string | undefined
   members?: InboxContact[] | undefined
   recipient?: InboxContact | undefined
@@ -28,20 +29,23 @@ export function useComposerAgent(props: Destination, member: (address: string) =
     const members = props.members ?? []
     return [...members, ...(team.value?.contacts ?? []).filter((c) => !members.some((m) => m.address === c.address))]
   })
-  const selected = ref('')
+  // undefined folgt dem Projekt, eine leere Adresse wählt ausdrücklich die Aktion der Seite.
+  const choice = ref<string>()
+  const selected = computed(() => choice.value ?? (props.freeStart ? inbox.preferred(team.value)?.address : undefined))
+  function reset() {
+    choice.value = undefined
+  }
   const recipient = computed(() =>
     selected.value ? contacts.value.find((c) => c.address === selected.value) : props.recipient
   )
   const direct = computed(() => selected.value && team.value?.id)
-  watch([() => team.value?.id, () => props.at, () => opened.session.value?.id], () => {
-    selected.value = ''
-  })
+  watch([() => team.value?.id, () => props.at, () => opened.session.value?.id, () => props.freeStart], reset)
   function pick(address: string) {
     if (props.locked) return
     if (props.members?.some((c) => c.address === address)) {
-      selected.value = ''
+      choice.value = ''
       member(address)
-    } else selected.value = address
+    } else choice.value = address
   }
-  return { contacts, recipient, direct, pick }
+  return { contacts, recipient, direct, pick, reset }
 }

@@ -27,6 +27,7 @@ const props = withDefaults(
   defineProps<{
     at: ComposerPlaceName
     ready: boolean
+    freeStart?: boolean
     agentProject?: string | undefined
     members?: InboxContact[] | undefined
     recipient?: InboxContact | undefined
@@ -49,10 +50,10 @@ const slots =
   >()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
-const { contacts, recipient, direct, pick } = useComposerAgent(props, (address) => emit('recipient', address))
+const { contacts, recipient, direct, pick, reset } = useComposerAgent(props, (address) => emit('recipient', address))
 const confirmation = ref('')
 function sent(name: string) {
-  pick('')
+  reset()
   confirmation.value = t.value.chats.people.sentTo(name)
 }
 watch(
@@ -99,7 +100,10 @@ function parts() {
     <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
   <ScreenDock v-else-if="direct">
+    <p role="status" class="m-0 pb-1 text-sm text-muted empty:hidden">{{ confirmation }}</p>
     <AgentMessage
+      :fresh="freeStart"
+      :focused="focused"
       :key="direct"
       v-model="text"
       :separate="separate"
@@ -122,7 +126,6 @@ function parts() {
       :action="shown.button"
       :labelled="!!shown.button"
       :silent="place.button === 'none'"
-      :rests="place.rests"
       :ready="ready"
       :locked="locked"
       :waits="waits"

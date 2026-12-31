@@ -1,5 +1,7 @@
 /** Die Agenten eines Projekts auf der Handyseite (Teil von `remote.ts`). */
 export const remoteAgents = {
+  projectDefault: 'Standard für dieses Projekt',
+  onDevice: 'Gilt sofort auf diesem Gerät.',
   title: 'Agenten',
   create: 'Agent anlegen',
   empty: 'Noch keine Agenten',

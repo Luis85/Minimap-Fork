@@ -4,7 +4,16 @@
  */
 import { reactive, computed, ref, shallowRef, watch } from 'vue'
 import type { RemoteInboxList } from '../../../../shared/remote/inbox'
-import { storedAgentView, storeAgentView, storedPlaces, storePlaces, type AgentPlace } from '../defaults-store'
+import type { ChatProject } from '../inbox/agent-chats'
+import {
+  storedAgents,
+  storeAgents,
+  storedAgentView,
+  storeAgentView,
+  storedPlaces,
+  storePlaces,
+  type AgentPlace
+} from '../defaults-store'
 import { listInbox } from '../api/inbox'
 import { needsYou } from '../inbox/inbox-list'
 import { useConnection } from './use-connection'
@@ -39,6 +48,15 @@ export function useInbox(shown: () => boolean) {
   const refresh = useRepeat(active, () => (shown() ? SHOWN_MS : HIDDEN_MS), load)
   const rows = computed(() => list.value?.rows)
   const seen = reactive(new Map<string, string>())
+  const defaults = reactive(storedAgents())
+  function preferred(project?: ChatProject) {
+    return project?.contacts?.find((c) => c.address === defaults.get(project.id))
+  }
+  function prefer(project: string, address?: string) {
+    if (address) defaults.set(project, address)
+    else defaults.delete(project)
+    storeAgents(defaults)
+  }
   const places = reactive(storedPlaces())
   function placement(project: string, id: string) {
     return places.get(JSON.stringify([project, id]))
@@ -61,6 +79,8 @@ export function useInbox(shown: () => boolean) {
     ),
     /** Der kurze Weg aus einer lokalen Agentenansicht, auch aus Gruppe und Archiv. */
     toDirectory: shallowRef<() => void>(),
+    preferred,
+    prefer,
     placement,
     arrange,
     byAgent,
@@ -77,6 +97,8 @@ export function useInbox(shown: () => boolean) {
     reset: () => {
       list.value = undefined
       seen.clear()
+      defaults.clear()
+      storeAgents(defaults)
       places.clear()
       storePlaces(places)
     }

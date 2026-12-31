@@ -22,7 +22,7 @@ import AgentReviewCard from './AgentReviewCard.vue'
 
 const t = useRemoteText()
 const { online, device } = useConnection()
-const { navigation, agents } = usePhone()
+const { navigation, agents, inbox } = usePhone()
 const props = defineProps<{ fromChat?: AgentPlace }>()
 const emit = defineEmits<{ back: []; created: [id: string] }>()
 if (props.fromChat) {
@@ -38,6 +38,15 @@ const { loaded, settled, failed, problem, acting, draft, changed, load, edit, wr
   )
 const project = computed(() => agents.projects.value?.find(({ id }) => id === place.project))
 const allowed = computed(() => device.value.control && device.value.start)
+const team = computed(() => inbox.projects.value.find((p) => p.id === place.project))
+const address = 'agent:' + place.id
+const selectable = computed(
+  () => device.value.start && !!place.id && team.value?.contacts?.some((c) => c.address === address)
+)
+const preferred = computed({
+  get: () => inbox.preferred(team.value)?.address === address,
+  set: (on: boolean) => inbox.prefer(place.project, on ? address : undefined)
+})
 const isNew = place.id === undefined
 const title = computed(() => {
   if (isNew) return t.value.agents.create
@@ -128,6 +137,10 @@ const back = (): void =>
       <LoadingState v-if="!draft" :text="t.waits.details" form="fields" :failed="failed" @retry="load" />
       <div v-else class="grid gap-5 py-4">
         <AgentReviewCard v-if="loaded?.review && !changed" :review="loaded.review" />
+        <label v-if="selectable" class="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+          <span>{{ t.agents.projectDefault }}<small class="block text-muted">{{ t.agents.onDevice }}</small></span>
+          <input v-model="preferred" type="checkbox" class="size-5 shrink-0" :aria-label="t.agents.projectDefault" />
+        </label>
         <AgentFields
           :draft="draft"
           :templates="templates"

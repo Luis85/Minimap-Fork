@@ -88,6 +88,7 @@ function submit(): void {
     <ComposerDock
       :model-value="starting ? '' : prompt"
       :agent-project="place.project"
+      :free-start="!pull"
       :at="pull ? 'pull' : 'list'"
       :words="words"
       :images="starting ? undefined : images"

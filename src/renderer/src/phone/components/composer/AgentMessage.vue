@@ -13,6 +13,8 @@ import ScreenNotice from '../frame/ScreenNotice.vue'
 import AgentRecipient from '../agent-chats/AgentRecipient.vue'
 
 const props = defineProps<{
+  fresh: boolean
+  focused: boolean
   project: string
   recipient: InboxContact | undefined
   contacts: InboxContact[]
@@ -22,7 +24,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ pick: [address: string]; sent: [name: string] }>()
 const original = defineModel<string>({ required: true })
-const { inbox, sessions } = usePhone()
+const { inbox, sessions, navigation } = usePhone()
 const t = useRemoteText()
 const { online, device } = useConnection()
 const { act, acting } = useInboxOrder()
@@ -44,12 +46,26 @@ async function submit() {
   if (!contact || !ready.value) return
   const sent = text.value
   problem.value = undefined
-  const { reason } = await sendMain(inbox.rows.value, act, props.project, contact.address, sent.trim())
+  const route = navigation.route.value
+  const { chat, reason } = props.fresh
+    ? await act({ kind: 'begin', to: contact.address, body: sent.trim() }, props.project)
+    : await sendMain(inbox.rows.value, act, props.project, contact.address, sent.trim())
   problem.value = reason
   if (reason) return
   if (text.value === sent) text.value = ''
   void inbox.refresh()
   emit('sent', contact.name)
+  if (props.fresh && chat && navigation.route.value === route) {
+    const [title = sent] = sent.split('\n')
+    navigation.openInbox({
+      id: chat,
+      title,
+      agents: [contact.name],
+      excerpt: title,
+      project: inbox.projects.value.find((p) => p.id === props.project)?.name ?? '',
+      quietMs: 0
+    })
+  }
 }
 </script>
 <template>
@@ -59,9 +75,9 @@ async function submit() {
     v-model="text"
     :ready="ready"
     :locked="busy"
-    rests
-    :placeholder="t.placeholder"
-    :label="t.chats.people.main"
+    :focused="focused"
+    :placeholder="fresh ? t.newSession : t.placeholder"
+    :label="fresh ? t.newSession : t.chats.people.main"
     @send="submit"
   >
     <template #toolbar>
@@ -73,7 +89,7 @@ async function submit() {
         :disabled="busy"
         @pick="$emit('pick', $event)"
       />
-      <span class="shrink-0 text-xs text-muted">{{ t.chats.people.main }}</span>
+      <span class="shrink-0 text-xs text-muted">{{ fresh ? t.newSession : t.chats.people.main }}</span>
     </template>
   </PhoneComposer>
 </template>

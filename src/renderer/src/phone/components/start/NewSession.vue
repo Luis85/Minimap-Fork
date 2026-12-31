@@ -116,6 +116,7 @@ function submit(): void {
         :ready="ready"
         :locked="starting"
         :images="starting ? undefined : images"
+        :free-start="!source"
         :focused="!source"
         @update:model-value="prompt = $event"
         @device="$emit('device')"

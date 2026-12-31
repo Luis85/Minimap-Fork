@@ -121,20 +121,28 @@ export function storeAgentView(chosen: boolean): void {
 const places = v.array(v.tuple([v.string(), v.picklist(['favorite', 'hidden'])]))
 const DIRECTORY = 'minimap-agent-places'
 export type AgentPlace = v.InferOutput<typeof places>[number][1]
-export function storedPlaces() {
+const DEFAULTS = 'minimap-project-agents'
+const defaults = v.array(v.tuple([v.string(), v.string()]))
+
+export const storedPlaces = () => readPairs(DIRECTORY, places)
+export const storePlaces = (value: Map<string, AgentPlace>) => storePairs(DIRECTORY, value)
+export const storedAgents = () => readPairs(DEFAULTS, defaults)
+export const storeAgents = (value: Map<string, string>) => storePairs(DEFAULTS, value)
+
+function readPairs<T extends string>(key: string, schema: v.GenericSchema<unknown, [string, T][]>) {
   try {
-    const read = v.safeParse(places, JSON.parse(localStorage.getItem(DIRECTORY) ?? '[]'))
+    const read = v.safeParse(schema, JSON.parse(localStorage.getItem(key) ?? '[]'))
     if (read.success) return new Map(read.output)
   } catch {
     // Im privaten Modus reicht der Speicher der Seite.
   }
-  return new Map<string, AgentPlace>()
+  return new Map<string, T>()
 }
-export function storePlaces(value: Map<string, AgentPlace>) {
+function storePairs(key: string, value: ReadonlyMap<string, string>) {
   try {
-    if (value.size) localStorage.setItem(DIRECTORY, JSON.stringify([...value]))
-    else localStorage.removeItem(DIRECTORY)
+    if (value.size) localStorage.setItem(key, JSON.stringify([...value]))
+    else localStorage.removeItem(key)
   } catch {
-    // Die Liste bleibt bis zum Neuladen erhalten.
+    // Die Wahl bleibt bis zum Neuladen erhalten.
   }
 }
