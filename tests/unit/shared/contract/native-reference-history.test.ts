@@ -49,6 +49,25 @@ it('lässt nur überzählige ganze Anzahlen ohne Ablehnungsbeleg zu', () => {
   }
 })
 
+it('erhält nur einen vollständigen Pausenbeleg für die Ablehnung wegen zu vieler Verweise', () => {
+  const output = native.start.output
+  const pause = { previous: 'r', revision: 's', id: `recover:${sessionId}:origin` }
+  const reply = { reason: 'invalid', referenceCount: 51, pause }
+
+  expect(v.parse(output, reply)).toStrictEqual(reply)
+  for (const incomplete of [
+    { ...pause, id: 'origin' },
+    { ...pause, id: 'recover:keine-uuid:origin' },
+    { previous: pause.previous, revision: pause.revision },
+    { previous: pause.previous, id: pause.id },
+    { revision: pause.revision, id: pause.id }
+  ]) {
+    expect(v.is(output, { ...reply, pause: incomplete })).toBe(false)
+  }
+  expect(v.is(output, { reason: 'invalid', pause })).toBe(false)
+  expect(v.is(output, { ...reply, refusedCommandId: 'frage' })).toBe(false)
+})
+
 it('behält bis zu acht nachträgliche Anhänge intern und stellt allein die Namen getrennt dar', () => {
   const raw = chat([...files, ...extra])
   const loaded = v.parse(storedConversation, structuredClone(raw))
