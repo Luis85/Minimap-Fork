@@ -13,7 +13,7 @@ const items = computed(() => props.tickets.items.toSorted((a, b) => Number(!!a.b
 
 <template>
   <div>
-    <ul class="-mx-3 my-0 list-none p-0">
+    <ul class="-mx-[12px] my-0 list-none p-0">
       <li v-for="(ticket, index) in items" :key="ticket.path ?? index">
         <RowButton
           v-if="ticket.path !== undefined && !ticket.missing"

@@ -53,7 +53,7 @@ const facts = computed(() => {
     <h2 class="sr-only">{{ t.pulls.details }}</h2>
     <slot name="notes" />
     <dl
-      class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 @max-[14rem]:grid-cols-1 gap-y-2 text-sm [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted"
+      class="m-0 mb-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 @max-[14rem]:grid-cols-1 gap-y-2 text-sm [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted"
     >
       <template v-for="{ name, text } in facts" :key="name">
         <dt>{{ name }}</dt>

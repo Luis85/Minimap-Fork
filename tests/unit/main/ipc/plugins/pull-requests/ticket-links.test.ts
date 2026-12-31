@@ -10,6 +10,7 @@ import { gateOfPullRequests } from '@tests/support/pull-request-operations'
 import { recorded } from '@tests/support/pull-request-records'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { parseRecord } from '@src/shared/pull-request-record'
+import { answerTool } from '@src/shared/agent-api/fixed-tools'
 import { MAX_LINK_TICKETS } from '@src/shared/pull-request-ticket-links'
 
 const OPERATION = 'pull-requests.link-tickets'
@@ -73,6 +74,28 @@ describe('CLI, Fenster und Tor', () => {
     expect(changed).toHaveBeenCalledExactlyOnceWith(U)
     for (const [ticket, text] of Object.entries(TICKETS))
       expect(await files.readText(U, entryPath(ticket))).toMatchObject({ text })
+  })
+  it('verknüpft über MCP dasselbe, auch an mehreren Pull Requests in einem Aufruf', async () => {
+    const { gate, record, asked } = world()
+    const own = gate()
+    const changes = [...input.changes, { pull: 'weg', link: [CSV] }, { pull: 'pr-eins', unlink: ['export/9'] }]
+    const reply = await answerTool(
+      'call-operation',
+      { operation: OPERATION, input: { changes } },
+      {
+        operations: own.operations,
+        available: () => own.operations,
+        ask: (operation, given) => own.answer({ operation: operation!.id, caller: codex, input: given })
+      }
+    )
+    expect(reply.structured).toMatchObject({
+      ...{ ok: true },
+      result: {
+        results: [...done.results, { pull: 'weg', reason: 'missing' }, { id: 'pr-eins', changed: true, total: 0 }]
+      }
+    })
+    expect((await record('pr-zwei')).item.tickets).toEqual([CSV, PDF])
+    expect(asked).not.toHaveBeenCalled()
   })
   it('braucht „Steuern“: Mit „Sehen“ kommt ein Grund, und die Akte bleibt', async () => {
     const { gate, record } = world()

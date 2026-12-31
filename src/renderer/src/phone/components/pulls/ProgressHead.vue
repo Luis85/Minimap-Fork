@@ -17,7 +17,7 @@ const t = useRemoteText()
   <h2 class="m-0">
     <button
       type="button"
-      class="-mx-3 flex min-h-11 w-[calc(100%+1.5rem)] cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-3 text-left focus-visible:-outline-offset-2"
+      class="-mx-[12px] flex min-h-11 w-[calc(100%+24px)] cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-3 text-left focus-visible:-outline-offset-2"
       :aria-expanded="unfolded"
       :aria-controls="unfolded ? controls : undefined"
       @click="unfolded = !unfolded"
