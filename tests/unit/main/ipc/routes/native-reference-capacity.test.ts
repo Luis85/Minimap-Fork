@@ -1,89 +1,23 @@
 /** Die Verweisgrenze gilt auch für den Grundkontext, den der Hauptprozess beim Senden ergänzt. */
-import { expect, it, onTestFinished, vi } from 'vitest'
-import { is, pipe, string, uuid, type InferInput } from 'valibot'
-import { createWorkContexts } from '@src/main/work-contexts'
+import { expect, it, vi } from 'vitest'
+import { is, pipe, string, uuid } from 'valibot'
 import { native } from '@src/shared/contract/native'
-import type { savedDraft } from '@src/shared/sessions/native-draft'
 import { editedId } from '@src/shared/sessions/native-queue-ids'
-import type { NativeStart } from '@src/shared/sessions/native-provider'
 import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
-import { nativeAppData } from '@tests/fakes/native-app-data'
 import { savedChats } from '@tests/fakes/native-history'
-import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { deferred } from '@tests/support/deferred'
-import { env, files, valueOf } from '../../work-contexts/mcp-seed'
+import { env, valueOf } from '../../work-contexts/mcp-seed'
 import { page } from './native-harness'
 import {
-  prepareReferenceChat,
-  referenceApp,
+  type Draft,
   referenceGoal as targetGoal,
   referenceGreeting as greeting,
-  referenceOptions as options
+  referenceGreetingId,
+  referenceOptions as options,
+  setup
 } from './native-reference-app'
 
-type Draft = InferInput<typeof savedDraft>
-type App = Awaited<ReturnType<typeof referenceApp>>
 const base = { kind: 'attachment', name: BASE_ATTACHMENT }
-
-async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
-  const store = memoryWorkContextStore()
-  const contexts = createWorkContexts(store, files)
-  onTestFinished(() => contexts.dispose())
-  const data = nativeAppData()
-  // Auch ein unbeabsichtigter Start beim Wiederöffnen zählt.
-  const starts: NativeStart[] = []
-  let current = await referenceApp(data, contexts, starts)
-  onTestFinished(() => current.sessions.dispose())
-  const {
-    draft,
-    sessionId,
-    target: { workContext, ...target }
-  } = await prepareReferenceChat(current, contexts, count, greetingId)
-
-  async function save(next: Draft, previous: string | null) {
-    const input = { sessionId, previous, draft: next }
-    expect(await current.call(native.saveDraft, input, current.window)).toEqual({ value: true })
-  }
-  await save(draft, null)
-  function request(input: Draft, commandId: string) {
-    return {
-      sessionId,
-      commandId,
-      options,
-      prompt: input.text,
-      workContext,
-      references: [...input.references, { kind: 'quote' as const, text: input.quote }]
-    }
-  }
-  const send = (input: ReturnType<typeof request>) => current.call(native.start, input, current.window)
-  const read = (window = current.window) => current.call(native.snapshot, sessionId, window)
-  async function reopen(window?: App['window']) {
-    current.sessions.dispose()
-    current = await referenceApp(data, contexts, starts)
-    const result = await read(window)
-    expect.soft(current.history.fateOf(sessionId)).toBeUndefined()
-    expect.soft(current.history.notices()).toEqual([])
-    return result
-  }
-  return {
-    data,
-    store,
-    get current() {
-      return current
-    },
-    draft,
-    starts,
-    ...target,
-    save,
-    request,
-    send,
-    sendFromOtherWindow: (input: ReturnType<typeof request>) => current.call(native.start, input, page(2)),
-    read,
-    reopen,
-    detach: () => contexts.detachSession(env, sessionId),
-    uses: (commandId: string) => store.commandUses(sessionId, commandId)
-  }
-}
 
 type Chat = Awaited<ReturnType<typeof setup>>
 type Request = ReturnType<Chat['request']>
@@ -92,7 +26,7 @@ function events(text: string) {
   return [{ kind: 'started' }, { kind: 'text-delta', text }, { kind: 'completed' }]
 }
 
-const firstTurn = { commandId: 'frage', prompt: greeting, events: events('Hallo') }
+const firstTurn = { commandId: referenceGreetingId, prompt: greeting, events: events('Hallo') }
 
 async function expectNoDelivery(chat: Chat, commandId: string) {
   expect.soft(chat.starts.map((input) => input.prompt)).toEqual([greeting])

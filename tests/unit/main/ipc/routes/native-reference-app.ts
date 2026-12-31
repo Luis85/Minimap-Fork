@@ -1,29 +1,29 @@
 /** Testinstanz für die Verweisgrenze. Ein Neustart verwendet dieselben Gesprächsdaten und zählt die Anbieterstarts weiter. */
-import { expect, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
+import type { InferInput } from 'valibot'
 import { routeNative } from '@src/main/ipc/routes/native'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import type { WorkContexts } from '@src/main/work-contexts'
+import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
 import { native } from '@src/shared/contract/native'
+import type { savedDraft } from '@src/shared/sessions/native-draft'
 import type { NativeStart } from '@src/shared/sessions/native-provider'
 import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import type { nativeAppData } from '@tests/fakes/native-app-data'
+import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { memoryHistory } from '@tests/fakes/native-history'
 import { testNativeSessions } from '@tests/fakes/native-registry'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { routeHarness } from '@tests/support/route-harness'
-import { env, goal, user, valueOf } from '../../work-contexts/mcp-seed'
+import { env, files, goal, user, valueOf } from '../../work-contexts/mcp-seed'
 import { page } from './native-harness'
 
+export const referenceGreetingId = 'frage'
 export const referenceGreeting = 'Begrüße mich'
 const referenceFiles = Array.from({ length: 49 }, (_, i) => `notiz-${i}.md`)
 
-export async function referenceApp(
-  data: ReturnType<typeof nativeAppData>,
-  contexts: WorkContexts,
-  starts: NativeStart[]
-) {
+async function referenceApp(data: ReturnType<typeof nativeAppData>, contexts: WorkContexts, starts: NativeStart[]) {
   const provider = fakeNativeProvider('complete', 'codex', ({ prompt }, finish) =>
     finish(prompt === referenceGreeting ? 'Hallo' : 'Geprüft')
   )
@@ -121,8 +121,71 @@ async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaite
 }
 
 /** Öffnet den Chat ohne Grundkontext und wechselt erst nach der Begrüßung das Schreibziel. */
-export async function prepareReferenceChat(app: App, contexts: WorkContexts, count: 48 | 49, greetingId: string) {
+async function prepareReferenceChat(app: App, contexts: WorkContexts, count: 48 | 49, greetingId: string) {
   const chat = await greet(app, contexts, count, greetingId)
   const target = await switchTarget(contexts, chat)
   return { draft: chat.draft, sessionId: chat.snapshot.sessionId, target }
+}
+
+export type Draft = InferInput<typeof savedDraft>
+
+/** Sichert den Entwurf und öffnet ihn bei Bedarf mit einer neuen Sitzungsverwaltung. */
+export async function setup(count: 48 | 49, greetingId = referenceGreetingId) {
+  const store = memoryWorkContextStore()
+  const contexts = createWorkContexts(store, files)
+  onTestFinished(() => contexts.dispose())
+  const data = nativeAppData()
+  // Auch ein unbeabsichtigter Start beim Wiederöffnen zählt.
+  const starts: NativeStart[] = []
+  let current = await referenceApp(data, contexts, starts)
+  onTestFinished(() => current.sessions.dispose())
+  const {
+    draft,
+    sessionId,
+    target: { workContext, ...target }
+  } = await prepareReferenceChat(current, contexts, count, greetingId)
+
+  async function save(next: Draft, previous: string | null) {
+    const input = { sessionId, previous, draft: next }
+    expect(await current.call(native.saveDraft, input, current.window)).toEqual({ value: true })
+  }
+  await save(draft, null)
+  function request(input: Draft, commandId: string) {
+    return {
+      sessionId,
+      commandId,
+      options,
+      prompt: input.text,
+      workContext,
+      references: [...input.references, { kind: 'quote' as const, text: input.quote }]
+    }
+  }
+  const send = (input: ReturnType<typeof request>) => current.call(native.start, input, current.window)
+  const read = (window = current.window) => current.call(native.snapshot, sessionId, window)
+  async function reopen(window?: App['window']) {
+    current.sessions.dispose()
+    current = await referenceApp(data, contexts, starts)
+    const result = await read(window)
+    expect.soft(current.history.fateOf(sessionId)).toBeUndefined()
+    expect.soft(current.history.notices()).toEqual([])
+    return result
+  }
+  return {
+    data,
+    store,
+    get current() {
+      return current
+    },
+    draft,
+    starts,
+    ...target,
+    save,
+    request,
+    send,
+    sendFromOtherWindow: (input: ReturnType<typeof request>) => current.call(native.start, input, page(2)),
+    read,
+    reopen,
+    detach: () => contexts.detachSession(env, sessionId),
+    uses: (commandId: string) => store.commandUses(sessionId, commandId)
+  }
 }
