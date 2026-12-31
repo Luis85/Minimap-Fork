@@ -8,6 +8,7 @@ import type { OutputOf } from '../../../shared/contract/define'
 import type { pullRequests } from '../../../shared/contract/pull-requests'
 import type { PullTicketsRefusal } from '../../../shared/remote/pull-tickets'
 import { api } from '../app/api'
+import { useInterval } from './use-dom-event'
 import { reportError } from '../errors/report-error'
 import { requestClient } from '../pull-requests/client'
 import { usePullRequestsStore } from '../stores/pull-requests'
@@ -66,12 +67,11 @@ export function usePrTickets(id: () => string) {
     { flush: 'sync' }
   )
   watch([id, () => workflow.snapshot, () => store.selected?.tickets], () => void read(), { immediate: true })
-  const again = setInterval(() => {
-    if (!document.hidden && !busy.value) void read()
-  }, AGAIN_MS)
-  onScopeDispose(() => {
-    clearInterval(again)
-    asked++
-  })
+  useInterval(
+    () => void read(),
+    AGAIN_MS,
+    () => !document.hidden && !busy.value
+  )
+  onScopeDispose(() => asked++)
   return { state, failed, busy, problem, change }
 }

@@ -84,6 +84,8 @@ const TIMERS: Record<string, string> = {
   'src/renderer/src/composables/use-git-bar-refresh.ts':
     'Stashes alle 5 s, solange der Abschnitt offen ist; git.* meldet Branch, Stand und Arbeitskopien, keinen Stash.',
   'src/renderer/src/composables/use-now.ts': 'Die eine Uhr der Oberfläche für relative Zeiten.',
+  'src/renderer/src/composables/use-pr-tickets.ts':
+    'Tickets des offenen Pull Requests alle 15 s, solange das Fenster zu sehen ist: Seine Akte ändern auch Agenten, Skripte und das Handy, und kein Ereignis meldet das (remote-control/531).',
   'src/renderer/src/composables/use-provider-quota.ts':
     'Kontingente der Anbieter alle 30 s; sie kommen von den Anbietern, der Katalog kennt sie nicht.',
   'src/renderer/src/composables/use-dom-event.ts':
