@@ -7,7 +7,7 @@ import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { deferred } from '@tests/support/deferred'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { paused, props } from './native-chat-late-start-world'
-import { expectWaitingItems, first, input, refuseWithPause, second } from './native-chat-reference-refusal'
+import { expectWaitingItems, first, input, refuseWithPause, second, warning } from './native-chat-reference-refusal'
 import {
   closeChat,
   expectChatQuestion,
@@ -106,6 +106,7 @@ it.each(timings)(
     await vi.advanceTimersByTimeAsync(180)
     expect.soft(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
     paused(wrapper, [first.text, second.text])
+    expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
     expect(useNativeChatStore(chat.pinia).existing(sessionId)?.queue.items[0]?.id).toBe(pause.id)
     expect(expectWaitingItems(chat).id).toBe(pause.id)
     expect.soft(chat.server.saved.text).toBe(input)
