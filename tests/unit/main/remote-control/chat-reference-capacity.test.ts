@@ -177,19 +177,20 @@ describe('Vom Handy bereits eingereihte Nachricht', () => {
   })
 
   it('wartet nach der Verweisablehnung auch nach „Wieder fragen“ auf „Fortsetzen“', async () => {
-    const { send, another, stock, item, read, report, settle, gate, start, act } = await queued(51, 'approval')
+    const { id, send, another, stock, item, read, report, settle, gate, start, act } = await queued(51, 'approval')
     const other = await another()
     expect(await stock.devices.setRights(stock.devices.list().at(-1)!.id, { control: false })).toEqual({ ok: true })
     const prepare = vi.spyOn(gate.context, 'prepare')
     const request = crypto.randomUUID()
     expect(await send(prompt, undefined, request, other)).toEqual({ value: true })
     gate.settle.mockImplementationOnce(async () => {
-      item.allowAll(true)
+      expect(item.allowAll(true)).toEqual({ value: true })
     })
     report({ kind: 'completed' })
     await settle()
     expect(gate.settle).toHaveBeenCalledExactlyOnceWith({ reason: 'invalid', referenceCount: 51 }, false)
-    expect((await read()).unasked).toBe(true)
+    // Nur das sendende Gerät ohne Freigaberecht erhält den Hinweis auf „Alles erlauben“.
+    expect(await other.read(id)).toMatchObject({ unasked: true, writable: false })
     expect(start).toHaveBeenCalledOnce()
     await vi.advanceTimersByTimeAsync(15_000)
     expect(prepare).toHaveBeenCalledOnce()
