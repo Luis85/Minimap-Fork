@@ -315,3 +315,135 @@ it('sendet bei fehlgeschlagener Sicherung der manuellen Kennung auch auf den nä
   expect(server.saved.items).toEqual(pending)
   expect(start).toHaveBeenCalledOnce()
 })
+
+const changedText = 'Vergleiche die Notizen'
+
+async function sameEditInTwoWindows() {
+  const { wrapper: other, api, reply, server, start } = await heldStart({ items: [first] })
+  const { wrapper, pinia } = mountWithApp(NativeChat, { props, api })
+  api.workContexts.sessions.mockResolvedValue({ value: { links: [link], uses: [] } })
+  api.workContexts.read.mockResolvedValue({ value: { ...summary, entries: [goal], conflicts: [] } })
+  api.workContexts.structure.mockResolvedValue({ value: layouts })
+  api.workContexts.access.mockResolvedValue({ value: { sections: rights, grants: [] } })
+  await useWorkContextSessionsStore(pinia).load()
+  await flushPromises()
+  // Nur im anderen Fenster läuft die Frist der Entwurfssicherung vor der Startantwort ab.
+  await editQueued(other, changedText)
+  await vi.advanceTimersByTimeAsync(90)
+  await editQueued(wrapper, changedText)
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  const save = api.native.saveDraft
+  expect(save).not.toHaveBeenCalled()
+  expect(start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      commandId: expect.stringMatching(/^send:.*:one$/),
+      prompt: changedText,
+      references: [...files, quoted],
+      workContext: { id, ...attached }
+    })
+  )
+  await vi.advanceTimersByTimeAsync(90)
+  expect(save).toHaveBeenCalledOnce()
+  const foreign = { ...first, text: changedText, id: server.saved.items[0]!.id }
+  expect(foreign.id).toMatch(/^edit:.*:one$/)
+  expect(server.saved.items).toEqual([foreign])
+  reply.resolve(refusal)
+  await flushPromises()
+  expect(save).toHaveBeenCalledTimes(2)
+  await expect(save.mock.results[1]!.value).resolves.toEqual({ reason: 'busy' })
+  const attempted = save.mock.calls[1]![0].draft.items
+  expect(attempted).toEqual([{ ...foreign, id: expect.any(String) }])
+  expect(manualStart(attempted[0]!.id)).toBe(true)
+  expect(server.saved.items).toEqual([foreign])
+  expect(wrapper.get('section.queue li').text()).toContain(warning)
+  other.unmount()
+  return { wrapper, api, server, start }
+}
+
+async function queueAheadOfEdit(choice: string) {
+  const chat = await sameEditInTwoWindows()
+  const { wrapper, api, server, start } = chat
+  await wrapper.get(`.queue .${choice}`).trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  paused(wrapper, [changedText])
+  expect(start).toHaveBeenCalledOnce()
+
+  // Ein eigener Auftrag verbraucht den Grundkontext. Währenddessen einen zweiten einreihen und vorziehen.
+  const sessionId = props.sessionId
+  api.answer(native.start, ({ commandId, prompt }) => {
+    server.state = started(commandId, prompt)
+    api.workContexts.sessions.mockResolvedValue({
+      value: {
+        links: [{ ...link, attached: undefined }],
+        uses: [{ session: sessionId, contextId: id, revision: attached.revision, commandId, at: 2, outcome: 'sent' }]
+      }
+    })
+    return { value: server.state }
+  })
+  const field = wrapper.get('form textarea')
+  await field.setValue('Lies das Projektziel')
+  await field.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(start).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ prompt: 'Lies das Projektziel', workContext: { id, ...attached } })
+  )
+  await field.setValue(second.text)
+  await wrapper.get('.enqueue').trigger('click')
+  await wrapper.get('section.queue .down').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  const ahead = { ...second, id: server.saved.items[0]!.id }
+  const edited = { ...first, text: changedText, id: server.saved.items[1]!.id }
+  expect(server.saved.items).toEqual([ahead, edited])
+  return { ...chat, ahead, edited }
+}
+
+it.each([
+  { choice: 'local', restart: false },
+  { choice: 'stored', restart: false },
+  { choice: 'local', restart: true },
+  { choice: 'stored', restart: true }
+])(
+  'verlangt nach gleicher Bearbeitung in zwei Fenstern einen eigenen Klick (Wahl $choice, Neustart $restart)',
+  async ({ choice, restart }) => {
+    const { wrapper, api, server, start, ahead, edited } = await queueAheadOfEdit(choice)
+    if (restart) wrapper.unmount()
+    const view = restart ? mountWithApp(NativeChat, { props, api }).wrapper : wrapper
+    await flushPromises()
+    const { sessionId } = props
+    api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: 'run', sequence: 2 })
+    await flushPromises()
+    paused(view, [ahead.text, edited.text])
+    const accepted = started(ahead.id, ahead.text)
+    const next = { runId: 'vorgezogen', sequence: 3 }
+    api.answer(native.start, () => ({
+      value: {
+        snapshot: { ...accepted.snapshot, ...next },
+        history: accepted.history.map((row) => ({ ...row, events: row.events.map((event) => ({ ...event, ...next })) }))
+      }
+    }))
+    await view.get('.queue .next').trigger('click')
+    await flushPromises()
+    const { id: commandId, text: prompt, options } = ahead
+    expect(start).toHaveBeenNthCalledWith(3, { sessionId, commandId, prompt, options, references: [] })
+    api.answer(native.start, () => ({ reason: 'busy' }))
+    api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: next.runId, sequence: 4 })
+    await vi.advanceTimersByTimeAsync(180)
+    expect(start).toHaveBeenCalledTimes(3)
+    paused(view, [edited.text])
+    expect(server.saved.items).toEqual([edited])
+    expect(manualStart(edited.id)).toBe(true)
+    await view.get('.queue .next').trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenCalledTimes(4)
+    expect(start).toHaveBeenLastCalledWith({
+      sessionId,
+      commandId: edited.id,
+      prompt: edited.text,
+      options: edited.options,
+      references: [...files, quoted]
+    })
+  }
+)
