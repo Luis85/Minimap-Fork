@@ -28,7 +28,7 @@ afterEach(() => {
 
 const { sessionId } = props
 
-async function parkWhileSaving() {
+async function parkWhileSaving(moveChat = false) {
   let dirty = true
   const split = await reopenInSplitTab(() => dirty)
   const { chat, tabs, tab, filePane, editing, saveFile, guard } = split
@@ -48,8 +48,9 @@ async function parkWhileSaving() {
   expect(chat.wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
   expect(editing.asking).toBeUndefined()
 
-  // LayoutArea hängt beim Wechsel in einen anderen Workspace beide Felder ab.
-  expect(await tabs.newWorkspaceTab()).toBe(true)
+  // LayoutArea hängt beide Felder des bisherigen Workspace ab.
+  if (moveChat) expect(await tabs.moveToTab(split.chatPane)).toBe(true)
+  else expect(await tabs.newWorkspaceTab()).toBe(true)
   expect(tabs.mountedTabs.map(({ id }) => id)).toEqual([tabs.frontTab!.id])
   expect(tabs.frontTab?.id).not.toBe(tab)
   expect(tabs.frontTab?.kind).toBe('workspace')
@@ -139,6 +140,59 @@ it.each(timings)(
   }
 )
 
+it('sichert den verworfenen Text auch beim zweiten Schließen vor der Schreibantwort nicht', async () => {
+  const split = await parkWhileSaving()
+  const { chat, tab, tabs, finishFile, pause } = split
+  const wrapper = await showAgain(split)
+  await vi.advanceTimersByTimeAsync(180)
+  expectInputUnwritten(split)
+  const again = tabs.closeTab(tab)
+  await flushPromises()
+  expect(chat.api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+  expect(await finishFile(true)).toBe(true)
+  expect(await again).toBe(false)
+  expect(tabs.tabList.map(({ id }) => id)).not.toContain(tab)
+  await closeChat(wrapper)
+  await vi.advanceTimersByTimeAsync(180)
+  expectInputUnwritten(split)
+  expect(useNativeChatStore(chat.pinia).existing(sessionId)?.text ?? '').toBe('')
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(chat.start).toHaveBeenCalledOnce()
+})
+
+it('behält den in einen anderen Tab verschobenen Chat beim Schließen des Dateitabs', async () => {
+  const split = await parkWhileSaving(true)
+  const { chat, tab, chatPane, tabs, finishFile, pause } = split
+  const { api, pinia } = chat
+  const moved = tabs.frontTab!.id
+  expect(tabs.paneOfSession(sessionId)).toBe(chatPane)
+  expect(tabs.inFront(chatPane)).toBe(true)
+  const open = () => mountWithApp(NativeChat, { props: { ...props, pane: chatPane }, api, pinia }).wrapper
+  const wrapper = open()
+  await flushPromises()
+  expect(await finishFile(true)).toBe(true)
+  await vi.advanceTimersByTimeAsync(180)
+  expect(tabs.tabList.map(({ id }) => id)).not.toContain(tab)
+  expect(tabs.frontTab?.id).toBe(moved)
+  expect(tabs.inFront(chatPane)).toBe(true)
+  expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+
+  expect(await tabs.newWorkspaceTab()).toBe(true)
+  expect(tabs.mountedTabs.map(({ id }) => id)).not.toContain(moved)
+  await closeChat(wrapper)
+  expect(await tabs.showTab(moved)).toBe(true)
+  expect(tabs.inFront(chatPane)).toBe(true)
+  const reopened = open()
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  expect.soft(chat.server.saved.text).toBe(input)
+  paused(reopened, [first.text, second.text])
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(chat.start).toHaveBeenCalledOnce()
+})
+
 it('behält den Chatentwurf, wenn das Feld während der Sicherung gesperrt wird', async () => {
   const chat = await closeDuringStart()
   const { api, pinia, start, server } = chat
@@ -176,7 +230,7 @@ it('behält den Chatentwurf, wenn das Feld während der Sicherung gesperrt wird'
   expect(tabs.paneOfSession(sessionId)).toBe(pane)
   expect(tabs.inFront(pane)).toBe(true)
   expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
-  expect.soft(wrapper.findAll('section.queue li [role="status"]')[0]?.text()).toBe(warning)
+  expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
   expect.soft(useNativeChatStore(pinia).existing(sessionId)?.queue.items[0]?.id).toBe(pause.id)
 
   expect(await tabs.newWorkspaceTab()).toBe(true)
