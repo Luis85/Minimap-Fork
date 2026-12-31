@@ -1,10 +1,12 @@
 /** Eine Verweisablehnung in einem Fenster darf aus dem anderen nicht von selbst hinausgehen. */
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, assert, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { manualStart } from '@src/shared/sessions/native-queue-ids'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { native } from '@src/shared/contract/native'
+import { workContexts } from '@src/shared/contract/work-contexts'
+import { applyNativeEvent } from '@src/shared/sessions/native-session'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, id, link } from './native-chat-context-world'
 import { heldStart, paused, props, started, task } from './native-chat-late-start-world'
@@ -149,3 +151,92 @@ it.each(['stored', 'local'])(
     expect(manualStart(edited.id)).toBe(true)
   }
 )
+
+function acceptStarts({ api, server }: Awaited<ReturnType<typeof heldStart>>) {
+  api.answer(native.start, ({ commandId, prompt, references }) => {
+    const { snapshot, history } = server.state
+    if (history.some((turn) => turn.commandId === commandId)) return { value: server.state }
+    if (snapshot.phase !== 'free') return { reason: 'busy' }
+    const turn = started(commandId, prompt, references).history[0]!
+    const event = { ...turn.events[0]!, sequence: snapshot.sequence + 1, runId: `run-${snapshot.sequence}` }
+    const next = applyNativeEvent(snapshot, event)
+    assert(!('reason' in next))
+    server.state = { snapshot: next, history: [...history, { ...turn, events: [event] }] }
+    return { value: server.state }
+  })
+}
+
+it('bietet den nach Abwahl des Grundkontexts gesendeten Auftrag nach dem Kaltstart nicht erneut an', async () => {
+  const chat = await pendingLong('long')
+  const { wrapper, other, api, server, start } = chat
+  const { sessionId } = props
+  wrapper.unmount()
+  const pause = await refuseWithPause(chat)
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  expect(manualStart(pause.id)).toBe(true)
+  expect(server.saved.items).toEqual([{ ...long, id: pause.id }, short])
+
+  api.answer(workContexts.detachSession, () => {
+    api.workContexts.sessions.mockResolvedValue({
+      value: { links: [{ ...link, role: 'none', attached: undefined }], uses: [] }
+    })
+    return { value: true }
+  })
+  await other.get('.native-work-context .attachment .remove').trigger('click')
+  await flushPromises()
+  expect(api.workContexts.detachSession).toHaveBeenCalledExactlyOnceWith({ session: sessionId })
+  expect(other.find('.native-work-context .attachment').exists()).toBe(false)
+  expect(start).toHaveBeenCalledOnce()
+
+  acceptStarts(chat)
+  await other.get('.queue .next').trigger('click')
+  await flushPromises()
+  if (start.mock.calls.length === 1) {
+    await other.get('.queue .stored').trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(start).toHaveBeenCalledOnce()
+    await other.get('.queue .next').trigger('click')
+    await flushPromises()
+  }
+  expect(start).toHaveBeenCalledTimes(2)
+  const sent = server.state.history[0]!
+  expect(server.state.history).toHaveLength(1)
+  expect(start).toHaveBeenLastCalledWith({
+    sessionId,
+    commandId: sent.commandId,
+    prompt: long.text,
+    options: long.options,
+    references: [...files, replyQuote]
+  })
+
+  await vi.advanceTimersByTimeAsync(180)
+  other.unmount()
+  await flushPromises()
+  // Der Anbieter läuft ohne offenes Fenster zu Ende. Nur der Verlauf wird fortgeschrieben.
+  const snapshot = server.state.snapshot
+  assert(snapshot.phase === 'active')
+  const completion = { kind: 'completed' as const, sessionId, runId: snapshot.runId, sequence: snapshot.sequence + 1 }
+  const finished = applyNativeEvent(snapshot, completion)
+  assert(!('reason' in finished))
+  server.state = { snapshot: finished, history: [{ ...sent, events: [...sent.events, completion] }] }
+
+  const reopened = mountWithApp(NativeChat, { props, api })
+  await useWorkContextSessionsStore(reopened.pinia).load()
+  await vi.advanceTimersByTimeAsync(180)
+  await flushPromises()
+  expect(reopened.wrapper.get('.transcript').text()).toContain(long.text)
+  expect(start).toHaveBeenCalledTimes(2)
+
+  const waiting = reopened.wrapper.findAll('section.queue li p').map((row) => row.text())
+  expect.soft(waiting).toEqual([short.text])
+  expect.soft(reopened.wrapper.find('.queue-recovery').exists()).toBe(false)
+  expect(reopened.wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
+  if (waiting[0] === long.text) {
+    await reopened.wrapper.get('.queue .next').trigger('click')
+    await flushPromises()
+  }
+  expect.soft(start).toHaveBeenCalledTimes(2)
+  expect(server.state.history.map(({ commandId, prompt }) => ({ commandId, prompt }))).toEqual([
+    { commandId: sent.commandId, prompt: long.text }
+  ])
+})
