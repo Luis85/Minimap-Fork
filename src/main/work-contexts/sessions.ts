@@ -244,6 +244,7 @@ type UseRows = Extract<Uses, { value: unknown }>['value']
 type Hold = 'busy' | 'unclear'
 type PendingBase = { projectId: string; id: string }
 type Held = Hold | PendingBase
+type RequestedContext = { projectId: string; id: string; revision: number }
 type CheckedUses = Uses & { hold: Hold | undefined }
 
 const pending = (row: UseRows[number]) => row.outcome === 'pending'
@@ -296,11 +297,7 @@ async function rememberUse(
 }
 
 /** Eine Vormerkung belegt weder die Übergabe noch die Bestätigung eines anderen Stands. */
-function repeatedContext(
-  uses: CheckedUses,
-  draft: NativeDraft,
-  requested?: { projectId: string; id: string; revision: number }
-): Prepared | undefined {
+function repeatedContext(uses: CheckedUses, draft: NativeDraft, requested?: RequestedContext): Prepared | undefined {
   if ('reason' in uses) return { reason: gateRefusal(uses) }
   if (!uses.value.length) return uses.hold ? { reason: uses.hold } : undefined
   if (uses.value.some(pending)) return { reason: 'busy' }
@@ -312,8 +309,28 @@ function repeatedContext(
   return { ...unchanged(draft), repeated: true }
 }
 
+function beforeReservation(
+  uses: CheckedUses,
+  item: Sending,
+  draft: NativeDraft,
+  requested: RequestedContext
+): Prepared | undefined {
+  const prior = repeatedContext(uses, draft, requested)
+  if (prior) return prior
+  // Eine nachträgliche Wahl ändert die Eingabe. Schon eine vorübergehende
+  // Vormerkung könnte ihr bei einem Abbruch den Grundkontext entziehen.
+  // Die Session vergleicht den ursprünglichen Auftrag einschließlich Anhang.
+  return knownCommand(item, draft.commandId) ? unchanged(draft) : undefined
+}
+
 function unreadable({ reason }: Refusal) {
   return reason === 'storage' || reason === 'corrupt' || reason === 'unsupported-version'
+}
+
+function shouldReadUses(project: Refusal) {
+  // Trotz belegter oder nicht lesbarer Bindung kann die Verwendung noch lesbar sein.
+  // Die Abfrage liest weder den Arbeitsstand noch seinen Inhalt.
+  return project.reason === 'busy' || unreadable(project)
 }
 
 /**
@@ -349,6 +366,12 @@ async function withoutBase(
   return repeatedContext(uses, draft) ?? { ...unchanged(draft), textOnly: failedBinding || failedRead }
 }
 
+function baseAttachmentFields(draft: NativeDraft, text: string) {
+  const attachments = [...(draft.attachments ?? []), { name: BASE_ATTACHMENT, text }]
+  const references = [...draft.references, { kind: 'attachment' as const, name: BASE_ATTACHMENT }]
+  return { attachments, references }
+}
+
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
 export function contextGate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce = silent): ContextGate {
   const holds = new WeakMap<Sending['entry'], Map<string, Held>>()
@@ -364,18 +387,12 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       }
       if (!workContext) return withoutBase(draft, project, readUses)
       if ('reason' in project) {
-        // Trotz belegter oder nicht lesbarer Bindung kann die Verwendung noch lesbar sein.
-        // Die Abfrage liest weder den Arbeitsstand noch seinen Inhalt.
-        if (project.reason === 'busy' || unreadable(project)) await readUses()
+        if (shouldReadUses(project)) await readUses()
         return { reason: refusal(project) }
       }
       const requested = { projectId: project.projectId, id: workContext.id, revision: workContext.revision }
-      const prior = repeatedContext(await readUses(), draft, requested)
+      const prior = beforeReservation(await readUses(), item, draft, requested)
       if (prior) return prior
-      // Eine nachträgliche Wahl ändert die Eingabe. Schon eine vorübergehende
-      // Vormerkung könnte ihr bei einem Abbruch den Grundkontext entziehen.
-      // Die Session vergleicht den ursprünglichen Auftrag einschließlich Anhang.
-      if (knownCommand(item, draft.commandId)) return unchanged(draft)
       const { projectId } = project
       const { sessionId } = item.snapshot
       const reserved = await store.reserveContext(projectId, workContext.id, {
@@ -396,8 +413,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
         priorityName: words.tasks.priorityName,
         progress: words.tasks.progress
       })
-      const attachments = [...(draft.attachments ?? []), { name: BASE_ATTACHMENT, text }]
-      const references = [...draft.references, { kind: 'attachment' as const, name: BASE_ATTACHMENT }]
+      const { attachments, references } = baseAttachmentFields(draft, text)
       const recipient = recipientOf(item.snapshot)
       // Was der Anhang trägt: die Abschnitte des Grundkontexts und die gezählten des Fortschritts.
       const counted = Object.entries(PROGRESS_SECTIONS).flatMap(([key, section]) =>

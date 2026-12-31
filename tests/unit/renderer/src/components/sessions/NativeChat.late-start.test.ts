@@ -11,10 +11,12 @@ import { initial, running } from './native-chat-context-world'
 import {
   editQueued,
   expectFreshItem,
+  expectOpenFollowUps,
   heldStart,
   paused,
   props,
   refusedStart,
+  resolveFollowUpStart,
   savedEditAfterStart,
   started,
   task
@@ -200,7 +202,8 @@ it.each([
   'bewahrt nur offene Aufträge nach $reason (Beleg $proof, gespeichert $stored)',
   async ({ reason, proof, stored }) => {
     const first = started('vorher', 'Vorher')
-    const { wrapper, api, start, server, reply, conflict } = await heldStart({}, first)
+    const chat = await heldStart({}, first)
+    const { wrapper, api, start, server, reply, conflict } = chat
     await wrapper.get('form textarea').setValue('A')
     await wrapper.get('.enqueue').trigger('click')
     const { sessionId, runId } = first.snapshot
@@ -221,8 +224,7 @@ it.each([
     const foreign = [task('B'), task('C')]
     await conflict({ text: 'Fremder Entwurf', items: foreign })
     if (proof === 'passend') server.state = { snapshot, history }
-    if (proof === 'ohne' || proof === 'bearbeitet') reply.resolve({ reason })
-    else reply.resolve({ reason, refusedCommandId: proof === 'passend' ? commandId : 'anderer' })
+    resolveFollowUpStart(reply, reason, proof, commandId)
     await flushPromises()
     if (proof === 'bearbeitet') {
       await wrapper.get('section.queue .edit').trigger('click')
@@ -231,18 +233,7 @@ it.each([
     }
     await wrapper.get(stored ? '.queue .stored' : '.queue .local').trigger('click')
     await vi.advanceTimersByTimeAsync(180)
-    const expected = proof === 'passend' ? [...foreign, task('A', commandId)] : foreign
-    if (proof === 'bearbeitet') {
-      expected.push(task('Neuer Folgeauftrag', expect.any(String)))
-      expect(server.saved.items[2]?.id).not.toBe(commandId)
-    }
-    expect(wrapper.find('.queue .stored').exists()).toBe(false)
-    expect(start).toHaveBeenCalledOnce()
-    expect.soft(server.saved.items).toEqual(expected)
-    paused(
-      wrapper,
-      expected.map((item) => item.text)
-    )
+    expectOpenFollowUps(chat, proof, foreign, commandId)
   }
 )
 
