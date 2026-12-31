@@ -129,13 +129,13 @@ export function useNativeReferences(
     }
     show(range)
   }
-  function file(path: string, selection?: 'reselect') {
+  function file(path: string) {
     const entry = relativePath(path)
     if (!entry || entry !== path) {
       problem.value = 'outside'
       return false
     }
-    return addReference(draft.references, { kind: 'file', entry }, selection)
+    return addReference(draft.references, { kind: 'file', entry }, 'reselect')
   }
   function insertSkill(item: string, range: Query) {
     const at = insertSkillAt(draft, item, range.from, range.to, versions.get(item))
@@ -155,7 +155,7 @@ export function useNativeReferences(
     const range = query.value
     if (!range || !item) return
     if (range.tab === 'skills') return insertSkill(item, range)
-    if (!file(item, 'reselect')) {
+    if (!file(item)) {
       problem.value ??= 'limit'
       return
     }

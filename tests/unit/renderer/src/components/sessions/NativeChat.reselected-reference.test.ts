@@ -2,6 +2,7 @@
 import { flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
+import { addReference } from '@src/renderer/src/sessions/native-references'
 import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { entryPath } from '@src/shared/brands'
@@ -161,4 +162,22 @@ it('behält nach Wiederverbindung eine erneut aus dem Dateibaum gewählte Datei'
   await chat.confirm()
   expect(chat.field.element.value).toBe('Weiter')
   expectReference(chat.wrapper, 'A.txt')
+})
+
+it('erneuert bei 49 Verweisen nur die ausdrückliche Wahl am bisherigen Platz', () => {
+  const references: NativeDraft['references'] = Array.from({ length: 49 }, (_, n) => ({
+    entry: entryPath(`Datei-${n}.txt`),
+    kind: 'file' as const
+  }))
+  const before = [...references]
+  const serialized = JSON.stringify(references)
+  const choice = { kind: 'file', entry: entryPath('Datei-17.txt') } as const
+  expect(addReference(references, choice)).toBe(true)
+  expect(references[17]).toBe(before[17])
+  expect(addReference(references, choice, 'reselect')).toBe(true)
+  expect(references[17]).not.toBe(before[17])
+  expect(references[16]).toBe(before[16])
+  expect(references[18]).toBe(before[18])
+  expect(addReference(references, { kind: 'glance' }, 'reselect')).toBe(false)
+  expect(JSON.stringify(references)).toBe(serialized)
 })
