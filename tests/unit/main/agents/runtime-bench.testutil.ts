@@ -100,6 +100,8 @@ export function agentBench({
       const { paused, pausedChats } = state
       return { ...(paused && { all: 'inbox-paused' as const }), chats: pausedChats }
     }),
+    // Ein Fenster zeigt den Ordner; ohne eines prüft `serve-inbox.real-git.test.ts`.
+    mayBegin: () => true,
     follow(listener: AgentPauseListener) {
       followers.add(listener)
       return { dispose: () => void followers.delete(listener) }

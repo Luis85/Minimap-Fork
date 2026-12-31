@@ -159,7 +159,8 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
         'running',
         'tray',
         'trayArrived',
-        // Nur mit Fenster, nicht `environmentOpened`: Die Zustellung setzt Sessions im Hintergrund fort (workflow-board/77).
+        // Ohne Fenster beginnt nur, was der Nutzer selbst schickt oder startet (E312, remote-control/504).
+        'environmentOpened',
         'windowOpened'
       ].sort()
     )

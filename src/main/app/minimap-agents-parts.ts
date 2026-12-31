@@ -167,8 +167,8 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       running: () => runtime.running(),
       closing: (count) => messages().agentMessages.shipped.closing(count),
       ownSessions: async () => runtime.ownSessions(),
-      // Nur mit Fenster: Sie antworten sonst unbeaufsichtigt auf offene Nachrichten.
-      windowOpened: (root) => runtime.environmentOpened(root)
+      // Auch ohne Fenster: Was dann beginnen darf, sagen die Chats der Inbox (`AgentChats.mayBegin`, E312).
+      environmentOpened: (root) => runtime.environmentOpened(root)
     }),
     {
       dispose: sources.events.every(({ name, payload }) => {

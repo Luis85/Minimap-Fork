@@ -61,11 +61,29 @@ it('schreibt in die Inbox nur mit dem Recht zu starten', async () => {
   const { chat, inbox } = computer()
   const { call, grant } = await pairedDevice(chat, cleanups, { control: true })
   expect((await call('/inbox', letter())).status).toBe(403)
+  // Auch wer antippt oder anhält, braucht das Recht (remote-control/504).
+  const order = { kind: 'order', chat: chatId, order: crypto.randomUUID(), action: 'run' }
+  for (const move of [order, { kind: 'halt', chat: chatId, on: true }])
+    expect((await call('/inbox', { ...letter(), move })).status).toBe(403)
   expect(inbox.act).not.toHaveBeenCalled()
   await grant({ start: true })
   expect(await call('/inbox', letter())).toEqual({ status: 200, data: JSON.stringify({ chat: chatId }) })
   expect((await call('/inbox', { ...letter(), move: { kind: 'loeschen' } })).status).toBe(400)
   expect(inbox.act).toHaveBeenCalledOnce()
+})
+
+it('hält mit dem Recht zu starten an, setzt aber nur mit dem Recht für Freigaben fort (remote-control/504)', async () => {
+  const { chat, inbox } = computer()
+  const { call, grant } = await pairedDevice(chat, cleanups, { start: true })
+  const halt = (on: boolean) => call('/inbox', { ...letter(), move: { kind: 'halt', chat: chatId, on } })
+  expect((await halt(true)).status).toBe(200)
+  expect((await halt(false)).status).toBe(403)
+  expect(inbox.act).toHaveBeenCalledOnce()
+  await grant({ start: true, control: true })
+  expect((await halt(false)).status).toBe(200)
+  await grant({ control: true, start: false })
+  expect((await halt(false)).status).toBe(403)
+  expect(inbox.act).toHaveBeenCalledTimes(2)
 })
 
 it('ändert Agenten nur mit beiden Rechten, auch wenn eines während der Arbeit entfällt', async () => {

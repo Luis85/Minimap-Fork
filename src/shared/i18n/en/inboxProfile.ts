@@ -76,7 +76,8 @@ export const inboxProfile = {
       'inbox-paused': 'The inbox is paused.',
       'agent-paused': 'The agent is paused.',
       'chat-paused': 'The chat is paused.',
-      'window-closed': 'The window this message came from is closed.'
+      'window-closed': 'The window this message came from is closed.',
+      'awaiting-start': 'No window shows the folder. Start the message on the phone or open it.'
     },
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'yes', no: 'no' },

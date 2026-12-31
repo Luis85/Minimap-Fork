@@ -15,7 +15,7 @@ import { routineOrder } from '../../../shared/remote/routines'
 import { remoteAgentOrder } from '../../../shared/remote/agents'
 import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
-import { remoteInboxOrder } from '../../../shared/remote/inbox'
+import { remoteInboxOrder, type RemoteInboxOrder } from '../../../shared/remote/inbox'
 import { remotePageOrder } from '../../../shared/remote/pages'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
@@ -100,12 +100,14 @@ async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
-  work: (order: T, authorized: () => boolean, progress: OrderProgress) => Promise<object>
+  work: (order: T, authorized: () => boolean, progress: OrderProgress) => Promise<object>,
+  /** Was dieser Auftrag über das Starten hinaus braucht. */
+  also: (order: T, scope: RequestScope) => boolean = () => true
 ) {
   const { allowed, devices, token, finish } = scope
   const order = v.safeParse(schema, input)
   if (!order.success) return finish(400)
-  const authorized = () => allowed() && devices.starts(token)
+  const authorized = () => allowed() && devices.starts(token) && also(order.output, scope)
   if (!authorized()) return finish(403)
   const progress = progressOf()
   const done = work(order.output, authorized, progress).then((value) => ({
@@ -280,6 +282,10 @@ const orderAgents = (input: unknown, scope: RequestScope) =>
     scope.chat.agents.order(order, () => authorized() && mayChangeAgents(scope))
   )
 
+/** Anhalten darf, wer starten darf. Eine Pause aufheben löst, was der Nutzer am Rechner anhielt: Das braucht mehr. */
+const mayLift = ({ move }: RemoteInboxOrder, { devices, token }: RequestScope) =>
+  move.kind !== 'halt' || move.on || devices.controls(token)
+
 type Way = (input: unknown, scope: RequestScope) => Promise<void> | void
 const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.action, act],
@@ -300,7 +306,7 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.publish, (input, scope) => begin(remotePublish, input, scope, scope.chat.ideas.publish)],
   [remotePaths.publishWork, (input, scope) => begin(remoteWorkOrder, input, scope, scope.chat.works.publish)],
   [remotePaths.handover, (input, scope) => begin(remoteHandover, input, scope, scope.chat.pulls.hand)],
-  [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act)],
+  [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act, mayLift)],
   [
     remotePaths.routines,
     (input, scope) =>

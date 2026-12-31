@@ -138,7 +138,7 @@ Stand: Merge von #369 (`9d4625e0a6`) in #384. Die Projektleitung hat dem ersten 
 
 ## Ressourcen messen (A6)
 
-Kein Desktopfenster, kein versteckter UI-Renderer und kein vorsorglich gestarteter Agent. Teure Projektdienste erst bei Bedarf laden. Ohne Clients und laufende Arbeit nur die für Erreichbarkeit nötigen Dienste aktiv halten. Nach dem Trennen verwaiste Abonnements entfernen. Laufende Sessions und erforderliche Statusmeldungen weiter bedienen.
+Kein Desktopfenster, kein versteckter UI-Renderer und kein vorsorglich gestarteter Agent. Schreibt der Nutzer einem Agenten vom Handy, beginnt dieser wie in der App; was ein Agent einem anderen schreibt oder was schon lag, wartet auf den Tipp des Nutzers (E312, [504](../issues/504-hauptchat-am-server-startet-keinen-agenten.md)). Teure Projektdienste erst bei Bedarf laden. Ohne Clients und laufende Arbeit nur die für Erreichbarkeit nötigen Dienste aktiv halten. Nach dem Trennen verwaiste Abonnements entfernen. Laufende Sessions und erforderliche Statusmeldungen weiter bedienen.
 
 | Versuch mit demselben Build und denselben Projekten | Nachweis |
 | --- | --- |

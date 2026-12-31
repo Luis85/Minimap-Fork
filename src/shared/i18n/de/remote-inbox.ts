@@ -1,4 +1,6 @@
 /** Die Inbox auf der Handyseite (Teil von `remote.ts`). */
+import type { InboxWhy } from '../../inbox-view'
+
 export const remoteInbox = {
   begin: 'Neue Unterhaltung',
   needsYou: 'Braucht dich',
@@ -47,6 +49,29 @@ export const remoteInbox = {
     uncertain: 'Ausgang unklar',
     blocked: 'Angehalten'
   },
+  /** Warum ein Auftrag nicht läuft und was dagegen hilft (`InboxWhy`). */
+  why: {
+    paused: 'Inbox pausiert',
+    'agent-paused': 'Pausiert · Am Rechner fortsetzen',
+    busy: 'Nach dem laufenden Auftrag',
+    limit: 'Grenze erreicht · Am Rechner ändern',
+    timeout: 'Zeit abgelaufen · Neu beauftragen',
+    account: 'Konto nicht bereit · Anmeldung prüfen',
+    model: 'Modell fehlt · Profil prüfen',
+    rights: 'Nicht erlaubt · Profil prüfen',
+    mailbox: 'Liegt im Postfach',
+    interrupted: 'Unterbrochen · Neu beauftragen',
+    locked: 'Ordner gesperrt · Neuer Versuch folgt',
+    journal: 'Zustellung gestört · Minimap neu starten',
+    unstarted: 'Nicht gestartet · Neu senden',
+    pending: 'Noch nicht begonnen',
+    'folder-closed': 'Ordner zu · Unter Projekte öffnen'
+  } satisfies Record<InboxWhy, string>,
+  /** Notstopp für alle Ordner und zurück. */
+  emergency: 'Notstopp',
+  emergencyAsk: 'Alle Agenten in allen Ordnern stoppen?',
+  resume: 'Fortsetzen',
+  resumeThere: 'Am Rechner fortsetzen',
   action: { run: 'Starten', retry: 'Erneut versuchen', stop: 'Stoppen', cancel: 'Verwerfen' },
   /** Für wen der Knopf gilt, zum Vorlesen. */
   actionFor: (action: string, agent: string): string => `${action}: ${agent}`,
