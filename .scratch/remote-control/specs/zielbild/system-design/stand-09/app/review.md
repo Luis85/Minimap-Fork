@@ -25,7 +25,7 @@ Eine Entwicklerin sieht „Rot oder Blau?“ bei der Gruppe und bei zwei Agenten
 
 ## Einordnung
 
-Das Projekt, die Rollen und der Wechsel zwischen Hauptchat und gemeinsamer Arbeit geben der Ansicht einen klaren Bezug zu Minimap. Die drei Filter sind schnell zu überblicken. Die fünf Navigationsziele folgen der bestehenden App. Bei parallelen Sessions entsteht die größte Belastung durch die Frage, wer antwortet und wer mitliest.
+Das Projekt, die Rollen und der Wechsel zwischen Hauptchat und gemeinsamer Arbeit geben der Ansicht einen klaren Bezug zu Minimap. Die drei Filteroptionen teilen sich jetzt das Auswahlmenü aus der Session-Übersicht. Die fünf Navigationsziele folgen der bestehenden App. Bei parallelen Sessions entsteht die größte Belastung durch die Frage, wer antwortet und wer mitliest.
 
 | Heuristik | Vorher, maximal 4 | Nächster Prüfpunkt |
 | --- | ---: | --- |

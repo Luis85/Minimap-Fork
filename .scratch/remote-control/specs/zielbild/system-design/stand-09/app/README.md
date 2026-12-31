@@ -4,6 +4,19 @@
 
 Die Bilder zeigen den gebauten Handy-Client in Chromium mit einer nachgestellten Gegenstelle. Die Vorschau und die Nachrichten sind getrennte Testdaten. Ein echter Modelllauf und die Abnahme auf dem iPhone stehen aus.
 
+## Vom Hauptchat zur Session und zurück
+
+**Reviewer** öffnen. Die Sprechblase mit Bild, Name und Zeit zeigt, wer geantwortet hat. Der Composer schreibt weiter in den Hauptchat. In der Liste darunter koordiniert Reviewer **Navigation prüfen** und liest bei **Farbwahl** mit. Die jüngste Aktivität steht oben. Über **Archiv** sind abgeschlossene Gespräche erreichbar.
+
+| Hauptchat und Sessions | Navigation prüfen | Profil bearbeiten |
+| --- | --- | --- |
+| ![Hauptchat mit zwei Sessions](390-agent.png) | ![Einzelne Session](390-opened.png) | ![Agentenprofil](390-profile.png) |
+| [320 px](320-agent.png) · [390 px](390-agent.png) | [320 px](320-opened.png) · [390 px](390-opened.png) | [320 px](320-profile.png) · [390 px](390-profile.png) |
+
+1. Auf **Navigation prüfen** tippen. Das Gespräch öffnet sich, der Composer gehört jetzt zu dieser Session.
+2. Zurück führt wieder zu Reviewer. Oben rechts öffnet das Profilsymbol das vorhandene Formular aus den Einstellungen.
+3. Mit Schreibrechten die Beschreibung bearbeiten und speichern. Der Zurückpfeil führt wieder zum selben Agenten. Ohne Schreibrechte ist das Profil lesbar.
+
 ## Ansichten wechseln
 
 Beim ersten Öffnen von **Chats** siehst du die Agenten, sobald der Rechner sie anbietet.
@@ -17,7 +30,19 @@ Die Sprechblase steht für Sessions, der Roboter für Agenten. Oben steht die ak
 
 [Bei 320 Pixeln ansehen](320-sessions.png)
 
+### Sessions nach Agent gruppieren
+
+In **Sessions** die Gruppierung **Nach Agent** wählen. Jede aktive Agenten-Session steht einmal unter ihrer Leitung, einschließlich des Hauptchats. **Farbwahl** steht bei Mia. In der persönlichen Liste von Reviewer bleibt die Teilnahme sichtbar. Die Wahl der Gruppierung bleibt auf dem Gerät gespeichert.
+
+Klassische Sessions und Terminals haben keine Agentenadresse. **Ohne Zuordnung** bewahrt ihre Hierarchie. Die manuelle Reihenfolge gilt für diese klassischen Gespräche. Bei Agenten gilt dann die Reihenfolge der Gegenstelle.
+
+![Nach Agent gruppiert](390-owners.png)
+
+[Bei 320 Pixeln ansehen](320-owners.png)
+
 ## 1. Offene Fragen finden
+
+Oben im Filter **Alle**, **Ungelesen** oder **Fragen** wählen. Beide Übersichten verwenden die gleiche Komponente `FilterChip`. Die Suche bleibt oben rechts erreichbar.
 
 Mia und Reviewer teilen ein Gespräch. Sobald mindestens zwei Agenten beteiligt sind, bekommt es automatisch eine Zeile unter **Gruppen**. Die Frage erscheint dort einmal. Beide Agenten behalten die Gruppe in ihrer Session-Liste. Ihre eigenen Vorschauen zeigen die letzte offene Frage aus direkten Gesprächen, sonst die letzte direkte Nachricht. Die Reihenfolge berücksichtigt auch die gemeinsame Arbeit.
 
