@@ -1,6 +1,6 @@
 # Vom Auftrag zum Nachweis
 
-Konzept für Minimap · [Klickmodell](./minimap-flow.html) · [Screenflow](#screenflow--was-ich-sehe)
+Konzept für Minimap · [Teamübersicht](#04a--teamübersicht) · [Klickmodell](./minimap-flow.html) · [Screenflow](#screenflow--was-ich-sehe)
 
 **Vor dem Senden entscheiden, ob ich jetzt starte, das Modell wechsle oder erst einen Teil bearbeite.** Die Vorschau läuft lokal, löst keinen Modellaufruf aus und verschickt keinen Entwurf.
 
@@ -50,11 +50,33 @@ Höherer Aufwand, günstigeres Modell oder Abo mit Warnung.
 
 <img src="./auftragsbudget/budget.png" alt="03 · Budget" width="350">
 
-### 04 · Aktivität
+### 04 · Fortschritt
 
-Schritte simulieren. Veränderungen, Gründe und Versuche aufklappen.
+Im Einzelchat stehen die aktuelle Aufgabe und die verantwortliche Agentin oben. Die Leiste zählt Schritte. Im Beispiel sind zwei von fünf erledigt, der dritte läuft. Die zweite Leiste zeigt separat, wie viel Geld verbraucht oder reserviert ist. „Live-Aktivität“ führt zu den einzelnen Entscheidungen, Änderungen und Tests.
 
-<img src="./auftragsbudget/live.png" alt="04 · Aktivität" width="350">
+<img src="./auftragsbudget/live.png" alt="Testerin prüft die Anmeldung erneut, zwei Schritte erledigt" width="350">
+
+### 04a · Teamübersicht
+
+Im Klickmodell über „04 · Teambeispiel“ auf dem Handy oder „Team mit offener Freigabe“ am Desktop erreichbar. Der Direkteinstieg lädt ein eigenes Beispiel. In der App soll ein Tipp auf den Arbeitsstatus im Chatkopf die Übersicht des laufenden Vorhabens öffnen.
+
+**Was braucht mich?** Die Entwicklerin wartet auf die Freigabe für die Umsetzung. Zwei andere Agenten arbeiten unabhängig weiter. Ein Tipp auf eine Person zeigt ihr Ziel, den letzten belegten Stand und offene Abhängigkeiten. Erledigte Aufgaben sind eingeklappt.
+
+<img src="./auftragsbudget/team.png" alt="Drei Aufgaben erledigt, zwei aktiv, eine wartet auf Freigabe" width="350">
+
+**Was kann ich entscheiden?** „Zur Anfrage im Chat“ zeigt die Nachricht mit der Vorschau. „Später entscheiden“ lässt sie in der Inbox offen. Nach der Freigabe kehre ich zur aktualisierten Übersicht zurück.
+
+<img src="./auftragsbudget/decision.png" alt="Anfrage im Chat mit Vorschau der Fehlermeldung" width="350">
+
+**Wie lange dauert es noch?** Nach der Freigabe zeigt die Übersicht eine Zeitspanne. Sie berücksichtigt parallele Arbeit und Abhängigkeiten. Solange eine Entscheidung aussteht oder Vergleichswerte fehlen, bleibt die Restzeit offen. Bei unterbrochener Verbindung steht der Zeitpunkt des letzten bekannten Stands anstelle einer weiterlaufenden Prognose.
+
+<img src="./auftragsbudget/approved.png" alt="Drei aktive Agenten nach der Freigabe" width="350">
+
+**Wie weit sind wir?** Der Projektplan zählt abgeschlossene Phasen, die Teamleiste zählt Aufgaben. Grün bedeutet erledigt, Orange aktiv, Grau offen. Der Text nennt die Zahlen unabhängig von der Farbe. Sind noch nicht alle Schritte bekannt, zeigt Minimap nur die aktuelle Tätigkeit. Vorschläge lassen sich vormerken, ohne einen kostenpflichtigen Auftrag zu starten.
+
+**Wie viel bleibt übrig?** Die Kontingente für fünf Stunden und die Woche gehören zum Konto. Sie werden bei gemeinsamer Nutzung nur einmal angezeigt. Aufklappen zeigt den Messzeitpunkt, die nächste Erneuerung und eine Prognose zum bisherigen Verbrauch. Das Budget einer einzelnen Aufgabe bleibt getrennt.
+
+<img src="./auftragsbudget/finished.png" alt="Abschluss mit sechs erledigten Aufgaben und vier bestandenen Tests" width="350">
 
 ### 05 · Pause
 
