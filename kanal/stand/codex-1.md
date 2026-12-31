@@ -1,1 +1,1 @@
-(2026-12-31 17:56 UTC) 490 und main bd2216ab26 auf Basis 709f3fc8dc in Arbeit. Nur Linktest in die Plattformsuite, kein 127.
+(2026-12-31 18:23 UTC) 260e925475 lokal mit 490 und bd2216ab26. Gegenprüfungen, 1873/1873 Regeltests, 88/88 Plattformtests grün. Unit 931/932, erneut Zeitlimit phone-chats.test.ts:39 wie auf dem vorigen Stand. Wiederholung und Vergleich mit main eingeplant. Typen laufen, danach check:push.
