@@ -4,11 +4,23 @@
 
 Die Bilder zeigen den gebauten Handy-Client in Chromium mit einer nachgestellten Gegenstelle. Die Vorschau und die Nachrichten sind getrennte Testdaten. Ein echter Modelllauf und die Abnahme auf dem iPhone stehen aus.
 
+## Projektstandard und Composer
+
+1. **Chats → Reviewer → Profil** öffnen und **Standard für dieses Projekt** einschalten. Die Wahl gilt sofort auf diesem Gerät. Sie lässt sich im selben Profil ausschalten oder durch eine andere Wahl ersetzen.
+2. Zur Übersicht zurückkehren. In Ruhe bleibt auch ein mehrzeiliger Entwurf einzeilig. Zum Schreiben ins Feld tippen. Erst dann erscheint die Agentenwahl.
+3. Das Projekt erneut öffnen. Reviewer bleibt für neue Gespräche vorausgewählt. In Mias Hauptchat antwortet weiterhin Mia. Eine ausdrückliche Empfängerwahl geht vor.
+4. Eine neue Session aus der Sessionliste oder dem freien Startformular beginnen. Mit gewähltem Agenten startet ein neues Gespräch. Über **Ohne Agent** im Menü stehen die bisherigen Startoptionen mit Modell und Anhängen zur Verfügung. Bei einer Fortsetzung, einer Freigabe und einer verknüpften Session bleibt das bisherige Ziel erhalten.
+
+| Profil | Ruhend | Aktiv |
+| --- | --- | --- |
+| ![Projektstandard setzen](390-profile.png) | ![Einzeilige Eingabe](390-list.png) | ![Reviewer ist vorausgewählt](390-default.png) |
+| [320 px](320-profile.png) | [320 px](320-list.png) | [320 px](320-default.png) |
+
 ## Agent anlegen und Empfänger wechseln
 
 1. **Chats** öffnen. Oben rechts neben der Lupe auf **+** tippen. Auch ein Projekt ohne Kontakte bietet den Einstieg. Voraussetzung sind die Rechte für Start und Steuerung.
 2. Name und Rolle eintragen und speichern. Das Profil bleibt für weitere Einstellungen oder eine erforderliche Freigabe offen. Zurück führt zum Verzeichnis und zum bisherigen Nachrichtenentwurf.
-3. Im Chat von Reviewer über dem Text auf **Reviewer** tippen und **Mia** wählen. Der Zusatz **Hauptchat** zeigt, dass die Nachricht separat an Mia geht. Sie erhält ausschließlich den eingegebenen Text. Die Unterhaltung von Reviewer bleibt offen.
+3. Im Chat von Reviewer ins Feld und dann über dem Text auf **Reviewer** tippen und **Mia** wählen. Der Zusatz **Hauptchat** zeigt, dass die Nachricht separat an Mia geht. Sie erhält ausschließlich den eingegebenen Text. Die Unterhaltung von Reviewer bleibt offen.
 4. Zum Abbrechen wieder **Reviewer** wählen. Nach erfolgreichem Senden stellt der Composer das übliche Ziel wieder her.
 
 | Übersicht | Agent anlegen | Nachricht an Mia |
@@ -94,7 +106,7 @@ Mia und Reviewer teilen ein Gespräch. Sobald mindestens zwei Agenten beteiligt 
 
 ### Direkt eine Session beginnen
 
-In der Übersicht unten schreiben. Über dem Text zeigt der Menüknopf den Empfänger. **Minimap** ist vorausgewählt, ersatzweise der erste verfügbare Agent. Bei fehlendem Startrecht zeigt die App den Weg zu den Geräterechten.
+In der Übersicht unten schreiben. Über dem Text zeigt der Menüknopf den Empfänger. Ohne Projektstandard ist **Minimap** vorausgewählt, ersatzweise der erste verfügbare Agent. Bei fehlendem Startrecht zeigt die App den Weg zu den Geräterechten.
 
 ![Empfänger wechseln](390-switch.png)
 
