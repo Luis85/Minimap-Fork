@@ -47,6 +47,13 @@ export function canvasHandlers(
     if ('problem' in review) return { reason: 'board-unavailable' } as const
     return { review, version: read.version }
   }
+  async function previous(root: AbsolutePath, from?: { name: string; version: string }) {
+    if (!from) return { review: undefined }
+    const prior = await open(root, from.name)
+    if (prior.reason) return prior
+    if (prior.version !== from.version) return { reason: 'revision-changed' } as const
+    return prior
+  }
   return {
     'canvas.uml': {
       scope: callerScope,
@@ -107,10 +114,9 @@ export function canvasHandlers(
         if (!isWhiteboardName(name) || isCanvasName(name)) return { reason: 'invalid-name' }
         const read = readDesign(input.model)
         if ('problem' in read) return { reason: 'model-invalid', detail: { path: '/model' + read.problem.path } }
-        const prior = from && (await open(caller.environment, from.name))
-        if (prior?.reason) return prior
-        if (prior && prior.version !== from?.version) return { reason: 'revision-changed' }
-        const next = iterate(read.model, prior?.review)
+        const prior = await previous(caller.environment, from)
+        if (prior.reason) return prior
+        const next = iterate(read.model, prior.review)
         if ('problem' in next) return { reason: 'conflict', detail: { path: next.problem.path } }
         const result = await save(caller.environment, name, serializeCanvas({ doc: next.doc, layout: DEFAULT_LAYOUT }))
         if (result.reason) return result

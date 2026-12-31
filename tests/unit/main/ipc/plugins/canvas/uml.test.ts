@@ -81,6 +81,11 @@ it('liest nur Projektboards, prüft die Fassung und veröffentlicht unter neuem 
   })
   expect(preview).toMatchObject({ ok: true, value: { preview: { conflicts: [], changed: ['architecture'] } } })
   expect(saved).toHaveBeenCalledTimes(1)
+  expect(await create('../B')).toEqual({ reason: 'invalid-name' })
+  expect(await create('B', { name: 'missing', version })).toEqual({ reason: 'board-unavailable' })
+  model.id = 'other'
+  expect(await create('B', { name: 'A', version })).toEqual({ reason: 'conflict', detail: { path: '/id' } })
+  model.id = 'chat-board'
   expect(await create('B', { name: 'A', version: 'old' })).toEqual({ reason: 'revision-changed' })
   expect(await create('B', { name: 'A', version })).toMatchObject({
     ok: true,
