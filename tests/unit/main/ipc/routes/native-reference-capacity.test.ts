@@ -1,6 +1,6 @@
 /** Die Verweisgrenze gilt auch für den Grundkontext, den der Hauptprozess beim Senden ergänzt. */
 import { expect, it, onTestFinished, vi } from 'vitest'
-import type { InferInput } from 'valibot'
+import { is, pipe, string, uuid, type InferInput } from 'valibot'
 import { routeNative } from '@src/main/ipc/routes/native'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
@@ -167,6 +167,7 @@ async function setup(count: 48 | 49) {
     save,
     request,
     send,
+    sendFromOtherWindow: (input: ReturnType<typeof request>) => current.call(native.start, input, page(2)),
     read,
     reopen,
     uses: (commandId: string) => store.commandUses(sessionId, commandId)
@@ -182,12 +183,16 @@ function events(text: string) {
 
 const firstTurn = { commandId: 'frage', prompt: greeting, events: events('Hallo') }
 
-async function expectUnsent(chat: Chat, commandId: string) {
+async function expectNoDelivery(chat: Chat, commandId: string) {
   expect.soft(chat.starts.map((input) => input.prompt)).toEqual([greeting])
   expect.soft(await chat.uses(commandId)).toEqual({ value: [] })
   expect.soft(await chat.links()).toStrictEqual(chat.selection)
   expect.soft(await chat.grants()).toStrictEqual(chat.initialGrants)
   expect.soft(savedChats(chat.data)).not.toContain(BASE_ATTACHMENT)
+}
+
+async function expectUnsent(chat: Chat, commandId: string) {
+  await expectNoDelivery(chat, commandId)
   expect.soft(await chat.read()).toMatchObject({ value: { draft: chat.draft, history: [firstTurn] } })
 }
 
@@ -264,4 +269,68 @@ it('weist 51 Verweise auch mit neuer Kennung ab', async () => {
   await expectRejected(chat, 'neuer-versuch')
   await chat.reopen()
   await expectUnsent(chat, 'neuer-versuch')
+})
+
+type Row = Draft['items'][number]
+type Change = (row: Row) => Row | undefined
+
+async function rejectQueued(change: Change) {
+  const chat = await setup(49)
+  const { text, quote, references } = chat.draft
+  const original = { id: 'ursprung', text, quote, references, options }
+  const other = { id: 'danach', text: 'Weitere Frage', quote: '', references: [], options }
+  const first = { revision: 'r2', text: '', quote: '', references: [], items: [original, other] }
+  await chat.save(first, chat.draft.revision)
+  const input = chat.request(chat.draft, original.id)
+
+  // Eine Ansicht sortiert um, während die andere noch die frühere Fassung kennt.
+  const current = change(original)
+  const saved = {
+    revision: 'r3',
+    text: 'X',
+    quote: 'Anderes Zitat',
+    references: references.slice(0, 1),
+    options: { ...options, effort: 'high' },
+    items: current ? [other, current] : [other]
+  }
+  await chat.save(saved, first.revision)
+  const reply = await chat.sendFromOtherWindow(input)
+  // Nach der Ablehnung sichert kein Fenster mehr. Nur der Hauptprozess kann die Zeile geschützt haben.
+  const restored = valueOf(await chat.reopen())
+  await expectNoDelivery(chat, original.id)
+  expect.soft(restored.history).toMatchObject([firstTurn])
+  if (!restored.draft) throw Error('Gesicherte Warteschlange fehlt')
+  return { reply, saved, original, other, draft: restored.draft }
+}
+
+it('pausiert bei 51 Verweisen die umsortierte Zeile vor der Antwort ans andere Fenster', async () => {
+  const { reply, saved, original, other, draft } = await rejectQueued((row) => row)
+  const { revision } = draft
+  const id = draft.items[1]?.id
+  expect.soft(revision).not.toBe(saved.revision)
+  const token = id?.split(':')[1]
+  expect.soft(is(pipe(string(), uuid()), token)).toBe(true)
+  expect.soft(id).toBe(`recover:${token}:${original.id}`)
+  expect.soft(reply).toStrictEqual({
+    reason: 'invalid',
+    referenceCount: 51,
+    pause: { previous: saved.revision, revision, id }
+  })
+  expect(draft).toStrictEqual({ ...saved, revision, items: [other, { ...original, id }] })
+})
+
+it.each<[string, Change]>([
+  ['anderes Zitat', (row) => ({ ...row, quote: 'Neu' })],
+  ['anderer Text', (row) => ({ ...row, text: 'Neue Frage' })],
+  ['andere Optionen', (row) => ({ ...row, options: { ...row.options, effort: 'high' } })],
+  [
+    'andere Dateiauswahl',
+    (row) => ({ ...row, references: [...row.references.slice(1), { kind: 'file', entry: 'andere.md' }] })
+  ],
+  ['andere Kennung', (row) => ({ ...row, id: 'neuer-auftrag' })],
+  ['entfernte Zeile', () => undefined]
+])('lässt bei 51 Verweisen den neueren Entwurf unverändert (%s)', async (_, change) => {
+  const { reply, draft, saved } = await rejectQueued(change)
+  expect.soft(reply).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
+  expect(draft).toStrictEqual(saved)
 })
