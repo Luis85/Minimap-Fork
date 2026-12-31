@@ -49,8 +49,7 @@ export function refusedReferenceCount(result: OutputOf<typeof native.start>) {
 }
 
 /** Bewahrt bis zum eigenen Klick den Zusammenhang mit der gespeicherten Zeile. */
-export function requireManualStart(queue: Draft['queue'], item: QueuedMessage) {
-  const id = editedId(item.id, true)
+export function requireManualStart(queue: Draft['queue'], item: QueuedMessage, id = editedId(item.id, true)) {
   replaceAttempt(queue, item.id, id)
   item.id = id
 }

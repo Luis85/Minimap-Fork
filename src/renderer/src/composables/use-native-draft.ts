@@ -8,6 +8,7 @@ import type { InferOutput } from 'valibot'
 import type { OutputOf } from '../../../shared/contract/define'
 import type { conversation, native } from '../../../shared/contract/native'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
+import type { QueuePause } from '../../../shared/sessions/native-queue-pause'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
@@ -224,7 +225,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     sequence = event.sequence
     planHistory[0].events.push(event)
   }
-  function rememberQueue({ items, revision }: SavedDraft) {
+  function rememberQueue({ items, revision }: Pick<SavedDraft, 'items' | 'revision'>) {
     // Die Oberfläche hat diese Aufträge nur zurückgestellt, nicht entfernt.
     const unconfirmed = new Set(draft.queue.unconfirmed?.map((row) => row.id))
     draft.queue.confirmed = { items: items.filter((row) => !unconfirmed.has(row.id)), revision }
@@ -374,6 +375,16 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       pending.length = 0
     }
   }
+  /** Der Kern hat nur die eine Kennung gesichert. Neu eingetippter Text bleibt
+   * offen, eine fremde Fassung durchläuft weiterhin die normale Entwurfswahl. */
+  function applyPause(commandId: string, pause?: QueuePause) {
+    if (!pause || revision !== pause.previous || !previous.some((row) => row.id === commandId)) return false
+    const unchanged = saved === content()
+    previous = previous.map((row) => (row.id === commandId ? { ...row, id: pause.id } : row))
+    revision = pause.revision
+    if (draft.queue.confirmed?.revision === pause.previous) rememberQueue({ items: previous, revision })
+    return unchanged
+  }
   async function savePause() {
     // Eine abgewiesene Revision nicht von selbst wiederholen.
     if (rejected) return
@@ -403,7 +414,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     }
     // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
     // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
-    requireManualStart(queue, item)
+    const pause = 'pause' in result ? result.pause : undefined
+    const unchanged = applyPause(commandId, pause)
+    requireManualStart(queue, item, pause?.id)
+    if (unchanged) saved = content()
     item.referenceCount = count
     await savePause()
   }
