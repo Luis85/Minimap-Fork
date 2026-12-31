@@ -12,7 +12,7 @@ import {
   storeAgentView,
   storedPlaces,
   storePlaces,
-  type AgentPlace
+  type AgentPlacement
 } from '../defaults-store'
 import { listInbox } from '../api/inbox'
 import { needsYou } from '../inbox/inbox-list'
@@ -61,7 +61,7 @@ export function useInbox(shown: () => boolean) {
   function placement(project: string, id: string) {
     return places.get(JSON.stringify([project, id]))
   }
-  function arrange(project: string, id: string, value: AgentPlace | undefined) {
+  function arrange(project: string, id: string, value: AgentPlacement | undefined) {
     const key = JSON.stringify([project, id])
     if (value) places.set(key, value)
     else places.delete(key)

@@ -120,12 +120,12 @@ export function storeAgentView(chosen: boolean): void {
 /** Je Projekt und Adresse nur die Abweichung von der normalen Liste, ohne Namen oder Nachrichten. */
 const places = v.array(v.tuple([v.string(), v.picklist(['favorite', 'hidden'])]))
 const DIRECTORY = 'minimap-agent-places'
-export type AgentPlace = v.InferOutput<typeof places>[number][1]
+export type AgentPlacement = v.InferOutput<typeof places>[number][1]
 const DEFAULTS = 'minimap-project-agents'
 const defaults = v.array(v.tuple([v.string(), v.string()]))
 
 export const storedPlaces = () => readPairs(DIRECTORY, places)
-export const storePlaces = (value: Map<string, AgentPlace>) => storePairs(DIRECTORY, value)
+export const storePlaces = (value: Map<string, AgentPlacement>) => storePairs(DIRECTORY, value)
 export const storedAgents = () => readPairs(DEFAULTS, defaults)
 export const storeAgents = (value: Map<string, string>) => storePairs(DEFAULTS, value)
 
