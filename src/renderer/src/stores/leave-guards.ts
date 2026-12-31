@@ -92,11 +92,6 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */
   async function prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
-    const decisions = await preparePanes(panes, current)
-    if (!decisions) editing.stayIn(panes)
-    return decisions
-  }
-  async function preparePanes(panes: readonly PaneId[], current: () => boolean) {
     const decisions: LeaveDecision[] = []
     for (const pane of panes) {
       if (!current()) return undefined
@@ -116,6 +111,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     confirmPage,
     pageGuarded,
     hasUnsaved,
+    stayIn: editing.stayIn,
     confirm,
     prepare,
     registerLeaveGuard,
@@ -129,6 +125,7 @@ export function useNavigationGuards() {
   const guards = useLeaveGuardsStore()
   return {
     hasUnsaved: guards.hasUnsaved,
+    stayIn: guards.stayIn,
     confirm: guards.confirm,
     prepare: guards.prepare,
     confirmPage: guards.confirmPage,

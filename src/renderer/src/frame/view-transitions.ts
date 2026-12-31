@@ -19,6 +19,8 @@ interface NavigationHost {
     /** `goes`: Ginge der Weg jetzt noch? Sonst verwirft auch „Verwerfen“ nichts. */
     confirm(panes: readonly PaneId[], goes: () => boolean): Promise<boolean>
     prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined>
+    /** Auch nach den Rückfragen kann das Speichern eines weiteren Feldes den Wechsel abbrechen. */
+    stayIn?(panes: readonly PaneId[]): void
   }
 }
 
@@ -73,18 +75,24 @@ function sameFrame(a: Frame, b: Frame): boolean {
  * mehr oder beim letzten Blick (`holds`) ist neuer Text da. Auch vor dem Abschalten einer Erweiterung, deren Felder dann schließen (erweiterungen/08).
  */
 export async function finishPanes(
-  guards: Pick<NavigationHost['guards'], 'prepare'>,
+  guards: Pick<NavigationHost['guards'], 'prepare' | 'stayIn'>,
   leaving: readonly PaneId[],
   current: () => boolean
 ): Promise<boolean> {
-  const decisions = await guards.prepare(leaving, current)
-  if (!decisions) return false
-  for (const decision of decisions) {
-    if (!current() || (decision.save && !(await decision.save()))) return false
+  let finished = false
+  try {
+    const decisions = await guards.prepare(leaving, current)
+    if (!decisions) return false
+    for (const decision of decisions) {
+      if (!current() || (decision.save && !(await decision.save()))) return false
+    }
+    if (!current() || !decisions.every(({ holds }) => holds?.() ?? true)) return false
+    for (const decision of decisions) decision.finish?.()
+    finished = true
+    return true
+  } finally {
+    if (!finished) guards.stayIn?.(leaving)
   }
-  if (!current() || !decisions.every(({ holds }) => holds?.() ?? true)) return false
-  for (const decision of decisions) decision.finish?.()
-  return true
 }
 
 /** Plant zusammengehörige Schritte und bestätigt Abgänge, bevor der Store den neuen Stand übernimmt. */
