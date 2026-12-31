@@ -9,6 +9,7 @@ import { createAnswerPlacement } from '../sessions/native-answer-timeline'
 /**
  * Die Zeitleiste einer nativen Session aus ihren Ereignissen, live (`append`) und aus dem Journal (`reset`). Sie ist
  * die einzige Quelle des Verlaufs: Eine Antwort trägt ihren Text und ihren Zustand in der Zeile (ADR 0044).
+ * Namen überzähliger Anhänge aus dem Altjournal gehören nur zur Anzeige der jeweiligen Frage.
  */
 export function useNativeStream() {
   const rows = shallowReactive<NativeRow[]>([])
@@ -43,11 +44,15 @@ export function useNativeStream() {
       timeline.reset()
       const start = turn.events.find((event) => event.kind === 'started')
       const id = 'u' + turn.commandId
+      const references = [...(turn.references ?? [])]
+      for (const name of turn.earlierAttachments ?? []) {
+        references.push({ kind: 'attachment', name })
+      }
       rows.push({
         id,
         kind: 'user',
         text: turn.prompt,
-        references: turn.references ?? [],
+        references,
         cwd: start?.config.cwd,
         contextOmitted: turn.contextOmitted
       })
