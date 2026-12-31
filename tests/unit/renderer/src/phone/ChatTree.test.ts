@@ -181,7 +181,10 @@ describe('Abzweigen', () => {
     await page.get('textarea').setValue('Notizen prüfen')
     await page.get('form').trigger('submit')
     await settle()
-    expect(order()).toMatchObject({ folder: 'branch', prompt: 'Notizen prüfen', mentions: [file] })
+    // Die letzte Antwort ist bereits vollständig. Beide Versuche gehen vom selben Zweig aus.
+    const branchFrom = { folder: 'branch', prompt: 'Notizen prüfen', branches: [{ session: 'a', turn: 't2' }] }
+    const original = order()
+    expect(original).toMatchObject({ ...branchFrom, mentions: [file] })
     expect(page.get('.view [role="alert"]').text()).toBe(
       'Dieser Auftrag enthält 51 Verweise, zulässig sind höchstens 50.'
     )
@@ -190,11 +193,8 @@ describe('Abzweigen', () => {
     expect(page.text()).not.toContain('Erneut versuchen')
     await page.get('form').trigger('submit')
     await settle()
-    expect(order()).toMatchObject({
-      folder: 'branch',
-      prompt: 'Notizen prüfen',
-      branches: [{ session: 'a', turn: 't1' }]
-    })
+    expect(order()).toMatchObject(branchFrom)
+    expect(order().request).not.toBe(original.request)
     expect(order()).not.toHaveProperty('mentions')
     expect(page.get('.view h1').text()).toBe('Notizen prüfen')
   })
