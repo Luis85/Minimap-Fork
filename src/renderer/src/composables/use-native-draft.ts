@@ -14,13 +14,14 @@ import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useNativeChatStore } from '../stores/native-chat'
 import { useNativeDraftLeave } from './use-native-draft-leave'
 import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
-import { directEdit, editedId, includeReplaced, manualStart } from '../../../shared/sessions/native-queue-ids'
+import { directEdit, editedId, manualStart, replacedByPause } from '../../../shared/sessions/native-queue-ids'
 import { savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
   draftContent,
   localOrder,
   mergeWaiting,
+  sentCommands,
   separateRecovery,
   restoreDraft,
   restoreComposer,
@@ -59,14 +60,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let overlap: Conversation | undefined
   const pending: NativeEvent[] = []
   const turns = shallowReactive(new Map<string, { prompt: string; provisional: boolean }>())
-  const sent = computed(() => {
-    const refused = new Set(draft.queue.items.map((row) => row.refusedCommandId))
-    const ids = new Map<string, string>()
-    for (const [id, turn] of turns) {
-      if (!turn.provisional || !refused.has(id)) ids.set(id, turn.prompt)
-    }
-    return includeReplaced(ids)
-  })
+  const sent = computed(() => sentCommands(draft.queue.items, turns))
   const accepted = new Set<string>()
   const attempts = (rows: SavedDraft['items']) => currentAttempts(draft.queue, rows, sent.value)
   const waiting = computed(() => {
@@ -178,7 +172,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     unsaved.value = dirty
     return true
   }
-  async function refreshConflict(base: string | null) {
+  async function refreshConflict(base: string | null, commandId?: string) {
     // Nach „busy“ kann eine fremde Fassung vorliegen. Der alte Sendeklick darf
     // nicht zwischen dieser Antwort und dem Lesen des fremden Textes starten.
     readingConflict.value = true
@@ -187,6 +181,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       if (!result || 'reason' in result || result.value.observing || disposed) return
       const stored = result.value.draft
       if (!stored) return
+      if (commandId && !replacedByPause(stored, commandId, result.value.history)) return
       departure.confirmPause(stored.revision)
       if (stored.revision === revision) {
         continueAfterPause(base)
@@ -396,7 +391,13 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
     if (item.id !== commandId || !queue.items.includes(item)) return
     const count = recordRefusal(item, commandId, result)
-    if (count === undefined) return
+    if (count === undefined) {
+      // Bei einer inzwischen angehaltenen Zeile erst die Entwurfswahl zeigen.
+      // Eine laufende Sicherung prüft die Revision bereits selbst.
+      if ('reason' in result && result.reason === 'busy' && !disposed && !conflict.value && !saving)
+        await refreshConflict(revision, commandId)
+      return
+    }
     // Schon während der ersten Rückfrage darf die Antwort den Text nicht
     // mitsichern. Verwerfen bleibt bis zur letzten Rückfrage wirksam.
     const pause = 'pause' in result ? result.pause : undefined

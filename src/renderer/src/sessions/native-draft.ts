@@ -7,6 +7,16 @@ import { editedId, includeReplaced, manualStart, queueKeys } from '../../../shar
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
 
+/** Eine vorläufige Runde zählt nur so lange als gesendet, bis ihre eigene Ablehnung eintrifft. */
+export function sentCommands(items: LocalQueue, turns: ReadonlyMap<string, { prompt: string; provisional: boolean }>) {
+  const refused = new Set(items.map((row) => row.refusedCommandId))
+  const ids = new Map<string, string>()
+  for (const [id, turn] of turns) {
+    if (!turn.provisional || !refused.has(id)) ids.set(id, turn.prompt)
+  }
+  return includeReplaced(ids)
+}
+
 /** Bei der Wahl kann die Gegenseite noch die Kennung von vor einer Wiederholung kennen.
  * Nur der ausdrückliche Wechsel der Kennung verbindet zwei Einträge, nie gleicher Text. */
 export function currentAttempts(

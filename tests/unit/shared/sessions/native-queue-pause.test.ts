@@ -81,6 +81,9 @@ it('sperrt die alte Kennung und lässt eine Wiederherstellung oder eine bestäti
   expect(replacedByPause(held, other.id, [])).toBe(false)
   expect(replacedByPause(held, row.id, [{ commandId: row.id }])).toBe(false)
   expect(replacedByPause(saved, row.id, [])).toBe(false)
+  const direct = `send:${token}:${row.id}`
+  expect(replacedByPause(saved, direct, [])).toBe(false)
+  expect(replacedByPause(held, direct, [])).toBe(true)
   expect(replacedByPause(undefined, row.id, [])).toBe(false)
 })
 
