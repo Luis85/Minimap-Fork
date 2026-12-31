@@ -96,3 +96,17 @@ it('zählt neun verschiedene Quellen zu 50 Verweisen und gibt alle neun wieder f
   const references = await sendAgain(app, next, ids.slice(0, 8).map(sourceAttachment))
   expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ references }))
 })
+
+it.each([
+  { files: 40, handover: false, count: 51 },
+  { files: 41, handover: false, count: 52 },
+  { files: 39, handover: true, count: 51 }
+])(
+  'zählt auch nach Überschreiten der Anhanggrenze alle $count Verweise mit Grundkontext und Quelle (Übergabe $handover)',
+  async ({ files, handover, count }) => {
+    const app = await setup()
+    if (handover) await prepareAttachment(app, 'Übergabe')
+    await prepareAttachment(app, 'Quelle')
+    await expectRefusal(app, { ...app.draft, ...selection(files, 8) }, { reason: 'invalid', referenceCount: count })
+  }
+)
