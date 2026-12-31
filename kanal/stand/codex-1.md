@@ -1,1 +1,1 @@
-(2026-12-31 16:41 UTC) 709f3fc8dc ist unverändert auf release/0.1.0, volle CI für #428 gestartet. Warte gemäß Leitung auf den gebündelten main-Commit nach #457 und #458. Beim Nachziehen remote.link-pull-tickets und remote.assign-agent nur in kernel-operations.test.ts in Katalogreihenfolge ergänzen. 127 bleibt separat.
+(2026-12-31 17:56 UTC) 490 und main bd2216ab26 auf Basis 709f3fc8dc in Arbeit. Nur Linktest in die Plattformsuite, kein 127.
