@@ -100,8 +100,8 @@ export interface Draft extends Omit<Message, 'options'> {
     items: QueuedMessage[]
     attempts?: Map<string, string>
     confirmed?: Pick<SavedDraft, 'items' | 'revision'>
-    /** Nur die aktuelle Ansicht sichert eine im selben Fenster verspätet eintreffende Ablehnung. */
-    writer?: symbol
+    /** Die beim Wiederöffnen gelesene Revision gilt auch für eine noch ausstehende Startantwort. */
+    reopened?: (item: QueuedMessage, commandId: string, result: OutputOf<typeof native.start>) => Promise<void>
     /** Abweichende Altfassungen bleiben im Entwurf, bis der Nutzer über sie entscheidet. */
     recovery?: SavedDraft['items']
     /** Eine andere Instanz wartet noch auf den Start. Bis zur Entscheidung weder starten noch entfernen. */

@@ -279,7 +279,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       const result = await sendMessage(item, commandId, after, context)
       if ('reason' in result) {
         accountStopped(result.reason)
-        await feed.persisted.refused(item, commandId, result)
+        const refused = queue.reopened ?? feed.persisted.refused
+        await refused(item, commandId, result)
         return
       }
       // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
@@ -294,6 +295,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if (queue.items[0]?.id === item.id) queue.failed = true
       feed.disconnected.value = true
     } finally {
+      delete queue.reopened
       queue.sending = false
       busy.value = false
     }

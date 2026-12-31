@@ -47,7 +47,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
   let saved = draft.review ? undefined : draftContent(snapshotDraft(draft))
-  const writer = Symbol()
+  let refusalOnStay: (() => void) | undefined
   let ready = false
   let dirty = false
   let rejected = false
@@ -252,7 +252,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       }
     }
     ready = true
-    draft.queue.writer = writer
+    // Die Antwort des laufenden Starts gehört zur jüngsten Ansicht desselben Entwurfs.
+    if (draft.queue.sending) draft.queue.reopened = refused
     schedule()
   }
   function choose(useStored: boolean) {
@@ -311,7 +312,14 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
   } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
 
-  onScopeDispose(editing.onStay(() => (discarded = undefined)))
+  onScopeDispose(
+    editing.onStay(() => {
+      discarded = undefined
+      const handle = refusalOnStay
+      refusalOnStay = undefined
+      handle?.()
+    })
+  )
 
   function schedule() {
     discarded = undefined
@@ -337,7 +345,6 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   useDomEvent('window', 'pagehide', leave)
   onScopeDispose(() => {
     disposed = true
-    if (draft.queue.writer === writer) delete draft.queue.writer
     leave()
   })
   function remember(value: Conversation) {
@@ -348,6 +355,12 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       pending.length = 0
     }
   }
+  async function savePause() {
+    // Eine abgewiesene Revision nicht von selbst wiederholen.
+    if (rejected) return
+    if (!disposed) await commit()
+    else if (store.existing(sessionId) === draft) leave()
+  }
   async function refused(
     item: (typeof draft.queue.items)[number],
     commandId: string,
@@ -355,7 +368,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   ) {
     const { queue } = draft
     // Beim erneuten Öffnen kann eine andere Fassung dieselbe Kennung tragen.
-    if (item.id !== commandId || !queue.items.includes(item) || discarded !== undefined) return
+    if (item.id !== commandId || !queue.items.includes(item)) return
     // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
     if ('refusedCommandId' in result && result.refusedCommandId === commandId) item.refusedCommandId = commandId
     const count = refusedReferenceCount(result)
@@ -363,15 +376,17 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       if (queue.items[0] === item) queue.failed = true
       return
     }
+    // Während einer weiteren Rückfrage bleibt das Verwerfen wirksam. Nur
+    // wenn der Nutzer im Fenster bleibt, übernehmen wir die späte Antwort.
+    if (discarded !== undefined) {
+      refusalOnStay = () => void refused(item, commandId, result)
+      return
+    }
     // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
     // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
     requireManualStart(queue, item)
     item.referenceCount = count
-    // Auch nach dem Schließen gegen die ursprüngliche Revision sichern.
-    // Verwerfen und eine bereits abgewiesene Revision gelten weiter.
-    if (rejected) return
-    if (!disposed) await commit()
-    else if (!queue.writer && store.existing(sessionId) === draft) leave()
+    await savePause()
   }
   return {
     restore,
