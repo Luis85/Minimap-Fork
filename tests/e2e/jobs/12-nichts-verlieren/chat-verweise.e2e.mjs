@@ -7,14 +7,8 @@ import { byRole, e2eRoot, expect, inPage, restartApp, test } from '../../support
 import { nativeChats, removeNativeChats } from '../../support/native-chats.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { goTo } from '../../support/shared.mjs'
-import {
-  group,
-  outlineEntry,
-  selectNamed,
-  settingsButton,
-  useStartState as useSettings
-} from '../16-minimap-einstellen/ausgangslage.mjs'
-import { useStartState } from './ausgangslage.mjs'
+import * as settings from '../16-minimap-einstellen/ausgangslage.mjs'
+import * as project from './ausgangslage.mjs'
 
 const env = { MINIMAP_E2E_MAIL: '1', MINIMAP_E2E_REFERENCES: '1' }
 const profile = join(e2eRoot, 'profile')
@@ -160,8 +154,8 @@ async function createContext(title, text = '') {
 
 nordlicht(({ restartAndOpenProject }) => {
   test.describe('Nichts verlieren › Chat mit zu vielen Verweisen korrigieren', () => {
-    const { make } = useStartState()
-    useSettings()
+    const { make } = project.useStartState()
+    settings.useStartState()
     const created = new Set()
 
     test.afterEach(async () => {
@@ -212,9 +206,9 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('In Nordlicht Codex als Standard für Chats wählen', async () => {
         await Promise.all(notes.map((name) => make(name, 'Frist für ' + name)))
         await restartAndOpenProject({ env })
-        await settingsButton().click()
-        await outlineEntry('Anbieter').click()
-        const primary = selectNamed('Standard-Anbieter\\s*Alle Ordner', group('Anbieter / Vorgaben'))
+        await settings.settingsButton().click()
+        await settings.outlineEntry('Anbieter').click()
+        const primary = settings.selectNamed('Standard-Anbieter\\s*Alle Ordner', settings.group('Anbieter / Vorgaben'))
         await primary.selectOption({ label: 'Codex · Chat' })
         await expect
           .poll(() => inPage(() => window.minimap.providers.preferences()))
