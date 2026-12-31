@@ -91,7 +91,7 @@ function grid(model: UmlModel) {
   return { nodes: cards, edges }
 }
 
-export function umlBoard(model: UmlModel) {
+export function umlDocument(model: UmlModel) {
   const { nodes, edges } = model.kind === 'sequence' || model.kind === 'timing' ? timelines(model) : grid(model)
   const x = Math.min(...nodes.map((n) => n.x)) - 60
   const y = Math.min(...nodes.map((n) => n.y)) - 60
@@ -103,5 +103,9 @@ export function umlBoard(model: UmlModel) {
     nodes: [frame, ...nodes],
     edges
   }
-  return serializeCanvas({ doc, layout: DEFAULT_LAYOUT })
+  return doc
+}
+
+export function umlBoard(model: UmlModel) {
+  return serializeCanvas({ doc: umlDocument(model), layout: DEFAULT_LAYOUT })
 }

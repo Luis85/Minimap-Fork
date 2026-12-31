@@ -40,9 +40,13 @@ export async function whiteboard(file, out) {
     edges: model.edges.length
   }
   if (!out) return { exitCode: 0, result }
+  return writeNew(out, umlBoard(model), result, '.canvas')
+}
+export async function writeNew(out, text, result, extension) {
+  if (extname(out) !== extension) return { exitCode: 2, result: { error: 'Expected ' + extension } }
   try {
     await mkdir(dirname(out), { recursive: true })
-    await writeFile(out, umlBoard(model), { flag: 'wx' })
+    await writeFile(out, text, { flag: 'wx' })
     return { exitCode: 0, result: { ...result, out } }
   } catch (error) {
     return { exitCode: 2, result: { ok: false, error: String(error) } }

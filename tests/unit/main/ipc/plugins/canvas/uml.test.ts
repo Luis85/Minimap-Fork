@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { it, expect, vi } from 'vitest'
 import * as v from 'valibot'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -52,4 +53,41 @@ it('weist ungültige Namen und Verweise vor dem Schreiben zurück', async () => 
   ).toMatchObject({ reason: 'model-invalid', detail: { path: '/model/edges/0' } })
   expect(files.contents().size).toBe(0)
   expect(saved).not.toHaveBeenCalled()
+})
+
+it('liest nur Projektboards, prüft die Fassung und veröffentlicht unter neuem Namen', async () => {
+  const files = memoryFiles({}),
+    saved = vi.fn()
+  const handlers = canvasHandlers(files, saved)
+  const model = JSON.parse(await readFile('docs/diagramme/whiteboard.architecture.json', 'utf8'))
+  const create = (name: string, from?: { name: string; version: string }) =>
+    handlers['canvas.draw-architecture'].run({
+      ...request,
+      input: v.parse(canvasOperations[2].input, { model, name, ...(from && { from }) })
+    })
+  const review = (name: string, includeModel = false) =>
+    handlers['canvas.review-architecture'].run({ ...request, input: { name, includeModel } })
+  expect(await review('../A')).toEqual({ reason: 'invalid-name' })
+  expect(await review('A')).toEqual({ reason: 'board-unavailable' })
+  expect(await create('A')).toMatchObject({ ok: true, value: { round: 1, open: ['D1'] } })
+  const read = await review('A')
+  if (!('ok' in read)) throw new Error(read.reason)
+  expect(read.value).not.toHaveProperty('model')
+  const { version } = v.parse(canvasOperations[3].output, read.value)
+  expect(await review('A', true)).toMatchObject({ ok: true, value: { model: { id: 'chat-board' }, edits: [] } })
+  const preview = await handlers['canvas.review-architecture'].run({
+    ...request,
+    input: v.parse(canvasOperations[3].input, { name: 'A', proposal: model })
+  })
+  expect(preview).toMatchObject({ ok: true, value: { preview: { conflicts: [], changed: ['architecture'] } } })
+  expect(saved).toHaveBeenCalledTimes(1)
+  expect(await create('B', { name: 'A', version: 'old' })).toEqual({ reason: 'revision-changed' })
+  expect(await create('B', { name: 'A', version })).toMatchObject({
+    ok: true,
+    value: { round: 2, path: 'Whiteboards/B.canvas' }
+  })
+  expect(await create('B')).toEqual({ reason: 'exists' })
+  model.questions[0].view = 'missing'
+  expect(await create('C')).toEqual({ reason: 'model-invalid', detail: { path: '/model/questions/0/view' } })
+  expect(saved).toHaveBeenCalledTimes(2)
 })

@@ -190,3 +190,48 @@ it('liefert ein UML-Beispiel, prüft es und schreibt ein Whiteboard genau einmal
   await writeFile(input, '{}')
   expect((await run('whiteboard', input)).code).toBe(1)
 })
+
+describe('Zusammenarbeit am Architekturboard', () => {
+  const example = 'docs/diagramme/whiteboard.architecture.json'
+  it('prüft, exportiert, vergleicht und behält die Notiz der Architektin in einer neuen Fassung', async () => {
+    const a = join(folder, 'A.canvas'),
+      b = join(folder, 'B.canvas'),
+      draft = join(folder, 'B.json')
+    expect(await run('architecture', example)).toMatchObject({ code: 0, result: { round: 1, open: ['D1'] } })
+    expect((await run('architecture', example, '--out', a)).code).toBe(0)
+    const doc = JSON.parse(await readFile(a, 'utf8'))
+    const note = { id: 'human', type: 'text', x: -100, y: 800, width: 150, height: 90, text: 'Offline prüfen' }
+    doc.nodes.push(note)
+    await writeFile(a, JSON.stringify(doc))
+    expect(await run('review', a, '--out', draft)).toMatchObject({
+      code: 0,
+      result: { edits: [{ id: 'human', after: note.text }] }
+    })
+    const next = JSON.parse(await readFile(draft, 'utf8'))
+    next.questions[0].decision = { choice: 'Eigenes Board', by: 'Architektin', reason: 'Direkt vergleichbar' }
+    await writeFile(draft, JSON.stringify(next))
+    expect(await run('architecture', draft, '--from', a, '--out', b)).toMatchObject({
+      code: 0,
+      result: { round: 2, open: [] }
+    })
+    expect(JSON.parse(await readFile(b, 'utf8')).nodes).toContainEqual(note)
+    expect((await run('architecture', example, '--out', a)).code).toBe(2)
+    expect(JSON.parse(await readFile(a, 'utf8'))).toEqual(doc)
+    expect((await run('review', b, '--out', draft)).code).toBe(2)
+  })
+  it('stoppt bei konkurrierendem Text und erklärt den betroffenen Knoten', async () => {
+    const a = join(folder, 'Konflikt.canvas'),
+      draft = join(folder, 'Konflikt.json')
+    await run('architecture', example, '--out', a)
+    const doc = JSON.parse(await readFile(a, 'utf8'))
+    doc.nodes.find((n: { id: string }) => n.id === 'context:agent').text = 'Architekt'
+    await writeFile(a, JSON.stringify(doc))
+    const next = JSON.parse(await readFile(example, 'utf8'))
+    next.c4.elements[1].label = 'Team'
+    await writeFile(draft, JSON.stringify(next))
+    expect(await run('architecture', draft, '--from', a)).toMatchObject({
+      code: 1,
+      result: { problem: { rule: 'review_conflict', conflicts: [{ id: 'context:agent', fields: ['text'] }] } }
+    })
+  })
+})

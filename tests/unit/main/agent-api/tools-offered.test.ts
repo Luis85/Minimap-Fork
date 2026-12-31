@@ -275,6 +275,8 @@ const WITHOUT_TOOL = [
   'git.show-worktree-file',
   'canvas.uml',
   'canvas.draw-uml',
+  'canvas.draw-architecture',
+  'canvas.review-architecture',
   'checks.list',
   'checks.inspect',
   'checks.source',
