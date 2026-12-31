@@ -16,8 +16,10 @@ if (!name || !script || !NEEDS[name]) {
 // Mit `--voll` hat ein Befehl einen eigenen Bedarf, wenn einer eingetragen ist.
 await takeTurn(args.includes('--voll') && NEEDS[`${name} --voll`] ? `${name} --voll` : name)
 if (isSmallMachine()) process.env['MINIMAP_TEST_WORKERS'] ??= '1'
-const limit = memoryLimit()
-if (limit) goFirst()
+// Einzeln gestartet, braucht die Typprüfung oft mehr als die Grenze und käme hier nie zu Ende (infrastructure/46). Vor der App
+// endet sie trotzdem.
+const limit = name === 'typecheck' ? undefined : memoryLimit()
+if (limit || isSmallMachine()) goFirst()
 const command = { file: process.execPath, args: [script, ...args] }
 const { file, args: all } = limit ? limited(command.file, command.args, limit) : command
 const child = spawn(file, all, { stdio: 'inherit' })
