@@ -286,31 +286,39 @@ it('behält beim Weiterschreiben während der Dateisicherung die Ablehnung nach 
   expect(chat.start).toHaveBeenCalledOnce()
 })
 
-it('sichert die neue Eingabe, wenn die bestätigte Pause erst nach dem gescheiterten Wechsel nachgelesen wird', async () => {
-  const { chat, saving, switching, pause } = await typeWhileSavingFile(refuseWithPause)
-  const { api, server, wrapper, start } = chat
-  const { snapshot, saveDraft } = api.native
-  const reads = snapshot.mock.calls.length
-  const reading = deferred<Awaited<ReturnType<typeof snapshot>>>()
-  snapshot.mockReturnValueOnce(reading.promise)
-  await vi.advanceTimersByTimeAsync(180)
-  expect(saveDraft).toHaveBeenNthCalledWith(2, expect.objectContaining({ previous: pause.previous }))
-  expect(snapshot).toHaveBeenCalledTimes(reads + 1)
-  const draft = server.saved
-  expect(draft.revision).toBe(pause.revision)
+it.each(['erst nach', 'vor'])(
+  'sichert die neue Eingabe, wenn die bestätigte Pause %s dem gescheiterten Wechsel nachgelesen wird',
+  async (when) => {
+    const { chat, saving, switching, pause } = await typeWhileSavingFile(refuseWithPause)
+    const { api, server, wrapper, start } = chat
+    const { snapshot, saveDraft } = api.native
+    const reads = snapshot.mock.calls.length
+    const reading = deferred<Awaited<ReturnType<typeof snapshot>>>()
+    snapshot.mockReturnValueOnce(reading.promise)
+    await vi.advanceTimersByTimeAsync(180)
+    expect(saveDraft).toHaveBeenNthCalledWith(2, expect.objectContaining({ previous: pause.previous }))
+    expect(snapshot).toHaveBeenCalledTimes(reads + 1)
+    const draft = server.saved
+    expect(draft.revision).toBe(pause.revision)
 
-  saving.resolve(false)
-  expect(await switching).toBe(false)
-  reading.resolve({ value: { ...server.state, draft } })
-  await vi.advanceTimersByTimeAsync(180)
-  expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
-  expect.soft(server.saved.text).toBe('Neuer Text')
-  expect(saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous: pause.revision }))
-  expect(expectWaitingItems(chat).id).toBe(pause.id)
-  expect(manualStart(pause.id)).toBe(true)
-  paused(wrapper, [first.text, second.text])
-  expect(start).toHaveBeenCalledOnce()
-})
+    const answer = { value: { ...server.state, draft } }
+    if (when === 'vor') {
+      reading.resolve(answer)
+      await flushPromises()
+    }
+    saving.resolve(false)
+    expect(await switching).toBe(false)
+    if (when === 'erst nach') reading.resolve(answer)
+    await vi.advanceTimersByTimeAsync(180)
+    expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
+    expect.soft(server.saved.text).toBe('Neuer Text')
+    expect(saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous: pause.revision }))
+    expect(expectWaitingItems(chat).id).toBe(pause.id)
+    expect(manualStart(pause.id)).toBe(true)
+    paused(wrapper, [first.text, second.text])
+    expect(start).toHaveBeenCalledOnce()
+  }
+)
 
 it('verwirft beim Schließen des Tabs den Chattext auch dann, wenn ein früherer Workspacewechsel scheitert', async () => {
   const { chat, view, tabs, tab, editing, autoSave } = await reopenInSplitTab()
