@@ -31,6 +31,7 @@ const matrix = [
   ['remote.report-view', 'profile', 'paired', undefined],
   ['remote.mark-read', 'read', 'paired', undefined],
   ['remote.answer-question', 'session', 'control', undefined],
+  ['remote.routines', 'project', 'both', undefined],
   ['remote.assign-agent', 'session', 'control', undefined],
   ['remote.screen', 'session', 'paired', undefined],
   ['remote.input', 'session', 'control', 'prompt'],
@@ -76,7 +77,7 @@ describe('Geräte am Tor (agenten-zugriff/49)', () => {
         Date.now
       )
       expect(admit('weg', targets, operation, input)).toEqual({ reason: 'no-caller' })
-      const allows = { paired: true, control, start, either: control || start }[right]
+      const allows = { paired: true, both: control && start, control, start, either: control || start }[right]
       const result = admit('A', targets, operation, input)
       if (!allows) {
         expect(result).toEqual({ reason: 'no-access' })

@@ -69,6 +69,7 @@ export const ORIGINS: Record<CoreEventName, Origin> = {
   'extension.enabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
   'extension.disabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
   'extension.reloaded': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
+  'routine.completed': ['core', 'src/main/device-sessions/routines.ts'],
   'workflow.run-started': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.run-waiting': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.run-resumed': ['core', 'src/main/workflows/runs/events.ts'],

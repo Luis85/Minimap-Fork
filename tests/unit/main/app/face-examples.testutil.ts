@@ -307,6 +307,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'remote.report-view': [{ shown: true, step: 1 }],
   'remote.mark-read': [{ session: 's1', sequence: 1 }],
+  'remote.routines': [{ project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', action: { kind: 'list' } }],
   'remote.assign-agent': [{ session: 's1', more: [], agent: 'agent:design' }],
   'remote.answer-question': [
     { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } }

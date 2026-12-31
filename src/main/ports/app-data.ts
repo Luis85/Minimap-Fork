@@ -43,6 +43,7 @@ export const APP_FILES = {
   nativeOwnerOptions: 'native-owner-options.json',
   /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
   nativeAllowedBy: 'native-allowed-by.json',
+  routines: 'routines.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */

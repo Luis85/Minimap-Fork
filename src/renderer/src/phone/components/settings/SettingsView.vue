@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import BottomSheet from '../frame/BottomSheet.vue'
+import RoutineSheet from './RoutineSheet.vue'
 /**
  * Einstellungen in zwei Teilen: was zum Projekt gehört (Checks und Agenten) und was nur dieses Gerät betrifft (womit neue Chats beginnen,
  * Mitteilungen, Verbindung, Rechte, Version, Abmelden). Die Rechte vergibt nur der Rechner.
  */
-import { Bot, ListChecks } from '@lucide/vue'
+import { Bot, ListChecks, Clock } from '@lucide/vue'
 import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
@@ -21,10 +24,19 @@ import ScreenView from '../frame/ScreenView.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import RowButton from '../ui/RowButton.vue'
 
-const { navigation, telling } = usePhone()
+const { navigation, telling, projects } = usePhone()
 const t = useRemoteText()
 const chosen = useChosenProject(() => [])
 const { device } = useConnection()
+const showRoutines = ref(false)
+const projectId = ref('')
+const selected = computed(() => projects.open.value.find((item) => item.id === projectId.value))
+function openRoutines() {
+  const open = projects.open.value
+  const matches = open.filter((item) => item.name === chosen.value)
+  projectId.value = (open.length === 1 ? open[0] : matches.length === 1 ? matches[0] : undefined)?.id ?? ''
+  showRoutines.value = true
+}
 const { available, checked, on, denied, toggle } = useNotifications()
 </script>
 
@@ -38,6 +50,33 @@ const { available, checked, on, denied, toggle } = useNotifications()
         <section data-slot="of-project">
           <GroupTitle>{{ chosen ? `${t.project} ${chosen}` : t.project }}</GroupTitle>
           <RowButton :title="t.checks.title" :icon="ListChecks" row="checks" @click="navigation.openChecks()" />
+          <RowButton
+            v-if="device.start && device.control && projects.open.value.length"
+            :title="t.routines.title"
+            :icon="Clock"
+            @click="openRoutines"
+          />
+          <BottomSheet
+            v-if="showRoutines && !selected && device.start && device.control"
+            :title="t.routines.title"
+            :note="t.project"
+            @close="showRoutines = false"
+          >
+            <RowButton
+              v-for="item in projects.open.value"
+              :key="item.id"
+              :title="item.name"
+              @click="projectId = item.id"
+            />
+            <p v-if="!projects.open.value.length" role="status">{{ t.routines.problem.unavailable }}</p>
+          </BottomSheet>
+          <RoutineSheet
+            v-if="selected && showRoutines && device.start && device.control"
+            :key="selected.id"
+            :project="selected.id"
+            :name="selected.name"
+            @close="showRoutines = false"
+          />
           <RowButton
             v-if="device.inbox"
             :title="t.agents.title"

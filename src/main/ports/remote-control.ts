@@ -273,6 +273,9 @@ export interface RemoteChat {
   grants: RemoteGrants
   checks: RemoteChecks
   inbox: RemoteInbox
+  routines?(
+    order: import('../../shared/remote/routines').RoutineOrder
+  ): Promise<import('../../shared/remote/routines').RoutineReply>
   agents: RemoteAgents
   pages: RemotePages
   watch(id: string, changed: () => void, ended?: () => void): { dispose(): void }

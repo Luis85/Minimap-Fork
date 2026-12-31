@@ -322,6 +322,7 @@ export function directory(
             ...[publisher, waiting, wakes, pages, questions, named].map((own) => own.onChanged(changed))
           ]
         : [
+            ...(sources.routines ? [sources.routines.onChanged(changed)] : []),
             sources.list.onListed(changed),
             ...[sessions.overview, favorites, sources.reads, groups, owners, order, waiting, questions].map((own) =>
               own.onChanged(changed)
@@ -392,7 +393,7 @@ export function directory(
       ...{ answer: questions.answer, assign: owners.assign, seen },
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
-      ...{ terminal, starts, writer },
+      ...{ terminal, starts, writer, routines: sources.routines?.order },
       isTerminal: (id) => targetOf(id)?.session.kind !== 'native',
       allowed: async (type, id) =>
         type === 'session' ? !!(await checked(id, remote.allowed)) : !!(await projects.checked(id)),

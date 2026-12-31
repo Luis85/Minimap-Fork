@@ -27,7 +27,7 @@ export type Admission =
 type Rule = {
   target: 'profile' | 'session' | 'project'
   window: boolean
-  right: 'paired' | 'control' | 'start' | 'either' | 'input' | 'native'
+  right: 'both' | 'paired' | 'control' | 'start' | 'either' | 'input' | 'native'
   prompt?: boolean
 }
 
@@ -59,6 +59,7 @@ const rules = Object.freeze<Record<string, Rule>>({
   'remote.report-view': { target: 'profile', window: false, right: 'paired' },
   'remote.mark-read': { target: 'session', window: false, right: 'paired' },
   'remote.answer-question': { target: 'session', window: true, right: 'control' },
+  'remote.routines': { target: 'project', window: true, right: 'both' },
   'remote.assign-agent': { target: 'session', window: true, right: 'control' },
   'remote.screen': { target: 'session', window: true, right: 'paired' },
   'remote.input': { target: 'session', window: true, right: 'input' },
@@ -102,6 +103,8 @@ function budget(limit: number) {
 function permissionFor({ right, prompt }: Rule, initial: PairedDevice): (current: PairedDevice) => boolean {
   if (prompt) return () => true
   switch (right) {
+    case 'both':
+      return (current) => current.control && current.start
     case 'either':
       return (current) => current.control || current.start
     case 'control':

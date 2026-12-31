@@ -70,8 +70,8 @@ export const remotePaths = {
   ...{ answer: '/answer', assign: '/assign' },
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
-  /** Ebenso die Agenten der Projekte. */
-  agents: '/agents',
+  /** Agenten und Routinen der Projekte. */
+  ...{ agents: '/agents', routines: '/routines' },
   /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
   pages: '/pages'
 } as const

@@ -156,6 +156,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     }),
     'remote.report-view': none({ shown: true, step: 1 }),
     'remote.mark-read': none({ session: 's1', sequence: 1 }),
+    'remote.routines': none({ project: PROJECT, action: { kind: 'list' } }),
     'remote.assign-agent': none({ session: 's1', more: [], agent: 'agent:design' }),
     'remote.answer-question': none({
       session: 's1',

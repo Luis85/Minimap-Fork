@@ -1,3 +1,4 @@
+import { routines } from './remote-routines'
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
@@ -229,6 +230,7 @@ export const remote = {
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,
+  routines,
   about: remoteAbout,
   menu: remoteMenu,
   connection: 'Verbindung',

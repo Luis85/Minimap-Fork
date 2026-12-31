@@ -70,6 +70,7 @@ const FILES = {
   nativeSessionsTail: { grows: 'nothing', compact: true, chat: WITH_CHAT },
   nativeOwnerOptions: { grows: 'sessions', chat: 'rows' },
   nativeAllowedBy: { grows: 'sessions', chat: 'rows' },
+  routines: { grows: 'content', chat: RECORD, compact: true },
   nativeAutomations: { grows: 'sessions', chat: 'rows' },
   automaticSessions: { grows: 'sessions', chat: ORIGIN },
   agentSessions: { grows: 'sessions', chat: ORIGIN },

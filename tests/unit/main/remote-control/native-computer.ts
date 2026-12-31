@@ -20,6 +20,7 @@ import {
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
+import { routineHandler } from '@src/main/agent-api/devices/routine-handler'
 import { assignAgentHandler } from '@src/main/agent-api/devices/assign-agent-handler'
 import { answerQuestionHandler } from '@src/main/agent-api/devices/answer-question-handler'
 import { markReadHandler } from '@src/main/agent-api/devices/mark-read-handler'
@@ -37,6 +38,7 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteRoutines } from '@src/shared/agent-api/operations/remote-routines'
 import { remoteAssignAgent } from '@src/shared/agent-api/operations/remote-assign-agent'
 import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
@@ -129,6 +131,7 @@ export function nativeComputer({
     remoteMarkRead,
     remoteAnswerQuestion,
     remoteAssignAgent,
+    remoteRoutines,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -152,6 +155,7 @@ export function nativeComputer({
       ...reportViewHandler(phones),
       ...markReadHandler(),
       ...answerQuestionHandler(),
+      ...routineHandler(),
       ...assignAgentHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
