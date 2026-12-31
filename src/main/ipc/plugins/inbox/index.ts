@@ -40,6 +40,8 @@ import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
+import type { Disposable } from '../../../ports/disposable'
+import type { MinimapAgents } from '../../../ports/minimap-agents'
 import type { SessionServerFiles } from '../../../ports/session-server-files'
 import type { Git } from '../../../ports/git'
 import type { GitFiles } from '../../../ports/git-files'
@@ -120,6 +122,8 @@ interface InboxCore {
   autopilotDecisions: AutopilotDecisionRuns
   /** Die Rückfragen des Autopiloten im Profil (agent-inbox/13). */
   autopilotQuestions: AutopilotQuestionRuns
+  /** Der mitgelieferte Agent, wie ihn das Handy in den Chats zeigt (remote-control/504). */
+  minimapAgents?: Pick<MinimapAgents, 'overview' | 'stop'> | undefined
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -231,7 +235,17 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
   const inboxBackground = own(createInboxBackground({ tray: slot, data: core.inboxProfile, delivery: inboxDelivery }))
   // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
   const events = createInboxEvents(scope)
-  /** Nur mit Fenster: Die Zustellung setzt Sessions im Hintergrund fort. */
+  /**
+   * Der Ordner ist offen, vielleicht ohne Fenster (`minimap serve`): Es wird zugestellt, aber von selbst beginnt nur, was
+   * der Nutzer gerade schickt (E312, remote-control/504). Kein Tray: Hier hält nichts die App offen.
+   */
+  function environmentOpened(context: AbsolutePath): Disposable {
+    if (!inboxCoordinator) return { dispose() {} }
+    return inboxDelivery.follow(inboxCoordinator, context, ({ root }) =>
+      inboxDelivery.subscribe(root, () => undefined, { unseen: true })
+    )
+  }
+  /** Ein Fenster zeigt ihn: Die Zustellung darf auch von selbst beginnen und Sessions im Hintergrund fortsetzen. */
   function windowOpened(root: AbsolutePath) {
     let active = true
     const activity = scope.observeActivity?.(root, { kind: 'observers', name: 'attention' })
@@ -263,6 +277,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     closing: (count) => messages().inboxBackground.closing(count),
     keepsAlive: () => inboxBackground.active(),
     ownSessions: () => inboxDelivery.knownSessionIds(),
+    environmentOpened,
     windowOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
@@ -310,6 +325,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     ...sources,
     writer: services.inboxWriter,
     delivery: inboxDelivery,
+    agents: core.minimapAgents,
     autopilot: services.autopilotInbox,
     inboxProfile: core.inboxProfile
   })
@@ -346,6 +362,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     autopilot: { stateOf: true },
     autopilotDecisions: true,
     autopilotQuestions: true,
+    minimapAgents: { overview: true, stop: true },
     prompts: { filled: true }
   } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
@@ -382,6 +399,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     closing: ({ provided }, count) => provided.contributions.closing(count),
     keepsAlive: ({ provided }) => provided.contributions.keepsAlive(),
     ownSessions: ({ provided }) => provided.contributions.ownSessions(),
+    environmentOpened: ({ provided }, root) => provided.contributions.environmentOpened(root),
     windowOpened: ({ provided }, root) => provided.contributions.windowOpened(root),
     tray: ({ provided }) => provided.contributions.tray(),
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),

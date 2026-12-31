@@ -13,9 +13,10 @@ const props = defineProps<{
   bubbles?: boolean
   compact?: boolean
   /** Ob dieses Gerät antworten darf. */ allowed: boolean
+  /** Ob es eine Pause aufheben darf. */ resumes: boolean
   locked: boolean
 }>()
-defineEmits<{ order: [order: InboxOrder, action: InboxOrder['actions'][number]] }>()
+defineEmits<{ order: [order: InboxOrder, action: InboxOrder['actions'][number]]; halt: [on: boolean] }>()
 /** Die gewählte Möglichkeit der Frage, die als Nächstes dran ist: ihre Stelle, leer ohne. */
 const option = defineModel<string>('option', { required: true })
 const t = useRemoteText()
@@ -37,11 +38,14 @@ const next = computed(() => openQuestion(props.chat)?.id)
       :locked="locked"
     />
     <InboxOrders
-      v-if="chat.orders.length"
+      v-if="chat.orders.length || chat.halt?.paused"
       :orders="chat.orders"
+      :halt="chat.halt"
       :allowed="allowed"
+      :resumes="resumes"
       :locked="locked"
       @act="(order, action) => $emit('order', order, action)"
+      @halt="$emit('halt', $event)"
     />
   </div>
 </template>

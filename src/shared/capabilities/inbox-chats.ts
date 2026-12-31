@@ -3,7 +3,15 @@
  * antworten und schreiben. Danach arbeiten Agenten; wer das darf, prüft der Aufrufer.
  */
 import * as v from 'valibot'
-import { inboxContact, inboxGlance, inboxMessageView, inboxMove, inboxOrder, inboxRefusals } from '../inbox-view'
+import {
+  inboxContact,
+  inboxGlance,
+  inboxHalt,
+  inboxMessageView,
+  inboxMove,
+  inboxOrder,
+  inboxRefusals
+} from '../inbox-view'
 import { MAX_PATH } from '../contract/values'
 import { defineCapability, method } from './define'
 
@@ -37,6 +45,7 @@ export const inboxChats = defineCapability({
           messages: v.array(inboxMessageView),
           earlier: v.number(),
           orders: v.array(inboxOrder),
+          halt: v.exactOptional(inboxHalt),
           /** An wen es hier weitergehen kann, zuerst der, der zuletzt schrieb. */
           contacts: v.array(inboxContact)
         }),

@@ -270,6 +270,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'unattendedAccount',
       reason: 'Konto und Kontozustand einer Zustellung (mehrere-konten/08); die API v1 kennt keine Konten.'
     },
+    {
+      member: 'minimapAgents',
+      reason:
+        'Stand und Stoppen des mitgelieferten Agenten für das Handy, nur `overview` und `stop` (remote-control/504); er hat keine Zustellungen, und die API v1 kennt ihn nicht.'
+    },
     { member: 'platform', reason: 'Plattform der App für Pfade; Innenleben des Kerns.' },
     { member: 'terminals', reason: 'Leasing und Anhängen von PTYs; PTY schließt Q21 aus.' },
     {

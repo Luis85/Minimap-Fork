@@ -93,7 +93,7 @@ it('kopiert auch Nachrichten der Inbox und die Beschreibung eines Pull Requests'
   const messages = { id: 'm', from: 'Reviewer', agoMs: 1_000, body: fence }
   computer.inbox.add('copy', { messages: [messages] })
   const inbox = mount(InboxThread, {
-    props: { chat: computer.inbox.chats.get('copy')!, allowed: false, locked: false, option: '' }
+    props: { chat: computer.inbox.chats.get('copy')!, allowed: false, resumes: false, locked: false, option: '' }
   })
   await settle()
   expect(inbox.findAll('.chat-code-copy button, button[aria-label="Text kopieren"]')).toHaveLength(2)
