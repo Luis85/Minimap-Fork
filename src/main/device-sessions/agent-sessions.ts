@@ -8,7 +8,6 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import type { Disposable } from '../ports/disposable'
 import type { SessionAgents } from '../ports/session-agents'
-import { createStateSource } from '../page/state-source'
 import { agentsOfProject } from './inbox'
 import type { RemoteTarget } from './visible-sessions'
 
@@ -27,7 +26,7 @@ interface AssignParts {
 export function agentSessions({ sources, targetOf, allowed, isOpen, current }: AssignParts) {
   const store = sources.sessionAgents
   const agentsIn = agentsOfProject(sources.inboxChats)
-  const changes = createStateSource()
+  const listeners = new Set<() => void>()
 
   /** Die Agenten je Projekt dieser Sessions. */
   async function agentsOf(roots: readonly AbsolutePath[]) {
@@ -79,10 +78,13 @@ export function agentSessions({ sources, targetOf, allowed, isOpen, current }: A
       }
       const keys = known.map(({ key }) => key)
       if (!store.assign(keys, agent)) return { reason: 'failed' }
-      changes.emit()
+      listeners.forEach((listener) => listener())
       return {}
     },
     /** Die anderen Geräte laden ihre Liste neu. */
-    onChanged: (listener: () => void): Disposable => changes.on(listener)
+    onChanged(listener: () => void): Disposable {
+      listeners.add(listener)
+      return { dispose: () => void listeners.delete(listener) }
+    }
   }
 }
