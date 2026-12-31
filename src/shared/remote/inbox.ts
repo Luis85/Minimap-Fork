@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import {
   inboxContact,
   inboxGlance,
+  inboxHalt,
   inboxMessageView,
   inboxMove,
   inboxOrder,
@@ -49,6 +50,7 @@ const remoteInboxChat = v.object({
   /** So viele ältere stehen nur am Rechner. */
   earlier: v.number(),
   orders: v.array(inboxOrder),
+  halt: v.exactOptional(inboxHalt),
   contacts: v.array(inboxContact)
 })
 export type RemoteInboxChat = v.InferOutput<typeof remoteInboxChat>

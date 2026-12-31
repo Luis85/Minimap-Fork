@@ -48,6 +48,8 @@ export function createPauses({ chats, changed, log }: PauseParts, root: Absolute
       }
       return known?.all
     },
+    /** Darf der Agent über diese Nachricht nachdenken? Ohne Inbox über keine. */
+    mayBegin: (message: string): boolean => chats()?.mayBegin(root, message) ?? false,
     /** Welche Chats gerade ruhen; ohne Inbox alle. */
     async pauses(): Promise<(chat: string) => boolean> {
       await halt()

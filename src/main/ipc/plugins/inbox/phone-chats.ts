@@ -4,11 +4,13 @@
  */
 import type { ChatWriteResult } from '../../../../shared/agent-inbox/chat-writes'
 import type { Delivery } from '../../../../shared/agent-inbox/delivery'
-import { deliveryActions, isOpenDelivery, needsDecision } from '../../../../shared/agent-inbox/delivery-actions'
+import { deliveryActions, isOpenDelivery } from '../../../../shared/agent-inbox/delivery-actions'
 import type { InboxMessage, InboxSnapshot } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER, inboxAttention, openQuestions } from '../../../../shared/agent-inbox/questions'
 import type { InboxAttentionItem } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { SHIPPED_AGENT_ID } from '../../../../shared/agent-profiles/shipped-agent'
+import type { AgentWork } from '../../../../shared/contract/minimap-agents'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { isAccountHold } from '../../../../shared/cli-calls/types'
 import type {
@@ -17,7 +19,6 @@ import type {
   InboxGlance,
   InboxMessageView,
   InboxMove,
-  InboxOrder,
   InboxRefusal
 } from '../../../../shared/inbox-view'
 import { shortened, startOf } from '../../../../shared/util/cut-text'
@@ -29,13 +30,20 @@ import {
   type InboxThreadWriter
 } from '../../../agent-inbox'
 import type { InboxProfile } from '../../../ports/inbox-profile'
+import type { MinimapAgents } from '../../../ports/minimap-agents'
+import { awaitsStart, ordersOf, shippedIn } from './phone-orders'
 import { contactsOf, openInbox, unavailable, type InboxSources } from './phone-root'
 
 type Chats = ImplOf<'inbox-chats', 'main'>
 type Thread = InboxSnapshot['threads'][number]
 interface ChatParts extends InboxSources {
   writer: Pick<InboxThreadWriter, 'create' | 'send' | 'publishMessage' | 'change'>
-  delivery: Pick<InboxDelivery, 'read' | 'control'>
+  delivery: Pick<
+    InboxDelivery,
+    'read' | 'control' | 'send' | 'begin' | 'emergency' | 'configure' | 'waits' | 'journalFailed'
+  >
+  /** Der mitgelieferte Agent; er hat keine Zustellungen, nur einen Stand je Nachricht. */
+  agents?: Pick<MinimapAgents, 'overview' | 'stop'> | undefined
   autopilot: Pick<AutopilotQuestions, 'answer'> | undefined
   inboxProfile: InboxProfile
 }
@@ -64,13 +72,17 @@ function glanceOf(
   thread: Thread,
   nameOf: (address: string) => string,
   asks: InboxAttentionItem | undefined,
-  deliveries: readonly Delivery[]
+  { deliveries, work }: { deliveries: readonly Delivery[]; work: readonly AgentWork[] }
 ): InboxGlance {
   const last = thread.messages.at(-1)
   const members = thread.participants.filter((address) => address.startsWith('agent:'))
   const lead = members[0]
   const question = thread.lifecycle === 'open' ? openQuestions(thread.messages).at(-1) : undefined
-  const running = deliveries.some(({ threadId, status }) => threadId === thread.id && status === 'running')
+  const own = work.filter(({ chat }) => chat === thread.id)
+  const running =
+    deliveries.some(({ threadId, status }) => threadId === thread.id && status === 'running') ||
+    own.some(({ state }) => state === 'running')
+  const ask = asks ? askOf(asks.kind) : own.some(awaitsStart) ? ('approval' as const) : undefined
   return {
     id: thread.id,
     title: thread.title,
@@ -83,7 +95,7 @@ function glanceOf(
     updatedAt: Date.parse(last?.createdAt ?? thread.createdAt),
     excerpt: shortened((last?.body ?? thread.body).replace(/\s+/g, ' ').trim(), EXCERPT),
     ...(thread.lifecycle === 'archived' && { archived: true as const }),
-    ...(asks && { asks: askOf(asks.kind) }),
+    ...(ask && { asks: ask }),
     ...(running && { running: true as const })
   }
 }
@@ -106,22 +118,6 @@ function messageOf(message: InboxMessage, nameOf: (address: string) => string, o
       }
     })
   }
-}
-
-function orderOf(row: Delivery, nameOf: (address: string) => string): InboxOrder[] {
-  const { id, recipient, status } = row
-  if (status === 'completed' || status === 'canceled') return []
-  // Ein bestätigtes Ende ist schon eine Entscheidung; eine verlangte Freigabe steht als offene Frage da.
-  if (row.reason === 'resolved' || row.reason === 'permission-required') return []
-  return [
-    {
-      id,
-      agent: nameOf(`agent:${recipient}`),
-      state: status === 'awaiting_approval' ? 'approval' : status,
-      actions: [...deliveryActions(row)],
-      ...(needsDecision(row) && { elsewhere: true as const })
-    }
-  ]
 }
 
 /** An wen es hier weitergeht: zuerst der Agent, der dir zuletzt schrieb. */
@@ -152,15 +148,25 @@ export function phoneChats(parts: ChatParts): Chats {
   async function opened(context: AbsolutePath) {
     const inbox = await openInbox(parts, context)
     if (!inbox) return
-    const { deliveries } = await delivery.read(inbox.root)
+    const state = await delivery.read(inbox.root)
+    const { deliveries } = state
+    const agents = (await parts.agents?.overview(context, { recent: true })) ?? []
+    const shipped = shippedIn(agents, inbox.snapshot.profiles)
     const attention = inboxAttention(inbox.snapshot, { deliveries }, model.reminders.read(inbox.root))
-    return { ...inbox, deliveries, attention, nameOf: naming(inbox.snapshot) }
+    const work = shipped?.work ?? []
+    return { ...inbox, state, deliveries, shipped, work, attention, nameOf: naming(inbox.snapshot) }
+  }
+
+  /** Warum es hier kein Journal gibt; solange es arbeitet, nichts. */
+  async function journalOf(root: AbsolutePath) {
+    if (await delivery.journalFailed(root)) return 'failed'
+    return delivery.waits(root) ? 'busy' : undefined
   }
 
   /** Eine Nachricht erwartet Antwort: Sonst begänne der Agent nichts, und am Handy stünde sie ungehört da. */
   const post = (
     context: AbsolutePath,
-    snapshot: InboxSnapshot,
+    { root, snapshot }: { root: AbsolutePath; snapshot: InboxSnapshot },
     key: string,
     { to, body }: Pick<Extract<InboxMove, { kind: 'send' }>, 'to' | 'body'>,
     chat?: string,
@@ -175,20 +181,50 @@ export function phoneChats(parts: ChatParts): Chats {
       references: []
     }
     return postFromInbox(
-      { context, snapshot, writer, coordinator, live, ...(initial && { initial }), inboxProfile: parts.inboxProfile },
+      {
+        ...{ context, snapshot, writer, coordinator, live, inboxProfile: parts.inboxProfile },
+        ...(initial && { initial }),
+        // Ohne Fenster beginnt nur, was der Nutzer selbst schickt (remote-control/504).
+        posted: (id) => delivery.send(root, id)
+      },
       chat === undefined ? { ...message, mode: 'addressed' } : { ...message, threadId: chat }
     )
   }
 
+  /** Der mitgelieferte Agent: Seine Aufträge heißen wie ihre Nachricht. */
+  function controlShipped(
+    { root, context }: { root: AbsolutePath; context: AbsolutePath },
+    known: AgentWork,
+    action: Extract<InboxMove, { kind: 'order' }>['action']
+  ): { ok: true } | { reason: string } {
+    const { chat, message } = known
+    if (action === 'run' && awaitsStart(known)) {
+      delivery.begin(root, message)
+      return { ok: true }
+    }
+    const ends = action === (known.state === 'running' ? 'stop' : 'cancel')
+    const stopped = ends && parts.agents?.stop(context, { agent: SHIPPED_AGENT_ID, chat, message })
+    return stopped ? { ok: true } : { reason: 'changed' }
+  }
+
   async function control(
-    root: AbsolutePath,
-    deliveries: readonly Delivery[],
+    context: AbsolutePath,
+    { root, deliveries, work }: { root: AbsolutePath; deliveries: readonly Delivery[]; work: readonly AgentWork[] },
     { chat, order, action }: Extract<InboxMove, { kind: 'order' }>
   ) {
     const row = deliveries.find(({ id, threadId }) => id === order && threadId === chat)
+    const known = work.find((one) => one.message === order && one.chat === chat)
+    if (!row && known) return controlShipped({ root, context }, known, action)
     if (!row) return { reason: 'missing' }
     if (!isOpenDelivery(row) || !deliveryActions(row).includes(action)) return { reason: 'changed' }
     return delivery.control(root, { id: order, action })
+  }
+
+  /** Der Notstopp gilt wie in der App allen Ordnern, das Fortsetzen nur diesem. */
+  async function halt(root: AbsolutePath, on: boolean) {
+    if (on) return delivery.emergency()
+    const { settings } = await delivery.read(root)
+    return delivery.configure(root, { ...settings, paused: false })
   }
 
   async function begin(
@@ -202,7 +238,14 @@ export function phoneChats(parts: ChatParts): Chats {
     const listeners = move.listeners
     if (listeners?.some((address) => address === move.to || !contactsOf(snapshot).some((c) => c.address === address)))
       return { reason: 'recipient' }
-    const sent = await post(context, snapshot, key, move, undefined, listeners?.length ? { listeners } : undefined)
+    const sent = await post(
+      context,
+      { root, snapshot },
+      key,
+      move,
+      undefined,
+      listeners?.length ? { listeners } : undefined
+    )
     return 'reason' in sent ? refused(sent.reason) : { value: { chat: sent.id } }
   }
   const first = new Map<string, Promise<void>>()
@@ -226,7 +269,7 @@ export function phoneChats(parts: ChatParts): Chats {
       if (!inbox || inbox.root !== root) return unavailable
       const existing = inbox.snapshot.threads.find((t) => t.primary && t.participants.includes(move.to))
       if (existing && existing.primary !== key) return { reason: 'changed' }
-      const sent = await post(context, inbox.snapshot, key, move, undefined, { primary: key })
+      const sent = await post(context, inbox, key, move, undefined, { primary: key })
       return 'reason' in sent ? refused(sent.reason) : { value: { chat: sent.id } }
     } finally {
       release()
@@ -237,7 +280,7 @@ export function phoneChats(parts: ChatParts): Chats {
     async list({ root: context, search }) {
       const inbox = await opened(context)
       if (!inbox) return unavailable
-      const { snapshot, attention, deliveries, nameOf } = inbox
+      const { snapshot, attention, nameOf } = inbox
       const needle = search?.trim().toLowerCase()
       const rows = snapshot.threads
         .filter(
@@ -251,7 +294,7 @@ export function phoneChats(parts: ChatParts): Chats {
             thread,
             nameOf,
             attention.find(({ threadId }) => threadId === thread.id),
-            deliveries
+            inbox
           )
         )
         .toSorted((a, b) => b.updatedAt - a.updatedAt)
@@ -261,7 +304,7 @@ export function phoneChats(parts: ChatParts): Chats {
     async read({ root: context, id }) {
       const inbox = await opened(context)
       if (!inbox) return unavailable
-      const { snapshot, attention, deliveries, nameOf } = inbox
+      const { root, snapshot, attention, state, shipped, nameOf } = inbox
       const thread = snapshot.threads.find((item) => item.id === id)
       if (!thread) return { reason: 'missing' }
       const open = new Set(thread.lifecycle === 'open' ? openQuestions(thread.messages).map((item) => item.id) : [])
@@ -270,13 +313,17 @@ export function phoneChats(parts: ChatParts): Chats {
       const from = Math.max(0, messages.length - MESSAGES)
       return {
         value: {
-          glance: glanceOf(thread, nameOf, asks, deliveries),
+          glance: glanceOf(thread, nameOf, asks, inbox),
           // Eine offene Frage bleibt sichtbar, auch wenn seither viel geschrieben wurde.
           messages: messages
             .filter((message, at) => at >= from || open.has(message.id))
             .map((message) => messageOf(message, nameOf, open.has(message.id))),
           earlier: messages.filter((message, at) => at < from && !open.has(message.id)).length,
-          orders: deliveries.filter(({ threadId }) => threadId === id).flatMap((row) => orderOf(row, nameOf)),
+          orders: ordersOf(thread, {
+            ...{ delivery: state, shipped, nameOf, profiles: snapshot.profiles, now: Date.now() },
+            journal: state.journalAvailable ? undefined : await journalOf(root)
+          }),
+          halt: { paused: state.settings.paused },
           contacts: contactsIn(thread, snapshot)
         }
       }
@@ -287,8 +334,9 @@ export function phoneChats(parts: ChatParts): Chats {
       if (!inbox || inbox.root !== root) return unavailable
       const { snapshot, deliveries } = inbox
       if (move.kind === 'begin') return begin(context, root, key, move, snapshot)
-      if (move.kind === 'send') return settled(move.chat, await post(context, snapshot, key, move, move.chat))
-      if (move.kind === 'order') return settled(move.chat, await control(root, deliveries, move))
+      if (move.kind === 'send') return settled(move.chat, await post(context, inbox, key, move, move.chat))
+      if (move.kind === 'order') return settled(move.chat, await control(context, inbox, move))
+      if (move.kind === 'halt') return settled(move.chat, await halt(root, move.on))
       if (move.kind === 'archive') {
         if (move.on && snapshot.threads.some((t) => t.id === move.chat && t.primary)) return { reason: 'changed' }
         const change = { kind: move.on ? 'archive' : 'reopen' } as const
@@ -297,7 +345,9 @@ export function phoneChats(parts: ChatParts): Chats {
       const { chat, message: messageId, option, note } = move
       const answer = { threadId: chat, messageId, action: { kind: 'answer' as const, option, note } }
       const options = { coordinator, context, deliveries, live }
-      return settled(chat, await answerInboxQuestion(writer, root, snapshot, answer, parts.autopilot, options))
+      const answered = await answerInboxQuestion(writer, root, snapshot, answer, parts.autopilot, options)
+      if ('ok' in answered) delivery.send(root, answered.id)
+      return settled(chat, answered)
     }
   }
 }

@@ -81,7 +81,18 @@ watch(
   () => (option.value = '')
 )
 /** Was einen Lauf beendet oder einen Auftrag wegwirft, fragt nach. */
-const asked = ref<{ order: InboxOrder; action: 'stop' | 'cancel' }>()
+const asked = ref<{ order: InboxOrder; action: 'stop' | 'cancel' } | 'halt'>()
+const question = computed(() => {
+  if (!asked.value) return undefined
+  if (asked.value === 'halt') return { text: t.value.inbox.emergencyAsk, action: t.value.inbox.emergency }
+  const { order, action } = asked.value
+  return { text: t.value.inbox.confirm[action](order.agent), action: t.value.inbox.action[action] }
+})
+const haltMove = (on: boolean): InboxMove => ({ kind: 'halt', chat: id, on })
+function halt(on: boolean): void {
+  if (on) asked.value = 'halt'
+  else void move(haltMove(on))
+}
 const orderMove = (order: InboxOrder, action: InboxOrder['actions'][number]): InboxMove => ({
   kind: 'order',
   chat: id,
@@ -94,7 +105,7 @@ function act(order: InboxOrder, action: InboxOrder['actions'][number]): void {
 }
 async function confirm(): Promise<void> {
   if (!asked.value) return
-  await move(orderMove(asked.value.order, asked.value.action))
+  await move(asked.value === 'halt' ? haltMove(true) : orderMove(asked.value.order, asked.value.action))
   asked.value = undefined
 }
 async function archive(): Promise<void> {
@@ -129,6 +140,7 @@ async function archive(): Promise<void> {
         :allowed="allowed"
         :locked="locked"
         @order="act"
+        @halt="halt"
       />
       <slot name="sessions" />
     </ScreenContent>
@@ -137,9 +149,9 @@ async function archive(): Promise<void> {
       <WaitingLine v-if="progress" class="mx-4 py-1" :text="progress" :late="t.waits.late" />
       <StaleNotice :stale="failed" @retry="retry" />
       <ConfirmDock
-        v-if="asked"
-        :question="t.inbox.confirm[asked.action](asked.order.agent)"
-        :action="t.inbox.action[asked.action]"
+        v-if="question"
+        :question="question.text"
+        :action="question.action"
         :locked="locked"
         @confirm="confirm"
         @cancel="asked = undefined"

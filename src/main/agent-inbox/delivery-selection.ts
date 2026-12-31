@@ -56,6 +56,9 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     )
   }
 
+  /** Ohne Fenster beginnt ein Auftrag nur, wenn der Nutzer ihn selbst auslöste (`./delivery-starts.ts`). */
+  const awaitsUser = (row: DeliveryRecord): boolean => runtime.starts?.holds(row, journal.deliveries.values()) ?? false
+
   function item<T extends DeliveryRecord>(row: T): (BundleItem & { row: T }) | undefined {
     const source = input().source(row)
     return source && { row, ...source }
@@ -80,7 +83,7 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
    * `inspected` sammelt, was der Durchgang schon entschieden hat.
    */
   function next(active: DeliveryRecord[], inspected: Set<string>, lastThread: string | undefined): Step | undefined {
-    const choices = startableRows(journal, active, inspected)
+    const choices = startableRows(journal, active, inspected).filter((row) => !awaitsUser(row))
     const row = nextCandidate(journal, choices, lastThread)
     if (!row) return undefined
     inspected.add(row.id)
@@ -153,5 +156,8 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
   const kindOf = (row: DeliveryRecord): AgentProfile['provider'] =>
     input().profile(row.recipient)?.provider ?? 'claude-code'
 
-  return { open, stopping, kindOf, refusal, next, refreshed, current, running, finishing, expired, deadline, begin }
+  return {
+    ...{ open, stopping, kindOf, refusal, awaitsUser, next, refreshed },
+    ...{ current, running, finishing, expired, deadline, begin }
+  }
 }

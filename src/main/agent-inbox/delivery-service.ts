@@ -15,6 +15,7 @@ import type { OpenDeliveryJournal, OpenInboxJournal } from '../ports/inbox-journ
 import type { Logger } from '../ports/logger'
 import { createRetry } from '../../shared/util/retry'
 import { createDeliveryFollows } from './delivery-follow'
+import { createDeliveryStarts } from './delivery-starts'
 import { createDeliveryStops, type DeliveryStops, type StopParts } from './delivery-stops'
 import { DeliveryEngine } from './delivery-engine'
 import type { DeliveryRuntime } from './delivery-turn'
@@ -39,6 +40,8 @@ interface DeliveryObserver {
    * Speichern scheiterte, sagt `stopping` ja. Danach kommt `changed`.
    */
   emergency(root: AbsolutePath): void
+  /** Der Nutzer schickte oder startete hier gerade selbst eine Nachricht (`send`, `begin`). */
+  permitted?(root: AbsolutePath): void
 }
 type WatchInbox = (
   root: AbsolutePath,
@@ -53,6 +56,9 @@ interface DeliveryServiceParts extends DeliveryRuntime, StopParts {
 
 class EnvironmentDelivery {
   readonly listeners = new Set<Listener>()
+  /** Wer den Ordner nur offen hält, ohne ihn zu zeigen; alle übrigen Abos stehen für ein Fenster oder den Tray. */
+  readonly unseen = new Set<Listener>()
+  readonly starts = createDeliveryStarts(() => this.shown())
   /** Der Zusteller, oder keiner ohne Journal; nach `waits` ein neuer Versuch. */
   engine: Promise<DeliveryEngine | undefined>
   /** Das Journal war gerade nicht zu öffnen (`busy`): Solange jemand den Ordner verfolgt, versucht es sich erneut. */
@@ -81,7 +87,7 @@ class EnvironmentDelivery {
     stops: DeliveryStops
   ) {
     this.root = root
-    this.parts = parts
+    this.parts = { ...parts, starts: this.starts }
     this.observers = observers
     this.remember = remember
     this.stops = stops
@@ -132,6 +138,18 @@ class EnvironmentDelivery {
   /** Der Stand dieses Ordners, sobald sein Journal arbeitet. */
   now(): DeliverySnapshot | undefined {
     return this.current?.snapshot()
+  }
+
+  /** Zeigt ihn ein Fenster, oder hält der Tray die Inbox im Hintergrund? */
+  shown(): boolean {
+    return this.listeners.size > this.unseen.size
+  }
+
+  /** Ein Fenster kam oder ging, oder der Nutzer schickte etwas. */
+  startsChanged(): void {
+    void this.current
+      ?.startsChanged()
+      .catch((error: unknown) => this.parts.log.error('Inbox-Zustellung fortsetzen', error))
   }
 
   runningCount(): number {
@@ -185,6 +203,7 @@ class EnvironmentDelivery {
 
   unfollow(): Promise<void> {
     this.unwatch()
+    this.starts.forget()
     this.retry.stop()
     return this.engine.then((engine) => engine?.suspend()).then(() => undefined)
   }
@@ -234,16 +253,25 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     sessionIds.add(id)
   }
 
-  function subscribe(root: AbsolutePath, onChange: Listener): Disposable {
+  /**
+   * `unseen`: Der Ordner ist nur offen, kein Fenster zeigt ihn. Dann beginnt nur, was der Nutzer selbst auslöst
+   * (`./delivery-starts.ts`). Was schon läuft, geht zu Ende, wenn das Fenster schließt und der Ordner offen bleibt.
+   */
+  function subscribe(root: AbsolutePath, onChange: Listener, { unseen = false } = {}): Disposable {
     if (ending) return { dispose() {} }
     const entry = environments.get(root) ?? new EnvironmentDelivery(root, runtime, remember, observers, kept)
     environments.set(root, entry)
+    const before = entry.shown()
     entry.listeners.add(onChange)
+    if (unseen) entry.unseen.add(onChange)
     entry.follow()
+    if (entry.shown() !== before) entry.startsChanged()
     return {
       dispose() {
         entry.listeners.delete(onChange)
+        entry.unseen.delete(onChange)
         if (!entry.listeners.size) void entry.unfollow()
+        else if (!entry.shown() && !unseen) entry.startsChanged()
       }
     }
   }
@@ -298,6 +326,11 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     return result
   }
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
+  /** Der Ordner, solange ihn jemand verfolgt. */
+  function opened(root: AbsolutePath): EnvironmentDelivery | undefined {
+    const entry = environments.get(root)
+    return entry?.listeners.size ? entry : undefined
+  }
   return {
     name: 'inbox.shutdown',
     /** Die Zuordnung für Sessions und für die spätere Kostenansicht. */
@@ -332,6 +365,28 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       const entry = environments.get(root)
       return entry?.waits || (!entry?.listeners.size && follows.waits(root))
     },
+    /**
+     * Der Nutzer schickte diese Nachricht gerade selbst; nur wer für ihn veröffentlicht, ruft das. Auch ohne Fenster
+     * beginnt sie dann. In einem Ordner, der nicht offen ist, gilt es nicht.
+     */
+    send(root: AbsolutePath, messageId: string): void {
+      const entry = opened(root)
+      if (!entry) return
+      entry.starts.send(messageId)
+      entry.startsChanged()
+      for (const observer of observers) observer.permitted?.(root)
+    },
+    /** Der Nutzer startet diese liegende Nachricht an den mitgelieferten Agenten. */
+    begin(root: AbsolutePath, messageId: string): void {
+      const entry = opened(root)
+      if (!entry) return
+      entry.starts.begin(messageId)
+      for (const observer of observers) observer.permitted?.(root)
+    },
+    /** Zeigt diesen Ordner ein Fenster, oder hält der Tray ihn im Hintergrund? */
+    shown: (root: AbsolutePath): boolean => environments.get(root)?.shown() ?? false,
+    /** Darf der mitgelieferte Agent über diese Nachricht nachdenken (`./delivery-starts.ts`)? */
+    mayBegin: (root: AbsolutePath, messageId: string): boolean => opened(root)?.starts.mayBegin(messageId) ?? false,
     observe(observer: DeliveryObserver): Disposable {
       observers.add(observer)
       return { dispose: () => void observers.delete(observer) }

@@ -89,6 +89,7 @@ export class DeliveryEngine {
       journal,
       active: this.active,
       threads: () => this.input.threads,
+      starts: runtime.starts,
       now: this.now,
       serial: (job) => this.serial(job),
       saveChanges: (change) => this.saveChanges(change),
@@ -114,7 +115,8 @@ export class DeliveryEngine {
   }
 
   snapshot(): DeliverySnapshot {
-    return deliverySnapshot(this.journal, this.active, this.revision, this.providers.shown(), this.now())
+    const { awaitsUser } = this.select
+    return deliverySnapshot(this.journal, this.active, this.revision, this.providers.shown(), this.now(), awaitsUser)
   }
 
   readonly runningCount = () => this.active.size
@@ -149,6 +151,13 @@ export class DeliveryEngine {
       if (this.enabled && stuckIds(this.journal, this.now()) !== this.reportedStuck) this.changed()
     })
   }
+
+  /** Es darf jetzt anderes von selbst beginnen als eben (`./delivery-starts.ts`). */
+  readonly startsChanged = () =>
+    this.serial(async () => {
+      this.changed()
+      await this.pump()
+    })
 
   resume(): void {
     this.enabled = true
@@ -243,7 +252,7 @@ export class DeliveryEngine {
   private async canStart(rows: DeliveryRecord[], profile: AgentProfile, bound?: SessionId): Promise<boolean> {
     if (bound && (await this.runtime.sessionBusy?.(bound).catch(() => true))) return false
     // Noch ist nichts reserviert: Nach dem Fortsetzen beginnt der Auftrag von vorn.
-    return !this.select.stopping() && this.select.current(rows, profile)
+    return !this.select.stopping() && !rows.some(this.select.awaitsUser) && this.select.current(rows, profile)
   }
 
   /** Womit das Bündel läuft, für alle Nachrichten dasselbe; spricht etwas dagegen, warten alle mit dem Grund. */

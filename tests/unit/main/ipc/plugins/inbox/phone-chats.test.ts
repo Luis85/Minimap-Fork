@@ -32,7 +32,7 @@ describe('lesen', () => {
     expect(rows).toMatchObject([{ id: threadId, agents: ['Reviewer'], excerpt: 'Soll ich?', asks: 'decision' }])
     const chat = await open(threadId)
     expect(chat.messages).toMatchObject([{ from: 'Reviewer', asks: { decision: true, ...question } }])
-    expect(chat.contacts).toEqual([{ address: 'agent:reviewer', name: 'Reviewer' }])
+    expect(chat.contacts).toEqual([{ address: 'agent:reviewer', name: 'Reviewer', readOnly: true }])
   })
 
   it('kürzt lange Nachrichten und nennt, wie viele ältere fehlen; eine offene Frage bleibt', async () => {
@@ -45,6 +45,15 @@ describe('lesen', () => {
     expect((await list('NOCH OFFEN')).rows).toHaveLength(1)
     expect((await list('unbekannt')).rows).toHaveLength(0)
     expect(messages.at(-1)).toMatchObject({ cut: true })
+  })
+
+  it('meldet der Zustellung genau die Nachrichten, die der Nutzer hier schickte (remote-control/504)', async () => {
+    const { threadId: chat, messageId: message } = await bench.writes('Soll ich?')
+    await act({ kind: 'answer', chat, message, note: 'Ja.' })
+    await act({ kind: 'send', chat, to: 'agent:reviewer', body: 'Und noch etwas.' })
+    const { messages } = await open(chat)
+    expect(bench.sent).toEqual(messages.flatMap(({ id, from }) => (from ? [] : [id])))
+    expect(bench.sent).toHaveLength(2)
   })
 
   it('kennt eine fremde Unterhaltung nicht', async () => {
@@ -63,6 +72,7 @@ describe('handeln', () => {
 
   it('schreibt keinem abgeschalteten Agenten', async () => {
     expect(await act({ kind: 'begin', to: 'agent:aus', body: 'Hallo' })).toEqual({ reason: 'recipient' })
+    expect(bench.sent).toEqual([])
     expect((await list()).rows).toEqual([])
   })
 

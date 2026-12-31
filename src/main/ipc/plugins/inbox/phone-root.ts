@@ -29,11 +29,13 @@ export async function openInbox({ coordinator, model }: InboxSources, context: A
 export function contactsOf({ profiles }: InboxSnapshot): InboxContact[] {
   const own = profiles
     .filter(({ activation, provider }) => provider === 'mailbox' || activation !== 'disabled')
-    .map(({ id, name, description }) => ({
+    .map(({ id, name, description, provider, capabilityProfile }) => ({
       address: `agent:${id}`,
       name,
-      ...(description && { role: description.slice(0, 120) })
+      ...(description && { role: description.slice(0, 120) }),
+      // Ein Postfach führt Minimap nicht aus; was sein Programm darf, weiß es nicht.
+      ...(provider !== 'mailbox' && capabilityProfile === 'read-only' && { readOnly: true as const })
     }))
   if (profiles.some(({ id }) => id === SHIPPED_AGENT_ID)) return own
-  return [{ address: `agent:${SHIPPED_AGENT_ID}`, name: SHIPPED_AGENT_NAME }, ...own]
+  return [{ address: `agent:${SHIPPED_AGENT_ID}`, name: SHIPPED_AGENT_NAME, readOnly: true }, ...own]
 }
