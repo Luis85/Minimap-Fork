@@ -1,3 +1,4 @@
+import { createStateSource } from '../../page/state-source'
 import { createRoutines } from '../../device-sessions'
 import { RECIPIENT } from '../../ports/data-folder'
 import type { RouteDependencies } from './route-dependencies'
@@ -20,6 +21,7 @@ export function routineParts(parts: RouteDependencies, feed: Parameters<typeof c
   return (
     parts.routineFile &&
     createRoutines({
+      changes: createStateSource<[]>(),
       file: parts.routineFile,
       events: parts.events,
       feed,

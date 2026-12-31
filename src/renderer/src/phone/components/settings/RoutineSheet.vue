@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
-import { Clock, Plus } from '@lucide/vue'
+import RoutineList from './RoutineList.vue'
 import { computed, watch, ref } from 'vue'
 import type { RoutineOrder, RoutineRow, RoutineConfig } from '../../../../../shared/remote/routines'
 import { changeRoutines } from '../../api/routines'
@@ -8,8 +8,9 @@ import { usePhone } from '../../composables/use-phone'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import BottomSheet from '../frame/BottomSheet.vue'
-import RowButton from '../ui/RowButton.vue'
-import GroupTitle from '../ui/GroupTitle.vue'
+
+import RoutineActions from './RoutineActions.vue'
+import RoutineDetail from './RoutineDetail.vue'
 import RoutineForm from './RoutineForm.vue'
 const props = defineProps<{ project: string; name: string }>()
 defineEmits<{ close: [] }>()
@@ -24,16 +25,30 @@ const editing = ref(false)
 const removing = ref(false)
 const selected = ref('')
 const row = computed(() => rows.value.find((item) => item.id === selected.value))
-const running = computed(() => row.value?.runs[0]?.status === 'running')
+const latest = computed(() => row.value?.runs[0])
+const stopping = ref('')
+let refreshPending = false
+function stopRun() {
+  const item = row.value
+  const run = latest.value
+  if (!item || !run || busy.value) return
+  stopping.value = run.id
+  void update({ kind: 'stop', id: item.id, revision: item.revision, run: run.id })
+}
 const title = computed(() =>
   editing.value ? (row.value ? words.value.edit : words.value.create) : (row.value?.config.name ?? words.value.title)
 )
 async function update(action: RoutineOrder['action']) {
-  if (busy.value) return
+  if (busy.value) {
+    if (action.kind === 'list') refreshPending = true
+    return
+  }
+  refreshPending = false
   busy.value = true
   const reply = await changeRoutines(send, { project: props.project, action })
   busy.value = false
   if ('reason' in reply) {
+    stopping.value = ''
     error.value = words.value.problem[reply.reason]
     return
   }
@@ -41,6 +56,7 @@ async function update(action: RoutineOrder['action']) {
   loaded.value = true
   rows.value = reply.rows
   if (action.kind === 'save' || action.kind === 'remove') back()
+  if (refreshPending && !editing.value && !removing.value) void load()
 }
 function save(config: RoutineConfig) {
   const previous = row.value
@@ -75,77 +91,19 @@ watch(
       <RoutineForm v-if="editing" :project="project" :initial="row?.config" :busy="busy" @save="save" @cancel="back" />
       <template v-else-if="row">
         <UButton variant="ghost" class="min-h-11" @click="back">{{ t.back }}</UButton>
-        <p class="text-sm text-muted">
-          {{ words.triggers[row.config.trigger] }} {{ row.config.trigger === 'daily' ? row.config.time : '' }}
-          {{ row.config.enabled ? '' : words.paused }}
-        </p>
-        <p class="whitespace-pre-wrap wrap-anywhere">{{ row.config.prompt }}</p>
-        <div v-if="removing" class="flex flex-wrap gap-2">
-          <p>{{ words.confirm }}</p>
-          <UButton color="error" class="min-h-11" :disabled="busy" @click="act('remove')">{{ t.remove }}</UButton
-          ><UButton variant="ghost" class="min-h-11" @click="removing = false">{{ t.cancel }}</UButton>
-        </div>
-        <div v-else class="flex flex-wrap gap-2 py-2">
-          <UButton class="min-h-11" :disabled="busy || running" @click="act('run')">{{
-            running ? words.status.running : words.run
-          }}</UButton>
-          <UButton
-            v-if="row.config.trigger !== 'manual'"
-            class="min-h-11"
-            variant="soft"
-            :disabled="busy || running"
-            @click="act('toggle')"
-            >{{ row.config.enabled ? words.pause : words.resume }}</UButton
-          >
-          <UButton
-            class="min-h-11"
-            color="neutral"
-            variant="ghost"
-            :disabled="busy || running"
-            @click="editing = true"
-            >{{ words.edit }}</UButton
-          >
-          <UButton
-            class="min-h-11"
-            color="error"
-            variant="ghost"
-            :disabled="busy || running"
-            @click="removing = true"
-            >{{ t.remove }}</UButton
-          >
-        </div>
-        <GroupTitle v-if="row.runs.length">{{ words.log }}</GroupTitle>
-        <details v-for="run in row.runs" :key="run.id" class="py-1">
-          <summary class="min-h-11 cursor-pointer py-2">
-            {{ words.status[run.status] }} · {{ words.triggers[run.source]
-            }}<span class="block text-sm text-muted"
-              >{{ new Date(run.started).toLocaleString() }}
-              {{ run.ended ? '– ' + new Date(run.ended).toLocaleTimeString() : '' }}</span
-            >
-          </summary>
-          <p class="text-sm text-muted wrap-anywhere">
-            {{ words.revision }} {{ run.revision }} · {{ run.agent || words.defaultAgent }}
-          </p>
-          <p v-if="run.result" class="whitespace-pre-wrap wrap-anywhere">{{ run.result }}</p>
-        </details>
+        <RoutineDetail :row="row">
+          <RoutineActions
+            v-model:removing="removing"
+            :row="row"
+            :busy="busy"
+            :stopping="stopping === latest?.id"
+            @act="act"
+            @edit="editing = true"
+            @stop="stopRun"
+          />
+        </RoutineDetail>
       </template>
-      <template v-else-if="loaded">
-        <p v-if="!rows.length" class="text-muted">{{ words.empty }}</p>
-        <RowButton
-          v-for="item in rows"
-          :key="item.id"
-          :title="item.config.name"
-          :icon="Clock"
-          @click="selected = item.id"
-        >
-          <span
-            >{{ item.config.enabled ? words.triggers[item.config.trigger] : words.paused }}
-            {{ item.config.trigger === 'daily' ? item.config.time : '' }}</span
-          >
-          <span v-if="item.runs[0]">{{ words.status[item.runs[0].status] }}</span></RowButton
-        >
-        <RowButton :icon="Plus" :title="words.create" plain @click="editing = true" />
-      </template>
+      <RoutineList v-else-if="loaded" :rows="rows" @select="selected = $event" @create="editing = true" />
     </div>
   </BottomSheet>
 </template>

@@ -5,7 +5,7 @@ const uuid = v.pipe(v.string(), v.uuid())
 const required = (max: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(max))
 const routineEvents = ['ticket.created', 'feature.completed', 'epic.completed'] as const
 export const routineTriggers = ['manual', 'daily', ...routineEvents] as const
-export const routineConfig = v.strictObject({
+const routineConfig = v.strictObject({
   name: required(80),
   prompt: required(4000),
   input: v.pipe(v.string(), v.maxLength(2000)),
@@ -15,7 +15,7 @@ export const routineConfig = v.strictObject({
   enabled: v.boolean()
 })
 export type RoutineConfig = v.InferOutput<typeof routineConfig>
-export const routineRun = v.object({
+const routineRun = v.object({
   id: uuid,
   started: v.number(),
   revision: v.number(),
@@ -29,8 +29,9 @@ export type RoutineRun = v.InferOutput<typeof routineRun>
 export const routineRow = v.object({ id: uuid, revision: v.number(), config: routineConfig, runs: v.array(routineRun) })
 export type RoutineRow = v.InferOutput<typeof routineRow>
 const target = { id: uuid, revision: v.number() }
-export const routineAction = v.variant('kind', [
+const routineAction = v.variant('kind', [
   v.strictObject({ kind: v.literal('list') }),
+  v.strictObject({ kind: v.literal('stop'), ...target, run: uuid }),
   v.strictObject({ kind: v.literal('save'), previous: v.optional(v.object(target)), config: routineConfig }),
   v.strictObject({ kind: v.picklist(['remove', 'run', 'toggle']), ...target })
 ])

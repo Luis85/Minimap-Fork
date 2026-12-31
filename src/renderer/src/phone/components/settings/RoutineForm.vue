@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import FormField from '../ui/FormField.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -17,17 +18,24 @@ const config = ref<RoutineConfig>(
 )
 const agents = ref<{ name: string; id: string }[]>([])
 const missing = computed(() => !!config.value.agent && !agents.value.some((item) => item.id === config.value.agent))
-onMounted(async () => {
+const failed = ref(false)
+async function loadAgents() {
+  failed.value = false
   const items = await listAgents(send)
-  if (Array.isArray(items))
+  if (!Array.isArray(items)) failed.value = true
+  else
     agents.value =
       items
         .find((item) => item.id === props.project)
         ?.team?.agents.filter((a) => a.provider === 'claude-code' && a.activation !== 'disabled' && !a.unapproved) ?? []
-})
+}
+onMounted(loadAgents)
 </script>
 <template>
-  <form class="grid min-w-0 gap-4" @submit.prevent="$emit('save', config)">
+  <form
+    class="grid min-w-0 gap-4"
+    @submit.prevent="$emit('save', { ...config, enabled: config.trigger === 'manual' || config.enabled })"
+  >
     <FormField :label="t.routines.name"><input v-model="config.name" required maxlength="80" /></FormField>
     <FormField :label="t.routines.trigger"
       ><select v-model="config.trigger">
@@ -45,10 +53,21 @@ onMounted(async () => {
         <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
       </select></FormField
     >
+    <p v-if="failed" role="alert" class="text-sm text-error">
+      {{ t.routines.agentError }}
+      <button type="button" class="min-h-11 underline" @click="loadAgents">{{ t.retry }}</button>
+    </p>
     <FormField :label="t.routines.prompt">
       <textarea v-model="config.prompt" required maxlength="4000" rows="3" />
     </FormField>
     <FormField :label="t.routines.input"><textarea v-model="config.input" maxlength="2000" rows="2" /></FormField>
+    <SwitchButton
+      v-if="config.trigger !== 'manual'"
+      class="min-h-11"
+      :on="config.enabled"
+      :label="t.routines.automatic"
+      @toggle="config.enabled = !config.enabled"
+    />
     <p class="text-sm text-muted">{{ t.routines.note }}</p>
     <div class="flex flex-wrap gap-2">
       <UButton

@@ -1,3 +1,4 @@
+import { createStateSource } from '@src/main/page/state-source'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { createRoutines } from '@src/main/device-sessions'
@@ -29,6 +30,7 @@ function setup(settings = config) {
   const publish = vi.fn()
   const stop = vi.fn()
   const service = createRoutines({
+    changes: createStateSource<[]>(),
     file: {
       read: () => ({ ok: true, value: content }),
       update(change) {
@@ -49,7 +51,7 @@ function setup(settings = config) {
       }
     }),
     lease: (_id, work) => work(),
-    policy: { allows: () => true },
+    policy: { allows: (_, use) => use.autonomous === true },
     events: { publish },
     feed: {
       every(handler) {
@@ -129,5 +131,35 @@ it('meldet ohne gespeichertes Ergebnis keinen Erfolg', async () => {
   failWrite()
   await vi.advanceTimersByTimeAsync(1)
   expect(publish).not.toHaveBeenCalled()
+  service.dispose()
+})
+it('stoppt nur den angezeigten Lauf und meldet dafür keinen Erfolg', async () => {
+  const { service, target, latest, publish } = setup()
+  service.order(root, { kind: 'run', ...target })
+  const stop = { kind: 'stop', ...target, run: latest()!.id } as const
+  service.order(root, stop)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(latest()?.status).toBe('interrupted')
+  expect(publish).not.toHaveBeenCalled()
+  service.order(root, { kind: 'run', ...target })
+  expect(service.order(root, stop)).toEqual({ reason: 'conflict' })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(latest()?.status).toBe('done')
+  service.dispose()
+})
+it('behält beim Bearbeiten das Protokoll und entfernt es mit der Routine', async () => {
+  const { service, target, ticket, prompts } = setup()
+  const saved = first(service.order(root, { kind: 'save', previous: target, config: { ...config, enabled: false } }))
+  ticket(root)
+  expect(prompts).toHaveLength(0)
+  const next = { id: saved.id, revision: saved.revision }
+  for (let i = 0; i < 11; i++) {
+    service.order(root, { kind: 'run', ...next })
+    await vi.advanceTimersByTimeAsync(1)
+  }
+  const edited = first(service.order(root, { kind: 'save', previous: next, config }))
+  expect(edited.runs).toHaveLength(10)
+  expect(edited.runs[0]?.revision).toBe(next.revision)
+  expect(service.order(root, { kind: 'remove', id: edited.id, revision: edited.revision })).toEqual({ rows: [] })
   service.dispose()
 })

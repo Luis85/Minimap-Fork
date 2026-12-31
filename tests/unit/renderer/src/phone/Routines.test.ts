@@ -51,3 +51,52 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
   await click(page, 'Jetzt starten')
   expect(page.get('dialog details').text()).toContain('Alles geprüft')
 })
+
+it('zeigt den laufenden Auftrag und stoppt genau diesen Lauf', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+  narrow()
+  stubResize()
+  const computer = fakeComputer()
+  Object.assign(computer.state, { inbox: true, start: true, control: true })
+  const run = {
+    id: crypto.randomUUID(),
+    source: 'daily',
+    agent: '',
+    revision: 2,
+    started: 1,
+    status: 'running'
+  } as const
+  const row: RoutineRow = {
+    id: crypto.randomUUID(),
+    revision: 2,
+    config: {
+      name: 'Morgenbericht',
+      prompt: 'Fasse zusammen',
+      input: 'Offene Punkte',
+      enabled: true,
+      trigger: 'daily',
+      agent: '',
+      time: '09:15'
+    },
+    runs: [run]
+  }
+  const actions: RoutineOrder['action'][] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    if (path !== '/routines') return computer.fetch(path, init)
+    const { action }: RoutineOrder = JSON.parse(String(init.body))
+    if (action.kind === 'stop') {
+      actions.push(action)
+      row.runs = [{ ...run, status: 'interrupted', ended: 10 }]
+    }
+    return Response.json({ rows: [row] })
+  })
+  const page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  await click(page, 'Routinen')
+  await page.get('dialog [data-slot=row]').trigger('click')
+  await settle()
+  expect(page.get('dialog [role=status]').text()).toContain('Läuft')
+  await click(page, 'Lauf stoppen')
+  expect(actions).toEqual([{ kind: 'stop', revision: 2, id: row.id, run: run.id }])
+  expect(page.get('dialog [role=status]').text()).toContain('Unterbrochen')
+})

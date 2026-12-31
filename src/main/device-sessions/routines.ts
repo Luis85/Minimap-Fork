@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { routineKey, routineRunKey } from '../../shared/contract/events/workflow'
-import { createStateSource } from '../page/state-source'
 import type { CoreEvent } from '../../shared/contract/events'
 import type { RoutineOrder, RoutineReply, RoutineRun } from '../../shared/remote/routines'
 import { hasCredentials } from '../../shared/util/credentials'
@@ -10,9 +9,10 @@ import type { EventSink } from '../ports/event-sink'
 import type { ProfileDocument } from '../ports/profile-document'
 import { routineStore, type StoredRoutine } from './routine-store'
 import { routineTurn, type TurnParts, type Outcome } from './routine-turn'
-import type { WakeFeed } from './sources'
+import type { RemoteSources, WakeFeed } from './sources'
 
 interface Parts extends TurnParts {
+  changes: ReturnType<RemoteSources['screenChanges']>
   file: ProfileDocument
   events: EventSink
   feed: Pick<WakeFeed, 'every'> | undefined
@@ -30,7 +30,7 @@ const conflict = { reason: 'conflict' } as const
 export type RoutineService = ReturnType<typeof createRoutines>
 
 export function createRoutines(parts: Parts) {
-  const changes = createStateSource<[]>()
+  const { changes } = parts
   const store = routineStore(parts.file, changes.emit)
   const active = new Map<string, AbortController>()
   let disposed = false
@@ -90,51 +90,79 @@ export function createRoutines(parts: Parts) {
       started: Date.now(),
       status: 'running'
     }
+    const previous = row.runs
     if (day) row.day = day
     row.runs = [run, ...row.runs].slice(0, 10)
-    if (!store.write(rows)) return storage
+    if (!store.write(rows)) {
+      // Bei einem weiteren Treffer im selben Takt keinen ungestarteten Lauf mitschreiben.
+      row.runs = previous
+      if (day) delete row.day
+      return storage
+    }
     const control = new AbortController()
     active.set(row.id, control)
     void execute(row, run, data, control)
-    return store.list(rows, row.root)
+    return list(rows, row.root)
+  }
+
+  function save(
+    rows: StoredRoutine[],
+    root: AbsolutePath,
+    config: StoredRoutine['config'],
+    row?: StoredRoutine
+  ): RoutineReply {
+    if (hasCredentials(JSON.stringify(config))) return { reason: 'invalid' }
+    if (row) {
+      row.config = config
+      row.revision++
+    } else {
+      if (rows.filter((item) => item.root === root).length >= 20) return { reason: 'limit' }
+      rows.push({ id: randomUUID(), root, config, revision: 1, runs: [] })
+    }
+    return store.write(rows) ? list(rows, root) : storage
+  }
+
+  function list(rows: StoredRoutine[], root: AbsolutePath) {
+    const shown = store.list(rows, root)
+    for (const item of shown.rows) {
+      const run = item.runs[0]
+      if (run && unsaved.has(item.id)) run.status = 'storage'
+    }
+    return shown
   }
 
   function order(root: AbsolutePath, action: Action): RoutineReply {
     if (!open(root)) return { reason: 'unavailable' }
     const rows = store.read()
     if (!rows) return storage
-    if (action.kind === 'list') {
-      const shown = store.list(rows, root)
-      for (const item of shown.rows) {
-        const run = item.runs[0]
-        if (run && unsaved.has(item.id)) run.status = 'storage'
-      }
-      return shown
-    }
+    if (action.kind === 'list') return list(rows, root)
+    if (action.kind === 'save' && !action.previous) return save(rows, root, action.config)
     const target = action.kind === 'save' ? action.previous : action
     const row = rows.find((item) => item.root === root && item.id === target?.id)
-    if (target && (!row || row.revision !== target.revision || active.has(row.id))) return conflict
-    if (action.kind === 'save') {
-      const { config } = action
-      if (hasCredentials(JSON.stringify(config))) return { reason: 'invalid' }
-      if (row) {
-        row.config = config
-        row.revision++
-      } else {
-        if (rows.filter((item) => item.root === root).length >= 20) return { reason: 'limit' }
-        rows.push({ id: randomUUID(), root, config, revision: 1, runs: [] })
-      }
-    } else if (row) {
-      if (action.kind === 'run') return start(rows, row, 'manual')
-      if (action.kind === 'remove') {
-        rows.splice(rows.indexOf(row), 1)
-        unsaved.delete(row.id)
-      } else {
-        row.config.enabled = !row.config.enabled
-        row.revision++
-      }
+    if (!row || row.revision !== target?.revision) return conflict
+    return manage(rows, row, action)
+  }
+
+  function manage(rows: StoredRoutine[], row: StoredRoutine, action: Exclude<Action, { kind: 'list' }>): RoutineReply {
+    const { root } = row
+    const control = active.get(row.id)
+    if (action.kind === 'stop') {
+      // Ein alter Bildschirm darf nie einen inzwischen neu gestarteten Lauf beenden.
+      if (!control || row.runs[0]?.id !== action.run) return conflict
+      control.abort()
+      return list(rows, root)
     }
-    return store.write(rows) ? store.list(rows, root) : storage
+    if (control) return conflict
+    if (action.kind === 'remove') {
+      rows.splice(rows.indexOf(row), 1)
+      if (!store.write(rows)) return storage
+      unsaved.delete(row.id)
+      return list(rows, root)
+    }
+    if (unsaved.has(row.id)) return storage
+    if (action.kind === 'run') return start(rows, row, 'manual')
+    const config = action.kind === 'save' ? action.config : { ...row.config, enabled: !row.config.enabled }
+    return save(rows, root, config, row)
   }
 
   function tick() {

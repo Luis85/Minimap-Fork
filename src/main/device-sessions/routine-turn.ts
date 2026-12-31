@@ -3,7 +3,7 @@ import type { RoutineConfig, RoutineRun } from '../../shared/remote/routines'
 import { hasCredentials } from '../../shared/util/credentials'
 import type { IsolatedAssistants } from '../ports/isolated-assistant'
 import type { UnattendedAccount } from '../ports/unattended-account'
-import type { ProviderPolicy } from '../providers'
+import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { Terminals } from '../terminal'
 import type { AgentProfiles } from './sources'
 
@@ -11,7 +11,7 @@ export interface TurnParts {
   agents: () => AgentProfiles | undefined
   accounts: UnattendedAccount
   assistants: IsolatedAssistants
-  policy: Pick<ProviderPolicy, 'allows'>
+  policy: { allows(root: string, use: ProviderUse): boolean }
   lease: Terminals['withBackgroundLease']
   closed(root: AbsolutePath): Promise<boolean>
 }
@@ -24,7 +24,7 @@ async function roleOf(parts: TurnParts, root: AbsolutePath, id: string) {
   return { body, model: model === 'default' ? 'sonnet' : model }
 }
 
-export interface RoutineTask {
+interface RoutineTask {
   root: AbsolutePath
   config: RoutineConfig
   run: RoutineRun
@@ -42,7 +42,13 @@ export async function routineTurn(parts: TurnParts, task: RoutineTask): Promise<
   const assistant = parts.assistants(account)
   const role = await roleOf(parts, root, config.agent)
   if (!assistant || !role) return blocked
-  const target = { instanceId: account, kind: 'native', model: role.model, profile: 'read-only' } as const
+  const target = {
+    instanceId: account,
+    kind: 'native',
+    model: role.model,
+    profile: 'read-only',
+    autonomous: true
+  } as const
   const allowed = () =>
     task.current() &&
     !signal.aborted &&
