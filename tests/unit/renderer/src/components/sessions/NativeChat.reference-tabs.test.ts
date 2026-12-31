@@ -140,6 +140,46 @@ it.each(timings)(
   }
 )
 
+it('bewahrt die Verwerfentscheidung beim doppelten Schließen vor der ersten Antwort', async () => {
+  const { chat, tabs, tab, editing } = await reopenInSplitTab()
+  const saving = deferred<{ reason: 'storage' }>()
+  const { wrapper, api, start, server } = chat
+  api.native.saveDraft.mockReturnValueOnce(saving.promise)
+  await wrapper.get('form textarea').setValue(input)
+  const closing = tabs.closeTab(tab)
+  await flushPromises()
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+  const again = tabs.closeTab(tab)
+  await flushPromises()
+  expect(editing.asking).toBeUndefined()
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+
+  saving.resolve({ reason: 'storage' })
+  await flushPromises()
+  const question = expectChatQuestion(chat)
+  question.resolve('discard')
+  await flushPromises()
+  // Auch im Fehlerfall den zweiten Dialog beantworten, um den gespeicherten
+  // Entwurf nach dem Schließen des ersten Versuchs prüfen zu können.
+  expect.soft(editing.asking?.message).toContain(file)
+  if (editing.asking?.message === question.message) {
+    editing.asking.resolve('cancel')
+    await flushPromises()
+  }
+  expectFileQuestion(editing)
+  const pause = await refuseWithPause(chat)
+  expectFileQuestion(editing).resolve('discard')
+  expect(await closing).toBe(true)
+  expect(await again).toBe(false)
+  expect(tabs.tabList.map(({ id }) => id)).not.toContain(tab)
+  await closeChat(wrapper)
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+  expect.soft(server.saved.text).toBe('')
+  expect(expectWaitingItems(chat).id).toBe(pause.id)
+  expect(start).toHaveBeenCalledOnce()
+})
+
 it('sichert den verworfenen Text auch beim zweiten Schließen vor der Schreibantwort nicht', async () => {
   const split = await parkWhileSaving()
   const { chat, tab, tabs, finishFile, pause } = split
