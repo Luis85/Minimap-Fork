@@ -1,1 +1,1 @@
-(2026-12-31 13:53 UTC) Auf #428 ab c13d62d663, main bis c192afbe31 lokal gemergt. 490 und Abgleich mit #455 in Arbeit.
+(2026-12-31 15:05 UTC) Für #428 geliefert auf arbeit/codex1-release-gemeinsam 709f3fc8dce6767aa2ad7e5d3aec85bbff7acfa4 mit c192afbe31 und 490. Tests zu 490, Typen und check:push grün. Zeitlimit phone-chats.test.ts:38 auch auf main, separat gemeldet. 127 und 534 nicht enthalten.
