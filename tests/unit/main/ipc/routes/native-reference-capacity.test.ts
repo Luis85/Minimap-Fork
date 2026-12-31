@@ -79,12 +79,12 @@ function createContext(contexts: WorkContexts, title: string, entries: (typeof g
 
 type App = Awaited<ReturnType<typeof app>>
 
-async function greet({ call, window }: App, contexts: WorkContexts, count: 48 | 49) {
+async function greet({ call, window }: App, contexts: WorkContexts, count: 48 | 49, commandId: string) {
   const { snapshot } = valueOf(await call(native.open, 'codex', window))
   const { sessionId } = snapshot
   const origin = valueOf(await createContext(contexts, 'Anfang', []))
   expect(await contexts.attachSession(env, origin.id, snapshot, undefined, true)).toEqual({ value: true })
-  const first = { sessionId, commandId: 'frage', prompt: greeting, options, references: [] }
+  const first = { sessionId, commandId, prompt: greeting, options, references: [] }
   const { history } = valueOf(await call(native.start, first, window))
   const answer = history[0]?.events.find((event) => event.kind === 'text-delta')
   if (answer?.kind !== 'text-delta') throw Error('Antwort zum Zitieren fehlt')
@@ -118,7 +118,7 @@ async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaite
   return { workContext: { id, ...attached }, selection, links, initialGrants, grants }
 }
 
-async function setup(count: 48 | 49) {
+async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
   const store = memoryWorkContextStore()
   const contexts = createWorkContexts(store, files)
   onTestFinished(() => contexts.dispose())
@@ -127,7 +127,7 @@ async function setup(count: 48 | 49) {
   const starts: NativeStart[] = []
   let current = await app(data, contexts, starts)
   onTestFinished(() => current.sessions.dispose())
-  const chat = await greet(current, contexts, count)
+  const chat = await greet(current, contexts, count, greetingId)
   const {
     draft,
     snapshot: { sessionId }
@@ -274,15 +274,58 @@ it('weist 51 Verweise auch mit neuer Kennung ab', async () => {
 type Row = Draft['items'][number]
 type Change = (row: Row) => Row | undefined
 
-async function rejectQueued(change: Change) {
-  const chat = await setup(49)
+async function queued(greetingId?: string) {
+  const chat = await setup(49, greetingId)
   const { text, quote, references } = chat.draft
   const original = { id: 'ursprung', text, quote, references, options }
   const other = { id: 'danach', text: 'Weitere Frage', quote: '', references: [], options }
   const first = { revision: 'r2', text: '', quote: '', references: [], items: [original, other] }
   await chat.save(first, chat.draft.revision)
   const input = chat.request(chat.draft, original.id)
+  return { chat, original, other, first, input }
+}
 
+function expectRecoveryId(id: string | undefined, previous: string) {
+  const token = id?.split(':')[1]
+  expect.soft(is(pipe(string(), uuid()), token)).toBe(true)
+  expect.soft(id).toBe(`recover:${token}:${previous}`)
+}
+
+it('sichert die Pause nach einem Schreibfehler auch ohne das sendende Fenster', async () => {
+  const { chat, original, other, first, input } = await queued()
+  const update = vi.spyOn(chat.data, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
+  const reply = await chat.sendFromOtherWindow(input)
+  expect.soft(update.mock.calls[0]?.[0]).toMatch(/^native-chats\/.+\.jsonl$/)
+  expect.soft(reply).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
+
+  // Spätestens beim Beenden wiederholt der Kern die gescheiterte Sicherung.
+  const { draft, history } = valueOf(await chat.reopen())
+  await expectNoDelivery(chat, original.id)
+  expect.soft(history).toMatchObject([firstTurn])
+  if (!draft) throw Error('Gesicherte Warteschlange fehlt')
+  const id = draft.items[0]?.id
+  expectRecoveryId(id, original.id)
+  expect.soft(draft.revision).not.toBe(first.revision)
+  expect(draft).toStrictEqual({ ...first, revision: draft.revision, items: [{ ...original, id }, other] })
+})
+
+it('lässt die durch eine abgeschlossene Sendung ersetzte Zeile bei 51 Verweisen unverändert', async () => {
+  const commandId = `send:${crypto.randomUUID()}:ursprung`
+  const { chat, original, first, input } = await queued(commandId)
+  const sent = { ...firstTurn, commandId }
+  expect(valueOf(await chat.read()).history).toMatchObject([sent])
+  const reply = await chat.sendFromOtherWindow(input)
+  expect.soft(reply).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
+  expect.soft(valueOf(await chat.read()).draft).toStrictEqual(first)
+  const restored = valueOf(await chat.reopen())
+  await expectNoDelivery(chat, original.id)
+  expect.soft(restored.history).toMatchObject([sent])
+  expect(restored.draft).toStrictEqual(first)
+})
+
+async function rejectQueued(change: Change) {
+  const { chat, original, other, first, input } = await queued()
+  const { references } = original
   // Eine Ansicht sortiert um, während die andere noch die frühere Fassung kennt.
   const current = change(original)
   const saved = {
@@ -308,9 +351,7 @@ it('pausiert bei 51 Verweisen die umsortierte Zeile vor der Antwort ans andere F
   const { revision } = draft
   const id = draft.items[1]?.id
   expect.soft(revision).not.toBe(saved.revision)
-  const token = id?.split(':')[1]
-  expect.soft(is(pipe(string(), uuid()), token)).toBe(true)
-  expect.soft(id).toBe(`recover:${token}:${original.id}`)
+  expectRecoveryId(id, original.id)
   expect.soft(reply).toStrictEqual({
     reason: 'invalid',
     referenceCount: 51,
