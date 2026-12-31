@@ -4,6 +4,7 @@
  */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { remotePaths } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { click, open, pairedPage, settle } from './phone-page'
@@ -28,6 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {
+  setLanguage('de')
   vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -68,6 +70,12 @@ it('zeigt die Gesamtzahl im Chat und verwirft den Hinweis beim nächsten Versuch
   })
   await sendWithFile(page)
   expect(page.get('[role=alert]').text()).toBe(limit)
+  expectDraft(page)
+  setLanguage('en')
+  await settle()
+  expect(page.get('[role=alert]').text()).toBe('This request has 51 references and the limit is 50.')
+  setLanguage('de')
+  await settle()
   expectDraft(page)
 
   vi.stubGlobal('fetch', computer.fetch)

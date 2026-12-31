@@ -155,6 +155,50 @@ describe('Liste', () => {
 })
 
 describe('Abzweigen', () => {
+  it('sendet nach einer zu großen Auswahl nur den korrigierten Zweig', async () => {
+    talk()
+    const file = { kind: 'file', id: 'Plan.md' } as const
+    computer.finds.set('', {
+      sessions: [],
+      tickets: [],
+      more: [],
+      files: [{ ...file, parts: [{ text: file.id, match: false }] }]
+    })
+    computer.starts.push({ reason: 'failed', referenceCount: 51 }, { row: begun('neu', 'Notizen prüfen') })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
+    const page = await pairedPage()
+    await open(page)
+    await page
+      .findAll('.message button')
+      .filter((item) => item.text() === 'Abzweigen')
+      .at(-1)!
+      .trigger('click')
+    await page.get('textarea').trigger('focusin')
+    await click(page, 'Hinzufügen')
+    await click(page, 'Aus Minimap')
+    await page.get('dialog .hit').trigger('click')
+    await click(page, 'Schließen')
+    await page.get('textarea').setValue('Notizen prüfen')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(order()).toMatchObject({ folder: 'branch', prompt: 'Notizen prüfen', mentions: [file] })
+    expect(page.get('.view [role="alert"]').text()).toBe(
+      'Dieser Auftrag enthält 51 Verweise, zulässig sind höchstens 50.'
+    )
+    expect(page.get('textarea').element.value).toBe('Notizen prüfen')
+    await click(page, 'Plan.md entfernen')
+    expect(page.text()).not.toContain('Erneut versuchen')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(order()).toMatchObject({
+      folder: 'branch',
+      prompt: 'Notizen prüfen',
+      branches: [{ session: 'a', turn: 't1' }]
+    })
+    expect(order()).not.toHaveProperty('mentions')
+    expect(page.get('.view h1').text()).toBe('Notizen prüfen')
+  })
+
   it('beginnt mit der Nachricht einen eigenen Chat, auch im Lauf, und lässt diesen, wie er ist', async () => {
     talk({ status: 'running' })
     computer.starts.push({ row: begun('neu', 'Lieber JSON') })
