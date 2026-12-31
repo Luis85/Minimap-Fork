@@ -314,3 +314,35 @@ it('sperrt nach Wiederverbindung die anderswo übernommene Zeile schon vor der A
   expect(server.saved).toMatchObject({ text: input, items: [second] })
   expect(start).not.toHaveBeenCalled()
 })
+
+it('erkennt beim Wiederverbinden die eigene Zeile mit neuer Kennung schon vor der Schreibantwort', async () => {
+  const { wrapper, row, api, server, start } = await windowWithPausedRow()
+  const saving = deferred<void>()
+  api.answer(native.saveDraft, async ({ draft }) => {
+    server.saved = draft
+    await saving.promise
+    return { value: true }
+  })
+  try {
+    await editQueued(wrapper, reworded)
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.saveDraft).toHaveBeenCalledOnce()
+    expect(server.saved.revision).not.toBe('r1')
+    expect(server.saved.items[0]?.id).not.toBe(row.id)
+    expect(server.saved.items[0]?.text).toBe(reworded)
+    const { sessionId } = props
+    api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+    await flushPromises()
+    expect(wrapper.find('.queue .stored').exists()).toBe(false)
+    paused(wrapper, [reworded, second.text])
+  } finally {
+    saving.resolve()
+  }
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
+  expect(start).not.toHaveBeenCalled()
+  expect(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect(wrapper.get<HTMLButtonElement>('.queue .next').element.disabled).toBe(false)
+  paused(wrapper, [reworded, second.text])
+})
