@@ -40,6 +40,8 @@ export interface Sources {
    * Nutzer zugelassen hat. Fehlt die Zustimmung oder scheitert ein Befehl, läuft der Schritt trotzdem und sagt, was fehlt.
    */
   furnish: (root: AbsolutePath, path: AbsolutePath, signal?: AbortSignal) => Promise<void>
+  /** Die Uhr für die Abstände vergeblicher Versuche, in Millisekunden. */
+  now?: () => number
 }
 
 export function read(data: Sources['data']) {
