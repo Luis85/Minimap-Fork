@@ -316,3 +316,14 @@ describe('CanvasNode', () => {
     })
   })
 })
+
+it('zeigt UML-Fächer als Text und öffnet dasselbe Eingabefeld wie für andere Karten', async () => {
+  const text = 'Suche\n---\n+ finden<T>()'
+  const { wrapper, editing, draft } = open({ node: { text, minimap: { kind: 'uml-class' } } })
+  expect(wrapper.findAll('.section').map((section) => section.text())).toEqual(['Suche', '+ finden<T>()'])
+  draft.value = text
+  editing.value = 'n1'
+  await wrapper.vm.$nextTick()
+  expect(wrapper.get('textarea').element.value).toBe(text)
+  wrapper.unmount()
+})
