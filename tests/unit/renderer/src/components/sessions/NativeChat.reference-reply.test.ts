@@ -218,7 +218,9 @@ it('behält die späte Ablehnung, wenn eine weitere Datei das Schließen des Tab
   expect(tabs.frontTab?.id).toBe(tab)
   await vi.advanceTimersByTimeAsync(180)
   expect(chat.wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
-  expect.soft(chat.wrapper.findAll('section.queue li [role="status"]')[0]?.text()).toBe(warning)
+  expect
+    .soft(chat.wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text()))
+    .toEqual([warning])
   const { api, pinia } = chat
   const queueId = () => useNativeChatStore(pinia).existing(sessionId)?.queue.items[0]?.id
   expect.soft(queueId()).toBe(pause.id)
@@ -240,6 +242,7 @@ it('behält die späte Ablehnung, wenn eine weitere Datei das Schließen des Tab
   await vi.advanceTimersByTimeAsync(180)
   expect.soft(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
   paused(wrapper, [first.text, second.text])
+  expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
   expect(queueId()).toBe(pause.id)
   expect.soft(chat.server.saved.text).toBe(input)
   expect(chat.start).toHaveBeenCalledOnce()
