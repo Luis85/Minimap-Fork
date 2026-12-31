@@ -6,7 +6,7 @@
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { composerField, recipientMenu } from '../../composer/recipient-menu'
+import { composerField, recipientMenu } from '../../composables/use-recipient-menu'
 import { inject, provide, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { Plus } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'

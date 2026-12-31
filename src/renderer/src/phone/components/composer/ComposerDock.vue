@@ -6,7 +6,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, provide, shallowRef, ref, watch } from 'vue'
 import type { InboxContact } from '../../../../../shared/inbox-view'
-import { composerField } from '../../composer/recipient-menu'
+import { composerField } from '../../composables/use-recipient-menu'
 import { useComposerAgent } from '../../composables/use-composer-agent'
 import AgentRecipient from '../agent-chats/AgentRecipient.vue'
 import AgentMessage from './AgentMessage.vue'

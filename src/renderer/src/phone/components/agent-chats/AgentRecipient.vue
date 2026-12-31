@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { composerField, recipientMenu } from '../../composer/recipient-menu'
+import { composerField, recipientMenu } from '../../composables/use-recipient-menu'
 import { computed, nextTick, inject, ref } from 'vue'
 import { Check, ChevronDown, Bot } from '@lucide/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
