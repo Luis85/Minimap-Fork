@@ -1,6 +1,7 @@
 /** Die Auswahl für eine neue Session: was davon im Angebot des Rechners steht, sonst dessen Vorgabe. */
 import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { RemoteOffer, RemoteProvider, RemoteStart } from '../../../../shared/remote'
+import { MAX_NATIVE_REFERENCES } from '../../../../shared/sessions/native-context'
 import type { StartProblem } from '../api/starts'
 import type { StartDefaults } from '../defaults-store'
 import type { ChoicePart, KeptChoice } from '../start-store'
@@ -119,7 +120,10 @@ export function draftingWith(offer: RemoteOffer, provider?: string): RemoteOffer
 }
 
 /** Der Grund als Satz, mit dem Worktree, der dabei entstand und bleibt. */
-export function startProblemText({ reason, worktree }: StartProblem, words: RemoteText): string {
-  const why = words.startProblem[reason]
+export function startProblemText({ reason, worktree, referenceCount }: StartProblem, words: RemoteText): string {
+  const why =
+    referenceCount === undefined
+      ? words.startProblem[reason]
+      : words.tooManyReferences(referenceCount, MAX_NATIVE_REFERENCES)
   return worktree === undefined ? why : `${why} ${words.worktreeKept(worktree)}`
 }

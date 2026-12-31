@@ -6,6 +6,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { RemoteQueued } from '../../../../../shared/remote'
+import { MAX_NATIVE_REFERENCES } from '../../../../../shared/sessions/native-context'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenBar from '../frame/ScreenBar.vue'
 
@@ -15,6 +16,8 @@ const t = useRemoteText()
 /** Ist offen, ob die erste ankam, entscheidet der Nutzer über sie. */
 const doubtful = computed(() => (props.waiting.unclear ? props.waiting.messages[0] : undefined))
 const reason = computed(() => {
+  const { referenceCount } = props.waiting
+  if (referenceCount !== undefined) return t.value.tooManyReferences(referenceCount, MAX_NATIVE_REFERENCES)
   const { unclear, why } = t.value.waiting
   return doubtful.value ? unclear : why[props.waiting.why ?? 'blocked']
 })

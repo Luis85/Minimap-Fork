@@ -22,7 +22,7 @@ export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
 /**
  * `forbidden`: Dem Gerät fehlt das Recht. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe nennt der Rechner
- * (`RemoteInputRefusal`).
+ * (`RemoteInputRefusal`). Bei zu vielen Verweisen nennt er zu `unsuited` auch die endgültige Anzahl.
  */
 export type Delivery =
   | 'done'
@@ -34,6 +34,7 @@ export type Delivery =
   | 'closed'
   | 'busy'
   | 'unsuited'
+  | { reason: 'unsuited'; referenceCount: number }
   | 'command'
   | 'handed'
   | 'no-file'
@@ -60,21 +61,22 @@ export async function readEarlier(send: Send, id: string, before: number): Promi
   return read(remoteHistory, await patient(() => send(historyPath(id, before))))
 }
 
-function refusalIn(text: string) {
-  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
-  return refused.success ? refused.output : undefined
-}
+type Lost = (missing: readonly RemoteMentionRef[]) => void
 
 /** Ohne lesbaren Grund gilt der Stand als veraltet. Scheiterte das Übergeben, kann ein Teil schon angekommen sein. */
-function refusedFor(text: string): Delivery {
-  const reason = refusalIn(text)?.reason ?? 'changed'
+function refusedFor(text: string, lost?: Lost): Delivery {
+  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
+  if (!refused.success) return 'changed'
+  const { reason, missing, referenceCount } = refused.output
+  if (missing) lost?.(missing)
+  if (referenceCount !== undefined) return { reason: 'unsuited', referenceCount }
   return reason === 'failed' ? 'unconfirmed' : reason
 }
 
-function delivered(answer: Answer): Delivery {
+function delivered(answer: Answer, lost?: Lost): Delivery {
   if ('reason' in answer) return 'offline'
   if (answer.status === 204) return 'done'
-  if (answer.status === 409) return refusedFor(answer.text)
+  if (answer.status === 409) return refusedFor(answer.text, lost)
   return answer.status === 403 ? 'forbidden' : 'unconfirmed'
 }
 
@@ -104,7 +106,7 @@ export async function sendPrompt(
   send: Send,
   target: { id: string; sequence: number },
   { request, text, images, files, mentions }: Message,
-  lost?: (missing: readonly RemoteMentionRef[]) => void
+  lost?: Lost
 ): Promise<Delivery> {
   const order = {
     ...{ ...target, request, prompt: text },
@@ -113,9 +115,7 @@ export async function sendPrompt(
     ...(mentions.length && { mentions: mentions.map(refOf) })
   }
   const answer = await settled(send, remotePaths.prompt, order, { tries: LOST_TRIES })
-  const missing = 'text' in answer && answer.status === 409 ? refusalIn(answer.text)?.missing : undefined
-  if (missing) lost?.(missing)
-  const result = delivered(answer)
+  const result = delivered(answer, lost)
   return result === 'offline' ? 'unconfirmed' : result
 }
 
