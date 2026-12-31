@@ -222,7 +222,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     projects,
     go
   })
-  const target = useTarget({ route, opened, rows, openAside })
+  const target = useTarget({ route, opened, rows, openAside, agents: inbox.showingAgents })
   watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
   const { composing, named, problemHere, startingHere, startingElsewhere, unattachedHere, written } = useSheet({
     rows,

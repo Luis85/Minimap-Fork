@@ -1,10 +1,12 @@
 # Agenten-Chats in Remote Control Mobile
 
-[Stand 09](../README.md) · [Prüfwege](../abnahme.md) · [App-Code](https://github.com/Luis85/Minimap-Fork/tree/concept/system-design-minimap/src/renderer/src/phone)
+[Impeccable-Review](review.md) · [Stand 09](../README.md) · [Prüfwege](../abnahme.md) · [App-Code](https://github.com/Luis85/Minimap-Fork/tree/concept/system-design-minimap/src/renderer/src/phone)
 
 Die Bilder zeigen den gebauten Handy-Client in Chromium mit einer nachgestellten Gegenstelle. Die Vorschau und die Nachrichten sind getrennte Testdaten. Ein echter Modelllauf und die Abnahme auf dem iPhone stehen aus.
 
 ## Ansichten wechseln
+
+Beim ersten Öffnen von **Chats** siehst du die Agenten, sobald der Rechner sie anbietet.
 
 1. Im Gespräch, im Archiv oder in einem anderen Reiter unten auf **Chats** tippen. Die zuletzt gewählte Übersicht öffnet sich.
 2. Noch einmal auf **Chats** tippen. Die Ansicht wechselt zwischen **Sessions** und **Agenten**. Sobald die Übersicht sichtbar ist, genügt dafür ein Tipp. Es gibt kein Zeitlimit.
@@ -17,11 +19,41 @@ Die Sprechblase steht für Sessions, der Roboter für Agenten. Oben steht die ak
 
 ## 1. Offene Fragen finden
 
-In der Session-Übersicht auf die Sprechblase tippen. Mia und Reviewer teilen ein Gespräch. Die offene Frage steht bei beiden, am Reiter zählt sie einmal. Ein Tipp auf den Roboter führt zurück zum Session-Baum.
+Mia und Reviewer teilen ein Gespräch. Sobald mindestens zwei Agenten beteiligt sind, bekommt es automatisch eine Zeile unter **Gruppen**. Die Frage erscheint dort einmal. Beide Agenten behalten die Gruppe in ihrer Session-Liste. Ihre eigenen Vorschauen zeigen die letzte offene Frage aus direkten Gesprächen, sonst die letzte direkte Nachricht. Die Reihenfolge berücksichtigt auch die gemeinsame Arbeit.
 
 ![Agenten bei 390 Pixeln](390-list.png)
 
 [Bei 320 Pixeln ansehen](320-list.png)
+
+### Liste anpassen
+
+Über **…** bei Reviewer **Zu Favoriten** wählen und Mia ausblenden. Der Stern verschiebt auch Gruppen zu den Favoriten. Unter **Ausgeblendete Agenten** lässt sich Mia wieder einblenden. Die Wahl gilt auf diesem Gerät je Projekt. Leere Bereiche bleiben verborgen. Ausblenden ändert keine Berechtigungen.
+
+![Alle vier Bereiche](390-sections.png)
+
+[Bei 320 Pixeln ansehen](320-sections.png)
+
+### Direkt eine Session beginnen
+
+In der Übersicht unten schreiben. Über dem Text zeigt der Menüknopf den Empfänger. **Minimap** ist vorausgewählt, ersatzweise der erste verfügbare Agent. Bei fehlendem Startrecht zeigt die App den Weg zu den Geräterechten.
+
+![Empfänger wechseln](390-switch.png)
+
+[Bei 320 Pixeln ansehen](320-switch.png)
+
+**Mia** wählen. Der Text bleibt erhalten. Die erste Nachricht legt die Session an. Für die nächste neue Session ist wieder der Standard ausgewählt. Eine verknüpfte andere Session ruht in der Agentenansicht.
+
+![Entwurf an Mia](390-compose.png)
+
+[Bei 320 Pixeln ansehen](320-compose.png)
+
+### Suchen
+
+Die Lupe oben rechts öffnet die Suche. „Mia“ findet das Profil und die gemeinsame Unterhaltung. Das Schließen der Suche bewahrt Filter und Entwurf.
+
+![Suchdialog](390-search.png)
+
+[Bei 320 Pixeln ansehen](320-search.png)
 
 ## 2. Beim Agenten weiterschreiben
 
@@ -33,7 +65,7 @@ In der Session-Übersicht auf die Sprechblase tippen. Mia und Reviewer teilen ei
 
 ## 3. Ein weiteres Thema beginnen
 
-Auf **+** neben **Sessions** tippen. Mitlesende können vor dem ersten Senden ausgewählt werden. Bis dahin bleibt das Gespräch ein eigener Entwurf. Der Verlauf des Hauptchats wird nicht übernommen.
+Auf **+** neben **Sessions** tippen. Mitlesende können vor dem ersten Senden ausgewählt werden. Beim Zurückgehen bleiben sie gemeinsam mit dem Text am Entwurf. Bis dahin bleibt das Gespräch ein eigener Entwurf. Der Verlauf des Hauptchats wird nicht übernommen.
 
 ![Neue Session bei 390 Pixeln](390-fresh.png)
 

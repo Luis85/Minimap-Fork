@@ -4,7 +4,7 @@
  */
 import { reactive, computed, ref, shallowRef, watch } from 'vue'
 import type { RemoteInboxList } from '../../../../shared/remote/inbox'
-import { storedAgentView, storeAgentView } from '../defaults-store'
+import { storedAgentView, storeAgentView, storedPlaces, storePlaces, type AgentPlace } from '../defaults-store'
 import { listInbox } from '../api/inbox'
 import { needsYou } from '../inbox/inbox-list'
 import { useConnection } from './use-connection'
@@ -39,6 +39,16 @@ export function useInbox(shown: () => boolean) {
   const refresh = useRepeat(active, () => (shown() ? SHOWN_MS : HIDDEN_MS), load)
   const rows = computed(() => list.value?.rows)
   const seen = reactive(new Map<string, string>())
+  const places = reactive(storedPlaces())
+  function placement(project: string, id: string) {
+    return places.get(JSON.stringify([project, id]))
+  }
+  function arrange(project: string, id: string, value: AgentPlace | undefined) {
+    const key = JSON.stringify([project, id])
+    if (value) places.set(key, value)
+    else places.delete(key)
+    storePlaces(places)
+  }
   const byAgent = ref(storedAgentView())
   watch(byAgent, storeAgentView)
   const projects = computed(() =>
@@ -51,6 +61,8 @@ export function useInbox(shown: () => boolean) {
     ),
     /** Der kurze Weg aus einer lokalen Agentenansicht, auch aus Gruppe und Archiv. */
     toDirectory: shallowRef<() => void>(),
+    placement,
+    arrange,
     byAgent,
     projects,
     showingAgents,
@@ -65,6 +77,8 @@ export function useInbox(shown: () => boolean) {
     reset: () => {
       list.value = undefined
       seen.clear()
+      places.clear()
+      storePlaces(places)
     }
   }
 }

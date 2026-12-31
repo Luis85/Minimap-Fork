@@ -37,7 +37,9 @@ const props = withDefaults(
 )
 defineEmits<{ device: []; send: []; interrupt: [] }>()
 const slots =
-  defineSlots<Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way', () => unknown>>>()
+  defineSlots<
+    Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way' | 'toolbar', () => unknown>>
+  >()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const place = computed(() => COMPOSER_PLACES[props.at])
@@ -56,6 +58,7 @@ function parts() {
   const above = place.value.above.filter((one) => slots[one])
   const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
   return [
+    ...(slots.toolbar ? [{ name: 'toolbar', slots: ['toolbar'] } as const] : []),
     ...(slots.way ? [{ name: 'way', slots: ['way'] } as const] : []),
     ...(above.length ? [{ name: 'place', slots: above } as const] : []),
     ...(form.value || below.length ? [{ name: 'options', slots: below, targets: targets.value } as const] : [])

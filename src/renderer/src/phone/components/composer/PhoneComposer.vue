@@ -53,7 +53,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
 /** `way`: der Weg zwischen Chat und Mindmap, direkt vor „Senden“. */
-const slots = defineSlots<{ way?(): unknown; place?(): unknown; options?(): unknown }>()
+const slots = defineSlots<{ toolbar?(): unknown; way?(): unknown; place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
@@ -90,6 +90,7 @@ const ready = computed(() => {
   if (!props.ready || props.locked || (ended.value && fresh.value)) return false
   return !props.images?.blocked && !(props.imagesWait && attached.value)
 })
+const waiting = computed(() => !!(props.waits || props.locked))
 const open = computed(() => !props.rests || active.value || !!text.value || attached.value || !!props.images?.reading)
 useGrowth(box, line, () => open.value)
 useFittingWords(box)
@@ -172,6 +173,7 @@ onMounted(() => {
     <p v-else-if="note" class="refused">{{ note }}</p>
     <!-- Immer da: Was erst mit seinem Text entsteht, lesen Screenreader oft nicht vor. -->
     <span class="visually-hidden" role="status">{{ spoken }}</span>
+    <div v-if="slots.toolbar" class="composer-toolbar"><slot name="toolbar" /></div>
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div ref="line" class="editor">
       <textarea
@@ -231,7 +233,7 @@ onMounted(() => {
       :name="name"
       :ready="ready"
       :locked="!!locked"
-      :waits="!!(waits || locked)"
+      :waits="waiting"
       :fresh="fresh"
       @interrupt="$emit('interrupt')"
     />
@@ -248,6 +250,7 @@ onMounted(() => {
   flex: 1 1 100%;
   grid-template:
     'notes notes notes notes notes' auto
+    'toolbar toolbar toolbar toolbar toolbar' auto
     'add text options beside go' auto / auto minmax(0, 1fr) auto auto auto;
   align-content: end;
   align-items: end;
@@ -270,6 +273,7 @@ onMounted(() => {
 .open:not(.single) {
   grid-template:
     'notes notes notes notes notes' auto
+    'toolbar toolbar toolbar toolbar toolbar' auto
     'place place place place place' auto
     'text text text text text' auto
     'add options options beside go' auto / auto minmax(0, 1fr) auto auto auto;
@@ -285,6 +289,14 @@ onMounted(() => {
   grid-area: notes;
 }
 
+.composer-toolbar {
+  display: flex;
+  grid-area: toolbar;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline: 4px;
+}
 .place {
   display: flex;
   grid-area: place;

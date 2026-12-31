@@ -14,28 +14,32 @@ export function useChatSearch(
   const result = shallowRef<RemoteInboxRow[]>()
   const busy = ref(false)
   const failed = ref(false)
+  const attempt = ref(0)
   const term = computed(() => query.value.trim())
-  watch([project, term, () => device.value.inbox && paired.value, archivedBy], ([id, text, allowed], _, cleanup) => {
-    result.value = undefined
-    failed.value = false
-    busy.value = !!(allowed && text && id)
-    if (!allowed || !text || !id) return
-    let current = true
-    const timer = setTimeout(async () => {
-      const answer = await listInbox(send, { project: id, term: text })
-      if (!current) return
-      busy.value = false
-      if ('reason' in answer || !answer.projects.some((p) => p.id === id && p.agentChats)) {
-        failed.value = true
-        return
-      }
-      result.value = answer.rows.filter((row) => row.projectId === id)
-    }, 250)
-    cleanup(() => {
-      current = false
-      clearTimeout(timer)
-    })
-  })
+  watch(
+    [project, term, () => device.value.inbox && paired.value, archivedBy, attempt],
+    ([id, text, allowed], _, cleanup) => {
+      result.value = undefined
+      failed.value = false
+      busy.value = !!(allowed && text && id)
+      if (!allowed || !text || !id) return
+      let current = true
+      const timer = setTimeout(async () => {
+        const answer = await listInbox(send, { project: id, term: text })
+        if (!current) return
+        busy.value = false
+        if ('reason' in answer || !answer.projects.some((p) => p.id === id && p.agentChats)) {
+          failed.value = true
+          return
+        }
+        result.value = answer.rows.filter((row) => row.projectId === id)
+      }, 250)
+      cleanup(() => {
+        current = false
+        clearTimeout(timer)
+      })
+    }
+  )
   const matches = computed(() => {
     const address = archivedBy()
     const rows =
@@ -47,5 +51,5 @@ export function useChatSearch(
       .filter((r) => !address || (r.archived && r.members?.includes(address)))
       .sort((a, b) => a.quietMs - b.quietMs)
   })
-  return { matches, busy, failed }
+  return { matches, busy, failed, retry: () => attempt.value++ }
 }

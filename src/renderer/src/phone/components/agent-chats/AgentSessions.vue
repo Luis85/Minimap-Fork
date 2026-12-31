@@ -6,8 +6,15 @@ import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import AgeWord from '../ui/AgeWord.vue'
 import RowButton from '../ui/RowButton.vue'
+import DirectoryMenu from './DirectoryMenu.vue'
 import AgentPortrait from './AgentPortrait.vue'
-const props = defineProps<{ rows: RemoteInboxRow[]; archive: boolean; address?: string; seen: Map<string, string> }>()
+const props = defineProps<{
+  project?: string
+  rows: RemoteInboxRow[]
+  archive: boolean
+  address?: string
+  seen: Map<string, string>
+}>()
 defineEmits<{ open: [row: RemoteInboxRow]; start: []; archives: [] }>()
 const t = useRemoteText()
 const { device } = useConnection()
@@ -41,22 +48,27 @@ function participants(row: RemoteInboxRow) {
   <p v-if="!rows.length" class="py-4 text-sm text-muted">
     {{ emptyLabel() }}
   </p>
-  <RowButton v-for="row in rows" :key="row.id" :row="row.id" plain :title="title(row)" @click="$emit('open', row)">
-    <template #mark>
-      <span class="flex w-12 -space-x-2">
-        <AgentPortrait v-for="{ id, name } in participants(row)" :key="id" :address="id" :name="name" small />
-      </span>
-    </template>
-    <span v-if="row.archived">{{ t.inbox.archive }}</span>
-    <span class="truncate">{{ row.agents.join(', ') }}</span>
-    <AgeWord :ms="row.quietMs" />
-    <span v-if="unread(row)" class="size-2 rounded-full bg-primary" :aria-label="t.chats.people.unread" />
-    <template #note
-      ><span
-        class="line-clamp-2 text-sm wrap-anywhere"
-        :class="{ 'text-primary': row.prompt, 'text-muted': !row.prompt }"
-        >{{ row.prompt ?? row.excerpt }}</span
-      ></template
-    >
-  </RowButton>
+  <div v-for="row in rows" :key="row.id" class="flex min-w-0 items-center">
+    <RowButton :single="!!project" :row="row.id" plain :title="title(row)" @click="$emit('open', row)">
+      <template #mark>
+        <span class="flex w-11 -space-x-3">
+          <AgentPortrait v-for="{ id, name } in participants(row)" :key="id" :address="id" :name="name" small />
+        </span>
+      </template>
+      <span v-if="row.archived">{{ t.inbox.archive }}</span>
+      <span class="truncate">{{ row.agents.join(', ') }}</span>
+      <AgeWord class="shrink-0" :class="{ 'max-[359px]:sr-only': project }" :ms="row.quietMs" />
+      <span v-if="unread(row)" class="shrink-0 rounded-full bg-primary px-2 text-xs font-semibold text-inverted"
+        >1<span class="sr-only"> {{ t.chats.people.unread }}</span></span
+      >
+      <template #note
+        ><span
+          class="line-clamp-2 text-sm wrap-anywhere"
+          :class="{ 'text-primary': row.prompt, 'text-muted': !row.prompt }"
+          >{{ row.prompt ?? row.excerpt }}</span
+        ></template
+      >
+    </RowButton>
+    <DirectoryMenu v-if="project" group :project="project" :id="row.id" :name="row.title" />
+  </div>
 </template>

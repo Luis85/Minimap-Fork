@@ -104,9 +104,9 @@ export function storeProject(name: string): void {
 const CHAT_VIEW = 'minimap-chat-view'
 export function storedAgentView(): boolean {
   try {
-    return localStorage.getItem(CHAT_VIEW) === 'agents'
+    return localStorage.getItem(CHAT_VIEW) !== 'sessions'
   } catch {
-    return false
+    return true
   }
 }
 export function storeAgentView(chosen: boolean): void {
@@ -114,5 +114,27 @@ export function storeAgentView(chosen: boolean): void {
     localStorage.setItem(CHAT_VIEW, chosen ? 'agents' : 'sessions')
   } catch {
     // Ohne Speicher gilt die Wahl bis zum Neuladen.
+  }
+}
+
+/** Je Projekt und Adresse nur die Abweichung von der normalen Liste, ohne Namen oder Nachrichten. */
+const places = v.array(v.tuple([v.string(), v.picklist(['favorite', 'hidden'])]))
+const DIRECTORY = 'minimap-agent-places'
+export type AgentPlace = v.InferOutput<typeof places>[number][1]
+export function storedPlaces() {
+  try {
+    const read = v.safeParse(places, JSON.parse(localStorage.getItem(DIRECTORY) ?? '[]'))
+    if (read.success) return new Map(read.output)
+  } catch {
+    // Im privaten Modus reicht der Speicher der Seite.
+  }
+  return new Map<string, AgentPlace>()
+}
+export function storePlaces(value: Map<string, AgentPlace>) {
+  try {
+    if (value.size) localStorage.setItem(DIRECTORY, JSON.stringify([...value]))
+    else localStorage.removeItem(DIRECTORY)
+  } catch {
+    // Die Liste bleibt bis zum Neuladen erhalten.
   }
 }
