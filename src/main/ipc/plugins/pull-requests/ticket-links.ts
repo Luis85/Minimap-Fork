@@ -1,6 +1,8 @@
 /** Tickets verknüpfen für jeden Aufrufer (remote-control/530): Was gerade besetzt ist, versucht Minimap kurz noch einmal. */
 import { setTimeout as delay } from 'node:timers/promises'
 import type { AbsolutePath } from '../../../../shared/brands'
+import type { ImplOf } from '../../../../shared/capabilities'
+import type { PullTicketsRefusal } from '../../../../shared/remote/pull-tickets'
 import type { TicketLinkOrder, TicketLinkResult } from '../../../../shared/pull-request-ticket-links'
 import type { PathCaller } from '../../../ports/data-folder'
 import type { createPullRequests } from '../../../pull-requests'
@@ -47,3 +49,18 @@ export function ticketLinks({ service, backlogOf, changed, wait = delay }: Parts
     return { value: results }
   }
 }
+
+const TOLD: Record<Extract<TicketLinkResult, { reason: string }>['reason'], PullTicketsRefusal> = {
+  ...{ missing: 'gone', tickets: 'no-ticket', 'no-record': 'no-record', closed: 'pull-closed' },
+  ...{ damaged: 'damaged', copies: 'damaged', stale: 'in-use', busy: 'in-use', unavailable: 'failed' }
+}
+
+/** Dasselbe für ein gekoppeltes Gerät, zu einem Pull Request, mit den Gründen, die das Handy kennt. */
+export const linkFromDevice =
+  (linkTickets: LinkTickets): ImplOf<'pull-request-tickets', 'main'>['link'] =>
+  async ({ root, ...order }) => {
+    const answer = await linkTickets(root, { kind: 'device' }, [order])
+    const [result] = 'value' in answer ? answer.value : []
+    if (!result) return { reason: 'failed' }
+    return 'reason' in result ? { reason: TOLD[result.reason] } : { value: { total: result.total } }
+  }

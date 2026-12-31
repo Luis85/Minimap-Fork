@@ -60,6 +60,8 @@ export const remotePaths = {
   arrange: '/arrange',
   /** Ein eigener Check eines Pull Requests (`./pull-checks`) und eine offene Gruppe des Projekts (`./checks`). */
   ...{ pullChecks: '/pull-checks', checkGroups: '/check-groups' },
+  /** Tickets mit einem Pull Request verknüpfen oder lösen (`./pull-tickets`). */
+  pullTickets: '/pull-tickets',
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
   /** Welche Session das Handy gerade zeigt (`./sight`). */

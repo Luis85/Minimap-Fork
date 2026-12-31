@@ -98,6 +98,8 @@ interface AgentApiSources {
   ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
   /** Wer die Checks eines Projekts kennt, für das gekoppelte Handy (checks/14). */
   projectChecks?: Parameters<typeof composeAgentApi>[0]['projectChecks']
+  /** Wer Tickets mit Pull Requests verknüpft, für das gekoppelte Handy (remote-control/530). */
+  pullTickets?: Parameters<typeof composeAgentApi>[0]['pullTickets']
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
@@ -289,6 +291,7 @@ export function composeAgentApiWiring(
       services: api.services,
       ticketCopies: api.ticketCopies,
       projectChecks: api.projectChecks,
+      pullTickets: api.pullTickets,
       boardRoot: api.boardRoot,
       grants: journal,
       deviceJournal: api.deviceJournal,

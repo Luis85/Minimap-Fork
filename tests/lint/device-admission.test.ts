@@ -26,6 +26,7 @@ const matrix = [
   ['remote.decide-access', 'project', 'control', undefined],
   ['remote.arrange-pull', 'project', 'control', undefined],
   ['remote.change-pull-check', 'project', 'control', undefined],
+  ['remote.link-pull-tickets', 'project', 'control', undefined],
   ['remote.rank-backlog', 'project', 'control', undefined],
   ['remote.report-view', 'profile', 'paired', undefined],
   ['remote.mark-read', 'read', 'paired', undefined],

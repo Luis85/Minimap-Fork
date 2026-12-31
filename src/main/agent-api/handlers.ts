@@ -32,6 +32,7 @@ import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sess
 import type { probeOperations } from './probe-operations'
 import { arrangePullHandler } from './devices/arrange-pull-handler'
 import { pullCheckHandler } from './devices/pull-check-handler'
+import { pullTicketsHandler, type PullTicketsParts } from './devices/pull-tickets-handler'
 import { rankBacklogHandler } from './devices/rank-backlog-handler'
 import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
 import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
@@ -95,6 +96,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
   CheckHandlerParts &
+  PullTicketsParts &
   WorkflowAssistantHandlerParts &
   WorkflowWritingHandlerParts &
   WorkflowSkillHandlerParts &
@@ -158,6 +160,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...projectHandlers(),
       ...arrangePullHandler(),
       ...pullCheckHandler(parts),
+      ...pullTicketsHandler(parts),
       ...rankBacklogHandler(),
       ...reportViewHandler(phones),
       ...markReadHandler(),

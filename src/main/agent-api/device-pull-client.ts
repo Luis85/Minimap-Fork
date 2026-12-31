@@ -6,6 +6,8 @@ import { remoteProjects, type RemoteProject } from '../../shared/remote'
 import { arrangementRefusals, remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
 import { PULL_CHECK_REFUSALS } from '../../shared/pr-checks'
 import { remoteChangePullCheck } from '../../shared/agent-api/operations/remote-change-pull-check'
+import { remoteLinkPullTickets } from '../../shared/agent-api/operations/remote-link-pull-tickets'
+import { pullTicketsRefusals } from '../../shared/remote/pull-tickets'
 import { rankedReply, rankingRefusals } from '../../shared/remote/ranking'
 import type { RemotePulls } from '../ports/remote-control'
 import type { DeviceConnection } from '../ports/device-gate'
@@ -25,7 +27,16 @@ export function pullClient(
   backend: Pick<DevicePulls, 'project' | 'combine'>
 ): Pick<
   RemotePulls,
-  'available' | 'list' | 'withFeatures' | 'past' | 'read' | 'sessions' | 'arrange' | 'changeCheck' | 'rank'
+  | 'available'
+  | 'list'
+  | 'withFeatures'
+  | 'past'
+  | 'read'
+  | 'sessions'
+  | 'arrange'
+  | 'changeCheck'
+  | 'linkTickets'
+  | 'rank'
 > {
   async function listAt({ id: project, name }: RemoteProject, wish: PullListWish): Promise<ProjectResult> {
     const reply = await gate?.call('pull-requests.list', { project, ...wish })
@@ -69,6 +80,16 @@ export function pullClient(
       if (done) return done
       const refused = reply && 'reason' in reply ? reply.reason : 'gone'
       return { reason: PULL_CHECK_REFUSALS.find((reason) => reason === refused) ?? 'failed' }
+    },
+    async linkTickets(order, authorized) {
+      const project = backend.project(order.pull)
+      const reply =
+        project && (await gate?.call('remote.link-pull-tickets', { project, order }, { deviceCurrent: authorized }))
+      const done = read(reply || undefined, remoteLinkPullTickets.output)
+      if (done) return done
+      if (!reply) return { reason: 'gone' }
+      const refused = 'reason' in reply ? reply.reason : undefined
+      return { reason: pullTicketsRefusals.find((reason) => reason === refused) ?? 'failed' }
     },
     async rank(order, authorized) {
       const reply = await gate?.call('remote.rank-backlog', order, { deviceCurrent: authorized })

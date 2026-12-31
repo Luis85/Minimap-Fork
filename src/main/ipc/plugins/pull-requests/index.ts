@@ -37,7 +37,7 @@ import { createPullRequestEvents } from './events'
 import { pullRequestLookUps } from './look-ups'
 import { pullRequestHandlers } from './operations'
 import { pullRequestSessions } from './sessions'
-import { ticketLinks } from './ticket-links'
+import { linkFromDevice, ticketLinks } from './ticket-links'
 import { createPullRequestStreams } from './streams'
 import { pullRequestViews } from './view'
 
@@ -149,6 +149,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   capabilities: {
     'pull-request-view': ({ provided }) => provided.view,
     'pull-request-sessions': ({ provided }) => provided.sessions,
+    'pull-request-tickets': ({ provided }) => ({ link: linkFromDevice(provided.linkTickets) }),
     'pull-request-handover': ({ provided }) => provided.handover
   },
   operations: ({ provided: { service, linkTickets } }) => pullRequestHandlers({ ...service, linkTickets }),

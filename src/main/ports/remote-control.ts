@@ -64,6 +64,7 @@ import type {
   RemotePullChecks
 } from '../../shared/remote/checks'
 import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
+import type { RemotePullTicketsDone, RemotePullTicketsOrder } from '../../shared/remote/pull-tickets'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -156,6 +157,8 @@ export interface RemotePulls {
   arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
   /** Legt einen eigenen Check an ihm an, ändert oder löscht ihn (checks/21); braucht dasselbe Recht. */
   changeCheck(input: RemotePullCheckOrder, authorized: () => boolean): Promise<RemotePullCheckDone>
+  /** Verknüpft Tickets mit ihm oder löst sie (remote-control/530); braucht dasselbe Recht. */
+  linkTickets(input: RemotePullTicketsOrder, authorized: () => boolean): Promise<RemotePullTicketsDone>
   /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
   rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
 }

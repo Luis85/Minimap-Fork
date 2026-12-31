@@ -72,7 +72,7 @@ export const deviceParts: Pick<AgentApiHandlerParts, 'granting' | 'projectChecks
 
 const ABSENT = [
   ...['remote.check-content', 'remote.check-document', 'remote.order-check'],
-  ...['remote.save-check-group', 'remote.change-pull-check', 'remote.decide-access']
+  ...['remote.save-check-group', 'remote.change-pull-check', 'remote.link-pull-tickets', 'remote.decide-access']
 ]
 
 export async function deviceAnswer(
@@ -133,6 +133,10 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
         change: { kind: 'remove', name: 'lint', revision: 'r1' },
         confirmed: true
       }
+    }),
+    'remote.link-pull-tickets': none({
+      project: PROJECT,
+      order: { pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', link: ['.scratch/a/issues/01-a.md'], unlink: [] }
     }),
     'remote.rank-backlog#epic': none({
       project: PROJECT,

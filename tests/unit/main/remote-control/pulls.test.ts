@@ -438,6 +438,7 @@ describe('über den Server', () => {
         sessions: async () => undefined,
         arrange: async () => ({}),
         changeCheck: async () => ({ reason: 'gone' }),
+        linkTickets: async () => ({ reason: 'gone' }),
         rank: async () => ({ reason: 'gone' })
       },
       watch: (_id, listener) => {

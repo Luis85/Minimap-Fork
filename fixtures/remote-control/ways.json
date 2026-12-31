@@ -19,6 +19,7 @@
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
     "remote.change-pull-check": "control",
+    "remote.link-pull-tickets": "control",
     "remote.grants": "control",
     "remote.decide-grant": "control",
     "remote.checks": "paired",
@@ -430,6 +431,14 @@
       "within": "projects",
       "operations": [
         "remote.change-pull-check"
+      ]
+    },
+    {
+      "way": "POST /pull-tickets",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.link-pull-tickets"
       ]
     },
     {
