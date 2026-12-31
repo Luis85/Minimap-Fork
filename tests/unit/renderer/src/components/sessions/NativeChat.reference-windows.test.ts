@@ -3,7 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, assert, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { parse } from 'valibot'
-import { manualStart, replacedByPause } from '@src/shared/sessions/native-queue-ids'
+import { editedId, manualStart, replacedByPause } from '@src/shared/sessions/native-queue-ids'
 import { runId as runIdSchema } from '@src/shared/sessions/native-values'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { native } from '@src/shared/contract/native'
@@ -343,23 +343,27 @@ it('sendet die alte Zeile nach dem Wiederverbinden nicht noch einmal, wenn die a
   expectLongSentOnce(chat, pause.id)
 })
 
-it('sendet die alte Zeile nach Versand des übernommenen Entwurfs nicht noch einmal', async () => {
-  const chat = await refusedWhileDisconnected()
-  const { wrapper, start, server, pause } = chat
-  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
-  expect(field.element.value).toBe('')
+async function takeLong(wrapper: VueWrapper, server: Awaited<ReturnType<typeof heldStart>>['server']) {
   const recover = wrapper.get<HTMLButtonElement>('section.queue li:first-child .recover')
   expect(recover.text()).toBe('In den Entwurf übernehmen')
   expect(recover.element.disabled).toBe(false)
   await recover.trigger('click')
   await vi.advanceTimersByTimeAsync(180)
-  expect(field.element.value).toBe(long.text)
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(long.text)
   expect(server.saved).toMatchObject({
     text: long.text,
     quote: long.quote,
     references: long.references,
     items: [short]
   })
+}
+
+it('sendet die alte Zeile nach Versand des übernommenen Entwurfs nicht noch einmal', async () => {
+  const chat = await refusedWhileDisconnected()
+  const { wrapper, start, server, pause } = chat
+  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
+  expect(field.element.value).toBe('')
+  await takeLong(wrapper, server)
   expect(start).toHaveBeenCalledOnce()
 
   const send = wrapper.get<HTMLButtonElement>('form .send')
@@ -428,24 +432,37 @@ it('bietet nach einer eigenen Sicherung keine veraltete Warteschlange zur Wahl a
 })
 
 it('holt bei späterer Wahl des gespeicherten Entwurfs keinen inzwischen gesendeten Auftrag zurück', async () => {
-  const chat = await heldStart({ items: [long, short] })
+  const row = { ...long, id: editedId(long.id, true) }
+  const chat = await heldStart({ items: [row, short] })
   const { wrapper, api, server, start } = chat
   const { sessionId } = props
   const field = wrapper.get<HTMLTextAreaElement>('form textarea')
-  const empty = { ...server.saved, items: [short] }
   paused(wrapper, [long.text, short.text])
 
-  // A übernimmt die angehaltene Zeile, sichert die Eingabe und schließt.
-  server.saved = { ...empty, revision: 'r2', text: long.text, quote: long.quote, references: long.references }
+  const other = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  await takeLong(other, server)
+  const taken = server.saved.revision
+  other.unmount()
+  await flushPromises()
   api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
   await flushPromises()
   expect(wrapper.get('.queue .stored').text()).toBe('Gespeicherten Entwurf')
   expect(field.element.value).toBe('')
 
-  // A öffnet erneut, sendet aus der Eingabe mit neuer Kennung, sichert und schließt.
-  server.state = started(crypto.randomUUID(), long.text, [...long.references, replyQuote])
+  const starts = acceptStarts(chat)
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  expect(reopened.get<HTMLButtonElement>('form .send').element.disabled).toBe(false)
+  await reopened.get('form').trigger('submit')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(starts).toHaveLength(1)
+  expect(starts[0]).not.toBe(row.id)
+  expect(server.saved.revision).not.toBe(taken)
+  expect(server.saved).toMatchObject({ text: '', quote: '', references: [], items: [short] })
+  reopened.unmount()
+  await flushPromises()
   completeLong(server)
-  server.saved = { ...empty, revision: 'r3' }
   api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
   await flushPromises()
   expect(wrapper.get('.transcript').text()).toContain(long.text)
@@ -457,15 +474,15 @@ it('holt bei späterer Wahl des gespeicherten Entwurfs keinen inzwischen gesende
   expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
   expect.soft(wrapper.find('.queue-recovery').exists()).toBe(false)
   expect.soft(server.saved).toMatchObject({ text: '', quote: '', references: [], items: [short] })
-  expect(start).not.toHaveBeenCalled()
+  expect(start).toHaveBeenCalledOnce()
   paused(wrapper, [short.text])
 
-  acceptStarts(chat)
   const next = wrapper.get<HTMLButtonElement>('.queue .next')
   expect(next.element.disabled).toBe(false)
   await next.trigger('click')
   await vi.advanceTimersByTimeAsync(180)
-  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: short.id, prompt: short.text }))
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ commandId: short.id, prompt: short.text }))
   expect(field.element.value).toBe('')
   expect(wrapper.find('section.queue li').exists()).toBe(false)
 })
