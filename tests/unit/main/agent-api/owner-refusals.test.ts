@@ -29,6 +29,7 @@ import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { skillExamples } from '@tests/support/skill-examples'
 import { firstOf } from '@tests/support/stream-reader'
 import { noChats } from '@tests/fakes/own-chat'
@@ -305,6 +306,10 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
   'remote.checks': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
   'remote.check-content': { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' },
+  'remote.check-document': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod' },
+    commit: 'a'.repeat(40)
+  },
   'remote.order-check': {
     project: '72735b70-acda-4680-820c-de02ba3f46b4',
     name: 'lint',
@@ -312,6 +317,7 @@ const INPUTS: Readonly<Record<string, object>> = {
     order: 'run',
     confirmed: true
   },
+  'remote.save-check-group': { project: '72735b70-acda-4680-820c-de02ba3f46b4', title: 'Kriterien', required: true },
   'remote.access-requests': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
   'remote.decide-access': {
     project: '72735b70-acda-4680-820c-de02ba3f46b4',
@@ -323,6 +329,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
+  ...feedbackExamples,
   'events.subscribe': {},
   'project-kit.status': {},
   'project-kit.preview': { action: 'write' },
@@ -405,7 +412,9 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.answer-question',
       'remote.checks',
       'remote.check-content',
+      'remote.check-document',
       'remote.order-check',
+      'remote.save-check-group',
       'remote.access-requests',
       'remote.decide-access'
     ])

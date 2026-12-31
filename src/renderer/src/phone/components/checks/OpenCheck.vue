@@ -61,6 +61,9 @@ function judge(verdict: CheckVerdict): void {
     </template>
     <ScreenContent tabindex="0" :aria-label="title">
       <LoadingState v-if="!loaded" :text="t.waits.projectChecks" :failed="failed" @retry="refresh" />
+      <p v-else-if="check?.document" class="mt-4 mb-6 wrap-anywhere" data-slot="document">
+        <code>{{ check.document }}</code><small class="mt-1 block text-muted">{{ t.checks.document.where }}</small>
+      </p>
       <div v-else-if="check" class="pb-6">
         <CheckRuns :runs="check.runs" :manual="!!check.confirm" latest />
         <CheckToJudge v-if="check.confirm" :text="check.confirm" :ask="ask" />

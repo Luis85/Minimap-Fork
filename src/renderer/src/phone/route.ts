@@ -102,6 +102,8 @@ export interface CheckPlace {
   project: string
   name: string
   pull?: string
+  /** Sein Dokument in diesem Commit (checks/24), über dem Pull Request, der ihn gerade zeigt. */
+  commit?: string
 }
 
 /** Woraus ein neuer Chat entsteht: aus einer Session (remote-control/11) oder in einem Pull Request. */

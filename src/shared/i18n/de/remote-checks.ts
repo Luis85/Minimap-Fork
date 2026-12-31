@@ -60,6 +60,46 @@ export const remoteChecks = {
     ask: (passed: boolean): string =>
       `Als „${passed ? 'Bestanden' : 'Durchgefallen'}“ eintragen? Das Ergebnis dieses Laufs steht danach fest.`
   },
+  /** Ein Dokument, das ein Mensch an einer Arbeit liest und annimmt (checks/24). */
+  document: {
+    row: 'Dokument zum Lesen',
+    where: 'Lesen und akzeptieren kannst du es an jeder Arbeit unter „Prüfungen“.',
+    at: (hash: string): string => `Stand ${hash}`,
+    accept: 'Akzeptieren',
+    decline: 'Ablehnen',
+    accepted: 'Für diesen Stand akzeptiert',
+    declined: 'Für diesen Stand abgelehnt',
+    again: 'Neu entscheiden',
+    lacks: {
+      gone: 'Diesen Check gibt es nicht mehr.',
+      missing: 'Das Dokument fehlt in diesem Stand, oder der Stand ist noch nicht auf dem Rechner.',
+      large: 'Das Dokument ist zu lang, um es hier ganz zu zeigen.'
+    }
+  },
+  /** Offene Gruppen: Das Projekt nennt sie, jede Arbeit füllt sie (checks/25). */
+  groups: {
+    title: 'Gruppen zum Füllen',
+    row: 'Wird an jeder Arbeit gefüllt',
+    must: 'Pflicht',
+    add: 'Gruppe anlegen',
+    edit: 'Gruppe ändern',
+    intro: 'Die Gruppe steht leer an jeder Arbeit. Dort kommen ihre Checks dazu.',
+    name: 'Titel',
+    example: 'Akzeptanzkriterien',
+    missing: 'Der Titel fehlt.',
+    required: 'Pflicht vor dem Übernehmen',
+    blocks: 'Solange eine Pflicht-Gruppe leer ist, lässt sich keine Arbeit übernehmen.',
+    saved: (title: string): string =>
+      `„${title}“ gespeichert. Sie gilt auf diesem Rechner sofort, für andere, sobald die Datei im Ziel-Branch liegt.`,
+    refused: {
+      gone: 'Diese Gruppe gibt es nicht mehr.',
+      changed: 'Die Gruppe wurde inzwischen geändert. Öffne sie neu.',
+      exists: 'So heißt schon ein Check.',
+      failed: 'Nicht gespeichert.',
+      right: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
+      uncertain: 'Keine Antwort vom Rechner. Prüfe die Liste, bevor du es noch einmal versuchst.'
+    }
+  },
   revoke: 'Entziehen',
   runs: 'Letzte Läufe',
   alreadyApproved: 'Dieser Inhalt ist schon freigegeben.',

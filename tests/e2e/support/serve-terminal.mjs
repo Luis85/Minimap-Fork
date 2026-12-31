@@ -28,6 +28,16 @@ const require = createRequire(import.meta.url)
  */
 export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGINT', 'SIGHUP']
 
+/** Lebt der Prozess noch? @param {number} pid */
+export function alive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const rootWithoutSandbox = process.platform === 'linux' && process.geteuid?.() === 0
 if (rootWithoutSandbox)
   console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
@@ -343,16 +353,18 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
   /**
    * Startet `minimap serve` im Terminal. `watched: false`: der Kern ohne die Ports, über die der Test in ihn sieht; zwei
    * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz. `folders`: je ein
-   * `--folder` (agenten-zugriff/47).
-   * @param {{ watched?: boolean, folders?: string[] }} [options]
+   * `--folder` (agenten-zugriff/47). Ohne `menu` kann das Terminal nur Zeilen: Dann steht jeder Satz der CLI genau einmal
+   * da und lässt sich zählen. Mit `menu` ist es eines wie beim Nutzer (remote-control/482).
+   * @param {{ watched?: boolean, folders?: string[], menu?: boolean }} [options]
    */
-  function serve({ watched = true, folders = [] } = {}) {
+  function serve({ watched = true, folders = [], menu = false } = {}) {
+    const shown = { ...env, TERM: menu ? 'xterm-256color' : 'dumb' }
     const bare = JSON.stringify({ program: { ...program, args: program.args.slice(0, 1) }, doorFile })
     const terminal = require('node-pty').spawn(
       process.execPath,
       [cli, 'serve', ...folders.flatMap((folder) => ['--folder', folder])],
       {
-        env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
+        env: watched ? shown : { ...shown, MINIMAP_E2E_SERVE: bare },
         cols: 200,
         rows: 30
       }
@@ -366,6 +378,11 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
     return {
       text: () => shownText(text),
       exitCode: () => ended.exitCode,
+      /**
+       * Läuft die CLI noch? Nach `close` gilt nur das: Unter Windows meldet node-pty ein Ende erst, wenn seine Leitung
+       * zugeht, und die schließt es dabei selbst (testarchitektur/114).
+       */
+      runs: () => alive(terminal.pid),
       interrupt: () => terminal.write('\x03'),
       /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
       type: (keys) => terminal.write(keys),

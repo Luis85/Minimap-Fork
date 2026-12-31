@@ -4,6 +4,7 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import { ideation, type IdeaFailure, type IdeaRequest } from '../../../../shared/contract/ideation'
 import { messages } from '../../../../shared/i18n/current'
 import { WindowPart, type ScopeOf } from '../../../page/connection-scope'
+import { oncePermit, type OncePermit } from '../../../page/once-permit'
 import type { AgentProvider } from '../../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { DialogHost } from '../../../ports/host-dialog'
@@ -37,10 +38,15 @@ interface Grant {
   request: IdeaRequest
   root: AbsolutePath
   stop: AbortController
-  pending: Set<Task>
+  /** Je Teilaufgabe eine Freigabe. */
+  permits: Partial<Record<Task, OncePermit<Task>>>
   running: Set<Task>
-  expires: number
 }
+/** So lange nach der Zustimmung darf eine Teilaufgabe beginnen. */
+const PERMIT_MS = 60_000
+/** So viele Zustimmungen hält eine Seite zugleich. */
+const MOST_GRANTS = 8
+const waits = ({ permits }: Grant) => Object.values(permits).some((permit) => permit.open())
 const cancelled = { reason: 'cancelled' } as const
 
 /** Das gewählte Designsystem (D12, D19), oder warum es nicht geht; „Keins“ ergibt keins. */
@@ -63,18 +69,18 @@ function createGrants(turns?: Pick<Turns, 'track'>) {
     jobs.delete(id)
   }
   function approve(request: IdeaRequest, root: AbsolutePath) {
-    for (const [id, grant] of jobs) if (!grant.running.size && grant.expires < Date.now()) cancel(id)
-    if (jobs.size >= 8) return { reason: 'busy' } as const
+    for (const [id, grant] of jobs) if (!grant.running.size && !waits(grant)) cancel(id)
+    if (jobs.size >= MOST_GRANTS) return { reason: 'busy' } as const
     const id = randomUUID()
-    const pending = new Set<Task>(['generate'])
-    if (request.research) pending.add('research')
     jobs.set(id, {
       request,
       root,
-      pending,
+      permits: {
+        generate: oncePermit('generate', PERMIT_MS),
+        ...(request.research && { research: oncePermit('research', PERMIT_MS) })
+      },
       stop: new AbortController(),
-      running: new Set(),
-      expires: Date.now() + 60000
+      running: new Set()
     })
     return { id }
   }
@@ -85,7 +91,7 @@ function createGrants(turns?: Pick<Turns, 'track'>) {
     work: (job: Grant) => Promise<T>
   ): Promise<T | IdeaFailure> {
     const job = jobs.get(id)
-    if (!job || !current(job.root) || job.expires < Date.now() || !job.pending.delete(task)) return cancelled
+    if (!job || !current(job.root) || !job.permits[task]?.take()) return cancelled
     job.running.add(task)
     const untrack = turns?.track(job.stop)
     try {
@@ -94,7 +100,7 @@ function createGrants(turns?: Pick<Turns, 'track'>) {
     } finally {
       untrack?.()
       job.running.delete(task)
-      if (!job.pending.size && !job.running.size) jobs.delete(id)
+      if (!waits(job) && !job.running.size) jobs.delete(id)
     }
   }
   return {

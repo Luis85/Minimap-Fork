@@ -9,6 +9,7 @@ import type { CheckOverview } from '../../../../shared/pr-checks'
 import { readProjectChecks, type Measurements } from '../../../checks'
 import { versionOf, type AskWorkflows } from './ask-workflows'
 import { pullPlace, type PullPlaces } from './folder'
+import { groupRows } from './open-groups'
 
 interface Parts extends PullPlaces {
   measurements: Pick<Measurements, 'read'>
@@ -47,6 +48,8 @@ export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['o
     })
   }
   async function approvalOf(ask: AskWorkflows, one: CheckWorkflow, ended: readonly Measurement[]) {
+    // Ein Dokument führt nichts aus; wer es annimmt, gibt es damit frei.
+    if ('document' in one.check) return 'granted'
     const read = await ask(workflowsEffectPlan, versionOf(one))
     if ('reason' in read) return 'unavailable'
     if (read.value.granted && read.value.calls.every(({ granted }) => granted)) return 'granted'
@@ -83,6 +86,7 @@ export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['o
         return {
           ...{ name, title, required, on: startsOn(on), workflow: versionOf(one) },
           ...('confirm' in one.check && { confirm: one.check.confirm }),
+          ...('document' in one.check && { document: one.check.document }),
           asks: 'confirm' in one.check ? going.flatMap(({ asks }) => asks) : [],
           ...{ approval: await approvalOf(ask, one, ended), runs },
           ...(typicalMs !== undefined && { typicalMs })
@@ -90,6 +94,7 @@ export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['o
       })
     )
     const broken = [...new Set(read.problems.filter((one) => one.pull === pull).map(({ file }) => file))]
-    return { value: { checks, broken, ...(worktree && { worktree }) } }
+    const groups = pull === undefined ? await groupRows(files, folder, read.groups) : []
+    return { value: { checks, groups, broken, ...(worktree && { worktree }) } }
   }
 }

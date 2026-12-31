@@ -105,6 +105,9 @@ const projectCheckView = v.object({
   manual: projectCheckSchema.entries.manual,
   remote: projectCheckSchema.entries.remote,
   own: projectCheckSchema.entries.own,
+  /** Eine offene Gruppe (checks/25): der Name, den ihre Checks unter `group` nennen. */
+  open: v.exactOptional(v.string()),
+  group: v.exactOptional(v.string()),
   does: projectCheckSchema.entries.does,
   category: projectCheckSchema.entries.category,
   labels: projectCheckSchema.entries.labels,
@@ -112,6 +115,8 @@ const projectCheckView = v.object({
   touches: v.exactOptional(v.literal(true)),
   /** Womit ihn das Handy ändert (checks/21); fehlt, wo das nicht geht. */
   edit: v.exactOptional(v.object({ name: v.string(), revision: v.string() })),
+  /** Womit das Handy sein Dokument liest (checks/24): in dem Commit, der gerade zu sehen ist. */
+  document: v.exactOptional(v.object({ name: v.string(), commit: v.string() })),
   commit: v.exactOptional(v.string()),
   ms: v.exactOptional(count),
   parts: v.exactOptional(checkOutcomeSchema.entries.parts)

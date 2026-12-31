@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { readChecks, scriptsNamed } from '@src/shared/checks/definitions'
+import { filesNamed, readChecks } from '@src/shared/checks/definitions'
 
-const scripts = new Set(['a.mjs', '.minimap/checks/lint.mjs'])
+const scripts = new Set(['a.mjs', 'FERTIG.md', '.minimap/checks/lint.mjs'])
 const read = (files: Record<string, string>) =>
   readChecks(
     Object.entries(files).map(([file, text]) => ({ file, text })),
@@ -13,7 +13,7 @@ describe('Checkdefinitionen', () => {
     const lint = 'title: Lint\nrun: .minimap/checks/lint.mjs\ntimeout: 5m\n'
     const group = 'checks: [lint, kurz]\non: [opened, ready-for-review]\nrequired: true\n'
     expect(read({ 'lint.yaml': lint, 'kurz.yaml': 'run: a.mjs', 'vor-dem-merge.yaml': group })).toEqual({
-      ...{ problems: [], remotes: [] },
+      ...{ problems: [], remotes: [], groups: [] },
       checks: [
         { name: 'lint', title: 'Lint', on: [], required: false, run: '.minimap/checks/lint.mjs', timeoutMs: 300_000 },
         { name: 'kurz', title: 'kurz', on: [], required: false, run: 'a.mjs', timeoutMs: 60_000 },
@@ -29,7 +29,7 @@ describe('Checkdefinitionen', () => {
     const files = { 'lint.yaml': 'command: npm run lint -- --quiet\ntimeout: 5m\n', 'typ.yaml': 'command: npx tsc' }
     const base = { on: [], required: false }
     expect(read(files)).toEqual({
-      ...{ problems: [], remotes: [] },
+      ...{ problems: [], remotes: [], groups: [] },
       checks: [
         { ...base, name: 'lint', title: 'lint', command: 'npm run lint -- --quiet', timeoutMs: 300_000 },
         { ...base, name: 'typ', title: 'typ', command: 'npx tsc', timeoutMs: 60_000 }
@@ -39,8 +39,55 @@ describe('Checkdefinitionen', () => {
 
   it('liest eine Sichtprüfung: was ein Mensch ansehen soll, ohne Skript und ohne Zeitgrenze', () => {
     expect(read({ 'sicht.yaml': 'title: Sicht\nconfirm: |\n  Passt das Bild?\nrequired: true\n' })).toEqual({
-      ...{ problems: [], remotes: [] },
+      ...{ problems: [], remotes: [], groups: [] },
       checks: [{ name: 'sicht', title: 'Sicht', on: [], required: true, confirm: 'Passt das Bild?' }]
+    })
+  })
+
+  it('liest ein Dokument, das ein Mensch annimmt; in einer Gruppe steht es nicht', () => {
+    const files = { 'fertig.yaml': 'document: FERTIG.md\nrequired: true\n', 'alle.yaml': 'checks: [fertig]' }
+    expect(read(files)).toEqual({
+      ...{ problems: [{ file: 'alle.yaml', field: 'checks', reason: 'check' }], remotes: [], groups: [] },
+      checks: [{ name: 'fertig', title: 'fertig', on: [], required: true, document: 'FERTIG.md' }]
+    })
+  })
+
+  describe('offene Gruppen (checks/25)', () => {
+    const KRITERIEN = 'title: Kriterien\nchecks: []\nrequired: true\n'
+    const open = { name: 'kriterien', title: 'Kriterien', required: true, open: true }
+    const own = (text: string) => ({ file: 'umlaute.yaml', pull: 'pr-1', text })
+    const project = { file: 'kriterien.yaml', text: KRITERIEN }
+    const none = { has: () => false }
+
+    it('eine leere Gruppe ist kein Check, der läuft; ein eigener Check tritt ihr bei', () => {
+      const { groups, checks, problems } = readChecks([project, own('confirm: Stimmt es?\ngroup: kriterien')], none)
+      expect(groups).toEqual([open])
+      expect(checks).toMatchObject([{ name: 'umlaute', pull: 'pr-1', group: 'kriterien' }])
+      expect(problems).toEqual([])
+    })
+
+    it.each([
+      ['eine Gruppe, die es nicht gibt', 'fehlt'],
+      ['eine, die nicht offen ist', 'fest']
+    ])('nennt ein Check %s, steht das da, und er gilt für sich weiter', (_, group) => {
+      const fixed = [
+        { file: 'fest.yaml', text: 'checks: [lint]' },
+        { file: 'lint.yaml', text: 'command: npm run lint' }
+      ]
+      const { checks, problems } = readChecks([...fixed, own(`command: node -v\ngroup: ${group}`)], none)
+      expect(checks.map(({ name }) => name)).toContain('umlaute')
+      expect(problems).toEqual([{ file: 'umlaute.yaml', pull: 'pr-1', field: 'group', reason: 'group' }])
+    })
+
+    it('offen ist nur eine des Projekts, sie startet nicht, und beitreten kann nur ein eigener Check', () => {
+      expect(readChecks([own('checks: []')], none).problems).toMatchObject([{ field: 'checks', reason: 'value' }])
+      expect(read({ 'a.yaml': 'checks: []\non: [opened]' }).problems).toMatchObject([{ field: 'on', reason: 'field' }])
+      expect(read({ 'a.yaml': 'command: node -v\ngroup: b', 'b.yaml': 'checks: []' }).problems).toMatchObject([
+        { file: 'a.yaml', field: 'group', reason: 'field' }
+      ])
+      expect(read({ 'a.yaml': 'checks: [b]', 'b.yaml': 'checks: []' }).problems).toMatchObject([
+        { file: 'a.yaml', field: 'checks', reason: 'check' }
+      ])
     })
   })
 
@@ -95,6 +142,12 @@ describe('Checkdefinitionen', () => {
     ['Skript und Sichtprüfung', 'run: a.mjs\nconfirm: Passt es?', undefined, 'choice'],
     ['eine leere Sichtprüfung', 'confirm: " "', 'confirm', 'value'],
     ['eine Zeitgrenze an einer Sichtprüfung', 'confirm: Passt es?\ntimeout: 5m', 'timeout', 'field'],
+    ['Sichtprüfung und Dokument', 'confirm: Passt es?\ndocument: FERTIG.md', undefined, 'choice'],
+    ['ein fehlendes Dokument', 'document: docs/fehlt.md', 'document', 'document'],
+    ['ein Dokument draußen', 'document: ../FERTIG.md', 'document', 'outside'],
+    ['ein Dokument, das kein Markdown ist', 'document: a.mjs', 'document', 'value'],
+    ['ein Dokument mit Ereignissen', 'document: FERTIG.md\non: [opened]', 'on', 'field'],
+    ['ein Dokument mit Zeitgrenze', 'document: FERTIG.md\ntimeout: 5m', 'timeout', 'field'],
     ['Skript und Befehl', 'run: a.mjs\ncommand: npm test', undefined, 'choice'],
     ['einen leeren Befehl', 'command: " "', 'command', 'value'],
     ['einen Befehl über mehrere Zeilen', 'command: |\n  npm ci\n  npm test', 'command', 'value'],
@@ -110,7 +163,6 @@ describe('Checkdefinitionen', () => {
     ['eine falsche Zeit', 'run: a.mjs\ntimeout: 5', 'timeout', 'value'],
     ['eine zu lange Zeit', 'run: a.mjs\ntimeout: 25h', 'timeout', 'value'],
     ['eine Zeitgrenze an einer Gruppe', 'checks: [ok]\ntimeout: 5m', 'timeout', 'field'],
-    ['eine leere Gruppe', 'checks: []', 'checks', 'value'],
     ['kein YAML', 'run: [', undefined, 'yaml'],
     ['doppelte Felder', 'run: a.mjs\nrun: a.mjs', undefined, 'yaml'],
     ['Verweise in YAML', 'title: &t A\nrun: *t', undefined, 'yaml']
@@ -146,11 +198,12 @@ describe('Checkdefinitionen', () => {
     ])
   })
 
-  it('nennt nur Skripte, die in einer lesbaren Definition stehen', () => {
+  it('nennt nur Skripte und Dokumente, die in einer lesbaren Definition stehen', () => {
     const files = [
       { file: 'a.yaml', text: 'run: a.mjs' },
-      { file: 'b.yaml', text: 'run: ../b.mjs' }
+      { file: 'b.yaml', text: 'run: ../b.mjs' },
+      { file: 'c.yaml', text: 'document: FERTIG.md' }
     ]
-    expect(scriptsNamed(files)).toEqual(['a.mjs'])
+    expect(filesNamed(files)).toEqual(['a.mjs', 'FERTIG.md'])
   })
 })

@@ -5,7 +5,23 @@ import { operationRequest } from '../../../shared/contract/operation-request'
 import type { NativeAnswer, NativeInterrupt, NativeSteer } from '../../../shared/sessions/native-provider'
 import type { WindowConnection } from '../../ports/connection'
 import type { NativeReply } from '../../ports/native-agent-provider'
+import type { NativeEntry } from '../../ports/native-history'
 import { askGate, type AgentOperationParts } from './agent-operations'
+
+/** Nur eine protokollierte Ablehnung hebt den vorläufigen Eintrag im Verlauf auf.
+ * Insbesondere kann ein Fehler beim Speichern auch nach dem Start auftreten. */
+export function windowStartReply<T>(
+  reply: NativeReply<T>,
+  commandId: string,
+  entry: Pick<NativeEntry, 'refusals' | 'conversation'>
+) {
+  if (!('reason' in reply)) return reply
+  if (['unclear', 'timeout', 'connection-lost', 'invalid-result'].includes(reply.reason)) return reply
+  const rows = entry.refusals?.filter((row) => row.commandId === commandId)
+  if (rows?.length !== 1 || rows[0]?.reason !== reply.reason) return reply
+  if (entry.conversation.history.some((turn) => turn.commandId === commandId)) return reply
+  return { reason: reply.reason, refusedCommandId: commandId }
+}
 
 function accepted(reply: { ok: true } | { reason: string }): NativeReply<true> {
   if ('ok' in reply) return { value: true }

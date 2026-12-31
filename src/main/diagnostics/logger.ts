@@ -33,6 +33,9 @@ const FRAME_LIMIT = 8
  */
 const fileOf = (operation: string) => (operation === UNLIMITED_ATTEMPT ? 'pairing' : 'main')
 
+/** Die laufende Datei `name` des Protokolls in `folder`. */
+export const logFileIn = (folder: string, name = 'main'): string => join(folder, `${name}.log`)
+
 /** Die Stufen, die `MINIMAP_LOG_LEVEL` kennt (`shared/env-catalog.ts`). */
 type LogLevel = 'error' | 'warn' | 'info' | 'debug'
 
@@ -84,7 +87,7 @@ export function errorLine(operation: string, error: unknown, at: Date, requestId
  */
 function append(directory: string, name: string, line: string): void {
   mkdirSync(directory, { recursive: true })
-  const file = join(directory, `${name}.log`)
+  const file = logFileIn(directory, name)
   let size = 0
   try {
     size = statSync(file).size

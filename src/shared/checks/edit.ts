@@ -11,7 +11,7 @@ export function editedCheck(text: string | undefined, fields: CheckFields): stri
   const doc = text === undefined ? new Document({}) : parseDocument(text, { uniqueKeys: true })
   if (doc.errors.length || !isMap(doc.contents)) return undefined
   const write = (field: string, value: unknown) => (value === undefined ? doc.delete(field) : doc.set(field, value))
-  const { title, does, category, labels, required } = fields
+  const { title, does, category, labels, required, group } = fields
   write('title', title)
   if (does) {
     for (const other of ONE_OF) if (other !== does.kind) doc.delete(other)
@@ -22,6 +22,21 @@ export function editedCheck(text: string | undefined, fields: CheckFields): stri
   write('category', category)
   write('labels', labels.length ? labels : undefined)
   write('required', required || undefined)
+  if (group !== undefined) write('group', group)
+  return doc.toString({ lineWidth: 0 })
+}
+
+/** Eine offene Gruppe des Projekts (checks/25), neu oder mit anderem Titel und anderer Pflicht. */
+export function editedGroup(
+  text: string | undefined,
+  { title, required }: Pick<CheckFields, 'title' | 'required'>
+): string | undefined {
+  const doc = text === undefined ? new Document({}) : parseDocument(text, { uniqueKeys: true })
+  if (doc.errors.length || !isMap(doc.contents)) return undefined
+  doc.set('title', title)
+  if (text === undefined) doc.set('checks', doc.createNode([], { flow: true }))
+  if (required) doc.set('required', true)
+  else doc.delete('required')
   return doc.toString({ lineWidth: 0 })
 }
 

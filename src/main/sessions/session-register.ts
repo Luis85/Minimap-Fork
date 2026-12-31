@@ -30,6 +30,7 @@ type Change = Partial<
     | 'observers'
     | 'backend'
     | 'origin'
+    | 'own'
     | 'place'
     | 'holder'
   >
@@ -198,7 +199,11 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   function start(input: SessionStart) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
-    if (found) return unread.has(found.id) ? found : decorated(found)
+    if (found) {
+      if (unread.has(found.id)) return found
+      // Die Liste des Anbieters war schneller als der Start, oder die Zeile ist älter als das Feld.
+      return decorated((input.own && change(id, { own: true })) || found)
+    }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
     return publish(startedRecord(input, { id, writer, at: now() }), true)
@@ -252,9 +257,10 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if (!cwd.success) return row
     linkPredecessor(row)
     if (isUnread(row.id)) return { ...row, status: undefined, unclear: true }
-    // Alte Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
-    if (row.status === 'ended' && row.lastActivity <= oldest && !get(row.id) && !pendingWriters.has(row.id)) return row
     const kind = row.kind ?? 'terminal'
+    // Alte fremde Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
+    const old = kind !== 'native' && row.status === 'ended' && row.lastActivity <= oldest
+    if (old && !get(row.id) && !pendingWriters.has(row.id)) return row
     const before = start({
       kind,
       provider: row.providerId ?? DEFAULT_PROVIDER_ID,
@@ -266,6 +272,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         ...(row.worktree && { worktree: v.parse(absolutePathSchema, row.worktree) })
       },
       holder: kind === 'native' ? 'core' : 'external',
+      // Native Chats führt nur Minimap; jede andere, die hier zuerst auftaucht, hat jemand anderes gestartet.
+      own: kind === 'native',
       title: row.title,
       createdAt: row.lastActivity
     })
@@ -339,7 +347,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     const row = start({
       ...entry,
       place: { environment: entry.environment, cwd: v.parse(absolutePathSchema, entry.cwd) },
-      holder: 'core'
+      holder: 'core',
+      ...(entry.kind === 'terminal' && { own: true })
     })
     change(row.id, {
       holder: 'core',
@@ -370,7 +379,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       kind: 'terminal',
       place: { environment: root.output, cwd: cwd.output },
       holder: 'external',
-      origin: { source: 'app' }
+      origin: { source: 'app' },
+      own: true
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }

@@ -18,7 +18,7 @@ import { handoverOf, mayHandOver } from '../../shared/pull-request-handover'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
-import { touchedBy, type CheckOutcome, type PlatformCheck } from '../../shared/pr-checks'
+import { touchedBy, type CheckOutcome, type ProjectCheck, type PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -198,9 +198,17 @@ function checksOf(inspection: PrInspection): Pick<PrView, 'checks'> {
   }
 }
 
+/** Womit ihn das Handy einordnet: Kategorie, Labels und seine offene Gruppe (checks/18, 25). */
+const placed = ({ name, category, labels, open, group }: ProjectCheck) => ({
+  ...(category !== undefined && { category }),
+  ...(labels && { labels }),
+  ...(open && { open: name }),
+  ...(group !== undefined && { group })
+})
+
 /** Die Checks des Projekts; `outcomes` sind die gelesenen Läufe nach ihrer Kennung. */
 function projectChecksIn(
-  { projectChecks = [], files }: PrInspection,
+  { projectChecks = [], files, head }: PrInspection,
   outcomes: ReadonlyMap<string, CheckOutcome>
 ): Pick<PrView, 'projectChecks'> {
   if (!projectChecks.length) return {}
@@ -209,8 +217,7 @@ function projectChecksIn(
   const ordered = [...touching, ...projectChecks.filter((check) => !touching.has(check))]
   return {
     projectChecks: ordered.slice(0, MAX_CHECKS).map((check): ProjectCheckView => {
-      const { required, manual, remote, state, because, commit, durationMs, run, own, does, category } = check
-      const { labels, revision } = check
+      const { required, manual, remote, state, because, commit, durationMs, run, own, does, revision } = check
       const parts = run === undefined ? undefined : outcomes.get(run)?.parts
       return {
         ...{ title: name(check.title), required, state },
@@ -220,9 +227,9 @@ function projectChecksIn(
         ...(own && { own }),
         ...(touching.has(check) && { touches: true as const }),
         ...(does && { does }),
-        ...(category !== undefined && { category }),
-        ...(labels && { labels }),
+        ...placed(check),
         ...(revision !== undefined && { edit: { name: check.name, revision } }),
+        ...(does?.kind === 'document' && { document: { name: check.name, commit: head } }),
         ...(commit !== undefined && { commit: commit.slice(0, 7) }),
         ...(durationMs !== undefined && { ms: Math.round(durationMs) }),
         ...(parts && { parts: parts.slice(0, MAX_PARTS).map(shortPart) })

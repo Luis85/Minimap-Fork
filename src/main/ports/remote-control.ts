@@ -55,9 +55,12 @@ import type {
   RemoteAccess,
   RemoteAccessDecision,
   RemoteCheckContent,
+  RemoteCheckDocument,
   RemoteCheckOrder,
   RemoteCheckProject,
   RemoteCheckRefusal,
+  RemoteCheckGroupOrder,
+  RemoteCheckGroupRefusal,
   RemotePullChecks
 } from '../../shared/remote/checks'
 import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
@@ -172,7 +175,19 @@ export interface RemoteChecks {
   content(project: string, name: string, pull?: string): Promise<RemoteCheckContent>
   /** Die eigenen Checks eines Pull Requests (checks/23). */
   ofPull(project: string, pull: string): Promise<RemotePullChecks>
+  /** Das Dokument eines Checks, wie es in diesem Commit steht (checks/24). */
+  document(at: {
+    project: string
+    name: string
+    commit: string
+    pull?: string | undefined
+  }): Promise<RemoteCheckDocument>
   order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
+  /** Eine offene Gruppe des Projekts anlegen oder ändern (checks/25). */
+  saveGroup(
+    order: RemoteCheckGroupOrder,
+    authorized: () => boolean
+  ): Promise<{ value: true } | { reason: RemoteCheckGroupRefusal }>
   /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
   access(): Promise<RemoteAccess[]>
   /** Ob einer davon ihn bekommt. */

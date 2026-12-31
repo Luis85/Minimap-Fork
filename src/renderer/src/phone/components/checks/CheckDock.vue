@@ -52,6 +52,8 @@ const startable = computed(() => props.check.approval === 'granted' && props.che
       >{{ t.checks.change }}</UButton
     >
     <UButton v-if="lacking" :disabled="locked" @click="$emit('review')">{{ t.checks.review }}</UButton>
-    <UButton v-else :disabled="locked || !startable" @click="$emit('run')">{{ t.checks.run }}</UButton>
+    <UButton v-else-if="!check.document" :disabled="locked || !startable" @click="$emit('run')">{{
+      t.checks.run
+    }}</UButton>
   </ScreenDock>
 </template>

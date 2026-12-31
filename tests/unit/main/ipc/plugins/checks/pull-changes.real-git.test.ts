@@ -2,7 +2,7 @@
  * Ein Check eines Pull Requests vom Handy aus (checks/21), mit echtem Git und echten Dateien: Jede Änderung ist ein Commit
  * nur mit dieser Datei, und hinaus geht nur, was dazugehört. Der Git-Server ist ein Ordner nebenan.
  */
-import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { filePublish } from '@src/main/adapters/git-cli/publish-file'
@@ -153,6 +153,8 @@ it('nennt, warum nichts geschah, und schreibt dann auch nichts', async () => {
   const two: CheckFields = { ...fields, does: { kind: 'command', value: 'npm test\nrm -rf x' } }
   expect(await order({ kind: 'add', fields: two })).toEqual({ reason: 'invalid' })
   expect(await order({ kind: 'remove', name: 'lint', revision: 'x' })).toEqual({ reason: 'gone' })
+  const missing = { ...fields, does: { kind: 'document', value: 'docs/fehlt.md' } } as const
+  expect(await order({ kind: 'add', fields: missing })).toEqual({ reason: 'no-document' })
   expect(await order({ kind: 'add', fields }, 'pr-fremd')).toEqual({ reason: 'no-branch' })
 
   await record(true)
@@ -165,4 +167,14 @@ it('nennt, warum nichts geschah, und schreibt dann auch nichts', async () => {
   expect(await order({ kind: 'add', fields })).toEqual({ reason: 'terminal' })
   expect(await head()).toBe(before)
   expect(await git('status', '--porcelain')).toBe('')
+})
+
+it('in eine offene Gruppe kommt er auch, wenn der Branch sie noch nicht kennt, und bleibt beim Ändern darin', async () => {
+  const { repo, order, revisionOf } = await setup()
+  expect(await order({ kind: 'add', fields: { ...fields, group: 'kriterien' } })).toEqual({ value: { pushed: true } })
+  const text = () => readFile(join(repo, OWN, 'export-ansehen.yaml'), 'utf8')
+  expect(await text()).toContain('group: kriterien')
+  const edit = { kind: 'edit', name: 'export-ansehen', revision: await revisionOf('export-ansehen') } as const
+  expect(await order({ ...edit, fields: { ...fields, title: 'Umlaute' } })).toEqual({ value: { pushed: true } })
+  expect(await text()).toMatch(/title: Umlaute[^]*group: kriterien/)
 })

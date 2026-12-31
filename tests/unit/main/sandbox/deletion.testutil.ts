@@ -71,6 +71,7 @@ function fakeWork() {
     ends: true,
     stopped: [] as SessionId[],
     onEnd: async () => {},
+    onStop: undefined as (() => Promise<void>) | undefined,
     /** Was die Zählung der Änderungen sagt. */
     changes: (async () => changed(0)) as SandboxChangesOf
   }
@@ -87,7 +88,9 @@ function fakeWork() {
         if (work.ends) work.open = false
         return work.ends
       },
-      async stop(sessionId) {
+      async stop(sessionId, _valid, outcome) {
+        if (work.onStop) await work.onStop()
+        outcome?.(sessionId, work.ends ? 'stopped' : 'failed')
         work.stopped.push(sessionId)
         if (work.ends) work.agents = work.agents.filter((one) => one.sessionId !== sessionId)
         return work.ends
@@ -130,7 +133,7 @@ export function deletionIn(
   })
   const { work, parts } = fakeWork()
   const platform = pathPlatformFor(process.platform)
-  const workers = createSandboxWorkers({ platform, resolve: folders.resolve, ...parts })
+  const workers = createSandboxWorkers({ platform, resolve: folders.resolve, log, ...parts })
   const forget = vi.fn(async (_to?: readonly AbsolutePath[]) => true)
   const planData = vi.fn(async (_folders: readonly AbsolutePath[]) => forget)
   const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })

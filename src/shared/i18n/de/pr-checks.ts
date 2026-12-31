@@ -27,6 +27,7 @@ export const prChecks = {
       missing: 'Nicht gelaufen',
       skipped: 'Übersprungen',
       absent: 'Nicht gefunden',
+      empty: 'Noch leer',
       'not-run': 'Nicht gelaufen',
       unavailable: 'Nicht lesbar'
     },
@@ -37,6 +38,8 @@ export const prChecks = {
     },
     approval: 'Du hast diese Fassung auf diesem Rechner noch nicht freigegeben.',
     /** Eine Sichtprüfung (checks/16). */
+    /** Ein Dokument, das ein Mensch liest (checks/24). */
+    document: { passed: 'Akzeptiert', failed: 'Abgelehnt', held: 'Wartet auf dich' },
     yourTurn: 'Wartet auf deine Prüfung',
     byHuman: 'Von einem Menschen geprüft',
     absent: 'Für diesen Pull Request ist er noch nicht gelaufen.',

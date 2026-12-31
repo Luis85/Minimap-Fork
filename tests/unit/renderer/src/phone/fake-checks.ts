@@ -6,9 +6,12 @@ import {
   type RemoteAccessDecision,
   type RemoteCheck,
   type RemoteCheckContent,
+  type RemoteCheckDocument,
   type RemoteCheckOrder,
   type RemoteCheckProject,
-  type RemoteCheckRefusal
+  type RemoteCheckRefusal,
+  type RemoteCheckGroupOrder,
+  type RemoteCheckGroupRefusal
 } from '@src/shared/remote/checks'
 import type { RemotePullCheckDone } from '@src/shared/remote/pull-checks'
 
@@ -28,8 +31,10 @@ export function fakeChecks(state: { control: boolean }) {
   const ofPull = new Map<string, { project: string; checks: RemoteCheck[] }>()
   /** Der Inhalt eines Checks vor der Freigabe, je Name. */
   const contents = new Map<string, RemoteCheckContent>()
+  /** Dokumente unter ihrer Adresse (checks/24). */
+  const documents = new Map<string, RemoteCheckDocument>()
   const answers = {
-    refuse: undefined as RemoteCheckRefusal | undefined,
+    refuse: undefined as RemoteCheckRefusal | RemoteCheckGroupRefusal | undefined,
     /** Was aus der Änderung an einem Check eines Pull Requests wird. */
     changed: { pushed: true } as RemotePullCheckDone
   }
@@ -54,16 +59,28 @@ export function fakeChecks(state: { control: boolean }) {
       if (kind === 'run') check.runs.unshift({ run: 'neu', state: 'running', startedAt: Date.now(), durationMs: 0 })
     })
   }
+  /** Eine offene Gruppe anlegen oder ändern (checks/25). */
+  function saveGroup({ project, name, title, required }: RemoteCheckGroupOrder): Response {
+    const groups = projects.find(({ id }) => id === project)?.overview?.groups
+    return decided(() => {
+      const known = groups?.find((one) => one.name === name)
+      if (known) Object.assign(known, { title, required, revision: 'r2' })
+      else groups?.push({ name: title.toLowerCase(), title, required, revision: 'r1' })
+    })
+  }
   return {
-    checks: { projects, access, ofPull, contents, answers },
+    checks: { projects, access, ofPull, contents, documents, answers },
     list: () => Response.json(projects),
     listAccess: () => (state.control ? Response.json(access) : forbidden()),
     order,
+    saveGroup,
     change: () => (state.control ? Response.json(answers.changed) : forbidden()),
     decide: (_: RemoteAccessDecision) => decided(() => access.splice(0)),
     read(path: string): Response | undefined {
+      const document = documents.get(path)
+      if (document) return Response.json(document)
       const own = [...ofPull].find(([pull, { project }]) => path === pullChecksPath(project, pull))
-      if (own) return Response.json({ overview: { checks: own[1].checks, broken: [] } })
+      if (own) return Response.json({ overview: { checks: own[1].checks, groups: [], broken: [] } })
       const places: [project: string, pull?: string][] = [
         ...projects.map(({ id }): [string] => [id]),
         ...[...ofPull].map(([pull, { project }]): [string, string] => [project, pull])

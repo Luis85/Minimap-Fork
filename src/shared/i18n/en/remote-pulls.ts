@@ -92,6 +92,7 @@ export const remotePulls: typeof german = {
     noRight: 'This device can only view checks. Allow more on the computer.',
     toApprove: 'Approve',
     toJudge: 'Judge',
+    toRead: 'Read',
     toOpen: 'Open',
     openOne: (word: string, title: string): string => `${word}: “${title}”`,
     add: 'Add check',
@@ -102,11 +103,20 @@ export const remotePulls: typeof german = {
     removeOne: (title: string): string => `Delete “${title}”`,
     removeAsk: (title: string): string => `Delete “${title}”?`,
     removeText: 'The check disappears from this work. Its earlier runs stay.',
+    /** Eine offene Gruppe des Projekts, die jede Arbeit selbst füllt (checks/25). */
+    group: {
+      none: 'No checks yet',
+      progress: (passed: number, all: number): string => `${passed} of ${all} passed`,
+      add: 'Add',
+      addTo: (title: string): string => `Add to “${title}”`,
+      at: (title: string): string => `Belongs to “${title}”. The group says whether that is required.`
+    },
     kind: 'Kind',
-    kinds: { command: 'Command', confirm: 'Visual check', remote: 'Runs elsewhere' },
+    kinds: { command: 'Command', confirm: 'Visual check', document: 'Document', remote: 'Runs elsewhere' },
     value: {
       command: 'Command',
       confirm: 'What should a human look at?',
+      document: 'Markdown file in the project',
       remote: 'Name of the check on the server',
       run: 'Script',
       checks: 'Checks of the group'
@@ -114,6 +124,7 @@ export const remotePulls: typeof german = {
     example: {
       command: 'npm run lint',
       confirm: 'Does the list look right on the phone?',
+      document: 'DEFINITION_OF_DONE.md',
       remote: 'Unit tests'
     },
     byAgent: 'Your agent changes this.',
@@ -134,6 +145,7 @@ export const remotePulls: typeof german = {
       exists: 'A check already has this title.',
       invalid: 'The value does not fit. A command is a single line.',
       referenced: 'A group still names it. Ask your agent to change the group.',
+      'no-document': 'The branch has no such Markdown file.',
       terminal:
         'Commits here only work in the terminal: the project needs hooks or signatures, or branches are being combined.',
       uncommitted: 'The file is written, but the commit failed. Try again.',

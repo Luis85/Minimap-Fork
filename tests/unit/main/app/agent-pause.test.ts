@@ -364,14 +364,14 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', { timeout: 1
       const root = await open('eins')
       await ask(root, 'Hier?')
       await waitFor(async () => expect(await overview(root)).toMatchObject(waits))
-      // Auch der nächste Versuch wird abgewiesen.
-      await new Promise((resolve) => setTimeout(resolve, 1_500))
+      // Erst die erneute Prüfung darf melden. Die genaue Frist prüft runtime-pause mit angehaltener Uhr.
+      await waitFor(() => expect(logged()).toHaveLength(1))
       expect(await overview(root)).toMatchObject(waits)
       expect(app.turns).toEqual([])
-      expect(logged()).toHaveLength(1)
       refused = false
       await waitFor(() => expect(app.turns).toHaveLength(1))
       expect(await overview(root)).not.toHaveProperty('halted')
+      expect(logged()).toHaveLength(1)
     }, 15_000)
 
     it('ein beschädigtes Journal bleibt auch nach einer Sperre endgültig zu', async () => {

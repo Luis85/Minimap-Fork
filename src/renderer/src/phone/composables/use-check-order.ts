@@ -1,7 +1,7 @@
 /** Ein Auftrag an einen Check (checks/14): Er gilt der gezeigten Fassung, und danach steht der neue Stand da. */
 import { computed, onScopeDispose, ref } from 'vue'
 import type { CheckOrder, RemoteCheck, RemoteCheckOrder } from '../../../../shared/remote/checks'
-import { sendCheckOrder, type CheckOutcome } from '../api/checks'
+import { sendCheckOrder, type OrderOutcome } from '../api/checks'
 import type { CheckPlace } from '../route'
 import { useConnection } from './use-connection'
 import { usePhone } from './use-phone'
@@ -16,15 +16,15 @@ export function useCheckOrder({ project, pull }: Pick<CheckPlace, 'project' | 'p
   const { checks } = usePhone()
   const t = useRemoteText()
   const busy = ref(false)
-  const problem = ref<Exclude<CheckOutcome, 'done'>>()
+  const problem = ref<Exclude<OrderOutcome, 'done'>>()
   let later: ReturnType<typeof setTimeout> | undefined
   onScopeDispose(() => clearTimeout(later))
 
-  /** `seen`: der gezeigte Inhalt, wenn er freigegeben wird; `events`: wann er von selbst startet; `verdict`: das Urteil über eine Sichtprüfung. Wer das ruft, hat schon nachgefragt, wo es nötig ist. */
+  /** `seen`: der gezeigte Inhalt, wenn er freigegeben wird; `events`: wann er von selbst startet; `verdict`: das Urteil über eine Sichtprüfung; `decision`: das über ein Dokument. Wer das ruft, hat schon nachgefragt, wo es nötig ist. */
   async function give(
-    { name, workflow: { version } }: Pick<RemoteCheck, 'name' | 'workflow'>,
+    { name, workflow: { version } }: { name: string; workflow: Pick<RemoteCheck['workflow'], 'version'> },
     order: CheckOrder,
-    more: Pick<RemoteCheckOrder, 'seen' | 'events' | 'verdict'> = {}
+    more: Pick<RemoteCheckOrder, 'seen' | 'events' | 'verdict' | 'decision'> = {}
   ): Promise<boolean> {
     if (busy.value) return false
     busy.value = true

@@ -123,6 +123,35 @@ it('bindet die Zustimmung an die Umgebung und den Lebenszyklus des Fensters', as
   expect(await call(ideation.start, request, page)).toHaveProperty('reason')
 })
 
+it('eine Freigabe gilt 60 Sekunden, auch für die zweite Teilaufgabe', async () => {
+  const { call, page, start } = setup()
+  const begin = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(begin)
+  try {
+    const job = await start()
+    clock.mockReturnValue(begin + 59_999)
+    expect(await call(ideation.generate, job, page)).toMatchObject({ idea: request.idea })
+    clock.mockReturnValue(begin + 60_001)
+    expect(await call(ideation.research, job, page)).toEqual({ reason: 'cancelled' })
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+it('höchstens acht Freigaben sind offen; abgelaufene machen Platz', async () => {
+  const { call, page, start } = setup()
+  const begin = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(begin)
+  try {
+    for (let count = 0; count < 8; count++) await start()
+    expect(await call(ideation.start, request, page)).toEqual({ reason: 'busy' })
+    clock.mockReturnValue(begin + 60_001)
+    expect(await call(ideation.start, request, page)).toHaveProperty('id')
+  } finally {
+    clock.mockRestore()
+  }
+})
+
 it('behält den genauen Zitatabschluss bei und sendet keine lokalen Persona-Belege an den Anbieter', async () => {
   const prompts: string[] = []
   const { call } = allRoutes({

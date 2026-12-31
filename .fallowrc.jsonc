@@ -595,6 +595,8 @@
     ".scratch/**",
     // Werkzeug der Agenten (Skills, Einstellungen, Worktrees), kein App-Code.
     ".claude/**",
+    // Checks des Teams für dieses Projekt, kein App-Code.
+    ".minimap/checks/**",
     // Doku und GitHub-Pages-Seite sind kein App-Code.
     "docs/**",
     // Stylesheets der HTML-Fixtures (fixtures/design-studio/kundenportal): Die Seiten laden sie per <link>,

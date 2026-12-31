@@ -6,7 +6,7 @@
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { checkNameOf, editedCheck } from '../../../../shared/checks/edit'
-import { checkFolderOf } from '../../../../shared/checks/model'
+import { checkFolderOf, type CheckProblem } from '../../../../shared/checks/model'
 import { messages } from '../../../../shared/i18n/current'
 import type { CheckFields, PullCheckChange, PullCheckRefusal } from '../../../../shared/pr-checks'
 import { checkFiles, readProjectChecks } from '../../../checks'
@@ -19,10 +19,15 @@ interface Parts extends PullPlaces {
 type Refused = { reason: PullCheckRefusal }
 type Changed = { value: { file: string } } | Refused
 
+/** Die Gruppe nennt der Pull Request selbst; ein Branch von früher kennt sie vielleicht noch nicht (checks/25). */
+const GROUPED = { anyGroup: true }
+
 const REFUSALS: Readonly<Record<string, PullCheckRefusal>> = {
   ...{ 'not-found': 'gone', changed: 'changed', invalid: 'invalid', referenced: 'referenced', exists: 'changed' }
 }
 const refused = (reason: string): Refused => ({ reason: REFUSALS[reason] ?? 'failed' })
+const notSaved = (saved: { reason: string; problem?: CheckProblem }): Refused =>
+  saved.problem?.field === 'document' ? { reason: 'no-document' } : refused(saved.reason)
 
 export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>['change'] {
   const { files, git } = parts
@@ -31,13 +36,18 @@ export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>[
   async function add(folder: AbsolutePath, pull: string, fields: CheckFields): Promise<Changed> {
     const read = await readProjectChecks(files, folder, { pull })
     if ('reason' in read) return refused(read.reason)
-    const known = [...read.checks.map(({ check }) => check), ...read.remotes]
+    const known = [...read.checks.map(({ check }) => check), ...read.remotes, ...read.groups]
     // Zwei mit demselben Titel ließen sich nicht unterscheiden.
     if (known.some(({ title }) => title === fields.title)) return { reason: 'exists' }
     const broken = read.problems.map(({ file }) => file.replace(/\.ya?ml$/i, ''))
     const name = checkNameOf(fields.title, new Set([...known.map((one) => one.name), ...broken]))
-    const saved = await writer.save({ environment: folder, name, pull }, editedCheck(undefined, fields) ?? '', null)
-    return 'reason' in saved ? refused(saved.reason) : saved
+    const saved = await writer.save(
+      { environment: folder, name, pull },
+      editedCheck(undefined, fields) ?? '',
+      null,
+      GROUPED
+    )
+    return 'reason' in saved ? notSaved(saved) : saved
   }
 
   async function edit(
@@ -51,8 +61,8 @@ export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>[
     if (now.value.revision !== revision) return { reason: 'changed' }
     const text = editedCheck(now.value.text, fields)
     if (text === undefined) return { reason: 'invalid' }
-    const saved = await writer.save(named, text, revision)
-    return 'reason' in saved ? refused(saved.reason) : saved
+    const saved = await writer.save(named, text, revision, GROUPED)
+    return 'reason' in saved ? notSaved(saved) : saved
   }
 
   async function carryOut(folder: AbsolutePath, pull: string, change: PullCheckChange): Promise<Changed> {

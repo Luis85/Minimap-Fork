@@ -5,7 +5,7 @@ import { accessRequestDeviceHandlers } from '@src/main/agent-api/devices/access-
 import type { DeviceConnection } from '@src/main/ports/device-gate'
 import type { RemoteChecks } from '@src/main/ports/remote-control'
 import { absolutePath } from '@src/shared/brands'
-import { checkContentPath, pullChecksPath } from '@src/shared/remote/checks'
+import { checkContentPath, checkDocumentPath, pullChecksPath } from '@src/shared/remote/checks'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { grantRequest } from '@tests/support/grant-request'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
@@ -18,6 +18,8 @@ const [first, second] = ['72735b70-acda-4680-820c-de02ba3f46b4', '0b0e7c0e-6a35-
 const run = { project: first, name: 'lint', version: '2', order: 'run' } as const
 const holder = { kind: 'client', clientId: 'codex-1' } as never
 const decision = { project: first, holder, since: 5, decision: 'grant', confirmed: true } as const
+const COMMIT = 'c'.repeat(40)
+const documentAt = { title: 'Fertig', path: 'FERTIG.md', text: '# Fertig', version: '2' }
 const request = { holder, name: 'Codex', level: 'control', since: 5 } as const
 
 describe('am Tor', () => {
@@ -28,7 +30,7 @@ describe('am Tor', () => {
   const projects = () => ({ value: [first, second].map((id) => ({ id, name: id === first ? 'laden' : 'blog' })) })
 
   it('nennt die Checks jedes offenen Projekts, auch eines, dessen Checks sich nicht lesen lassen', async () => {
-    const overview = { checks: [], broken: ['.minimap/checks/x.yaml'] }
+    const overview = { checks: [], groups: [], broken: ['.minimap/checks/x.yaml'] }
     const { checks, call } = client({
       'remote.projects': projects,
       'remote.checks': ({ project }: { project: string }) =>
@@ -53,7 +55,7 @@ describe('am Tor', () => {
   })
 
   it.each([
-    [{ value: { checks: [], broken: [] } }, { overview: { checks: [], broken: [] } }],
+    [{ value: { checks: [], groups: [], broken: [] } }, { overview: { checks: [], groups: [], broken: [] } }],
     [{ reason: 'gone' }, { reason: 'gone' }],
     [{ reason: 'failed' }, { reason: 'failed' }],
     [{ value: { fremd: true } }, { reason: 'failed' }]
@@ -63,7 +65,21 @@ describe('am Tor', () => {
     expect(call).toHaveBeenCalledExactlyOnceWith('remote.checks', { project: first, pull: second })
   })
 
+  it.each([
+    [{ value: documentAt }, { document: documentAt }],
+    [{ value: { title: 'Fertig' } }, { reason: 'failed' }],
+    [{ reason: 'missing' }, { reason: 'missing' }],
+    [{ reason: 'no-access' }, { reason: 'failed' }]
+  ])('liest das Dokument eines Checks: %j', async (answer, expected) => {
+    const { checks, call } = client({ 'remote.check-document': () => answer })
+    const at = { project: first, name: 'fertig', commit: COMMIT }
+    expect(await checks.document({ ...at, pull: undefined })).toEqual(expected)
+    expect(call).toHaveBeenCalledExactlyOnceWith('remote.check-document', at)
+  })
+
   it('ohne Verbindung zum Tor lässt sich kein Inhalt lesen', async () => {
+    const at = { project: first, name: 'fertig', commit: COMMIT }
+    expect(await checkClient(undefined).document(at)).toEqual({ reason: 'failed' })
     expect(await checkClient(undefined).content(first, 'lint')).toEqual({ reason: 'failed' })
   })
 
@@ -91,14 +107,32 @@ describe('am Tor', () => {
   })
 })
 
+describe('offene Gruppen (checks/25)', () => {
+  const order = { project: first, title: 'Kriterien', required: true }
+  it.each([
+    [{ ok: true, value: {} }, { value: true }],
+    [{ reason: 'exists' }, { reason: 'exists' }],
+    [{ reason: 'access-revoked' }, { reason: 'right' }],
+    [{ reason: 'operation-failed' }, { reason: 'failed' }]
+  ])('speichert am Tor: %j', async (answer, expected) => {
+    const call = vi.fn(async () => answer)
+    const checks = checkClient({ call } as unknown as DeviceConnection)
+    const current = () => true
+    expect(await checks.saveGroup(order, current)).toEqual(expected)
+    expect(call).toHaveBeenCalledExactlyOnceWith('remote.save-check-group', order, { deviceCurrent: current })
+  })
+})
+
 describe('über den Server', () => {
   async function phone(rights?: { control: true }) {
     const checks = {
       list: vi.fn<RemoteChecks['list']>(async () => [{ id: first, name: 'laden' }]),
-      ofPull: vi.fn<RemoteChecks['ofPull']>(async () => ({ overview: { checks: [], broken: [] } })),
+      ofPull: vi.fn<RemoteChecks['ofPull']>(async () => ({ overview: { checks: [], groups: [], broken: [] } })),
       content: vi.fn<RemoteChecks['content']>(async () => ({ content: grantRequest() })),
+      document: vi.fn<RemoteChecks['document']>(async () => ({ document: documentAt })),
       access: vi.fn<RemoteChecks['access']>(async () => [{ projectId: first, project: 'laden', request }]),
       order: vi.fn<RemoteChecks['order']>(async () => ({ value: true })),
+      saveGroup: vi.fn<RemoteChecks['saveGroup']>(async () => ({ value: true })),
       decideAccess: vi.fn<RemoteChecks['decideAccess']>(async () => ({ value: true }))
     }
     return { ...(await pairedDevice(fakeRemoteChat({ id: 'profil', checks }), cleanups, rights)), checks }
@@ -120,6 +154,32 @@ describe('über den Server', () => {
     expect((await call(pullChecksPath(first, 'pr-csv'))).status).toBe(400)
     expect((await call(checkContentPath(first, 'lint', second))).status).toBe(200)
     expect(checks.content).toHaveBeenCalledExactlyOnceWith(first, 'lint', second)
+  })
+
+  it('ein Dokument liest jedes gekoppelte Gerät; annehmen darf es nur, wer freigeben darf', async () => {
+    const path = checkDocumentPath(first, 'fertig', COMMIT, second)
+    const { call, checks } = await phone()
+    expect((await call(path)).status).toBe(200)
+    expect(checks.document).toHaveBeenCalledExactlyOnceWith({
+      ...{ project: first, commit: COMMIT, name: 'fertig', pull: second }
+    })
+    expect((await call(checkDocumentPath(first, 'fertig', 'main'))).status).toBe(400)
+    const decide = { ...run, order: 'decide', decision: { commit: COMMIT, passed: true } }
+    const control = await phone({ control: true })
+    expect((await control.call('/checks', decide)).status).toBe(204)
+    // Ohne den Commit, dem sie gilt, ist es keine Entscheidung.
+    expect((await control.call('/checks', { ...run, order: 'decide' })).status).toBe(400)
+  })
+
+  it('eine Gruppe ändert man nur mit ihrem gezeigten Stand', async () => {
+    const { call, checks } = await phone({ control: true })
+    const order = { project: first, title: 'Kriterien', required: true }
+    expect((await call('/check-groups', order)).status).toBe(204)
+    expect(checks.saveGroup).toHaveBeenCalledExactlyOnceWith(order, expect.any(Function))
+    expect((await call('/check-groups', { ...order, name: 'kriterien' })).status).toBe(400)
+    checks.saveGroup.mockResolvedValueOnce({ reason: 'exists' })
+    const refused = await call('/check-groups', { ...order, name: 'kriterien', revision: 'r1' })
+    expect(refused.status).toBe(409)
   })
 
   it('verlangt die zweite Bestätigung, wo etwas erteilt wird, und sonst nicht', async () => {

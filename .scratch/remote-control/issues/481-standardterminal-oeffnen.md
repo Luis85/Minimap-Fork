@@ -28,3 +28,4 @@ Plan: [Gemeinsames Terminal](../specs/gemeinsames-terminal.md) · Entscheidungen
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer.
+- 30.12.2026: Kommt nach 480 und 514, siehe [Server als Engine](../specs/server-als-engine.md).

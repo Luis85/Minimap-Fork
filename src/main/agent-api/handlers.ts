@@ -45,6 +45,7 @@ import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import { eventHandlers, type EventHandlerParts } from './events/handlers'
+import { feedbackHandlers, type FeedbackHandlerParts } from './feedback/handlers'
 import type { OperationHandlers } from './gate'
 import { ownChatHandlers, type OwnChatHandlerParts } from './own-chat/handlers'
 import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
@@ -85,6 +86,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   BoardFeatureHandlerParts &
   BoardSettingsHandlerParts &
   EventHandlerParts &
+  FeedbackHandlerParts &
   ProjectKitHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
@@ -154,6 +156,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowSkillHandlers(parts),
       ...accessHandlers(parts),
       ...deviceHandlers(parts),
+      ...feedbackHandlers(parts),
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),

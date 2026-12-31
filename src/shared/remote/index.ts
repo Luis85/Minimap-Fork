@@ -58,8 +58,8 @@ export const remotePaths = {
   handover: '/handover',
   /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
   arrange: '/arrange',
-  /** Ein eigener Check eines Pull Requests: anlegen, ändern, löschen (`./pull-checks`). */
-  pullChecks: '/pull-checks',
+  /** Ein eigener Check eines Pull Requests (`./pull-checks`) und eine offene Gruppe des Projekts (`./checks`). */
+  ...{ pullChecks: '/pull-checks', checkGroups: '/check-groups' },
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
   /** Welche Session das Handy gerade zeigt (`./sight`). */
@@ -99,6 +99,8 @@ export const remoteItems = {
   checkContent: '/check-content/',
   /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
   checksOfPull: '/checks-of-pull/',
+  /** Projekt, Commit und Check, bei einem eigenen auch der Pull Request, wie `checkDocumentPath` sie schreibt. */
+  checkDocument: '/check-document/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',

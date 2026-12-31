@@ -7,8 +7,10 @@ import * as v from 'valibot'
 import type { ImplOf } from '../../../shared/capabilities'
 import type {
   remoteCheckContentOperation,
+  remoteCheckDocumentOperation,
   remoteChecks,
-  remoteOrderCheck
+  remoteOrderCheck,
+  remoteSaveCheckGroup
 } from '../../../shared/agent-api/operations/remote-checks'
 import type { AbsolutePath } from '../../../shared/brands'
 import { pullEvents } from '../../../shared/contract/workflow-runs'
@@ -19,6 +21,7 @@ import type { DeviceTargets } from '../../ports/device-gate'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler } from '../gate'
 import { askRuns, type WorkflowRunHandlerParts } from '../workflows/ask-runs'
+import { decideDocument } from './decide-document'
 import { stillAllowed } from './still-allowed'
 
 export interface CheckHandlerParts extends WorkflowRunHandlerParts {
@@ -84,10 +87,10 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         if ('reason' in read) return read
         const automatic = await automaticIn(runs)
         if (!automatic) return failed
-        const { checks, broken } = read
+        const { checks, groups, broken } = read
         return {
           ok: true as const,
-          value: { checks: checks.map((one) => ({ ...one, ...automatic(one.workflow, one.on) })), broken }
+          value: { checks: checks.map((one) => ({ ...one, ...automatic(one.workflow, one.on) })), groups, broken }
         }
       })
   }
@@ -103,6 +106,19 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         if ('seen' in shown) return { ok: true as const, value: shown }
         return shown.reason === 'granted' ? { reason: shown.reason } : failed
       })
+  }
+
+  const document: OperationHandler<typeof remoteCheckDocumentOperation> = {
+    device: true,
+    scope: callerScope,
+    async run({ device, input: { project, name, pull: id, commit }, scope: { environment } }) {
+      const pull = id && (await device?.targets.pulls?.recordOf(project, id))
+      if (id && !pull) return gone
+      const read = await parts.projectChecks?.()?.document({ environment, name, commit, ...(pull && { pull }) })
+      if (!read) return failed
+      if ('value' in read) return { ok: true as const, value: read.value }
+      return read.reason === 'unavailable' ? failed : { reason: read.reason }
+    }
   }
 
   async function start(runs: WorkflowRuns, environment: AbsolutePath, { workflow, worktree }: Found) {
@@ -154,7 +170,8 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     runs: WorkflowRuns,
     environment: AbsolutePath,
     one: Found,
-    { order, seen, events = [], verdict }: RemoteCheckOrder
+    { order, seen, events = [], verdict, decision }: RemoteCheckOrder,
+    again: () => ReturnType<typeof find>
   ) {
     const { workflow } = one
     switch (order) {
@@ -172,6 +189,27 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
       }
       case 'judge':
         return verdict ? judge(runs, one, verdict) : failed
+      case 'decide': {
+        if (!decision || one.document === undefined) return failed
+        const { worktree } = one
+        const place = worktree && { worktree }
+        const { passed, commit, note = NO_NOTE } = decision
+        const decided = await decideDocument(
+          runs,
+          { workflow, ...place, passed, evidence: note },
+          {
+            began: async (run) => void (await parts.projectChecks?.()?.began({ environment, run, commit, ...place })),
+            async counted(run) {
+              const now = await again()
+              return (
+                'runs' in now &&
+                now.runs.some((known) => known.run === run && known.state !== 'held' && known.state !== 'running')
+              )
+            }
+          }
+        )
+        return 'reason' in decided ? refused(decided.reason) : done
+      }
       case 'approve': {
         const approved = await runs.requests.approve(workflow, seen ?? '')
         return 'reason' in approved && approved.reason !== 'granted' ? refused(approved.reason) : done
@@ -190,8 +228,27 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         if (one.workflow.version !== version) return { reason: 'changed' as const }
         // Zwischen Annahme und Auftrag kann der Rechner das Recht entziehen.
         if (!stillAllowed(call)) return { reason: 'access-revoked' as const }
-        return carryOut(runs, environment, one, call.input)
+        return carryOut(runs, environment, one, call.input, () => find(call))
       })
   }
-  return { 'remote.checks': list, 'remote.check-content': content, 'remote.order-check': order } as const
+  const saveGroup: OperationHandler<typeof remoteSaveCheckGroup> = {
+    device: true,
+    scope: callerScope,
+    async run(call) {
+      const { project: _project, ...group } = call.input
+      const provider = parts.projectChecks?.()
+      if (!provider) return failed
+      if (!stillAllowed(call)) return { reason: 'access-revoked' }
+      const saved = await provider.saveGroup({ environment: call.scope.environment, group })
+      if ('value' in saved) return done
+      return { reason: saved.reason === 'unavailable' ? 'failed' : saved.reason }
+    }
+  }
+  return {
+    'remote.checks': list,
+    'remote.check-content': content,
+    'remote.check-document': document,
+    'remote.order-check': order,
+    'remote.save-check-group': saveGroup
+  } as const
 }

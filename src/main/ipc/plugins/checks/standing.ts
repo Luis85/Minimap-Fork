@@ -8,9 +8,9 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { shortVersion, type RunOrigin } from '../../../../shared/checks/measurements'
 import { openState } from '../../../../shared/checks/results'
-import { remoteStanding, standings, type CheckEvidence } from '../../../../shared/checks/standing'
+import { groupStanding, remoteStanding, standings, type CheckEvidence } from '../../../../shared/checks/standing'
 import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
-import type { ProjectCheck } from '../../../../shared/pr-checks'
+import { withGroups, type ProjectCheck } from '../../../../shared/pr-checks'
 import type { AgentApiGate } from '../../../agent-api'
 import {
   checkFiles,
@@ -23,6 +23,7 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorkflow } from '../../../ports/git'
 import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
 import type { PullPlaces } from './folder'
+import { groupsAt } from './open-groups'
 import { checkOutcome } from './outcome'
 import { checkOverview } from './overview'
 
@@ -35,6 +36,10 @@ interface Parts {
   foldersOf: PullPlaces['foldersOf']
   /** Ändert die eigenen Checks eines Pull Requests (`pull-changes.ts`). */
   change: ImplOf<'project-checks', 'main'>['change']
+  /** Liest das Dokument eines Checks (`document.ts`). */
+  document: ImplOf<'project-checks', 'main'>['document']
+  /** Legt offene Gruppen an und ändert sie (`open-groups.ts`). */
+  saveGroup: ImplOf<'project-checks', 'main'>['saveGroup']
   /** Fragt am Tor als diese Erweiterung. */
   gate: ReturnType<AgentApiGate['forExtension']>
 }
@@ -44,9 +49,10 @@ type Standing = ImplOf<'project-checks', 'main'>['standing']
 type Pull = Parameters<Standing>[0]
 
 const RECENT = 100
+const NOTHING = { checks: [], remotes: [], groups: [], problems: [] }
 
 export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> {
-  const { files, git, measurements, gate, originOf, pulls, foldersOf, change } = parts
+  const { files, git, measurements, gate, originOf, pulls, foldersOf, change, document, saveGroup } = parts
   const asking = (environment: AbsolutePath): AskWorkflows =>
     askWorkflows((operation, input) => gate.call(operation, input, { environment }))
 
@@ -146,10 +152,11 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     const target = await wanted(pull)
     // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
     const here = target ?? (await readProjectChecks(files, environment))
-    const { checks, remotes, problems } = 'reason' in here ? { checks: [], remotes: [], problems: [] } : here
+    const { checks, remotes, groups, problems } = 'reason' in here ? NOTHING : here
+    const open = await groupsAt(parts, environment, groups, (await originOf(environment))?.commit)
     const own = await ownChecks(
       pull,
-      new Set([...checks.map(({ check }) => check.name), ...remotes.map((one) => one.name)])
+      new Set([...checks.map(({ check }) => check), ...remotes, ...open].map(({ name }) => name))
     )
     const all = [...checks, ...own.checks]
     const runs = all.length ? await runsFor(pull) : []
@@ -169,19 +176,21 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
       ...{ name: file, title: file, required: false },
       state: 'unavailable' as const
     }))
-    return [
-      ...[...rows, ...remotes.map(remoteStanding), ...broken],
+    return withGroups([
+      ...[...open.map(groupStanding), ...rows, ...remotes.map(remoteStanding), ...broken],
       ...(await withRevision([...ownRows, ...own.remotes.map(remoteStanding)], pull))
-    ]
+    ])
   }
 
   return {
     standing: async (pull) => ({ value: await standing(pull) }),
     outcome: checkOutcome(asking),
     change,
+    document,
+    saveGroup,
     overview: checkOverview({ files, measurements, asking, pulls, foldersOf }),
-    async began({ environment, run, worktree }) {
-      const origin = await originOf(worktree ?? environment)
+    async began({ environment, run, worktree, commit }) {
+      const origin = commit === undefined ? await originOf(worktree ?? environment) : { commit }
       if (origin) await measurements.begun(environment, { ...origin, run })
       return { value: null }
     }

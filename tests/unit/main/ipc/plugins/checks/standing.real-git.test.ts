@@ -11,7 +11,7 @@ import { pathPlatform } from '@src/main/adapters/platform'
 import { readCommittedChecks } from '@src/main/checks'
 import { gitWorkflow } from '@src/main/git'
 import { projectStanding } from '@src/main/ipc/plugins/checks/standing'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import { shortVersion, type Measurement } from '@src/shared/checks/measurements'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { realGitRepo } from '../../../git/real-git'
@@ -50,14 +50,15 @@ async function setup() {
           value: { plan: { id: 'x', version: 'v', file: 'f', permissions: [] }, granted: granted.now, calls: [] }
         }
   )
+  const folder = memoryFiles({})
   const { standing } = projectStanding({
-    files: memoryFiles({}),
+    files: folder,
     git: workflow,
     foldersOf: () => [],
     measurements: { read: async () => (broken.now ? undefined : kept), begun: vi.fn() },
-    originOf: async () => undefined,
+    originOf: async () => ({ commit: base }),
     pulls: { named: async () => undefined },
-    change: vi.fn(),
+    ...{ change: vi.fn(), document: vi.fn(), saveGroup: vi.fn() },
     gate: { call, subscribe: vi.fn() } as never
   })
   const source = { git: workflow, sha256: sha256OfText }
@@ -72,7 +73,7 @@ async function setup() {
     const answer = await standing({ environment: root, head, base: main, baseHead: base, number: '7', ...over })
     return 'value' in answer ? answer.value : []
   }
-  return { ...{ repo, root, git, commit, base, main, ran, ask, broken, granted, listed, version, source } }
+  return { ...{ repo, root, git, commit, base, main, ran, ask, broken, granted, listed, version, source }, folder }
 }
 
 it('ein Pull Request schaltet seine eigene Pflicht nicht ab und ändert seinen eigenen Check nicht', async () => {
@@ -147,4 +148,46 @@ it('nennt einen Check, der woanders läuft, mit seinem Namen dort und ohne eigen
     ...{ name: 'e2e', title: 'e2e', required: true, remote: 'CI / E2E', state: 'unavailable' },
     does: { kind: 'remote', value: 'CI / E2E' }
   })
+})
+
+it('ein Dokument wartet ohne Start und ohne Freigabe auf den Menschen, bei jedem Commit von Neuem', async () => {
+  const { commit, ran, ask, granted, root, source } = await setup()
+  granted.now = false
+  const files = { 'FERTIG.md': '# Fertig\n', '.minimap/checks/fertig.yaml': 'document: FERTIG.md\nrequired: true\n' }
+  const first = await commit(files, 'Dokument')
+  const target = { baseHead: first }
+  const one = async (head: string) => (await ask(head, target)).find(({ name }) => name === 'fertig')
+  const waits = { name: 'fertig', title: 'fertig', required: true, manual: true, state: 'held' }
+  const does = { kind: 'document', value: 'FERTIG.md' }
+  expect(await one(first)).toEqual({ ...waits, does })
+  const read = await readCommittedChecks(source, root, first)
+  const found = 'checks' in read && read.checks.find(({ check }) => check.name === 'fertig')
+  const version = found ? shortVersion(found.definition.version) : ''
+  ran(first, { check: 'fertig', version, state: 'failed' })
+  expect(await one(first)).toMatchObject({ state: 'failed', commit: first })
+  ran(first, { check: 'fertig', version })
+  expect(await one(first)).toMatchObject({ state: 'passed', commit: first })
+  expect(await one(await commit({ 'neu.txt': 'neu' }, 'Weiter'))).toEqual({ ...waits, does })
+})
+
+it('eine offene Gruppe steht an jedem Pull Request: aus dem Ziel-Branch, oder neu im Ordner des Projekts', async () => {
+  const { commit, ask, folder, git, main, root } = await setup()
+  const KRITERIEN = '.minimap/checks/kriterien.yaml'
+  const group = { name: 'kriterien', title: 'Kriterien', required: true, open: true, state: 'empty' }
+  const text = 'title: Kriterien\nchecks: []\nrequired: true\n'
+  const head = await commit({ 'a.txt': 'eins' }, 'eins')
+  const groups = async (over = {}) => (await ask(head, over)).filter((row) => row.open)
+  expect(await groups()).toEqual([])
+  // Noch in keinem Commit: Sie gilt auf diesem Rechner sofort.
+  await folder.makeFolder(root, entryPath('.minimap', 'checks'), { parents: true })
+  expect(await folder.createExclusive(root, entryPath(KRITERIEN), text)).toHaveProperty('version')
+  expect(await groups()).toEqual([group])
+
+  await git('switch', main)
+  const baseHead = await commit({ [KRITERIEN]: text.replace('Kriterien', 'Abnahme') }, 'Gruppe')
+  expect(await groups({ baseHead })).toEqual([{ ...group, title: 'Abnahme' }])
+  // Was ein Pull Request an ihr ändert, zählt nicht.
+  await git('switch', 'feature')
+  const eased = await commit({ [KRITERIEN]: text.replace('true', 'false') }, 'Pflicht weg')
+  expect((await ask(eased, { baseHead })).filter((row) => row.open)).toMatchObject([{ required: true }])
 })

@@ -38,3 +38,4 @@ Als erste Nutzer stellt das Ticket zwei Stellen um, die sofort senden: den Entwu
   - Prüfung: standard · Test über CLI und MCP; Eintrag im Dokument · manual
 
 ## Comments
+- 2026-12-29, Architekt: Mit remote-control/375 in #372 heißt „Auftrag in `native-sessions.json`“ in der festen Reihenfolge „in der Datei des Chats“. Die Reihenfolge selbst bleibt.

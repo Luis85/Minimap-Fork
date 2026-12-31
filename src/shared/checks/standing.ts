@@ -6,7 +6,7 @@
  */
 import type { CheckDeed, ProjectCheck } from '../pr-checks'
 import { shortVersion, type Measurement } from './measurements'
-import type { CheckDefinition, RemoteCheck } from './model'
+import type { CheckDefinition, OpenGroup, RemoteCheck } from './model'
 import type { CheckWorkflow } from './workflows'
 
 /** Ein Lauf eines Checks, beendet oder noch offen. `own`: Er lief für diesen Pull Request oder in dessen Ordner. */
@@ -32,19 +32,21 @@ function because({ commit, version }: CheckEvidence, head: string, wanted: strin
 function deedOf(check: CheckDefinition | RemoteCheck): CheckDeed {
   if ('command' in check) return { kind: 'command', value: check.command }
   if ('confirm' in check) return { kind: 'confirm', value: check.confirm }
+  if ('document' in check) return { kind: 'document', value: check.document }
   if ('remote' in check) return { kind: 'remote', value: check.remote }
   return 'run' in check ? { kind: 'run', value: check.run } : { kind: 'checks', value: check.checks.join(', ') }
 }
 /** Was von einem Check schon seine Definition sagt. */
 const base = (check: CheckDefinition | RemoteCheck) => {
-  const { name, title, required, category, labels, covers, pull } = check
+  const { name, title, required, category, labels, covers, pull, group } = check
   return {
     ...{ name, title, required, does: deedOf(check) },
     ...(category !== undefined && { category }),
     ...(labels && { labels }),
     ...(covers && { covers }),
     ...(pull !== undefined && { own: true as const }),
-    ...('confirm' in check && { manual: true as const })
+    ...(group !== undefined && { group }),
+    ...(('confirm' in check || 'document' in check) && { manual: true as const })
   }
 }
 /** Ein Check, der woanders läuft (checks/19). Sein Ergebnis kennt nur, wer die Plattform liest (`withRemote`). */
@@ -53,6 +55,9 @@ export const remoteStanding = (check: RemoteCheck): ProjectCheck => ({
   remote: check.remote,
   state: 'unavailable'
 })
+
+/** Eine offene Gruppe (checks/25), noch ohne ihre Checks; `withGroups` gibt ihr danach deren Ergebnis. */
+export const groupStanding = ({ pull: _pull, ...group }: OpenGroup): ProjectCheck => ({ ...group, state: 'empty' })
 
 const withoutResult = ({ state }: CheckEvidence) => state === 'cancelled' || state === 'broken'
 
@@ -69,11 +74,20 @@ function standingOf({ check, definition }: CheckWorkflow, runs: readonly CheckEv
   return { ...base(check), ...known, state: 'stale', because: because(latest, head, wanted)! }
 }
 
+/** Ein Dokument wartet ohne Start auf seinen Leser (checks/24): für jeden Commit von Neuem, bis er es annimmt oder ablehnt. */
+function waiting(row: ProjectCheck): ProjectCheck {
+  if (row.does?.kind !== 'document' || row.state === 'passed' || row.state === 'failed') return row
+  const { run: _run, commit: _commit, durationMs: _duration, because: _because, ...rest } = row
+  return { ...rest, state: 'held' }
+}
+
 /** `runs` fehlt, wenn sich die Läufe nicht lesen ließen: Dann ist kein Check bestanden. */
 export function standings(
   checks: readonly CheckWorkflow[],
   runs: readonly CheckEvidence[] | undefined,
   head: string
 ): ProjectCheck[] {
-  return shown(checks).map((one) => (runs ? standingOf(one, runs, head) : { ...base(one.check), state: 'unavailable' }))
+  return shown(checks).map((one) =>
+    runs ? waiting(standingOf(one, runs, head)) : { ...base(one.check), state: 'unavailable' }
+  )
 }

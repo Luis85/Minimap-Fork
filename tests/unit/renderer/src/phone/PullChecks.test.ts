@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { ProjectCheckView } from '@src/shared/pull-request-view'
 import { remotePaths } from '@src/shared/remote'
+import { checkDocumentPath } from '@src/shared/remote/checks'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { grantRequest } from '@tests/support/grant-request'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
@@ -196,5 +197,139 @@ describe('ein eigener Check öffnet sich aus der Arbeit (checks/23)', () => {
     const page = await checksTab({ projectChecks: [lint, remote], checksOpen: true })
     expect(part(page, 'project').findAll('button')).toEqual([])
     expect(() => button(page, 'Öffnen')).toThrow('Kein Knopf')
+  })
+})
+
+describe('ein Dokument lesen und annehmen (checks/24)', () => {
+  const COMMIT = 'c'.repeat(40)
+  const said = (page: VueWrapper) => page.findAll('.screen').at(-1)!.text()
+  const decisions = () => computer.sent.filter(({ path }) => path === remotePaths.checks).map(({ body }) => body)
+  const done: ProjectCheckView = {
+    ...{ title: 'Definition of Done', required: true, state: 'held', manual: true },
+    ...{ does: { kind: 'document', value: 'FERTIG.md' }, document: { name: 'fertig', commit: COMMIT } }
+  }
+  const content = {
+    title: 'Definition of Done',
+    path: 'FERTIG.md',
+    text: '# Regeln\n\n- Tests sind grün.',
+    version: '2'
+  }
+  const has = (more: object = {}, pull?: string) =>
+    computer.checks.documents.set(checkDocumentPath(PROJECT, 'fertig', COMMIT, pull), {
+      document: { ...content, ...more }
+    })
+
+  it('ein Dokument des Projekts öffnet sich an der Arbeit; am Ende genügt ein Tipp', async () => {
+    has()
+    const page = await checksTab({ projectChecks: [done, lint], checksOpen: true })
+    expect(part(page, 'project').text()).toContain('Wartet auf dich')
+    await click(page, 'Lesen')
+    expect(page.findAll('.screen').at(-1)!.find('li').text()).toBe('Tests sind grün.')
+    expect(said(page)).toContain('Stand ccccccc')
+    await page.get('[data-slot=decide] textarea').setValue(' Passt. ')
+    await click(page, 'Akzeptieren')
+    expect(decisions()).toEqual([
+      {
+        ...{ project: PROJECT, name: 'fertig', version: '2', order: 'decide' },
+        decision: { commit: COMMIT, passed: true, note: 'Passt.' }
+      }
+    ])
+    // Danach stehen wieder die Prüfungen da.
+    expect(part(page, 'project').text()).toContain('Definition of Done')
+  })
+
+  it('ein eigenes nennt seine Arbeit mit; schon entschieden, lässt es sich neu entscheiden', async () => {
+    has({ decided: { passed: true, at: 1 } }, 'a')
+    const own: ProjectCheckView = { ...done, own: true, state: 'passed', edit: { name: 'fertig', revision: 'r1' } }
+    const page = await checksTab({ projectChecks: [own], checksOpen: true })
+    expect(part(page, 'own').text()).toContain('Akzeptiert')
+    await click(page, 'Öffnen')
+    expect(said(page)).toContain('Für diesen Stand akzeptiert')
+    expect(() => button(page, 'Ablehnen')).toThrow('Kein Knopf')
+    await click(page, 'Neu entscheiden')
+    await click(page, 'Ablehnen')
+    expect(decisions()).toMatchObject([{ pull: 'a', order: 'decide', decision: { passed: false } }])
+  })
+
+  it('galt es nicht, bleibt das Dokument mit dem Grund offen', async () => {
+    has()
+    computer.checks.answers.refuse = 'changed'
+    const page = await checksTab({ projectChecks: [done], checksOpen: true })
+    await click(page, 'Lesen')
+    await click(page, 'Akzeptieren')
+    expect(said(page)).toContain('Der Check hat sich geändert.')
+    expect(said(page)).toContain('Tests sind grün.')
+  })
+
+  it('fehlt das Dokument in diesem Stand, steht das da und nichts zum Annehmen', async () => {
+    computer.checks.documents.set(checkDocumentPath(PROJECT, 'fertig', COMMIT), { reason: 'missing' })
+    const page = await checksTab({ projectChecks: [done], checksOpen: true })
+    await click(page, 'Lesen')
+    expect(said(page)).toContain('Das Dokument fehlt in diesem Stand')
+    expect(() => button(page, 'Akzeptieren')).toThrow('Kein Knopf')
+  })
+
+  it('ohne das Recht lässt es sich nur lesen', async () => {
+    has()
+    computer.state.control = false
+    const page = await checksTab({ projectChecks: [done], checksOpen: true })
+    await click(page, 'Lesen')
+    expect(said(page)).toContain('Tests sind grün.')
+    expect(() => button(page, 'Akzeptieren')).toThrow('Kein Knopf')
+  })
+
+  it('anlegen: Art „Dokument“ mit dem Pfad', async () => {
+    const page = await checksTab({ projectChecks: [], checksOpen: true })
+    await click(page, 'Check hinzufügen')
+    await page.get('dialog input[value=document]').setValue()
+    await field(page, 'Titel').setValue('Freigabeliste')
+    await field(page, 'Markdown-Datei im Projekt').setValue('docs/freigabe.md')
+    await page.get('dialog form').trigger('submit')
+    await settle()
+    expect(orders()).toMatchObject([
+      { change: { kind: 'add', fields: { does: { kind: 'document', value: 'docs/freigabe.md' } } } }
+    ])
+  })
+})
+
+describe('offene Gruppen (checks/25)', () => {
+  const criteria: ProjectCheckView = { title: 'Kriterien', required: true, state: 'empty', open: 'kriterien' }
+  const member: ProjectCheckView = { ...look, required: false, group: 'kriterien' }
+  const group = (page: VueWrapper) => page.get('[data-part=kriterien]')
+
+  it('leer steht sie da und sperrt; ein neuer Check kommt gleich in sie, ohne eigene Pflicht', async () => {
+    const page = await checksTab({ projectChecks: [criteria, lint], checksOpen: true })
+    expect(group(page).text()).toContain('Noch leer')
+    expect(page.text()).toContain('1 von 2 Pflicht-Checks bestanden')
+    expect(part(page, 'project').text()).not.toContain('Kriterien')
+    await click(page, 'Hinzufügen')
+    expect(page.get('dialog').text()).toContain('Gehört zu „Kriterien“')
+    expect(page.get('dialog').text()).not.toContain('Pflicht vor dem Übernehmen')
+    await field(page, 'Titel').setValue('Umlaute')
+    await field(page, 'Was soll ein Mensch ansehen?').setValue('Stimmen sie?')
+    await page.get('dialog form').trigger('submit')
+    await settle()
+    expect(orders()).toMatchObject([
+      { change: { kind: 'add', fields: { title: 'Umlaute', required: false, group: 'kriterien' } } }
+    ])
+  })
+
+  it('zeigt ihre Checks in ihr und nicht noch einmal darunter; ändern lässt sie darin', async () => {
+    const held: ProjectCheckView = { ...criteria, state: 'held' }
+    const done: ProjectCheckView = { ...member, title: 'Leere Felder', state: 'passed' }
+    const page = await checksTab({ projectChecks: [held, member, done], checksOpen: true })
+    expect(group(page).text()).toContain('1 von 2 bestanden · Pflicht')
+    expect(group(page).text()).toContain('Export ansehen')
+    expect(part(page, 'own').text()).not.toContain('Export ansehen')
+    await click(page, 'Ändern')
+    await page.get('dialog form').trigger('submit')
+    await settle()
+    expect(orders()).toMatchObject([{ change: { kind: 'edit', name: 'export-ansehen' } }])
+    expect(JSON.stringify(orders())).not.toContain('"group"')
+  })
+
+  it('kennt der Ziel-Branch die Gruppe nicht, steht der Check bei den eigenen', async () => {
+    const page = await checksTab({ projectChecks: [member], checksOpen: true })
+    expect(part(page, 'own').text()).toContain('Export ansehen')
   })
 })

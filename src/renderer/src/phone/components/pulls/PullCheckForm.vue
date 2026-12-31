@@ -12,13 +12,15 @@ import FormField from '../ui/FormField.vue'
 const props = defineProps<{
   /** Der geänderte; ohne ihn entsteht ein neuer. */
   check: ProjectCheckView | undefined
+  /** Die offene Gruppe, in der er steht (checks/25); ihre Pflicht gilt auch für ihn. */
+  group: ProjectCheckView | undefined
   locked: boolean
   problem: string | undefined
 }>()
 const emit = defineEmits<{ close: []; save: [fields: CheckFields] }>()
 const t = useRemoteText()
 const words = computed(() => t.value.pulls.checks)
-const draft = ref(props.check ? draftOf(props.check) : emptyDraft())
+const draft = ref(props.check ? draftOf(props.check) : emptyDraft(props.group && 'confirm'))
 /** Nach einem Versuch: das Feld, das noch leer ist. */
 const tried = ref(false)
 const missing = computed(() => {
@@ -72,7 +74,8 @@ function save(): void {
       <FormField :label="words.labels">
         <input v-model="draft.labels" type="text" maxlength="500" autocomplete="off" :disabled="locked" />
       </FormField>
-      <label class="flex min-h-11 items-center gap-3"
+      <p v-if="group" class="m-0 text-sm text-muted">{{ words.group.at(group.title) }}</p>
+      <label v-else class="flex min-h-11 items-center gap-3"
         ><input v-model="draft.required" type="checkbox" class="m-0 size-5 flex-none" :disabled="locked" />{{
           words.required
         }}</label

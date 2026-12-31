@@ -44,3 +44,35 @@ describe('Was in einer Sandbox läuft', () => {
     expect(await target.workOf(await target.sandbox(), AbortSignal.abort())).toBe('unknown')
   })
 })
+
+it('stoppt nach dem Widerruf in der Prozessabfrage keine Sandbox-Session', async () => {
+  const target = deletionIn(root)
+  const path = await target.sandbox()
+  target.work.started.add('aaaa1111')
+  target.work.agents = [agent(path)]
+  let valid = true
+  const release = target.workers.release([path], never(), () => valid)
+  valid = false
+  await release
+  expect(target.work.stopped).toEqual([])
+})
+
+it('beendet nach Widerruf beim ersten Stopp keine weitere Hintergrundsession', async () => {
+  const target = deletionIn(root)
+  const path = await target.sandbox()
+  target.work.started.add('aaaa1111')
+  target.work.agents = [agent(path), agent(path, { sessionId: sid('s2') })]
+  await target.workers.release([path], never(), () => target.work.stopped.length === 0)
+  expect(target.work.stopped).toHaveLength(1)
+})
+
+it('meldet eine abgelehnte lokale Beendigung ohne Ordner oder Fehlertext', async () => {
+  const target = deletionIn(root)
+  const path = await target.sandbox()
+  target.work.open = true
+  target.work.onEnd = async () => {
+    throw new Error(`${path}: privater Inhalt`)
+  }
+  expect(await target.workers.release([path], never())).toBe('left')
+  expect(target.log.error.mock.calls).toEqual([['sandbox.stop', 'local']])
+})

@@ -1,6 +1,12 @@
 /** Checks und Bitten um Zugriff (checks/14): Alles, was etwas ändert, braucht das Recht, Freigaben zu erteilen. */
 import * as v from 'valibot'
-import { remoteAccessDecision, remoteCheckOrder, type RemoteCheckRefusal } from '../../../shared/remote/checks'
+import {
+  remoteAccessDecision,
+  remoteCheckOrder,
+  remoteCheckGroupOrder,
+  type RemoteCheckRefusal,
+  type RemoteCheckGroupRefusal
+} from '../../../shared/remote/checks'
 import type { RemoteChat } from '../../ports/remote-control'
 
 interface CheckScope {
@@ -31,7 +37,7 @@ const orders =
       checks: RemoteChat['checks'],
       order: T,
       authorized: () => boolean
-    ) => Promise<{ value: true } | { reason: RemoteCheckRefusal }>
+    ) => Promise<{ value: true } | { reason: RemoteCheckRefusal | RemoteCheckGroupRefusal }>
   ) =>
   async (input: unknown, { chat, token, devices, finish, allowed }: CheckScope): Promise<void> => {
     const order = v.safeParse(schema, input)
@@ -44,6 +50,9 @@ const orders =
   }
 
 export const orderCheck = orders(remoteCheckOrder, (checks, order, authorized) => checks.order(order, authorized))
+export const saveGroup = orders(remoteCheckGroupOrder, (checks, order, authorized) =>
+  checks.saveGroup(order, authorized)
+)
 export const decideAccess = orders(remoteAccessDecision, (checks, decision, authorized) =>
   checks.decideAccess(decision, authorized)
 )

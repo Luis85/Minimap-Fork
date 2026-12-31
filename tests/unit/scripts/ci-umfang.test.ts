@@ -17,6 +17,11 @@ describe('ciScope', () => {
     expect(ciScope(['.minimap/workflow.json']).code).toBe(true)
   })
 
+  it('zählt die Checks des Teams samt Skripten nicht als Code', () => {
+    expect(ciScope(['.minimap/checks/nummern.yaml', '.minimap/checks/nummern.mjs']).code).toBe(false)
+    expect(ciScope(['.minimap/checks/nummern.mjs', 'src/main/index.ts']).code).toBe(true)
+  })
+
   it('zählt Markdown unter fixtures/ und src/ als Code: Tests lesen es', () => {
     expect(ciScope(['fixtures/design-studio/studio/handoffs/a.md']).code).toBe(true)
     expect(ciScope(['src/renderer/src/hilfe.md']).code).toBe(true)
@@ -87,6 +92,7 @@ describe('platformScope: Windows und macOS im bereiten Pull Request (testarchite
       'package-lock.json',
       '.nvmrc',
       'electron-builder.yml',
+      'electron-builder.local.yml',
       'native/job-object/src/job_object.cc',
       'scripts/native/build-job-object.mjs',
       'scripts/package/smoke-win-package.mjs',

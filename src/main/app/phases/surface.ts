@@ -19,10 +19,12 @@ import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
 import { startServed } from '../serve-start'
 import { confirmLogout } from '../unseen-dialog'
+import { composeUpdates } from '../update-parts'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { ServeShare } from '../../ports/served-share'
 import type { AbsolutePath } from '../../../shared/brands'
+import { logFileIn } from '../../diagnostics'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -60,7 +62,8 @@ export function composeSurface(
       runtime: core.runtimes.host
     })
   )
-  late.bind({ hosted })
+  const updates = composeUpdates({ parts, serve, late }, base)
+  late.bind({ hosted, updates })
 
   shell.useDarkTheme()
 
@@ -81,7 +84,29 @@ export function composeSurface(
     { on, quit: shell.quit.bind(shell) },
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
-      ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
+      ...{ sandboxes: sandboxes.atQuit, dialog, registry, log },
+      onAllowed: base.feedback.expirePreviews,
+      systemEnding: updates.sessionEnd,
+      steps: () => {
+        const steps = lifecycle.quitSteps()
+        // Nach dem Abbau der Dienste, solange das System noch eine Abmeldung melden kann.
+        if (!hosted.restarting() && updates.state().status === 'ready') {
+          // Ab will-quit fehlt das letzte Browserfenster. Auch während der vorherigen Schritte
+          // darf eine Abmeldeanfrage nicht verloren gehen. Der Empfänger lebt bis dispose.
+          if (platform.id === 'win32') {
+            if (!shell.watchSessionEnd) return steps
+            const cancel = () => updates.sessionEnd(true)
+            try {
+              own(shell.watchSessionEnd('win32', cancel, cancel))
+            } catch (error) {
+              log.error('updates.sessionEnd', error)
+              return steps
+            }
+          }
+          steps.splice(-1, 0, { name: 'updates.install', limitMs: 20_000, run: updates.finish })
+        }
+        return steps
+      },
       openEnvironments: opener.openEnvironments,
       ...(serve && {
         withoutWindow: () => !windows.hasOpenWindow(),
@@ -92,17 +117,15 @@ export function composeSurface(
   )
   late.bind({ quitting })
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
+  const pages = () => quit.pages(registry)
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
     workflowJobs: window.workflowJobs,
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
     environmentOpen: () => opener.openEnvironments().length > 0,
-    unsaved: () =>
-      core.leave.hasUnsaved(
-        registry.environmentPages().map(({ page }) => page),
-        scopeOf
-      )
+    inputRevisions: core.leave.inputRevisions,
+    unsaved: () => core.leave.hasUnsaved(pages(), scopeOf)
   })
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
@@ -145,7 +168,7 @@ export function composeSurface(
           if (platform.id === 'darwin') {
             logout = own(
               logoutWork(held, core.sessionRegister, () =>
-                JSON.stringify([opener.openEnvironments(), registry.environmentPages().map(({ page }) => page.id)])
+                JSON.stringify([opener.openEnvironments(), pages().map((page) => page.id), core.leave.inputRevisions()])
               )
             )
             const logoutStatus = logout
@@ -176,7 +199,8 @@ export function composeSurface(
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
               sharesWithApp: settings.get('remoteControlAutoStart'),
-              requests: own(window.agentApi.accessRequests())
+              requests: own(window.agentApi.accessRequests()),
+              logFile: logFileIn(appFiles.logFolder())
             })
           })
         },
@@ -187,7 +211,7 @@ export function composeSurface(
           return true
         }
       }),
-      routeRequests: () =>
+      routeRequests: () => {
         routeRequests({
           ...{
             parts,
@@ -199,6 +223,7 @@ export function composeSurface(
             preview,
             hosted,
             appMenu,
+            updates,
             aroundUpdate,
             openProject,
             ...(serve?.remote && { serveShare: (serveShare: ServeShare) => late.bind({ serveShare }) })
@@ -207,11 +232,17 @@ export function composeSurface(
           agentWakes: (chatWakes) => late.bind({ chatWakes }),
           askForPages: (chatPages) => late.bind({ chatPages }),
           linkOwnChat: (chatLinks) => late.bind({ chatLinks })
-        }),
+        })
+        if (updates.state().status !== 'off' && platform.id === 'linux' && shell.watchSessionEnd)
+          own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
+        updates.notifyMissed()
+        updates.schedule()
+      },
       reportUpdate: () => reportUpdate({ info: shell.info(), git: git.workflow, last: profile.lastStand, events }),
       followUpdate:
         request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),
       menuParts: {
+        updates,
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }
       }

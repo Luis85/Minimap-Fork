@@ -24,7 +24,7 @@ import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
-import { nativeFolderWork } from './native-folder-work'
+import { nativeFolderWork, nativeStop } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
@@ -340,9 +340,7 @@ export function createNativeSessions(
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
-  async function stop(root?: AbsolutePath) {
-    await Promise.allSettled(active(root).map((item) => item.stop()))
-  }
+  const stop = nativeStop(active)
   function shutdown() {
     return runningCount() ? stop().then(logs.flush) : logs.flush()
   }

@@ -126,11 +126,28 @@ describe('parseCiArgs', () => {
 
 describe('builderArgs', () => {
   it('baut je System nur das Paket zum Installieren, mit gesetzter Version und ohne Veröffentlichen', () => {
-    const common = ['--publish', 'never', '-c.extraMetadata.version=0.1.0-ci.3']
+    const common = [
+      '--publish',
+      'never',
+      '-c.extraMetadata.version=0.1.0-ci.3',
+      '--config',
+      'electron-builder.local.yml'
+    ]
     expect(builderArgs('win32', '0.1.0-ci.3')).toEqual(['--win', 'nsis', '--x64', ...common])
     expect(builderArgs('darwin', '0.1.0-ci.3')).toEqual(['--mac', 'zip', '--arm64', ...common])
     expect(builderArgs('linux', '0.1.0-ci.3')).toEqual(['--linux', 'AppImage', '--x64', ...common])
   })
+
+  it.each(['win32', 'darwin', 'linux'])(
+    'bindet Kennung und endgültigen Namen nur beim Release ein (%s)',
+    (platform) => {
+      const args = builderArgs(platform, '1.0.0', 'abcdef0')
+      expect(args).toContain('-c.extraMetadata.minimapRelease=github')
+      expect(args).toContain('-c.artifactName=' + packageFileName(platform, '1.0.0', 'abcdef0'))
+      expect(args).not.toContain('electron-builder.local.yml')
+      expect(args).toContain('never')
+    }
+  )
 
   it('kennt kein anderes System', () => {
     expect(builderArgs('freebsd', '0.1.0')).toBeUndefined()

@@ -59,6 +59,45 @@ export const remoteChecks: typeof german = {
     ask: (passed: boolean): string =>
       `Record as “${passed ? 'Passed' : 'Failed'}”? The result of this run is final after that.`
   },
+  document: {
+    row: 'Document to read',
+    where: 'You can read and accept it at each piece of work under “Checks”.',
+    at: (hash: string): string => `As of ${hash}`,
+    accept: 'Accept',
+    decline: 'Decline',
+    accepted: 'Accepted as of this commit',
+    declined: 'Declined as of this commit',
+    again: 'Decide again',
+    lacks: {
+      gone: 'This check no longer exists.',
+      missing: 'This commit has no such document, or it is not on the computer yet.',
+      large: 'The document is too long to be shown whole here.'
+    }
+  },
+  /** Offene Gruppen: Das Projekt nennt sie, jede Arbeit füllt sie (checks/25). */
+  groups: {
+    title: 'Groups to fill',
+    row: 'Filled at every work item',
+    must: 'Required',
+    add: 'Add group',
+    edit: 'Edit group',
+    intro: 'The group stands empty at every work item. Its checks are added there.',
+    name: 'Title',
+    example: 'Acceptance criteria',
+    missing: 'The title is missing.',
+    required: 'Required before applying',
+    blocks: 'While a required group is empty, no work can be applied.',
+    saved: (title: string): string =>
+      `“${title}” saved. It applies on this computer at once, for others once the file is in the target branch.`,
+    refused: {
+      gone: 'This group no longer exists.',
+      changed: 'The group has changed meanwhile. Open it again.',
+      exists: 'A check already has this title.',
+      failed: 'Not saved.',
+      right: 'This device may not do that. Check its permission on the computer.',
+      uncertain: 'No answer from the computer. Check the list before you try again.'
+    }
+  },
   revoke: 'Withdraw',
   runs: 'Recent runs',
   alreadyApproved: 'This content is already approved.',

@@ -16,7 +16,7 @@ import { isOwner, type CallerInEnvironment } from '../../../../shared/agent-api/
 import type { AbsolutePath } from '../../../../shared/brands'
 import { coverage } from '../../../../shared/checks/coverage'
 import { withCovers } from '../../../../shared/checks/edit'
-import { checkFileOf, type CheckTags } from '../../../../shared/checks/model'
+import type { CheckTags } from '../../../../shared/checks/model'
 import { checkResult, partsWith, type CheckReport } from '../../../../shared/checks/results'
 import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import { metricsOf } from '../../../../shared/checks/measurements'
@@ -35,6 +35,7 @@ import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HandlersOf } from '../core-operations'
 import { askWorkflows, versionOf } from './ask-workflows'
+import { onlyHumanMay } from './own-only'
 import type { OriginOf } from './standing'
 
 interface Call extends WithOnward {
@@ -53,6 +54,9 @@ const unavailable = { reason: 'unavailable' } as const
 const notFound = { reason: 'not-found' } as const
 const noBranch = { reason: 'no-branch' } as const
 const elsewhere = { reason: 'remote' } as const
+const filledByPulls = { reason: 'open' } as const
+/** Ein Dokument nimmt der Mensch am Pull Request an (checks/24); hier läuft dafür nichts. */
+const readByHuman = { reason: 'document' } as const
 const outside = { reason: 'outside-scope' } as const
 
 const scope = async ({ caller: { environment } }: { caller: CallerInEnvironment }) => ({
@@ -145,21 +149,10 @@ export function checkHandlers(
     if (!at.named || !at.pull) return undefined
     if (!at.pull.open) return { reason: 'pull-closed' } as const
     if (isOwner(caller)) return undefined
-    const { folder } = at
-    const { id: pull } = at.pull
-    const seen = agentView(files, caller)
-    const requiredIn = (read: Awaited<ReturnType<typeof readProjectChecks>>) =>
-      !('reason' in read) &&
-      [...read.checks.map(({ check }) => check), ...read.remotes].some(
-        (one) => one.pull === pull && one.name === name && one.required
-      )
-    if (!requiredIn(await readProjectChecks(seen, folder, { pull }))) return undefined
-    if (text === undefined) return { reason: 'required' } as const
-    const next = await readProjectChecks(seen, folder, { pull, draft: { file: checkFileOf(name), text, pull } })
-    const broken =
-      !('reason' in next) && next.problems.some((one) => one.pull === pull && one.file === checkFileOf(name))
-    // Was nicht gilt, wird ohnehin nicht geschrieben und bekommt seinen eigenen Grund.
-    return broken || requiredIn(next) ? undefined : ({ reason: 'required' } as const)
+    const folders = { folder: at.folder, environment: caller.environment }
+    const own = { name, pull: at.pull.id }
+    const held = await onlyHumanMay(agentView(files, caller), folders, own, text)
+    return held ? ({ reason: 'required' } as const) : undefined
   }
   /** Geschrieben wird beim Pull Request nur, wenn der Aufruf ihn nennt; sonst beim Projekt. */
   const target = ({ folder, pull, named }: Place, name: string) => ({
@@ -173,10 +166,11 @@ export function checkHandlers(
     call: Call,
     place: Place,
     name: string
-  ): Promise<CheckWorkflow | typeof unavailable | typeof notFound | typeof elsewhere> {
+  ): Promise<CheckWorkflow | typeof unavailable | typeof notFound | typeof elsewhere | typeof filledByPulls> {
     const read = await readFor(call, place)
     if ('reason' in read) return unavailable
     if (read.remotes.some((one) => one.name === name)) return elsewhere
+    if (read.groups.some((one) => one.name === name)) return filledByPulls
     return read.checks.find(({ check }) => check.name === name) ?? notFound
   }
 
@@ -241,7 +235,8 @@ export function checkHandlers(
           (category === undefined || one.category === category) &&
           (label === undefined || !!one.labels?.includes(label))
         const checks = read.checks.filter(({ check }) => wanted(check)).map(rowOf)
-        return { ok: true, value: { checks, remotes: read.remotes.filter(wanted), problems: read.problems } }
+        const groups = read.groups.filter(wanted).map(({ open: _open, ...group }) => group)
+        return { ok: true, value: { checks, remotes: read.remotes.filter(wanted), groups, problems: read.problems } }
       })
     },
     'checks.inspect': {
@@ -249,6 +244,7 @@ export function checkHandlers(
       run: inPlace(async (call, at) => {
         const one = await find(call, at, call.input.name)
         if ('reason' in one) return one
+        if ('document' in one.check) return { ok: true, value: { ...rowOf(one), approved: true, missing: [] } }
         const read = await ask(workflowsEffectPlan, call, versionOf(one))
         if ('reason' in read) return read
         const { granted, calls } = read.value
@@ -325,6 +321,7 @@ export function checkHandlers(
       run: inPlace(async (call, at) => {
         const one = await find(call, at, call.input.name)
         if ('reason' in one) return one
+        if ('document' in one.check) return readByHuman
         const { environment } = call.scope
         const { folder } = at
         const place = folder === environment ? {} : { worktree: folder }

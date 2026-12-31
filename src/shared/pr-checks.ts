@@ -19,7 +19,7 @@ export function passed(checks: readonly Pick<PrCheck, 'required' | 'state'>[] | 
  * `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
  * `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
  * Ergebnis; `skipped` und `absent` nur bei einem Check, der woanders läuft: dort übersprungen, dort unbekannt;
- * `unavailable`: nicht zu ermitteln.
+ * `empty` nur bei einer offenen Gruppe: Sie hat noch keine Checks; `unavailable`: nicht zu ermitteln.
  */
 const PROJECT_CHECK_STATES = [
   'passed',
@@ -33,6 +33,7 @@ const PROJECT_CHECK_STATES = [
   'missing',
   'skipped',
   'absent',
+  'empty',
   'unavailable'
 ] as const
 /**
@@ -41,11 +42,14 @@ const PROJECT_CHECK_STATES = [
  */
 const STALE_REASONS = ['commit', 'definition', 'uncommitted'] as const
 
-/** Was ein Check tut: der Befehl, der Text für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
-const checkDeed = v.object({ kind: v.picklist(['command', 'confirm', 'remote', 'run', 'checks']), value: v.string() })
+/** Was ein Check tut: der Befehl, der Text oder das Dokument für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
+const checkDeed = v.object({
+  kind: v.picklist(['command', 'confirm', 'document', 'remote', 'run', 'checks']),
+  value: v.string()
+})
 export type CheckDeed = v.InferOutput<typeof checkDeed>
-/** Diese drei füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
-export const FORM_KINDS = ['command', 'confirm', 'remote'] as const
+/** Diese füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
+export const FORM_KINDS = ['command', 'confirm', 'document', 'remote'] as const
 export type FormKind = (typeof FORM_KINDS)[number]
 
 const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
@@ -59,7 +63,9 @@ const checkFieldsSchema = v.strictObject({
     v.maxLength(20),
     v.check((labels) => new Set(labels).size === labels.length)
   ),
-  required: v.boolean()
+  required: v.boolean(),
+  /** In diese offene Gruppe kommt er (checks/25); fehlt es, bleibt, was in der Datei steht. */
+  group: v.exactOptional(word(64))
 })
 export type CheckFields = v.InferOutput<typeof checkFieldsSchema>
 /**
@@ -74,11 +80,11 @@ export const pullCheckChangeSchema = v.variant('kind', [
 export type PullCheckChange = v.InferOutput<typeof pullCheckChangeSchema>
 /**
  * Warum er blieb, wie er war. `no-branch`: Der Branch liegt auf diesem Rechner in keinem Ordner. `terminal`: Das Projekt
- * verlangt Hooks oder Signaturen, oder im Ordner läuft gerade ein Merge. `uncommitted`: Die Datei ist geschrieben, nur der
+ * verlangt Hooks oder Signaturen, oder im Ordner läuft gerade ein Merge. `no-document`: Im Branch liegt dort kein Dokument. `uncommitted`: Die Datei ist geschrieben, nur der
  * Commit gelang nicht.
  */
 export const PULL_CHECK_REFUSALS = [
-  ...(['no-branch', 'pull-closed', 'gone', 'changed', 'exists', 'invalid', 'referenced'] as const),
+  ...(['no-branch', 'pull-closed', 'gone', 'changed', 'exists', 'invalid', 'referenced', 'no-document'] as const),
   ...(['terminal', 'uncommitted', 'failed'] as const)
 ] as const
 export type PullCheckRefusal = (typeof PULL_CHECK_REFUSALS)[number]
@@ -92,6 +98,10 @@ export const projectCheckSchema = v.object({
   manual: v.exactOptional(v.literal(true)),
   /** Er gehört nur zu diesem Pull Request (checks/20); die übrigen kommen vom Projekt und sind hier fest. */
   own: v.exactOptional(v.literal(true)),
+  /** Eine Gruppe, die jeder Pull Request selbst füllt (checks/25); ihr Ergebnis folgt aus ihren Checks (`withGroups`). */
+  open: v.exactOptional(v.literal(true)),
+  /** Die offene Gruppe, zu der er gehört. */
+  group: v.exactOptional(v.string()),
   /** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
   remote: v.exactOptional(v.string()),
   does: v.exactOptional(checkDeed),
@@ -139,6 +149,20 @@ export const touchedBy = (
 /** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
 export const NO_NOTE = '-'
 
+/** Größer liest es am Handy niemand, und ein gekürztes nähme man ungelesen an. */
+export const MAX_DOCUMENT = 200_000
+/** Ein Dokument, wie es in einem Commit steht (checks/24). `version`: die Fassung des Checks; `decided`: das letzte Urteil dazu. */
+export const checkDocumentSchema = v.object({
+  title: v.string(),
+  path: v.string(),
+  text: v.string(),
+  version: v.string(),
+  decided: v.exactOptional(v.object({ passed: v.boolean(), at: v.number() }))
+})
+export type CheckDocument = v.InferOutput<typeof checkDocumentSchema>
+/** `gone`: Den Check gibt es hier nicht. `missing`: Das Dokument fehlt in diesem Commit, oder Git kennt ihn hier nicht. */
+export const DOCUMENT_REFUSALS = ['gone', 'missing', 'large'] as const
+
 /** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
 export const CHECK_STARTS = [
   'pull-requests.opened',
@@ -161,6 +185,8 @@ const checkOverviewRow = v.object({
   workflow: v.object({ id: v.string(), version: v.string(), file: v.string() }),
   /** Bei einer Sichtprüfung: was anzusehen ist. */
   confirm: v.exactOptional(v.string()),
+  /** Bei einem Dokument: sein Pfad (checks/24). Beurteilt wird es am Pull Request, darum fehlt ihm hier nichts. */
+  document: v.exactOptional(v.string()),
   /** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
   asks: v.array(v.object({ run: v.string(), pull: v.exactOptional(v.string()), commit: v.exactOptional(v.string()) })),
   approval: v.picklist(['granted', 'missing', 'changed', 'unavailable']),
@@ -171,8 +197,30 @@ const checkOverviewRow = v.object({
     v.object({ run: v.string(), state: v.picklist(RUN_STATES), startedAt: v.number(), durationMs: v.number() })
   )
 })
-/** `broken`: Dateien, die kein gültiger Check sind. */
-export const checkOverviewSchema = v.object({ checks: v.array(checkOverviewRow), broken: v.array(v.string()) })
+/** Eine offene Gruppe des Projekts (checks/25) mit dem Stand ihrer Datei. */
+export const openGroupSchema = v.object({
+  name: v.string(),
+  title: v.string(),
+  required: v.boolean(),
+  revision: v.string()
+})
+export type OpenGroupRow = v.InferOutput<typeof openGroupSchema>
+/** Ohne `name` und `revision` eine neue. */
+export const saveGroupEntries = {
+  name: v.exactOptional(word(64)),
+  revision: v.exactOptional(word(200)),
+  title: word(200),
+  required: v.boolean()
+}
+/** `gone`: Diese Gruppe gibt es nicht mehr. `changed`: Ihre Datei ist inzwischen anders. `exists`: So heißt schon ein Check. */
+export const GROUP_REFUSALS = ['gone', 'changed', 'exists', 'failed'] as const
+export type GroupRefusal = (typeof GROUP_REFUSALS)[number]
+/** `broken`: Dateien, die kein gültiger Check sind; `groups`: die offenen Gruppen, bei einem Pull Request keine. */
+export const checkOverviewSchema = v.object({
+  checks: v.array(checkOverviewRow),
+  groups: v.array(openGroupSchema),
+  broken: v.array(v.string())
+})
 export type CheckOverview = v.InferOutput<typeof checkOverviewSchema>
 export const checkOverviewEntries = checkOverviewRow.entries
 
@@ -207,12 +255,27 @@ export function withRemote(
   platform: readonly PlatformCheck[],
   complete: boolean
 ): ProjectCheck[] {
-  return checks.map((check) => {
+  const read = checks.map((check): ProjectCheck => {
     if (check.remote === undefined) return check
     const found = new Set(platform.filter(({ name }) => name === check.remote).map(({ state }) => state))
     const worst = WORST.find((state) => found.has(state))
     if (worst === undefined) return { ...check, state: complete ? 'absent' : 'unavailable' }
     return { ...check, state: worst === 'passed' && !complete ? 'unavailable' : REMOTE_STATES[worst] }
+  })
+  return withGroups(read)
+}
+
+/** Von den Checks einer Gruppe zählt der, der am weitesten von „bestanden“ weg ist. */
+const GROUP_WORST = [
+  ...(['failed', 'broken', 'cancelled', 'absent', 'unavailable'] as const),
+  ...(['held', 'approval', 'stale', 'missing', 'skipped', 'running', 'passed'] as const)
+] as const satisfies readonly ProjectCheck['state'][]
+/** Gibt offenen Gruppen das Ergebnis ihrer Checks (checks/25): bestanden nur, wenn es alle sind; ohne einen ist sie leer. */
+export function withGroups(checks: readonly ProjectCheck[]): ProjectCheck[] {
+  return checks.map((group) => {
+    if (!group.open) return group
+    const states = new Set(checks.filter((one) => one.own && one.group === group.name).map(({ state }) => state))
+    return { ...group, state: GROUP_WORST.find((state) => states.has(state)) ?? 'empty' }
   })
 }
 

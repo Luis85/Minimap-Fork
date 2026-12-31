@@ -22,6 +22,7 @@ import type { CheckedSandbox, SandboxGuard } from './guard'
 import { createRelocation, type Relocated } from './relocate'
 import { discardBoth, type PlanData } from './remainders'
 import { unsettle } from './settled'
+import type { StopReport } from './workers'
 
 interface KeepingParts {
   files: Pick<EnvironmentFiles, 'readText' | 'update' | 'remove'>
@@ -41,6 +42,8 @@ interface KeepOptions {
   signal: AbortSignal
   /** Beendet erst, was Minimap dort selbst gestartet hat; sonst bleibt sie mit `running`. Fremdes hält immer auf. */
   endOwn?: boolean
+  valid?: () => boolean
+  stopReport?: StopReport
 }
 
 type Refusal = { reason: KeepRefusal }
@@ -178,7 +181,7 @@ export function createSandboxKeeping({
     asked: AbsolutePath,
     checked: CheckedSandbox,
     chosen: AbsolutePath,
-    { signal, endOwn = false }: KeepOptions
+    { signal, endOwn = false, valid = () => true, stopReport }: KeepOptions
   ): Promise<KeepResult> {
     let linked: LinkedPlace[] = []
     async function ready(): Promise<KeepRefusal | undefined> {
@@ -194,13 +197,15 @@ export function createSandboxKeeping({
 
     const target = await placeFor(checked, chosen)
     if ('reason' in target) return target
-    const held = endOwn ? await guard.freed(checked, signal) : await ready()
-    if (signal.aborted) return refusal('aborted')
+    if (signal.aborted || !valid()) return refusal('aborted')
+    const held = endOwn ? await guard.freed(checked, signal, valid, stopReport) : await ready()
+    if (signal.aborted || !valid()) return refusal('aborted')
     if (held) return refusal(held)
     // Vor dem Kopieren: Die Quelle liegt danach unter dem Namen zum Löschen, und ein alter Vermerk gälte dort.
     if (!(await unsettle(files, checked.path))) return refusal('failed')
     const forget = await planData([checked.path, checked.worktrees])
-    const moved = await relocate({ checked, parent: target.place, ready, signal })
+    if (signal.aborted || !valid()) return refusal('aborted')
+    const moved = await relocate({ checked, parent: target.place, ready, signal, valid })
     return 'reason' in moved ? moved : settle(checked, moved, linked, forget, signal)
   }
 
@@ -224,11 +229,13 @@ export function createSandboxKeeping({
   /** Fragt nach dem Ort und prüft ihn, ohne etwas zu ändern: Beim Beenden stehen erst alle Orte fest. */
   async function choosePlace(
     sandbox: AbsolutePath,
-    page: WindowConnection | null
+    page: WindowConnection | null,
+    valid: () => boolean = () => true
   ): Promise<{ place: AbsolutePath } | { cancelled: true } | Refusal> {
     try {
       const checked = await guard.check(sandbox)
       if ('reason' in checked) return checked
+      if (!valid()) return refusal('aborted')
       const chosen = await dialog.chooseFolder(page)
       return chosen ? await placeFor(checked, folderIn(chosen)) : { cancelled: true }
     } catch (error) {

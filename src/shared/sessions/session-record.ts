@@ -41,6 +41,11 @@ const sessionRecord = v.object({
     epics: v.optional(v.array(identifier)),
     source: v.optional(v.picklist(['app', 'cli', 'vscode']))
   }),
+  /**
+   * Hat Minimap die Session gestartet (sessions/104)? Es bleibt nach dem Ende. `false`: Sie stand nur in der Liste des
+   * Anbieters. Es fehlt: Die Zeile ist älter als das Feld, niemand weiß es; dann zählt sie als eigene.
+   */
+  own: v.optional(v.boolean()),
   title: v.string(),
   createdAt: moment,
   updatedAt: moment,

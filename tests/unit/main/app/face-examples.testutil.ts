@@ -13,6 +13,7 @@ import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { finishedRun } from '@tests/support/finished-run'
@@ -264,6 +265,8 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'remote.checks': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
   'remote.check-content': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' }],
+  'remote.check-document': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod', commit: 'a'.repeat(40) }],
+  'remote.save-check-group': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', title: 'Kriterien', required: true }],
   'remote.order-check': [
     { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint', version: '1', order: 'run', confirmed: true }
   ],
@@ -306,6 +309,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
   'devices.activity': [{ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
+  ...eachOnce(feedbackExamples),
   'project-kit.status': [{}],
   'project-kit.preview': [{ action: 'write' }],
   'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],

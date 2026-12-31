@@ -208,7 +208,10 @@ export function serveCore(
     // Erst, was ohne Warten feststeht, dann der vorhandene Stand der Sessions. Nur wenn auch der nichts nennt, liest die
     // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
     const { held } = running
-    const holds = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
+    // Eine ungeprüfte Eingabe im Tray bekommt hier ihre stille Prüfung, auch ohne weiteren Stoppbefehl.
+    const reason = held.now()
+    const holds =
+      (reason === 'not-checked' ? undefined : reason) ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
     if (ending || serviceStopping) return
     if (holds) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     else end(running)
@@ -221,9 +224,9 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, waiting, requests, share, sharesWithApp }: RunningCore): void {
+  function opened({ serverOn, waiting, requests, share, sharesWithApp, logFile }: RunningCore): void {
     say({
-      ...{ event: 'ready', server: serverOn ? 'on' : 'off' },
+      ...{ event: 'ready', server: serverOn ? 'on' : 'off', log: logFile },
       ...(waiting && { waiting }),
       ...(!share && sharesWithApp && { shares: 'app' })
     })

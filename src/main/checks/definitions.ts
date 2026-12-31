@@ -3,7 +3,7 @@
  * (checks/04, ADR 0068). Hier läuft nichts: Das tut die Workflow Runtime.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { readChecks, scriptsNamed, type CheckFile } from '../../shared/checks/definitions'
+import { filesNamed, readChecks, type CheckFile } from '../../shared/checks/definitions'
 import { checkFolderOf, MAX_CHECK_BYTES, type CheckProblem, type Checks } from '../../shared/checks/model'
 import { checkWorkflows, type CheckWorkflow } from '../../shared/checks/workflows'
 import type { WorkflowSource } from '../ports/contributed-workflows'
@@ -15,7 +15,7 @@ type CommittedFiles = Pick<GitWorkflow, 'namesAt' | 'textAt'>
 type Sha256 = EnvironmentFiles['hash']['sha256OfText']
 /** Je Skript der SHA-256 seines Texts, so wie ihn der Skriptschritt vor dem Start wieder rechnet. */
 type Scripts = ReadonlyMap<string, string>
-type ProjectChecks = Pick<Checks, 'remotes'> & { checks: CheckWorkflow[]; problems: CheckProblem[] }
+type ProjectChecks = Pick<Checks, 'remotes' | 'groups'> & { checks: CheckWorkflow[]; problems: CheckProblem[] }
 
 /** Woher die Definitionen kommen: aus einem Ordner oder aus einem Commit. */
 interface Source {
@@ -105,7 +105,7 @@ async function readWhole(source: Source, sha256: Sha256, pull?: string) {
   const scripts = new Map<string, string>()
   const scriptTexts = new Map<string, string>()
   await Promise.all(
-    scriptsNamed(texts).map(async (path) => {
+    filesNamed(texts).map(async (path) => {
       const text = await source.script(path)
       if (text === undefined) return
       scripts.set(path, sha256(text))
@@ -118,13 +118,16 @@ async function readWhole(source: Source, sha256: Sha256, pull?: string) {
 
 async function readFrom(source: Source, sha256: Sha256, pull?: string): Promise<ProjectChecks | Refused> {
   const read = await readWhole(source, sha256, pull)
-  return 'reason' in read ? read : { checks: read.checks, remotes: read.remotes, problems: read.problems }
+  if ('reason' in read) return read
+  const { checks, remotes, groups, problems } = read
+  return { checks, remotes, groups, problems }
 }
 
 function translated(read: Checks, scripts: Scripts, unread: CheckProblem[], sha256: Sha256): ProjectChecks {
   return {
     checks: checkWorkflows(read.checks, scripts, sha256),
     remotes: read.remotes,
+    groups: read.groups,
     problems: [...unread, ...read.problems]
   }
 }

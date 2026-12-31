@@ -112,6 +112,8 @@ export const MOVES = [
  * sobald die alte Datei es ist. Was unter dem Namen doch in `settings.json` steht, zählt nicht.
  */
 export const NEW_KEYS = {
+  updateAutomatically: 'core.updateAutomatically',
+  updatePrereleases: 'core.updatePrereleases',
   credentialFiles: 'core.credentialFiles'
 } as const satisfies Partial<Record<SettingKey, keyof CoreSettings>>
 

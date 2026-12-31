@@ -79,7 +79,7 @@ export const createQuickAcceptances =
           })
           if ('reason' in result) return failure(result.reason)
           if (!result.written) return expired
-          parts.board.watch.refresh(knownFolder(parts, environment))
+          parts.board.watch.refresh(knownFolder(parts, environment), ticket.path)
           const restored = readTicket(ticket.path, result.text, result.version)
           if (!restored) return failed
           return { ticket: copy ? { ...restored, worktree: copy } : restored }

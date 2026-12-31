@@ -29,6 +29,7 @@ Vom Nutzer am 30.12.2026 angenommen („accepted“).
 14. **Der [Clickdummy](../prototype/gemeinsames-terminal/README.md) ist abgenommen** und die Vorlage für 479.
 15. **478 vor `sessions/77`.** Der Umbau des Besitzes entsteht so, dass 77 ihn übernehmen kann.
 16. **Der Bau ist zurückgestellt.** Plan, Tickets und Clickdummy kommen nach `main`, gebaut wird später.
+17. **Ein Terminal ist ein Client des Servers.** `minimap terminal` startet eine Shell am Rechner, das Fenster von Minimap zeigt sie auch ([Server als Engine](server-als-engine.md)).
 
 ## Was sich an früheren Entscheidungen ändert
 

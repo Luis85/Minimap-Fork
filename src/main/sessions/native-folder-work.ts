@@ -2,6 +2,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
+import type { SessionOutcome } from '../ports/quit-effects'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeEntry } from './native-store'
 
@@ -13,6 +14,28 @@ interface FolderItem {
   stop(): Promise<void>
   close(): Promise<NativeReply<true>>
   dispose(): void
+}
+
+/** Der Stopp kann noch gelingen, während ein Fenster die Zustimmung zurücknimmt. */
+async function stopNativeItem(id: SessionId, item: FolderItem, outcome?: SessionOutcome): Promise<void> {
+  const running = item.running()
+  try {
+    await item.stop()
+  } finally {
+    if (running) outcome?.(id, item.running() ? 'failed' : 'stopped')
+  }
+}
+
+/** Alle laufenden Sessions oder nur die der angegebenen Umgebung anhalten. */
+export function nativeStop(active: (root?: AbsolutePath) => readonly (FolderItem & { snapshot: NativeSnapshot })[]) {
+  return async function stop(root?: AbsolutePath, valid: () => boolean = () => true, outcome?: SessionOutcome) {
+    await Promise.allSettled(
+      active(root).map((item) => {
+        if (valid()) return stopNativeItem(item.snapshot.sessionId, item, outcome)
+        return undefined
+      })
+    )
+  }
 }
 
 type Inside = (folder: string) => boolean
@@ -69,11 +92,12 @@ export function nativeFolderWork<T extends FolderItem>(
       await Promise.allSettled(idle.map(([, item]) => item.close()))
     },
     /** Hält Züge an und schließt die Verbindungen; der Verlauf bleibt. `false`: Eine Session ist noch offen. */
-    async end(inside: Inside): Promise<boolean> {
+    async end(inside: Inside, valid: () => boolean = () => true, outcome?: SessionOutcome): Promise<boolean> {
       await Promise.allSettled(
-        open(inside).map(async ([, item]) => {
-          await item.stop()
-          await item.close()
+        open(inside).map(async ([id, item]) => {
+          if (!valid()) return
+          await stopNativeItem(id, item, outcome)
+          if (valid()) await item.close()
         })
       )
       return open(inside).length === 0
