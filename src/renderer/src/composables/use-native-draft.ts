@@ -142,17 +142,18 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const visible = data.items.slice(draft.queue.unconfirmed?.length ?? 0)
     const changes = savingEdits(draft.queue.items, previous, visible)
     try {
-      const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
+      const base = revision
+      const result = await store.saveDraft({ sessionId, previous: base, draft: data })
       unsaved.value = 'reason' in result
       if ('reason' in result) {
-        if (result.reason !== 'busy') return
+        if (result.reason !== 'busy' || continueAfterPause(base)) return
         // Auch nach einer Rücknahme ist die frühere Fassung nicht mehr gesichert.
         saved = undefined
         rejected = true
         writing = undefined
         dirty = false
         clearTimeout(timer)
-        if (!disposed) await refreshConflict()
+        if (!disposed) await refreshConflict(base)
         return
       }
       // Eine späte Antwort darf die Grundlage eines neu geöffneten Chats nicht ersetzen.
@@ -173,15 +174,28 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       for (const { item } of changes) delete item.savingId
     }
   }
-  async function refreshConflict() {
-    // „busy“ bestätigt bereits eine fremde Fassung. Der alte Sendeklick darf
+  /** Nur die bestätigte Pause kann während einer Sicherung die eigene Revision
+   * ändern. Auch dann prüft der nächste Schreibversuch genau diese neue Fassung. */
+  function continueAfterPause(base: string | null) {
+    if (revision === base || conflict.value || (disposed && store.existing(sessionId) !== draft)) return false
+    rejected = false
+    dirty = content() !== saved
+    unsaved.value = dirty
+    return true
+  }
+  async function refreshConflict(base: string | null) {
+    // Nach „busy“ kann eine fremde Fassung vorliegen. Der alte Sendeklick darf
     // nicht zwischen dieser Antwort und dem Lesen des fremden Textes starten.
     readingConflict.value = true
     try {
       const result = await readInTime(() => api.native.snapshot(sessionId), CONFLICT_WAIT_MS)
       if (!result || 'reason' in result || result.value.observing || disposed) return
       const stored = result.value.draft
-      if (!stored || stored.revision === revision) return
+      if (!stored) return
+      if (stored.revision === revision) {
+        continueAfterPause(base)
+        return
+      }
       // Während des Lesens kann das Abo schon einen neueren Stand geliefert haben.
       const current = overlap && overlap.snapshot.sequence >= result.value.snapshot.sequence ? overlap : result.value
       historyOf(stored, current)
@@ -322,7 +336,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
         signal?.addEventListener(
           'abort',
           () => {
-            if (discarded === decision && !disposed) stay()
+            if (!disposed && !asking && (!discarded || discarded === decision)) stay()
           },
           { once: true }
         )
