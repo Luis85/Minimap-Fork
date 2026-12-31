@@ -6,7 +6,7 @@ import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/nativ
 import { followsAlone, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { emptyComposer } from './native-draft'
 import { editedId, manualStart } from './native-queue-edits'
-import { imageFile } from '../../../shared/sessions/native-context'
+import { imageFile, referenceOverflow } from '../../../shared/sessions/native-context'
 
 export interface ReviewSource {
   path: string
@@ -46,6 +46,23 @@ interface QueuedMessage extends Message {
  * kennt die Zahl nach der Ergänzung um den Grundkontext. */
 export function refusedReferenceCount(result: OutputOf<typeof native.start>) {
   if ('referenceCount' in result) return result.referenceCount
+}
+
+/** Bewahrt bis zum eigenen Klick den Zusammenhang mit der gespeicherten Zeile. */
+export function requireManualStart(queue: Draft['queue'], item: QueuedMessage) {
+  const id = editedId(item.id, true)
+  replaceAttempt(queue, item.id, id)
+  item.id = id
+}
+
+/** Die Seite kann vor der Sicherung einer Ablehnung verloren gehen. Verbraucht
+ * ein anderer Auftrag den Grundkontext, darf eine zuvor zu große Auswahl
+ * dadurch nicht von selbst hinausgehen. Den Versand prüft der Hauptprozess. */
+export function holdFullRows(queue: Draft['queue']) {
+  for (const item of queue.items) {
+    const withBase = item.references.length + Number(!!item.quote) + 1
+    if (!manualStart(item.id) && referenceOverflow(withBase)) requireManualStart(queue, item)
+  }
 }
 
 /** Eine geänderte Nachricht darf beim nächsten Laden nicht unter der

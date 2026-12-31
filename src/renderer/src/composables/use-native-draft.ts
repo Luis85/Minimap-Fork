@@ -13,7 +13,7 @@ import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
-import { refusedReferenceCount, replaceAttempt } from '../sessions/native-queue'
+import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
 import { directEdit, editedId, includeReplaced, manualStart, savingEdits } from '../sessions/native-queue-edits'
 import {
   currentAttempts,
@@ -365,9 +365,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     }
     // Ein vorgezogener Auftrag kann den Grundkontext verbrauchen. Auch nach einem
     // Neustart darf die dann passende Auswahl erst auf einen eigenen Klick hinaus.
-    const id = editedId(commandId, true)
-    replaceAttempt(queue, commandId, id)
-    item.id = id
+    requireManualStart(queue, item)
     item.referenceCount = count
     // Auch nach dem Schließen gegen die ursprüngliche Revision sichern.
     // Verwerfen und eine bereits abgewiesene Revision gelten weiter.

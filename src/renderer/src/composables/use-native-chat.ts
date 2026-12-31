@@ -269,6 +269,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const context = sendContext()
+      const attached = contexts.attachedFor(sessionId)
       const saving = feed.persisted.prepareStart(item, !!after)
       if (saving && (!(await saving) || queue.items[0] !== item)) return
       const commandId = item.id
@@ -285,6 +286,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
       if (queue.items[0] !== item || item.id !== commandId) return
       queue.items.shift()
+      if (attached && !contexts.attachedFor(sessionId)) messages.holdFullRows(queue)
       if (!disconnected.value) feed.reset(result.value)
       if (context.active() && followsAlone(item.options.profile) && messages.followsAutomatically(queue.items[0]))
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
