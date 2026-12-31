@@ -3,7 +3,7 @@
  * noch, damit eine ältere App weiterarbeiten kann. Was der Nutzer löscht, verschwindet auch dort.
  */
 import { createHash } from 'node:crypto'
-import { readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { lstatSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { readJsonFileChecked, writeJsonFile, writeJsonFiles } from './json-file'
 import { markOf, withTail, type Row } from './native-history-tail'
@@ -82,59 +82,84 @@ function pending(file: string, whole: Stored, tail: Stored): string {
   return `${file}.${stamp.digest('hex')}.pending`
 }
 
-/** Zuerst ein unterbrochenes Ersetzen abschließen, auch wenn der gelöschte Chat schon fehlt. */
-function complete(file: string, whole: Stored, tail: Stored, retryBusy: boolean): Stored {
+function isEmptyMarker(path: string): boolean {
+  const stat = lstatSync(path, { throwIfNoEntry: false })
+  return stat?.isFile() === true && stat.size === 0
+}
+
+/** Nach einem Abbruch vor dem ersten Ersetzen kann dieselbe Marke schon vorliegen. */
+function createMarker(path: string): void {
+  try {
+    writeFileSync(path, '', { flag: 'wx', flush: true })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'EEXIST' && isEmptyMarker(path)) return
+    throw error
+  }
+}
+
+function markers(file: string): string[] {
   const prefix = basename(file) + '.'
-  const marks = readdirSync(dirname(file)).filter(
+  return readdirSync(dirname(file)).filter(
     (name) => name.startsWith(prefix) && /^[a-f0-9]{64}\.pending$/.test(name.slice(prefix.length))
   )
+}
+
+/** Zuerst ein unterbrochenes Ersetzen abschließen, auch wenn der gelöschte Chat schon fehlt. */
+function complete(file: string, whole: Stored, tail: Stored, retryBusy: boolean, marks: string[]): Stored | false {
   if (!marks.length) return tail
   const marker = pending(file, whole, tail)
-  // Ein Abbruch vor dem ersten oder nach dem letzten Ersetzen hinterlässt nur die leere Marke.
-  for (const name of marks) {
-    const path = join(dirname(file), name)
-    if (name !== basename(marker) && statSync(path, { throwIfNoEntry: false })?.size === 0)
-      rmSync(path, { force: true })
-  }
   if (!marks.includes(basename(marker))) return tail
+  if (!isEmptyMarker(marker)) return false
   const next = { ...tail, base: markOf(whole.entries as Row[]) }
   writeJsonFile(file, { version: 1, ...next }, { retryBusy, compact: true })
   rmSync(marker, { force: true })
   return next
 }
 
-/** Läuft im eigenen Thread. `false`: Es steht dort vielleicht noch etwas, der nächste Start versucht es wieder. */
-export function dropOldChats({ files, ids, retryBusy }: OldChatsJob): boolean {
+function removeChats({ files, ids, retryBusy }: OldChatsJob, whole: Stored, tail: Stored | undefined): boolean {
   const options = { retryBusy, compact: true }
+  if (!holdsAny(whole, tail, ids)) return true
+  const next = withoutChats(whole, tail, ids)
+  if (!next) return false
+  if (!tail || !next.tail) {
+    writeJsonFile(files.whole, next.whole, options)
+    return true
+  }
+  const pair = [
+    [files.whole, next.whole],
+    [files.tail, { version: 1, ...next.tail }]
+  ] as const
+  if (next.tail.base === tail.base || next.tail.base === '') {
+    // Das Ende zuerst bereinigen, bevor es durch die kürzere Gesamtdatei gültig werden könnte.
+    writeJsonFiles([pair[1], pair[0]], options)
+    return true
+  }
+  // Zuerst den gelöschten Chat auch aus dem Ende nehmen. Selbst nach einem Abbruch
+  // und einer anderen Löschanfrage darf seine letzte Runde nie wieder auftauchen.
+  const cleaned = { ...next.tail, base: tail.base }
+  if (cleaned.entries.length !== tail.entries.length) writeJsonFile(files.tail, { version: 1, ...cleaned }, options)
+  const marker = pending(files.tail, next.whole, cleaned)
+  writeJsonFiles(pair, { ...options, beforeReplace: () => createMarker(marker) })
+  rmSync(marker, { force: true })
+  return true
+}
+
+/** Läuft im eigenen Thread. `false`: Es steht dort vielleicht noch etwas, der nächste Start versucht es wieder. */
+export function dropOldChats(job: OldChatsJob): boolean {
+  const { files, retryBusy } = job
   try {
     const whole = readable(files.whole)
     const end = readable(files.tail)
     if (whole === false || end === false) return false
     if (!whole) return !end
-    const tail = end && complete(files.tail, whole, withoutVersion(end), retryBusy)
-    if (!holdsAny(whole, tail, ids)) return true
-    const next = withoutChats(whole, tail, ids)
-    if (!next) return false
-    if (!tail || !next.tail) {
-      writeJsonFile(files.whole, next.whole, options)
-      return true
+    const marks = end ? markers(files.tail) : []
+    const tail = end && complete(files.tail, whole, withoutVersion(end), retryBusy, marks)
+    if (tail === false || !removeChats(job, whole, tail)) return false
+    // Erst jetzt sind übrige Marken verwaist. Vorher kann die Wiederholung noch eine davon brauchen.
+    for (const name of marks) {
+      const path = join(dirname(files.tail), name)
+      if (isEmptyMarker(path)) rmSync(path, { force: true })
     }
-    const pair = [
-      [files.whole, next.whole],
-      [files.tail, { version: 1, ...next.tail }]
-    ] as const
-    if (next.tail.base === tail.base || next.tail.base === '') {
-      // Das Ende zuerst bereinigen, bevor es durch die kürzere Gesamtdatei gültig werden könnte.
-      writeJsonFiles([pair[1], pair[0]], options)
-      return true
-    }
-    // Zuerst den gelöschten Chat auch aus dem Ende nehmen. Selbst nach einem Abbruch
-    // und einer anderen Löschanfrage darf seine letzte Runde nie wieder auftauchen.
-    const cleaned = { ...next.tail, base: tail.base }
-    if (cleaned.entries.length !== tail.entries.length) writeJsonFile(files.tail, { version: 1, ...cleaned }, options)
-    const marker = pending(files.tail, next.whole, cleaned)
-    writeJsonFiles(pair, { ...options, beforeReplace: () => writeFileSync(marker, '', { flush: true }) })
-    rmSync(marker, { force: true })
     return true
   } catch {
     return false
