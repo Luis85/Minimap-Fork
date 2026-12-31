@@ -23,7 +23,7 @@ import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { ServeShare } from '../../ports/served-share'
 import type { AbsolutePath } from '../../../shared/brands'
-import { logFileIn } from '../../diagnostics'
+import { PERFORMANCE_SAMPLE, createPerformanceLog, folderLog, logFileIn } from '../../diagnostics'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -105,6 +105,14 @@ export function composeSurface(
         scopeOf
       )
   })
+  // Mit eigener Stufe: Wer es am Terminal einschaltet, will es sehen, gleich wie knapp `main.log` gehalten ist.
+  const samples = folderLog(appFiles.logFolder(), { stdout: false })
+  const performanceLog = own(
+    createPerformanceLog({
+      write: (sample) => samples.info(PERFORMANCE_SAMPLE, sample),
+      chats: () => nativeSessions.runningCount()
+    })
+  )
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
   // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
@@ -178,7 +186,12 @@ export function composeSurface(
               serverOn: settings.get('mcpServerMinimap'),
               sharesWithApp: settings.get('remoteControlAutoStart'),
               requests: own(window.agentApi.accessRequests()),
-              logFile: logFileIn(appFiles.logFolder())
+              files: {
+                log: logFileIn(appFiles.logFolder()),
+                performance: logFileIn(appFiles.logFolder(), 'performance'),
+                events: appFiles.file('events')
+              },
+              performanceLog
             })
           })
         },

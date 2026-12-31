@@ -20,12 +20,19 @@ import { writeFileSync } from 'node:fs'
 
 useComposeFolder()
 
+/** Was das Terminal mitliest, im Profil dieses Laufs. */
+const filesOf = (folder: string) => ({
+  log: join(folder, 'logs', 'main.log'),
+  performance: join(folder, 'logs', 'performance.log'),
+  events: join(folder, 'events')
+})
+
 describe('Kern ohne Fenster', () => {
   it('nimmt die Einzelinstanz, meldet die Routen an, öffnet aber weder Fenster noch Tray', async () => {
     const tray = fakeAppTray()
     const { app, events, registered } = serve({ appTray: tray.port })
     await settle()
-    expect(events).toEqual([{ event: 'ready', server: 'on', log: join(run.folder, 'logs', 'main.log') }])
+    expect(events).toEqual([{ event: 'ready', server: 'on', files: filesOf(run.folder) }])
     expect(started.order).toContain('hülle.einzigeInstanz')
     expect(started.order).not.toContain('fenster.start')
     expect(tray.created).toBe(0)
@@ -41,9 +48,7 @@ describe('Kern ohne Fenster', () => {
     try {
       const { app, events } = serve()
       await settle()
-      expect(events).toEqual([
-        { event: 'ready', server: 'on', waiting: true, log: join(run.folder, 'logs', 'main.log') }
-      ])
+      expect(events).toEqual([{ event: 'ready', server: 'on', waiting: true, files: filesOf(run.folder) }])
       app.dispose()
     } finally {
       hostOf.mockRestore()
@@ -71,7 +76,7 @@ describe('Kern ohne Fenster', () => {
     expect(spy.quit).not.toHaveBeenCalled()
     opening.resolve({ address: 'spät', dispose: close })
     await settle()
-    expect(events).toEqual([{ event: 'ready', server: 'on', log: join(run.folder, 'logs', 'main.log') }])
+    expect(events).toEqual([{ event: 'ready', server: 'on', files: filesOf(run.folder) }])
     expect(spy.quit).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
   })
@@ -454,7 +459,7 @@ describe('Kern ohne Fenster', () => {
     writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ mcpServerMinimap: false }))
     const { app, events } = serve()
     await settle()
-    expect(events).toEqual([{ event: 'ready', server: 'off', log: join(run.folder, 'logs', 'main.log') }])
+    expect(events).toEqual([{ event: 'ready', server: 'off', files: filesOf(run.folder) }])
     app.dispose()
   })
 

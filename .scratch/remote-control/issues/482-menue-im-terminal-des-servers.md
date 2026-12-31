@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 482: Menü und mitlaufendes Protokoll im Terminal des Servers
 
 **What to build:** Wer den Server im Terminal startet, bedient ihn dort über ein Menü statt über getippte Befehle. Ein Punkt darin zeigt das Protokoll, das mitläuft.
@@ -34,8 +38,9 @@ Quelle: Auftrag des Nutzers vom 30.12.2026: „ich möchte im server eine vernü
 - [x] Nach dem Ende, auch einem unerwarteten, ist das Terminal wieder normal benutzbar.
   - Prüfung: critical · `terminal-screen.test.ts`, Lauf im Pseudo-Terminal · manual
   - Beleg: test · `tests/unit/main/adapters/terminal-screen.test.ts` (auch unerwartetes Ende); Beenden im Pseudo-Terminal · 17b462c
-- [ ] Der Nutzer hat Menü und Protokoll an seinem Server benutzt.
+- [x] Der Nutzer hat Menü und Protokoll an seinem Server benutzt.
   - Prüfung: standard · Nutzer · manual
+  - Beleg: Aussage des Nutzers vom 31.12.2026 am laufenden Server (Stand 61919af35c): „menü passt“
 
 ## Comments
 

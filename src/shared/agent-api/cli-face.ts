@@ -252,6 +252,8 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
 
 /** Die Wörter der CLI: Hilfe aus `agentCli`, Gründe aus der einen Tabelle (`./reason-words.ts`). */
 interface CliWords {
+  /** Die Sprache dieser Wörter, für Texte aus einem anderen Katalog. */
+  readonly language: Language
   readonly usage: string
   readonly commands: string
   readonly options: string
@@ -302,7 +304,7 @@ interface CliWords {
 
 export function cliWordsOf(language: Language): CliWords {
   const messages = messagesFor(language)
-  return { ...messages.agentCli, reasons: { ...reasonWords(messages), ...messages.agentCli.reasons } }
+  return { language, ...messages.agentCli, reasons: { ...reasonWords(messages), ...messages.agentCli.reasons } }
 }
 
 /** Der Exitcode einer Antwort: 0, sonst nach der Klasse des Grundes. */
