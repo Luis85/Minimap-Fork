@@ -426,3 +426,46 @@ it('bietet nach einer eigenen Sicherung keine veraltete Warteschlange zur Wahl a
   paused(wrapper, ['Prüfe nur die Fußnoten', short.text])
   expect(start).not.toHaveBeenCalled()
 })
+
+it('holt bei späterer Wahl des gespeicherten Entwurfs keinen inzwischen gesendeten Auftrag zurück', async () => {
+  const chat = await heldStart({ items: [long, short] })
+  const { wrapper, api, server, start } = chat
+  const { sessionId } = props
+  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
+  const empty = { ...server.saved, items: [short] }
+  paused(wrapper, [long.text, short.text])
+
+  // A übernimmt die angehaltene Zeile, sichert die Eingabe und schließt.
+  server.saved = { ...empty, revision: 'r2', text: long.text, quote: long.quote, references: long.references }
+  api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+  await flushPromises()
+  expect(wrapper.get('.queue .stored').text()).toBe('Gespeicherten Entwurf')
+  expect(field.element.value).toBe('')
+
+  // A öffnet erneut, sendet aus der Eingabe mit neuer Kennung, sichert und schließt.
+  server.state = started(crypto.randomUUID(), long.text, [...long.references, replyQuote])
+  completeLong(server)
+  server.saved = { ...empty, revision: 'r3' }
+  api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+  await flushPromises()
+  expect(wrapper.get('.transcript').text()).toContain(long.text)
+
+  await wrapper.get('.queue .stored').trigger('click')
+  expect.soft(field.element.value).toBe('')
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(field.element.value).toBe('')
+  expect.soft(wrapper.find('.queue .stored').exists()).toBe(false)
+  expect.soft(wrapper.find('.queue-recovery').exists()).toBe(false)
+  expect.soft(server.saved).toMatchObject({ text: '', quote: '', references: [], items: [short] })
+  expect(start).not.toHaveBeenCalled()
+  paused(wrapper, [short.text])
+
+  acceptStarts(chat)
+  const next = wrapper.get<HTMLButtonElement>('.queue .next')
+  expect(next.element.disabled).toBe(false)
+  await next.trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: short.id, prompt: short.text }))
+  expect(field.element.value).toBe('')
+  expect(wrapper.find('section.queue li').exists()).toBe(false)
+})
