@@ -92,6 +92,7 @@ it('bietet für eine ungesicherte Antwort nur erneutes Speichern an', async () =
   await wrapper.get('.save-history').trigger('click')
   await flushPromises()
   expect(wrapper.text()).toContain('Kopiere wichtige Antworten')
+  expect(wrapper.text()).toContain('wartende Nachrichten')
   await wrapper.get('.save-history').trigger('click')
   expect(api.native.saveHistory).toHaveBeenCalledWith(sessionId)
   expect(start).not.toHaveBeenCalled()

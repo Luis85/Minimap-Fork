@@ -135,6 +135,12 @@ it('fragt nur beim Verlust ungesicherter Antworten und bleibt bei Abbruch offen'
   expect(message).not.toHaveBeenCalled()
   expect(await confirmHistory(null, { message }, false)).toBe(false)
   expect(message).toHaveBeenCalledWith(null, expect.objectContaining({ cancelId: 0, defaultId: 0 }))
+  expect(message).toHaveBeenCalledWith(
+    null,
+    expect.objectContaining({
+      detail: expect.stringContaining('Eine angehaltene Nachricht könnte später von selbst starten.')
+    })
+  )
   expect(await confirmHistory(null, { message }, false)).toBe(true)
 })
 it('prüft beim Beenden die erst während des Stopps eingetroffene Antwort', async () => {

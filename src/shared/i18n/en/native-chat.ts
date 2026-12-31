@@ -19,12 +19,13 @@ export const nativeChat = {
     busy: 'Folder busy right now. Start again shortly.'
   },
   historySave: {
-    warning: 'Chat history not saved',
-    detail: 'You may lose replies when you quit. Return to the chat to save again or copy the text.',
+    warning: 'Chat history or queue not saved',
+    detail:
+      'If you quit now, you may lose replies. A paused message could be sent automatically later. Choose “Go back”, then “Save history again”.',
     stay: 'Go back',
     leave: 'Close anyway',
     retry: 'Save history again',
-    failed: 'Could not save. Copy important replies before closing.'
+    failed: 'Could not save. Copy important replies and queued messages before closing.'
   },
   discovery: {
     label: 'More histories',

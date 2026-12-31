@@ -19,13 +19,13 @@ export const nativeChat = {
     busy: 'Ordner gerade belegt. Gleich erneut starten.'
   },
   historySave: {
-    warning: 'Chatverlauf nicht gespeichert',
+    warning: 'Chatverlauf oder Warteschlange nicht gespeichert',
     detail:
-      'Beim Beenden können Antworten verloren gehen. Bleibe im Chat, um erneut zu speichern oder den Text zu kopieren.',
+      'Beim Beenden können Antworten verloren gehen. Eine angehaltene Nachricht könnte später von selbst starten. Wähle „Zurück“ und dann „Verlauf erneut speichern“.',
     stay: 'Zurück',
     leave: 'Trotzdem schließen',
     retry: 'Verlauf erneut speichern',
-    failed: 'Speichern fehlgeschlagen. Kopiere wichtige Antworten vor dem Schließen.'
+    failed: 'Speichern fehlgeschlagen. Kopiere wichtige Antworten und wartende Nachrichten vor dem Schließen.'
   },
   discovery: {
     label: 'Weitere Verläufe',
