@@ -97,6 +97,12 @@ else
           paths
         ),
       browserHost: observableBrowserHost(parts.browserHost),
+      // Job 12 startet mit demselben Bestand neu, ohne im gemeinsamen Profil
+      // Löschvermerke seiner beiden Arbeitsstände zu hinterlassen.
+      workContexts: (file) =>
+        process.env['MINIMAP_E2E_REFERENCES'] === '1'
+          ? parts.workContexts((...path) => file('references-' + path.join('-')))
+          : parts.workContexts(file),
       files,
       directTerminal(settings) {
         // Der Baustein der App für dieses System, ohne Suche nach einer echten Installation (mehrere-konten/15).

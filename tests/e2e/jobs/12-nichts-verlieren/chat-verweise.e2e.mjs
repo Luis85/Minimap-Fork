@@ -59,8 +59,14 @@ async function chat() {
 async function bindings(sessionId) {
   const reply = await inPage(() => window.minimap.workContexts.sessions())
   expect(reply).toHaveProperty('value')
+  const links = reply.value.links.filter((link) => link.session === sessionId)
+  const targetId = links.find((link) => link.role === 'target')?.contextId
+  expect(targetId).toBeTruthy()
+  const access = await inPage((id) => window.minimap.workContexts.access({ id }), targetId)
+  expect(access).toHaveProperty('value')
   return {
-    links: reply.value.links.filter((link) => link.session === sessionId),
+    links,
+    grants: access.value.grants,
     uses: reply.value.uses.filter((use) => use.session === sessionId)
   }
 }
@@ -116,7 +122,8 @@ async function expectDelivered(sessionId, targetId) {
 /** Über den Arbeitsstand wieder öffnen, auch wenn vorher ein anderer Tab vorn war. */
 async function openFromTarget() {
   await goTo('workContexts')
-  await byRole('list', 'Arbeitsstände des Projekts').getByRole('listitem').filter({ hasText: target }).click()
+  const overview = byRole('list', 'Arbeitsstände des Projekts', main())
+  await overview.getByRole('button').filter({ hasText: target }).click()
   await expect(byRole('heading', target)).toBeVisible()
   await byRole('button', 'Sessions', byRole('group', 'Ansicht', main())).click()
   const sessions = byRole('region', 'Sessions zu diesem Arbeitsstand', main())
@@ -161,6 +168,10 @@ nordlicht(({ restartAndOpenProject }) => {
             await removeNativeChats('mail-')
             for (const file of [
               'reference-starts',
+              'references-work-contexts.sqlite',
+              'references-work-contexts.sqlite-wal',
+              'references-work-contexts.sqlite-shm',
+              'references-work-contexts.sqlite.removals.json',
               'mail-layouts.json',
               'mail-native-owner-options.json',
               'mail-native-command-receipts.json'

@@ -34,7 +34,7 @@ function referenceProvider(starts: string): ReturnType<AppParts['native']['codex
   }
 }
 
-/** Nur im isolierten Profil für Job 09. Der Prüfer wartet bis zum Ende der ersten Teilaufgabe. */
+/** Isolierte Profile für Job 09 und die Verweisprüfung in Job 12. */
 export const mailProvider: AppParts['native']['codex'] = (appFiles) => {
   if (process.env['MINIMAP_E2E_REFERENCES'] === '1') return referenceProvider(appFiles.file('reference-starts'))
   let handler: MailToolHandler | undefined
