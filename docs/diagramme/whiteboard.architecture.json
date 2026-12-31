@@ -3,7 +3,7 @@
   "language": "de",
   "c4": {
     "title": "Vom Chat zum Whiteboard",
-    "revision": "9ff6a7569f",
+    "revision": "8d41ab283f",
     "elements": [
       {
         "id": "person",
@@ -22,14 +22,14 @@
         "kind": "system",
         "label": "Minimap",
         "description": "Erstellt ein Projekt-Whiteboard.",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:63"
+        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
       },
       {
         "id": "app",
         "kind": "container",
         "label": "Desktop-App",
         "description": "Prüft und zeichnet das Modell.",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:68",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:75",
         "parent": "minimap",
         "technology": "Electron"
       },
@@ -47,7 +47,7 @@
         "kind": "component",
         "label": "Modellprüfung",
         "description": "Prüft Karten und Verbindungen.",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:68",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:75",
         "parent": "app",
         "technology": "readUml"
       },
@@ -56,7 +56,7 @@
         "kind": "component",
         "label": "Layout",
         "description": "Ordnet die Elemente an.",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:70",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77",
         "parent": "app",
         "technology": "umlBoard"
       },
@@ -65,7 +65,7 @@
         "kind": "component",
         "label": "Dateispeicher",
         "description": "Schützt vorhandene Boards.",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:70",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77",
         "parent": "app",
         "technology": "createCanvasFile"
       }
@@ -84,7 +84,7 @@
         "to": "minimap",
         "label": "übergibt Modell",
         "protocol": "MCP",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:63"
+        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
       },
       {
         "id": "invoke",
@@ -92,7 +92,7 @@
         "to": "app",
         "label": "ruft Zeichenfunktion",
         "protocol": "MCP",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:63"
+        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
       },
       {
         "id": "write",
@@ -100,7 +100,7 @@
         "to": "files",
         "label": "speichert Board",
         "protocol": "Datei",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77"
       },
       {
         "id": "validated",
@@ -108,7 +108,7 @@
         "to": "layout",
         "label": "gültiges Modell",
         "protocol": "TypeScript",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77"
       },
       {
         "id": "serialize",
@@ -116,7 +116,7 @@
         "to": "save",
         "label": "Canvas-Daten",
         "protocol": "TypeScript",
-        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77"
       }
     ],
     "views": [
