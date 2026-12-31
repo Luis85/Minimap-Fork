@@ -20,10 +20,10 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { Git } from '../ports/git'
-import type { Logger } from '../ports/logger'
+import type { WatchedLogger } from '../ports/logger'
 import type { ProjectMap } from '../ports/project-map'
 import { agentView } from '../ports/data-folder'
-import { projectPullRequests } from '../pull-requests'
+import { projectPullRequests, recordMemory } from '../pull-requests'
 import type { NativeSessions, Sessions } from '../sessions'
 import { readFeaturePlans, readProjectIdeas, withoutClosedLinks, workflowConfigOf, type Board } from '../workflow'
 
@@ -53,7 +53,8 @@ export interface ProjectMapParts {
   localEvents?: Pick<LocalEvents, 'every' | 'on'> | undefined
   since: EventsApi['since']
   trackActivity?: TrackActivity | undefined
-  log: Pick<Logger, 'error'>
+  /** `during` nennt das Lesen in der Aufzeichnung (remote-control/538). */
+  log: Pick<WatchedLogger, 'error' | 'during'>
 }
 
 /** Diese Ereignisse ändern die Karte; `ticket.created` kommt gezählt über `observeTicketFacts`. */
@@ -133,6 +134,8 @@ export const createProjectMaps =
     function seenBy(viewer: ServiceViewer): ProjectMap {
       const files = agentView(parts.files, viewer)
       const listed = withoutClosedLinks(files, viewer)
+      /** Die Akten, wie dieser Aufrufer sie sieht: nur für ihn, und nur, solange er der Karte folgt. */
+      const records = recordMemory(files)
       /** Nur, was an keinem Worktree hängt, der für diesen Aufrufer in Minimaps Datenordner liegt. */
       async function open<T>(rows: readonly T[], folderOf: (row: T) => string): Promise<T[]> {
         const rule = parts.files.dataFolder
@@ -148,7 +151,7 @@ export const createProjectMaps =
         const [snapshot, { ideas }, items] = await Promise.all([
           board.read(root, config.root, listed, { follows }),
           readProjectIdeas(files, root, config.root),
-          prs ? projectPullRequests(files, root, git).catch(() => []) : []
+          prs ? projectPullRequests(files, root, git, records).catch(() => []) : []
         ])
         const terminal = await list.environmentList(root)
         const native = nativeSessions.overview.list(root)
@@ -178,7 +181,8 @@ export const createProjectMaps =
           // Das erste Lesen gilt vielleicht jemandem, der nur einmal fragt: Es liest das Board frisch.
           let follows = false
           const readNext = async () => {
-            const data = await read(days, follows)
+            const reading = () => read(days, follows)
+            const data = await (log.during ? log.during('project-map.read', reading) : reading())
             follows = true
             return data
           }

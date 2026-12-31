@@ -58,6 +58,23 @@ function atOnce(kind: string, stamp: string | undefined, last: Stamped | undefin
   return stamp && last?.stamp === stamp ? last.known : undefined
 }
 
+/**
+ * Was von den Akten, die `wanted` nicht nimmt, gemerkt bleibt: Wer nur einen Teil will, vergisst den Rest nicht
+ * (remote-control/538). Ohne den alten Stempel, etwa weil sie sich änderte oder jetzt zu ist, bleibt keine.
+ */
+function passedOver(
+  list: readonly { name: string; stamp?: string | undefined }[],
+  before: ReadonlyMap<string, Stamped> | undefined,
+  wanted: (id: string) => boolean
+): Map<string, Stamped> {
+  const kept = new Map<string, Stamped>()
+  for (const { name, stamp } of list) {
+    const last = before?.get(name)
+    if (last && stamp && last.stamp === stamp && !wanted(name.slice(0, -'.md'.length))) kept.set(name, last)
+  }
+  return kept
+}
+
 /** Eine Akte, die sich nicht lesen ließ; nichts, wenn die Datei keine sein muss. */
 function unreadCopy(
   reason: FileReason,
@@ -180,7 +197,7 @@ export function recordMemory(files: Files, watched?: RecordFolders, now: () => n
       return { reason: list.reason }
     }
     const before = folders.get(root)
-    const now = new Map<string, Stamped>()
+    const now = passedOver(list, before, wanted)
     const found: (ReadRecord | UnreadCopy | undefined)[] = []
     for (const { name, kind, stamp } of list) {
       const id = name.slice(0, -'.md'.length)

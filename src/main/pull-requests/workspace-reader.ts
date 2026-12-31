@@ -30,8 +30,9 @@ export function workspaceReader(parts: PrParts, live: ReturnType<typeof createLi
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
     live.apply(project, state)
+    const collected = () => scan(files, root, parts.git, { memory: records, view: seen?.view })
     const [catalog, branches, platform] = await Promise.all([
-      scan(files, root, parts.git, { memory: records, view: seen?.view }),
+      parts.log?.during ? parts.log.during('pull-requests.records', collected) : collected(),
       remote.branches?.(root),
       remote.platform?.(root)
     ])

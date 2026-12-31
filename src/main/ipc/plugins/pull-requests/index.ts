@@ -9,6 +9,7 @@ import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/aut
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
+import type { WatchedLogger } from '../../../ports/logger'
 import type { ChatWakes } from '../../../ports/chat-wakes'
 import type { WindowConnection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
@@ -45,6 +46,8 @@ interface PullRequestsCore {
   git: PrParts['git']
   files: PrParts['files']
   watcher: FileWatcher
+  /** `during` nennt das Lesen der Akten in der Aufzeichnung (remote-control/538). */
+  log?: Pick<WatchedLogger, 'error' | 'during'>
   prProfile: PrParts['prProfile']
   workflows: PrParts['workflows']
   workContexts: PackageSources['workContexts']
@@ -81,6 +84,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     git: true,
     files: true,
     watcher: true,
+    log: true,
     prProfile: true,
     workflows: true,
     workContexts: true,
@@ -130,7 +134,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       ...{ files: core.files, git: core.git },
       backlogOf: async (root) => (await workflowConfigOf(core, root)).root
     })
-    const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
+    const { during } = core.log ?? {}
+    const named: typeof features = during
+      ? { ...features, refresh: (...asked) => during('pull-requests.features', () => features.refresh(...asked)) }
+      : features
+    const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, named)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
     })

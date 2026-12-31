@@ -50,6 +50,7 @@ import { open, type PrParts, type Workspace } from './workspace'
 import { workspaceReader } from './workspace-reader'
 
 export { checkouts, projectPullRequests } from './files'
+export { recordMemory } from './record-memory'
 export { ensurePersonal } from './personal'
 export type { PrParts } from './workspace'
 export { createReads } from './reads'
