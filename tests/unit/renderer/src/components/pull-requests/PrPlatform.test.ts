@@ -75,7 +75,7 @@ it.each([
 it('nennt sie in den Details neben dem Repository', async () => {
   const { wrapper, press } = await page('de')
   await press('!12 Zwei')
-  expect(wrapper.get('.meta').text()).toContain('Azure DevOps · org/projekt/repo')
+  expect(wrapper.get('.pr-panel').text()).toContain('Azure DevOps · org/projekt/repo')
 })
 it('bricht Abgleich und Details auf Klick ab; der Abgleich sperrt den Stern nicht', async () => {
   const { wrapper, cancel, press } = await page('de')

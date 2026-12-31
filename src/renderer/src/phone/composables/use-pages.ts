@@ -5,6 +5,7 @@ import type { RemotePage, RemotePageList, RemotePageTicket } from '../../../../s
 import { allowPages, listPages, readPage, readPageTicket, type PageProblem } from '../api/pages'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import { readLinked } from '../api/about'
+import { readPullTicket } from '../api/pulls'
 import type { Send, Unread } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useRecent } from './use-recent'
@@ -68,6 +69,13 @@ export const usePage = (id: string, gone: () => void) =>
   useReading<RemotePage>(['page', id], (send, left) => readPage(send, id, left), gone)
 export const usePageTicket = (page: string, ticket: string, gone: () => void) =>
   useReading<RemotePageTicket>(['ticket', page, ticket], (send, left) => readPageTicket(send, page, ticket, left), gone)
+/** Eines der Tickets eines Pull Requests (remote-control/532); `path`: im Projekt. */
+export const usePullTicket = (pull: string, path: string, gone: () => void) =>
+  useReading<{ title: string; text: string }>(
+    ['pull-ticket', pull, path],
+    (send, left) => readPullTicket(send, pull, path, left),
+    gone
+  )
 export const useLinked = (session: string, link: LinkRef, gone: () => void) =>
   useReading<RemoteLinked>(
     ['link', session, link.kind, link.id],

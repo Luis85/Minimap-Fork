@@ -200,8 +200,38 @@ export const remotePulls: typeof german = {
     cancelled: 'Cancelled',
     unknown: 'Unknown'
   },
+  progress: {
+    title: 'Progress',
+    built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} built`,
+    missing: 'Not found on the computer, counts as open',
+    none: 'No tickets linked yet',
+    link: 'Link tickets',
+    change: 'Change tickets',
+    ticketGone: 'This ticket is no longer linked.'
+  },
+  links: {
+    title: 'Tickets of this work',
+    field: 'Number or title',
+    linked: 'Linked',
+    more: 'More',
+    onlyUnlink: 'This device can only unlink tickets. Allow more on the computer.',
+    refused: {
+      gone: 'This work is no longer available.',
+      'no-ticket': 'This ticket no longer exists on the computer.',
+      'no-record': 'This work only exists on the platform. Linking works once it is on the computer.',
+      'pull-closed': 'The work is already finished.',
+      damaged: 'Its data on the computer is damaged or contradictory.',
+      'in-use': 'Someone is changing it on the computer right now. Try again.',
+      failed: 'Not saved.',
+      forbidden: 'This device is not allowed to do that. Check its access on the computer.',
+      uncertain: 'No answer from the computer. Trying again does no harm.'
+    }
+  },
+  next: 'Next step',
+  /** Blockiert, aber niemand sagt wodurch. */
+  unnamed: 'Not named',
+  asks: 'Autopilot asks',
   tickets: 'Tickets',
-  ticketUnread: 'Not readable',
   details: 'Details',
   branch: 'Branch',
   commits: (count: number, more: boolean): string => (count === 1 ? '1 commit' : `${count}${more ? '+' : ''} commits`),

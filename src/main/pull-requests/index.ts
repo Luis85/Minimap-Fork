@@ -20,6 +20,8 @@ import {
   type PrSnapshot,
   type PullRequest
 } from '../../shared/pull-requests'
+import type { TicketLinkOrder, TicketLinkResult } from '../../shared/pull-request-ticket-links'
+import type { PathCaller } from '../ports/data-folder'
 import type { CheckoutLease } from '../ports/native-folders'
 import type { HandoverOrder, PrWrite } from '../ports/pull-request-git'
 import { createCreation } from './create'
@@ -47,6 +49,7 @@ import {
   type ProjectState
 } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
+import { linkTickets } from './ticket-links'
 import { workspaceReader } from './workspace-reader'
 
 export { checkouts, projectPullRequests } from './files'
@@ -59,6 +62,7 @@ export type { ReadingReason } from './reading'
 export { sourcePlatform } from './source-platform'
 export { linkedPulls, linkSession, unlinkSessions } from './place'
 export { listedTickets } from './records'
+export { isRecorded } from './state'
 export { glanceOf, isSettled, lastDone, MAX_TICKETS, prTickets, questionIn, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export { createPullRequestWatch } from './watch'
@@ -403,6 +407,21 @@ export function createPullRequests(parts: PrParts) {
         if (!refused && 'value' in bound) written(root, bound.value, target.repository)
         return refused ? { reason: refused } : { value: null }
       }),
+    /** Verknüpft und löst Tickets an mehreren Pull Requests, mit einem Ergebnis je Auftrag (`ticket-links.ts`). */
+    async linkTickets(
+      root: AbsolutePath,
+      caller: PathCaller,
+      { orders, backlog }: { orders: readonly TicketLinkOrder[]; backlog: string }
+    ): Promise<PrResult<TicketLinkResult[]> | { reason: 'outside-scope' }> {
+      const view = await git.view(root, caller)
+      if (!view) return { reason: 'outside-scope' }
+      return using(root, 'change', async (w) => {
+        const value = await linkTickets(w, orders, { parts, caller, view: view.forList(), backlog })
+        // Der eigene Stand trägt nur Freigabe und Auswahl nach; verknüpft ist, was in den Akten steht.
+        if (value.some((one) => 'changed' in one && one.changed)) saveState(prProfile, w.project, w.state)
+        return { value }
+      })
+    },
     /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */
     permits: (root: AbsolutePath, branch: string) =>
       using<true>(root, 'check', async (w) => {

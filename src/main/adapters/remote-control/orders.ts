@@ -21,6 +21,7 @@ import { remotePublish } from '../../../shared/remote/publish'
 import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remotePullCheckOrder } from '../../../shared/remote/pull-checks'
+import { remotePullTicketsOrder } from '../../../shared/remote/pull-tickets'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
 import { remoteAnswer } from '../../../shared/remote/question'
@@ -178,6 +179,15 @@ async function changeCheck(input: unknown, scope: RequestScope) {
   reply(scope, await scope.chat.pulls.changeCheck(order.output, authorized))
 }
 
+/** Nur die Akte auf dem Rechner ändert sich, kein Ticket (530). */
+async function linkTickets(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remotePullTicketsOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, await scope.chat.pulls.linkTickets(order.output, authorized))
+}
+
 /** Bis wohin ein Chat am Handy zu sehen war (294): Dafür genügt die Kopplung. */
 async function markRead(input: unknown, scope: RequestScope) {
   const seen = v.safeParse(remoteSeen, input)
@@ -265,6 +275,7 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.pages, allowPages],
   [remotePaths.arrange, arrange],
   [remotePaths.pullChecks, changeCheck],
+  [remotePaths.pullTickets, linkTickets],
   [remotePaths.rank, rank],
   [remotePaths.sight, show],
   [remotePaths.seen, markRead],

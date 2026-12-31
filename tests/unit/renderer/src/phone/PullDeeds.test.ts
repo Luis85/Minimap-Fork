@@ -112,15 +112,19 @@ describe('Übersicht', () => {
   }
   const need = () => page.find('.view [data-slot=need]')
 
-  it('nennt erst, was dich braucht, dann Chats, die Nachbarn im Baum, Tickets, Beschreibung und Details', async () => {
+  it('zeigt Details mit dem, was dich braucht, dann Chats, Fortschritt, Beschreibung und erst danach das Ausführliche', async () => {
     computer.pullSessions.set('p', { sessions: ['s'], worktree: true, startIn: PROJECT })
     computer.add({ id: 's', title: 'Export', status: 'free' }, { status: 'free', writable: true })
     computer.addPull({ id: 'oben', title: 'Umbau' })
     computer.addPull({ id: 'unten', title: 'Tests', under: 'p' })
     await openPull({ conflict: true, ci: 'passed', under: 'oben' })
     const whole = page.get('.view').text()
-    expect(headings()).toEqual(['Chats', 'Übergeordnet', 'Untergeordnet', 'Tickets', 'Beschreibung', 'Details'])
+    expect(headings().map((name) => name.replace(/\d.*/, ''))).toEqual([
+      ...['Details', 'Chats', 'Fortschritt', 'Beschreibung'],
+      ...['Übergeordnet', 'Untergeordnet']
+    ])
     expect(whole.indexOf('Konflikt lösen')).toBeLessThan(whole.indexOf('Chats'))
+    expect(whole.lastIndexOf('Konflikt lösen')).toBeGreaterThan(whole.indexOf('Beschreibung'))
     const facts = page.get('.view dl').text()
     expect(facts).toContain('csv → umbau')
     expect(facts).toContain('Prüfungen bestanden')
@@ -157,8 +161,9 @@ describe('Übersicht', () => {
     computer.pullSessions.set('p', { sessions: ['s'], worktree: true })
     computer.add({ id: 's', title: 'Export', status: 'needs-you' }, { status: 'needs-you', writable: true })
     await openPull({ chat: 'waiting' })
-    expect(need().text()).toContain('Wartet auf deine Antwort')
-    await need().get('button').trigger('click')
+    const note = page.get('.view [data-slot=note]')
+    expect(note.text()).toBe('Wartet auf deine Antwort')
+    await note.trigger('click')
     await settle()
     expect(page.get('.view h1').text()).toBe('Export')
   })

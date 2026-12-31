@@ -239,6 +239,7 @@ const WITHOUT_TOOL = [
   'remote.projects',
   'remote.arrange-pull',
   'remote.change-pull-check',
+  'remote.link-pull-tickets',
   'remote.rank-backlog',
   'remote.report-view',
   'remote.mark-read',
@@ -288,7 +289,8 @@ const WITHOUT_TOOL = [
   'pull-requests.inspect',
   'pull-requests.workflow-runs',
   'pull-requests.workflow-logs',
-  'pull-requests.claim'
+  'pull-requests.claim',
+  'pull-requests.link-tickets'
 ]
 
 const ownRun: Caller = {

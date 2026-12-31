@@ -102,6 +102,7 @@ it('liest einen Pull Request aus einem Branch, den niemand ausgecheckt hat, und 
     commit: head
   })
   const tickets = await service.ticketsAt(root, 'projekt', pr!)
+  if (tickets === 'late') throw new Error('nicht abgewartet')
   expect(tickets?.map(({ path, ticket: read }) => [path, read?.title])).toEqual([
     [ticket('01-a'), expect.stringContaining('A')],
     [ticket('02-b'), expect.stringContaining('B')]

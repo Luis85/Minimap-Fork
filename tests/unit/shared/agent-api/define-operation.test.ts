@@ -257,6 +257,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'remote.projects',
       'remote.arrange-pull',
       'remote.change-pull-check',
+      'remote.link-pull-tickets',
       'remote.rank-backlog',
       'remote.report-view',
       'remote.mark-read',

@@ -28,6 +28,29 @@ function clientOver(answer: AgentApiAnswer) {
   return { calls, client: pullClient(gate as DeviceConnection, () => true, backend) }
 }
 
+describe('Tickets vom Handy aus verknüpfen', () => {
+  const tickets = { pull: PULL, link: ['.scratch/a/issues/01-a.md'], unlink: [] }
+
+  it('geht an das Projekt des Pull Requests, mit der Probe des Rechts, und nennt, wie viele es danach sind', async () => {
+    const { calls, client } = clientOver({ ok: true, value: { total: 3 } })
+    expect(await client.linkTickets(tickets, authorized)).toEqual({ total: 3 })
+    expect(calls).toEqual([
+      ['remote.link-pull-tickets', { project: 'p1', order: tickets }, { deviceCurrent: authorized }]
+    ])
+    expect(await client.linkTickets({ ...tickets, pull: 'fremd' }, authorized)).toEqual({ reason: 'gone' })
+    expect(calls).toHaveLength(1)
+  })
+
+  it.each([
+    [{ reason: 'no-ticket' }, 'no-ticket'],
+    [{ reason: 'access-revoked' }, 'failed'],
+    [{ ok: true, value: { anders: 1 } }, 'failed']
+  ])('nennt einen Grund, den das Handy kennt (%o)', async (answer, reason) => {
+    const { client } = clientOver(answer as AgentApiAnswer)
+    expect(await client.linkTickets(tickets, authorized)).toEqual({ reason })
+  })
+})
+
 describe('einen eigenen Check vom Handy aus ändern', () => {
   it('geht an das Projekt des Pull Requests, mit der Probe des Rechts, und sagt, ob gepusht wurde', async () => {
     const { calls, client } = clientOver({ ok: true, value: { pushed: false } })

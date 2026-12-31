@@ -49,7 +49,8 @@ function gateIn(
 ) {
   const view = (environment: AbsolutePath, viewer: PathCaller) =>
     repositoryView(environment, { files: agentView(gitFiles, viewer), platform: pathPlatform }, viewer)
-  return gateOfPullRequests({ files, git: { worktrees, view }, remote, ...(personal && { personal }) })
+  // Mit dem ganzen Projekt als Backlog hält nur die Regel des Datenordners etwas zurück.
+  return gateOfPullRequests({ files, git: { worktrees, view }, remote, backlog: '', ...(personal && { personal }) })
 }
 
 interface Row {
@@ -210,6 +211,8 @@ const ROWS: Record<string, Row> = {
 const NO_FILES = ['workflow-runs', 'workflow-logs', 'claim', 'watch-state', 'watch-claims'].map(
   (name) => `pull-requests.${name}`
 )
+/** Nennt nur Tickets, die der Aufrufer selbst schrieb; eigener Test unten. */
+const LINKING = 'pull-requests.link-tickets'
 const ON_GITHUB: PullRequest['platform'] = {
   ...{
     kind: 'github',
@@ -229,7 +232,7 @@ afterEach(async () => {
 })
 
 it('jede Operation hat eine Zeile, und jede Zeile meint eine Operation', () => {
-  const lines = [...Object.keys(ROWS).map((line) => line.split('#')[0]!), ...NO_FILES]
+  const lines = [...Object.keys(ROWS).map((line) => line.split('#')[0]!), ...NO_FILES, LINKING]
   const rows = Object.fromEntries(lines.map((line) => [line, true]))
   expect(
     gaps(
@@ -241,6 +244,29 @@ it('jede Operation hat eine Zeile, und jede Zeile meint eine Operation', () => {
 
 it.each(Object.entries(ROWS))('%s', LIMIT, async (_line, row) => {
   for (const entry of probesOf(row)) expect(await probe(entry)).toEqual([])
+})
+
+it('verknüpft kein Ticket aus dem Datenordner und sagt dazu nur, was es zu einem fehlenden sagt', LIMIT, async () => {
+  const { file } = recorded('pr-probe', {})
+  const name = 'ablage/issues/01-a.md'
+  const link = async (open: boolean) => {
+    const world = await dataFolderWorld('above', { [name]: TICKET }, { open, beside: file })
+    worlds.push(world)
+    const { environment } = world
+    const [hidden, absent] = [name, 'ablage/issues/02-b.md'].map((path) => `${DATA_NAME}/${path}`)
+    const input = { changes: [hidden, absent].map((ticket) => ({ pull: 'pr-probe', link: [ticket] })) }
+    const answer = await gateIn(world, { [BRANCH]: environment }).answer({
+      ...{ operation: LINKING, input },
+      caller: { ...ownAgent, environment }
+    })
+    return { answer, hidden, absent }
+  }
+  const unknown = (ticket: unknown) => ({ reason: 'tickets', problems: [{ ticket, problem: 'unknown' }] })
+  const closed = await link(false)
+  expect(closed.answer).toMatchObject({ value: { results: [unknown(closed.hidden), unknown(closed.absent)] } })
+  // Gegenprobe: Liegt der Datenordner woanders, ist es ein Ticket wie jedes.
+  const free = await link(true)
+  expect(free.answer).toMatchObject({ value: { results: [{ changed: true }, unknown(free.absent)] } })
 })
 
 it('Gegenprobe: ohne die Regel ist dieselbe Frage undicht', LIMIT, async () => {

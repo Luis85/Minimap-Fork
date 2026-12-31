@@ -49,7 +49,9 @@ export async function listedTickets(description: string, read: (path: string) =>
   return tickets.toSorted((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 }
 
-function withTickets(item: PullRequest) {
+/** Die Beschreibung mit den Tickets darunter; stehen sie im Kopf (`listed`), bleibt sie, wie sie ist. */
+function withTickets(item: PullRequest, listed: true | undefined) {
+  if (listed) return item.description
   const selected = item.tickets
   if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
   const section = selected.map((t) => '- `' + t + '`').join('\n')
@@ -179,6 +181,7 @@ function headFields(item: PullRequest, original: RecordContent | undefined, now:
     base: item.base,
     arbeitsstand: item.contextId,
     ...(item.features && { features: item.features }),
+    ...(original?.listed && { tickets: item.tickets }),
     ...(item.merged && !item.platform && { local_merged_at: mergeTime(item, original) ?? now }),
     github: githubFields(item, original),
     azure_devops: azure
@@ -232,7 +235,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     '',
     '`' + item.id + '`' + label + ' · Stufe: ' + (item.stage ?? '–'),
     '',
-    withTickets(item).trim(),
+    withTickets(item, original?.listed).trim(),
     '',
     original?.sections || '## Kommentare',
     ''

@@ -46,7 +46,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     project: (key) => (key === project ? U : undefined),
     hasWindow: () => true,
     pulls: {
-      ...{ list, inspect, recordOf: async () => undefined },
+      ...{ list, inspect, recordOf: async () => undefined, renew: () => {} },
       ...{ arrange: async () => ({ reason: 'gone' }), rank: async () => ({ reason: 'gone' }) }
     }
   })

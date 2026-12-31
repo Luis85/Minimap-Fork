@@ -38,6 +38,7 @@ import { createPullRequestEvents } from './events'
 import { pullRequestLookUps } from './look-ups'
 import { pullRequestHandlers } from './operations'
 import { pullRequestSessions } from './sessions'
+import { linkFromDevice, ticketLinks } from './ticket-links'
 import { createPullRequestStreams } from './streams'
 import { pullRequestViews } from './view'
 
@@ -130,9 +131,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
       })
     )
+    const backlogOf = async (root: AbsolutePath) => (await workflowConfigOf(core, root)).root
     const features = createRecordFeatures({
       ...{ files: core.files, git: core.git },
-      backlogOf: async (root) => (await workflowConfigOf(core, root)).root
+      backlogOf
     })
     const { during } = core.log ?? {}
     const named: typeof features = during
@@ -145,6 +147,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     context.own({ dispose: unlisten })
     return {
       service: { ...service, fetches, claims, streams, watch, features },
+      linkTickets: ticketLinks({ service, backlogOf, changed: (root) => core.autopilot.touch(root) }),
       reads: context.own(createReads()),
       ...pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
@@ -154,10 +157,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   capabilities: {
     'pull-request-view': ({ provided }) => provided.view,
     'pull-request-sessions': ({ provided }) => provided.sessions,
+    'pull-request-tickets': ({ provided }) => ({ link: linkFromDevice(provided.linkTickets) }),
     'pull-request-handover': ({ provided }) => provided.handover
   },
-  operations: ({ provided: { service } }) => pullRequestHandlers(service),
-  routes(router, { core }, { provided: { service, reads } }) {
+  operations: ({ provided: { service, linkTickets } }) => pullRequestHandlers({ ...service, linkTickets }),
+  routes(router, { core }, { provided: { service, reads, view } }) {
     const root = (sender: WindowConnection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
     const readKey = ({ id }: WindowConnection, read: string) => id + ' ' + read
@@ -176,6 +180,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         list: lookUps.list,
         inspect: lookUps.inspect,
         claim: lookUps.claim,
+        linkTickets: lookUps.linkTickets,
         workflows: async (input, sender) => {
           if (input.op === 'list' || input.op === 'logs') return lookUps.workflows(input, sender)
           const path = root(sender)
@@ -215,6 +220,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         checkOutcome: ({ id, run }, sender) => {
           const path = root(sender)
           return path ? service.checkOutcome(path, id, run) : Promise.resolve(absent)
+        },
+        tickets: async ({ id }, sender) => {
+          const path = root(sender)
+          if (!path) return absent
+          const read = await view.content({ root: path, id })
+          if ('reason' in read) return read
+          const { glance, view: shown } = read.value
+          return { value: { tickets: shown.tickets, ...(glance.progress && { progress: glance.progress }) } }
         },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)

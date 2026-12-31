@@ -9,6 +9,7 @@ import { remoteAnswerQuestion } from './remote-answer-question'
 import { remoteArrangePull } from './remote-arrange-pull'
 import { remoteChangePullCheck } from './remote-change-pull-check'
 import { REMOTE_CHECK_OPERATIONS } from './remote-checks'
+import { remoteLinkPullTickets } from './remote-link-pull-tickets'
 import { remoteMarkRead } from './remote-mark-read'
 import { remoteProjectsOperation } from './remote-projects'
 import { remoteRankBacklog } from './remote-rank-backlog'
@@ -21,6 +22,7 @@ export const REMOTE_OPERATIONS = [
   remoteProjectsOperation,
   remoteArrangePull,
   remoteChangePullCheck,
+  remoteLinkPullTickets,
   remoteRankBacklog,
   remoteReportView,
   remoteMarkRead,

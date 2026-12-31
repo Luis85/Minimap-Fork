@@ -33,13 +33,19 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   const { suggest, withdraw } = useSuggestion()
   /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
   function origin(): Route {
-    const { tab, feature, pull, part } = route.value
-    return { tab, ...(feature && { feature }), ...(pull && { pull }), ...(pull && part && { part }) }
+    const { tab, feature, pull, part, unfolded } = route.value
+    const shown = { ...(part && { part }), ...(unfolded && { unfolded }) }
+    return { tab, ...(feature && { feature }), ...(pull && { pull, ...shown }) }
   }
   /** Was am Geöffneten zu sehen ist; der Weg dorthin bleibt derselbe. */
   function show({ part, draft }: Pick<Route, 'part' | 'draft'>): void {
     const { part: _part, draft: _draft, ...rest } = route.value
     move({ ...rest, ...(part && { part }), ...(draft && { draft }) })
+  }
+  /** Die Liste der Tickets am Pull Request. */
+  function unfold(on: boolean): void {
+    const { unfolded: _unfolded, ...rest } = route.value
+    move({ ...rest, ...(on && { unfolded: true }) })
   }
   const showDraft = (on: boolean): void => show(on ? { draft: true } : {})
   /** Das Blatt mit mehr zur Session; den Fokus setzt es selbst. */
@@ -160,6 +166,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   return {
     origin,
     show,
+    unfold,
     showDraft,
     showAbout,
     showMenu,

@@ -75,6 +75,7 @@ const own = {
     { ref: '#7', kind: 'pr', reason: 'wartet', since },
     { ref: '#8', kind: 'pr', reason: null, since }
   ],
+  tickets: ['.scratch/kosten/issues/07-export.md'],
   arbeitsstand: 'stand-1',
   branch: 'zweig',
   base: 'main',

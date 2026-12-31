@@ -21,6 +21,8 @@ const EVERY_MS = 25_000
 const ASKED_MS = 3_000
 /** So lange wartet, wer gleich etwas zeigen will: Git auf dem Rechner antwortet darin, GitHub oft nicht (remote-control/373). */
 const GLANCE_MS = 300
+/** So viele Tickets liest ein Abgleich je Pull Request: Was Git nicht hat, kommt einzeln von GitHub. */
+const FAR_TICKETS = 100
 
 /** Ein Ticket am Commit seines Pull Requests; `ticket` fehlt, wenn es dort nicht liegt. */
 interface CommitTicket {
@@ -74,7 +76,7 @@ async function readCommits(
   if (!read) return
   const listed = new Map(records.map(({ commit }, index) => [commit, parseRecord(read[index] ?? '')?.item]))
   const files = pulls.flatMap(({ commit, pull }) =>
-    (listed.get(commit)?.tickets ?? ticketsIn(pull.description)).slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
+    (listed.get(commit)?.tickets ?? ticketsIn(pull.description)).slice(0, FAR_TICKETS).map((path) => ({ commit, path }))
   )
   const contents = files.length ? await texts(files) : []
   if (!contents) return
@@ -188,19 +190,26 @@ export function createLive(remote: Remote) {
     /** Die Features, die sein Datensatz auf GitHub nennt; `undefined`, wenn er keine nennt oder nicht gelesen ist. */
     features: (project: string, { platform }: PullRequest): string[] | undefined =>
       platform ? projects.get(project)?.features.get(platform.head) : undefined,
-    /** `glance`: Wer gleich etwas zeigen will, bekommt nach kurzer Zeit nichts; das Lesen geht weiter und gilt beim nächsten Mal. */
+    /**
+     * Seine Tickets an der Spitze seines Branches auf dem Rechner, sonst am Commit auf GitHub (remote-control/531).
+     * `glance`: Wer gleich etwas zeigen will, erfährt nach kurzer Zeit `late`, nie den älteren Stand von GitHub; das Lesen
+     * geht weiter und gilt beim nächsten Mal.
+     */
     async tickets(
       root: AbsolutePath,
       project: string,
       pr: PullRequest,
       glance = false
-    ): Promise<CommitTicket[] | undefined> {
+    ): Promise<CommitTicket[] | 'late' | undefined> {
       const live = liveOf(project)
-      const published = pr.platform && live.tickets.get(pr.platform.head)
       const { commit } = pr
-      if (published?.length || !commit) return published ?? undefined
-      const read = tipOf(root, live, pr, commit)
-      return glance ? untilAborted(read, AbortSignal.timeout(GLANCE_MS), undefined) : read
+      const tip = commit ? tipOf(root, live, pr, commit) : undefined
+      const read =
+        tip &&
+        (await (glance
+          ? untilAborted<CommitTicket[] | 'late' | undefined>(tip, AbortSignal.timeout(GLANCE_MS), 'late')
+          : tip))
+      return read ?? (pr.platform && live.tickets.get(pr.platform.head)) ?? undefined
     }
   }
 }

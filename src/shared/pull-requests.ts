@@ -210,7 +210,9 @@ export const prApartSchema = v.object({
   /** Commits, die nur auf dem Rechner liegen. */
   ahead: count,
   /** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
-  rewritten: v.exactOptional(v.literal(true))
+  rewritten: v.exactOptional(v.literal(true)),
+  /** Bei der Plattform liegen Commits, die der Branch auf dem Rechner nicht hat (remote-control/531). */
+  further: v.exactOptional(v.literal(true))
 })
 export type PrApart = v.InferOutput<typeof prApartSchema>
 export const prInspectionSchema = v.object({
