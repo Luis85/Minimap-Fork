@@ -1,1 +1,1 @@
-(2026-12-31 23:40 UTC) 127 auf 9cb458fa79 im Fork. check:push mit 161/161, App-Test für 51 und Korrektur mit 50 in 24,084 s, alte Runden 51 bis 58 nach 16 Neustarts grün. Linux, Testanbieter. Prüfe Abdeckung und breitere Läufe. Keine Übernahme mit 5f8ed821fb.
+(2026-12-31 23:57 UTC) 127 9cb458fa79 gesichert. Linux-App und alte Runden bestanden. 1.167/1.167 Tests grün. Teilmessung unter den projektweiten Mindestwerten. Seit 84c130bd38 0/202, seit 59a668f5c4 25/1826 Funktionen über der Schwelle. Messung im Hauptprozess erweitern, vollständige CI bleibt offen.
