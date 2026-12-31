@@ -8,7 +8,6 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { NativeDraft } from '../../shared/contract/native'
-import { MAX_ATTACHMENTS, referenceOverflow } from '../../shared/sessions/native-context'
 import { messages } from '../../shared/i18n/current'
 import type { AgentRecipient } from '../../shared/work-contexts/access'
 import type { WorkContextAccess, WorkContextRevision } from '../../shared/work-contexts/model'
@@ -64,10 +63,7 @@ export interface WorkContextSources {
 }
 
 /** Die Quellen als Anhänge; Dateiverweise bleiben Text, Dateien des Quellprojekts liest niemand. */
-function attach(
-  draft: NativeDraft,
-  items: Extract<Reservation, { kind: 'reserved' }>['items']
-): NativeDraft | undefined {
+function attach(draft: NativeDraft, items: Extract<Reservation, { kind: 'reserved' }>['items']): NativeDraft {
   const words = messages()
   const added = items.map((item) => ({
     name: sourceAttachment(item.contextId),
@@ -77,7 +73,6 @@ function attach(
     })
   }))
   const attachments = [...(draft.attachments ?? []), ...added]
-  if (attachments.length > MAX_ATTACHMENTS) return undefined
   const references = [...draft.references, ...added.map(({ name }) => ({ kind: 'attachment' as const, name }))]
   return { ...draft, attachments, references }
 }
@@ -92,13 +87,8 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
       await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply, handedOver))
       announce({ area: 'sources', session: recipient.session, contexts: items.map((source) => source.contextId) })
     }
-    const next = attach(draft, items)
-    if (!next) {
-      await settle({ reason: 'invalid' }, false)
-      return referenceOverflow(draft.references.length + items.length) ?? { reason: 'invalid' }
-    }
     return {
-      draft: next,
+      draft: attach(draft, items),
       // Ein Widerruf zwischen Prüfung und Übergabe wirkt sofort.
       allowed: async () => {
         const at = Date.now()

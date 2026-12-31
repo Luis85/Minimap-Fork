@@ -6,7 +6,6 @@
  * der nächste ausdrücklich gesendete Auftrag des neuen Chats legt ihn bei (`continuationGate`): Dort
  * prüft der Bestand die heutigen Rechte genau dieses Empfängers. Kein Anbieter ist bis dahin beteiligt.
  */
-import { MAX_ATTACHMENTS, referenceOverflow } from '../../shared/sessions/native-context'
 import { messages } from '../../shared/i18n/current'
 import {
   baseSections,
@@ -68,10 +67,6 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
       announce({ area: 'continuation', session: recipient.session, contexts: [contextId] })
     }
     const attachments = [...(draft.attachments ?? []), { name: CONTINUATION_ATTACHMENT, text }]
-    if (attachments.length > MAX_ATTACHMENTS) {
-      await settle({ reason: 'invalid' }, false)
-      return referenceOverflow(draft.references.length + 1) ?? { reason: 'invalid' }
-    }
     const references = [...draft.references, { kind: 'attachment' as const, name: CONTINUATION_ATTACHMENT }]
     return {
       draft: { ...draft, attachments, references },

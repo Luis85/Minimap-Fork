@@ -121,8 +121,19 @@ type Prepared =
   | { reason: NativeReason }
   | ReferenceOverflow
 
+// Auch eine Kette kann selbst Teil einer weiteren sein. Nur die äußerste
+// kennt beim Prüfen der Anhanggrenze schon die Zahl aller Verweise.
+const collecting = Symbol('Weitere Anhänge folgen')
 export interface ContextGate {
-  prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
+  prepare(item: Sending, draft: NativeDraft, step?: typeof collecting): Promise<Prepared>
+}
+
+async function complete(prepared: Prepared, step?: typeof collecting): Promise<Prepared> {
+  if (step === collecting || 'reason' in prepared) return prepared
+  const { attachments, references } = prepared.draft
+  if ((attachments?.length ?? 0) <= MAX_ATTACHMENTS) return prepared
+  await prepared.settle({ reason: 'invalid' }, false)
+  return referenceOverflow(references.length) ?? { reason: 'invalid' }
 }
 
 /** Eine Ablehnung des Bestands als Grund des Chats: geändert, nicht erlaubt oder fehlend. */
@@ -184,13 +195,14 @@ export function projectGate(
   prepare: (subject: GateSubject, draft: NativeDraft) => Promise<Prepared>
 ): ContextGate {
   return {
-    async prepare(item, draft) {
+    async prepare(item, draft, step) {
       // Einen bekannten Auftrag beantwortet die Session aus ihrem Verlauf. Eine
       // inzwischen gewählte Quelle oder Übergabe darf er nicht einmal vormerken.
       if (knownCommand(item, draft.commandId)) return unchanged(draft)
       const project = await projectOf(item.entry.environment)
       if ('reason' in project) return unchanged(draft)
-      return prepare({ projectId: project.projectId, recipient: recipientOf(item.snapshot) }, draft)
+      const subject = { projectId: project.projectId, recipient: recipientOf(item.snapshot) }
+      return complete(await prepare(subject, draft), step)
     }
   }
 }
@@ -203,7 +215,7 @@ export function projectGate(
  */
 export function chainGates(gates: readonly ContextGate[]): ContextGate {
   return {
-    async prepare(item, input) {
+    async prepare(item, input, chain) {
       const ready: Ready[] = []
       const release = async (failure: Extract<Prepared, { reason: NativeReason }>) => {
         await Promise.all(ready.map((step) => step.settle({ reason: 'invalid' }, false)))
@@ -211,25 +223,26 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
       }
       let draft = input
       for (const gate of gates) {
-        const prepared = await gate.prepare(item, draft)
+        const prepared = await gate.prepare(item, draft, collecting)
         if ('reason' in prepared) return release(prepared)
         ready.push(prepared)
         draft = prepared.draft
         // Neue Quellen gehören zum nächsten Auftrag, auch wenn dieser erst nach einem Neustart kommt.
         if (prepared.repeated || prepared.textOnly) break
       }
-      if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS)
-        return release(referenceOverflow(draft.references.length) ?? { reason: 'invalid' })
-      return {
-        draft,
-        addedBase: ready.some((step) => step.addedBase),
-        repeated: ready.some((step) => step.repeated),
-        textOnly: ready.some((step) => step.textOnly),
-        allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
-        settle: async (reply, handedOver = true) => {
-          await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
-        }
-      }
+      return complete(
+        {
+          draft,
+          addedBase: ready.some((step) => step.addedBase),
+          repeated: ready.some((step) => step.repeated),
+          textOnly: ready.some((step) => step.textOnly),
+          allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
+          settle: async (reply, handedOver = true) => {
+            await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
+          }
+        },
+        chain
+      )
     }
   }
 }

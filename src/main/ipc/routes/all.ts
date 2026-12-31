@@ -328,8 +328,8 @@ export function routeAll(
         windowGlance({ gate: parts.agentGate, registry }),
         promptText,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
-        { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
-        { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
+        { prepare: (...args) => parts.workContexts.gate.prepare(...args) },
+        { prepare: (...args) => parts.workContexts.sourceGate.prepare(...args) }
       ),
       ...routeProviderSection(router, parts, registry, scopeOf, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
