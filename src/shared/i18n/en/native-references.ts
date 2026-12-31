@@ -20,6 +20,7 @@ export const nativeReferences = {
   attachGlance: 'Attach image',
   glanceReasons: { 'no-images': 'Model without images', 'no-attachments': 'Provider without images' },
   limit: 'Too many references. Remove an item.',
+  tooMany: (count: number, max: number) => `This request has ${count} references and the limit is ${max}.`,
   external: 'Choose from computer…',
   noImages: 'This model cannot accept images. Select a model with image support or remove the image.',
   collision: 'Replace the existing attachment with the new file of the same name?',

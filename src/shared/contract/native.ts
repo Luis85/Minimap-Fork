@@ -40,7 +40,7 @@ import {
 import { wokenList } from '../sessions/woken-by'
 import { sessionList } from './sessions'
 import { name } from './values'
-import { attachments, skillId } from '../sessions/native-context'
+import { attachments, excessReferenceCount, skillId } from '../sessions/native-context'
 import { filledEntry } from './values'
 import { event, message, none, request } from './define'
 import { attachedSchema } from '../work-contexts/session-links'
@@ -97,7 +97,15 @@ export const conversation = v.strictObject({ snapshot: nativeSnapshot, history: 
 export const storedConversation = v.strictObject({ snapshot: nativeSnapshot, history: historyOf(storedNativeEvent) })
 const current = reply(conversation)
 // Ein Fehler allein belegt nicht, ob der Anbieter einen Auftrag angenommen hat.
-const startReply = v.union([current, v.object({ reason: nativeReason, refusedCommandId: identifier })])
+const startReply = v.union([
+  current,
+  v.object({
+    reason: v.literal('invalid'),
+    referenceCount: excessReferenceCount,
+    refusedCommandId: v.optional(identifier)
+  }),
+  v.object({ reason: nativeReason, refusedCommandId: identifier, referenceCount: v.exactOptional(v.never()) })
+])
 const accepted = reply(v.literal(true))
 /** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */
 const shelved = v.union([

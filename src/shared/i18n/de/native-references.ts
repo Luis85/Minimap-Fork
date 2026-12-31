@@ -21,6 +21,7 @@ export const nativeReferences = {
   attachGlance: 'Bild anhängen',
   glanceReasons: { 'no-images': 'Modell ohne Bilder', 'no-attachments': 'Anbieter ohne Bilder' },
   limit: 'Zu viele Bezüge. Entferne einen Eintrag.',
+  tooMany: (count: number, max: number) => `Dieser Auftrag enthält ${count} Verweise, zulässig sind höchstens ${max}.`,
   external: 'Vom Computer auswählen …',
   noImages: 'Dieses Modell unterstützt keine Bilder. Wähle ein Modell mit Bildunterstützung oder entferne das Bild.',
   collision: 'Den vorhandenen Anhang durch die neue gleichnamige Datei ersetzen?',

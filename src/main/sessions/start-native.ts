@@ -3,6 +3,7 @@
  * unmittelbar vor der Übergabe an den Anbieter. Das Fenster und das Handy (remote-control/10) nehmen beide ihn.
  */
 import type { NativeDraft } from '../../shared/contract/native'
+import { MAX_NATIVE_REFERENCES } from '../../shared/sessions/native-context'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { WokenBy } from '../../shared/sessions/woken-by'
 import { withoutContext, type ContextGate } from '../work-contexts'
@@ -86,6 +87,13 @@ async function prepareAndStart(
     if (prepared.repeated && !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)) {
       reply = { reason: 'wrong-request' }
       return { reason: 'unclear' } as const
+    }
+    // Erst jetzt sind alle Quellen und Anhänge gezählt. Die Abrechnung im finally
+    // gibt bei einer Ablehnung auch die Vormerkungen der vorherigen Schritte frei.
+    if (draft.references.length > MAX_NATIVE_REFERENCES) {
+      const refused = { reason: 'invalid', referenceCount: draft.references.length } as const
+      reply = refused
+      return refused
     }
     const handover = () => {
       handedOver = true

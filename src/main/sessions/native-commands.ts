@@ -5,6 +5,7 @@ import { remainingSteps, validSteps } from '../../shared/sessions/native-plan'
 import type { NativeEntry } from './native-store'
 import { followsAlone, type NativeInterrupt, type NativeSteer } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import type { NativeStartReply } from '../ports/session-turns'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { WokenBy } from '../../shared/sessions/woken-by'
@@ -27,8 +28,8 @@ export function commandStartGuard() {
   const preparing = new Set<string>()
   return async function prepareStart(
     commandId: string,
-    send: () => Promise<NativeReply<Conversation>>
-  ): Promise<NativeReply<Conversation>> {
+    send: () => Promise<NativeStartReply>
+  ): Promise<NativeStartReply> {
     if (preparing.has(commandId)) return { reason: 'busy' }
     preparing.add(commandId)
     try {

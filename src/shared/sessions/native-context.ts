@@ -1,5 +1,11 @@
 import * as v from 'valibot'
 
+/** Für den gesamten Auftrag einschließlich der vom Hauptprozess ergänzten Anhänge. */
+export const MAX_NATIVE_REFERENCES = 50
+export const MAX_ATTACHMENTS = 8
+/** Die tatsächliche Anzahl bei einer Ablehnung vor dem Start. */
+export const excessReferenceCount = v.pipe(v.number(), v.safeInteger(), v.minValue(MAX_NATIVE_REFERENCES + 1))
+
 // Gemeinsames Speicherbudget für den gesamten Auftrag vor der Base64-Kodierung.
 export const maxContextBytes = 16 * 1024 * 1024
 export const imageFile = /\.(?:png|jpe?g|webp)$/i
@@ -34,13 +40,16 @@ const text = v.pipe(v.string(), v.maxLength(4 * Math.ceil(maxContextBytes / 3) +
 export const attachments = v.optional(
   v.pipe(
     v.array(v.strictObject({ name: attachmentName, text })),
-    v.maxLength(8),
+    v.maxLength(MAX_ATTACHMENTS),
     v.check(
       (items) => items.reduce((size, item) => size + item.text.length, 0) <= 4 * Math.ceil(maxContextBytes / 3) + 256
     )
   )
 )
 export const contents = v.optional(
-  v.pipe(v.array(v.strictObject({ index: v.pipe(v.number(), v.safeInteger(), v.minValue(0)), text })), v.maxLength(50))
+  v.pipe(
+    v.array(v.strictObject({ index: v.pipe(v.number(), v.safeInteger(), v.minValue(0)), text })),
+    v.maxLength(MAX_NATIVE_REFERENCES)
+  )
 )
 export const skillId = v.pipe(v.string(), v.maxLength(128), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/))

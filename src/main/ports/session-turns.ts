@@ -19,10 +19,13 @@ import type { EnvironmentFiles } from './environment-files'
 
 type Conversation = InferOutput<typeof conversation>
 type Provider = NativeSnapshot['providerId']
+/** Eine abgelehnte Auswahl nennt die vollständige Anzahl vor der Übergabe an den Anbieter. */
+export type NativeStartReply = NativeReply<Conversation> | { reason: 'invalid'; referenceCount: number }
+
 export interface WindowTurn {
   draft: NativeDraft
-  run(signal: AbortSignal): Promise<NativeReply<Conversation>>
-  reply?: NativeReply<Conversation>
+  run(signal: AbortSignal): Promise<NativeStartReply>
+  reply?: NativeStartReply
 }
 
 interface TurnSession {

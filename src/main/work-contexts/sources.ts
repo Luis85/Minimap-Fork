@@ -8,6 +8,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { NativeDraft } from '../../shared/contract/native'
+import { MAX_ATTACHMENTS } from '../../shared/sessions/native-context'
 import { messages } from '../../shared/i18n/current'
 import type { AgentRecipient } from '../../shared/work-contexts/access'
 import type { WorkContextAccess, WorkContextRevision } from '../../shared/work-contexts/model'
@@ -28,7 +29,6 @@ import {
   recipientOf,
   gateRefusal,
   settledAs,
-  MAX_ATTACHMENTS,
   type Announce,
   type ContextGate,
   type Identity,

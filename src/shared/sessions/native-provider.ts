@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { filledEntry, MAX_PROMPT } from '../contract/values'
 import { minimapItem } from './minimap-item'
 import { minimapView } from './minimap-view'
-import { attachmentName, contents, skillId } from './native-context'
+import { attachmentName, contents, MAX_NATIVE_REFERENCES, skillId } from './native-context'
 import { lastRun } from './native-session'
 import {
   accountId,
@@ -151,7 +151,7 @@ export const nativeMessage = {
   prompt: v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PROMPT)),
   references: v.pipe(
     v.array(reference),
-    v.maxLength(50),
+    v.maxLength(MAX_NATIVE_REFERENCES),
     v.check((items) => items.every((item) => item.kind !== 'lines' || item.from <= item.to))
   )
 }

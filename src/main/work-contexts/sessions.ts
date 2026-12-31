@@ -12,6 +12,7 @@ import type { AgentRecipient } from '../../shared/work-contexts/access'
 import { BASE_ATTACHMENT, baseText } from '../../shared/work-contexts/base-context'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { Attached, SessionLinks } from '../../shared/work-contexts/session-links'
+import { MAX_ATTACHMENTS } from '../../shared/sessions/native-context'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { StoreReply, WorkContextStore } from '../ports/work-context-store'
 
@@ -162,8 +163,6 @@ const noSettle: Settle = async () => undefined
 const always = async () => true
 /** Die Abschnitte, deren Einträge der kurze Fortschritt zählt (`shortProgress` in `tasks.ts`). */
 const PROGRESS_SECTIONS = { done: 'done-tasks', open: 'open-tasks', blockers: 'blockers', tests: 'tests' } as const
-/** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
-export const MAX_ATTACHMENTS = 8
 
 type Ready = Exclude<Prepared, { reason: NativeReason }>
 

@@ -6,6 +6,7 @@
  * der nächste ausdrücklich gesendete Auftrag des neuen Chats legt ihn bei (`continuationGate`): Dort
  * prüft der Bestand die heutigen Rechte genau dieses Empfängers. Kein Anbieter ist bis dahin beteiligt.
  */
+import { MAX_ATTACHMENTS } from '../../shared/sessions/native-context'
 import { messages } from '../../shared/i18n/current'
 import {
   baseSections,
@@ -22,7 +23,6 @@ import {
   unchanged,
   gateRefusal,
   settledAs,
-  MAX_ATTACHMENTS,
   type Announce,
   type ContextGate,
   type Identity,
