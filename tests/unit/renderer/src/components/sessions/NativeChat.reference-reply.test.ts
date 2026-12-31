@@ -80,23 +80,27 @@ async function reopenDuringStart() {
 }
 
 it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal und ohne Entwurfskonflikt', async () => {
-  const { api, wrapper: reopened, reply, server, start } = await reopenDuringStart()
+  const chat = await reopenDuringStart()
+  const { api, wrapper: reopened, start } = chat
   expect(api.native.saveDraft).not.toHaveBeenCalled()
-  reply.resolve(refusal)
-  await vi.advanceTimersByTimeAsync(180)
+  await receiveRefusal(chat)
 
   expect.soft(api.native.saveDraft).toHaveBeenCalledOnce()
   expect(reopened.find('.queue .stored').exists()).toBe(false)
   paused(reopened, [first.text, second.text])
-  const waiting = { ...first, id: server.saved.items[0]!.id }
-  expect(server.saved.items).toEqual([waiting, second])
-  expect(manualStart(waiting.id)).toBe(true)
+  expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
 
 const input = 'Vergleiche danach die Überschriften'
 const file = 'Plan.md'
 type PendingChat = Awaited<ReturnType<typeof pendingStart>>
+
+function expectWaitingItems({ server }: PendingChat) {
+  const waiting = { ...first, id: server.saved.items[0]!.id }
+  expect(server.saved.items).toEqual([waiting, second])
+  return waiting
+}
 
 async function prepareFailedLeave({ wrapper, api }: PendingChat) {
   await wrapper.get('form textarea').setValue(input)
@@ -161,6 +165,7 @@ it.each([
     expect(server.saved.text).toBe('')
     expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
     expect(start).toHaveBeenCalledOnce()
+    await reopenAndFinishSecond(chat)
   }
 )
 
@@ -182,6 +187,7 @@ it('sichert bei einer Ablehnung während der ersten Rückfrage keinen danach ver
   expect.soft(server.saved.text).toBe('')
   expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
   expect(start).toHaveBeenCalledOnce()
+  await reopenAndFinishSecond(chat)
 })
 
 it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die abgelehnte Zeile', async () => {
@@ -210,15 +216,16 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   await flushPromises()
 
   expect(server.saved.text).toBe(input)
-  const waiting = { ...first, id: server.saved.items[0]!.id }
-  expect(server.saved.items).toEqual([waiting, second])
-  expect(manualStart(waiting.id)).toBe(true)
+  expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
 
-it('behält die späte Ablehnung, wenn die Dateirückfrage das Schließen des geteilten Tabs abbricht', async () => {
+it.each([
+  { action: 'die Dateirückfrage das Schließen des geteilten Tabs abbricht', empty: false },
+  { action: 'das Speichern der Datei beim Öffnen einer leeren Anordnung fehlschlägt', empty: true }
+])('behält die späte Ablehnung, wenn $action', async ({ empty }) => {
   const chat = await closeDuringStart()
-  const { api, pinia, server, start } = chat
+  const { api, pinia, start } = chat
   const view = useViewStore(pinia)
   const tabs = useViewTabsStore(pinia)
   await tabs.newWorkspaceTab()
@@ -237,38 +244,45 @@ it('behält die späte Ablehnung, wenn die Dateirückfrage das Schließen des ge
   const editing = useEditingStore(pinia)
   useSettingsStore(pinia).set('autoSave', false)
   const saveFile = vi.fn(async () => true)
+  const autoSave = vi.fn(async () => false)
   editing.register(filePane, {
     path: file,
     name: file,
     isDirty: () => true,
     canAutoSave: () => true,
     save: saveFile,
-    autoSave: saveFile,
+    autoSave,
     snapshot: () => ({ draft: 'Ergänzung', base: { text: '', hash: 'h1' } })
   })
-  const closing = tabs.closeTab(tab)
+  const leaving = empty ? view.switchWorkspace(undefined) : tabs.closeTab(tab)
   await flushPromises()
-  expectChatQuestion(chat).resolve('discard')
+  const question = expectChatQuestion(chat)
+  if (empty) {
+    await receiveRefusal(chat)
+    expect(editing.asking?.id).toBe(question.id)
+  }
+  question.resolve('discard')
   await flushPromises()
   expect(editing.asking?.message).toContain(file)
-  await receiveRefusal(chat)
+  if (!empty) await receiveRefusal(chat)
   expect(editing.asking?.message).toContain(file)
-  editing.asking!.resolve('cancel')
-  expect(await closing).toBe(false)
+  editing.asking!.resolve(empty ? 'save' : 'cancel')
+  expect(await leaving).toBe(false)
   expect(tabs.frontTab?.id).toBe(tab)
+  expect(view.panes.map(({ id }) => id)).toEqual([chatPane, filePane])
   expect(saveFile).not.toHaveBeenCalled()
+  expect(autoSave).toHaveBeenCalledTimes(empty ? 1 : 0)
   expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
   expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
 
   await vi.advanceTimersByTimeAsync(180)
-  const waiting = { ...first, id: server.saved.items[0]!.id }
-  expect(server.saved.items).toEqual([waiting, second])
-  expect(manualStart(waiting.id)).toBe(true)
+  expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
 
 it('sichert die späte Ablehnung nach erneutem Schließen mit dem zuletzt gesicherten Eingabetext', async () => {
-  const { wrapper, api, reply, server, start } = await reopenDuringStart()
+  const chat = await reopenDuringStart()
+  const { wrapper, api, server, start } = chat
   await wrapper.get('form textarea').setValue(input)
   await vi.advanceTimersByTimeAsync(180)
   expect(api.native.saveDraft).toHaveBeenCalledOnce()
@@ -277,22 +291,15 @@ it('sichert die späte Ablehnung nach erneutem Schließen mit dem zuletzt gesich
   wrapper.unmount()
   await flushPromises()
 
-  reply.resolve(refusal)
-  await vi.advanceTimersByTimeAsync(180)
+  await receiveRefusal(chat)
   expect(server.saved.text).toBe(input)
-  const waiting = { ...first, id: server.saved.items[0]!.id }
-  expect(server.saved.items).toEqual([waiting, second])
-  expect(manualStart(waiting.id)).toBe(true)
+  expect(manualStart(expectWaitingItems(chat).id)).toBe(true)
   expect(start).toHaveBeenCalledOnce()
 })
 
-it('hält die erst nach dem Schließen abgelehnte Zeile auch nach Kaltstart und vorgezogenem Auftrag an', async () => {
-  const { api, reply, server, start } = await closeDuringStart()
-  reply.resolve(refusal)
-  await vi.advanceTimersByTimeAsync(180)
-  const waiting = { ...first, id: server.saved.items[0]!.id }
-  expect(server.saved.items).toEqual([waiting, second])
-
+async function reopenAndFinishSecond(chat: PendingChat) {
+  const { api, server, start } = chat
+  const waiting = expectWaitingItems(chat)
   const reopened = mountWithApp(NativeChat, { props, api })
   await withBase(reopened)
   const { wrapper } = reopened
@@ -331,7 +338,15 @@ it('hält die erst nach dem Schließen abgelehnte Zeile auch nach Kaltstart und 
   paused(wrapper, [first.text])
   expect(server.saved.items).toEqual([waiting])
   expect(manualStart(waiting.id)).toBe(true)
+  expect(server.saved.text).toBe('')
+  return { wrapper, waiting }
+}
 
+it('hält die erst nach dem Schließen abgelehnte Zeile auch nach Kaltstart und vorgezogenem Auftrag an', async () => {
+  const chat = await closeDuringStart()
+  await receiveRefusal(chat)
+  const { wrapper, waiting } = await reopenAndFinishSecond(chat)
+  const { start } = chat
   await wrapper.get('.queue .next').trigger('click')
   await flushPromises()
   expect(start).toHaveBeenCalledTimes(3)
