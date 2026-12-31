@@ -1,5 +1,7 @@
 # UML mit Agenten im Whiteboard
 
+Für mehrere Sichten und gemeinsame Entscheidungen gibt es das [Architekturboard](architecture-board.md).
+
 > Zeig mir als Sequenzdiagramm, wie aus meiner Idee ein Vorhaben und ein Ergebnis werden. Zeichne auf einem neuen Projekt-Whiteboard. Markiere, wo ich entscheide.
 
 Der Agent wählt einen Blickwinkel, benennt die Beteiligten und legt die Zeichnung unter **Whiteboards → Projekt** an. Jede Karte, jede Verbindung und der Rahmen sind Elemente der Canvas. Einen Text per Doppelklick ändern, eine Karte ziehen oder eine Kante neu verbinden. Die Zeichnung bleibt auch ohne Agent bearbeitbar.
