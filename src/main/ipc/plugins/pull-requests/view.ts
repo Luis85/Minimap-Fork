@@ -75,19 +75,29 @@ export function pullRequestViews(
   const reading = (root: AbsolutePath) => service.readingFor(root, viewer)
   /**
    * Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen
-   * Rechner. `glance`: ohne auf GitHub zu warten.
+   * Rechner. `glance`: ohne auf GitHub zu warten. `sight`: die Sicht; eine Liste nimmt für alle dieselbe.
    */
-  async function ticketsOf(root: AbsolutePath, project: string, pr: PullRequest, glance = false) {
+  async function ticketsOf(
+    root: AbsolutePath,
+    project: string,
+    pr: PullRequest,
+    { glance = false, sight = () => parts.git.view(root, viewer) } = {}
+  ) {
     const published = await service.ticketsAt(root, project, pr, glance)
     if (!published?.length) return prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS))
-    const seen = await parts.git.view(root, viewer)
+    const seen = await sight()
     if (!seen) return []
     const shut = await Promise.all(published.map(({ path }) => seen.shutEntry(path)))
     return published.filter((_, index) => !shut[index])
   }
   /** Die Zeile eines offenen, mit seinen Features: aus der Akte auf dem Rechner, sonst aus der auf GitHub, sonst aus den Tickets. */
-  async function openRow(root: AbsolutePath, project: string, pr: PullRequest, config: WorkflowConfig) {
-    const tickets = await ticketsOf(root, project, pr, true)
+  async function openRow(
+    root: AbsolutePath,
+    project: string,
+    pr: PullRequest,
+    { config, sight }: { config: WorkflowConfig; sight: () => ReturnType<typeof parts.git.view> }
+  ) {
+    const tickets = await ticketsOf(root, project, pr, { glance: true, sight })
     const named = pr.features ?? service.featuresAt(project, pr)
     const own = {
       ...(named && { features: named }),
@@ -137,7 +147,10 @@ export function pullRequestViews(
       if ('reason' in listed) return refusal(listed.reason)
       const { items, syncedAt, unassigned } = listed.value
       const problem = service.syncProblem(project.value)
-      const glances = await Promise.all(items.map((pr) => openRow(root, project.value, pr, config)))
+      const shared = parts.git.view(root, viewer).then((seen) => seen?.forList())
+      const glances = await Promise.all(
+        items.map((pr) => openRow(root, project.value, pr, { config, sight: () => shared }))
+      )
       const git = service.fetched(project.value)
       const branches = unassigned.map(({ name, at, ahead, behind }) => ({ name, updatedAt: at, ahead, behind }))
       return {
@@ -175,7 +188,7 @@ export function pullRequestViews(
       if ('reason' in found) return found
       const { project, pr } = found
       const [tickets, config, inspection] = await Promise.all([
-        ticketsOf(root, project, pr, local),
+        ticketsOf(root, project, pr, { glance: local }),
         workflowConfigOf(parts, root),
         local ? inspectQuickly(root, pr, signal) : inspect(root, pr, signal)
       ])
