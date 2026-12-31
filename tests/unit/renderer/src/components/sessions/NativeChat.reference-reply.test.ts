@@ -10,6 +10,9 @@ import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { manualStart } from '@src/renderer/src/sessions/native-queue-edits'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { usePageContextStore } from '@src/renderer/src/stores/page-context'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
@@ -92,31 +95,51 @@ it('sichert die späte Ablehnung nach dem Wiederöffnen im selben Fenster einmal
 })
 
 const input = 'Vergleiche danach die Überschriften'
+const file = 'Plan.md'
+type PendingChat = Awaited<ReturnType<typeof pendingStart>>
 
-async function reachSecondLeaveQuestion({ wrapper, api, pinia, reply }: Awaited<ReturnType<typeof pendingStart>>) {
+async function prepareFailedLeave({ wrapper, api }: PendingChat) {
   await wrapper.get('form textarea').setValue(input)
-  const save = api.native.saveDraft
-  save.mockResolvedValueOnce({ reason: 'storage' })
+  api.native.saveDraft.mockResolvedValueOnce({ reason: 'storage' })
+}
 
+function expectChatQuestion({ api, pinia }: PendingChat) {
+  const { saveDraft } = api.native
+  const question = useEditingStore(pinia).asking
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(saveDraft.mock.calls[0]![0].draft.text).toBe(input)
+  expect(question?.message).toBe('Chatentwurf nicht gespeichert')
+  return question!
+}
+
+async function receiveRefusal({ reply }: PendingChat) {
+  reply.resolve(refusal)
+  await vi.advanceTimersByTimeAsync(180)
+}
+
+async function reachFirstWindowQuestion(chat: PendingChat) {
+  await prepareFailedLeave(chat)
+  const { api, pinia } = chat
   const editing = useEditingStore(pinia)
   editing.follow()
   editing.addLeaveCheck(
-    async () => (await editing.askUnsaved('Plan.md')) === 'discard',
+    async () => (await editing.askUnsaved(file)) === 'discard',
     () => true
   )
   api.emit('app.leaveRequested', 1)
   await flushPromises()
-  expect(save).toHaveBeenCalledOnce()
-  expect(save.mock.calls[0]![0].draft.text).toBe(input)
-  expect(editing.asking?.message).toBe('Chatentwurf nicht gespeichert')
-  editing.asking!.resolve('discard')
-  await flushPromises()
-  expect(editing.asking?.message).toContain('Plan.md')
+  return { editing, question: expectChatQuestion(chat) }
+}
 
-  reply.resolve(refusal)
-  await vi.advanceTimersByTimeAsync(180)
-  expect(editing.asking?.message).toContain('Plan.md')
-  expect(save.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+async function reachSecondLeaveQuestion(chat: PendingChat) {
+  const { editing, question } = await reachFirstWindowQuestion(chat)
+  question.resolve('discard')
+  await flushPromises()
+  expect(editing.asking?.message).toContain(file)
+
+  await receiveRefusal(chat)
+  expect(editing.asking?.message).toContain(file)
+  expect(chat.api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
   return editing
 }
 
@@ -141,6 +164,26 @@ it.each([
   }
 )
 
+it('sichert bei einer Ablehnung während der ersten Rückfrage keinen danach verworfenen Eingabetext', async () => {
+  const chat = await pendingStart()
+  const { wrapper, api, server, start } = chat
+  const { editing, question } = await reachFirstWindowQuestion(chat)
+  await receiveRefusal(chat)
+  expect(editing.asking?.id).toBe(question.id)
+  question.resolve('discard')
+  await flushPromises()
+  expect(editing.asking?.message).toContain(file)
+  editing.asking!.resolve('discard')
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: true })
+  wrapper.unmount()
+  await flushPromises()
+
+  expect.soft(server.saved.text).toBe('')
+  expect(api.native.saveDraft.mock.calls.slice(1).map(([{ draft }]) => draft.text)).not.toContain(input)
+  expect(start).toHaveBeenCalledOnce()
+})
+
 it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die abgelehnte Zeile', async () => {
   const chat = await pendingStart()
   const { wrapper, api, server, start } = chat
@@ -158,7 +201,7 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   await vi.advanceTimersByTimeAsync(180)
   api.emit('app.leaveRequested', 2)
   await flushPromises()
-  expect(editing.asking?.message).toContain('Plan.md')
+  expect(editing.asking?.message).toContain(file)
   editing.asking!.resolve('discard')
   await flushPromises()
   expect(api.app.answerLeave).toHaveBeenCalledTimes(2)
@@ -167,6 +210,57 @@ it('behält nach Abbruch der zweiten Rückfrage den Chatentwurf und zeigt die ab
   await flushPromises()
 
   expect(server.saved.text).toBe(input)
+  const waiting = { ...first, id: server.saved.items[0]!.id }
+  expect(server.saved.items).toEqual([waiting, second])
+  expect(manualStart(waiting.id)).toBe(true)
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('behält die späte Ablehnung, wenn die Dateirückfrage das Schließen des geteilten Tabs abbricht', async () => {
+  const chat = await closeDuringStart()
+  const { api, pinia, server, start } = chat
+  const view = useViewStore(pinia)
+  const tabs = useViewTabsStore(pinia)
+  await tabs.newWorkspaceTab()
+  await view.navigate([
+    { type: 'open', content: { kind: 'session', id: sessionId, reading: false }, edge: 'right' },
+    { type: 'open', content: { kind: 'file', path: file }, edge: 'right' }
+  ])
+  const tab = tabs.frontTab!.id
+  const chatPane = tabs.paneOfSession(sessionId)!
+  const filePane = tabs.paneOfFile(file)!
+  expect(view.panes.map(({ id }) => id)).toEqual([chatPane, filePane])
+  const wrapper = mountWithApp(NativeChat, { props: { ...props, pane: chatPane }, api, pinia }).wrapper
+  await flushPromises()
+  await prepareFailedLeave({ ...chat, wrapper })
+
+  const editing = useEditingStore(pinia)
+  useSettingsStore(pinia).set('autoSave', false)
+  const saveFile = vi.fn(async () => true)
+  editing.register(filePane, {
+    path: file,
+    name: file,
+    isDirty: () => true,
+    canAutoSave: () => true,
+    save: saveFile,
+    autoSave: saveFile,
+    snapshot: () => ({ draft: 'Ergänzung', base: { text: '', hash: 'h1' } })
+  })
+  const closing = tabs.closeTab(tab)
+  await flushPromises()
+  expectChatQuestion(chat).resolve('discard')
+  await flushPromises()
+  expect(editing.asking?.message).toContain(file)
+  await receiveRefusal(chat)
+  expect(editing.asking?.message).toContain(file)
+  editing.asking!.resolve('cancel')
+  expect(await closing).toBe(false)
+  expect(tabs.frontTab?.id).toBe(tab)
+  expect(saveFile).not.toHaveBeenCalled()
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(input)
+  expect.soft(wrapper.findAll('section.queue li [role="status"]').map((notice) => notice.text())).toEqual([warning])
+
+  await vi.advanceTimersByTimeAsync(180)
   const waiting = { ...first, id: server.saved.items[0]!.id }
   expect(server.saved.items).toEqual([waiting, second])
   expect(manualStart(waiting.id)).toBe(true)
