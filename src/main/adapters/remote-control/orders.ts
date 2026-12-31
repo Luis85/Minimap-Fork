@@ -14,13 +14,15 @@ import {
 import { remoteAgentOrder } from '../../../shared/remote/agents'
 import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
-import { remoteInboxOrder } from '../../../shared/remote/inbox'
+import { remoteInboxOrder, type RemoteInboxOrder } from '../../../shared/remote/inbox'
 import { remotePageOrder } from '../../../shared/remote/pages'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
 import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remotePullCheckOrder } from '../../../shared/remote/pull-checks'
+import { remoteAssignment } from '../../../shared/remote/agent-sessions'
+import { remotePullTicketsOrder } from '../../../shared/remote/pull-tickets'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
 import { remoteAnswer } from '../../../shared/remote/question'
@@ -97,12 +99,14 @@ async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
-  work: (order: T, authorized: () => boolean, progress: OrderProgress) => Promise<object>
+  work: (order: T, authorized: () => boolean, progress: OrderProgress) => Promise<object>,
+  /** Was dieser Auftrag über das Starten hinaus braucht. */
+  also: (order: T, scope: RequestScope) => boolean = () => true
 ) {
   const { allowed, devices, token, finish } = scope
   const order = v.safeParse(schema, input)
   if (!order.success) return finish(400)
-  const authorized = () => allowed() && devices.starts(token)
+  const authorized = () => allowed() && devices.starts(token) && also(order.output, scope)
   if (!authorized()) return finish(403)
   const progress = progressOf()
   const done = work(order.output, authorized, progress).then((value) => ({
@@ -178,6 +182,15 @@ async function changeCheck(input: unknown, scope: RequestScope) {
   reply(scope, await scope.chat.pulls.changeCheck(order.output, authorized))
 }
 
+/** Nur die Akte auf dem Rechner ändert sich, kein Ticket (530). */
+async function linkTickets(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remotePullTicketsOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, await scope.chat.pulls.linkTickets(order.output, authorized))
+}
+
 /** Bis wohin ein Chat am Handy zu sehen war (294): Dafür genügt die Kopplung. */
 async function markRead(input: unknown, scope: RequestScope) {
   const seen = v.safeParse(remoteSeen, input)
@@ -196,6 +209,16 @@ async function answerQuestion(input: unknown, scope: RequestScope) {
   // Ging das Recht verloren, während sie unterwegs war, fehlt es, nicht die Frage.
   if ('reason' in answered && !scope.devices.controls(scope.token)) return scope.finish(403)
   reply(scope, answered)
+}
+
+/** Zu welchem Agenten Sessions gehören (535): dasselbe Recht wie eine eigene Gruppe, am Tor noch einmal geprüft. */
+async function assign(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteAssignment, input)
+  if (!order.success) return scope.finish(400)
+  if (!scope.devices.controls(scope.token)) return scope.finish(403)
+  const assigned = await scope.chat.assign(order.output)
+  if (assigned.reason && !scope.devices.controls(scope.token)) return scope.finish(403)
+  reply(scope, assigned)
 }
 
 /** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */
@@ -258,6 +281,10 @@ const orderAgents = (input: unknown, scope: RequestScope) =>
     scope.chat.agents.order(order, () => authorized() && mayChangeAgents(scope))
   )
 
+/** Anhalten darf, wer starten darf. Eine Pause aufheben löst, was der Nutzer am Rechner anhielt: Das braucht mehr. */
+const mayLift = ({ move }: RemoteInboxOrder, { devices, token }: RequestScope) =>
+  move.kind !== 'halt' || move.on || devices.controls(token)
+
 type Way = (input: unknown, scope: RequestScope) => Promise<void> | void
 const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.action, act],
@@ -265,10 +292,12 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.pages, allowPages],
   [remotePaths.arrange, arrange],
   [remotePaths.pullChecks, changeCheck],
+  [remotePaths.pullTickets, linkTickets],
   [remotePaths.rank, rank],
   [remotePaths.sight, show],
   [remotePaths.seen, markRead],
   [remotePaths.answer, answerQuestion],
+  [remotePaths.assign, assign],
   [remotePaths.outcome, askOutcome],
   [remotePaths.sync, (_input, scope) => syncPulls(scope)],
   [remotePaths.start, startSession],
@@ -276,7 +305,7 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.publish, (input, scope) => begin(remotePublish, input, scope, scope.chat.ideas.publish)],
   [remotePaths.publishWork, (input, scope) => begin(remoteWorkOrder, input, scope, scope.chat.works.publish)],
   [remotePaths.handover, (input, scope) => begin(remoteHandover, input, scope, scope.chat.pulls.hand)],
-  [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act)],
+  [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act, mayLift)],
   [remotePaths.agents, orderAgents],
   [remotePaths.grants, decideGrant],
   [remotePaths.checks, orderCheck],

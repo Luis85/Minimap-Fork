@@ -18,6 +18,7 @@ export const CAPABILITY_NAMES = [
   'pull-request-source',
   'pull-request-view',
   'pull-request-sessions',
+  'pull-request-tickets',
   'project-checks',
   'pull-request-handover',
   'inbox-chats',
@@ -56,6 +57,8 @@ export const OFFERED_BY = {
   'pull-request-view': 'core',
   // Nur Kern: Wer hier antwortet, bestimmt den Ordner einer vom Handy gestarteten Session (remote-control/13).
   'pull-request-sessions': 'core',
+  // Nur Kern: Ändert von einem gekoppelten Handy aus die Akte eines Pull Requests (remote-control/530).
+  'pull-request-tickets': 'core',
   // Nur Kern: Was hier „bestanden“ heißt, gibt den Merge in Minimap frei (checks/06).
   'project-checks': 'core',
   // Nur Kern: Danach arbeitet auf irgendeinem Rechner ein Agent ohne Aufsicht (remote-control/23).
@@ -87,6 +90,7 @@ export const CAPABILITY_SIDES = {
   'pull-request-source': ['main'],
   'pull-request-view': ['main'],
   'pull-request-sessions': ['main'],
+  'pull-request-tickets': ['main'],
   'project-checks': ['main'],
   'pull-request-handover': ['main'],
   'inbox-chats': ['main'],

@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import {
   inboxContact,
   inboxGlance,
+  inboxHalt,
   inboxMessageView,
   inboxMove,
   inboxOrder,
@@ -36,7 +37,11 @@ export const remoteInboxList = v.object({
       id: v.string(),
       name: v.string(),
       agentChats: v.exactOptional(v.literal(true)),
-      contacts: v.optional(v.array(inboxContact))
+      contacts: v.optional(v.array(inboxContact)),
+      /** Deaktivierte Agenten: Sie behalten ihre Sessions (535). */
+      resting: v.exactOptional(v.array(inboxContact)),
+      /** Die anderen offenen Arbeitskopien mit derselben Inbox (`RemoteProject`). */
+      copies: v.exactOptional(v.array(v.string()))
     })
   )
 })
@@ -49,6 +54,7 @@ const remoteInboxChat = v.object({
   /** So viele ältere stehen nur am Rechner. */
   earlier: v.number(),
   orders: v.array(inboxOrder),
+  halt: v.exactOptional(inboxHalt),
   contacts: v.array(inboxContact)
 })
 export type RemoteInboxChat = v.InferOutput<typeof remoteInboxChat>

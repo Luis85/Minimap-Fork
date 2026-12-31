@@ -45,6 +45,7 @@ import type {
   RemotePullAnswer,
   RemotePullList,
   RemotePullSessions,
+  RemotePullTicketAnswer,
   RemoteWaiting
 } from '../../shared/remote/pulls'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
@@ -64,6 +65,8 @@ import type {
   RemotePullChecks
 } from '../../shared/remote/checks'
 import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
+import type { RemoteAssigned, RemoteAssignment } from '../../shared/remote/agent-sessions'
+import type { RemotePullTicketsDone, RemotePullTicketsOrder } from '../../shared/remote/pull-tickets'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -148,6 +151,8 @@ export interface RemotePulls {
   read(id: string): Promise<RemotePullAnswer | undefined>
   /** Dasselbe, ohne auf die Plattform zu warten: der letzte Stand oder der aus Git (remote-control/214). */
   readAtOnce(id: string): Promise<RemotePullAnswer | undefined>
+  /** Eines seiner Tickets zum Lesen (remote-control/532); `path`: im Projekt. */
+  ticket(id: string, path: string): Promise<RemotePullTicketAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
@@ -156,6 +161,8 @@ export interface RemotePulls {
   arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
   /** Legt einen eigenen Check an ihm an, ändert oder löscht ihn (checks/21); braucht dasselbe Recht. */
   changeCheck(input: RemotePullCheckOrder, authorized: () => boolean): Promise<RemotePullCheckDone>
+  /** Verknüpft Tickets mit ihm oder löst sie (remote-control/530); braucht dasselbe Recht. */
+  linkTickets(input: RemotePullTicketsOrder, authorized: () => boolean): Promise<RemotePullTicketsDone>
   /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
   rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
 }
@@ -252,6 +259,8 @@ export interface RemoteChat {
   markRead(seen: RemoteSeen): Promise<boolean>
   /** Beantwortet die Frage eines Agenten (431); braucht das Recht zu steuern. */
   answer(order: RemoteAnswer): Promise<RemoteAnswered>
+  /** Hängt Sessions an einen Agenten oder löst sie (535); braucht das Recht zu steuern. */
+  assign(order: RemoteAssignment): Promise<RemoteAssigned>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */

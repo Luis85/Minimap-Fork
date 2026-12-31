@@ -23,7 +23,7 @@ function setup(texts: NonNullable<PullRequestGit['texts']>) {
 it('hält beim Zeigen niemanden auf, liest weiter und nennt sie beim nächsten Mal', async () => {
   const github = deferred<string[]>()
   const { live, read } = setup(() => github.promise)
-  expect(await live.tickets(root, 'shop', pr, true)).toBeUndefined()
+  expect(await live.tickets(root, 'shop', pr, true)).toBe('late')
   const whole = live.tickets(root, 'shop', pr)
   github.resolve([text])
   expect(await whole).toEqual(beleg)

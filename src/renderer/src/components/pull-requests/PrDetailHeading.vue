@@ -1,21 +1,16 @@
 <script setup lang="ts">
 import { prStages, type PullRequest } from '../../../../shared/pull-requests'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrProblem from './PrProblem.vue'
-import { useWorkContextsStore } from '../../stores/work-contexts'
 import { computed } from 'vue'
 import { active, nameOf } from '../../pull-requests/list'
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
 const { problem, change } = usePrChange()
-const contexts = useWorkContextsStore()
-const actions = useSidebarActions()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
-const context = computed(() => contexts.contexts.find((c) => c.id === props.pr.contextId))
 const busy = computed(() => store.saving || store.loading)
 function stageChange(event: Event) {
   const el = event.target
@@ -47,13 +42,6 @@ function stageChange(event: Event) {
       </select>
     </label>
     <span v-else>{{ pr.merged ? m.merged : m.closed }}</span>
-    <code>{{ pr.branch ?? m.unknown }} → {{ pr.base ?? m.unknown }}</code>
-    <span>{{ pr.assignees.join(', ') || m.unassigned }}</span>
-    <span v-if="pr.platform">{{ m.platforms[pr.platform.kind] }} · {{ pr.platform.repository }}</span>
-    <span v-else>{{ m.unpublished }}</span>
-    <button v-if="context" class="button quiet" @click="actions.openWorkContext(context.id)">
-      {{ context.title }}
-    </button>
   </div>
   <PrProblem :reason="problem" />
 </template>

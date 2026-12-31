@@ -88,6 +88,7 @@ const EXPECTED: Record<string, string | string[]> = {
   // Das Skript lässt den Spiegel der GitHub-Kommentare weg, die App behält ihn.
   'fassung-3-github.md': ['sections'],
   'fassung-3-lokal.md': [],
+  'fassung-3-tickets.md': [],
   // Mit Azure DevOps gekoppelt: Nur Minimap schreibt sie, darum liest das Skript sie nicht.
   'fassung-4-azure.md': 'nur die App liest'
 }

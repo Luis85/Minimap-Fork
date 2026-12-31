@@ -12,6 +12,7 @@ import { FULL_HASH } from '../../git/history'
 import { workflowRun } from '../../pr-actions'
 import { claimStands, claimTarget, pullClaimSchema, type ClaimStream } from '../../pull-request-claim'
 import { prWatchStateSchema, type PrWatchStream } from '../../pull-request-watch'
+import { MAX_LINK_PULLS, MAX_LINK_TICKETS, ticketLinkOrders, ticketLinkResult } from '../../pull-request-ticket-links'
 import { prInspectionSchema, prSnapshotSchema } from '../../pull-requests'
 
 const read = { useCase: 'read-pull-requests', access: 'see', effect: 'read', needsApp: true } as const
@@ -163,6 +164,32 @@ export const pullRequestsClaim = defineOperation({
   example: { repository: 'acme/shop', number: 12 }
 })
 
+export const pullRequestsLinkTickets = defineOperation({
+  id: 'pull-requests.link-tickets',
+  useCase: 'link-tickets-with-pull-requests',
+  access: 'control',
+  effect: 'write',
+  needsApp: true,
+  input: v.strictObject({ changes: ticketLinkOrders }),
+  output: v.strictObject({ results: v.array(ticketLinkResult) }),
+  reasons: { unavailable: onePullRequest.unavailable },
+  description:
+    'Links tickets to pull requests and unlinks them, several of both in one call. The list stands in the record of the ' +
+    'pull request on this computer, and its progress counts these tickets; nothing goes to GitHub, and no ticket moves. ' +
+    'Each entry of "changes" has "pull", the "id" from pull-requests.list or its number such as "#428", and the tickets ' +
+    'to "link" and to "unlink", as path or "<area>/<number>". ' +
+    `At most ${MAX_LINK_PULLS} pull requests and ${MAX_LINK_TICKETS} tickets per call. ` +
+    '"results" has one entry per change, in the same order; one that fails does not stop the others. Success: "changed", ' +
+    '"tickets" with "path" and "outcome" (linked, unlinked, unchanged) and "total", the number of tickets linked now. ' +
+    'Otherwise "reason", and nothing changed at that pull request. tickets: "problems" names them; unknown: no such ' +
+    'ticket here, ambiguous: the number exists more than once, use one of "paths", both: linked and unlinked at once. ' +
+    'missing: no such pull request. no-record: it is only on its platform, without a record here. closed: it is merged ' +
+    'or closed. damaged, copies: its record needs repair by the human first. stale, busy: somebody else is writing it, ' +
+    'try again. The first change also takes over the tickets that the description lists under "## Tickets"; from then on ' +
+    `only the record counts. unavailable: the project could not be read. ${SHUT}`,
+  example: { changes: [{ pull: EXAMPLE_ID, link: ['shop/12', 'shop/13'] }] }
+})
+
 const pullRequestsWatchState = defineOperation({
   ...read,
   id: 'pull-requests.watch-state',
@@ -196,6 +223,7 @@ export const pullRequestOperations = [
   pullRequestsWorkflowRuns,
   pullRequestsWorkflowLogs,
   pullRequestsClaim,
+  pullRequestsLinkTickets,
   pullRequestsWatchState,
   pullRequestsWatchClaims
 ] as const

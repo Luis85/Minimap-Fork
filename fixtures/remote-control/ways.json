@@ -19,6 +19,7 @@
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
     "remote.change-pull-check": "control",
+    "remote.link-pull-tickets": "control",
     "remote.grants": "control",
     "remote.decide-grant": "control",
     "remote.checks": "paired",
@@ -30,6 +31,7 @@
     "remote.decide-access": "control",
     "remote.rank-backlog": "control",
     "remote.answer-question": "control",
+    "remote.assign-agent": "control",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -189,6 +191,15 @@
         "pullRequests.inspect"
       ],
       "why": "Ein Feld der Antwort (Z219)."
+    },
+    {
+      "way": "GET /pull-ticket/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.inspect"
+      ],
+      "why": "Ein Feld der Antwort (remote-control/532)."
     },
     {
       "way": "GET /find/",
@@ -433,6 +444,14 @@
       ]
     },
     {
+      "way": "POST /pull-tickets",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.link-pull-tickets"
+      ]
+    },
+    {
       "way": "GET /grants",
       "right": "control",
       "within": "projects",
@@ -542,6 +561,14 @@
       "within": "projects",
       "operations": [
         "remote.answer-question"
+      ]
+    },
+    {
+      "way": "POST /assign",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.assign-agent"
       ]
     },
     {

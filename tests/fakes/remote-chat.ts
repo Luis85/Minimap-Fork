@@ -19,6 +19,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
     show: async () => false,
     markRead: async () => false,
     answer: async () => ({ reason: 'gone' }),
+    assign: async () => ({ reason: 'gone' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
     groups: { list: () => [], order: () => ({ reason: 'gone' }) },
     update: () => ({}),
@@ -35,10 +36,12 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       read: async () => undefined,
       readAtOnce: async () => undefined,
       sessions: async () => undefined,
+      ticket: async () => undefined,
       sync: async () => ({}),
       hand: async () => ({ reason: 'missing' }),
       arrange: async () => ({ reason: 'gone' }),
       changeCheck: async () => ({ reason: 'gone' }),
+      linkTickets: async () => ({ reason: 'gone' }),
       rank: async () => ({ reason: 'gone' })
     },
     inbox: {

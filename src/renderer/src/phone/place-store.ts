@@ -35,6 +35,7 @@ const place = v.object({
         feature: v.exactOptional(v.object({ project: v.string(), id: v.string() })),
         pull: v.exactOptional(remotePull),
         part: v.exactOptional(v.picklist(pullTabs)),
+        unfolded: v.exactOptional(v.literal(true)),
         inbox: v.exactOptional(remoteInboxRow),
         agents: v.exactOptional(v.literal(true)),
         agent: v.exactOptional(v.object({ project: v.string(), id: v.exactOptional(v.string()) })),

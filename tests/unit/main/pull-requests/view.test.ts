@@ -108,7 +108,10 @@ describe('Einzelheiten', () => {
     })
     const title = config.columns.find(({ id }) => id === 'verify')!.title
     expect(tickets).toEqual({
-      items: [{ name: 'export/04 CSV schreiben', state: title }, { name: 'export/05-weg' }],
+      items: [
+        { name: 'export/04 CSV schreiben', state: title, path, built: true },
+        { name: 'export/05-weg', path: other.path, missing: true }
+      ],
       total: 2
     })
   })

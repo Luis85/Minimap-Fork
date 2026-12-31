@@ -24,7 +24,11 @@ export async function discardOfRun(
   if (!('reason' in found)) {
     const { entry } = found
     if (entry.branch !== branch || !memory.isOwn(root, entry.path)) return { ok: false, reason: 'changed' }
-    const removed = await removeFolder(root, entry, true, sources, checkUse(guard), true)
+    const check = checkUse(guard)
+    // Schon hier: Der Löschschutz in `removeFolder` liest alle Akten, und dort zählt dieselbe Prüfung danach noch einmal.
+    const busy = await check(entry.path)
+    if (busy) return { ok: false, reason: busy }
+    const removed = await removeFolder(root, entry, true, sources, check, true)
     if (!removed.ok) return removed
     memory.markRemoved(root, [entry.path])
   }

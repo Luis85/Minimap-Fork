@@ -16,12 +16,12 @@ import OpenInbox from '../inbox/OpenInbox.vue'
 
 import AgentPortrait from './AgentPortrait.vue'
 import AgentStart from './AgentStart.vue'
-import AgentSessions from './AgentSessions.vue'
+import AgentWork from './AgentWork.vue'
 
 const { inbox, project: chosen } = usePhone()
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
-const { projects, seen } = inbox
+const { projects } = inbox
 const projectId = ref('')
 const project = computed(
   () =>
@@ -125,10 +125,10 @@ const description = computed(() => agent.value?.role || project.value?.name || '
       <AgentHeading :agent="agent" @profile="showProfile" :row="row" :note="description" @back="back" />
     </template>
     <template #sessions>
-      <AgentSessions
-        :address="address"
+      <AgentWork
+        :project="project"
+        :agent="agent"
         :rows="sessions"
-        :seen="seen"
         :archive="false"
         @archives="archive = true"
         @start="fresh = true"
@@ -153,11 +153,11 @@ const description = computed(() => agent.value?.role || project.value?.name || '
         <AgentPortrait :address="address" :name="agent.name" />
         <strong>{{ agent.name }}</strong><span class="text-sm text-muted">{{ words.knowledge }}</span>
       </div>
-      <AgentSessions
+      <AgentWork
         v-else
-        :address="address"
+        :project="project"
+        :agent="agent"
         :rows="visible"
-        :seen="seen"
         :archive="archive"
         @archives="archive = true"
         @start="fresh = true"

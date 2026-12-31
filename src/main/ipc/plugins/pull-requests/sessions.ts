@@ -7,7 +7,7 @@ import { linkedPulls, linkSession, unlinkSessions, type createPullRequests } fro
 type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'change' | 'place' | 'places'>
 
 /** Ein Abgleich oder eine andere Änderung läuft gerade: So oft und mit diesen Pausen versucht es die Verknüpfung neu. */
-const RETRY_MS = [200, 600, 1500]
+export const RETRY_MS = [200, 600, 1500]
 const passing: readonly PrReason[] = ['busy', 'stale']
 
 export function pullRequestSessions(

@@ -16,6 +16,7 @@ import OpenInbox from '../components/inbox/OpenInbox.vue'
 import ProjectList from '../components/projects/ProjectList.vue'
 import OpenPage from '../components/pages/OpenPage.vue'
 import OpenLink from '../components/pages/OpenLink.vue'
+import OpenPullTicket from '../components/pulls/OpenPullTicket.vue'
 import OpenTicket from '../components/pages/OpenTicket.vue'
 import PageList from '../components/pages/PageList.vue'
 import OpenFeature from '../components/pulls/OpenFeature.vue'
@@ -90,6 +91,13 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
     key: ({ navigation }) => {
       const { check } = navigation.route.value
       return check && checkKey(check)
+    }
+  },
+  {
+    view: OpenPullTicket,
+    key: ({ navigation }) => {
+      const { pull, ticket } = navigation.route.value
+      return pull && ticket && `${pull.id} ${ticket}`
     }
   },
   { view: OpenPull, key: ({ opened }) => opened.pull.value?.id },

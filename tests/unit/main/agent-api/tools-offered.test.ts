@@ -239,10 +239,12 @@ const WITHOUT_TOOL = [
   'remote.projects',
   'remote.arrange-pull',
   'remote.change-pull-check',
+  'remote.link-pull-tickets',
   'remote.rank-backlog',
   'remote.report-view',
   'remote.mark-read',
   'remote.answer-question',
+  'remote.assign-agent',
   'remote.checks',
   'remote.check-content',
   'remote.check-document',
@@ -273,6 +275,10 @@ const WITHOUT_TOOL = [
   'git.clean-up-preview',
   'git.remove-entries-preview',
   'git.show-worktree-file',
+  'canvas.uml',
+  'canvas.draw-uml',
+  'canvas.draw-architecture',
+  'canvas.review-architecture',
   'checks.list',
   'checks.inspect',
   'checks.source',
@@ -288,7 +294,8 @@ const WITHOUT_TOOL = [
   'pull-requests.inspect',
   'pull-requests.workflow-runs',
   'pull-requests.workflow-logs',
-  'pull-requests.claim'
+  'pull-requests.claim',
+  'pull-requests.link-tickets'
 ]
 
 const ownRun: Caller = {

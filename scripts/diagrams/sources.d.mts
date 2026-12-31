@@ -1,4 +1,4 @@
-import type { DiagramDocument } from '../../src/shared/diagrams/document.ts'
+import type { OpenDiagram } from '../../src/shared/diagrams/diagram-type.ts'
 
 export type Changes = { state: 'known'; paths: ReadonlySet<string> } | { state: 'no_git' | 'unknown_revision' }
 
@@ -11,7 +11,7 @@ interface Place {
 }
 
 export function checkSources(
-  document: DiagramDocument,
+  document: { revision: string; diagrams: ReadonlyMap<string, Pick<OpenDiagram, 'sources'>> },
   root: string,
   changesOf?: (root: string, revision: string) => Promise<Changes>
 ): Promise<{

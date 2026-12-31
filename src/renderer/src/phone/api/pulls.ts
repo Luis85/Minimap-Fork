@@ -6,6 +6,12 @@ import * as v from 'valibot'
 import type { HandoverRefusal } from '../../../../shared/pull-request-handover'
 import type { PullCheckRefusal } from '../../../../shared/pr-checks'
 import { remotePullCheckDone, type RemotePullCheckOrder } from '../../../../shared/remote/pull-checks'
+import {
+  remotePullTicketsDone,
+  type PullTicketsRefusal,
+  type RemotePullTicketsOrder,
+  pullTicketPath
+} from '../../../../shared/remote/pull-tickets'
 import { remoteItems, remotePaths } from '../../../../shared/remote'
 import { remoteRanked, type RankingRefusal, type RemoteRanking } from '../../../../shared/remote/ranking'
 import {
@@ -14,6 +20,7 @@ import {
   remotePullAnswer,
   remotePullList,
   remotePullSessions,
+  remotePullTicketAnswer,
   remoteWaiting,
   type ArrangementRefusal,
   type RemoteArrangement,
@@ -21,6 +28,7 @@ import {
   type RemotePullAnswer,
   type RemotePullList,
   type RemotePullSessions,
+  type RemotePullTicketAnswer,
   type RemoteWaiting
 } from '../../../../shared/remote/pulls'
 import { read, type Send, type Unread } from './sessions'
@@ -55,6 +63,16 @@ export async function readPull(send: Send, id: string, left: AbortSignal): Promi
 /** Derselbe Pull Request, ohne auf die Plattform zu warten (remote-control/214). */
 export async function readPullAtOnce(send: Send, id: string, left: AbortSignal): Promise<RemotePullAnswer | Unread> {
   return read(remotePullAnswer, await patient(() => send(remoteItems.pullAtOnce + id, undefined, left)))
+}
+
+/** Eines seiner Tickets zum Lesen; `path`: im Projekt. */
+export async function readPullTicket(
+  send: Send,
+  id: string,
+  path: string,
+  left: AbortSignal
+): Promise<RemotePullTicketAnswer | Unread> {
+  return read(remotePullTicketAnswer, await patient(() => send(pullTicketPath(id, path), undefined, left)))
 }
 
 /** Welche Sessions der Liste zu ihm gehören und ob dort eine beginnen kann. */
@@ -110,6 +128,19 @@ export async function changePullCheck(
   const answer = await send(remotePaths.pullChecks, order)
   if ('status' in answer && answer.status === 403) return { reason: 'forbidden' }
   const done = await read(remotePullCheckDone, answer)
+  if (!('reason' in done)) return done
+  return { reason: done.reason === 'offline' ? 'uncertain' : done.reason }
+}
+
+export type NotLinked = PullTicketsRefusal | 'forbidden' | 'uncertain'
+/** Verknüpft Tickets mit einem Pull Request oder löst sie; `total`: So viele sind es danach. Doppelt schadet nicht. */
+export async function linkPullTickets(
+  send: Send,
+  order: RemotePullTicketsOrder
+): Promise<{ total: number } | { reason: NotLinked }> {
+  const answer = await patient(() => send(remotePaths.pullTickets, order))
+  if ('status' in answer && answer.status === 403) return { reason: 'forbidden' }
+  const done = await read(remotePullTicketsDone, answer)
   if (!('reason' in done)) return done
   return { reason: done.reason === 'offline' ? 'uncertain' : done.reason }
 }

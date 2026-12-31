@@ -5,7 +5,7 @@
 import type { DeliveryReason } from '../../shared/agent-inbox/delivery'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { AbsolutePath } from '../../shared/brands'
-import { additionalLimit, effectiveLimits } from './chain-controls'
+import { additionalLimit, effectiveLimits, waiting } from './chain-controls'
 import { planBundle, type Bundle, type BundleItem, type ReservedItem } from './delivery-bundles'
 import type { DeliveryInput } from './delivery-input'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
@@ -52,8 +52,29 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     const at = now()
     return (
       chainLimit(row, journal.deliveries.values(), effectiveLimits(journal, row.correlationId), at) ??
-      additionalLimit(journal, row, input().source(row)?.message, at, follows)
+      additionalLimit(journal, row, input().source(row)?.message, at, { follows, queued })
     )
+  }
+
+  /** Ohne Fenster beginnt ein Auftrag nur, wenn der Nutzer ihn selbst auslöste (`./delivery-starts.ts`). */
+  const awaitsUser = (row: DeliveryRecord): boolean => runtime.starts?.holds(row, journal.deliveries.values()) ?? false
+
+  const queued = (row: DeliveryRecord): boolean => waiting(row) && !awaitsUser(row)
+
+  /**
+   * Kann hier ohne neues Ereignis noch etwas beginnen? Nur dann lohnt der Abgleich im Takt ohne Fenster: wenn der Stand
+   * des Checkouts fehlt oder ein Auftrag, den der Nutzer auslöste, etwa auf ein Konto oder einen belegten Agenten wartet.
+   * `later`: Alle solchen Aufträge hält etwas auf, etwa eine fehlende Freigabe. Dafür genügt der Takt der Zustellung.
+   */
+  function expects(): 'soon' | 'later' | undefined {
+    if (input().checkout === undefined) return 'soon'
+    if (!journal.available || journal.settings.paused) return undefined
+    const rows = [...journal.deliveries.values()]
+    const open = ({ status, reason }: DeliveryRecord) =>
+      status === 'queued' || (status === 'blocked' && reason !== 'mailbox' && reason !== 'received')
+    const due = rows.filter((row) => open(row) && (runtime.starts?.permits(row, rows) ?? true))
+    if (due.some(({ status }) => status === 'queued')) return 'soon'
+    return due.length ? 'later' : undefined
   }
 
   function item<T extends DeliveryRecord>(row: T): (BundleItem & { row: T }) | undefined {
@@ -80,7 +101,7 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
    * `inspected` sammelt, was der Durchgang schon entschieden hat.
    */
   function next(active: DeliveryRecord[], inspected: Set<string>, lastThread: string | undefined): Step | undefined {
-    const choices = startableRows(journal, active, inspected)
+    const choices = startableRows(journal, active, inspected).filter((row) => !awaitsUser(row))
     const row = nextCandidate(journal, choices, lastThread)
     if (!row) return undefined
     inspected.add(row.id)
@@ -153,5 +174,8 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
   const kindOf = (row: DeliveryRecord): AgentProfile['provider'] =>
     input().profile(row.recipient)?.provider ?? 'claude-code'
 
-  return { open, stopping, kindOf, refusal, next, refreshed, current, running, finishing, expired, deadline, begin }
+  return {
+    ...{ open, stopping, expects, kindOf, refusal, awaitsUser, next, refreshed },
+    ...{ current, running, finishing, expired, deadline, begin }
+  }
 }

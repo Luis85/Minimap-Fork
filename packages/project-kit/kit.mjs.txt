@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 11d8e1f4e2fe4534d21e053cbfaf1678a208df7aa7c1d6652e713818cd733bcb
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f16be9e9f3be6d5ea5e4582069ce9e59c29a255e7518f5d43624afad466495e8
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12002,7 +12002,9 @@ const prApartSchema = object({
 	/** Commits, die nur auf dem Rechner liegen. */
 	ahead: count,
 	/** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
-	rewritten: exactOptional(literal(true))
+	rewritten: exactOptional(literal(true)),
+	/** Bei der Plattform liegen Commits, die der Branch auf dem Rechner nicht hat (remote-control/531). */
+	further: exactOptional(literal(true))
 });
 const prInspectionSchema = object({
 	head: string(),
@@ -12296,6 +12298,13 @@ function featuresIn({ features }) {
 	const names = safeParse(words$1, features);
 	return names.success ? [...new Set(names.output.map((name) => name.trim()).filter(Boolean))] : void 0;
 }
+/** Die verknüpften Tickets im Kopf, jeder Pfad einmal; `undefined`, wenn dort keine Liste von Pfaden steht. */
+function listedIn({ tickets }) {
+	const paths = safeParse(words$1, tickets);
+	return paths.success ? [...new Set(paths.output.map((path) => path.trim()).filter(Boolean))] : void 0;
+}
+/** `tickets` steht da, ist aber keine Liste: Wer sie dann nach der Beschreibung schriebe, verlöre, was gemeint war. */
+const unclearTickets = (meta) => !!(meta["tickets"] ?? false) && !listedIn(meta);
 const stateOf$1 = (meta) => (meta.azure_devops ?? meta.github)?.state.toLowerCase();
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
 function isMerged(meta) {
@@ -12316,7 +12325,7 @@ function omits(read, kept) {
 /** Ob beim Schreiben etwas aus dem Kopf fehlte, das der Leser kennt: Schlüssel, Tags oder Zuweisungen, die nicht gelten. */
 function losesFields({ document, data }, meta) {
 	const assigned = assignments(meta);
-	return document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name));
+	return document.warnings.length > 0 || unclearTickets(meta) || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name));
 }
 /** Der erste Fehler im Kopf mit seiner Zeile in der Datei. Auch ohne Fehler zählt, was beim Schreiben verloren ginge. */
 function damageOf(head, yaml, meta) {
@@ -12374,6 +12383,7 @@ function parseRecord(source) {
 	const updatedAt = Date.parse(meta.updated_at ?? "");
 	const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || "");
 	const features = featuresIn(meta);
+	const listed = listedIn(meta);
 	const item = {
 		id: meta.id,
 		title: meta.title,
@@ -12390,7 +12400,7 @@ function parseRecord(source) {
 		worktree: null,
 		local: true,
 		blockers: meta.blocked_by.map((b) => b.ref),
-		tickets: ticketsIn(body),
+		tickets: listed ?? ticketsIn(body),
 		...features && { features },
 		notes: [],
 		favorite: false,
@@ -12410,6 +12420,7 @@ function parseRecord(source) {
 		blockers,
 		claim: claimOf(meta),
 		faultyYaml: head.faulty,
+		...listed && { listed: true },
 		...damage && { damage }
 	};
 }

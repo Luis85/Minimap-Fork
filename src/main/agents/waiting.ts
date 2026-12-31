@@ -4,6 +4,8 @@
  *
  * - **Fenster geschlossen:** Eine Nachricht aus einer geschlossenen Umgebung wartet auf ihr Öffnen (E250). Ein
  *   beschlossener Gedanke hält dabei die nächsten Nachrichten seines Chats auf; der Nutzer kann ihn abbrechen (`cancel`).
+ * - **Kein Fenster zeigt den Ordner** (`minimap serve`): Dann beginnt nur, was der Nutzer gerade selbst schickte oder
+ *   startete (`mayBegin`, remote-control/504); alles andere wartet mit `awaiting-start`.
  * - **Ordner gelöscht:** Dieses Fenster geht nie wieder auf. Die Nachricht wartet dann nicht, sondern endet einmal mit
  *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragen jeder Weckruf und jede Übersicht neu
  *   (`look`): Ein Ereignis gibt es dazu nicht.
@@ -36,6 +38,8 @@ interface Unread {
 interface WaitingParts {
   world(): World
   isOpen(environment: AbsolutePath): boolean
+  /** Darf der Agent über diese Nachricht nachdenken, auch wenn kein Fenster den Ordner zeigt? */
+  mayBegin(message: string): boolean
   /** Was die Inbox anhält, soweit bekannt. */
   halts(): AgentHalts | undefined
   files: Pick<EnvironmentFiles, 'kind'>
@@ -45,7 +49,7 @@ interface WaitingParts {
   wake(): void
 }
 
-export function createWaiting({ world, isOpen, halts, files, changed, wake }: WaitingParts) {
+export function createWaiting({ world, isOpen, mayBegin, halts, files, changed, wake }: WaitingParts) {
   const rested: Due[] = []
   let unread: readonly Unread[] = []
   /** Geschlossene Umgebungen, deren Ordner es nicht mehr gibt. */
@@ -58,7 +62,15 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
   const environmentOf = ({ chat, effect }: Due) =>
     messageOf(chat, effect.message)?.environment as AbsolutePath | undefined
   const isGone = (environment: AbsolutePath) => !isOpen(environment) && gone.has(environment)
-  const isClosed = (environment: AbsolutePath) => !isOpen(environment) && !gone.has(environment)
+  /**
+   * Worauf diese Nachricht wartet: auf das Öffnen ihrer Umgebung oder, wenn sie offen ist, auf den Start des Nutzers.
+   * Nur den zweiten Grund räumt ein Start aus.
+   */
+  function heldBy(environment: AbsolutePath, message: string): 'window-closed' | 'awaiting-start' | undefined {
+    if (isOpen(environment)) return mayBegin(message) ? undefined : 'awaiting-start'
+    return gone.has(environment) ? undefined : 'window-closed'
+  }
+  const isHeld = (environment: AbsolutePath, message: string) => heldBy(environment, message) !== undefined
 
   /**
    * Muss sie warten, weil der Nutzer anhält oder ihre Umgebung geschlossen ist? Eine Antwort wartet auf keines: Sie
@@ -67,17 +79,23 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
   function waits(due: Due, paused: (chat: string) => boolean): boolean {
     if (due.effect.kind === 'write-reply') return false
     const from = environmentOf(due)
-    return paused(due.chat) || (!!from && isClosed(from))
+    return paused(due.chat) || (!!from && isHeld(from, due.effect.message))
   }
 
   /** Ruht zu dieser Nachricht etwas, das nur das Öffnen ihres Fensters weiterbringt? */
   const isStuck = (due: Due, chat: string, message: string): boolean =>
     due.chat === chat && due.effect.message === message && waits(due, () => false)
 
-  const haltOf = (chat: string, environment: string): AgentHalt | undefined =>
-    halts()?.all ??
-    (halts()?.chats.includes(chat) ? 'chat-paused' : undefined) ??
-    (isClosed(environment as AbsolutePath) ? 'window-closed' : undefined)
+  /** Hält ein anderer beschlossener Gedanke diesen Chat auf? Dann begönne auch nach einem Start nichts. */
+  const isBehind = (chat: string, message: string) =>
+    rested.some((due) => due.effect.message !== message && isStuck(due, chat, due.effect.message))
+
+  function haltOf(chat: string, environment: string, message: string): AgentHalt | undefined {
+    const pause = halts()?.all ?? (halts()?.chats.includes(chat) ? 'chat-paused' : undefined)
+    if (pause) return pause
+    const held = heldBy(environment as AbsolutePath, message)
+    return held === 'awaiting-start' && isBehind(chat, message) ? undefined : held
+  }
 
   /** Stellt fest, welche geschlossenen Umgebungen es nicht mehr gibt: die von allem, was wartet, und diese. */
   async function look(environments: readonly (AbsolutePath | undefined)[] = []): Promise<void> {
@@ -92,10 +110,11 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
 
   /** Wartet noch etwas auf ein Fenster, dessen Ordner es nicht mehr gibt? Dann endet es mit dem nächsten Weckruf. */
   function isOverdue(): boolean {
-    const over = (chat: string, from: AbsolutePath | undefined) => !!from && isGone(from) && !haltOf(chat, from)
+    const over = (chat: string, from: AbsolutePath | undefined, message: string) =>
+      !!from && isGone(from) && !haltOf(chat, from, message)
     return (
-      unread.some(({ chat, environment }) => over(chat, environment)) ||
-      rested.some((due) => due.effect.kind !== 'write-reply' && over(due.chat, environmentOf(due)))
+      unread.some(({ chat, environment, id }) => over(chat, environment, id)) ||
+      rested.some((due) => due.effect.kind !== 'write-reply' && over(due.chat, environmentOf(due), due.effect.message))
     )
   }
 
@@ -103,7 +122,7 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
   function explained(work: AgentWork): AgentWork {
     const message = work.state === 'queued' ? messageOf(work.chat, work.message) : undefined
     if (message?.state !== 'unanswered' && message?.state !== 'in-thought') return work
-    const halted = haltOf(work.chat, message.environment)
+    const halted = haltOf(work.chat, message.environment, work.message)
     const stoppable = rested.some((due) => isStuck(due, work.chat, work.message))
     return { ...work, ...(halted && { halted }), ...(stoppable && { stoppable }) }
   }
@@ -140,7 +159,7 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
 
     /** Die neuen Nachrichten, die der Agent jetzt liest; die übrigen stehen mit ihrem Grund im Stand. */
     readable<M extends Unread>(messages: readonly M[], paused: (chat: string) => boolean): M[] {
-      const rests = ({ chat, environment }: Unread) => paused(chat) || isClosed(environment)
+      const rests = ({ chat, environment, id }: Unread) => paused(chat) || isHeld(environment, id)
       const before = JSON.stringify(unread)
       unread = messages.filter(rests).map(({ chat, id, environment }) => ({ chat, id, environment }))
       if (JSON.stringify(unread) !== before) changed()
@@ -163,7 +182,7 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
       const known = new Set(work.map(({ chat, message }) => keyOf(chat, message)))
       const waiting = unread.flatMap(({ chat, id, environment }): AgentWork[] => {
         if (known.has(keyOf(chat, id)) || messageOf(chat, id)) return []
-        const halted = haltOf(chat, environment)
+        const halted = haltOf(chat, environment, id)
         return [{ chat, message: id, state: 'queued', ...(halted && { halted }) }]
       })
       const ended = work.findIndex(({ state }) => state !== 'queued' && state !== 'running')

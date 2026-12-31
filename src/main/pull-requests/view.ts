@@ -21,11 +21,12 @@ import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
 import { touchedBy, type CheckOutcome, type ProjectCheck, type PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
+import { isRecorded } from './state'
 
 export { prTickets } from './checks'
 
 /** So viele Tickets liest und zeigt die Ansicht höchstens. */
-export const MAX_TICKETS = 100
+export const MAX_TICKETS = 500
 const MAX_NAME = 500
 const MAX_DESCRIPTION = 20_000
 const MAX_QUESTION = 4_000
@@ -60,9 +61,14 @@ interface PrTicket {
 function isBuilt({ ticket }: PrTicket, config: WorkflowConfig): boolean {
   return !!ticket && isBuiltColumn(columnOf(ticket, config), config)
 }
-function progressOf(tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
+/** So viele Tickets hat er; gelesen sind höchstens `MAX_TICKETS` davon. */
+const ticketCount = ({ tickets: named }: PullRequest, read: readonly PrTicket[]): number =>
+  Math.max(named.length, read.length)
+/** Was nicht gelesen ist, zählt als offen. */
+function progressOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
   if (!tickets.length) return {}
-  return { progress: { built: tickets.filter((ticket) => isBuilt(ticket, config)).length, total: tickets.length } }
+  const built = tickets.filter((ticket) => isBuilt(ticket, config)).length
+  return { progress: { built, total: ticketCount(pr, tickets) } }
 }
 
 /** Die jüngste Frage im ersten ungebauten Ticket, das eine hat: Der Autopilot baut der Reihe nach. */
@@ -121,7 +127,7 @@ function openGlance(pr: PullRequest, tickets: readonly PrTicket[], config: Workf
   const { platform, updatedAt } = pr
   const { ci, conflict } = platform?.signals ?? {}
   const handover = handoverOf(pr)
-  const { progress } = progressOf(tickets, config)
+  const { progress } = progressOf(pr, tickets, config)
   const question = handover === 'question' ? questionIn(tickets, config) : undefined
   // Alles gebaut und niemand mehr daran: Jetzt ist der Nutzer dran, auch wenn die Plattform noch einen Entwurf zeigt.
   const built = !!progress && progress.built === progress.total && !handover
@@ -316,12 +322,15 @@ function inspected(result: PrResult<PrInspection>, outcomes: ReadonlyMap<string,
 }
 
 /** `mehrere-konten/21 Konto je Projekt`; ohne lesbares Ticket der Name seiner Datei. */
-function ticketView({ path, ticket }: PrTicket, config: WorkflowConfig): PrView['tickets']['items'][number] {
-  if (!ticket) return { name: name(path.replace(/^.*?([^/]+)\/issues\/([^/]+)\.md$/, '$1/$2')) }
+function ticketView(read: PrTicket, config: WorkflowConfig): PrView['tickets']['items'][number] {
+  const { path, ticket } = read
+  if (!ticket) return { name: name(path.replace(/^.*?([^/]+)\/issues\/([^/]+)\.md$/, '$1/$2')), path, missing: true }
   const column = columnOf(ticket, config)
   return {
     name: name(`${ticket.feature}/${ticket.number} ${ticket.title}`),
-    state: config.columns.find(({ id }) => id === column)?.title ?? column
+    state: config.columns.find(({ id }) => id === column)?.title ?? column,
+    path,
+    ...(isBuilt(read, config) && { built: true as const })
   }
 }
 
@@ -334,7 +343,7 @@ export function viewOf(
 ): PrView {
   const { assignees, branch, platform } = pr
   // Die Liste der Plattform kann den Text kürzen; ohne eigenen Datensatz gilt der volle aus den Einzelheiten.
-  const full = pr.local || 'reason' in result ? undefined : result.value.description
+  const full = isRecorded(pr) || 'reason' in result ? undefined : result.value.description
   const description = full ?? pr.description
   return {
     description: startOf(description, MAX_DESCRIPTION),
@@ -345,9 +354,10 @@ export function viewOf(
     base: targetOf(pr),
     tickets: {
       items: tickets.map((ticket) => ticketView(ticket, config)),
-      total: Math.max(pr.tickets.length, tickets.length)
+      total: ticketCount(pr, tickets)
     },
     ...inspected(result, outcomes),
+    ...(pr.local && !isSettled(pr) && { ticketsOpen: true as const }),
     ...('value' in result && result.value.projectChecks && pr.local && !pr.closed && { checksOpen: true as const })
   }
 }

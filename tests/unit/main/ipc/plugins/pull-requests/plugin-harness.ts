@@ -31,10 +31,19 @@ export const root = absolutePath('/projects/demo')
 export const otherRoot = absolutePath('/projects/other')
 export const settled = () => new Promise<void>((done) => setImmediate(done))
 
-/** `listed`: was der Abgleich holt; `files`: die Datensätze im Ordner. */
-export function setUp(listed: PullRequest[] = [], files: Record<string, string> = {}) {
+/** `listed`: was der Abgleich holt; `files`: die Datensätze im Ordner; `branch`: was dort ausgecheckt ist. */
+export function setUp(listed: PullRequest[] = [], files: Record<string, string> = {}, branch?: string) {
+  const git = fakeGit()
+  if (branch !== undefined) {
+    const value = `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
+    git.workflow.listWorktrees = async () => ({ value })
+    git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'k', busy: false }] })
+  }
   const { appData } = memoryAppData()
   const log = { error: vi.fn(), info: vi.fn() }
+  /** Die benannten Vorgänge, wie die Aufzeichnung der Leistung sie bekäme. */
+  const names: string[] = []
+  const during = <T>(name: string, run: () => T): T => (names.push(name), run())
   const events = recordingEvents()
   const local = localEvents(vi.fn())
   const workflows = jsonWorkflows(appData)
@@ -58,9 +67,11 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
   const parts = {
     agentGate,
     settings,
-    git: fakeGit(),
+    log: { ...log, during },
+    git,
     files: memoryFiles(files),
     watcher: fakeFileWatcher(),
+    boardConfig: { read: (_root: string, defaults: unknown) => ({ value: defaults }) },
     prProfile: jsonPullRequests(appData),
     workflows,
     chatWakes,
@@ -111,6 +122,7 @@ export function setUp(listed: PullRequest[] = [], files: Record<string, string> 
     )
   return {
     gate,
+    names,
     pullRequestGit,
     /** Stand und Strom für das Fenster eines Ordners; ohne Angabe der eigene. */
     stand: (operation: string, environment = root) => stand(operation, environment),

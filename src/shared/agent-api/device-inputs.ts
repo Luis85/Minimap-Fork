@@ -13,6 +13,8 @@ import {
   remoteCheckGroupOrder
 } from '../remote/checks'
 import { remotePullCheckOrder } from '../remote/pull-checks'
+import { remotePullTicketsOrder } from '../remote/pull-tickets'
+import { remoteAssignment } from '../remote/agent-sessions'
 import { remoteAnswer } from '../remote/question'
 import { remoteSeen } from '../remote/seen'
 import { remoteSight } from '../remote/sight'
@@ -86,14 +88,18 @@ export const deviceInputs = Object.freeze({
     project,
     id: project,
     /** Nur dieser Teil; ohne Angabe beides. */
-    part: v.exactOptional(v.picklist(['details', 'sessions']))
+    part: v.exactOptional(v.picklist(['details', 'sessions'])),
+    /** Statt dessen nur dieses seiner Tickets, mit seinem Pfad im Projekt. */
+    ticket: v.exactOptional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(1024)))
   }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
   'remote.change-pull-check': v.strictObject({ project, order: remotePullCheckOrder }),
+  'remote.link-pull-tickets': v.strictObject({ project, order: remotePullTicketsOrder }),
   'remote.rank-backlog': remoteRanking,
   'remote.report-view': remoteSight,
   'remote.mark-read': remoteSeen,
   'remote.answer-question': remoteAnswer,
+  'remote.assign-agent': remoteAssignment,
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(

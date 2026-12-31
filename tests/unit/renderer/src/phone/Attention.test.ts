@@ -67,7 +67,7 @@ describe('Die Zahl am Reiter', () => {
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
     computer.pullViews.set('p', { row: pull, view })
     await settle(5_000)
-    expect(page.find('[data-slot=failed-checks]').exists()).toBe(true)
+    expect(page.get('[data-slot=note]').text()).toContain('1 Prüfung fehlgeschlagen')
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
   })
 

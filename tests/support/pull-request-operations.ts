@@ -4,6 +4,7 @@
  */
 import { createAgentApiGate, type AccessRegister } from '@src/main/agent-api'
 import { pullRequestHandlers, type PullRequestHandlerParts } from '@src/main/ipc/plugins/pull-requests/operations'
+import { ticketLinks } from '@src/main/ipc/plugins/pull-requests/ticket-links'
 import { createPullRequestStreams } from '@src/main/ipc/plugins/pull-requests/streams'
 import type { AbsolutePath } from '@src/shared/brands'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
@@ -11,6 +12,12 @@ import type { PullClaim } from '@src/shared/pull-request-claim'
 import { pullRequestService, type GivenService } from './pull-request-service'
 
 export interface GivenPullRequests extends GivenService {
+  /** Nach dem Verknüpfen von Tickets. */
+  changed?: (root: AbsolutePath) => void
+  /** Der Ordner des Backlogs; leer ist es das ganze Projekt. */
+  backlog?: string
+  /** Die Pause, bevor ein besetzter Pull Request noch einmal versucht wird. */
+  wait?: () => Promise<unknown>
   claims?: Partial<PullRequestHandlerParts['claims']>
   /** Was in jedem Ordner beansprucht ist. */
   stands?: {
@@ -34,6 +41,10 @@ export const gateOfPullRequests = (given: GivenPullRequests, access = everyone, 
     operations: pullRequestOperations,
     handlers: pullRequestHandlers({
       readingFor: service.readingFor,
+      linkTickets: ticketLinks({
+        ...{ service, backlogOf: async () => given.backlog ?? '.scratch', wait: given.wait ?? (async () => undefined) },
+        changed: given.changed ?? (() => undefined)
+      }),
       claims: { look: offline, read: offline, ...given.claims },
       streams: createPullRequestStreams({
         state: () => ({ on: true, at: 1_700_000_000_000 }),
