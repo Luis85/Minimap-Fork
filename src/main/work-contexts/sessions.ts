@@ -123,7 +123,7 @@ type Prepared =
 
 // Auch eine Kette kann selbst Teil einer weiteren sein. Nur die äußerste
 // kennt beim Prüfen der Anhanggrenze schon die Zahl aller Verweise.
-const collecting = Symbol('Weitere Anhänge folgen')
+const collecting = Symbol('collecting-references')
 export interface ContextGate {
   prepare(item: Sending, draft: NativeDraft, step?: typeof collecting): Promise<Prepared>
 }

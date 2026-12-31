@@ -1,8 +1,7 @@
-import { onScopeDispose } from 'vue'
-import type { PaneId } from '../../../shared/pane'
-import { useEditingStore } from '../stores/editing'
-import { useLeaveGuardsStore } from '../stores/leave-guards'
+import type { useEditingStore } from '../stores/editing'
 import { m } from './use-i18n'
+
+type Editing = Pick<ReturnType<typeof useEditingStore>, 'ask' | 'onWindowApproved'>
 
 interface DraftLeave {
   content(): string
@@ -15,9 +14,8 @@ interface DraftLeave {
 
 /** Verwerfen gilt für den angegebenen Text und den laufenden Schließversuch.
  * Bleibt der Chat offen, darf eine inzwischen eingetroffene Ablehnung die Zeile wieder anhalten. */
-export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave) {
+export function useNativeDraftLeave(editing: Editing, draft: DraftLeave) {
   const { content, needsSave, commit } = draft
-  const editing = useEditingStore()
   let discarded: { text: string | undefined; approved: boolean } | undefined
   let asking = false
   let pending: { revision: string | undefined; apply: () => void } | undefined
@@ -73,14 +71,8 @@ export function useNativeDraftLeave(pane: PaneId | undefined, draft: DraftLeave)
     }
     return true
   }
-  if (pane) {
-    const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
-    onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else
-    onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
-
   return {
+    confirmLeave,
     changed() {
       // Die neue Eingabe darf wieder gespeichert werden. Die noch ausstehende
       // Entscheidung dieses Fensters muss die zurückgestellte Ablehnung auflösen.

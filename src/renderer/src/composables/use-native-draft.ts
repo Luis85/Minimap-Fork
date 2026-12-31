@@ -1,6 +1,5 @@
 import { computed, onScopeDispose, ref, shallowReactive, shallowRef, watch, type InjectionKey } from 'vue'
 import type { PaneId } from '../../../shared/pane'
-import { useNativeDraftLeave } from './use-native-draft-leave'
 import type { SessionId } from '../../../shared/brands'
 import type { InferOutput } from 'valibot'
 import type { OutputOf } from '../../../shared/contract/define'
@@ -11,7 +10,10 @@ import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
+import { useEditingStore } from '../stores/editing'
+import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useNativeChatStore } from '../stores/native-chat'
+import { useNativeDraftLeave } from './use-native-draft-leave'
 import { refusedReferenceCount, replaceAttempt, requireManualStart } from '../sessions/native-queue'
 import { directEdit, editedId, includeReplaced, manualStart } from '../../../shared/sessions/native-queue-ids'
 import { savingEdits } from '../sessions/native-queue-edits'
@@ -304,7 +306,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function needsSave() {
     return !!saving || !!conflict.value || unsaved.value || ((ready || !!draft.review) && content() !== saved)
   }
-  const departure = useNativeDraftLeave(pane, {
+  const editing = useEditingStore()
+  const departure = useNativeDraftLeave(editing, {
     content,
     needsSave,
     commit,
@@ -312,6 +315,13 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     disposed: () => disposed,
     onDiscard: () => clearTimeout(timer)
   })
+  const { confirmLeave } = departure
+  if (pane) {
+    const guards = useLeaveGuardsStore()
+    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
+    onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
+  } else
+    onScopeDispose(editing.addLeaveCheck((_revoke, _acknowledge, _reloads, signal) => confirmLeave(signal), needsSave))
 
   function schedule() {
     departure.changed()
