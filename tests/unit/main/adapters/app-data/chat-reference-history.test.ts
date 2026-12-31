@@ -2,11 +2,20 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { headOfEnd } from '@src/main/adapters/app-data/chat-line'
 import { writeStand } from '@src/main/adapters/app-data/chat-stand'
 import { chatName, endName, idOf, wholeName } from '@src/main/adapters/app-data/chat-text'
+import { routeNative } from '@src/main/ipc/routes/native'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { absolutePath } from '@src/shared/brands'
+import { native } from '@src/shared/contract/native'
 import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
+import { fakePage } from '@tests/fakes/connection'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { testNativeSessions } from '@tests/fakes/native-registry'
+import { routeHarness } from '@tests/support/route-harness'
 import { chatFilesIn } from './chat-files.testutil'
 import { historyIn } from './chat-history-crash-fixture'
 import { chat } from './native-history.testutil'
@@ -87,7 +96,52 @@ function reopen(root: string, refs: readonly unknown[]) {
   return { history, entry }
 }
 
+async function snapshotOf(root: string, refs: readonly unknown[]) {
+  const sessions = testNativeSessions(historyIn(root), fakeNativeProvider('wait', 'codex'), fakeNativeFolders())
+  const scopes = createConnectionScopes(vi.fn())
+  const page = fakePage(1)
+  const { sessionId } = empty.conversation.snapshot
+  const { call } = routeHarness((router) => {
+    const routes = routeNative(
+      router,
+      sessions,
+      {
+        environmentOf: (sender) => ({
+          name: 'Projekt',
+          path: sender.id === page.id ? empty.environment : absolutePath('/other')
+        })
+      },
+      scopes.scopeOf
+    )
+    onTestFinished(() => routes.dispose())
+  })
+  try {
+    expect(await call(native.snapshot, sessionId, fakePage(2))).toEqual({ reason: 'missing' })
+    const reply = await call(native.snapshot, sessionId, page)
+    if ('reason' in reply) throw Error(reply.reason)
+    const current = sessions.find(empty.environment, sessionId)
+    if ('reason' in current) throw Error(current.reason)
+    expect(current.value.entry.conversation.history).toEqual(rounds(refs).map(({ turn }) => turn))
+    return reply.value.history
+  } finally {
+    scopes.dispose()
+    sessions.dispose()
+  }
+}
+
 describe.each(locations)('Speicherort der zweiten Runde – %s', (location) => {
+  it.each([50, 51])('zeigt bei %i gespeicherten Verweisen nur überzählige Anhänge als Namen', async (total) => {
+    const refs = references(total)
+    const root = stored(location, refs)
+    const before = contents(root)
+    const history = await snapshotOf(root, refs)
+    expect(contents(root)).toStrictEqual(before)
+    const [first, second, last] = rounds(refs.slice(0, 50)).map(({ turn }) => turn)
+    const extra = total === 51 ? { earlierAttachments: [BASE_ATTACHMENT] } : {}
+    expect(history).toEqual([first, { ...second, ...extra }, last])
+    if (total === 50) expect(history[1]).not.toHaveProperty('earlierAttachments')
+  })
+
   it.each([50, 51])('erhält alle %i Verweise beim Wiederöffnen und erneuten Sichern', (total) => {
     const refs = references(total)
     expect(refs).toHaveLength(total)
