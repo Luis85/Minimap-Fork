@@ -212,7 +212,7 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
   it('Veröffentlichen: steht in der Vorschau', async () => {
     const view = await page()
     await view.press(view.button(words.publish))
-    const panel = view.wrapper.get('.pr-panel')
+    const panel = view.wrapper.findAll('.pr-panel').at(-1)!
     const confirm = panel.get('.primary')
     await view.press(confirm)
     expectReason(view, panel.element, confirm.element)

@@ -11,7 +11,6 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { active } from '../../pull-requests/list'
 import PrDamage from './PrDamage.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
-import PrNextStep from './PrNextStep.vue'
 import PrOverview from './PrOverview.vue'
 import PrDevelopment from './PrDevelopment.vue'
 import PrChanges from './PrChanges.vue'
@@ -63,10 +62,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
   </div>
   <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
   <p v-if="apart" class="pr-muted pr-apart" role="status">{{ apart }}</p>
-  <template v-if="store.tab === 'overview'">
-    <PrNextStep :pr="pr" @prepare="prepare" />
-    <PrOverview :pr="pr" />
-  </template>
+  <PrOverview v-if="store.tab === 'overview'" :pr="pr" @prepare="prepare" />
   <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
   <PrChanges v-else-if="store.tab === 'changes'" />
   <section v-else ref="focusReview" tabindex="-1">

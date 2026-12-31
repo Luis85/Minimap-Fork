@@ -55,11 +55,11 @@ const TOLD: Record<Extract<TicketLinkResult, { reason: string }>['reason'], Pull
   ...{ damaged: 'damaged', copies: 'damaged', stale: 'in-use', busy: 'in-use', unavailable: 'failed' }
 }
 
-/** Dasselbe für ein gekoppeltes Gerät, zu einem Pull Request, mit den Gründen, die das Handy kennt. */
-export const linkFromDevice =
-  (linkTickets: LinkTickets): ImplOf<'pull-request-tickets', 'main'>['link'] =>
+/** Dasselbe zu einem Pull Request, für das Handy (`device`) und das Fenster (`owner`), mit deren Gründen. */
+export const linkOne =
+  (linkTickets: LinkTickets, kind: 'device' | 'owner'): ImplOf<'pull-request-tickets', 'main'>['link'] =>
   async ({ root, ...order }) => {
-    const answer = await linkTickets(root, { kind: 'device' }, [order])
+    const answer = await linkTickets(root, { kind }, [order])
     const [result] = 'value' in answer ? answer.value : []
     if (!result) return { reason: 'failed' }
     return 'reason' in result ? { reason: TOLD[result.reason] } : { value: { total: result.total } }

@@ -61,8 +61,6 @@ type Shut = { reason: 'outside-scope' }
 
 const refusal = (reason: PrReason | 'outside-scope') =>
   ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
-/** Gelesen wird für ein Gerät: Was dafür zu ist, fehlt überall. */
-const viewer = { kind: 'device' } as const
 const only = (id: string) => (items: readonly PullRequest[]) => items.filter((pr) => pr.id === id)
 /** So viele erledigte nennt eine Seite. */
 const PAST = 30
@@ -71,7 +69,9 @@ const COMPARE_MS = 500
 
 export function pullRequestViews(
   parts: Parts,
-  service: Service
+  service: Service,
+  /** Für wen: Was für ein Gerät zu ist, fehlt ihm überall; das Fenster sieht alles. */
+  viewer: { readonly kind: 'device' | 'owner' } = { kind: 'device' }
 ): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
   const files = agentView(parts.files, viewer)
   /** Die Läufe hinter den Checks des Projekts; was sich nicht lesen lässt, fehlt. */

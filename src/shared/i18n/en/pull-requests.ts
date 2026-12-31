@@ -202,6 +202,31 @@ export const pullRequests: PullRequestsMessages = {
     design: 'Design',
     code: 'Code'
   },
+  progress: {
+    title: 'Progress',
+    details: 'Details',
+    asks: 'Autopilot asks',
+    failed: 'Check failed',
+    sessions: 'Sessions',
+    built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} built`,
+    first: (shown: number, total: number): string => `First ${shown} of ${total}`,
+    missing: 'Not found, counts as open',
+    none: 'No tickets linked yet',
+    link: 'Link tickets',
+    unlink: (name: string): string => `Unlink “${name}”`,
+    search: 'Number or title',
+    noMatch: 'No matches',
+    unread: 'Tickets not readable',
+    refused: {
+      gone: 'This pull request no longer exists.',
+      'no-ticket': 'This ticket no longer exists.',
+      'no-record': 'This pull request has no record on this computer.',
+      'pull-closed': 'The pull request is already finished.',
+      damaged: 'The record is damaged or exists in two versions.',
+      'in-use': 'The record is being changed right now. Try again.',
+      failed: 'Not saved.'
+    }
+  },
   errors: {
     unavailable: 'Data unavailable. Reload to try again.',
     conflict: 'The revision changed. Please reload.',
