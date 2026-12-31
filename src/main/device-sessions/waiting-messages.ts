@@ -23,6 +23,8 @@ import { hasBegun, turnOf } from './turns'
 type RunId = Extract<NativeSnapshot, { phase: 'active' }>['runId']
 /** Diese Einträge, die mitgehen sollten, gibt es nicht mehr. */
 type Missing = Extract<Mentioned, { reason: unknown }>
+/** Vor der Übergabe abgelehnt. Nur der Nutzer darf den Auftrag noch einmal anstoßen. */
+type TooMany = { referenceCount: number }
 /**
  * `early`: Es ging nichts hinaus, gleich noch einmal. `occupied`: Der Ordner ist zu, weil dort jemand schreibt, der ihn
  * nicht teilt, oder eine Session gerade startet oder stoppt. `refused`: Es geht gerade nicht, etwa weil das Projekt zu ist.
@@ -41,6 +43,7 @@ export type WaitingOutcome =
   | 'revoked'
   | 'forbidden'
   | Missing
+  | TooMany
 /** Mit `after` geht sie von selbst auf diesen Lauf; ohne hat gerade jemand „Fortsetzen“ gewählt. */
 export type StartWaiting = (commandId: string, after: RunId | undefined) => Promise<WaitingOutcome>
 interface Message {
@@ -73,7 +76,7 @@ interface Queue {
   /** Der Lauf, auf dessen Ende sie warten. */
   after: RunId | undefined
   /** Warum sie pausieren. */
-  paused: RemotePause | undefined
+  paused: RemotePause | TooMany | undefined
   /** Wie oft der Ordner nacheinander zu war; ab eins wartet sie ruhig auf ihn, ohne zu pausieren. */
   shut: number
   /** Der Grund, der zuletzt im Protokoll stand. */
@@ -110,7 +113,7 @@ const failedTwice = (item: NativeItem): boolean => {
 const inOrder = (one: Waiting, other: Waiting): number =>
   Number(!!one.barred) - Number(!!other.barred) || one.place - other.place
 const missingIn = (outcome: WaitingOutcome): ReadonlySet<string> =>
-  new Set(typeof outcome === 'object' ? outcome.missing.map(mentionKey) : [])
+  new Set(typeof outcome === 'object' && 'missing' in outcome ? outcome.missing.map(mentionKey) : [])
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
 /** Was davon einen Neustart überlebt. */
@@ -153,10 +156,10 @@ export function waitingMessages(
     queue.noted = reason
     log.info('remote-message.held', { reason })
   }
-  function pause(queue: Queue, why: RemotePause, reason: string = why): void {
+  function pause(queue: Queue, why: RemotePause | TooMany, reason?: string): void {
     queue.after = undefined
     queue.paused = why
-    note(queue, reason)
+    note(queue, reason ?? (typeof why === 'object' ? 'too-many-references' : why))
     changed()
   }
   /** Der Chat nimmt sie nicht an: Sie wartet, bis er es wieder kann, ohne `delay` bis sich an ihm etwas ändert. */
@@ -266,7 +269,7 @@ export function waitingMessages(
     if (outcome === 'sent' || (outcome === 'early' && running !== undefined))
       queue.after = running ?? snapshot.lastRun?.runId
     else if (outcome === 'occupied') awaitFolder(item, queue)
-    else if (typeof outcome === 'object') pause(queue, 'missing')
+    else if (typeof outcome === 'object') pause(queue, 'missing' in outcome ? 'missing' : outcome)
     else block(item, queue, outcome, delayAfter(queue, outcome))
   }
   /** Wann es der nächste Versuch wert ist; `undefined`: nicht von selbst. */
@@ -325,8 +328,8 @@ export function waitingMessages(
     /** Ob diese Nachricht schon hier stand, auch wenn sie inzwischen abging. */
     took: (item: NativeItem, request: string): boolean => !!taken.get(item)?.has(request),
     /**
-     * Reiht sie hinten an. Das setzt auch fort, was vor ihr pausierte; nur wenn offen ist, ob die erste ankam, wartet alles
-     * auf die Antwort des Nutzers. `request`: die Kennung ihres Auftrags.
+     * Reiht sie hinten an. Das setzt auch fort, was vor ihr pausierte; bei ungewissem Ausgang oder zu vielen Verweisen
+     * entscheidet der Nutzer über die erste. `request`: die Kennung ihres Auftrags.
      */
     add(item: NativeItem, { request, ...message }: Message & { request: string }): RemoteReceipt {
       const known = taken.get(item) ?? new Set()
@@ -337,7 +340,8 @@ export function waitingMessages(
       queue.messages.push(added)
       held.hold(item, heldOf(added, false))
       taken.set(item, known.add(request))
-      if (!queue.unclear && (queue.paused || queue.after === undefined)) resume(item, queue)
+      if (!queue.unclear && typeof queue.paused !== 'object' && (queue.paused || queue.after === undefined))
+        resume(item, queue)
       changed()
       return { value: true }
     },
@@ -346,7 +350,8 @@ export function waitingMessages(
       const at = queue?.messages.findIndex((message) => message.id === id) ?? -1
       if (!queue || at < 0 || (queue.sending && at === 0)) return { reason: 'changed' }
       const { request } = queue.messages[at]!
-      const answered = at === 0 && (queue.unclear || queue.paused === 'missing' || retries(queue))
+      const answered =
+        at === 0 && (queue.unclear || typeof queue.paused === 'object' || queue.paused === 'missing' || retries(queue))
       if (at === 0) shift(item, queue)
       else {
         queue.messages.splice(at, 1)
@@ -408,7 +413,8 @@ export function waitingMessages(
       return {
         waiting: {
           messages,
-          ...(paused && { paused: true as const, why: paused }),
+          ...(paused && { paused: true as const, why: typeof paused === 'object' ? ('failed' as const) : paused }),
+          ...(typeof paused === 'object' && paused),
           ...(queue.shut > 0 && { folder: true as const }),
           ...(queue.unclear && { unclear: true as const })
         }

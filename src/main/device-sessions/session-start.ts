@@ -225,10 +225,10 @@ export function sessionStarter({
     const found = sessions.find(root, sessionId)
     if ('reason' in found) return { reason: 'failed' as const }
     const item = found.value
-    async function drop(reason: RemoteStartRefusal['reason']) {
+    async function drop(reason: RemoteStartRefusal['reason'], referenceCount?: number) {
       await item.close()
       sessions.deleteHistory(root, sessionId)
-      return { reason }
+      return { reason, ...(referenceCount !== undefined && { referenceCount }) }
     }
     mark(item, input, origins)
     // Vor dem Speichern: Schließt der Chat danach nicht, behielte er sonst eine Erlaubnis, für die das Recht schon weg ist.
@@ -260,6 +260,7 @@ export function sessionStarter({
     // Ungewiss: Der Auftrag kann angekommen sein. Der Chat bleibt und zeigt es selbst.
     const sure = !watch.signal.aborted || !alreadyStarted(root, request)
     if (!sent || 'value' in sent || sent.reason === 'unclear' || !sure) return { value: sessionId }
+    if ('referenceCount' in sent) return drop('failed', sent.referenceCount)
     return drop(sent.reason === 'failed' ? sent.reason : refusalOf(sent.reason))
   }
 
@@ -315,7 +316,9 @@ export function sessionStarter({
     const { path, branch } = place
     if (watch.signal.aborted && path !== undefined && branch !== undefined && input.place.kind === 'new-worktree')
       await worktrees.leave(input.root, { path, branch }, input.place.idea)
-    return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
+    const stop = stopped()
+    const refusal = stop && 'referenceCount' in result ? stop : { ...result, ...stop }
+    return { ...refusal, ...(place.branch !== undefined && { worktree: place.branch }) }
   }
 
   /** Ein Schritt antwortete nicht. Kam der Auftrag schon beim Agenten an, bleibt der Chat und zeigt, wie es weitergeht. */

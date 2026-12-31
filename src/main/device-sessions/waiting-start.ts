@@ -110,6 +110,11 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
       }
     )
     if (!('reason' in started)) return 'sent'
+    if ('referenceCount' in started) {
+      if (!authorized()) return 'revoked'
+      if (!mayOrder(item, approves)) return 'forbidden'
+      return { referenceCount: started.referenceCount }
+    }
     const outcome = outcomeOf(started.reason)
     return outcome !== 'unclear' && !mayOrder(item, approves) ? 'forbidden' : outcome
   }

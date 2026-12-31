@@ -236,6 +236,12 @@ export function nativeAccess(
         ...{ current: still, permission: still, checkReferences: pathsAllowed }
       }
     )
+    // Die Zusammenstellung passt auch nach einem weiteren Lauf nicht von selbst.
+    if ('referenceCount' in started) {
+      if (!current()) return { reason: 'gone' }
+      if (!mayOrder(item, approves)) return { reason: 'forbidden' }
+      return { reason: 'unsuited', referenceCount: started.referenceCount }
+    }
     // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
     // Ist offen, ob er ankam, reiht ihn auch ein fehlendes Recht nicht noch einmal ein.
     const kept = 'reason' in started && started.reason !== 'unclear' && !mayOrder(item, approves)

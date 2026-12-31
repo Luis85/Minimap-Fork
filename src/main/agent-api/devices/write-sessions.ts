@@ -34,6 +34,7 @@ const refusal = {
 function result(receipt: RemoteReceipt) {
   if (!('reason' in receipt)) return { ok: true as const, value: {} }
   const { reason } = receipt
+  if (receipt.referenceCount !== undefined) return { ok: true as const, value: receipt }
   return Object.hasOwn(refusal, reason)
     ? { reason: refusal[reason as keyof typeof refusal] }
     : { ok: true as const, value: receipt }
