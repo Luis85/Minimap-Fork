@@ -15,6 +15,7 @@ import {
 import { handoffDraft, handoffFolder, handoffInfo, handoffRequest, destination } from '../sessions/native-handoff'
 import { planAction } from '../sessions/native-plan'
 import { nativeDraftWrite, savedDraft } from '../sessions/native-draft'
+import { queuePause } from '../sessions/native-queue-pause'
 import { runtimeReport } from '../sessions/native-runtime'
 import { nativeReview } from '../sessions/native-review'
 import { previewRequest, previewState } from '../sessions/native-preview'
@@ -123,9 +124,15 @@ const startReply = v.union([
   v.object({
     reason: v.literal('invalid'),
     referenceCount: excessReferenceCount,
+    pause: v.exactOptional(queuePause),
     refusedCommandId: v.exactOptional(v.never())
   }),
-  v.object({ reason: nativeReason, refusedCommandId: identifier, referenceCount: v.exactOptional(v.never()) })
+  v.object({
+    reason: nativeReason,
+    refusedCommandId: identifier,
+    referenceCount: v.exactOptional(v.never()),
+    pause: v.exactOptional(v.never())
+  })
 ])
 const accepted = reply(v.literal(true))
 /** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */
