@@ -7,6 +7,7 @@
  */
 import type { ReadStream, WriteStream } from 'node:tty'
 import type { ScreenKey, ScreenLine, TerminalScreen } from '../ports/terminal-screen'
+import type { TerminalMode } from './terminal-mode'
 
 /** So lange sammelt sich, was sich ändert: Eine Flut von Meldungen zeichnet höchstens 20-mal je Sekunde. */
 const DRAW_WITHIN_MS = 50
@@ -62,14 +63,16 @@ export function keysOf(chunk: string): ScreenKey[] {
 
 const drawn = ({ text, tone }: ScreenLine): string => `${tone ? `${TONES[tone]}${text}\x1b[0m` : text}\x1b[K`
 
-type Stdin = Pick<ReadStream, 'on' | 'off' | 'pause' | 'resume' | 'setEncoding' | 'setRawMode'>
+type Stdin = Pick<ReadStream, 'on' | 'off' | 'pause' | 'resume' | 'setEncoding'>
 type Stdout = Pick<WriteStream, 'on' | 'off' | 'write' | 'rows' | 'columns'>
 
 export function terminalScreen(
   stdin: Stdin,
   stdout: Stdout,
   /** Meldet `exit`, auch wenn der Prozess unerwartet endet. */
-  process: Pick<NodeJS.EventEmitter, 'on' | 'off'>
+  process: Pick<NodeJS.EventEmitter, 'on' | 'off'>,
+  /** Dieselbe wie für die Rückfragen am selben Terminal. */
+  mode: TerminalMode
 ): TerminalScreen {
   stdin.setEncoding('utf8')
   return {
@@ -111,7 +114,7 @@ export function terminalScreen(
         stdin.off('data', read).off('end', ended).off('error', ended)
         stdout.off('resize', resized)
         process.off('exit', restore)
-        stdin.setRawMode(false)
+        mode.release()
         restore()
       }
       const ended = (): void => {
@@ -122,7 +125,7 @@ export function terminalScreen(
       process.on('exit', restore)
       stdout.on('resize', resized)
       stdin.on('data', read).on('end', ended).on('error', ended)
-      stdin.setRawMode(true)
+      mode.keys()
       stdin.resume()
       stdout.write(ENTER_SCREEN)
       draw()

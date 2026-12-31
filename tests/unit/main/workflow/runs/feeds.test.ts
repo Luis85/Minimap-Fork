@@ -114,12 +114,13 @@ it('nennt anderen als dem Besitzer nichts, dessen Fassung oder Ticket im Datenor
   const row = (path: string): BackgroundStatus => ({ path, hash: 'h', index: 0, state: 'pending' })
   const background = [row('.scratch/a/issues/01-a.md'), row('.scratch/geheim/issues/01-a.md')]
   const entries = [{ file: 'Review.v1.bpmn' }, { file: 'geheim.v1.bpmn' }] as TriggersView['entries']
-  const seen = viewsSeenBy({ dataFolder }, { kind: 'external' }, here)
+  const files = { dataFolder, list: async () => [] }
+  const seen = viewsSeenBy(files, { kind: 'external' }, here)
   const view = await seen.runs({ runs, background })
   expect(view.runs.map(({ run: { runId } }) => runId)).toEqual(['offen'])
   expect(view.background).toEqual(background.slice(0, 1))
   expect((await seen.triggers({ actor: null, entries })).entries).toEqual(entries.slice(0, 1))
-  const all = await viewsSeenBy({ dataFolder }, { kind: 'owner' }, here).runs({ runs, background })
+  const all = await viewsSeenBy(files, { kind: 'owner' }, here).runs({ runs, background })
   expect(all).toEqual({ runs, background })
 })
 

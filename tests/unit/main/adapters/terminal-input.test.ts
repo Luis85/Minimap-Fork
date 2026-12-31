@@ -1,7 +1,10 @@
 /** Die Eingabe am Terminal (agenten-zugriff/46) mit einem Strom statt eines Terminals; das echte prüft das E2E. */
+import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
+import type { ReadStream } from 'node:tty'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { terminalInput } from '@src/main/adapters/terminal-input'
+import { terminalMode } from '@src/main/adapters/terminal-mode'
 import type { PlatformId } from '@src/main/ports/host-platform'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout'] }))
@@ -11,7 +14,8 @@ function setup(system: PlatformId = 'linux') {
   const modes: boolean[] = []
   const stream = new PassThrough()
   const stdin = Object.assign(stream, { setRawMode: (raw: boolean) => (modes.push(raw), stream) })
-  const input = terminalInput(stdin as unknown as Parameters<typeof terminalInput>[0], system)
+  const tty = stdin as unknown as ReadStream
+  const input = terminalInput(tty, system, terminalMode(tty, new EventEmitter()))
   const interrupt = vi.fn()
   const tick = () => new Promise((resolve) => setImmediate(resolve))
   return {
@@ -35,9 +39,9 @@ it.each([
 ] as const)('verwirft, was vor der Frage getippt ist: %j', async (typed, found) => {
   const { discard, input, stream, tick, modes } = setup()
   expect(await discard(typed)).toBe(found)
-  expect(modes).toEqual([true, false])
   const lines: string[] = []
   input.lines({ line: (text) => void lines.push(text), end: () => {} })
+  expect(modes).toEqual([true, false])
   await tick()
   expect(lines).toEqual([])
   stream.write('1h\n')
