@@ -9,6 +9,7 @@ import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-conte
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { entryPath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
+import { runId as runIdSchema } from '@src/shared/sessions/native-values'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { attached, goal, id, layouts, link, open, rights, summary } from './native-chat-context-world'
 import { editQueued, heldStart, paused, props, started, task } from './native-chat-late-start-world'
@@ -427,11 +428,16 @@ it.each([
     const view = restart ? mountWithApp(NativeChat, { props, api }).wrapper : wrapper
     await flushPromises()
     const { sessionId } = props
-    api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: 'run', sequence: 2 })
+    api.emitFor('native.updated', sessionId, {
+      kind: 'completed',
+      sessionId,
+      runId: parse(runIdSchema, 'run'),
+      sequence: 2
+    })
     await flushPromises()
     paused(view, [ahead.text, edited.text])
     const accepted = started(ahead.id, ahead.text)
-    const next = { runId: 'vorgezogen', sequence: 3 }
+    const next = { runId: parse(runIdSchema, 'vorgezogen'), sequence: 3 }
     api.answer(native.start, () => ({
       value: {
         snapshot: { ...accepted.snapshot, ...next },
