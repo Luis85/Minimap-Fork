@@ -191,6 +191,7 @@ describe('Vom Handy bereits eingereihte Nachricht', () => {
     expect(gate.settle).toHaveBeenCalledExactlyOnceWith({ reason: 'invalid', referenceCount: 51 }, false)
     // Nur das sendende Gerät ohne Freigaberecht erhält den Hinweis auf „Alles erlauben“.
     expect(await other.read(id)).toMatchObject({ unasked: true, writable: false })
+    expect(await act('go-on', '', other)).toEqual({ reason: 'forbidden' })
     expect(start).toHaveBeenCalledOnce()
     await vi.advanceTimersByTimeAsync(15_000)
     expect(prepare).toHaveBeenCalledOnce()

@@ -109,12 +109,15 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
         ...{ current: goes, permission: goes, checkReferences: pathsAllowed, profileSource: 'device' as const }
       }
     )
+    return resultOf(started)
+  }
+
+  function resultOf(started: Awaited<ReturnType<typeof startNative>>): WaitingOutcome {
     if (!('reason' in started)) return 'sent'
-    if ('referenceCount' in started) {
-      if (!authorized()) return 'revoked'
-      if (!mayOrder(item, approves)) return 'forbidden'
-      return { referenceCount: started.referenceCount }
-    }
+    // Die Verweisgrenze verlangt eine bewusste Korrektur. Ein Wechsel der
+    // Freigabe darf daraus keinen automatischen Versuch machen. Beim Fortsetzen
+    // gelten die Rechte des Geräts und beim Versand die des Absenders erneut.
+    if ('referenceCount' in started) return authorized() ? { referenceCount: started.referenceCount } : 'revoked'
     const outcome = outcomeOf(started.reason)
     return outcome !== 'unclear' && !mayOrder(item, approves) ? 'forbidden' : outcome
   }
