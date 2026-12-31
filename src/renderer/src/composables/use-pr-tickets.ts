@@ -67,11 +67,10 @@ export function usePrTickets(id: () => string) {
     { flush: 'sync' }
   )
   watch([id, () => workflow.snapshot, () => store.selected?.tickets], () => void read(), { immediate: true })
-  useInterval(
-    () => void read(),
-    AGAIN_MS,
-    () => !document.hidden && !busy.value
-  )
+  // Ob das Fenster zu sehen ist, meldet Vue nicht: Das fragt erst der Takt.
+  useInterval(() => {
+    if (!document.hidden && !busy.value) void read()
+  }, AGAIN_MS)
   onScopeDispose(() => asked++)
   return { state, failed, busy, problem, change }
 }
