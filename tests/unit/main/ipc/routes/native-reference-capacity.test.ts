@@ -175,6 +175,7 @@ async function setup(count: 48 | 49, greetingId = firstTurn.commandId) {
     sendFromOtherWindow: (input: ReturnType<typeof request>) => current.call(native.start, input, page(2)),
     read,
     reopen,
+    detach: () => contexts.detachSession(env, sessionId),
     uses: (commandId: string) => store.commandUses(sessionId, commandId)
   }
 }
@@ -343,14 +344,14 @@ it('lässt die durch eine abgeschlossene Sendung ersetzte Zeile bei 51 Verweisen
   expect(restored.draft).toStrictEqual(first)
 })
 
-it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenbeleg zu geben', async () => {
+async function refuseAfterSwitch(editInB: boolean) {
   const { chat, original, other, first, input } = await queued()
   const { call, send, window: a } = chat.current
   const { sessionId } = input
   const b = page(2)
   expect(input.references).toHaveLength(50)
   expect(valueOf(await chat.read()).draft).toStrictEqual(first)
-  const saved = { ...first, revision: 'r3', text: 'Eingabe aus B', items: [other, original] }
+  const saved = editInB ? { ...first, revision: 'r3', text: 'Eingabe aus B', items: [other, original] } : first
 
   // Nur die Antwort des Bestands wartet. Die Vormerkung steht schon in SQLite.
   const entered = deferred<void>()
@@ -371,8 +372,10 @@ it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenb
     expect(await chat.read(b)).toHaveProperty('value.observing', true)
     send(native.unsubscribe, sessionId, a)
     expect(valueOf(await chat.read(b)).draft).toStrictEqual(first)
-    const edit = { sessionId, previous: first.revision, draft: saved }
-    expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
+    if (editInB) {
+      const edit = { sessionId, previous: first.revision, draft: saved }
+      expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
+    }
     const observer = valueOf(await chat.read())
     expect(observer.observing).toBe(true)
     expect(observer).not.toHaveProperty('draft')
@@ -380,6 +383,34 @@ it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenb
     release.resolve()
   }
   expect.soft(await pending).toStrictEqual({ reason: 'invalid', referenceCount: 51 })
+  return { chat, b, input, original, other, saved }
+}
+
+it('startet nach Bedienwechsel ohne Grundkontext nur die aktuelle Fassung der angehaltenen Zeile', async () => {
+  const { chat, b, input, original, other } = await refuseAfterSwitch(false)
+  const { workContext: _context, ...withoutBase } = input
+  expect(await chat.detach()).toStrictEqual({ value: true })
+  expect(withoutBase.references).toHaveLength(50)
+  const send = (commandId: string) => chat.current.call(native.start, { ...withoutBase, commandId }, b)
+  // B hat beim Übernehmen noch die alte Kennung gelesen. Sie darf nicht zusätzlich hinausgehen.
+  expect.soft(await send(original.id)).toStrictEqual({ reason: 'busy' })
+  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting])
+  const { draft } = valueOf(await chat.read(b))
+  const id = draft?.items[0]?.id
+  if (!id) throw Error('Gesicherte Zeile fehlt')
+  expectRecoveryId(id, original.id)
+  expect(draft?.items).toEqual([{ ...original, id }, other])
+  const accepted = await send(id)
+  expect(accepted).toHaveProperty('value')
+  expect(await send(id)).toEqual(accepted)
+  expect.soft(chat.starts.map((start) => start.prompt)).toEqual([greeting, input.prompt])
+  const restored = valueOf(await chat.reopen(b))
+  expect(restored.history).toMatchObject([firstTurn, { commandId: id, references: withoutBase.references }])
+  expect(restored.draft?.items[1]).toEqual(other)
+})
+
+it('pausiert nach Bedienwechsel die Zeile, ohne dem lesenden Fenster den Pausenbeleg zu geben', async () => {
+  const { chat, b, original, other, saved } = await refuseAfterSwitch(true)
   const { draft } = valueOf(await chat.read(b))
   if (!draft) throw Error('Gesicherte Warteschlange fehlt')
   const id = draft.items[1]?.id
