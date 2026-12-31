@@ -38,7 +38,8 @@ function pullNamed(items: readonly PullRequest[], name: string): PullRequest | u
 
 /** Ob `path` das genannte Ticket ist; `ref` ist sein Pfad oder `bereich/nummer`. */
 function names(ref: string, path: string): boolean {
-  if (relativePath(ref) === path) return true
+  // Ein Name aus der Akte gilt, wie er dasteht, auch wenn Windows ihn nicht kennt.
+  if (ref === path || relativePath(ref) === path) return true
   const [, feature, number] = /^([^/\s]+)\/(\d{1,6})$/.exec(ref.trim()) ?? []
   const at = ticketLocation(path)
   return !!at && at.feature === feature && Number(at.number) === Number(number)
@@ -49,6 +50,7 @@ const one = (paths: string[], none: Found = { problem: 'unknown' }): Found =>
 
 /** Sucht Tickets zuerst in der Arbeitskopie des Pull Requests, dann im geöffneten Ordner. */
 function finder(files: EnvironmentFiles, folders: readonly AbsolutePath[], backlog: string) {
+  const within = backlog ? backlog + '/' : ''
   /** Die Tickets eines Bereichs mit dieser Nummer in einem Ordner. */
   async function inArea(folder: AbsolutePath, ref: string): Promise<string[]> {
     const area = relativePath([backlog, ref.trim().split('/')[0], 'issues'].filter(Boolean).join('/'))
@@ -64,7 +66,8 @@ function finder(files: EnvironmentFiles, folders: readonly AbsolutePath[], backl
   }
   return async (ref: string): Promise<Found> => {
     const path = relativePath(ref)
-    if (!path) return { problem: 'unknown' }
+    // Verknüpfen macht lesbar: Außerhalb des Backlogs ist nichts ein Ticket.
+    if (!path || (ticketLocation(path) && !path.startsWith(within))) return { problem: 'unknown' }
     for (const folder of folders) {
       const found = await (ticketLocation(path) ? existing(folder, [path]) : inArea(folder, ref))
       if (found.length) return one(found)
@@ -110,7 +113,10 @@ function problemsIn(steps: readonly Step[]): TicketLinkProblem[] {
 function refusalOf(w: Workspace, pr: PullRequest): Refusal['reason'] | undefined {
   const locked = lockedBy(w.catalog, pr)
   if (locked) return locked
-  if (!w.catalog.records.has(pr.id)) return 'no-record'
+  const record = w.catalog.records.get(pr.id)
+  if (!record) return 'no-record'
+  // Es gilt die Fassung seines Branches: Eine geänderte Kopie in einem anderen Ordner sähe danach niemand.
+  if (pr.commit && pr.branch && w.catalog.branches.get(pr.branch) !== record.root) return 'no-record'
   return open(pr) ? undefined : 'closed'
 }
 
@@ -158,13 +164,23 @@ async function linkOne(w: Workspace, order: TicketLinkOrder, asking: Asking): Pr
   return { pull, id: pr.id, changed, tickets, total: next.size }
 }
 
-/** Einer nach dem anderen; die Antwort folgt der Reihenfolge der Aufträge. */
+/**
+ * Einer nach dem anderen; die Antwort folgt der Reihenfolge der Aufträge. Der Stand ist einmal gelesen: Ein weiterer
+ * Auftrag zu einem eben geänderten Pull Request ist deshalb `busy` und gehört in den nächsten Durchgang.
+ */
 export async function linkTickets(
   w: Workspace,
   orders: readonly TicketLinkOrder[],
   asking: Asking
 ): Promise<TicketLinkResult[]> {
   const results: TicketLinkResult[] = []
-  for (const order of orders) results.push(await linkOne(w, order, asking))
+  const written = new Set<string>()
+  for (const order of orders) {
+    const named = pullNamed(w.view.items, order.pull)
+    const result: TicketLinkResult =
+      named && written.has(named.id) ? { pull: order.pull, reason: 'busy' } : await linkOne(w, order, asking)
+    if ('changed' in result && result.changed) written.add(result.id)
+    results.push(result)
+  }
   return results
 }

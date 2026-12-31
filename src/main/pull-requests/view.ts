@@ -26,7 +26,7 @@ import { isRecorded } from './state'
 export { prTickets } from './checks'
 
 /** So viele Tickets liest und zeigt die Ansicht höchstens. */
-export const MAX_TICKETS = 100
+export const MAX_TICKETS = 500
 const MAX_NAME = 500
 const MAX_DESCRIPTION = 20_000
 const MAX_QUESTION = 4_000
@@ -357,6 +357,7 @@ export function viewOf(
       total: ticketCount(pr, tickets)
     },
     ...inspected(result, outcomes),
+    ...(pr.local && !isSettled(pr) && { ticketsOpen: true as const }),
     ...('value' in result && result.value.projectChecks && pr.local && !pr.closed && { checksOpen: true as const })
   }
 }

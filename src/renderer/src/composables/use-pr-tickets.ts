@@ -1,6 +1,7 @@
 /**
  * Die Tickets eines Pull Requests in der Detailansicht des Fensters (remote-control/530, 532): derselbe Stand wie am Handy,
- * ohne Plattform. Er liest neu, sobald sich ein Ticket oder die Akte ändert, und fragt nie im Takt.
+ * ohne Plattform. Er liest neu, sobald sich ein Ticket im Board ändert, und im Takt des Handys: Eine Akte, in der ein Agent
+ * oder ein Handy verknüpft, meldet dem Fenster niemand.
  */
 import { onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { OutputOf } from '../../../shared/contract/define'
@@ -11,6 +12,9 @@ import { reportError } from '../errors/report-error'
 import { requestClient } from '../pull-requests/client'
 import { usePullRequestsStore } from '../stores/pull-requests'
 import { useWorkflowStateStore } from '../stores/workflow-state'
+
+/** Wie am Handy. */
+const AGAIN_MS = 15_000
 
 export type PrTicketsState = Extract<OutputOf<typeof pullRequests.tickets>, { value: unknown }>['value']
 
@@ -62,6 +66,12 @@ export function usePrTickets(id: () => string) {
     { flush: 'sync' }
   )
   watch([id, () => workflow.snapshot, () => store.selected?.tickets], () => void read(), { immediate: true })
-  onScopeDispose(() => asked++)
+  const again = setInterval(() => {
+    if (!document.hidden && !busy.value) void read()
+  }, AGAIN_MS)
+  onScopeDispose(() => {
+    clearInterval(again)
+    asked++
+  })
   return { state, failed, busy, problem, change }
 }

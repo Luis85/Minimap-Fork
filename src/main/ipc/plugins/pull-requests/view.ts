@@ -86,7 +86,7 @@ export function pullRequestViews(
    * Wie sie gerade in den Dateien der Arbeitskopie seines Branches stehen, auch ohne Commit. Ist er nicht ausgecheckt,
    * an der Spitze des Branches auf dem Rechner, sonst am Commit auf GitHub (remote-control/531). `glance`: ohne auf
    * GitHub zu warten. `sight` und `checkedOut`: die Sicht und welcher Branch wo liegt; eine Liste nimmt für alle Zeilen
-   * dieselben.
+   * dieselben. `only`: nur dieses, wenn es verknüpft ist. Leer ist die Antwort auch, solange Git noch liest.
    */
   async function ticketsOf(
     root: AbsolutePath,
@@ -94,24 +94,28 @@ export function pullRequestViews(
     pr: PullRequest,
     {
       glance = false,
+      only,
       sight = () => parts.git.view(root, viewer),
       checkedOut = () => checkouts(root, parts.git)
-    }: Partial<Shared> & { glance?: boolean | undefined } = {}
+    }: Partial<Shared> & { glance?: boolean | undefined; only?: string } = {}
   ) {
     const recorded = isRecorded(pr)
     // Ein Branch auf dem Rechner kann zufällig heißen wie der eines Forks.
     const checkout = pr.branch && (recorded || !pr.platform?.fork) ? (await checkedOut()).get(pr.branch) : undefined
     // Liegt die Akte in einer anderen Arbeitskopie, ist unklar, welche gilt.
     const mine = !!checkout && (!pr.worktree || pr.worktree === checkout)
+    const wanted = (path: string) => only === undefined || path === only
     const inFiles = (paths: readonly string[]) =>
-      prTickets({ ...parts, files }, root, pr, paths.slice(0, MAX_TICKETS), checkedOut)
+      prTickets({ ...parts, files }, root, pr, paths.filter(wanted).slice(0, MAX_TICKETS), checkedOut)
     if (mine && recorded) return inFiles(pr.tickets)
     const known = await service.ticketsAt(root, project, pr, glance)
-    if (!known?.length) return inFiles(pr.tickets)
+    if (known === 'late') return []
+    // Liegt der Branch auf dem Rechner, sagt der Hauptordner nichts über ihn.
+    if (!known?.length) return pr.commit && !mine ? [] : inFiles(pr.tickets)
     const seen = await sight()
     if (!seen) return []
     const shut = await Promise.all(known.map(({ path }) => seen.shutEntry(path)))
-    const open = known.filter((_, index) => !shut[index])
+    const open = known.filter(({ path }, index) => !shut[index] && wanted(path))
     // Ohne Akte auf dem Rechner sagt GitHub, welche es sind; ihr Stand kommt trotzdem aus der Arbeitskopie.
     return mine ? inFiles(open.map(({ path }) => path)) : open
   }
@@ -226,9 +230,7 @@ export function pullRequestViews(
       const found = await pick(root, id)
       if ('reason' in found) return found
       const { project, pr } = found
-      // Aus der Arbeitskopie genügt die eine Datei.
-      const own = isRecorded(pr) ? { ...pr, tickets: pr.tickets.filter((one) => one === path) } : pr
-      const read = (await ticketsOf(root, project, own, { glance: true })).find((one) => one.path === path)?.ticket
+      const [read] = (await ticketsOf(root, project, pr, { only: path })).map(({ ticket }) => ticket)
       return read ? { value: { title: read.title, markdown: read.markdown } } : { reason: 'missing' }
     },
     async read({ root, id, local, signal }) {

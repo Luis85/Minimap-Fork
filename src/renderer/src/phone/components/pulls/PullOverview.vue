@@ -29,7 +29,7 @@ const messages = usePrMessages()
 </script>
 
 <template>
-  <PullFacts :pull="pull" :view="view" :no-worktree="noWorktree">
+  <PullFacts :pull="pull" :view="view" :no-worktree="noWorktree" :loading="loading">
     <template #notes><slot name="notes" /></template>
     <template #state><slot name="state" /></template>
   </PullFacts>

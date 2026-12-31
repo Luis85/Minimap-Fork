@@ -14,6 +14,8 @@ import { pullRequestService, type GivenService } from './pull-request-service'
 export interface GivenPullRequests extends GivenService {
   /** Nach dem Verknüpfen von Tickets. */
   changed?: (root: AbsolutePath) => void
+  /** Der Ordner des Backlogs; leer ist es das ganze Projekt. */
+  backlog?: string
   /** Die Pause, bevor ein besetzter Pull Request noch einmal versucht wird. */
   wait?: () => Promise<unknown>
   claims?: Partial<PullRequestHandlerParts['claims']>
@@ -40,7 +42,7 @@ export const gateOfPullRequests = (given: GivenPullRequests, access = everyone, 
     handlers: pullRequestHandlers({
       readingFor: service.readingFor,
       linkTickets: ticketLinks({
-        ...{ service, backlogOf: async () => '.scratch', wait: given.wait ?? (async () => undefined) },
+        ...{ service, backlogOf: async () => given.backlog ?? '.scratch', wait: given.wait ?? (async () => undefined) },
         changed: given.changed ?? (() => undefined)
       }),
       claims: { look: offline, read: offline, ...given.claims },

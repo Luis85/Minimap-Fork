@@ -21,6 +21,8 @@ import PrTickets from './PrTickets.vue'
  */
 const props = defineProps<{ pr: PullRequest }>()
 const emit = defineEmits<{ prepare: [text: string] }>()
+/** `default`: was zum Stand der Plattform zu sagen ist, unter den Details. */
+defineSlots<{ default?(): unknown }>()
 const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
@@ -30,6 +32,7 @@ const stack = computed(() => dependencies(store.items, props.pr))
 <template>
   <section>
     <PrFacts :pr="pr" />
+    <slot />
     <PrSessions :pr="pr">
       <template #title><h2>{{ m.progress.sessions }}</h2></template>
     </PrSessions>

@@ -4,15 +4,20 @@ import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { PrTicketsState } from '../../composables/use-pr-tickets'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 
 const props = defineProps<{
   tickets: PrTicketsState['tickets']
   /** Sie lassen sich hier lösen. */
   changeable: boolean
-  disabled: boolean
+  /** Eine Änderung läuft: Die Knöpfe behalten den Fokus. */
+  busy: boolean
 }>()
 defineEmits<{ unlink: [path: string] }>()
 const actions = useSidebarActions()
+const workflow = useWorkflowStateStore()
+/** Was das Board nicht kennt, etwa nur in einem anderen Worktree, lässt sich nicht öffnen. */
+const known = computed(() => new Set(workflow.tickets.map(({ path }) => path)))
 const t = usePrMessages()
 const words = computed(() => t.value.pullRequests.progress)
 const items = computed(() => props.tickets.items.toSorted((a, b) => Number(!!a.built) - Number(!!b.built)))
@@ -21,19 +26,21 @@ const items = computed(() => props.tickets.items.toSorted((a, b) => Number(!!a.b
   <ul>
     <li v-for="(ticket, index) in items" :key="ticket.path ?? index" class="pr-row">
       <button
-        v-if="ticket.path !== undefined && !ticket.missing"
+        v-if="ticket.path !== undefined && known.has(ticket.path)"
         type="button"
         class="pr-entry"
         @click="actions.openTicket(ticket.path)"
       >
         {{ ticket.name }}<small>{{ ticket.state }}</small>
       </button>
-      <span v-else class="pr-entry gone"> {{ ticket.name }}<small>{{ ticket.state ?? words.missing }}</small> </span>
+      <span v-else class="pr-entry gone">
+        {{ ticket.name }}<small>{{ ticket.missing ? words.missing : ticket.state }}</small>
+      </span>
       <button
         v-if="changeable && ticket.path !== undefined"
         type="button"
         class="button quiet"
-        :disabled="disabled"
+        :aria-disabled="busy || undefined"
         :aria-label="words.unlink(ticket.name)"
         @click="$emit('unlink', ticket.path)"
       >

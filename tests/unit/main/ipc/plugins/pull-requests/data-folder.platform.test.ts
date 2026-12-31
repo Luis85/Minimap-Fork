@@ -49,7 +49,8 @@ function gateIn(
 ) {
   const view = (environment: AbsolutePath, viewer: PathCaller) =>
     repositoryView(environment, { files: agentView(gitFiles, viewer), platform: pathPlatform }, viewer)
-  return gateOfPullRequests({ files, git: { worktrees, view }, remote, ...(personal && { personal }) })
+  // Mit dem ganzen Projekt als Backlog hält nur die Regel des Datenordners etwas zurück.
+  return gateOfPullRequests({ files, git: { worktrees, view }, remote, backlog: '', ...(personal && { personal }) })
 }
 
 interface Row {

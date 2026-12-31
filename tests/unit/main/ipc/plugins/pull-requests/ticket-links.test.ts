@@ -195,3 +195,30 @@ it('ohne Akte auf dem Rechner gibt es nichts zu verknüpfen, und zu viele Ticket
     value: { results: [{ reason: 'missing' }] }
   })
 })
+
+it('nimmt denselben Pull Request in einem Aufruf beliebig oft', async () => {
+  const wait = vi.fn(async () => {})
+  const { link, record } = world({}, { wait })
+  const orders = Array.from({ length: 8 }, (_, n) => ({ pull: 'pr-eins', [n % 2 ? 'unlink' : 'link']: ['export/1'] }))
+  expect(await link([...orders, { pull: 'pr-eins', link: ['export/2'] }])).toMatchObject(
+    Array.from({ length: 9 }, () => ({ changed: true }))
+  )
+  expect((await record('pr-eins')).item.tickets).toEqual([OLD, PDF])
+  expect(wait).not.toHaveBeenCalled()
+})
+
+it('verknüpft nichts außerhalb des Backlogs', async () => {
+  const outside = 'intern/notizen/issues/01-geheim.md'
+  const { link, record } = world({ [outside]: '# 01: Geheim\n' })
+  expect(await link([{ pull: 'pr-eins', link: [outside] }])).toMatchObject([
+    { reason: 'tickets', problems: [{ ticket: outside, problem: 'unknown' }] }
+  ])
+  expect((await record('pr-eins')).item.tickets).toEqual([OLD])
+})
+
+it('löst auch ein Ticket, dessen Name unter Windows nicht ginge', async () => {
+  const odd = path('export', '05-was?')
+  const { link, record } = world(recorded('pr-frage', { tickets: [odd, CSV] }).file)
+  expect(await link([{ pull: 'pr-frage', unlink: [odd] }])).toMatchObject([{ changed: true, total: 1 }])
+  expect((await record('pr-frage')).item.tickets).toEqual([CSV])
+})

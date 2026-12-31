@@ -29,25 +29,38 @@ export function ticketLinks({ service, backlogOf, changed, wait = delay }: Parts
   return async (root, caller, orders) => {
     const results: TicketLinkResult[] = orders.map(({ pull }) => ({ pull, reason: 'busy' }))
     const backlog = await backlogOf(root)
+    const left = () => results.flatMap((result, index) => (passing(result) ? [index] : []))
     /** Versucht, was noch offen ist; nennt den Grund, wenn weitere Versuche nichts brächten. */
     async function attempt(open: readonly number[]) {
-      const left = open.map((index) => orders[index]!)
-      const answer = await service.linkTickets(root, caller, { orders: left, backlog })
+      const asked = open.map((index) => orders[index]!)
+      const answer = await service.linkTickets(root, caller, { orders: asked, backlog })
       if ('reason' in answer) return answer.reason === 'busy' ? undefined : answer.reason
       for (const [at, index] of open.entries()) results[index] = answer.value[at]!
       return undefined
     }
-    for (const ms of [0, ...RETRY_MS]) {
-      const open = results.flatMap((result, index) => (passing(result) ? [index] : []))
-      if (!open.length) break
-      if (ms) await wait(ms)
-      const refused = await attempt(open)
-      if (!refused) continue
+    /**
+     * Nennt ein Aufruf einen Pull Request mehrmals, kommt je Durchgang einer dran: Solange es vorangeht, geht es gleich
+     * weiter, sonst nach einer Pause.
+     */
+    async function settle() {
+      const pauses = [...RETRY_MS]
+      for (let open = left(); open.length; open = left()) {
+        const refused = await attempt(open)
+        if (refused) return refused
+        if (left().length < open.length) continue
+        const ms = pauses.shift()
+        if (ms === undefined) return undefined
+        await wait(ms)
+      }
+      return undefined
+    }
+    const refused = await settle()
+    if (refused) {
+      const open = left()
       if (open.length === orders.length)
         return { reason: refused === 'outside-scope' ? 'outside-scope' : 'unavailable' }
       // Was vorher schon gelang, steht: Dann nennt die Antwort je Pull Request, wie es ausging.
       for (const index of open) results[index] = { pull: orders[index]!.pull, reason: 'unavailable' }
-      break
     }
     if (results.some((result) => 'changed' in result && result.changed)) changed(root)
     return { value: results }

@@ -24,6 +24,9 @@ const items = [
   { name: 'export/03-weg', path: at('03-weg'), missing: true as const }
 ]
 
+/** Das Board kennt das zweite Ticket. */
+const board = () => snapshot({ tickets: [ticket({ path: at('02-trenner'), title: 'Trennzeichen' })] })
+
 async function show(part: Partial<PullRequest> = {}, listed = items, total = listed.length) {
   const api = createFakeApi()
   const read = vi.fn(() => ({
@@ -105,4 +108,51 @@ it('liest neu, sobald sich ein Ticket im Board ändert', async () => {
   useWorkflowStateStore().snapshot = snapshot()
   await flushPromises()
   expect(read).toHaveBeenCalledTimes(before + 1)
+})
+
+it('öffnet nur Tickets, die das Board kennt; andere stehen als Text da', async () => {
+  const { wrapper } = await show()
+  useWorkflowStateStore().snapshot = board()
+  await flushPromises()
+  expect(wrapper.findAll('.progress li button.pr-entry').map((row) => row.text())).toEqual([
+    'export/02 TrennzeichenBauen'
+  ])
+})
+
+it('liest im Takt neu, solange das Fenster zu sehen ist, und hört mit der Ansicht auf', async () => {
+  vi.useFakeTimers()
+  try {
+    const { wrapper, read } = await show()
+    const before = read.mock.calls.length
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(read).toHaveBeenCalledTimes(before + 1)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(read).toHaveBeenCalledTimes(before + 1)
+    hidden.mockRestore()
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(read).toHaveBeenCalledTimes(before + 1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('nennt rote Prüfungen an einem erledigten nicht mehr', async () => {
+  const signals = { ci: 'failed' as const, requested: false, changesRequested: false, unresolved: 0, partial: false }
+  const platform: PrPlatform = {
+    ...{
+      kind: 'github',
+      number: 7,
+      url: '',
+      draft: false,
+      head: 'a',
+      labels: [],
+      author: 'kim',
+      repository: 'x/y',
+      signals
+    }
+  }
+  const { wrapper } = await show({ platform, merged: true })
+  expect(wrapper.find('.failed').exists()).toBe(false)
 })

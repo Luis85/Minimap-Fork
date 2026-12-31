@@ -138,7 +138,7 @@ const { fix, solve, suggestFix, suggestSolution } = useCheckFix({
 })
 /** Ohne Verbindung sagt schon der Rahmen, dass etwas fehlt. */
 const unread = computed(() => failed.value && !cut.value)
-const linkable = computed(() => device.value.control && online.value && !done.value)
+const linkable = computed(() => device.value.control && online.value && !done.value && !!view.value?.ticketsOpen)
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
 </script>
 
@@ -181,6 +181,7 @@ const locked = computed(() => handing.value || !online.value || working.value ||
             :failed="failing"
             :loading="awaited"
             :waits="waits"
+            :answerable="!!asking"
             @more="toMore"
             @checks="reveal('checks')"
             @answer="asking && $emit('open', asking)"
@@ -195,6 +196,7 @@ const locked = computed(() => handing.value || !online.value || working.value ||
             :pull="row.id"
             :progress="(answer?.row ?? pull).progress"
             :tickets="view?.tickets"
+            :loading="awaited"
             :linkable="linkable"
             :project="device.start ? answer?.projectId : undefined"
             @ticket="$emit('ticket', $event)"

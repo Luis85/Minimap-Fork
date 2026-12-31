@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 /** GitHub antwortet nicht: Alles hier kommt vom Rechner. */
-async function openPull(items: Items = three, total = items.length, part: Partial<RemotePull> = {}) {
+async function openPull(items: Items = three, total = items.length, part: Partial<RemotePull> = {}, local = true) {
   const progress = { built: items.filter(({ built }) => built).length, total }
   const row = computer.addPull({ id: PULL, title: 'CSV-Export', ...(total && { progress }), ...part })
   const view = {
@@ -46,7 +46,8 @@ async function openPull(items: Items = three, total = items.length, part: Partia
     assignees: [],
     branch: 'csv',
     base: 'main',
-    tickets: { items, total }
+    tickets: { items, total },
+    ...(local && { ticketsOpen: true as const })
   }
   computer.pullsAtOnce.set(PULL, { row, view, projectId: PROJECT, pending: true })
   computer.pullViews.set(PULL, 'pending')
@@ -155,7 +156,7 @@ describe('Tickets verknüpfen und lösen', () => {
     await chosen(page, 'Ränder').trigger('click')
     await settle()
     expect(orders()).toEqual([{ pull: PULL, link: ['.scratch/druck/issues/07-raender.md'], unlink: [] }])
-    expect(chosen(page, 'raender').attributes('aria-pressed')).toBe('true')
+    expect(chosen(page, 'Ränder').attributes('aria-pressed')).toBe('true')
     expect(part(page).get('button').text()).toBe('Fortschritt0 von 1 gebaut')
   })
 
@@ -190,11 +191,36 @@ describe('Tickets verknüpfen und lösen', () => {
     expect(chosen(page, 'Trennzeichen').attributes('aria-pressed')).toBe('true')
   })
 
-  it('bietet es ohne das Recht dazu und an einer abgeschlossenen Arbeit nicht an', async () => {
-    computer.state.control = false
-    const page = await openPull([])
-    expect(part(page).text()).toBe('FortschrittNoch keine Tickets verknüpft')
+  it('ein Treffer behält nach dem Tipp Platz und Fokus; erst die nächste Suche sortiert ihn ein', async () => {
+    const path = '.scratch/druck/issues/07-raender.md'
+    computer.finds.set('druck', { sessions: [], files: [], more: [], tickets: [hit('druck/07 Ränder', path)] })
+    const page = await openPull()
+    await part(page).get('button').trigger('click')
+    await click(page, 'Tickets ändern')
+    await sheet(page).get('input').setValue('druck')
+    await settle(200)
+    const row = chosen(page, 'Ränder').element as HTMLElement
+    row.focus()
+    row.click()
+    await settle()
+    expect(row.isConnected).toBe(true)
+    expect(document.activeElement).toBe(row)
+    expect(sheet(page).get('section').attributes('aria-label')).toBe('Weitere')
+    await sheet(page).get('input').setValue('')
+    await settle(200)
+    expect(sheet(page).get('section').attributes('aria-label')).toBe('Verknüpft')
+    expect(chosen(page, 'raender').attributes('aria-pressed')).toBe('true')
   })
+
+  it.each(['ohne das Recht', 'an einer ohne Akte auf dem Rechner', 'ohne Tickets und ohne Suche'])(
+    'bietet es %s nicht an',
+    async (why) => {
+      if (why === 'ohne das Recht') computer.state.control = false
+      if (why === 'ohne Tickets und ohne Suche') computer.state.start = false
+      const page = await openPull([], 0, {}, why !== 'an einer ohne Akte auf dem Rechner')
+      expect(part(page).text()).toBe('FortschrittNoch keine Tickets verknüpft')
+    }
+  )
 
   it('lässt ein Gerät, das nicht suchen darf, nur lösen', async () => {
     computer.state.start = false

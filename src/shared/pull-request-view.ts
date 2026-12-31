@@ -163,6 +163,8 @@ export const prView = v.object({
   projectChecks: v.exactOptional(v.array(projectCheckView)),
   /** Hier lassen sich eigene Checks anlegen (checks/21): Er ist offen, und sein Branch liegt auf dem Rechner. */
   checksOpen: v.exactOptional(v.literal(true)),
+  /** Hier lassen sich Tickets verknüpfen (remote-control/530): Er ist offen, und seine Akte liegt auf dem Rechner. */
+  ticketsOpen: v.exactOptional(v.literal(true)),
   /** Die jüngsten; `total` zählt alle. */
   comments: v.exactOptional(v.object({ items: v.array(comment), total: count }))
 })

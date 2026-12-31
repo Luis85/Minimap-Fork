@@ -84,6 +84,14 @@ async function setup(folder: string) {
   const core = { ...parts, boardConfig: { read: (_root: string, defaults: unknown) => ({ value: defaults }) } }
   const service = createPullRequests(parts)
   const { view } = pullRequestViews(core as never, service)
+  /** Ab jetzt antwortet Git auf Fragen nach Dateien des Rechners erst nach `ms`. */
+  function slowGit(ms: number) {
+    const quick = pullRequestGit.texts!
+    pullRequestGit.texts = async (env, files) => {
+      if (files[0]?.commit !== FAR) await new Promise((done) => setTimeout(done, ms))
+      return quick(env, files)
+    }
+  }
   /** Zeile und Seite; sie müssen dieselbe Zahl nennen. */
   async function shown() {
     const listed = await view.list({ root })
@@ -111,7 +119,7 @@ async function setup(folder: string) {
       read: await view.ticket({ root, id, path })
     }
   }
-  return { root, git, write, onBranch, shown, opened, refresh: () => view.refresh({ root }) }
+  return { root, git, write, onBranch, shown, opened, slowGit, view, service, refresh: () => view.refresh({ root }) }
 }
 
 function it(name: string, work: (all: Awaited<ReturnType<typeof setup>>, folder: string) => Promise<void>): void {
@@ -165,14 +173,14 @@ it('liest ohne Akte auf dem Rechner den Stand der Tickets trotzdem aus der Arbei
   expect(await shown()).toMatchObject({ title: 'Fern', progress: { built: 1, total: 1 } })
 })
 
-it('zählt alle verknüpften Tickets, auch wenn es mehr sind, als es liest', async ({ root, git, onBranch, shown }) => {
+it('zählt und nennt auch mehr als hundert verknüpfte Tickets', async ({ root, git, onBranch, shown }) => {
   const many = Array.from({ length: 130 }, (_, n) => `.scratch/shop/issues/${n + 1}-t.md`)
   await onBranch({
     [RECORD]: record('Viele', many),
     ...Object.fromEntries(many.map((path) => [path, ticket(true)]))
   })
   await git(root, 'switch', '-q', 'thema')
-  expect((await shown()).progress).toEqual({ built: 100, total: 130 })
+  expect((await shown()).progress).toEqual({ built: 130, total: 130 })
 })
 
 it('öffnet ein verknüpftes Ticket aus derselben Quelle, auch ohne Commit, und kein anderes', async (all) => {
@@ -194,4 +202,49 @@ it('öffnet ein verknüpftes Ticket aus derselben Quelle, auch ohne Commit, und 
   expect(here.read).toMatchObject({ value: { markdown: ticket(false) } })
   expect(here.items).toMatchObject([{ built: true }, { path: second }])
   expect((await opened(other)).read).toEqual({ reason: 'missing' })
+})
+
+it('ein geöffnetes Ticket ändert nichts an Zahl und Liste, auch keines, das nicht verknüpft ist', async (all) => {
+  const { root, onBranch, view, shown } = all
+  await onBranch({ [RECORD]: record('Hier', [first, second]), [first]: ticket(true), [second]: ticket(true) })
+  const id = 'pr-a'
+  expect(await view.ticket({ root, id, path: 'x' })).toEqual({ reason: 'missing' })
+  expect(await view.ticket({ root, id, path: first })).toMatchObject({ value: { title: 'A' } })
+  expect((await shown()).progress).toEqual({ built: 2, total: 2 })
+  expect(await view.ticket({ root, id, path: second })).toMatchObject({ value: { title: 'A' } })
+})
+
+it('nennt bei langsamem Git keine Zahl statt der älteren von GitHub oder aus dem Hauptordner', async (all) => {
+  const { root, write, onBranch, view, refresh, slowGit } = all
+  await onBranch({ [RECORD]: record('Hier', [first, second]), [first]: ticket(true), [second]: ticket(true) })
+  await write(root, { [first]: ticket(false) })
+  await refresh()
+  slowGit(900)
+  const read = async () => {
+    const content = await view.content({ root, id: 'pr-a' })
+    return 'value' in content && [content.value.glance.progress, content.value.view.tickets.total]
+  }
+  expect(await read()).toEqual([undefined, 2])
+  await vi.waitFor(async () => expect(await read()).toEqual([{ built: 2, total: 2 }, 2]), 10_000)
+})
+
+it('verknüpft nicht in einer Kopie der Akte, die danach niemand sähe', async (all) => {
+  const { root, git, write, onBranch, view, service } = all
+  const text = record('Hier', [first])
+  await onBranch({ [RECORD]: text, [first]: ticket(true), [second]: ticket(true) })
+  // Dieselbe Fassung liegt im Hauptordner, ausgecheckt ist der Branch nirgends.
+  await write(root, { [RECORD]: text, [second]: ticket(true) })
+  const link = () =>
+    service.linkTickets(
+      root,
+      { kind: 'owner' },
+      { orders: [{ pull: 'pr-a', link: [second], unlink: [] }], backlog: '.scratch' }
+    )
+  expect(await link()).toMatchObject({ value: [{ reason: 'no-record' }] })
+  await rm(join(root, '.minimap'), { recursive: true })
+  await rm(join(root, '.scratch'), { recursive: true })
+  await git(root, 'switch', '-q', 'thema')
+  expect(await link()).toMatchObject({ value: [{ changed: true, total: 2 }] })
+  const content = await view.content({ root, id: 'pr-a' })
+  expect(content).toMatchObject({ value: { glance: { progress: { built: 2, total: 2 } } } })
 })

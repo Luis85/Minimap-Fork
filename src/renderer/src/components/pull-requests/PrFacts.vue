@@ -5,7 +5,7 @@ import { handoverOf } from '../../../../shared/pull-request-handover'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { dependencies } from '../../pull-requests/list'
+import { active, dependencies } from '../../pull-requests/list'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 
@@ -17,7 +17,7 @@ const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const context = computed(() => contexts.contexts.find(({ id }) => id === props.pr.contextId))
 const asks = computed(() => handoverOf(props.pr) === 'question')
-const failed = computed(() => props.pr.platform?.signals?.ci === 'failed')
+const failed = computed(() => active(props.pr) && props.pr.platform?.signals?.ci === 'failed')
 const looped = computed(() => dependencies(store.items, props.pr).ambiguous)
 </script>
 <template>

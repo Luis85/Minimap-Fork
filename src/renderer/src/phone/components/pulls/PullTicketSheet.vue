@@ -25,7 +25,7 @@ const t = useRemoteText()
 const { online } = useConnection()
 const query = ref('')
 const search = props.project === undefined ? undefined : useFind({ project: props.project }, query)
-const { busy, problem, isLinked, toggle } = usePullTickets(
+const { problem, isLinked, isFresh, toggle } = usePullTickets(
   () => props.pull,
   () => props.items.flatMap(({ path }) => path ?? []),
   () => emit('changed')
@@ -33,10 +33,11 @@ const { busy, problem, isLinked, toggle } = usePullTickets(
 /** Was verknüpft ist oder es war, seit das Blatt offen ist. */
 const seen = ref(new Map<string, RemoteHit>())
 watch(
-  () => props.items,
-  (items) => {
+  [() => props.items, query],
+  ([items, asked], [, before]) => {
     for (const { path, name, state } of items)
-      if (path !== undefined)
+      // Ein Treffer bleibt nach dem Tipp an seinem Platz, bis eine neue Suche kommt: Fokus und Finger bleiben auf ihm.
+      if (path !== undefined && (seen.value.has(path) || !isFresh(path) || asked !== before))
         seen.value.set(path, {
           ...{ kind: 'ticket', id: path, parts: [{ text: name, match: false }] },
           context: state ?? t.value.pulls.progress.missing
@@ -60,7 +61,6 @@ const none = computed(() => {
   const asked = search.asked.value.trim()
   return asked ? t.value.mentions.none(asked) : t.value.mentions.empty
 })
-const locked = computed(() => busy.value || !online.value)
 </script>
 
 <template>
@@ -101,7 +101,7 @@ const locked = computed(() => busy.value || !online.value)
           :key="hit.id"
           :hit="hit"
           :chosen="isLinked(hit.id)"
-          :disabled="locked"
+          :disabled="!online"
           @toggle="toggle(hit.id)"
         />
       </section>

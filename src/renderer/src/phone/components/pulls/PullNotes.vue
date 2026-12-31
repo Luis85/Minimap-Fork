@@ -21,6 +21,8 @@ const props = defineProps<{
   loading: boolean
   /** Worauf er sonst bei dir wartet. */
   waits: PullWait | undefined
+  /** Der Chat, der wartet, lässt sich von hier öffnen. */
+  answerable: boolean
 }>()
 defineEmits<{ more: []; checks: []; answer: [] }>()
 const t = useRemoteText()
@@ -36,6 +38,12 @@ const autopilot = computed(() => {
   const { asks, row } = t.value.pulls
   return { look: pullLooks[handover], text: handover === 'question' ? asks : row.autopilot[handover], about: question }
 })
+/** Wartet ein Chat, den es hier nicht zu öffnen gibt, steht die Zeile nur zum Lesen da. */
+const waiting = computed(() => {
+  const { waits, answerable } = props
+  if (!waits) return undefined
+  return { look: looks[waits], text: t.value.pulls.row.waits[waits], still: waits === 'answer' && !answerable }
+})
 </script>
 
 <template>
@@ -48,11 +56,6 @@ const autopilot = computed(() => {
       :about="failed.join(', ') || (loading ? t.loading : t.pulls.notRead)"
       @click="$emit('checks')"
     />
-    <PullNote
-      v-if="waits"
-      :look="looks[waits]"
-      :text="t.pulls.row.waits[waits]"
-      @click="waits === 'answer' ? $emit('answer') : $emit('more')"
-    />
+    <PullNote v-if="waiting" v-bind="waiting" @click="waits === 'answer' ? $emit('answer') : $emit('more')" />
   </div>
 </template>

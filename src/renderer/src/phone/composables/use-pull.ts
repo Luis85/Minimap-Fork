@@ -33,6 +33,9 @@ export function usePull(id: string, gone: () => void) {
   const failed = ref(false)
   const left = new AbortController()
   let asked = 0
+  /** Die stillen Fragen der Reihe nach, und welche davon zuletzt etwas zeigte. */
+  let looks = 0
+  let seen = 0
   let again: ReturnType<typeof setTimeout> | undefined
 
   /** Übernimmt eine Antwort; `true`, wenn damit nichts mehr aussteht. */
@@ -64,12 +67,13 @@ export function usePull(id: string, gone: () => void) {
 
   /** Still, auch während die Plattform noch antwortet: Weder das Laden noch ein Fehlschlag ist zu sehen. */
   async function lookAgain(): Promise<void> {
-    const before = answer.value
-    if (!before) return
+    if (!answer.value) return
+    const mine = ++looks
     const read = await readPullAtOnce(send, id, left.signal)
-    // Kam inzwischen ein anderer Stand, ist er der neuere.
-    if (left.signal.aborted || answer.value !== before) return
-    if ('row' in read) answer.value = withContent(before, read)
+    // Eine frühere Frage kann später antworten, etwa eine von vor dem Verknüpfen: Es gilt die jüngste.
+    if (left.signal.aborted || mine < seen) return
+    seen = mine
+    if ('row' in read) answer.value = withContent(answer.value, read)
     else if (read.reason === 'gone') missing()
   }
 

@@ -12,6 +12,7 @@ import { active } from '../../pull-requests/list'
 import PrDamage from './PrDamage.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
 import PrOverview from './PrOverview.vue'
+import PrStanding from './PrStanding.vue'
 import PrDevelopment from './PrDevelopment.vue'
 import PrChanges from './PrChanges.vue'
 const props = defineProps<{ pr: PullRequest }>()
@@ -56,16 +57,13 @@ async function switchTab(tab: (typeof tabs)[number]) {
       {{ m.tabs[tab] }}
     </button>
   </nav>
-  <div v-if="store.inspecting" class="pr-row">
-    <span role="status">{{ m.loading }}</span>
-    <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
-  </div>
-  <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
-  <p v-if="apart" class="pr-muted pr-apart" role="status">{{ apart }}</p>
-  <PrOverview v-if="store.tab === 'overview'" :pr="pr" @prepare="prepare" />
-  <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
+  <PrOverview v-if="store.tab === 'overview'" :pr="pr" @prepare="prepare"
+    ><PrStanding :problem="problem" :apart="apart"
+  /></PrOverview>
+  <PrStanding v-else :problem="problem" :apart="apart" />
+  <PrDevelopment v-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
   <PrChanges v-else-if="store.tab === 'changes'" />
-  <section v-else ref="focusReview" tabindex="-1">
+  <section v-else-if="store.tab !== 'overview'" ref="focusReview" tabindex="-1">
     <PrSessionHistory v-if="store.tab === 'history'" :pr="pr" />
     <PrRemote v-if="store.tab === 'discussion'" :pr="pr" />
     <PrReview :pr="pr" @prepare="prepare" />
