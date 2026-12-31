@@ -191,11 +191,13 @@ Eine vorhandene Session öffnen zeigt dieselbe Ansicht, nur mit den letzten beid
 
 Ein Auftrag darf höchstens 50 Verweise enthalten. Auch Zitate, Anhänge und der Grundkontext eines Arbeitsstands zählen mit.
 
-1. Zitiere im Chat eine Antwort und wähle 49 Dateien aus. Wechsle dann über **Schreibziel wechseln** zu einem Arbeitsstand mit Grundkontext. Sobald Minimap ihn anhängt, enthält der Auftrag 51 Verweise.
-2. Wähle **Mit Kontext senden**. Minimap zeigt die Anzahl und die Grenze an. Der Anbieter erhält den Auftrag nicht. Text, Zitat und Dateien bleiben im Entwurf. Der Grundkontext steht weiter auf **Angehängt · Noch nicht gesendet**.
-3. Entferne eine Datei über **Bezug entfernen**. Sende den Auftrag mit den verbleibenden 50 Verweisen selbst. Das erneute Öffnen des Chats löst keinen Versand aus.
+1. Öffne in einem Arbeitsstand ohne Grundkontext einen neuen nativen Chat, der Dateiverweise unterstützt. Wähle **In den Workspace verschieben** und sende eine kurze Nachricht.
+2. Wähle an der Antwort **Antworten** und schreibe „Prüfe die Notizen“. Füge über das Plus nacheinander 49 Dateien aus dem Projekt hinzu.
+3. Wähle über **Schreibziel wechseln** einen Arbeitsstand mit freigegebenem Grundkontext. Sobald Minimap ihn anhängt, enthält der Auftrag 51 Verweise.
+4. Wähle **Mit Kontext senden**. Minimap zeigt die Anzahl und die Grenze an. Der Anbieter erhält den Auftrag nicht. Text, Zitat und Dateien bleiben im Entwurf. Der Grundkontext steht weiter auf **Angehängt · Noch nicht gesendet**.
+5. Entferne eine Datei über **Bezug entfernen**. Sende den Auftrag mit den verbleibenden 50 Verweisen selbst. Das erneute Öffnen des Chats löst keinen Versand aus.
 
-Steht die abgelehnte Nachricht in der Warteschlange, bleibt sie auch nach erneutem Öffnen angehalten. Wähle bei leerem Eingabefeld **In den Entwurf übernehmen**. Hast du zwei Fassungen zur Auswahl, entscheide zuerst, welchen Entwurf du behalten möchtest.
+Steht die abgelehnte Nachricht in der Warteschlange, bleibt sie auch nach erneutem Öffnen angehalten. Stehen zwei Fassungen zur Wahl, entscheide zuerst, ob du den **Gespeicherten Entwurf** oder den **Aktuellen Entwurf** behalten möchtest. **In den Entwurf übernehmen** ist erst möglich, wenn der aktuelle Entwurf ganz leer ist, auch ohne Zitat, Bezüge, Anhänge oder Empfänger.
 
 Erscheint **Chatverlauf oder Warteschlange nicht gespeichert**, wähle **Verlauf erneut speichern**. Warte, bis die Warnung verschwindet. Schließt du Minimap vorher, kann die zuletzt gespeicherte Fassung beim nächsten Öffnen noch zum automatischen Versand vorgemerkt sein.
 

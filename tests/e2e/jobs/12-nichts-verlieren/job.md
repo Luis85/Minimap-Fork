@@ -228,7 +228,7 @@ Datei: `chat-verweise.e2e.mjs` (native-agent-sessions/127)
 
 - **Auslöser:** Eine Antwort zitieren, 49 Projektdateien wählen und zu einem Arbeitsstand mit Grundkontext wechseln. „Mit Kontext senden“ wählen.
 - **Ergebnis:** Die Ablehnung nennt 51 Verweise und die Grenze 50. Der Entwurf bleibt vollständig erhalten. Erst der eigene Klick nach der Korrektur sendet den Auftrag einmal. Beide Runden bleiben im Gespräch sichtbar.
-- **Grenzen:** Bedienung im Fenster, Preload und IPC, Chatjournal und Arbeitsstände in SQLite, zwei reguläre Neustarts von Electron mit demselben Profil. Das [Codex-Ersatzkonto](../../build/mail-provider.ts) mit `MINIMAP_E2E_MAIL=1` und `MINIMAP_E2E_REFERENCES=1` hält je Start eine Prüfsumme über Auftrag, Verweise und zugeordnete Inhalte fest.
+- **Grenzen:** Bedienung im Fenster, Preload und IPC, Chatjournal in Dateien, Arbeitsstände in SQLite und zwei reguläre Neustarts von Electron mit demselben Profil. Das [Codex-Ersatzkonto](../../build/mail-provider.ts) mit `MINIMAP_E2E_MAIL=1` und `MINIMAP_E2E_REFERENCES=1` hält je Start eine Prüfsumme über Auftrag, Verweise und zugeordnete Inhalte fest.
 - **Aufräumen:** Nach dem Fall setzt die Hilfe aus Job 16 die Anbietervorgabe zurück. Die Journey entfernt die beiden angelegten Arbeitsstände, das Journal des Ersatzkontos, dessen Einstellungen und die Prüfsummen.
 
 ### Journey: Der Entwurf mit 51 Verweisen bleibt erhalten, die Korrektur mit 50 steht einmal im Verlauf
