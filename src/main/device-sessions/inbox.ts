@@ -24,6 +24,15 @@ const unavailable = { reason: 'unavailable' } as const
 /** Mehrere Seiten des Handys fragen kurz nacheinander nach derselben Liste. */
 const FRESH_MS = 3_000
 
+/** Die Adressen, die im Projekt dieses Ordners erreichbar sind; `undefined`: Die Inbox ließ sich nicht lesen. */
+export const agentsOfProject = (source: () => InboxChats | undefined) => async (root: AbsolutePath) => {
+  const listed = await source()
+    ?.list({ root })
+    .catch(() => unavailable)
+  if (!listed || 'reason' in listed) return undefined
+  return new Set(listed.value.contacts.map(({ address }) => address))
+}
+
 export function remoteInbox({ source, remote, projects, current, now }: InboxParts): RemoteInbox {
   /** In welchem Projekt eine Unterhaltung liegt, die das Handy kennt. */
   const targets = new Map<string, { path: AbsolutePath; name: string }>()

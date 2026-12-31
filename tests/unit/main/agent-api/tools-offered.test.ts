@@ -244,6 +244,7 @@ const WITHOUT_TOOL = [
   'remote.report-view',
   'remote.mark-read',
   'remote.answer-question',
+  'remote.assign-agent',
   'remote.checks',
   'remote.check-content',
   'remote.check-document',

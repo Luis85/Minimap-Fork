@@ -36,6 +36,7 @@ const nothing: Pick<
   | 'show'
   | 'markRead'
   | 'answer'
+  | 'assign'
   | 'image'
   | 'find'
   | 'abouts'
@@ -51,6 +52,7 @@ const nothing: Pick<
   show: async () => true,
   markRead: async () => true,
   answer: async () => ({ reason: 'gone' }),
+  assign: async () => ({ reason: 'gone' }),
   image: async () => undefined,
   find: async () => undefined,
   abouts: { read: async () => undefined, readAtOnce: async () => undefined, linked: async () => undefined },

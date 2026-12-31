@@ -279,6 +279,7 @@ export function routeAll(
           ...{ favorites: parts.sessionFavorites, reads: createChatReads(parts.chatReads) },
           groups: parts.chatGroups,
           order: parts.chatOrder,
+          sessionAgents: parts.sessionAgents,
           pullOrder: parts.pullOrder,
           heldMessages: parts.heldMessages,
           answerSenders: parts.answerSenders,

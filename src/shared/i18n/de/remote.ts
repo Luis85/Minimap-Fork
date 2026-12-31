@@ -8,6 +8,7 @@ import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
+import { remoteOwners } from './remote-owners'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
@@ -175,6 +176,7 @@ export const remote = {
   chatName: 'Name des Chats',
   chats: remoteChats,
   groups: remoteGroups,
+  owners: remoteOwners,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',

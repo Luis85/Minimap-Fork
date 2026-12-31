@@ -63,6 +63,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'no-document': 'no such Markdown document',
   large: 'too long to be shown whole',
   'no-ticket': 'no such ticket',
+  'no-agent': 'no such agent in the project',
+  taken: 'already belongs to another agent',
   'no-record': 'pull request has no record on this computer',
   damaged: 'record damaged or contradictory',
   'in-use': 'something else is writing',

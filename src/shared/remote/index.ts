@@ -62,6 +62,8 @@ export const remotePaths = {
   ...{ pullTickets: '/pull-tickets', pullChecks: '/pull-checks', checkGroups: '/check-groups' },
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
+  /** Sessions an einen Agenten hängen oder lösen (`./agent-sessions`). */
+  assign: '/assign',
   /** Welche Session das Handy gerade zeigt (`./sight`). */
   sight: '/sight',
   /** Bis wohin ein Chat zu sehen war (`./seen`). */
@@ -301,6 +303,8 @@ export const remoteRow = v.object({
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
   group: v.optional(v.string()),
+  /** Die Adresse des Agenten, zu dem sie gehört (`./agent-sessions`); es muss ihn nicht mehr geben. */
+  agent: v.optional(v.string()),
   /** Der Agent schrieb oder fragte, seit zuletzt jemand das Ende sah (remote-control/294). */
   unread: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */

@@ -37,6 +37,7 @@ import { rankBacklogHandler } from './devices/rank-backlog-handler'
 import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
 import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
 import { answerQuestionHandler } from './devices/answer-question-handler'
+import { assignAgentHandler } from './devices/assign-agent-handler'
 import { markReadHandler } from './devices/mark-read-handler'
 import { reportViewHandler } from './devices/report-view-handler'
 import { createPhoneViews } from './view/phone-views'
@@ -165,6 +166,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...reportViewHandler(phones),
       ...markReadHandler(),
       ...answerQuestionHandler(),
+      ...assignAgentHandler(),
       ...checkDeviceHandlers(parts),
       ...accessRequestDeviceHandlers(parts),
       ...eventHandlers(parts),

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
  * Das Menü an der Zeile einer Session: sie umbenennen und ihre Umgebung ansehen (remote-control/285). Am obersten Chat
- * dazu, was fürs ganze Gespräch gilt: Favorit, seine Stelle und seine eigene Gruppe.
+ * dazu, was fürs ganze Gespräch gilt: Favorit, seine Stelle, sein Agent (535) und seine eigene Gruppe.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
 import UDropdownMenu from '@nuxt/ui/components/DropdownMenu.vue'
 import type { DropdownMenuItem } from '@nuxt/ui/components/DropdownMenu.vue'
-import { ChevronDown, ChevronUp, Ellipsis, Info, Pencil, Plus, Star } from '@lucide/vue'
+import { Bot, ChevronDown, ChevronUp, Ellipsis, Info, Pencil, Plus, Star, Unlink } from '@lucide/vue'
 import { computed, nextTick } from 'vue'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { useConnection } from '../../composables/use-connection'
@@ -25,7 +25,7 @@ const props = defineProps<{
   ways?: readonly (-1 | 1)[]
 }>()
 const emit = defineEmits<{ favor: []; step: [by: -1 | 1]; show: [part: RowPart] }>()
-const { groups } = usePhone()
+const { groups, inbox, owners } = usePhone()
 const { list } = groups
 const t = useRemoteText()
 const { device } = useConnection()
@@ -48,6 +48,27 @@ const own = computed((): DropdownMenuItem[] => {
     { label: about.tabs.setup, icon: Info, onSelect: () => emit('show', 'setup') }
   ]
 })
+async function release(tree: ChatTree): Promise<void> {
+  await owners.release(tree)
+  await nextTick()
+  document.getElementById(groupSpot({ tree }))?.focus({ preventScroll: true })
+}
+/** Sein Agent; fehlt, wo es die Erweiterung nicht gibt oder ihre Liste noch unterwegs ist. */
+function agentOf(tree: ChatTree): DropdownMenuItem[] {
+  const { attach, release: label, closed, noAgents } = t.value.owners
+  if (!device.value.inbox || !inbox.list.value) return []
+  if (owners.agentOf(tree)) return [{ label, icon: Unlink, onSelect: () => void release(tree) }]
+  const hasAgents = !!owners.projectOf(tree.root)?.contacts?.length
+  const why = tree.root.closed ? closed : hasAgents ? undefined : noAgents
+  return [
+    {
+      label: attach,
+      icon: Bot,
+      onSelect: () => emit('show', 'agent'),
+      ...(why && { disabled: true, description: why })
+    }
+  ]
+}
 const items = computed((): DropdownMenuItem[][] => {
   const { tree, ways = [], grouping } = props
   if (!tree || !device.value.control) return [own.value]
@@ -66,7 +87,8 @@ const items = computed((): DropdownMenuItem[][] => {
         label: by < 0 ? chats.upward : chats.downward,
         icon: by < 0 ? ChevronUp : ChevronDown,
         onSelect: () => emit('step', by)
-      }))
+      })),
+      ...agentOf(tree)
     ],
     own.value,
     ...(grouping

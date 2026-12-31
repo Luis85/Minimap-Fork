@@ -31,6 +31,11 @@ export interface DeviceTargets {
     /** Das Gerät, das antwortet. */
     device: string
   ): Promise<import('../../shared/remote/question').RemoteAnswered>
+  /** Hängt Sessions an einen Agenten oder löst sie; `authorized` gilt noch einmal unmittelbar vor dem Speichern. */
+  assign?(
+    order: import('../../shared/remote/agent-sessions').RemoteAssignment,
+    authorized: () => boolean
+  ): Promise<import('../../shared/remote/agent-sessions').RemoteAssigned>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

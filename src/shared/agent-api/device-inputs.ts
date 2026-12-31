@@ -14,6 +14,7 @@ import {
 } from '../remote/checks'
 import { remotePullCheckOrder } from '../remote/pull-checks'
 import { remotePullTicketsOrder } from '../remote/pull-tickets'
+import { remoteAssignment } from '../remote/agent-sessions'
 import { remoteAnswer } from '../remote/question'
 import { remoteSeen } from '../remote/seen'
 import { remoteSight } from '../remote/sight'
@@ -98,6 +99,7 @@ export const deviceInputs = Object.freeze({
   'remote.report-view': remoteSight,
   'remote.mark-read': remoteSeen,
   'remote.answer-question': remoteAnswer,
+  'remote.assign-agent': remoteAssignment,
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(

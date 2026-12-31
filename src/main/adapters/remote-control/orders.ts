@@ -21,6 +21,7 @@ import { remotePublish } from '../../../shared/remote/publish'
 import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remotePullCheckOrder } from '../../../shared/remote/pull-checks'
+import { remoteAssignment } from '../../../shared/remote/agent-sessions'
 import { remotePullTicketsOrder } from '../../../shared/remote/pull-tickets'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
@@ -208,6 +209,16 @@ async function answerQuestion(input: unknown, scope: RequestScope) {
   reply(scope, answered)
 }
 
+/** Zu welchem Agenten Sessions gehören (535): dasselbe Recht wie eine eigene Gruppe, am Tor noch einmal geprüft. */
+async function assign(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteAssignment, input)
+  if (!order.success) return scope.finish(400)
+  if (!scope.devices.controls(scope.token)) return scope.finish(403)
+  const assigned = await scope.chat.assign(order.output)
+  if (assigned.reason && !scope.devices.controls(scope.token)) return scope.finish(403)
+  reply(scope, assigned)
+}
+
 /** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */
 async function show(input: unknown, scope: RequestScope) {
   const sight = v.safeParse(remoteSight, input)
@@ -280,6 +291,7 @@ const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
   [remotePaths.sight, show],
   [remotePaths.seen, markRead],
   [remotePaths.answer, answerQuestion],
+  [remotePaths.assign, assign],
   [remotePaths.outcome, askOutcome],
   [remotePaths.sync, (_input, scope) => syncPulls(scope)],
   [remotePaths.start, startSession],

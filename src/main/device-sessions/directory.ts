@@ -20,12 +20,13 @@ import { chatReferences } from './chat-references'
 import { connectedChats } from './connected'
 import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
-import { remoteInbox } from './inbox'
+import { agentsOfProject, remoteInbox } from './inbox'
 import { remoteArrivals } from './arrivals'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
 import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
+import { agentSessions } from './agent-sessions'
 import { remoteOrder } from './order'
 import { controlsOf, deviceOf } from './order-right'
 import { imageModels } from './image-models'
@@ -98,6 +99,10 @@ export function directory(
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
   const groups = groupAccess(sources.groups, sessionOf, current)
   const order = remoteOrder(sources.order, sessionOf, current)
+  const owners = agentSessions({
+    ...{ store: sources.sessionAgents, targetOf, isOpen: remote.isOpen, current },
+    agentsIn: agentsOfProject(sources.inboxChats)
+  })
   const chatsOf = knownChats(sessions, knownId)
   const kind = inputKind({ sources, remote, targetOf, writable })
   const terminal = terminalService(sources, targetOf)
@@ -152,7 +157,21 @@ export function directory(
     }
   })
   const { list, begun, seen } = sessionRows({
-    ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
+    ...{
+      sessions,
+      remote,
+      projects,
+      favorites,
+      groups,
+      owners,
+      order,
+      waiting,
+      pullsOf,
+      chatAt,
+      writable,
+      current,
+      now
+    },
     ...{ targetOf, reads: sources.reads, questionsIn: questions.waitingIn },
     ids: { idOf, knownId, keepOnly }
   })
@@ -321,7 +340,7 @@ export function directory(
           ]
         : [
             sources.list.onListed(changed),
-            ...[sessions.overview, favorites, sources.reads, groups, order, waiting, questions].map((own) =>
+            ...[sessions.overview, favorites, sources.reads, groups, owners, order, waiting, questions].map((own) =>
               own.onChanged(changed)
             )
           ]
@@ -388,6 +407,7 @@ export function directory(
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
       sessionId: (id) => targetOf(id)?.session.id,
       answer: questions.answer,
+      assign: owners.assign,
       seen,
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),

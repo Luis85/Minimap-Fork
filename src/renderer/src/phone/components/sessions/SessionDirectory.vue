@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
-import { ownedSessions } from '../../sessions/owned-sessions'
+import { agentSections, ownedSessions } from '../../sessions/owned-sessions'
 import AgentSessions from '../agent-chats/AgentSessions.vue'
 import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
 import type { ChatProject } from '../../inbox/agent-chats'
@@ -13,9 +13,10 @@ import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { groupSpot, projectsOf, rowSpot, sessionGroups, type RowPart } from '../../sessions/session-groups'
-import { treesOf, type ChatTree } from '../../sessions/tree'
+import { treeOf, treesOf, type ChatTree } from '../../sessions/tree'
 import GrantList from '../grants/GrantList.vue'
 
+import AgentPicker from './AgentPicker.vue'
 import SessionListState from './SessionListState.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
@@ -41,24 +42,25 @@ const chosen = useChosenProject(() => projectsOf(rows.value ?? []))
 const order = useChatOrder()
 const owners = computed(() => {
   if (order.value.group !== 'agent') return []
-  return ownedSessions(props.team, props.available, order.value.sort).map(({ address, name, items }) => ({
-    key: address ?? 'unknown',
-    title: name ?? t.value.chats.unassigned,
-    items
-  }))
+  return ownedSessions(props.team, props.available, order.value.sort)
 })
 const filterable = computed(() => rows.value?.length || props.available.length)
 const heading = computed(() => chosen.value || label.value)
 const shown = computed(() => (rows.value ?? []).filter((row) => row.project === project.value))
 /** Ohne einen Chat gäbe es nichts zu ordnen. */
-const latest = computed(() => (shown.value.length ? sessionGroups(shown.value, order.value, own.list.value) : []))
+const latest = computed(() =>
+  shown.value.length ? sessionGroups(shown.value, order.value, own.list.value, inbox.projects.value) : []
+)
 const { groups, ordering, possible, ready, stuck, hold, move, step, said } = useChatMoves(latest, {
   control: () => device.value.control,
   own: () => order.value.sort === 'own'
 })
-const vacant = computed(
-  () => !groups.value.length && !owners.value.length && !starting.value && begun.value === undefined
-)
+/** Nach Agent trägt jeder Abschnitt eine Überschrift über beidem, sonst sagt sie die Gruppe selbst. */
+const sections = computed(() => {
+  if (order.value.group === 'agent') return agentSections(props.team, owners.value, groups.value)
+  return groups.value.map((group) => ({ key: group.key, name: undefined, items: [], group }))
+})
+const vacant = computed(() => !sections.value.length && !starting.value && begun.value === undefined)
 /** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(() => {
   const others = (rows.value ?? []).filter((row) => row.project !== project.value)
@@ -84,7 +86,8 @@ const looked = shallowRef<{ id: string; part: RowPart }>()
 const looks = computed(() => {
   const { id, part } = looked.value ?? {}
   const row = rows.value?.find((one) => one.id === id)
-  return row && part && { row, part }
+  const tree = part === 'agent' ? treeOf(rows.value ?? [], id ?? '') : undefined
+  return row && part && { row, part, tree }
 })
 /** Der Fokus geht zurück an die Zeile. */
 async function closeLook(): Promise<void> {
@@ -92,6 +95,12 @@ async function closeLook(): Promise<void> {
   looked.value = undefined
   await nextTick()
   if (id !== undefined) document.getElementById(rowSpot(id))?.focus({ preventScroll: true })
+}
+/** Für Vorleser; zu sehen ist es an der Zeile. */
+const told = shallowRef('')
+async function attached(title: string, agent: string): Promise<void> {
+  told.value = t.value.owners.attached(title, agent)
+  await closeLook()
 }
 function sortOwn(): void {
   order.value = { ...order.value, sort: 'own' }
@@ -125,28 +134,45 @@ onUnmounted(() => own.edit(undefined))
         @show-agents="order = { ...order, group: 'agent' }"
       />
       <StartingRow v-if="begun !== undefined" :text="begun" />
-      <section v-for="owner in owners" :key="owner.key" class="-mx-2">
-        <GroupTitle class="wrap-anywhere">{{ owner.title }} · {{ owner.items.length }}</GroupTitle>
-        <AgentSessions :rows="owner.items" :seen="inbox.seen" :archive="false" @open="$emit('open', $event.id)" />
-      </section>
-      <SessionGroup
-        v-for="group in groups"
-        :key="group.key"
-        :group="group"
-        :alone="groups.length === 1"
-        :grouping="order.group === 'own'"
-        :ordering="ordering"
-        :movable="possible"
-        :within="project"
-        :ready="() => ready(group)"
-        @favor="favor"
-        @hold="hold"
-        @move="(from, to) => move(group, from, to)"
-        @step="(from, by) => step(group, from, by)"
-        @show="(row, part) => (looked = { id: row.id, part })"
-      />
+      <template v-for="{ key, name, items, group } in sections" :key="key">
+        <section v-if="order.group === 'agent'" class="-mx-2">
+          <GroupTitle class="wrap-anywhere"
+            >{{ name ?? t.chats.unassigned }} · {{ items.length + (group?.trees.length ?? 0) }}</GroupTitle
+          >
+          <AgentSessions
+            v-if="items.length"
+            :rows="items"
+            :seen="inbox.seen"
+            :archive="false"
+            @open="$emit('open', $event.id)"
+          />
+        </section>
+        <SessionGroup
+          v-if="group"
+          :group="group"
+          :alone="groups.length === 1"
+          :grouping="order.group === 'own'"
+          :ordering="ordering"
+          :movable="possible"
+          :within="project"
+          :ready="() => ready(group)"
+          @favor="favor"
+          @hold="hold"
+          @move="(from, to) => move(group, from, to)"
+          @step="(from, by) => step(group, from, by)"
+          @show="(row, part) => (looked = { id: row.id, part })"
+        />
+      </template>
       <span class="visually-hidden" role="status">{{ said }}</span>
-      <RowSheet v-if="looks" :key="looks.row.id" v-bind="looks" @close="closeLook" />
+      <span class="visually-hidden" role="status">{{ told }}</span>
+      <AgentPicker v-if="looks?.tree" :tree="looks.tree" @close="closeLook" @done="attached(looks.row.title, $event)" />
+      <RowSheet
+        v-else-if="looks && looks.part !== 'agent'"
+        :key="looks.row.id"
+        :row="looks.row"
+        :part="looks.part"
+        @close="closeLook"
+      />
     </ScreenContent>
     <template #footer>
       <OrderHint v-if="stuck" :why="stuck" @close="stuck = undefined" @sort="sortOwn" />

@@ -307,6 +307,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.report-view': { shown: true, step: 1 },
   'remote.mark-read': { session: 's1', sequence: 1 },
   'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
+  'remote.assign-agent': { session: 's1', more: [], agent: 'agent:design' },
   'remote.checks': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
   'remote.check-content': { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' },
   'remote.check-document': {
@@ -413,6 +414,7 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.report-view',
       'remote.mark-read',
       'remote.answer-question',
+      'remote.assign-agent',
       'remote.checks',
       'remote.check-content',
       'remote.check-document',

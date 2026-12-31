@@ -32,6 +32,7 @@ import type { MentionPlaces } from '../ports/mention-places'
 import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
+import type { SessionAgents } from '../ports/session-agents'
 import type { ChatOrder } from '../ports/chat-order'
 import type { PullOrder } from '../ports/pull-order'
 import type { ServeShare } from '../ports/served-share'
@@ -143,6 +144,8 @@ export interface RemoteSources {
   reads: ChatReads
   groups: ChatGroups
   order: ChatOrder
+  /** Zu welchem Agenten eine Session gehört (535). */
+  sessionAgents: SessionAgents
   /** Die eigene Ordnung der Pull Requests. */
   pullOrder: PullOrder
   /** Die wartenden Nachrichten, auch nach dem Ende der Freigabe (157). */

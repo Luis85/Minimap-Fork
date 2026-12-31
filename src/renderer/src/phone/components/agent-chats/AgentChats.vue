@@ -17,8 +17,9 @@ import OpenInbox from '../inbox/OpenInbox.vue'
 import AgentPortrait from './AgentPortrait.vue'
 import AgentStart from './AgentStart.vue'
 import AgentSessions from './AgentSessions.vue'
+import AttachedSessions from './AttachedSessions.vue'
 
-const { inbox, project: chosen } = usePhone()
+const { inbox, owners, project: chosen } = usePhone()
 const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
 const { projects, seen } = inbox
@@ -63,6 +64,10 @@ function selectAgent(id: string) {
 const chats = computed(() => recentChats(rows.value, address.value))
 const main = computed(() => chats.value.find((row) => row.primary && row.lead === address.value))
 const sessions = computed(() => chats.value.filter((row) => !row.primary && !row.archived))
+/** Bestehende Sessions, die jemand an ihn hängte (535). */
+const attached = computed(() =>
+  project.value && agent.value ? owners.treesWith(project.value, agent.value.address) : []
+)
 function reset() {
   editing.value = undefined
   detail.value = undefined
@@ -130,10 +135,12 @@ const description = computed(() => agent.value?.role || project.value?.name || '
         :rows="sessions"
         :seen="seen"
         :archive="false"
+        :attached="attached.length"
         @archives="archive = true"
         @start="fresh = true"
         @open="open"
       />
+      <AttachedSessions v-if="project" :project="project" :agent="agent" :trees="attached" />
     </template>
     <template #history
       ><div class="flex items-center justify-between">
@@ -159,10 +166,12 @@ const description = computed(() => agent.value?.role || project.value?.name || '
         :rows="visible"
         :seen="seen"
         :archive="archive"
+        :attached="archive ? 0 : attached.length"
         @archives="archive = true"
         @start="fresh = true"
         @open="open"
       />
+      <AttachedSessions v-if="!fresh && !archive" :project="project" :agent="agent" :trees="attached" />
     </ScreenContent>
     <template #footer
       ><AgentStart
