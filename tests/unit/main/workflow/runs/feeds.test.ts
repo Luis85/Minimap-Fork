@@ -14,7 +14,7 @@ beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
 const [here, there] = [absolutePath('/arbeit/eins'), absolutePath('/arbeit/zwei')]
-const everything = viewsSeenBy({}, { kind: 'owner' }, here)
+const everything = viewsSeenBy({ list: async () => [] }, { kind: 'owner' }, here)
 const run = (runId: string, at = 1) => ({ run: { runId, at }, usage: [] }) as unknown as MonitoredRun
 
 function setup() {

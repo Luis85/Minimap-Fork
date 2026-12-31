@@ -8,7 +8,7 @@ import type { FolderEntry, Refused } from '@src/main/ports/environment-files'
 import { viewsSeenBy } from '@src/main/workflow/runs/library-seen'
 import { absolutePath } from '@src/shared/brands'
 import type { MonitoredRun } from '@src/shared/contract/workflow-runs'
-import { DEFAULT_CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import type { PathPlatform } from '@src/shared/path-containment'
 import { contributedFile } from '@src/shared/workflows/contributed'
 import type { TriggersView } from '@src/shared/workflows/runs-view'
@@ -32,10 +32,13 @@ function world(platform: PathPlatform, listed: string[] | Refused, links: string
         const exists = path === library || there.includes(path)
         return { path, ids: ['projekt'], missing: exists ? 0 : 1 }
       },
-      linksIn: async () => []
+      linksIn: async () => [],
+      isCheckout: async () => false,
+      holds: async () => false,
+      checkoutHolds: async () => false
     },
     ...{ platform, folder: '/daten', sandboxes: '/daten/sandboxes', personalFiles: [] },
-    credentialFiles: () => DEFAULT_CREDENTIAL_FILES
+    credentialFiles: () => CREDENTIAL_FILES
   })
   const entries = Array.isArray(listed) ? listed.map((name): FolderEntry => ({ name, kind: 'file' })) : listed
   const files = { dataFolder, list: async () => entries }
