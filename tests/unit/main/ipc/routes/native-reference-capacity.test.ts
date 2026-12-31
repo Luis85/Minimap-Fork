@@ -24,6 +24,7 @@ const greeting = 'Begrüße mich'
 const options = { model: 'm', profile: 'read-only' as const, effort: null }
 const names = Array.from({ length: 49 }, (_, i) => `notiz-${i}.md`)
 const base = { kind: 'attachment', name: BASE_ATTACHMENT }
+const targetGoal = { ...goal, text: 'Vergleiche die Fristen in den Notizen.' }
 
 async function app(data: ReturnType<typeof nativeAppData>, contexts: WorkContexts, starts: NativeStart[]) {
   const provider = fakeNativeProvider('complete', 'codex', ({ prompt }, finish) =>
@@ -31,7 +32,7 @@ async function app(data: ReturnType<typeof nativeAppData>, contexts: WorkContext
   )
   const forward = provider.start.bind(provider)
   vi.spyOn(provider, 'start').mockImplementation((input) => {
-    starts.push(input)
+    starts.push(structuredClone(input))
     return forward(input)
   })
   const capabilities = valueOf(await provider.capabilities())
@@ -95,11 +96,14 @@ async function greet({ call, window }: App, contexts: WorkContexts, count: 48 | 
 
 async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaited<ReturnType<typeof greet>>) {
   const { sessionId } = snapshot
-  const { id, revision, entries } = valueOf(await createContext(contexts, 'Notizen', [goal]))
+  const { id, revision, entries } = valueOf(await createContext(contexts, 'Notizen', [targetGoal]))
   const structure = valueOf(await contexts.structure(env, id))
   const rights = valueOf(await contexts.access(env, id))
   const attached = { revision, digest: baseDigest(baseContext(entries, structure, rights.sections)) }
   expect(await contexts.attachSession(env, id, snapshot, attached, false)).toEqual({ value: true })
+  const grants = async () => valueOf(await contexts.access(env, id)).grants
+  const initialGrants = await grants()
+  expect(initialGrants).toEqual([])
   const links = () => contexts.sessionLinks(env)
   const selection = await links()
   expect(selection).toMatchObject({
@@ -111,7 +115,7 @@ async function switchTarget(contexts: WorkContexts, { snapshot, origin }: Awaite
       uses: []
     }
   })
-  return { workContext: { id, ...attached }, selection, links }
+  return { workContext: { id, ...attached }, selection, links, initialGrants, grants }
 }
 
 async function setup(count: 48 | 49) {
@@ -128,7 +132,7 @@ async function setup(count: 48 | 49) {
     draft,
     snapshot: { sessionId }
   } = chat
-  const { workContext, selection, links } = await switchTarget(contexts, chat)
+  const { workContext, ...target } = await switchTarget(contexts, chat)
 
   async function save(next: Draft, previous: string | null) {
     const input = { sessionId, previous, draft: next }
@@ -159,8 +163,7 @@ async function setup(count: 48 | 49) {
     data,
     draft,
     starts,
-    selection,
-    links,
+    ...target,
     save,
     request,
     send,
@@ -183,6 +186,7 @@ async function expectUnsent(chat: Chat, commandId: string) {
   expect.soft(chat.starts.map((input) => input.prompt)).toEqual([greeting])
   expect.soft(await chat.uses(commandId)).toEqual({ value: [] })
   expect.soft(await chat.links()).toStrictEqual(chat.selection)
+  expect.soft(await chat.grants()).toStrictEqual(chat.initialGrants)
   expect.soft(savedChats(chat.data)).not.toContain(BASE_ATTACHMENT)
   expect.soft(await chat.read()).toMatchObject({ value: { draft: chat.draft, history: [firstTurn] } })
 }
@@ -197,11 +201,11 @@ async function expectRejected(chat: Chat, commandId: string) {
 }
 
 async function expectSentOnce(chat: Chat, input: Request) {
-  const { commandId, prompt, references, workContext, sessionId } = input
+  const { commandId, prompt, references, workContext, sessionId } = structuredClone(input)
   const all = [...references, base]
   expect(all).toHaveLength(50)
   const history = [firstTurn, { commandId, prompt, references: all, events: events('Geprüft') }]
-  const accepted = await chat.send(input)
+  const accepted = structuredClone(await chat.send(input))
   expect(accepted).toMatchObject({ value: { history } })
   expect(await chat.send(input)).toEqual(accepted)
   expect(chat.starts).toHaveLength(2)
@@ -210,7 +214,7 @@ async function expectSentOnce(chat: Chat, input: Request) {
   expect(sent?.references).toEqual(all)
   expect(sent?.contents).toEqual([
     ...references.flatMap((ref, index) => (ref.kind === 'file' ? [{ index, text: 'Text ' + ref.entry }] : [])),
-    { index: 49, text: expect.stringContaining(goal.text) }
+    { index: 49, text: expect.stringContaining(`\n${targetGoal.text}\n`) }
   ])
   const use = {
     session: sessionId,
@@ -221,7 +225,11 @@ async function expectSentOnce(chat: Chat, input: Request) {
   }
   const links = await chat.links()
   expect(links).toMatchObject({ value: { uses: [use] } })
-  expect(links).not.toHaveProperty('value.links.1.attached')
+  const target = valueOf(links).links.find(
+    (link) => link.session === sessionId && link.contextId === workContext.id && link.role === 'target'
+  )
+  expect(target).toBeDefined()
+  expect(target).not.toHaveProperty('attached')
   expect(await chat.reopen()).toMatchObject({ value: { history } })
   expect(await chat.links()).toStrictEqual(links)
   expect(chat.starts).toHaveLength(2)
