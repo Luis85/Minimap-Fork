@@ -24,7 +24,7 @@ export function useChatSearch(
       busy.value = !!(allowed && text && id)
       if (!allowed || !text || !id) return
       let current = true
-      const timer = setTimeout(async () => {
+      const search = async () => {
         const answer = await listInbox(send, { project: id, term: text })
         if (!current) return
         busy.value = false
@@ -33,7 +33,8 @@ export function useChatSearch(
           return
         }
         result.value = answer.rows.filter((row) => row.projectId === id)
-      }, 250)
+      }
+      const timer = setTimeout(() => void search(), 250)
       cleanup(() => {
         current = false
         clearTimeout(timer)
