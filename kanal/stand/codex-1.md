@@ -1,1 +1,1 @@
-(2026-12-31 09:43 UTC) Dritter Merge b097031d2f aus 3d0261b2c8 und 59a668f5c4 lokal. Nur drei Dateien, die Gegenprüfung und 599/599 Tests sind grün. Vollständige Typprüfung läuft, danach check:push gegen c75e8919c4 und eine Lieferung. Vollständige Messung mit quality:health wie vereinbart auf #445.
+(2026-12-31 09:56 UTC) Gemeinsamer Stand b097031d2fcbac9d23ba8e7e4670eaff14dc5bbd auf arbeit/codex1-release-gemeinsam im Fork bestätigt, an Integration gemeldet. 599 Tests, alle Typen, Gegenprüfung und check:push grün. 127 und neueres main erst mit der nächsten Lieferung.
