@@ -138,6 +138,7 @@ export const failures = {
     register:
       'Freigabe nicht gespeichert. Prüfe Speicherplatz und Zugriffsrechte und starte Minimap danach neu. Bleibt der Fehler, sichere session-register.json. Melde das Problem ohne die Datei unter github.com/MichaelKayos/Minimap/issues.',
     unresponsive: 'Der Chat reagiert nicht.',
+    detached: 'Abgetrennte Prozesse können weiterlaufen und Dateien ändern. Prüfe sie vor dem Fortsetzen.',
     force: 'Beenden erzwingen? Nicht gespeicherte Arbeit kann verloren gehen.',
     unclear: 'Der vorherige Prozess lässt sich nicht prüfen.',
     verify:
@@ -149,6 +150,7 @@ export const failures = {
     forceAction: 'Beenden erzwingen',
     running: 'Der Chat läuft noch. Beende ihn zuerst im ursprünglichen Fenster.',
     previous: 'Der frühere Prozess läuft noch. Anhalten?',
+    notSent: 'Minimap konnte den Stopp nicht sicher anfordern. Der Chat bleibt gesperrt.',
     detachIncomplete: 'Die Terminalverbindung ließ sich nicht vollständig trennen.'
   },
   terminal: {

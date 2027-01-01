@@ -244,3 +244,22 @@ it('erkennt eine erneut verbundene native Session nur ohne aktiven Schreiber an'
   book.reports.recovered(id)
   expect(book.get(id)?.lifecycle).toBe('live')
 })
+
+it.each([false, true])('meldet den nicht gesendeten Stopp und hält die Session gesperrt (hart %s)', async (force) => {
+  vi.useFakeTimers()
+  try {
+    const { root, id, deps, resume, consent, terminals, stopTerminal, book } = resumption('terminal', true)
+    stopTerminal.mockImplementation(async (_pid, _stamp, hard) => hard !== force)
+    const result = resume('terminal', deps, root, id, consent.window, consent)
+    await vi.advanceTimersByTimeAsync(6100)
+    expect(await result).toEqual({
+      outcome: 'failed',
+      failure: { kind: 'busy', message: messages().failures.stop.notSent }
+    })
+    expect(stopTerminal).toHaveBeenCalledTimes(force ? 2 : 1)
+    expect(book.ownership.reserve(id, 'workflow')).toBeUndefined()
+    expect(terminals.beginResume).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})

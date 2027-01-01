@@ -14,6 +14,7 @@ export interface TerminalObserver {
     owner: string
   }): {
     live(pid?: number): void
+    identified?(pid: number): void
     end(result: 'ended' | 'unknown'): void
   }
   discovered?(id: SessionId, handle: SessionId): void
@@ -36,7 +37,12 @@ export function observeTerminal(
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
     started(instanceId?: string) {
-      registration?.live(parts?.pty.pid?.())
+      const pid = parts?.pty.pid?.()
+      registration?.live(pid)
+      if (!pid && !outcome && registration?.identified)
+        parts?.pty.onPid?.((late) => {
+          if (!outcome) registration.identified?.(late)
+        })
       finish = observer.runtime?.(id, environment, instanceId)
       if (outcome) finish?.(outcome)
     },

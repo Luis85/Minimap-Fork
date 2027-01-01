@@ -25,6 +25,7 @@ fileOptions:
 asar:
   unpack:
     - node_modules/node-pty/**
+    - node_modules/@koromix/koffi-*/**
     - node_modules/@vscode/ripgrep-*/**
 # Kein Update-Feed, bis updates/02 ihn einrichtet: Ohne diese Zeile leitet electron-builder 27 aus
 # dem Git-Remote einen GitHub-Feed ab, und der NSIS-Bau bricht ab, weil app-update.yml ohne

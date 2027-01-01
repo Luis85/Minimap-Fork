@@ -75,3 +75,44 @@ it('unterscheidet eine Shell von der reservierten Agenten-Session mit eigener Ke
     expect.objectContaining({ kind: 'terminal', provider: 'codex', handle: sessionId })
   )
 })
+
+it('meldet eine späte Prozessnummer nur für die noch laufende PTY nach', async () => {
+  const scopes = createConnectionScopes(vi.fn())
+  const ptys = fakePtyPort()
+  const live = vi.fn()
+  const identified = vi.fn()
+  const environment = absolutePath('/projekt')
+  const terminals = createTerminals({
+    trackSession: () => ({ live, identified, end: vi.fn() }),
+    attachSession: () => platform.claudeTerminal([]),
+    pty: ptys.port,
+    log,
+    scopeOf: scopes.scopeOf,
+    runtimeEnvironment: () => environment
+  })
+  let report: ((pid: number) => void) | undefined
+  terminals.openShell(
+    window(),
+    'a',
+    { cols: 80, rows: 24 },
+    {
+      command: { file: 'codex', args: [], env: {}, name: 'codex' },
+      cwd: environment,
+      agent: 'codex'
+    }
+  )
+  Object.assign(ptys.last(), {
+    onPid: (callback: (pid: number) => void) => {
+      report = callback
+    }
+  })
+  await settle()
+  expect(live).toHaveBeenCalledExactlyOnceWith(undefined)
+  report?.(51)
+  ptys.last().exit()
+  await settle()
+  report?.(52)
+  expect(identified).toHaveBeenCalledExactlyOnceWith(51)
+  expect(live).toHaveBeenCalledOnce()
+  scopes.dispose()
+})

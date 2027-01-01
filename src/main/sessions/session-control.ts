@@ -23,17 +23,17 @@ function resume(...args: Native | Login | ['terminal', ...Terminal] | ['prompt',
 
 type TerminalRequest = ['terminal', ...Terminal] | ['prompt', ...Prompt]
 
-function refused(kind: TerminalRequest[0], reason: string) {
+function refusalMessage(reason: string) {
   const text = messages().failures.stop
-  const message =
-    reason === 'running'
-      ? text.running
-      : reason === 'unresponsive'
-        ? text.unresponsive
-        : reason === 'busy'
-          ? messages().failures.rename.changing
-          : text.unclear
-  const failure = { kind: 'busy', message } as const
+  if (reason === 'running') return text.running
+  if (reason === 'unresponsive') return text.unresponsive
+  if (reason === 'not-sent') return text.notSent
+  if (reason === 'busy') return messages().failures.rename.changing
+  return text.unclear
+}
+
+function refused(kind: TerminalRequest[0], reason: string) {
+  const failure = { kind: 'busy', message: refusalMessage(reason) } as const
   return kind === 'prompt' ? { failure } : { outcome: 'failed' as const, failure }
 }
 
@@ -78,15 +78,20 @@ export async function stopPrevious<T extends string>(
   signal: (force: boolean) => Promise<boolean>,
   check: () => T
 ) {
+  const valid = () => current() && decision.current()
   for (const force of [false, true]) {
-    if (!current() || !decision.current() || !(await decision.confirm(force ? 'force' : 'stop'))) return check()
+    if (!valid() || !(await decision.confirm(force ? 'force' : 'stop'))) return check()
     const before = check()
-    if (!current() || !decision.current() || before !== 'running') return before
-    if (!(await signal(force))) return check()
+    if (!valid() || before !== 'running') return before
+    if (!(await signal(force))) return unsent(check())
     const state = await waitForStop(check)
     if (state !== 'running') return state
   }
   return 'unresponsive' as const
+}
+
+function unsent<T extends string>(state: T) {
+  return state === 'running' ? ('not-sent' as const) : state
 }
 
 async function waitForStop<T extends string>(check: () => T) {

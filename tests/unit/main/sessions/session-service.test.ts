@@ -286,3 +286,21 @@ it('bindet nur einen gelisteten, nicht beendeten Agenten im passenden Ordner', (
   book.reports.processes([agent], poll)
   expect(book.get(handle)?.id).toBe(id)
 })
+
+it('speichert einen späten Prozessbeleg und gibt ihn beim erneuten Prüfen an den Adapter', () => {
+  const { file } = setup()
+  const startOf = vi.fn(() => 'start:job')
+  const turnProcess = { pid: 12, startedAt: 100, exited: () => false, startOf }
+  const open = () => testSessionRegister({ ...file, turnProcess }, { error: vi.fn() })
+  const book = open()
+  prepare(book, id, true)
+  const terminal = book.reports.terminal(entry)
+  terminal.live()
+  terminal.identified(55)
+  terminal.identified(56)
+  expect(file.read()).toMatchObject({
+    value: { format: 1, sessionOwners: { [root]: { [id]: 55, starts: { [id]: { stamp: 'start:job' } } } } }
+  })
+  expect(open().get(id)?.lifecycle).toBe('unclear')
+  expect(startOf).toHaveBeenCalledWith(55, 'start:job')
+})

@@ -21,8 +21,8 @@ export function sessionDecision(
     confirm(action: 'release' | 'stop' | 'force') {
       const prompts = {
         release: { message: text.unclear, detail: text.verify, action: text.resumeAction },
-        stop: { message: text.previous, detail: messages().dialogs.stop.canResume },
-        force: { message: text.unresponsive, detail: text.force, action: text.forceAction }
+        stop: { message: text.previous, detail: `${messages().dialogs.stop.canResume} ${text.detached}` },
+        force: { message: text.unresponsive, detail: `${text.force} ${text.detached}`, action: text.forceAction }
       }
       return ask!(window, scopeOf, prompts[action])
     }

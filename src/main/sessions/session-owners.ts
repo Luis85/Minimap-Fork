@@ -23,7 +23,7 @@ function processEvidence(proof: ReturnType<typeof owner>, row: SessionRecord, ho
   if (row.kind === 'terminal' && proof.start.stamp && host.terminalPending?.(proof.pid, proof.start.stamp))
     return 'running'
   if (host.exited(proof.pid)) return 'ended'
-  const stamp = proof.start.stamp && host.startOf?.(proof.pid)
+  const stamp = proof.start.stamp && host.startOf?.(proof.pid, proof.start.stamp)
   if (stamp === undefined) return 'unknown'
   if (stamp !== proof.start.stamp) return 'ended'
   // Bei nativen Chats bezeichnet der Beleg den Kern, nicht einen beendbaren Kindprozess.

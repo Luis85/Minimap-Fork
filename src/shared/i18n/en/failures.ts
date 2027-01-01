@@ -120,6 +120,7 @@ export const failures: FailuresMessages = {
     register:
       'Could not save your confirmation. Check free space and permissions, then restart Minimap. If the problem persists, back up session-register.json. Report the problem without attaching the file at github.com/MichaelKayos/Minimap/issues.',
     unresponsive: 'Chat not responding.',
+    detached: 'Detached processes may keep running and change files. Check them before resuming.',
     force: 'Force quit? Unsaved work may be lost.',
     unclear: 'The previous process could not be verified.',
     verify:
@@ -130,6 +131,7 @@ export const failures: FailuresMessages = {
     forceAction: 'Force quit',
     running: 'The chat is still running. Stop it in the original window first.',
     previous: 'The earlier process is still running. Stop it?',
+    notSent: 'Minimap could not safely request a stop. The chat remains locked.',
     detachIncomplete: 'Minimap could not fully close the terminal connection.'
   },
   terminal: {

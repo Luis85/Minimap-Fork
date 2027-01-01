@@ -37,6 +37,9 @@ function requireFile(path, executable = false) {
   }
 }
 
+requireFile(
+  join(resources, 'app.asar.unpacked', 'node_modules', '@koromix', 'koffi-darwin-arm64', 'darwin_arm64', 'koffi.node')
+)
 requireFile(program, true)
 if (existsSync(program)) problems.push(...fuseProblems(program))
 requireFile(join(resources, 'app.asar'))

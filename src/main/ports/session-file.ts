@@ -6,8 +6,9 @@ export interface TurnProcess {
   pid: number
   /** Startzeit in Millisekunden seit 1970, für alle Register des eigenen Prozesses gleich. */
   startedAt: number
-  /** Vom Betriebssystem belegter Start, auch für fremde Prozesse, sofern verlässlich lesbar. */
-  startOf?(pid: number): string | undefined
+  /** Vom Betriebssystem belegter Start, auch für fremde Prozesse, sofern verlässlich lesbar.
+   * Einen Zusatz des alten Belegs nur bei bestätigter Startzeit übernehmen. */
+  startOf?(pid: number, expectedStamp?: string): string | undefined
   exited(pid: number): boolean
   /** Nur die belegte Wurzel einer früheren eigenen PTY, nie der Kern oder ein Anbieter-Server. */
   terminalPending?(pid: number, stamp: string): boolean

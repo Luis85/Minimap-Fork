@@ -265,9 +265,13 @@ export function createSessionService(
     const process = book.terminal(entry)
     const row = entry.handle && get(entry.handle)
     const start = row && observe(row.id)
+    function identified(pid: number) {
+      if (start?.active() && row?.own) book.process(row.id, pid)
+    }
     return {
+      identified,
       live(pid?: number) {
-        if (start?.active() && row?.own && pid) book.process(row.id, pid)
+        if (pid) identified(pid)
         if (!start || start.active()) process.live()
       },
       end(result: 'ended' | 'unknown') {
