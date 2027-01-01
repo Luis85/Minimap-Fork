@@ -68,7 +68,7 @@ github: null
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] 43 Tests zu Liste, Workflows und erzeugten Dateien
-- [ ] `npm run check:push`
+- [x] `npm run check:push` (oxlint lässt es auf diesem Rechner aus)
 - [ ] `Entwurf grün` auf dem letzten Commit, mit oxlint und Typprüfung
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
