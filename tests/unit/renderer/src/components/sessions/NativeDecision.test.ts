@@ -301,3 +301,20 @@ it('fragt nach dem Wecken durch Ereignisse und sagt, dass das Ja für die ganze 
   await wrapper.get('button.primary').trigger('click')
   expect(api.native.answer).toHaveBeenCalledWith(expect.objectContaining({ decision: 'approve' }))
 })
+
+it('nennt bei vielen Verknüpfungen die Zahl und die ersten zehn, der Rest klappt auf (remote-control/536)', async () => {
+  const { wrapper } = setup('read-only')
+  const ask = async (count: number) => {
+    const lines = Array.from({ length: count }, (_, at) => `Ticket chat/${at + 10}`)
+    const subject = [`${count} Verknüpfungen lösen?`, ...lines].join('\n')
+    const pending = [{ requestId: `req-${count}`, actionId: 'action', kind: 'links', subject }]
+    await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...wrapper.props('snapshot'), pending }) })
+  }
+  await ask(10)
+  expect(wrapper.find('.listed details').exists()).toBe(false)
+  await ask(12)
+  expect(wrapper.get('.listed p').text()).toBe('12 Verknüpfungen lösen?')
+  expect(wrapper.get('.listed > .lines').text().split('\n')).toHaveLength(10)
+  expect(wrapper.get('.listed summary').text()).toBe('2 weitere')
+  expect(wrapper.get('.listed details .lines').text()).toBe('Ticket chat/20\nTicket chat/21')
+})

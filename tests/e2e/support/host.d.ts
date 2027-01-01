@@ -2,6 +2,7 @@
 // die ein Treiber für ein anderes Backend erfüllen muss. `driver.mjs` ist mit
 // `@type` daran gebunden; `npm run typecheck` prüft Treiber und Fälle dagegen.
 import type { Page } from '@playwright/test'
+import type { LongestPause } from './main-pauses.mjs'
 
 /**
  * Wie ein Fall ein Fenster nennt: ein Text ist der Titel ohne „(2) “ davor und
@@ -28,10 +29,12 @@ export interface HostMock {
 export interface EventLoopDelay {
   mainMaxDelayMs: number
   mainP99Ms: number
+  /** Die längste Pause des Hauptthreads, seine Rechenzeit darin und was lief (remote-control/542). */
+  pause: LongestPause
 }
 
 /** Messwerte von `host.measure.terminalTraffic.stop`. */
-export interface TerminalTraffic extends EventLoopDelay {
+export interface TerminalTraffic extends Omit<EventLoopDelay, 'pause'> {
   dataMessages: number
   seconds: number
 }

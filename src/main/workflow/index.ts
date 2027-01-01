@@ -17,6 +17,7 @@ export { createReviewReadings, type ReviewReadingParts, type ReviewSources } fro
 export { createReviewWriting, type ReviewWritingParts } from './review-writing'
 export { createAssignments } from './assignment'
 export { createReviewNotes } from './review-notes'
+export { withTicketSessions } from './board-sessions'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
 export { createAgentBoard, withoutClosedLinks } from './agent-board'
 export { createBoardDecisions, type BoardDecisionsParts } from './board-decisions'
