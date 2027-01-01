@@ -107,3 +107,5 @@ Den Wortlaut der Vision gemeinsam abstimmen.
 <!-- minimap-pr: pr-feature-produktvision-1ae2d2f -->
 
 ## Kommentare
+
+- 2027-01-01 · Luis85 · Fortgesetzt: ideation, Produktvision für die gesamte Produktentwicklung und den Arbeitsalltag. Arbeitsabläufe zuerst für KI-Agenten gestalten und Menschen jederzeit übernehmen lassen. Minimap läuft lokal, anbieterunabhängig und auch ohne KI.
