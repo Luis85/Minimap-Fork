@@ -2,7 +2,7 @@
 
 [Zum Entwurf](work-backlog-factory.md) · [Software-Design](work-backlog-factory-architektur.md) · [Designticket](../issues/36-work-backlog-factory-entwerfen.md)
 
-Durchspielbeispiel mit erfundenen Daten. **Nordlicht** ist ein lokales Projekt. In einem Durchlauf gibt es genau einen freien oder belegten Worker-Platz. Die Kennungen in diesem Beispiel bezeichnen keine echten GitHub-PRs.
+**Nordlicht · lokale Betriebsart.** Ein Platz steht für Umsetzung und Prüfung zur Verfügung. [Derselbe Wunsch im Verbund](work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) zeigt, wer übernimmt und wie die Antwort zurückkommt. Alle Daten sind erfunden.
 
 **So liest du den Verlauf.** J02 ist der zweite Eintrag im Journal. Q17 ist eine Rückfrage zu Ticket 17. U17 bezeichnet den Einsatz für die Umsetzung, P17 den für die Prüfung. E1 und E2 sind die aufeinanderfolgenden Lieferstände des Exports.
 
@@ -29,7 +29,7 @@ Die Vorschau zeigt die gewählten Tickets und ausgeschlossene Arbeit mit Grund. 
 | --- | --- | --- |
 | J01 · 09:00 | Die Suche hat Vorrang. Beim Ticket `suche/08` fehlt die Entscheidung „Auch archivierte Projekte durchsuchen?“. Mia gibt die Frage Q8 an dich weiter. | Der Worker hat den Zwischenstand gesichert und den Platz freigegeben. Das Epic „Finden“ hat aktuell keinen ausführbaren Schritt. |
 | J02 · 09:01 | Du schreibst „Bitte ergänze den CSV-Export um eine Spalte für den Status.“ Das Feature beschreibt alle Fälle. | Mia ordnet den Wunsch zu und legt `export/17` mit dem lokalen Draft `pr-status` an. Sie übernimmt die Kriterien mit Quellen ins Ticket. Du siehst beide Links im Faden. |
-| J03 · 09:01 | Die Auswahl überspringt die blockierte Suche. Der Einsatz U17 bekommt Auftrag, Kriterien und Workspace für `export/17`. | Der Export läuft. Der Rang der Suche bleibt unverändert. Es gibt keinen Push. |
+| J03 · 09:01 | Die Auswahl überspringt die blockierte Suche. Die lokale Factory bestätigt den Anspruch. U17 bekommt Auftrag, Kriterien und Workspace für `export/17`. | Der Export läuft. Der Rang der Suche bleibt unverändert. Es gibt keinen Push. |
 | J04 · 09:03 | Du beantwortest Q8 mit „Nur aktive Projekte“. | Die Suche ist wieder ausführbar. Du siehst „Als Nächstes · Suche“. U17 läuft weiter. Ein zweites Antwortereignis hat keine weitere Wirkung. |
 | J05 · 09:06 | U17 liefert Stand E1 mit Beispieldatei und Testergebnis. | Jetzt sind die Prüfung von E1 und die Fortsetzung der Suche möglich. |
 | J06 · 09:06 | Mia vergibt den Platz **an die Suche**. | U08 führt den gesicherten Stand fort. E1 bleibt zur Prüfung vorgemerkt. |

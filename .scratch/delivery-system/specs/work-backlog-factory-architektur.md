@@ -6,15 +6,19 @@ Entwurf für das erste Inkrement. Die folgenden Verantwortlichkeiten und Schlüs
 
 **Einordnung im Projekt.** Die [bestehende Factory](../../../GLOSSARY.md) ist ein Skill, mit dem ein Delivery Manager einen großen PR in Pakete zerlegt. Die hier beschriebene Work Backlog Factory ist eine Produktfunktion für viele Aufträge. Sie hält je Ticket den passenden PR zusammen. Das Einrichten aktiviert weder den Skill noch das gleichnamige GitHub-Label. Der Factory-Orchestrator führt den Backlog dauerhaft, der bisherige Autopilot startet einen Orchestrator für ein einzelnes Ticket.
 
+**Gemeinsame Grenze.** [Vier Übergaben](work-backlog-factory-uebergaben.md#vier-gemeinsame-übergaben) verbinden Auftrag und Ausführung. Lokal erfüllt dieselbe Factory beide Rollen. Im Verbund führt die Main-Factory das Backlog und die zuständige Subfactory die Ausführung. Die folgenden Beispiele für Worker, Session-Dienst und Workspaces beschreiben die eigene Ausführung einer Factory.
+
 ## Drei getrennte Aufgaben
 
 1. **Einrichten.** Ein wiederholbarer [Einrichtungsworkflow](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/15-workflow-factory-einrichten.md) prüft Projekt, freigegebene Workflow-Fassung, Rollenbindungen, Rechte, Kapazität und konkurrierende Arbeit. Er pausiert für fehlende Freigaben. Gleiche Konfiguration ergibt dieselben Bindungen. Vor dem ersten Auftrag ist kein Modell nötig.
-2. **Auswählen.** Der Factory-Orchestrator führt die fachliche Inbox, entscheidet über die Ticketreihenfolge und begründet die Auswahl. Sein Mini-Brain prüft die [festen Vorrangregeln](work-backlog-factory-ablauf.md#welcher-einsatz-startet) als Behavior Tree. Die Prioritäten des Menschen begrenzen seine Wahl. Die Factory hält genau eine Vergabe je freiem Platz fest.
+2. **Auswählen.** Der Factory-Orchestrator führt die fachliche Inbox, entscheidet über die Ticketreihenfolge und begründet die Auswahl. Sein Mini-Brain prüft die [festen Vorrangregeln](work-backlog-factory-ablauf.md#welcher-einsatz-startet) als Behavior Tree. Die Prioritäten des Menschen begrenzen seine Wahl. Die auftraggebende Factory ordnet ausführbare Arbeit. Die ausführende Factory bestätigt die Übernahme und hält genau eine Vergabe je freiem Platz fest.
 3. **Ausführen.** Jeder neue Auftrag bindet die für alle ausgewählten Epics und Features aktive Fassung des Ticket-Workflows. Sie legt erlaubte Übergänge, Eingaben, benötigte Rollen und Fähigkeiten, Nachweise, Rechte und Rückwege fest. Die bestätigte Factory-Konfiguration besetzt die Rollen. Das System stellt den Workspace bereit. Der Worker erledigt die Arbeit und hält das Ergebnis im Ticket fest.
 
 Die Einrichtung ist beendet, wenn die Factory betriebsbereit ist. Anschließend kann sie viele Tickets mit eigenen Läufen führen. Ein wartender Lauf blockiert keine anderen Tickets, sobald der bisherige Einsatz sicher ruht.
 
 ### Was der Workflow konfiguriert
+
+Der gemeinsame Workflow legt die erforderlichen Schritte und Nachweise fest. Pro ausführender Factory werden die Rollen an geeignete Vorlagen und Rechte gebunden. Im Verbund sieht die Main-Factory die zugesagten Fähigkeiten und die Nachweise. Die interne Zuordnung der Worker braucht sie dafür nicht.
 
 „Vom Wunsch zur Abnahme · 1“ verlangt die Rollen Orchestrator, Worker und menschliche Abnahme. Für Nordlicht schlägt die Factory Mia und die Worker-Vorlage „Produktarbeit“ vor. Beides kann der Mensch bei der Einrichtung ändern. Die gewählte Vorlage muss Umsetzung, Nacharbeit und getrennte Prüfung abdecken. Diese Schritte teilen sich die Kapazität und haben unterschiedliche Rechte.
 
@@ -50,11 +54,14 @@ Eingaben aus der [Teamdatei](https://github.com/Luis85/Minimap-Fork/blob/f92b889
 
 | Gegenstand | Führender Stand und wichtigste Beziehungen |
 | --- | --- |
-| Projekt und Factory | Projektkennung, Factory-Kennung, aktive Fassung, Zustand, erlaubter Umfang, Platzlimit. Eine aktive lokale Factory je Projekt im ersten Schnitt, auch bei mehreren Fenstern und Worktrees. |
+| Projekt und Factory | Projektkennung, Factory-Kennung, aktive Fassung, Betriebsart, erlaubter Umfang. Eine Stelle führt den Rang je Backlog. Eine lokale Factory hat eigene Plätze. Eine Main-Factory im Verbund hat keine und kennt die freigegebenen Subfactories. |
 | Konfiguration | Verweis auf den veröffentlichten [Workflow](../../../docs/workflows.md) mit Version und geprüfter Fassung, Orchestrator-Profil, Rollen und Vorlagen samt Revisionen, Grenzen je Schritt. Lokale Erteilungen bleiben beim Rechner. Die Datei selbst erteilt keine Rechte. |
 | Prioritäten | Eine vom Menschen gepflegte Rangfolge der Epic-IDs und je Epic der Feature-Schlüssel, mit Revision. `spec.md` des Features liefert seine Epic-Zuordnung. Die Reihenfolge für die Factory wird ausdrücklich übernommen, eine Sortierung auf einem Gerät hat keine Wirkung. |
 | Eingang und Auftrag | Factory, ursprüngliche Eingangskennung, Quelle, Nachrichten-ID der Zustellung, Faden, Absender, Art, Bezug, Auftrags-ID und Anforderungsrevision. Ein neuer Wunsch kann erst eine Klärung haben. Mehrere Eingänge können danach denselben Auftrag ergänzen. |
-| Ticket und Draft | Das Ticket im Feature führt Kriterien, Spalte, Blockaden und Belege. Die lokale PR-Akte im eigenen Branch führt ID, Basis, Arbeitskopie und den Ticketpfad. Die Factory bindet pro Auftrag genau einen primären Ticketpfad an genau eine lokale PR-ID. Eine externe Nummer ist optional. |
+| Ticket und Draft | Das Ticket im Feature führt Kriterien, Spalte, Blockaden und Belege. Die lokale PR-Akte im eigenen Branch führt ID, Basis, Arbeitskopie und den Ticketpfad. Ein neuer Einzelauftrag bindet einen Ticketpfad an eine lokale PR-ID. Ein ausdrücklich gebildetes Paket referenziert die vorhandenen Paare und die gemeinsame Lieferung. Eine externe Nummer ist optional. |
+| Übergabe | Stabile Auftrags-ID, auftraggebende Factory, freigegebene Empfänger, beteiligte Ticket- und Draft-IDs, Übergabefassung, Basis, Workflow- und Kriterienfassung. Eine Neuvergabe ersetzt die alte Fassung und behält die Auftrags-ID. |
+| Anspruch | Projekt, Auftrag, Übergabefassung, ausführende Factory, bestätigter Nachweis, Zustand. Höchstens ein aktiver Anspruch je Ticket, auch in einem Paket. Lokal können beide Factory-IDs gleich sein. |
+| Rückfrage | Auftrag, Frage-ID, wartender Schritt, zuständiger Empfänger und bestätigte Antwort. Transport und Gerät ändern diese Kennungen nicht. |
 | Kriterium und Quelle | Kriterium mit lokaler Kennung, erwartetem Verhalten und prüfbarem Beispiel. Herkunft über Dokument, Abschnitt und Fassung oder die bestätigte Antwort auf eine Frage. Die Kriterienfassung gilt gemeinsam für Umsetzung, Prüfung und Abnahme. |
 | Lauf und Einsatz | Auftrag, Workflow-Fassung, Lauf-ID, Schritt, Versuch, Agentenprofil mit Revision, Session-ID, Workspace, erwarteter Arbeitsstand, zulässige Aktionen und Schreibgeneration. Ein Lauf hat viele Einsätze, ein Platz höchstens einen aktiven Einsatz. |
 | Prüfauftrag | Auftrags-ID, Lieferstand, zugrunde liegende Basis, Kriterienfassung, Umsetzungseinsatz und separater Prüfeinsatz. Die Zahl der begonnenen Korrekturen und die Grenze aus der Workflow-Fassung gelten über alle Sessions dieses Auftrags hinweg. |
@@ -64,6 +71,26 @@ Eingaben aus der [Teamdatei](https://github.com/Luis85/Minimap-Fork/blob/f92b889
 **Daten bleiben an ihrem Ort.** Das Feature Backlog zeigt fachlichen Zuschnitt und Ticketstand. Das Work Backlog zeigt die ausführbare Arbeit mit ihren PRs und dem nächsten Schritt. Beide lesen dieselben Verknüpfungen. Der Rückweg vom Ticket zur PR-Akte ergibt sich aus deren `tickets`-Liste. Es gibt keine erfundene GitHub-Nummer im Ticket. Die Factory kopiert weder Epics noch Ticketstatus in ein zweites Board.
 
 **Lokaler Betrieb.** Der Desktop koordiniert Vergaben für alle Fenster und gekoppelten Geräte des Projekts. Das lokale Projektprofil hält die Aktivierung, Rangfassung, Reservierungen und das Factory-Journal. Gerät und CLI lesen denselben Stand. Nur der Desktop löst automatische Starts aus. Ist er offline, zeigt die Ansicht den letzten bekannten Stand mit Zeitpunkt. Eine Wiederverbindung gleicht offene Arbeit ab.
+
+**Verbund.** Die Main-Factory kennt den Stand der Übergabe und den letzten bestätigten Bericht. Jede Subfactory verwaltet eigene Plätze, Sessions und Schreibrechte. Das Projekt führt einen Verweis auf die Lieferung. Die aktuelle Verbindung zu einem Konto bleibt im jeweiligen Profil. Es gibt keine Abfrage der internen Cloud-Sessions.
+
+### Anspruch und Einsatz
+
+Der **Anspruch** gibt einer Factory die Verantwortung für ein Ticket oder Paket. Ein **Einsatz** reserviert einen Platz für einen bestimmten Schritt. Ein beendeter Einsatz gibt den Platz frei. Der Anspruch bleibt zum Beispiel beim Wechsel von Umsetzung zu Prüfung oder während einer Frage bestehen.
+
+1. **Anbieten.** Der Orchestrator prüft die aktuelle Reihenfolge, die Freigabe und jedes Mitglied des Auftrags. Er sichert genau eine Übergabefassung. Rücknahme und Übernahme beziehen sich auf dieselbe Fassung.
+2. **Übernehmen.** Eine freie ausführende Factory ruft die nächste passende Arbeit ab. Am verbindlichen Speicherort kann genau eine Factory den Anspruch erhalten. Die Übernahme prüft Angebot, aktive Ansprüche und die Mitgliedschaft im Paket gemeinsam. Ist die Antwort unklar, den vorhandenen Anspruch abgleichen. Ein lokaler Eintrag allein kann keine verteilte Übernahme bestätigen.
+3. **Ausführen.** Nur die zuständige Factory reserviert einen Platz. Sie prüft Anspruch, Eingaben, Rolle und Rechte vor jedem Start. Eine neue Antwort kann die Kriterien ändern. Sie ändert weder den Auftrag noch von sich aus die zuständige Factory.
+4. **Rückmelden.** Nur eine Lieferung zur gültigen Vergabe, Basis und Kriterienfassung darf zur Review angeboten werden. Für denselben Lieferstand wird dieses Angebot einmal gespeichert. Die Antwort auf eine frühere Fassung bleibt als Verlauf erhalten.
+5. **Neu vergeben.** Bei Wechsel oder Übernahme durch einen Menschen erst den Zwischenstand und das Ende des Schreibrechts bestätigen. Die bisherige Vergabe abschließen, bei einer Neuvergabe die Übergabefassung erhöhen. Ein verspäteter Bericht darf die neue Vergabe weder abschließen noch entsperren.
+
+**Wiederholung erkennen.** Pro Projekt bezeichnet `Auftrag + Übergabefassung` genau eine Vergabe. Die empfangende Factory ist Teil des bestätigten Ergebnisses. Sie darf nicht Teil des Schlüssels sein, unter dem zwei Bewerber den gleichen Anspruch anfordern. Eine zweite Anfrage derselben Factory liefert den vorhandenen Beleg zurück. Eine andere sieht „Bereits übernommen“.
+
+- Eine Antwort bezieht sich auf Auftrag und Frage-ID. Sie schließt nur die offene Frage beim aktuellen Empfänger. Eine alte Vergabe kann die Frage nach einer Übergabe nicht eigenmächtig schließen.
+- Die Meldung zur Review bezieht sich zusätzlich auf Basis, Lieferstand und Kriterienfassung. Eine zweite Zustellung zeigt dieselbe Meldung. Ändert sich einer dieser Bezüge, braucht der Mensch ein aktuelles Urteil.
+- Unbekannte Vertragsfassungen oder widersprüchliche Daten unter derselben Kennung bleiben sichtbar und lösen keine Übernahme aus. Der Abgleich bewahrt den letzten bestätigten Stand.
+
+**Technisch offen.** Lokal entscheidet der Projektkoordinator. Für eine gemeinsame Vergabe über Git ist der [Anspruch am Ticket im Entwurf zu PR 43](https://github.com/Luis85/Minimap-Fork/blob/fe52c16a1bee00bd8a5d07f5892477077e4739f6/docs/factory-ablauf.md#4-nehmen) ein Kandidat. Ein Branch für das erste Ticket beweist allein weder die vollständige Paketbindung noch den Ausschluss eines zweiten Autopiloten. Vor einer Umsetzung muss [Ticket 44](../issues/44-uebergaben-zwischen-factories.md) beide Fälle nachweisen. Ohne eindeutigen Nachweis wartet der Auftrag.
 
 **Versionswechsel.** Neue Aufträge erhalten die neu aktivierte Fassung. Laufende behalten ihre geprüfte Fassung. Gegen aktuelle Rechte wird vor jedem Schritt erneut geprüft. Bei Entzug hält der betroffene Schritt an. Umstellen eines laufenden Auftrags erfordert eine sichtbare Übergabe mit Zuordnung der alten und neuen Schritte.
 
@@ -107,7 +134,8 @@ sequenceDiagram
     I-->>F: Klärende Antwort auf Q17
     F->>B: Kriterien am selben Ticket ergänzen
   end
-  F->>W: Nach Prüfung und Auswahl Umsetzung reservieren
+  F->>F: Lokale Übernahme für den gewählten Auftrag bestätigen
+  F->>W: Umsetzung mit gültigem Anspruch reservieren
   W->>S: Umsetzung mit zugeteiltem Workspace
   S-->>B: Ergebnis und Belege zu Stand E1
   B-->>F: Änderung am Ticket
@@ -118,7 +146,7 @@ sequenceDiagram
   F->>I: Ein Ergebnis zur Abnahme
 ```
 
-Der Ablauf zeigt den Erfolgsfall in verkürzter Form. Jede erneute Vergabe durchläuft dieselbe Auswahl. Die Antwort muss die Frage tatsächlich klären. Feedback zu bestehender Arbeit durchläuft keine Neuanlage.
+Der Ablauf zeigt den lokalen Erfolgsfall. Im Verbund tritt an die Stelle der lokalen Übernahme der bestätigte Anspruch einer Subfactory. Die Main-Factory erhält das Ergebnis über denselben Auftrag. Jede erneute Vergabe durchläuft dieselbe Auswahl. Die Antwort muss die Frage tatsächlich klären. Feedback zu bestehender Arbeit durchläuft keine Neuanlage.
 
 **Übergabe zwischen Workflow und Orchestrator.** Sobald der nächste Knoten einen Worker braucht, hält der Ticket-Lauf seinen Bedarf fest und wartet. Die Factory vergleicht alle offenen Bedarfe, reserviert höchstens einen und erlaubt nur diesem Schritt den Start. Damit kann ein anderer Lauf vor der Prüfung an die Reihe kommen. Eine Rückgabe wird erst nach gesichertem Stand und abgegebenem Schreibrecht wirksam. Die Freigabe des Platzes und das Vormerken des nächsten Bedarfs gehören zum selben lokalen Übergang. Bei einem Abbruch zwischen beiden rekonstruiert der Abgleich die fehlende Seite aus dem gespeicherten Übergang.
 
@@ -149,7 +177,7 @@ Die Spalte `stage` eines Tickets, sein Triage-Status, die Stufe des PRs und der 
 | Auftrag oder Feature unklar | Orchestrator klärt den Bezug im Faden | Kein neues Paar bis zur Zuordnung. Feedback bleibt am bestehenden Auftrag. |
 | Neuer Auftrag eindeutig zugeordnet | Orchestrator legt das lokale Paar an und dokumentiert Kriterien mit Quellen | Bei offener Regel nach `clarify`, sonst nach `ready`. Kein vorbereitender Worker. |
 | `clarify` · Regel fehlt | Orchestrator stellt die Frage am Ticket | Das Paar bleibt erhalten. Erst wenn die Antwort die Lücke schließt, Kriterien aktualisieren und erneut bewerten. |
-| `ready` · Paar und Kriterien vollständig | Orchestrator prüft Rang, Blockaden, Rechte und Platz | Umsetzung reservieren. PR in der passenden lokalen Stufe, in diesem Beispiel `in-development`. |
+| `ready` · Paar und Kriterien vollständig | Orchestrator prüft Rang, Blockaden und Rechte. Genau eine Factory bestätigt die Übernahme. | Erst die zuständige Factory reserviert einen freien Platz für die Umsetzung. PR im Beispiel in `in-development`. |
 | `build` · Umsetzung | Worker erhält eigenen Einsatz mit begrenztem Schreibrecht und zugeteiltem Workspace | Belege und Lieferstand sichern, Schreibrecht abgeben, dann `verify`. |
 | Fachliche Rückfrage | Direkt beauftragender Orchestrator entscheidet im eigenen Rahmen oder reicht dieselbe Frage weiter | Schritt, Einsatzbezug und Rückkehrpunkt erhalten. Nach Antwort erneut einplanen, nicht sofort losschreiben. |
 | `verify` · Prüfung offen | Frischer Einsatz aus derselben Vorlage, getrennte Session und frische Arbeitskopie des Lieferstands | Urteil mit Kriterienbezug. Der Prüfer darf weder Produktänderungen vornehmen noch seine eigene Freigabe erteilen. |
@@ -198,16 +226,16 @@ Ein Factory-Journaleintrag trägt eine laufende Nummer, Zeitpunkt, Akteur, Einga
 | `workflow.task-ended` | Knoten, letzter Prüfpunkt, aktiver Einsatz und belegte Wirkung | `completed` erlaubt den Abgleich. `unknown` hält den Platz bis zur Klärung. Ein späterer eindeutiger Ausgang wird demselben Versuch zugeordnet. |
 | `workflow.activation-changed` und `access.ended` | Wirksame Aktivierung und aktuelle lokale Rechte für die gebundene Fassung | Betroffene Vergaben sperren oder nach bestätigter Aktivierung neu bewerten. Eine erneute Aktivierung erteilt kein fehlendes Einzelrecht. |
 
-Rangänderungen, Pause und Übernahme sind autorisierte Befehle. Nach dem Speichern stoßen sie eine Neubewertung an. Ereignisse melden Fakten. Sie übertragen keine Rechte. Für den ersten Schnitt genügen eine lokale Auswahl und der vorhandene Ereignisstrom, ergänzt um einen Abgleich beim Start und nach Lücken. Neue Ereignisnamen wären ein eigener Vertrag.
+Rangänderungen, Pause und Übernahme sind autorisierte Befehle. Nach dem Speichern stoßen sie eine Neubewertung an. Ereignisse melden Fakten. Sie übertragen keine Rechte. Lokal ergänzt ein Abgleich beim Start und nach Lücken den Ereignisstrom. Im Verbund prüft der Koordinator zusätzlich den bestätigten Anspruch und die freigegebenen Meldungen. Der Kanal bleibt eine eigene Quelle. Ein Signal kann den Abgleich anstoßen. Nur ein geprüfter Zustandswechsel darf die nächste Aktion auslösen.
 
 ### Schutz vor Prompt-Pingpong und Doppelstarts
 
 1. Der Koordinator bündelt gleichzeitige Änderungen je Projekt. Das Mini-Brain vergleicht den letzten bestätigten Stand mit offenen Handlungen. Ein Lesebeleg, ein Reporting-Verweis oder ein unveränderter Wartezustand beendet den Durchlauf ohne Modell.
 2. Eine Frage hat eine ID, einen offenen Empfänger und genau einen bestätigten Abschluss. Weitergabe ersetzt den Empfänger. Eine fachliche Antwort und eine geschützte Freigabe sind unterschiedliche Handlungen. Keine Kette automatischer Empfangsbestätigungen.
-3. Vor dem Start werden Platz, Ticket und Schritt gemeinsam reserviert. Der Schlüssel besteht aus Auftrag, Workflow-Fassung, Schritt, Eingangsrevision und Versuch. Ein neuer Versuch braucht einen dokumentierten Grund. Erneute Zustellung verwendet den vorhandenen Versuch.
+3. Vor dem Start werden Platz, Ticket und Schritt gemeinsam reserviert. Der Schlüssel besteht aus Auftrag, Übergabefassung, Workflow-Fassung, Schritt, Eingangsrevision und Versuch. Ein neuer Versuch braucht einen dokumentierten Grund. Erneute Zustellung verwendet den vorhandenen Versuch.
 4. Eine unbestätigte Startanfrage wird mit Laufjournal und Session-Dienst abgeglichen. Der vorhandene Startbefehl ist nicht idempotent. Bleibt der Ausgang unklar, hält die Factory den Platz und zeigt „Start klären“. Ein Timeout allein startet keinen zweiten Lauf.
 5. Bei Pause bleiben Eingänge erhalten. Vor einer Übernahme müssen die bisherige Session und ihr Schreibrecht sicher ruhen. Eine neue Schreibgeneration verhindert die Übernahme verspäteter Ergebnisse. Entzug am Dateisystem oder beim Anbieter muss nachweisbar sein. Andernfalls wartet die Übergabe auf manuelle Bestätigung des Stillstands.
-6. Nach einem abgelaufenen Ereigniscursor gleicht die Factory die offene Inbox, lokale Paare, Rangfassung, Platzreservierungen und Läufe ab. Sie aktualisiert die Sicht aus den führenden Daten. Das Abspielen des Journals darf keine Schreibaktion wiederholen.
+6. Nach einem abgelaufenen Ereigniscursor gleicht die Factory offene Fragen, lokale Paare, Rangfassung, Übergaben, Ansprüche, Platzreservierungen und Läufe ab. Sie aktualisiert die Sicht aus den führenden Daten. Das Abspielen des Journals darf keine Schreibaktion wiederholen.
 
 ## Anschluss an Minimap
 
@@ -215,10 +243,10 @@ Rangänderungen, Pause und Übernahme sind autorisierte Befehle. Nach dem Speich
 | --- | --- |
 | [Ein Schreiber je Inbox](../../../docs/adr/0020-ein-koordinator-je-agent-inbox.md) und [Kanal der Factory](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/specs/kanal-in-der-inbox.md) | Projektchat und Factory-Inbox verwenden dieselbe ursprüngliche Eingangskennung. Ein optionaler Git-Kanal bleibt eine eigene Quelle. Abgleich allein führt zu keiner Zustellung an Agenten. Ein Name im Kanal bestätigt weder eine menschliche Priorisierung noch eine Freigabe. |
 | [Board-Befehle](../../../src/shared/agent-api/operations/work-with-the-board.ts) und [Workflows](../../../src/shared/agent-api/operations/start-a-workflow.ts) | `board.create-ticket` und `workflows.start` sind beide als nicht idempotent markiert. Erneutes Senden kann weitere Objekte erzeugen. Die koordinierte Aufnahme, die Vergabesicherung und der Wiederanlauf brauchen eigene Prüfungen. CLI und MCP benutzen dieselben Regeln wie die Oberfläche. |
-| [Lokaler PR und Ticketbezug](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md) und [Verknüpfungsoperation](../../../src/shared/plugins/pull-requests/operations.ts) | Das vorhandene Modell erlaubt mehrere Tickets je PR. Die 1:1-Regel gilt nur für neue Factory-Aufträge. `pull-requests.link-tickets` verknüpft bestehende Datensätze. Es ist kein Befehl für eine vollständige Neuanlage. |
+| [Lokaler PR und Ticketbezug](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md) und [Verknüpfungsoperation](../../../src/shared/plugins/pull-requests/operations.ts) | Das vorhandene Modell erlaubt mehrere Tickets je PR. Die 1:1-Regel gilt für neue Einzelaufträge. Ein Paket erfordert eine ausdrückliche Zuordnung. `pull-requests.link-tickets` verknüpft bestehende Datensätze. Es ist kein Befehl für eine vollständige Neuanlage. |
 | [Session-Zielbild](../../../docs/adr/0066-zielbild-der-session.md), [PR 30](https://github.com/Luis85/Minimap-Fork/pull/30) und [Projektstart](../../remote-control/specs/projektstart.md) | Minimap bleibt projektweiter Ansprechpartner. Der Factory-Orchestrator beauftragt, der Ticket-Workflow startet über den Session-Dienst. Dieser führt das Register. Der Worker bleibt Owner seines Chats. Hat der Mensch im Worker-Chat geschrieben, darf der Workflow ihn nicht mehr selbst anhalten. Die Vergabe wartet auf eine sichere Übergabe. |
 | [Arbeitsstände](../../../docs/adr/0032-arbeitsstaende-und-worktrees.md), [bestätigter Git-Baum](../../../docs/adr/0023-bestaetigter-commit.md) und [PR-Plattform](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md) | Eine Lieferung ist ein prüfbarer lokaler Stand. Das Einrichten erteilt keine pauschale Commit- oder Push-Freigabe. Veröffentlichung nutzt den vorhandenen Weg mit bestätigtem Konto, Ziel und Inhalt. Auch spätere Änderungen an einem veröffentlichten Draft bleiben bis zur jeweiligen Übertragung lokal. |
-| [Ein Rechner je PR](../../../docs/adr/0052-ein-rechner-beansprucht-einen-pull-request.md) und [F4 zur Pause des Autopiloten](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/specs/factory-am-backlog.md) | Der erste Schnitt ist lokal. Er ersetzt keinen Anspruch für mehrere Rechner. Bei einem fremden Anspruch oder konkurrierender Arbeit wartet die Factory. Ein veröffentlichter Draft wird nicht automatisch einem Autopiloten übergeben. |
+| [Ein Rechner je PR](../../../docs/adr/0052-ein-rechner-beansprucht-einen-pull-request.md) und [F4 zur Pause des Autopiloten](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/specs/factory-am-backlog.md) | Die Rechnerreservierung des PR-Autopiloten bleibt bestehen. Ein fremder oder ungeklärter Anspruch sperrt das Ticket auch für die Factory. Ein veröffentlichter Draft startet keinen zweiten Bearbeitungsweg. |
 
 ## Vor dem Bau nachweisen
 
