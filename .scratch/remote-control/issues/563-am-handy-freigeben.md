@@ -41,3 +41,4 @@ Plan: [Reviews und Mergen am Handy](../specs/reviews-und-mergen.md) · Verwandt:
 ## Comments
 
 - 01.01.2027, Product Manager: Angelegt auf Auftrag des Nutzers. Der Name des Rechts ist ein Vorschlag.
+- 01.01.2027, Product Manager: **Vom Nutzer entschieden („ja, eigenes recht je gerät“):** Freigeben und Übernehmen brauchen ein eigenes Recht je Gerät, anfangs aus. Offen ist nur noch der Clickdummy.

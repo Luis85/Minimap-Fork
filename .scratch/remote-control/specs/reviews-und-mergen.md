@@ -43,7 +43,7 @@ Gelesen auf `main` `b12968a31a`, nichts ausprobiert.
 
 1. **Ein Weg.** Das Handy benutzt dieselben Aktionen im Hauptprozess wie das Fenster, keine eigene Fassung der Regeln.
 2. **Freigeben und Übernehmen bleiben zwei Schritte** (ADR 0039).
-3. **Ein eigenes Recht** je Gerät, „Pull Requests freigeben und übernehmen“, anfangs aus, auch bei schon gekoppelten Geräten. Befunde schreiben geht mit „Sessions starten“. (Vorschlag)
+3. **Ein eigenes Recht** je Gerät, „Pull Requests freigeben und übernehmen“, anfangs aus, auch bei schon gekoppelten Geräten. (Nutzer, 01.01.2027: „ja, eigenes recht je gerät“) Befunde schreiben geht mit „Sessions starten“ (Vorschlag).
 4. **Übernehmen schließt kein Ticket** und löscht keinen Branch.
 5. Damit gilt Entscheidung 5 aus [ausbau.md](ausbau.md) („Kein Merge, keine Freigabe, kein Kommentar vom Handy“) nicht mehr.
 
@@ -70,6 +70,6 @@ Davor ein Clickdummy für alle fünf: Review lesen, Befund schreiben, freigeben,
 
 | Gate | Urteil | Nächster Nachweis |
 | --- | --- | --- |
-| G3 | offen | Der Nutzer bestätigt Regel 3 und F1 |
+| G3 | offen | Das eigene Recht ist am 01.01.2027 entschieden; offen ist F1, nur für 564 |
 | G4 | offen | Clickdummy am iPhone bedient |
 | G6 | offen | Nach G3 und G4 stehen 561, 562, 563 und 322 auf `ready-for-agent` |
