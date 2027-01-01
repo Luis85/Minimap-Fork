@@ -102,6 +102,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
     expect(cliSpy).not.toHaveBeenCalled()
     expect(startCommand).toHaveBeenCalledOnce()
     expect(localTerminals.takeDirectCommand(fixedId, owner)).toEqual({
+      abandon: expect.any(Function),
       instanceId: 'gemini',
       command: {
         file: '/opt/homebrew/bin/agy',

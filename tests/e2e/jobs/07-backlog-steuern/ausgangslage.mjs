@@ -18,9 +18,18 @@ import {
 import { host } from '../../support/driver.mjs'
 import { environmentReady, project, sidebarTab, pick, withDialogs, switchToNewWindow } from '../../support/shared.mjs'
 import { folderKey, gitPath } from '../../support/folders.mjs'
-import { restoreAgents, runAgents, setSettings } from '../../support/start-state.mjs'
+import { agentsFile, restoreAgents, runAgents, setSettings } from '../../support/start-state.mjs'
 
-export { agentsFile } from '../../support/start-state.mjs'
+export { agentsFile }
+
+/** Auch nach dem Zurücksetzen der Liste kennt das Profil frühere Starts. Jeder neue Auftrag
+ * hat seine eigene Anbieterkennung. Genau diese muss am Ticket und im Verlauf stehen. */
+export async function startedSession(attachId) {
+  const agents = JSON.parse(await readFile(agentsFile, 'utf8')).filter((agent) => agent.id === attachId)
+  expect(agents).toHaveLength(1)
+  expect(agents[0].sessionId).toBeTruthy()
+  return agents[0].sessionId
+}
 
 export const scratch = join(project, '.scratch')
 /** Die geteilte Workflow-Konfiguration des Ordners. */
@@ -171,7 +180,7 @@ const gitHead = join(project, 'HEAD')
 /** Neben dem Ordner legt Minimap die Worktrees an; der des Tickets #02 heißt `alpha-02`. */
 const worktreesDir = join(e2eRoot, `${projectName}.worktrees`)
 export const autopilotWorktree = join(worktreesDir, 'alpha-02')
-/** Die Session, die das Ersatzteil von `claude --bg` für den Autopilot startet. */
+/** Die vorbereitete Session für den Lauf über der Zeitgrenze. */
 export const autopilotSession = '00000000-0000-4000-8000-000000000030'
 /** Wie Git Ordner nennt: unter Windows mit `/`. */
 const head = 'd'.repeat(40)

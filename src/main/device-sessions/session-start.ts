@@ -251,12 +251,14 @@ export function sessionStarter({
     // Ein Start von Hand teilt den Ordner wie am Rechner (ADR 0024); das Handy zeigt vorher, ob dort jemand arbeitet.
     const attended = !(place.kind === 'existing' && place.alone)
     const shared = { gate, current: valid, permission: valid, attended, checkReferences, promptText }
-    const sent = await nativeStarts
-      .send(item, draft, { ...shared, onUnclear: (error) => failed(error, prompt) })
-      .catch((error: unknown) => failed(error, prompt))
+    const sent = await nativeStarts.send(item, draft, shared).catch((error: unknown) => {
+      const refusal = failed(error, prompt)
+      // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).
+      return item.entry.conversation.history.some((turn) => turn.commandId === request) ? undefined : refusal
+    })
     // Ungewiss: Der Auftrag kann angekommen sein. Der Chat bleibt und zeigt es selbst.
     const sure = !watch.signal.aborted || !alreadyStarted(root, request)
-    if ('value' in sent || sent.reason === 'unclear' || !sure) return { value: sessionId }
+    if (!sent || 'value' in sent || sent.reason === 'unclear' || !sure) return { value: sessionId }
     return drop(sent.reason === 'failed' ? sent.reason : refusalOf(sent.reason))
   }
 

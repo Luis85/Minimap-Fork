@@ -95,7 +95,7 @@ export function dependencies(
     data: claudeData(places, { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }, fakeFileWatcher()),
     files: environmentFiles,
     sessionIdOf,
-    terminals: { beginStart: terminals.beginStart, prepareSession: testPreparation() },
+    terminals: { ...terminals, prepareSession: testPreparation() },
     worktrees: noWorktrees()
   }
 }

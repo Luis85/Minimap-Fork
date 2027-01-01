@@ -17,12 +17,7 @@ async function discard(store: Store, item: Item) {
 }
 
 /** Der erste Auftrag benutzt dasselbe Startprotokoll wie ein Folgeauftrag. */
-async function deliver<T extends object>(
-  item: Item,
-  commandId: string | undefined,
-  send: () => Promise<T>,
-  onUnclear?: (error: unknown) => void
-) {
+async function deliver<T extends object>(item: Item, commandId: string | undefined, send: () => Promise<T>) {
   const recorded = () =>
     commandId !== undefined && item.entry.conversation.history.some((turn) => turn.commandId === commandId)
   try {
@@ -31,7 +26,6 @@ async function deliver<T extends object>(
     return reply
   } catch (error) {
     if (recorded()) {
-      onUnclear?.(error)
       return { reason: 'unclear' } as const
     }
     throw error
@@ -61,10 +55,8 @@ export const nativeStarts = {
   discard,
   send: sendNative
 }
-export function sendNative(
-  item: Item,
-  draft: Parameters<typeof startNative>[1],
-  options: Parameters<typeof startNative>[2] & { onUnclear?: (error: unknown) => void }
-) {
-  return deliver(item, draft.commandId, () => startNative(item, draft, options), options.onUnclear)
+// Fenster und Geräte erhalten die ursprüngliche Fehlermeldung. Der Kontext verbucht
+// den Ausgang über seinen eigenen Übergabebeleg in startNative.
+export function sendNative(...args: Parameters<typeof startNative>) {
+  return startNative(...args)
 }
