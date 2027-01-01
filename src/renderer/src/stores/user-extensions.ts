@@ -49,7 +49,7 @@ import { nameIn } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { manifestToPlugin, textIn, type UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { switchedOff } from '../../../shared/plugins/order'
-import { ownerOf, pagesOf } from '../../../shared/plugins/registry'
+import { ownerOf } from '../../../shared/plugins/registry'
 import type { SettingValue } from '../../../shared/extension-api/api'
 import { createExtensionApi } from '../../../shared/extension-api/client'
 import { instanceKeyOf } from '../../../shared/extension-api/discover'
@@ -68,6 +68,7 @@ import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { statusWords } from '../extensions/status-words'
 import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
 import type { PaneKindHost } from '../extensions/user-pane-kinds'
+import { userActions } from '../extensions/user-actions'
 import { userKeyParts } from '../extensions/user-keys'
 import { readCount } from '../extensions/user-counts'
 import { userSlotOf, type StandInReactivity, type UserContainers } from '../extensions/user-slots'
@@ -84,18 +85,6 @@ import { useUserExtensionStatusStore } from './user-extension-status'
 type Started = ReturnType<typeof lazyExtension>
 type RunResult = Awaited<ReturnType<Started['run']>> | Refused<'not-running'>
 type PageResult = Awaited<ReturnType<Started['page']>> | Refused<'not-running'>
-
-/** Ein Beitrag für die Suche: ein Befehl oder das Öffnen einer Seite. */
-interface ExtensionAction {
-  /** `<id>.<befehl>` bzw. `<id>.<seite>`: der Name im Register (`nameIn`). */
-  id: string
-  title: string
-  kind: 'command' | 'page'
-  /** Die `id` der Erweiterung. */
-  plugin: string
-  /** Der Name des Befehls bzw. der Seite in der Erweiterung. */
-  own: string
-}
 
 /** Eine Nutzer-Erweiterung der Liste mit ihrem Beschreiber aus dem Manifest. */
 interface Described {
@@ -495,25 +484,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     )
   )
 
-  /** Befehle (auch die des Menüs, erweiterungen/28) und Seiten der laufenden, für die Suche; Titel aus ihrem Katalog (Q19). */
-  function actions(language: Language): ExtensionAction[] {
-    return runningUsers.value.flatMap(({ plugin, manifest }) => {
-      const commands = Object.entries(manifest.contributes.commands).map(([own, spec]) => ({
-        id: nameIn(plugin, own),
-        own,
-        plugin: plugin.id,
-        kind: 'command' as const,
-        title: textIn(plugin.messages[language], spec.title)?.text ?? own
-      }))
-      const pages = pagesOf([plugin]).flatMap((id) => {
-        const own = ownerOf([plugin], 'pages', id)?.own
-        if (own === undefined) return []
-        const title = titleOf(plugin, own, language)?.text ?? own
-        return [{ id, own, plugin: plugin.id, kind: 'page' as const, title }]
-      })
-      return [...commands, ...pages]
-    })
-  }
+  const actions = (language: Language) => userActions(runningUsers.value, language)
 
   /** Warum eine nicht läuft, wenn sie fehlschlug (auch `name-conflict` aus dem Register); sonst `undefined`. */
   function failureOf(id: string): FailureReason | undefined {

@@ -93,19 +93,24 @@ export function createPluginCommands({ settings, mayDisable, selected, failed }:
     settings.change({ key: 'pluginSwitches', value: { ...current(), [id]: value } }, sender)
     return current()[id] === value
   }
-  async function switchPlugin({ id, action }: SwitchRequest, sender: WindowConnection): Promise<boolean> {
-    if (pending || sender.isClosed()) return false
+  function switchable({ id, action }: SwitchRequest, sender: WindowConnection): string | undefined {
+    if (sender.isClosed() || (action === 'retry' && !failed(id))) return undefined
     const plugin = core.find((one) => one.id === id)
-    const instance = plugin?.id ?? selected(id, sender)
-    if (!instance || plugin?.switch === 'fixed') return false
+    if (plugin?.switch === 'fixed') return undefined
+    return plugin?.id ?? selected(id, sender)
+  }
+
+  async function switchPlugin(request: SwitchRequest, sender: WindowConnection): Promise<boolean> {
+    if (pending) return false
+    const instance = switchable(request, sender)
+    if (!instance) return false
+    const { id, action } = request
     if (action === 'enable') return write(id, 'on', sender)
-    if (action === 'retry' && !failed(id)) return false
     if (isSwitchedOff(id, core, current())) return action === 'disable'
     pending = true
     try {
-      if (!(await mayDisable(id, sender)) || sender.isClosed()) return false
-      if (!plugin && selected(id, sender) !== instance) return false
-      if (action === 'retry' && !failed(id)) return false
+      if (!(await mayDisable(id, sender))) return false
+      if (switchable(request, sender) !== instance) return false
       if (!write(id, 'off', sender)) return false
       return action === 'disable' || write(id, 'on', sender)
     } finally {

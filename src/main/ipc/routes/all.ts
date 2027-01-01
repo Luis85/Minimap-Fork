@@ -29,8 +29,7 @@ import { disposeAll } from '../../lifecycle'
 import { mainPlugins } from '../plugins'
 import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
-import { createPluginCommands } from '../plugins/plugin-service'
-import { createSwitchOff } from '../plugins/switch-off'
+import { pluginControls } from './plugin-controls'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
@@ -156,8 +155,6 @@ export function routeAll(
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
-  // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
-  const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
   // im Erweiterungs-Host.
   const { contributions, capabilities, settings, coreApi, extensionHost } = parts
@@ -182,12 +179,6 @@ export function routeAll(
   })
   // Die Projektkarte liest Pull Requests nur, solange deren Erweiterung läuft.
   parts.connectExtensions?.(plugins)
-  const { switchPlugin } = createPluginCommands({
-    settings,
-    mayDisable: switchOff.mayDisable,
-    selected: (id, sender) => parts.userExtensions.keyOf(id, registry.environmentOf(sender)?.path),
-    failed: (id) => plugins.failures().has(id)
-  })
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
@@ -209,10 +200,8 @@ export function routeAll(
         ...parts,
         claude: claudeStatus,
         shell: system.shell,
-        switchOff,
         plugins,
-        switchPlugin,
-        coreLifecycle: extensionHost.coreLifecycle ?? (() => [])
+        ...pluginControls(parts, plugins)
       }),
       routeProjectKit(router, operations),
       routeProjectMap(router, operations),

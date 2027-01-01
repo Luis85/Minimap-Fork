@@ -27,6 +27,13 @@ function coreList(read: Read, switches: PluginSwitches): Row[] {
   })
 }
 
+function blocked(one: UserExtension, switches: PluginSwitches, failures: ReadonlyMap<string, FailureReason>) {
+  if (one.state.kind === 'failed') return one.state.reason
+  if (one.state.kind !== 'ready') return one.state.kind
+  if (isSwitchedOff(one.id, corePlugins, switches)) return 'off'
+  return failures.get(instanceKeyOf(one))
+}
+
 /** Das Profil darf keinen Anbieter aus einem Projekt verwenden. */
 function group(
   list: UserExtension[],
@@ -37,16 +44,9 @@ function group(
   failures: ReadonlyMap<string, FailureReason>
 ) {
   const rows: Row[] = list.map((one) => {
-    const { id, state } = one
+    const { id } = one
     const key = instanceKeyOf(one)
-    const reason =
-      state.kind === 'failed'
-        ? state.reason
-        : state.kind !== 'ready'
-          ? state.kind
-          : isSwitchedOff(id, corePlugins, switches)
-            ? 'off'
-            : failures.get(key)
+    const reason = blocked(one, switches, failures)
     const lifecycle =
       !reason && one.manifest?.main && (scope === 'profile' || one.scope) ? read.lifecycle(key) : 'registered'
     return { id, scope, lifecycle, ...(reason && { reason }) }
