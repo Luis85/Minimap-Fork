@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-docs-befunde-fork-session-dienst-48efe06"
 title: "Tickets zu den Befunden aus dem Session-Dienst im Fork und #428"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2027-01-01T19:55:54.358Z"
@@ -13,21 +13,21 @@ branch: "docs/befunde-fork-session-dienst"
 base: "main"
 worktree: ".claude/worktrees/docs-befunde-fork-session-dienst"
 created_at: "2027-01-01T19:55:54.358Z"
-updated_at: "2027-01-01T19:56:16.639Z"
+updated_at: "2027-01-01T20:22:25.756Z"
 github:
   number: 470
   url: "https://github.com/MichaelKayos/Minimap/pull/470"
   node_id: "PR_kwDOWAAyNc8AAAABcKFAHw"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "863f33abdb86bf330f104c6b0cfd0ac56808f4ab"
+  head_sha: "4cc7d00cf1916ed757d13fbf76eb9f9f539acf60"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 22
     failing_names: []
-  additions: 175
+  additions: 218
   deletions: 0
   changed_files: 5
-  commits: 1
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T19:56:12Z"
-  updated_at: "2027-01-01T19:56:16Z"
+  updated_at: "2027-01-01T20:22:25Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T19:56:16.639Z"
+  synced_at: "2027-01-01T20:22:25.756Z"
 ---
 
 # Tickets zu den Befunden aus dem Session-Dienst im Fork und #428
 
-`pr-docs-befunde-fork-session-dienst-48efe06` · [#470](https://github.com/MichaelKayos/Minimap/pull/470) · Stufe: in-development
+`pr-docs-befunde-fork-session-dienst-48efe06` · [#470](https://github.com/MichaelKayos/Minimap/pull/470) · Stufe: in-review
 
 ## Worum es geht
 
@@ -73,7 +73,7 @@ github:
 
 ## Tickets
 
-- `.scratch/sessions/issues/138-unklarer-nativer-chat-bleibt-nach-absturz-gesperrt.md` · neu, in Triage
+- `.scratch/sessions/issues/138-unklarer-nativer-chat-bleibt-nach-absturz-gesperrt.md` · neu, zum Bau frei
 - `.scratch/sessions/issues/139-prozessnachweis-fuer-macos-und-windows.md` · neu, in Triage
 - `.scratch/testarchitektur/issues/124-probe-entfernen-inbox-kennt-den-testhelfer.md` · neu, in Triage
 - `.scratch/testarchitektur/issues/125-projektkarte-liest-akte-unter-windows-nicht-neu.md` · neu, in Triage
@@ -101,8 +101,8 @@ github:
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:push`
-- [ ] `Entwurf grün` auf dem letzten Commit
+- [x] `npm run check:push`
+- [x] `Entwurf grün` auf `4cc7d00cf1`; volle CI folgt mit dem Bereitstellen
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
