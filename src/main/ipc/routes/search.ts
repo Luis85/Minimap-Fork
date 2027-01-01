@@ -2,7 +2,7 @@
 import { search } from '../../../shared/contract/search'
 import { linkExcerpt } from '../../explorer'
 import { Scope } from '../../lifecycle'
-import type { ConnectionScope, ScopeOf } from '../../page/connection-scope'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import { publish } from '../../page/publish'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
@@ -18,27 +18,37 @@ interface SearchParts extends WindowServiceParts {
   log: Pick<Logger, 'error'>
 }
 
+/** Die Verbindung hält nur das Abonnement. Suchläufe und Index gehören der Umgebung. */
+class Subscription implements Disposable {
+  current?: Scope
+  dispose(): void {
+    this.current?.dispose()
+    delete this.current
+  }
+}
+
 /** Je Suchart ein Lauf pro Fenster. Auch wenn er von selbst endet, gibt er den Dienst sofort frei. */
 function windowSearch<Name extends 'fileSearch' | 'textSearch'>(parts: SearchParts, name: Name) {
-  const running = new WeakMap<ConnectionScope, Scope>()
+  const running = new WindowPart<Subscription>()
   const inWindow = windowServices(parts)
   return {
-    stop: (_input: unknown, sender: WindowConnection) => running.get(parts.scopeOf(sender))?.dispose(),
+    stop: (_input: unknown, sender: WindowConnection) => running.find(parts.scopeOf(sender))?.dispose(),
     start(
       sender: WindowConnection,
       run: (service: KernelServices[Name], subscriber: object, done: () => void) => Disposable
     ) {
       const window = parts.scopeOf(sender)
-      running.get(window)?.dispose()
+      running.find(window)?.dispose()
       const here = inWindow(sender)
       if (!window.alive || 'reason' in here) return
-      const scope = new Scope(parts.log, 'Suche beenden', window)
-      running.set(window, scope)
+      const scope = new Scope(parts.log, 'Suche beenden')
+      const subscription = running.of(window, () => new Subscription())
+      subscription.current = scope
       const controller = new AbortController()
       scope.own({ dispose: () => controller.abort() })
       const service = here.until(controller.signal, name)
       if ('reason' in service) return scope.dispose()
-      scope.own(run(service, window, scope.dispose))
+      scope.own(run(service, subscription, scope.dispose))
     }
   }
 }
