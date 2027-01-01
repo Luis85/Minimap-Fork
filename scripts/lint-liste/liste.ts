@@ -7,16 +7,16 @@ export interface Befund {
   filename: string
   labels: readonly { span: { line: number } }[]
 }
-export interface Stelle {
+interface Stelle {
   datei: string
   zeilen: number[]
 }
-export interface Regel {
+interface Regel {
   name: string
   anzahl: number
   stellen: Stelle[]
 }
-export interface Liste {
+interface Liste {
   anzahl: number
   /** Regeln mit Befunden, die mit den wenigsten zuerst: Sie sind am schnellsten fertig. */
   regeln: Regel[]
