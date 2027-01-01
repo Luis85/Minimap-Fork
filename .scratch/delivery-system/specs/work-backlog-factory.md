@@ -10,7 +10,7 @@ Designentwurf vom 01.01.2027 · Delivery System S · Profilvorschlag `komplex` w
 
 Im Projekt Nordlicht ist der CSV-Export bereits priorisiert. Die Factory bestätigt den Eingang, verknüpft das neue Ticket mit seinem lokalen Draft-PR und zeigt, wann es an die Reihe kommt. Eine zweite Eingabe zum gleichen Ticket ergänzt den Auftrag. Liefert der Worker die Änderung, prüft ein frischer Einsatz derselben Vorlage genau diesen Stand. Du bekommst ein Ergebnis mit Prüfurteil und entscheidest über Abnahme und Veröffentlichung getrennt.
 
-[Beispiel mit zwei Epics durchspielen](work-backlog-factory-ablauf.md) · [Daten, Ereignisse und Wiederanlauf](work-backlog-factory-architektur.md)
+[Factory einrichten](work-backlog-factory-konfiguration.md) · [Beispiel mit zwei Epics durchspielen](work-backlog-factory-ablauf.md) · [Daten, Ereignisse und Wiederanlauf](work-backlog-factory-architektur.md)
 
 ## Wie die Entwürfe zusammenhängen
 
@@ -77,12 +77,13 @@ flowchart TD
 
 **Vorschläge für das Designreview**
 
+- Ein gemeinsamer Workflow im ausgewählten Umfang. Die Factory schlägt zu den Rollen des Workflows passende Agenten und Vorlagen vor. [Einrichtung am Beispiel Nordlicht](work-backlog-factory-konfiguration.md#wie-aus-einer-rolle-ein-einsatz-wird)
 - Die Factory arbeitet nur im ausdrücklich aktivierten Umfang. Bestehende Tickets können bei der Einrichtung einbezogen werden. Ein klarer Wunsch außerhalb der Prioritäten bleibt sichtbar, bis der Mensch ihn zuordnet. Die Factory vergibt selbst keinen Epic- oder Feature-Rang.
 - Das erste Inkrement endet an der lokalen Abnahme. Merge und Schließen bleiben eigene, geschützte Schritte. Die späteren Optionen aus [F1 und F2](../issues/19-mergen-und-schliessen-durch-das-team.md) sind beide aus.
 
 ## Anforderungen
 
-- **A1** · muss · Die Einrichtung bindet die Workflow-Fassung, Rollen, Worker-Vorlage, Kapazität und erlaubten Umfang. Eine Vorschau hat keine Außenwirkung. · Quelle: Nutzerauftrag, [Einrichtung](../issues/15-workflow-factory-einrichten.md)
+- **A1** · muss · Die Einrichtung bindet die Workflow-Fassung, Rollen, Worker-Vorlage, Kapazität und den erlaubten Umfang. Die Vorschau zeigt fehlende Rollen und Rechte je Schritt und hat keine Außenwirkung. · Quelle: Nutzerauftrag, [Einrichtung](../issues/15-workflow-factory-einrichten.md)
 - **A2** · muss · Wünsche, Feedback und Priorisierungen kommen über die Inbox an und bleiben mit Entscheidung und Wirkung im Journal nachvollziehbar. · Quelle: Nutzerauftrag
 - **A3** · muss · Aus einem eindeutigen neuen Wunsch entsteht genau ein lokales Paar. Klärung, Wiederholung, Korrektur und erneutes Prüfen behalten die Identität des Auftrags. · Quelle: Nutzerentscheidung zur Aufnahme
 - **A4** · muss · Menschliche Epic- und Feature-Ränge haben Vorrang. Innerhalb des ersten ausführbaren Features zählt in dieser Reihenfolge, ob ein Ticket andere freigibt, ob es begonnen wurde und wie alt es ist. Die Auswahl gilt für den nächsten Start. · Quelle: Nutzerentscheidungen zur Auswahl

@@ -6,6 +6,8 @@ Durchspielbeispiel mit erfundenen Daten. **Nordlicht** ist ein lokales Projekt. 
 
 ## Einrichtung im Work Backlog
 
+[Einstellungen und Vorschau am vorhandenen Backlog](work-backlog-factory-konfiguration.md#vorschau-mit-bestehenden-tickets)
+
 | Feld | Auswahl für Nordlicht |
 | --- | --- |
 | Factory | Nordlicht · lokaler Betrieb auf diesem Rechner |

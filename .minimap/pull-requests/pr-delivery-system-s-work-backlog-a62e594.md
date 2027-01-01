@@ -19,7 +19,7 @@ branch: "delivery-system/s-work-backlog-factory"
 base: "delivery-system/v1"
 worktree: ".claude/worktrees/delivery-system-s-work-backlog-factory"
 created_at: "2027-01-01T17:15:48.249Z"
-updated_at: "2027-01-01T18:02:45.472Z"
+updated_at: "2027-01-01T18:29:49.021Z"
 github: null
 ---
 
@@ -59,14 +59,14 @@ flowchart TD
 
 - Einen konkreten Wunsch, eine unklare Nachricht und Feedback zu laufender Arbeit vergleichen.
 - Das erste Epic blockieren und während des Ersatzauftrags die Frage beantworten.
-- Für dasselbe Feature zwei begonnene Tickets und ein Ticket mit abhängiger Arbeit vergleichen.
+- Eine nur lesende Worker-Vorlage auswählen und den betroffenen Schritt in der Vorschau prüfen.
 - Eine Prüfung mit Befund durchspielen. Nach einer Korrektur und einem weiteren Befund müssen Stand und beide Befunde vorliegen.
 - Den Weg vom Journal zum lokalen Draft-PR und zurück zum Ergebnis verfolgen.
 
 ## Offen
 
-- Ablauf und technische Grenzen mit dem Nutzer durchgehen. Die Umsetzung ist nicht beauftragt.
-- Ziel für den Branch ist der Fork `Luis85/Minimap-Fork`. Ein Merge und die Umsetzung bleiben offen.
+- Besetzung der Rollen, Umfang des Ticket-Workflows und Übernahme bereits verknüpfter Arbeit abstimmen.
+- Die Änderungen bleiben im Fork `Luis85/Minimap-Fork`. Umsetzung und Merge sind nicht beauftragt.
 
 ## Änderungen
 
@@ -74,6 +74,7 @@ flowchart TD
 <summary>Für Reviewer</summary>
 
 - [Work Backlog Factory](../../.scratch/delivery-system/specs/work-backlog-factory.md) beschreibt das erste Inkrement und seine Grenzen.
+- [Einrichtung und Vorschau](../../.scratch/delivery-system/specs/work-backlog-factory-konfiguration.md) zeigt an einem vorhandenen Backlog, welche Rollen und Rechte der Ticket-Workflow voraussetzt.
 - [Beispieldurchlauf](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md) und [Software-Design](../../.scratch/delivery-system/specs/work-backlog-factory-architektur.md) zeigen die Auswahl, die getrennte Prüfung und den Wiederanlauf.
 - Der Entwurf ergänzt die vorhandenen Pläne für Einrichtung und Kommunikation. App, aktive Workflows und Teamkonfiguration bleiben unverändert.
 
@@ -86,7 +87,7 @@ flowchart TD
 
 - Der [Prüfplan](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md) enthält die offenen Kriterien für das Designreview.
 - Alle zehn Anforderungen sind mit dem Designticket verknüpft. Die fünf Designprüfungen und sechs Abnahmekriterien sind offen.
-- `npm run check:fast -- origin/delivery-system/v1` im lokalen Arbeitsstand bestanden. 2.444 Tests, 100 Dateien. Die Typprüfung entfiel für die reine Dokumentationsänderung.
+- `npm run check:fast -- origin/delivery-system/v1` zur Einrichtung und Rollenzuordnung. 2.441 von 2.444 Tests bestanden, drei Zeitüberschreitungen. Beim [Nachlauf beider betroffenen Dateien](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md#comments) mit einem Worker bestanden alle 27 Tests mit unveränderten Zeitgrenzen. Die Prüfung mit `oxlint` war erfolgreich. Die Typprüfung entfiel für die reine Dokumentationsänderung.
 - `npm run quality:change -- --base origin/delivery-system/v1` hat die Änderung als Dokumentation erkannt und die Codeanalyse ausgelassen.
 - Keine GitHub-CI und kein Test eines laufenden Factory-Workflows. Gegenstand ist der Entwurf.
 

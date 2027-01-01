@@ -1,6 +1,6 @@
 # Software-Design der Work Backlog Factory
 
-[Vom Wunsch zur Abnahme](work-backlog-factory.md) · [Beispieldurchlauf und Gegenproben](work-backlog-factory-ablauf.md)
+[Vom Wunsch zur Abnahme](work-backlog-factory.md) · [Einrichtung und Vorschau](work-backlog-factory-konfiguration.md) · [Beispieldurchlauf und Gegenproben](work-backlog-factory-ablauf.md)
 
 Entwurf für das erste Inkrement. Die folgenden Verantwortlichkeiten und Schlüssel sind Vorschläge. Der Plan ändert weder ein Datenformat noch einen ausführbaren Workflow.
 
@@ -26,6 +26,23 @@ Im Beispiel wählt der Mensch die Fassung „Vom Wunsch zur Abnahme · 1“. Sie
 | Abnehmen oder zurückgeben | Mensch | Zusammengeführtes Ergebnis und Urteil | Lokal entscheiden oder begründete Änderung am selben Auftrag anfordern. |
 
 Ein späterer Workflow kann einen Schritt fest an einen anderen zugelassenen Agenten binden. Fehlt diese Rolle oder die passende Vorlage, nennt die Vorschau den ungedeckten Schritt. Eine spontane Auswahl mit weitergehenden Rechten ist ausgeschlossen.
+
+### Vom Workflow zur ausführbaren Konfiguration
+
+| Ebene | Bestehende Grundlage | Vorschlag für die Factory |
+| --- | --- | --- |
+| Prozess | [Veröffentlichte Workflow-Fassung](../../../docs/workflows.md), [Knoten und Bahnen](../../../src/shared/workflows/model.ts) | Pro Arbeitsschritt eine stabile Knoten-ID mit Rolle, erlaubter Spalte, geforderten Eingaben, Abschluss und Rückweg. Der Ablauf bleibt im Workflow. Die Factory hält Verweise. |
+| Besetzung | `agentId` eines Agentenknotens, `suggestedAgentId` einer Bahn und [Agentenprofile](../../../.minimap/agents/) | Ein Vorschlag für die Besetzung wird erst mit der bestätigten Zuordnung verbindlich. Ein unpassendes festes Ziel blockiert die Aktivierung. |
+| Ausführungsplan | [Ziele](../../../src/shared/workflows/effects.ts) und [lokale Rechte](../../../src/main/workflows/policy/plan.ts) je Aufgabe | Workflow-ID und Fassung, Knoten-ID, Rollenbindung, Profil- und Vorlagenrevision, Anbieter, Rechte je Schritt und Projektumfang zusammen prüfen. Das Ergebnis hat eine eigene Konfigurationsrevision. |
+| Ticket-Lauf | [Laufjournal und Ereignisse](../../../docs/workflows.md#ereignisse-der-läufe) | Der Auftrag bindet diese Revision. Je Ausführung entstehen eigene Einsatz-ID, Session und Workspace. Die Priorität und laufende Sperren liest der Koordinator vor jeder Vergabe neu. |
+
+Der Einrichtungsworkflow erstellt den Plan aus den bestätigten Angaben. Eingaben aus der [Teamdatei](../issues/13-teamdatei-mit-ort-und-rechten.md) können Vorschläge liefern. Die [Board-Konfiguration](../../../.minimap/workflow.json) liefert die Spalten. Sie enthält keinen ausführbaren Ticket-Prozess. Ein übereinstimmender Titel von Spalte und Knoten ist kein stabiler Verweis.
+
+**Beispiel für einen gespeicherten Bezug.** Auftrag `export/17` verwendet die Konfigurationsrevision 4. Diese wählt die Fassung 1 des Ticket-Workflows. Der Knoten „Prüfen“ benötigt die Worker-Vorlage „Produktarbeit“ in Revision 3, eine neue Session und Leserechte an der Lieferung. U17 liefert E1. Erst bei der Vergabe entsteht der Prüfeinsatz P17 für E1. Eine neue Epic-Reihenfolge ändert, wann P17 starten darf. Auftrag und gewählte Fassungen bleiben erhalten.
+
+**Vor der Aktivierung.** Der Kern prüft dieselben Regeln für Vorschau und Ausführung, wie in [ADR 0041](../../../docs/adr/0041-deklarative-entscheidungen.md) beschrieben. Jede ausführbare Verzweigung braucht ein Ziel, zulässige Rechte und einen Abschluss. Zu jedem Rückweg gehört eine Grenze oder eine konkrete Entscheidung. Profil, Vorlageninhalt und Anbieter müssen zur lokalen Freigabe passen. Für Fassung 1 muss dieselbe Vorlage mit eingeschränkten Rechten in einer frischen Session prüfen können. Andernfalls nennt der Plan den betroffenen Schritt und startet keinen Auftrag.
+
+**Beim Aktivieren.** Ein Vergleich mit der gelesenen Konfigurationsrevision verhindert, dass zwei Fenster einander überschreiben. Ein identischer Auftrag liefert den bestehenden Stand zurück. Bei geänderten Rechten, Rollen oder Umfang verlangt die Factory eine aktuelle Vorschau. Die Umschaltung vom Autopiloten erfolgt erst nach bestätigtem Stillstand. Scheitert der Wechsel, bleibt die neue Vergabe gesperrt. Die Anzeige nennt, welcher Teil bereits ruht.
 
 ## Datenmodell und Zuständigkeit
 
@@ -79,6 +96,8 @@ sequenceDiagram
 
 Der Ablauf zeigt den Erfolgsfall in verkürzter Form. Jede erneute Vergabe durchläuft dieselbe Auswahl. Die Antwort muss die Frage tatsächlich klären. Feedback zu bestehender Arbeit durchläuft keine Neuanlage.
 
+**Übergabe zwischen Workflow und Orchestrator.** Sobald der nächste Knoten einen Worker braucht, hält der Ticket-Lauf seinen Bedarf fest und wartet. Die Factory vergleicht alle offenen Bedarfe, reserviert höchstens einen und erlaubt nur diesem Schritt den Start. Damit kann ein anderer Lauf vor der Prüfung an die Reihe kommen. Eine Rückgabe wird erst nach gesichertem Stand und abgegebenem Schreibrecht wirksam. Die Freigabe des Platzes und das Vormerken des nächsten Bedarfs gehören zum selben lokalen Übergang. Bei einem Abbruch zwischen beiden rekonstruiert der Abgleich die fehlende Seite aus dem gespeicherten Übergang.
+
 ### Anlage mit Wiederanlauf
 
 - **Eingang sichern.** Ein lokaler Koordinator prüft Berechtigung, Absender und Faden. `(Factory, Quelle, Nachrichten-ID)` erkennt Wiederholungen. Dieselbe Kennung mit geändertem Absender oder Inhalt führt zur Klärung. Verschiedene Nachrichten mit gleichem Text sind nicht automatisch derselbe Auftrag. Bei zweifelhaftem Bezug fragt die Factory einmal nach.
@@ -119,6 +138,15 @@ Das Abnahmeangebot verbindet den aktuellen Auftrag mit **Basis, Lieferstand und 
 
 Ein Fehler im Prüflauf ist kein Beleg für einen Fehler im Produkt. Der Orchestrator darf weder ein fehlendes Urteil ersetzen noch durch Umbenennen des Auftrags eine weitere Korrekturschleife eröffnen.
 
+### Wie die Factory lokal prüfen kann
+
+1. **Lieferung sichern.** U17 meldet, was erledigt ist. Minimap liest die tatsächliche Änderung gegen die bekannte Basis und bindet sie an die Kriterien. Zum Stand E1 gehören auch neu angelegte oder gelöschte Dateien im Auftrag. Kann die Lieferung nicht vollständig und isoliert bereitgestellt werden, bleibt sie offen. Ein Satz wie „alle Tests grün“ genügt nicht.
+2. **Prüfauftrag vergeben.** Genau eine Stelle darf die Prüfung für denselben Auftrag, Stand und dieselben Kriterien starten. Die [automatische unabhängige Prüfung](../../../src/main/independent-review/automatic-review.ts) kann auf die Prüfspalte reagieren. Für ein Factory-Ticket muss sie dieselbe Reservierung beachten. Ein bereits laufender fremder Prüfeinsatz führt zum Abgleich. Der globale Schalter bleibt unverändert.
+3. **Belege unterscheiden.** P17 bewertet die fachlichen Kriterien an der isolierten Lieferung. Der neuere [Stand auf main](https://github.com/Luis85/Minimap-Fork/blob/5f8ed821fbaf62ca3f208942c52aea1c999fe02a/docs/workflows.md#lokale-checks) kennt zusätzlich lokale Checks. Ein [PR-Check](https://github.com/Luis85/Minimap-Fork/blob/5f8ed821fbaf62ca3f208942c52aea1c999fe02a/src/shared/checks/standing.ts) zählt nur für seinen passenden Commit und seine Fassung ohne weitere Änderungen. Eine lokale Lieferung vor dem Commit kann ein Urteil zu E1 tragen. Sie hat damit noch keinen bestandenen PR-Check. Ein erforderlicher fehlender Nachweis bleibt sichtbar.
+4. **Entscheidung vorlegen.** Der Koordinator prüft den Rückgabebezug. Ein vollständiges Urteil ist eine Empfehlung. Abnahme, Rückgabe und Übernahme eines unabhängigen Urteils bleiben beim [Menschen](../../../src/main/ports/board-decisions.ts). Eine Korrektur im laufenden Ticket-Workflow trifft keine dieser Board-Entscheidungen.
+
+**Integrationslücke.** Die [geprüften Bedingungen](../../../src/shared/workflows/facts.ts) eines Promptschritts lesen derzeit GitHub. Eine freie Modellausgabe ist ebenfalls keine bestätigte Workflow-Eingabe. Für die Factory braucht es einen lokal prüfbaren Abschluss mit Bezug zu Auftrag, Einsatz, Lieferung und Belegen. Fehlt er, wartet der Schritt. Auch die [Autopilot-Vorlage](../../../.minimap/templates/automatisch-umsetzen.md) fordert ausdrücklich zum Push auf. Eine eigene Worker-Anweisung muss auf den zugeteilten Workspace und die lokale Rückgabe beschränkt sein. Ausschlaggebend sind die technisch durchsetzbaren Rechte.
+
 ## Journal, Ereignisse und Inbox
 
 Die Inbox hält fest, wer wem antworten soll. Das **Factory-Journal** erklärt dauerhaft den Zusammenhang zwischen Absicht, Entscheidung, Auftrag und Wirkung. Das **Laufjournal** führt die Schritte des Workflows. Der [Ereignisstrom](../../../docs/adr/0027-ereignisse-als-typisierter-strom-mit-journal.md) meldet Änderungen. Seine begrenzte Historie eignet sich nicht als einzige Ablage für Entscheidungen.
@@ -131,6 +159,8 @@ Ein Factory-Journaleintrag trägt eine laufende Nummer, Zeitpunkt, Akteur, Einga
 | `inbox.message-answered` | Ursprüngliche Frage und die bestätigte Antwort | Nur der Wechsel von offen zu beantwortet darf den wartenden Schritt wieder einplanen. Ein zweites Eingangssignal bewirkt nichts. |
 | `ticket.created`, `ticket.changed`, `ticket.moved`, `ticket.review-changed` | Aktueller Ticketstand, Auftrag, Kriterienfassung und belegtes Urteil | Nur ein zulässiger neuer Übergang. Der eigene Journal- oder Ticketvermerk allein löst keinen Folgeprompt aus. |
 | `workflow.run-started`, `workflow.run-waiting`, `workflow.run-resumed`, `workflow.run-ended` | Laufjournal, bestätigter Schritt, Ergebnis und Schreiber | Platz nur nach eindeutigem Übergang freigeben. Ein beendeter Prozess ist kein positives Prüfurteil. |
+| `workflow.task-ended` | Knoten, letzter Prüfpunkt, aktiver Einsatz und belegte Wirkung | `completed` erlaubt den Abgleich. `unknown` hält den Platz bis zur Klärung. Ein späterer eindeutiger Ausgang wird demselben Versuch zugeordnet. |
+| `workflow.activation-changed` und `access.ended` | Wirksame Aktivierung und aktuelle lokale Rechte für die gebundene Fassung | Betroffene Vergaben sperren oder nach bestätigter Aktivierung neu bewerten. Eine erneute Aktivierung erteilt kein fehlendes Einzelrecht. |
 
 Rangänderungen, Pause und Übernahme sind autorisierte Befehle. Nach dem Speichern stoßen sie eine Neubewertung an. Ereignisse melden Fakten. Sie übertragen keine Rechte. Für den ersten Schnitt genügen eine lokale Auswahl und der vorhandene Ereignisstrom, ergänzt um einen Abgleich beim Start und nach Lücken. Neue Ereignisnamen wären ein eigener Vertrag.
 
