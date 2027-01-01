@@ -8,7 +8,7 @@
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
-**Anforderungen:** A1, A4
+**Anforderungen:** A1, A4, A12
 
 Setzt auf der [Einrichtung](../specs/work-backlog-factory-konfiguration.md) aus Ticket 36 auf. Die Angaben je Factory folgen der Teamdatei aus [13](13-teamdatei-mit-ort-und-rechten.md), damit es nur ein Format gibt. Die Ansicht am Handy entsteht zusammen mit [14](14-clickdummy-factory.md).
 
@@ -24,12 +24,15 @@ Worker innerhalb einer Factory auf diesem Rechner bleiben im Modell vorgesehen, 
   - Prüfung: review · Entwurf ohne Subfactory · manual
 - [ ] Speichern startet nichts. Eine Subfactory zu entfernen zeigt vorher, was mit ihrer laufenden Arbeit geschieht.
   - Prüfung: critical · Weg im Entwurf nachvollziehen · manual
-- [ ] Jede Factory ist mit genau einem Repository aus der Liste des Projekts verknüpft, ohne dass man die Adresse erneut eingibt.
-  - Prüfung: standard · Test
+- [ ] Eine Factory lässt sich mit mehreren Repositorys aus der Liste des Projekts verknüpfen, ohne eine Adresse erneut einzugeben. Je Eintrag stehen Rolle (Arbeit, Lieferziel, Abstimmung, nur lesen) und Recht dabei.
+  - Prüfung: review · Entwurf mit Fork, Hauptprojekt und Kanal nachstellen · manual
+- [ ] Jeder neue Eintrag darf nur gelesen werden, bis der Nutzer mehr freigibt. Der Entwurf zeigt als Wort, wohin die Factory schreiben darf.
+  - Prüfung: critical · Weg im Entwurf nachvollziehen · manual
 
 
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
 - 2027-01-01 · Auf Main-Factory und Subfactories umgestellt, zweiter Auftrag. R1 ist entschieden.
-- 2027-01-01 · Neuer Wunsch des Nutzers, gemeldet vom Orchestrator: „Ich brauche in den Settings einen Abschnitt für das Repository Management. Hier kann ich Haupt Repo und Nebenrepos und ihren Zweck hinterlegen und konfigurieren. Dadurch können wir auch ein repo an eine factory verknüpfen“. Die Einrichtung wählt darum ein Repository aus der Liste des Projekts und fragt nicht noch einmal nach der Adresse. Vorschlag: genau eines je Factory, dorthin liefert sie. Der Kanal darf in einem anderen liegen, vorgegeben ist dasselbe. Wohin die Main-Factory Abgenommenes überträgt, ist das Hauptrepository. Die Liste selbst baut ein eigenes Ticket, das der Product Manager anlegt.
+- 2027-01-01 · Neuer Wunsch des Nutzers, gemeldet vom Orchestrator: „Ich brauche in den Settings einen Abschnitt für das Repository Management. Hier kann ich Haupt Repo und Nebenrepos und ihren Zweck hinterlegen und konfigurieren. Dadurch können wir auch ein repo an eine factory verknüpfen“. Die Einrichtung wählt darum ein Repository aus der Liste des Projekts und fragt nicht noch einmal nach der Adresse. Wohin die Main-Factory Abgenommenes überträgt, ist das Hauptrepository. Die Liste selbst baut ein eigenes Ticket, das der Product Manager anlegt.
+- 2027-01-01 · Entschieden vom Nutzer, gemeldet vom Orchestrator: „eine factory muss aber mehrere repos kennen, ansonsten können wir unser aktuelles minimap szenario nicht nachbauen und ausführen.“ Mein Vorschlag, genau eines je Factory, ist damit verworfen.

@@ -73,6 +73,8 @@ Wer Minimap neu einrichtet, kommt ohne Anleitung von den eigenen Konten bis zur 
 - **A9** · muss · Braucht eine Subfactory eine Entscheidung, erreicht die Frage den Nutzer am Handy und seine Antwort die Subfactory. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
 - **A10** · muss · Eine Subfactory bekommt alles, was sie zum Liefern braucht, ohne Handarbeit je Session. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
 - **A11** · muss · Minimap selbst wird so weiterentwickelt, bedient am Handy. Das ist Abnahmekriterium des 1. Releases. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
+- **A12** · muss · Eine Factory kennt mehrere Repositorys des Projekts, jedes mit Zweck und eigenem Recht, anfangs nur lesen. · Quelle: Nutzer, 01.01.2027, gemeldet vom Orchestrator
+- **A13** · muss · Das heutige System lässt sich vollständig in Minimap bedienen, steuern und verwalten, ohne andere Apps oder Webseiten. · Quelle: Nutzer, 01.01.2027, gemeldet vom Orchestrator
 
 ## Was das am ersten Inkrement ändert
 
