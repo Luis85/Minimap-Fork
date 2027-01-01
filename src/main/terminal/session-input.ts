@@ -8,11 +8,11 @@ import type { AccessEffect, AccessEvent } from '../../shared/sessions/session-ac
 import type { LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
 import type { RenameTerminal } from '../rename'
 import type { createScreenRequests } from './screen-requests'
-import type { Runtime } from './terminal-runtime'
+import type { TerminalAttachment } from './terminal-runtime'
 import { createTypedInput } from './typed-input'
 
 interface Parts {
-  attachedRuntime(sessionId: SessionId): Pick<Runtime, 'terminalId' | 'owner' | 'connection'> | undefined
+  attachedRuntime(sessionId: SessionId): TerminalAttachment | undefined
   screens: Pick<ReturnType<typeof createScreenRequests>, 'ask'>
   dispatchTerminal(event: LifecycleEvent): readonly AccessEffect[]
 }

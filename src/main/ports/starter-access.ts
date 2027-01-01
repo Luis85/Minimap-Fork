@@ -1,3 +1,4 @@
+/** Herkunft interner Session-Starts und die Prüfung am Tor des Kerns. */
 import type { StarterId } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { SessionRecord } from '../../shared/sessions/session-record'
