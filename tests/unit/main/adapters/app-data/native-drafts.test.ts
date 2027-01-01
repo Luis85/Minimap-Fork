@@ -1,3 +1,6 @@
+import { testNativeSessions } from '@tests/fakes/native-registry'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { expect, it } from 'vitest'
 import { withNativeDrafts } from '@src/main/adapters/app-data/native-drafts'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -68,4 +71,15 @@ it('kennt mehrere Composer ohne Chat und prüft beim Schreiben die Revision', ()
   expect(store.write(root, 'eins', null, draft('C'))).toEqual({ reason: 'busy' })
   expect(open().drafts!.read(root, 'eins')).toEqual({ value: draft('A') })
   expect(open().drafts!.read(root, 'zwei')).toEqual({ value: draft('B') })
+})
+it('sichert den Text über den Session-Dienst und behält bei einem Konflikt die letzte Fassung', () => {
+  const { open, entry } = setup()
+  const sessions = testNativeSessions(open(), fakeNativeProvider('wait'), fakeNativeFolders())
+  const sessionId = entry.conversation.snapshot.sessionId
+  const save = (text: string) =>
+    sessions.saveDraft(entry.environment, { sessionId, previous: 'alt', draft: draft(text) })
+  expect(save('neu')).toEqual({ value: true })
+  expect(save('veraltet')).toEqual({ reason: 'busy' })
+  expect(first(open()).draft).toEqual(draft('neu'))
+  sessions.dispose()
 })

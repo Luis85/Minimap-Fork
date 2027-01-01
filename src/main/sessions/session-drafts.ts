@@ -28,10 +28,9 @@ export function sessionDrafts(
     if ('value' in item && item.value.entry.draft && item.value.entry.conversation.history.length === 1)
       store.drafts.clear(environment, composer, item.value.entry.draft.revision)
   }
-  function write(entry: NativeEntry, input: NativeDraftWrite) {
+  function write(entry: NativeEntry, input: NativeDraftWrite): NativeReply<true> {
     const composer = composerOf(input.sessionId, 'prepared')
-    return
-    composer && store.drafts
+    return composer && store.drafts
       ? store.drafts.write(entry.environment, composer, input.previous, input.draft)
       : (store.drafts?.save(entry, input.previous) ?? save(entry))
   }
