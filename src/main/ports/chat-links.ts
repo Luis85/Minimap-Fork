@@ -1,13 +1,15 @@
 /** Verknüpfungen eines Chats (remote-control/238): die Ziele eines Projekts und was der Agent des Chats selbst setzte. */
 import type { AbsolutePath, EntryPath, SessionId } from '../../shared/brands'
 import type { Disposable } from './disposable'
-import type { LinkKind, LinkRef, LinkState } from '../../shared/sessions/chat-links'
+import type { LinkKind, LinkRef, LinkState, LinkWish } from '../../shared/sessions/chat-links'
 
 export interface LinkTarget extends LinkRef {
   /** Fehlt, wo die Kennung der Name ist und wo der Agent das Ziel nicht lesen darf. */
   title?: string | undefined
   state?: Exclude<LinkState, 'gone'> | undefined
   sessions: readonly string[]
+  /** Welche davon mit dem Ticket bloß verknüpft sind; alle anderen arbeiten an ihm (536). */
+  onlyLinked?: readonly string[] | undefined
   /** Diese Sessions stehen in einer Datei des Projekts (265); eine davon zu lösen ändert sie. `file`: ihr Weg ab dem Projekt. */
   written?: { file: string; sessions: readonly string[] } | undefined
   /** Wie Ereignisse es nennen, wo das nicht `id` ist (239): das Ticket mit seinem Weg, ein Worktree mit seinem Namen in Git. */
@@ -31,6 +33,9 @@ type LinkSource = { root: AbsolutePath; entry: EntryPath } | { title: string; te
  */
 export type LinkFailure = 'busy' | 'conflict' | 'unavailable'
 
+/** Je Ziel, in der Reihenfolge des Auftrags, woran es lag; eines hält die anderen nicht auf. */
+export type LinkOutcomes = readonly (LinkFailure | undefined)[]
+
 /** Die Ablagen der Verknüpfungen, dazu Branches und Worktrees, die keine haben. Verknüpfen ändert nie Ticket oder Feature. */
 export interface LinkPlaces {
   /**
@@ -48,11 +53,12 @@ export interface LinkPlaces {
   sourceOf(root: AbsolutePath, target: LinkRef): Promise<LinkSource | undefined>
   /** Die Sessions eines Tickets, ohne die übrigen Ziele zu lesen. */
   ticketSessions(root: AbsolutePath, id: string): Promise<readonly string[]>
-  /** Ob es ein Ticket, Feature oder Epic erst in einem Worktree des Projekts gibt; dann fehlt es unter `targets`. */
-  onlyInWorktree(root: AbsolutePath, target: LinkRef): Promise<boolean>
-  link(root: AbsolutePath, target: LinkRef, chat: LinkChat): Promise<LinkFailure | undefined>
+  /** Je Ziel, ob es das Ticket, Feature oder Epic erst in einem Worktree des Projekts gibt; dann fehlt es unter `targets`. */
+  onlyInWorktree(root: AbsolutePath, targets: readonly LinkRef[]): Promise<boolean[]>
+  /** Verknüpft alle und liest dafür jede Ablage höchstens einmal; je Ziel ein Eintrag, ohne Grund gelang es. */
+  link(root: AbsolutePath, wishes: readonly LinkWish[], chat: LinkChat): Promise<LinkOutcomes>
   /** Löst alle Kennungen der Session, die heutige und frühere, auch aus der Datei des Ziels (`LinkTarget.written`). */
-  unlink(root: AbsolutePath, target: LinkRef, sessions: readonly SessionId[]): Promise<LinkFailure | undefined>
+  unlink(root: AbsolutePath, targets: readonly LinkRef[], sessions: readonly SessionId[]): Promise<LinkOutcomes>
 }
 
 /** `title`: wie das Ziel hieß; daran erkennt Minimap es unter einer neuen Kennung wieder. */

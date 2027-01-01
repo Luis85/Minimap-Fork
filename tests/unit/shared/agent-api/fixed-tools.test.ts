@@ -179,7 +179,7 @@ describe('Durchsuchen im ausgelieferten Katalog (agent-experience/03)', () => {
   ]
   const sizeOf = (value: object) => JSON.stringify(value).length
   const operationOf = (id: string) => visible.find((operation) => operation.id === id)!
-  /** Die Treffer, wie die Suche sie bis Fassung 1.24 schickte: mit beiden Schemas. */
+  /** Die Treffer, wie die Suche sie bis Fassung 1.25 schickte: mit beiden Schemas. */
   const before = ({ operations }: Found) =>
     sizeOf(operations.map(({ id }) => ({ ...catalogEntryOf(operationOf(id)), ...publishedSchemasOf(operationOf(id)) })))
 

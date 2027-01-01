@@ -99,7 +99,14 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'chat.links': [
     {},
     { link: { kind: 'ticket', id: 'alpha/01' }, replace: true },
-    { unlink: { kind: 'epic', id: 'handy' } }
+    { unlink: { kind: 'epic', id: 'handy' } },
+    {
+      link: [
+        { kind: 'ticket', id: 'alpha/01', working: true },
+        { kind: 'pull-request', id: '12' }
+      ],
+      unlink: [{ kind: 'feature', id: 'alpha' }]
+    }
   ],
   'core.status': [{}],
   'core.start-recording': [{}, { minutes: 3 }],

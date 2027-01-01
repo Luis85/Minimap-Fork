@@ -6,7 +6,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import { folderKey } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
-import { isLiveSession, sessionLookup } from '../../shared/workflow/board'
+import { isLiveSession, sessionLookup, workingIds } from '../../shared/workflow/board'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import { ticketClaim, ticketKey } from '../../shared/workflow/ticket-claim'
@@ -53,7 +53,8 @@ async function heldHere(
   // `claude --bg` lief, die Session ist noch nicht gefunden.
   const failures = deps.store.memory(root).failures.filter((failed) => same(failed.ticket))
   if (reservedSlots(failures, now) > 0) return { state: 'held' }
-  const linked = board.tickets.find(({ path }) => same(path))?.sessions ?? []
+  const listing = board.tickets.find(({ path }) => same(path))
+  const linked = listing ? workingIds(listing) : []
   const started = startedSessions(deps, root, same)
   const worktree = worktreeOf(deps, root, ticket)
   if (!linked.length && !started.length && !worktree) return { state: 'free' }

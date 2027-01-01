@@ -5,6 +5,7 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { mountWithApp } from '@tests/unit/mount'
 import LinkTicketDialog from '@src/renderer/src/components/workflow/LinkTicketDialog.vue'
 import { seedWorkflow, settle } from './test-support'
+import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowWritesStore } from '@src/renderer/src/stores/workflow-writes'
 import { sid } from '@tests/fakes/session-id'
 
@@ -40,11 +41,15 @@ function mountDialog(
 const picks = (wrapper: ReturnType<typeof mountDialog>['wrapper']) =>
   wrapper.findAll('button.pick').map((b) => b.text())
 
+const currents = (wrapper: ReturnType<typeof mountDialog>['wrapper']) =>
+  wrapper.findAll('.current .name').map((one) => one.text())
+
 describe('LinkTicketDialog', () => {
   it('zeigt je Feature das Feature als wählbare Überschrift und die offenen Tickets, ohne die der Session und ohne geschlossene', () => {
     const { wrapper } = mountDialog()
     expect(wrapper.get('h1').text()).toBe('Verknüpfung ändern')
-    expect(wrapper.get('.current').text()).toBe('Jetzt: Alpha #01')
+    expect(currents(wrapper)).toEqual(['Alpha #01'])
+    expect(wrapper.findAll('.current small').map((one) => one.text())).toEqual(['Titel 01 · Arbeitet daran'])
     expect(wrapper.findAll('section.group h2').map((h) => h.text())).toEqual(['Alpha', 'Beta'])
     expect(wrapper.findAll('section.group h2 button.pick')).toHaveLength(2)
     expect(picks(wrapper)).toHaveLength(4)
@@ -129,7 +134,7 @@ describe('LinkTicketDialog', () => {
     const { wrapper, pinia } = mountDialog([t('alpha', '02', { sessions: ['alt'] })])
     useSessionsStore(pinia).sessions = [session({ id: 's-1', replaces: ['alt'] })]
     return nextTick().then(() => {
-      expect(wrapper.get('.current').text()).toBe('Jetzt: Alpha #02')
+      expect(currents(wrapper)).toEqual(['Alpha #02'])
       expect(wrapper.find('button.unlink').exists()).toBe(true)
       wrapper.unmount()
     })
@@ -143,16 +148,63 @@ describe('LinkTicketDialog', () => {
     wrapper.unmount()
   })
 
-  it('hängt sie am Feature: nennt das Feature; „Verknüpfung lösen“ löst und schließt (sessions/55)', async () => {
+  it('nennt jede Verknüpfung und löst nur die gewählte; der Dialog bleibt für die nächste (remote-control/536)', async () => {
     const { wrapper, relink } = mountDialog(
-      [t('alpha', '02')],
+      [t('alpha', '02', { sessions: ['s-1'] })],
       [feature({ id: 'alpha', title: 'Alpha', sessions: ['s-1'] }), feature({ id: 'beta', title: 'Beta' })]
     )
-    expect(wrapper.get('.current').text()).toBe('Jetzt: Alpha')
+    expect(currents(wrapper)).toEqual(['Alpha #02', 'Alpha'])
+    const release = wrapper.findAll('button.unlink')
+    expect(release.map((one) => one.attributes('aria-label'))).toEqual([
+      'Verknüpfung mit Alpha #02 lösen',
+      'Verknüpfung mit Alpha lösen'
+    ])
+    await release[1]!.trigger('click')
+    await settle()
+    expect(relink).toHaveBeenCalledExactlyOnceWith('s-1', undefined, { feature: 'alpha' })
+    expect(wrapper.emitted('close')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('setzt den Fokus nach dem Lösen auf das nächste „Lösen“, ohne eines ins Filterfeld (remote-control/536)', async () => {
+    const { wrapper, relink, pinia } = mountDialog([
+      t('alpha', '01', { sessions: ['s-1'] }),
+      t('alpha', '02', { sessions: ['s-1'] })
+    ])
+    const board = useWorkflowStateStore(pinia)
+    relink.mockImplementation(async (_session, _target, from) => {
+      const tickets = board.snapshot!.tickets.map((one) =>
+        from && 'path' in from && one.path === from.path ? { ...one, sessions: [] } : one
+      )
+      board.snapshot = { ...board.snapshot!, tickets }
+      return true
+    })
+    const focused = () => document.activeElement?.getAttribute('aria-label')
     await wrapper.get('button.unlink').trigger('click')
     await settle()
-    expect(relink).toHaveBeenCalledWith('s-1', undefined)
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(focused()).toBe('Verknüpfung mit Alpha #02 lösen')
+    await wrapper.get('button.unlink').trigger('click')
+    await settle()
+    expect(document.activeElement).toBe(wrapper.get('input.filter').element)
+    wrapper.unmount()
+  })
+
+  it('hält gleichnamige Ziele auseinander', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper, pinia } = mountDialog(
+      [],
+      [
+        feature({ id: 'a', title: 'Gleich', sessions: ['s-1'] }),
+        feature({ id: 'b', title: 'Gleich', sessions: ['s-1'] })
+      ]
+    )
+    expect(currents(wrapper)).toEqual(['Gleich', 'Gleich'])
+    // Doppelte Schlüssel meldet Vue erst beim nächsten Zeichnen.
+    const board = useWorkflowStateStore(pinia)
+    board.snapshot = { ...board.snapshot!, features: board.snapshot!.features.toReversed() }
+    await nextTick()
+    expect(warned.mock.calls.flat().join()).not.toContain('Duplicate keys')
+    warned.mockRestore()
     wrapper.unmount()
   })
 })

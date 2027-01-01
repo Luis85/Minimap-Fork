@@ -45,7 +45,7 @@ Vorbild sind `catalog.list` und `catalog.describe` (`src/shared/agent-api/operat
 
 ## Comments
 
-- 2027-01-01: Gebaut auf `feature/eventkatalog-und-katalogsuche`, `AGENT_API_VERSION` 1.25. Die Antwort ist nach Gruppe und Bereich geschachtelt, statt beides an jedem Ereignis zu wiederholen; nur so ist sie kürzer als `autopilots.events`.
+- 2027-01-01: Gebaut auf `feature/eventkatalog-und-katalogsuche`, `AGENT_API_VERSION` 1.26. Die Antwort ist nach Gruppe und Bereich geschachtelt, statt beides an jedem Ereignis zu wiederholen; nur so ist sie kürzer als `autopilots.events`.
 - 2027-01-01, bekannte Lücke: `session.ended` nimmt `events.subscribe` an, liefert es aber nie, weil die Nutzlast keine Umgebung nennt. Der Katalog zeigt `subscribe` und sagt die Lücke in `note`; Ticket 84.
 - 2027-01-01, Grenze: „Läuft“ heißt für eine Nutzer-Erweiterung bereit, an und nicht fehlgeschlagen, wie beim Senden ihrer Ereignisse. In einem Ordner, den kein Fenster zeigt, hat Minimap sie noch nicht gelesen; ihre Ereignisse fehlen dort.
 - 2027-01-01, nicht geprüft: Windows und macOS. Die Häkchen stützen sich auf örtliche Läufe; der CI-Lauf des Entwurfs stand noch aus.
