@@ -6,7 +6,7 @@
 
 **Status:** claimed
 
-Plan: [Factories in Remote Control](../../remote-control/specs/factory-am-handy.md) · Verwandt: remote-control/314 (zeigt und ändert die Folge am Handy), remote-control/327, 60 (Folge von Epics und Features)
+Plan: Factories in Remote Control (`factory-am-handy.md` unter den Plänen von remote-control, noch nicht auf `main`) · Verwandt: remote-control/314 (zeigt und ändert die Folge am Handy), remote-control/327, 60 (Folge von Epics und Features)
 
 **Anforderungen:** A6, A10
 
