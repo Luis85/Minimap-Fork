@@ -71,3 +71,4 @@ Auslöser nach Freigabe, Merge oder Zeitplan, Erzeugen von Inhalten, Bauen und V
 ## Comments
 
 - 01.01.2027, Product Manager: Angelegt nach dem Wunsch des Nutzers, über den Orchestrator gemeldet. Rang offen.
+- 01.01.2027, Product Manager: Die Regel „im Ziel von Hand Geändertes bleibt“ gilt wortgleich für das Verteilen des Delivery Systems in andere Projekte (delivery-system/09 und 10). Wer zuerst baut, baut sie für beide.
