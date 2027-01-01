@@ -323,6 +323,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
   'core.status': none(),
+  'plugins.list': none(),
   ...{ 'core.start-recording': none(), 'core.stop-recording': none(), 'core.recording': none() },
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),

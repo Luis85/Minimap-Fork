@@ -29,6 +29,7 @@ import { disposeAll } from '../../lifecycle'
 import { mainPlugins } from '../plugins'
 import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
+import { createPluginCommands } from '../plugins/plugin-service'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
@@ -168,6 +169,7 @@ export function routeAll(
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
+    onAvailable: extensionHost.coreAvailable,
     contributions,
     capabilities,
     operations: contributions?.operations,
@@ -180,6 +182,12 @@ export function routeAll(
   })
   // Die Projektkarte liest Pull Requests nur, solange deren Erweiterung läuft.
   parts.connectExtensions?.(plugins)
+  const { switchPlugin } = createPluginCommands({
+    settings,
+    mayDisable: switchOff.mayDisable,
+    selected: (id, sender) => parts.userExtensions.keyOf(id, registry.environmentOf(sender)?.path),
+    failed: (id) => plugins.failures().has(id)
+  })
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
@@ -197,7 +205,15 @@ export function routeAll(
     [
       ...(routines ? [routines] : []),
       plugins,
-      routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
+      routeApp(router, {
+        ...parts,
+        claude: claudeStatus,
+        shell: system.shell,
+        switchOff,
+        plugins,
+        switchPlugin,
+        coreLifecycle: extensionHost.coreLifecycle ?? (() => [])
+      }),
       routeProjectKit(router, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
