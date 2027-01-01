@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-befunde-fork-session-dienst-48efe06"
 title: "Tickets zu den Befunden aus dem Session-Dienst im Fork und #428"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2027-01-01T19:55:54.358Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/befunde-fork-session-dienst"
 base: "main"
 worktree: ".claude/worktrees/docs-befunde-fork-session-dienst"
 created_at: "2027-01-01T19:55:54.358Z"
-updated_at: "2027-01-01T19:55:54.358Z"
-github: null
+updated_at: "2027-01-01T19:56:16.639Z"
+github:
+  number: 470
+  url: "https://github.com/MichaelKayos/Minimap/pull/470"
+  node_id: "PR_kwDOWAAyNc8AAAABcKFAHw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "863f33abdb86bf330f104c6b0cfd0ac56808f4ab"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 175
+  deletions: 0
+  changed_files: 5
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2027-01-01T19:56:12Z"
+  updated_at: "2027-01-01T19:56:16Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-01T19:56:16.639Z"
 ---
 
 # Tickets zu den Befunden aus dem Session-Dienst im Fork und #428
 
-`pr-docs-befunde-fork-session-dienst-48efe06` · noch nicht auf GitHub · Stufe: in-development
+`pr-docs-befunde-fork-session-dienst-48efe06` · [#470](https://github.com/MichaelKayos/Minimap/pull/470) · Stufe: in-development
 
 ## Worum es geht
 
@@ -68,5 +106,9 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-befunde-fork-session-dienst-48efe06 -->
 
 ## Kommentare
