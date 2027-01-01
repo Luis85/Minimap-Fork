@@ -26,13 +26,17 @@ function windowsStart() {
   const kernel = systemLibrary('kernel32.dll')
   const open = kernel.func('void *OpenProcess(uint32_t, int, uint32_t)')
   const times = kernel.func('int GetProcessTimes(void *, void *, void *, void *, void *)')
+  const wait = kernel.func('uint32_t WaitForSingleObject(void *, uint32_t)')
   const close = kernel.func('int CloseHandle(void *)')
   return (pid: number) => {
-    const handle: unknown = open(0x1000, 0, pid) // PROCESS_QUERY_LIMITED_INFORMATION
+    const handle: unknown = open(0x101000, 0, pid) // SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION
     if (!handle) return
     try {
       const file = Buffer.alloc(8)
       if (!times(handle, file, Buffer.alloc(8), Buffer.alloc(8), Buffer.alloc(8))) return
+      // Ein offener Handle hält auch nach dem Ende die Startzeit lesbar.
+      // Nur WAIT_TIMEOUT bei Wartezeit null belegt einen noch laufenden Prozess.
+      if (wait(handle, 0) !== 258) return
       const start = file.readBigUInt64LE()
       if (start) return 'win32:' + start
     } finally {

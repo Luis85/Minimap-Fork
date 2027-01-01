@@ -41,6 +41,7 @@ const filetime = 133_000_000_000_000_123n
 function windows() {
   platform.id = 'win32'
   native.open.mockReturnValue(81)
+  native.wait.mockReturnValue(258)
   native.times.mockImplementation((_: number, file: Buffer) => file.writeBigUInt64LE(filetime))
   return turnProcess()
 }
@@ -63,6 +64,14 @@ it('erhält alle 100-Nanosekunden des Windows-Starts und schließt den Handle au
   native.open.mockReturnValue(null)
   expect(host.startOf?.(pid)).toBeUndefined()
   expect(native.close).toHaveBeenCalledTimes(3)
+})
+
+it.each([0, 0xffffffff])('übernimmt keinen Windows-Start bei Prozessende oder unbekanntem Zustand (%i)', (state) => {
+  const host = windows()
+  native.wait.mockReturnValueOnce(state)
+  expect(host.startOf!(pid)).toBeUndefined()
+  expect(native.wait).toHaveBeenLastCalledWith(81, 0)
+  expect(native.close).toHaveBeenLastCalledWith(81)
 })
 
 it('nimmt auf macOS nur die vollständige Auskunft zur angefragten PID mit gültigem Mikrosekundenanteil', () => {
