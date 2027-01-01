@@ -1,0 +1,49 @@
+# Wegwerf-Lauf, nie mergen: ein einzelner Fall unter Windows, mehrfach, auf dem Stand von #472 und auf main davor.
+name: Probe Session vom Handy starten (Windows)
+on:
+  push:
+    branches: [ci/probe-windows-session-vom-handy]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.stand }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { stand: release-472, ref: c2cecd96691e987f1f43d798c93467ee2a335aae }
+          - { stand: main-davor, ref: b12968a31a2915728ddfc09ee41a508da45dbec8 }
+    env:
+      TZ: Etc/UTC
+      MINIMAP_E2E_TRACE: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job-object: 'true'
+      - run: npm run build:e2e
+        timeout-minutes: 5
+      - name: Zwölf Durchgänge
+        shell: bash
+        run: |
+          mkdir -p artifacts/probe; rot=0
+          for i in $(seq 1 12); do
+            if node tests/e2e/run.mjs --stage=fake --files=jobs/18-vom-handy-weiterarbeiten/session-vom-handy-starten > "artifacts/probe/$i.log" 2>&1
+            then echo "Durchgang $i: grün" | tee -a "$GITHUB_STEP_SUMMARY"
+            else rot=$((rot+1)); echo "Durchgang $i: ROT" | tee -a "$GITHUB_STEP_SUMMARY"; tail -60 "artifacts/probe/$i.log"; cp -r artifacts/e2e "artifacts/probe/e2e-$i" || true
+            fi
+          done
+          echo "Rot: $rot von 12" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$rot" = 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-${{ matrix.stand }}
+          path: artifacts/probe/
+          retention-days: 7
