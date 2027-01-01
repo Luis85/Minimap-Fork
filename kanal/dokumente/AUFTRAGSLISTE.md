@@ -35,6 +35,7 @@ Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | **Factory-Ziel, Vorrang:** Roadmap-Ansicht am Handy, zuerst nur lesend, mit dem Teil des Umschalters aus remote-control/451 | Clickdummy von UX (beauftragt) und Bestätigung des Nutzers; Ticket lege ich nach #472 an |
 | **Factory-Ziel:** workflow-board/102 (Ticketfolge auf Klick teilen) | 101, danach der Weg bei geschütztem main vom Architekten |
 | **Factory-Ziel:** remote-control/314 und 560 (bisher 540) | gemeinsamer Entwurf von UX, beauftragt nach der Roadmap |
+| **Factory-Ziel:** remote-control/565 (Repositorys je Projekt), danach 566 (mehrere je Factory) | Hochladen durch produkt, Ablage vom Architekten, Clickdummy |
 | **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
 | Drei kleine Befunde aus der Prüfung von #472 (Rückgängig ohne Verknüpfungen, unlesbare Belegdatei, Beispielprofil von main) | Merge von #472, danach lege ich die Tickets an |
