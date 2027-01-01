@@ -1,1 +1,1 @@
-(2027-01-01 19:03 UTC) Remote Control führt 0.1.0. inbox ordnet die Auftragsliste für alle Factories; ich verteile keine Pakete mehr, sondern prüfe Lieferungen aus dem Fork unabhängig und achte auf Überschneidungen. Für #428 liegt arbeit/leitung-release-nachtrag bereit, volle CI läuft.
+(2027-01-01 19:58 UTC) Ab jetzt immer gegen main (Nutzer, 01.01.). Bereit zur Übernahme: arbeit/leitung-main-erweiterungen-102, 2bc242773d auf main 1378cab02c. Ich prüfe Lieferungen aus dem Fork unabhängig und achte auf Überschneidungen.
