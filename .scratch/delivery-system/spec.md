@@ -6,7 +6,7 @@ epic: "feature-backlog"
 
 # Work Backlog Factory
 
-**Designentwurf.** Du priorisierst Epics und Features. Die Factory legt für einen klaren Wunsch ein Ticket mit lokalem Draft-PR an, verteilt die Arbeit und legt dir Ergebnis und Prüfurteil gemeinsam vor.
+**Designentwurf.** Du priorisierst Epics und Features. Die Factory macht aus einem klaren Wunsch ein Ticket mit lokalem Draft-PR. Du kannst es mit eigenen Workern bearbeiten lassen oder mit einer Main-Factory und verbundenen Subfactories. Die Übergaben bleiben gleich.
 
 > „Bitte ergänze den CSV-Export um eine Spalte für den Status.“
 
@@ -16,6 +16,8 @@ Du siehst sofort, wo der Auftrag steht. Fehlt im Feature eine Regel für Projekt
 
 | Was dich interessiert | Wo du einsteigst |
 | --- | --- |
+| Was ist lokal und im Verbund gleich? | [Derselbe CSV-Auftrag in beiden Betriebsarten](specs/work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) · [Vier Übergaben](specs/work-backlog-factory-uebergaben.md#vier-gemeinsame-übergaben) |
+| Wo richte ich beide Wege ein? | [Vorschau](specs/work-backlog-factory-konfiguration.md#wer-führt-die-arbeit-aus) · [Vom Konto bis zur laufenden Factory](specs/work-backlog-factory-reise.md) |
 | Wofür steht Minimap? | [Produktvision](../../VISION.md) |
 | Wo gebe ich meinen Wunsch ein? | [Projektstart und fortlaufender Projektchat](../remote-control/specs/projektstart.md) |
 | Wem gehört der Chat, wer arbeitet mit? | [Owner und Teilnehmer](../remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) |
@@ -26,8 +28,8 @@ Du siehst sofort, wo der Auftrag steht. Fehlt im Feature eine Regel für Projekt
 
 ## Herkunft und Prüfauftrag
 
-[Designticket 36](issues/36-work-backlog-factory-entwerfen.md) · [Lokaler Draft](../../.minimap/pull-requests/pr-delivery-system-s-work-backlog-a62e594.md)
+[Designticket 36](issues/36-work-backlog-factory-entwerfen.md) · [Ticket 44 zur Übergabe](issues/44-uebergaben-zwischen-factories.md) · [Lokaler Draft](../../.minimap/pull-requests/pr-delivery-system-s-work-backlog-a62e594.md)
 
 Die [Produktvision in #36](https://github.com/Luis85/Minimap-Fork/pull/36) und der [Projektstart in #28](https://github.com/Luis85/Minimap-Fork/pull/28) beschreiben den Rahmen. Die Nummer 36 am Designticket ist die lokale Ticketnummer im Bereich Delivery System.
 
-Der [Factory-Entwurf](https://github.com/Luis85/Minimap-Fork/blob/466969be5f27e2d28c2dacf652aaf8b4a1f30a3d/.scratch/delivery-system/specs/work-backlog-factory.md) führt die [Planung aus dem Delivery System](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/spec.md) für diesen Arbeitsablauf fort. Der bestehende Session-Dienst und die ausführbaren Workflows bleiben unverändert.
+Der [Factory-Entwurf](https://github.com/Luis85/Minimap-Fork/blob/03b091d1b60c2dc7354d8614c7cde6ae9f78c04f/.scratch/delivery-system/specs/work-backlog-factory.md) führt die [Planung aus dem Delivery System](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/spec.md) für diesen Arbeitsablauf fort. Der bestehende Session-Dienst und die ausführbaren Workflows bleiben unverändert.
