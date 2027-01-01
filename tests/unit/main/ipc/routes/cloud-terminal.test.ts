@@ -1,3 +1,4 @@
+import { testPreparation } from '@tests/fakes/terminal-registry'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { shell } from '@src/shared/contract/shell'
@@ -28,6 +29,7 @@ const input = { instanceId: 'codex', prompt: 'Eine Zeile\nnoch eine', cloud: sub
 const claude = { instanceId: 'claude', prompt: 'Prüfe das', cloud: { kind: 'claude-start' } } as const
 
 function setup() {
+  const prepareSession = vi.fn(testPreparation())
   const openShell = vi.fn((_page, _id, _size, options) => options.takeFolderUse().dispose())
   const allows = vi.fn(() => true)
   const accountStop = vi.fn((): string | undefined => undefined)
@@ -41,7 +43,7 @@ function setup() {
     files,
     registry: { environmentOf: () => environment },
     scopeOf: () => ({ alive: true }),
-    terminals: { openShell, shellsOf: () => [] },
+    terminals: { prepareSession, openShell, shellsOf: () => [] },
     direct: {
       providers: { resolve: () => provider },
       cloud: commands(),
@@ -51,7 +53,18 @@ function setup() {
     }
   } as unknown as ShellDependencies
   const start = (value: unknown) => startDirect(parts, fakePage(7), v.parse(shell.startAgent.input, value))
-  return { start, openShell, allows, accountStop, launch, provider, reserveWorktreeShell, claimWriter, dispose }
+  return {
+    start,
+    prepareSession,
+    openShell,
+    allows,
+    accountStop,
+    launch,
+    provider,
+    reserveWorktreeShell,
+    claimWriter,
+    dispose
+  }
 }
 
 it.each([
@@ -132,5 +145,19 @@ it('gibt den Ordner auch bei einer nachträglichen Absage wieder frei', async ()
     reason: 'permission-required'
   })
   expect(dispose).toHaveBeenCalledTimes(1)
+  expect(openShell).not.toHaveBeenCalled()
+})
+
+it.each([
+  input,
+  claude,
+  { instanceId: 'claude', prompt: '', cloud: { kind: 'claude-attach', url: 'session_1' } },
+  { instanceId: 'codex', prompt: '', cloud: { kind: 'codex-status', task: 'task_1' } },
+  { instanceId: 'codex', prompt: '', cloud: { kind: 'codex-diff', task: 'task_1' } }
+])('öffnet bei verweigerter Session-Reservierung keine Cloud-Shell ($cloud.kind)', async (request) => {
+  const { start, prepareSession, openShell } = setup()
+  prepareSession.mockReturnValueOnce({ reason: 'storage' })
+  expect(await start(request)).toEqual({ reason: 'unavailable' })
+  expect(prepareSession).toHaveBeenCalledWith(expect.objectContaining({ direct: true, provider: request.instanceId }))
   expect(openShell).not.toHaveBeenCalled()
 })
