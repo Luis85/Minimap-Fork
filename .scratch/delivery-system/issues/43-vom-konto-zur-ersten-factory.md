@@ -28,3 +28,4 @@ Verbindet, was die Bereiche [Konten](../../mehrere-konten/spec.md) und [Projekt 
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
+- 2027-01-01 · Nach dem zweiten Auftrag später: Der 1. Release braucht es nicht, siehe [Reihenfolge](../specs/work-backlog-factory-reise.md#reihenfolge).

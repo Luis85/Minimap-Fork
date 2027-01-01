@@ -14,7 +14,7 @@ Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.
 
 So arbeitet das heutige Team schon von Hand: über den Git-Kanal und die Auftragsliste. Der Anspruch über den Branch ist auch in [always-on-agents/23](../../always-on-agents/spec.md) geplant; es soll nur eine Regel geben. Den Anschluss des Kanals führen [27](27-inbox-liest-den-kanal.md) bis [30](30-lokale-session-nimmt-teil.md).
 
-**Zu entscheiden:** R2.
+Ganze Factories verbindet [40](40-subfactories.md). Hier geht es um einzelne Worker einer Factory.
 
 ## Abnahmekriterien
 
@@ -32,3 +32,4 @@ So arbeitet das heutige Team schon von Hand: über den Git-Kanal und die Auftrag
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
+- 2027-01-01 · Nach dem zweiten Auftrag später: Der 1. Release braucht es nicht, siehe [Reihenfolge](../specs/work-backlog-factory-reise.md#reihenfolge).

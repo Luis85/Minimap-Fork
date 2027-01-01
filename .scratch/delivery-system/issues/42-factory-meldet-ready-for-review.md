@@ -4,15 +4,15 @@
 
 **Type:** task
 
-**Blocked by:** 36
+**Blocked by:** 28, 44
 
 **Status:** needs-triage
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
-**Anforderungen:** A6
+**Anforderungen:** A6, A9
 
-Der Entwurf aus Ticket 36 endet bei der lokalen Abnahme eines einzelnen Tickets. Hier geht es um den ganzen PR und den Weg danach. Ob das Team selbst mergt, regelt [19](19-mergen-und-schliessen-durch-das-team.md).
+Die Meldung kommt von der Subfactory, die den PR verantwortet, über den Vertrag aus [44](44-uebergaben-zwischen-factories.md). Der Entwurf aus Ticket 36 endet bei der lokalen Abnahme eines einzelnen Tickets. Hier geht es um den ganzen PR und den Weg danach. Ob das Team selbst mergt, regelt [19](19-mergen-und-schliessen-durch-das-team.md).
 
 **Zu entscheiden:** R3.
 

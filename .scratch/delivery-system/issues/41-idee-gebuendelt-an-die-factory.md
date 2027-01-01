@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 36, 37
+**Blocked by:** 37, 44
 
 **Status:** needs-triage
 
@@ -26,7 +26,7 @@ Ohne GitHub ist der PR die lokale Akte. Veröffentlicht wird er nur, wenn der Me
   - Prüfung: critical · Test je Fall
 - [ ] Doppeltes Übergeben oder ein Abbruch erzeugt keinen zweiten PR und keinen zweiten Eingang.
   - Prüfung: critical · Test
-- [ ] Die Übergabe lässt sich zurücknehmen, bis ein Worker beginnt.
+- [ ] Die Übergabe lässt sich zurücknehmen, bis eine Subfactory sie nimmt.
   - Prüfung: standard · Test
 
 ## Comments
