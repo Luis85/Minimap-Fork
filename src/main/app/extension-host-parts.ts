@@ -22,11 +22,9 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import type { PluginList } from '../../shared/agent-api/operations/plugins'
-import { app as appContract } from '../../shared/contract/app'
 import { pluginList } from '../ipc/plugins/plugin-list'
 import { createPluginService } from '../ipc/plugins/plugin-service'
 import { userExtensions as userContract } from '../../shared/contract/user-extensions'
-import { publish } from '../page/publish'
 import { isSwitchedOff, USER_EXTENSIONS } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ContributedOperations } from '../agent-api'
@@ -221,7 +219,7 @@ export function extensionHostParts(options: Options): Disposable &
     () => {
       if (initial) void host.refresh()
     },
-    (rows) => options.broadcast(appContract.pluginLifecycleChanged, rows)
+    (rows) => options.broadcast(contract.pluginLifecycleChanged, rows)
   )
   const host: ExtensionHost = createExtensionHost({
     runtime: parts ? options.runtime : undefined,
