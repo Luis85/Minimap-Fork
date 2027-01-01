@@ -1,7 +1,3 @@
-import type { ProviderInstance } from '../../ports/provider-instance'
-import { CLOUD_SHELL_PREFIX } from '../../../shared/terminal/shell-name'
-import { isCloudRequest } from '../../../shared/sessions/cloud'
-import type { cloudTerminal } from '../../cli-calls'
 import { gitFolder } from '../../../shared/git/worktrees'
 import { sameFolder } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
@@ -14,6 +10,10 @@ import type { shell } from '../../../shared/contract/shell'
 import type { WindowConnection } from '../../ports/connection'
 import type { ProviderPolicy, ProviderRegistry, SessionOwnership } from '../../providers'
 import type { ShellDependencies } from './shell'
+import type { ProviderInstance } from '../../ports/provider-instance'
+import { CLOUD_SHELL_PREFIX } from '../../../shared/terminal/shell-name'
+import { isCloudRequest } from '../../../shared/sessions/cloud'
+import type { cloudTerminal } from '../../cli-calls'
 
 export interface DirectParts {
   providers: Pick<ProviderRegistry, 'resolve'>
@@ -107,16 +107,10 @@ function directIdentity({ cloud }: Input) {
   return { id, shellId: (cloud ? CLOUD_SHELL_PREFIX : 'agent-') + id }
 }
 
-/** Nur die lokale PTY bekommt eine ID. Ein späteres Öffnen bindet ausschließlich diese PTY wieder an. */
-export async function startDirect(
-  parts: ShellDependencies,
-  page: WindowConnection,
-  input: Input,
-  handoff?: Transfer
-): Promise<Output> {
+async function directContext(parts: ShellDependencies, page: WindowConnection, input: Input, handoff?: Transfer) {
   const { direct, registry, scopeOf } = parts
   const root = !page.isClosed() && registry.environmentOf(page)?.path
-  if (!root) return { reason: 'no-environment' }
+  if (!root) return { reason: 'no-environment' } as const
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
   if (!scope.alive || !direct || !terminal) return unavailable
@@ -132,7 +126,6 @@ export async function startDirect(
     registry.environmentOf(page)?.path === root &&
     direct.providers.resolve(input.instanceId)?.terminal === terminal &&
     direct.policy.allows(root, { instanceId: input.instanceId, kind: 'terminal' }, cwd)
-  if (!allowed()) return denied
   const launch = async () => {
     if (!allowed()) return denied
     const reply = await run(cwd)
@@ -142,6 +135,20 @@ export async function startDirect(
     if (handoff && !(await handoff.recheck())) return denied
     return reply
   }
+  return { root, cwd, direct, launch, allowed }
+}
+
+/** Nur die lokale PTY bekommt eine ID. Ein späteres Öffnen bindet ausschließlich diese PTY wieder an. */
+export async function startDirect(
+  parts: ShellDependencies,
+  page: WindowConnection,
+  input: Input,
+  handoff?: Transfer
+): Promise<Output> {
+  const context = await directContext(parts, page, input, handoff)
+  if ('reason' in context) return context
+  const { root, cwd, direct, launch, allowed } = context
+  if (!allowed()) return denied
   const { id, shellId } = directIdentity(input)
   const lease = direct.ownership.reserve(id, 'direct')
   if (!lease) return unavailable
