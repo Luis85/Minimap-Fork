@@ -1,4 +1,3 @@
-import { sessionControl } from '../sessions'
 /** „Beenden“ aus einem Fenster: mit Rückfrage und Meldung. */
 import { failureOf, type Failure } from '../../shared/failure'
 import type { StopSessionResult } from '../../shared/session'
@@ -72,14 +71,14 @@ async function stopWithTerminal({
       })) && !contents.isClosed()
     )
   }
-  const first = await sessionControl.stop('terminal', { ...deps, confirmForce }, sessionId, progress)
+  const first = await deps.stopTerminal({ ...deps, confirmForce }, sessionId, progress)
   if (!first.ok || first.stopped) return first
   // Ist die bisherige ID verschwunden, kann /bg sie weitergeführt haben.
   const continuation = await deps.continuationOf(sessionId)
   if (continuation && continuation !== sessionId) {
     progress('checking')
     const running = await lookup(deps, continuation, true)
-    const next = running && (await sessionControl.stop('terminal', deps, running.id, progress, running))
+    const next = running && (await deps.stopTerminal(deps, running.id, progress, running))
     if (next && !next.ok) return next
   }
   return stopped
@@ -100,7 +99,7 @@ async function stopListed(
     running = await lookup(deps, sessionId, fresh)
   }
   if (running) {
-    const result = await sessionControl.stop('terminal', deps, running.id, progress, fresh ? running : undefined)
+    const result = await deps.stopTerminal(deps, running.id, progress, fresh ? running : undefined)
     if (!result.ok) return result
     return stopped
   }

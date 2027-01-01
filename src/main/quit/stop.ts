@@ -1,4 +1,3 @@
-import { sessionControl } from '../sessions'
 /**
  * Baustein „Beenden“: lässt eine Session im Hintergrund mit `claude stop`
  * aufhören. Die Unterhaltung bleibt. `claude attach` weckt eine gestoppte
@@ -13,6 +12,13 @@ import type { SessionId } from '../../shared/brands'
 import type { EndFree } from '../../shared/git/worktree-holds'
 
 export interface StopDependencies {
+  /** Der Zusammenbau reicht nur den Stoppbefehl des Session-Dienstes. */
+  stopTerminal(
+    deps: StopDependencies,
+    id: SessionId,
+    progress?: (phase: import('../../shared/session-progress').StopPhase) => void,
+    listed?: ListedNow
+  ): Promise<import('../../shared/session').StopSessionResult>
   stopping?: ((id: SessionId) => (() => boolean) | undefined) | undefined
   confirmForce?: () => Promise<boolean>
   platform: Pick<HostPlatform, 'id'>
@@ -69,7 +75,7 @@ export async function stopIfFree(deps: StopDependencies, sessionId: SessionId): 
   const running = await runningOf(deps, sessionId, true)
   if (!running) return 'ended'
   if (running.status !== 'free') return 'working'
-  const stopped = await sessionControl.stop('terminal', deps, running.id, undefined, running)
+  const stopped = await deps.stopTerminal(deps, running.id, undefined, running)
   if (stopped.ok) return 'ended'
   // Nicht im Hintergrund: Sie läuft in einem Terminal, das beendet Minimap nie.
   return stopped.failure.kind === 'elsewhere' ? 'working' : 'failed'

@@ -38,6 +38,7 @@ function dependencies() {
     platform,
     cli: claudeCli(cliCallsOn(platform)),
     listedNow: vi.fn(async (): Promise<ListedNow | undefined> => background),
+    stopTerminal: stopRunning,
     listedAfresh: vi.fn(async (): Promise<ListedNow | undefined> => background),
     continuationOf: vi.fn(async (_id: SessionId): Promise<SessionId | undefined> => undefined),
     pushNow: vi.fn(async () => {}),

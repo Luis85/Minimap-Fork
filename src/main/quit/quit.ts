@@ -1,4 +1,3 @@
-import { sessionControl } from '../sessions'
 /**
  * Die Rückfrage beim Beenden der App, der erste Schritt im Ablauf
  * `app/quit-flow.ts`; dort liegt auch der Zustand. Gezählt werden die
@@ -106,12 +105,12 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
       }
       try {
         if (deps.terminals.isDirectTerminal?.(session.id)) {
-          const result = await sessionControl.stop('terminal', deps, session.id)
+          const result = await deps.stopTerminal(deps, session.id)
           if (!result.ok) failed(result.failure)
           return
         }
         const running = await runningOf(deps, session.id)
-        const result = running && (await sessionControl.stop('terminal', deps, running.id))
+        const result = running && (await deps.stopTerminal(deps, running.id))
         if (result && !result.ok) failed(result.failure)
       } catch (error) {
         // Was nicht vorkommen darf, etwa eine gescheiterte Abfrage der Liste.

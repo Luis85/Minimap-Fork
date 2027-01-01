@@ -1,3 +1,4 @@
+import { sessionControl } from './session-control'
 /**
  * Was die Aktionen an einer Session brauchen: Fortsetzen, Beenden, Umbenennen und
  * Archivieren (architecture/92). Die Bündel entstehen aus den Sessions-Daten, nicht im
@@ -72,6 +73,7 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
   const sessionsOf = (path: AbsolutePath) => sessions.environmentSessions(path, { fresh: true })
 
   const stop: StopDependencies = {
+    stopTerminal: (...args) => sessionControl.stop('terminal', ...args),
     stopping: sessions.sessionRegister?.reports.stopping,
     platform,
     cli,

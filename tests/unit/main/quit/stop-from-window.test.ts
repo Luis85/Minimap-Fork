@@ -1,3 +1,4 @@
+import { stopRunning } from '@src/main/sessions/stop-terminal'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -46,6 +47,7 @@ function dependencies(host: 'win32' | 'darwin' | 'linux') {
     platform,
     cli: claudeCli(cliCallsOn(platform)),
     listedNow: vi.fn(async (_id: SessionId): Promise<ListedNow | undefined> => background),
+    stopTerminal: stopRunning,
     listedAfresh: vi.fn(async (_id: SessionId): Promise<ListedNow | undefined> => background),
     continuationOf: vi.fn(async (_id: SessionId): Promise<SessionId | undefined> => undefined),
     pushNow: vi.fn(async () => {}),

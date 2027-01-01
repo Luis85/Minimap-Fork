@@ -105,26 +105,8 @@ async function resumeFrom(
         reserveManual: manualReservation(checkout, root, current, sessionId, sessionId)
       }
     : dependencies
-  const service = dependencies.service
-  const row = service?.read.get(sessionId)
-  if (service && row?.kind === 'terminal' && row.place.environment === root) {
-    const decision = sessionDecision(asking, scopes.scopeOf, current, quit.askStop)
-    const result = await service.commands.settle(sessionId, decision)
-    if (result !== 'clear' || !current())
-      return {
-        outcome: 'failed',
-        failure: {
-          kind: 'busy',
-          message:
-            result === 'unresponsive'
-              ? messages().failures.stop.unresponsive
-              : result === 'running'
-                ? messages().failures.stop.running
-                : messages().failures.stop.unclear
-        }
-      }
-  }
-  const result = await sessionControl.resume('terminal', guarded, root, sessionId, asking)
+  const decision = sessionDecision(asking, scopes.scopeOf, current, quit.askStop)
+  const result = await sessionControl.resume('terminal', guarded, root, sessionId, asking, decision)
   // Die Liste kann vom Stand vor dem Fortsetzen sein.
   list.schedulePush()
   return result

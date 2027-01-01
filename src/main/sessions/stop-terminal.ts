@@ -36,6 +36,16 @@ export function stopRunning(
   )
 }
 
+function detach(deps: StopDependencies, sessionId: SessionId, progress: (phase: StopPhase) => void) {
+  progress('disconnecting')
+  return timeOperation('sessions:stop.detach', async () => {
+    await deps.pushNow()
+    return deps.confirmForce
+      ? deps.terminals.closeTerminal(sessionId, deps.confirmForce)
+      : deps.terminals.closeTerminal(sessionId)
+  })
+}
+
 async function halt(
   deps: StopDependencies,
   sessionId: SessionId,
@@ -43,26 +53,14 @@ async function halt(
   justChecked: ListedNow | undefined
 ): Promise<StopSessionResult> {
   if (deps.terminals.isDirectTerminal?.(sessionId)) {
-    progress('disconnecting')
-    const failure = await timeOperation('sessions:stop.detach', async () => {
-      await deps.pushNow()
-      return deps.confirmForce
-        ? deps.terminals.closeTerminal(sessionId, deps.confirmForce)
-        : deps.terminals.closeTerminal(sessionId)
-    })
+    const failure = await detach(deps, sessionId, progress)
     return failure ? { ok: false, failure } : { ok: true, stopped: true }
   }
   let listed = justChecked
   // Ohne Attach kann `stop` direkt auf die frische Abfrage folgen. Nach einem
   // Trennen wird der Ort erneut abgefragt, damit kein alter Stand gilt.
   if (listed?.location !== 'background' || !listed.attachId || deps.terminals.hasTerminalWork(sessionId)) {
-    progress('disconnecting')
-    const failure = await timeOperation('sessions:stop.detach', async () => {
-      await deps.pushNow()
-      return deps.confirmForce
-        ? deps.terminals.closeTerminal(sessionId, deps.confirmForce)
-        : deps.terminals.closeTerminal(sessionId)
-    })
+    const failure = await detach(deps, sessionId, progress)
     if (failure) return { ok: false, failure }
     progress('verifying')
     listed = await timeOperation('sessions:stop.verify', () => deps.listedAfresh(sessionId))
@@ -74,6 +72,14 @@ async function halt(
     return { ok: false, failure: { kind: 'elsewhere', message: messages().failures.common.notInBackground } }
   }
   progress('stopping')
+  return stopBackground(deps, sessionId, attachId)
+}
+
+async function stopBackground(
+  deps: StopDependencies,
+  sessionId: SessionId,
+  attachId: AttachId
+): Promise<StopSessionResult> {
   const ended = deps.stopping?.(sessionId)
   const result = await cliStop(deps, attachId)
   if (!result.ok || !ended) return result

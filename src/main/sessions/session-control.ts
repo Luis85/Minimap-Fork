@@ -6,7 +6,7 @@ import { stopRunning } from './stop-terminal'
 import { endNative } from './end-native'
 import { messages } from '../../shared/i18n/current'
 
-type Terminal = Parameters<typeof resumeSession>
+type Terminal = [...Parameters<typeof resumeSession>, (SessionDecision | undefined)?]
 type Prompt = Parameters<typeof resumeWithPrompt>
 type Native = ['native', Pick<NativeConversation, 'resume'>, (SessionDecision | undefined)?]
 type Login = ['login', Pick<NativeConversation, 'acceptLogin'>]
@@ -18,25 +18,36 @@ function resume(kind: 'prompt', ...args: Prompt): ReturnType<typeof resumeWithPr
 function resume(...args: Native | Login | ['terminal', ...Terminal] | ['prompt', ...Prompt]) {
   if (args[0] === 'login') return args[1].acceptLogin()
   if (args[0] === 'native') return args[2] ? args[1].resume(args[2]) : args[1].resume()
-  const [, deps, root, id] = args
+  return resumeTerminal(args)
+}
+
+type TerminalRequest = ['terminal', ...Terminal] | ['prompt', ...Prompt]
+
+function refused(kind: TerminalRequest[0], reason: string) {
+  const text = messages().failures.stop
+  const message =
+    reason === 'running'
+      ? text.running
+      : reason === 'unresponsive'
+        ? text.unresponsive
+        : reason === 'busy'
+          ? messages().failures.rename.changing
+          : text.unclear
+  const failure = { kind: 'busy', message } as const
+  return kind === 'prompt' ? { failure } : { outcome: 'failed' as const, failure }
+}
+
+async function resumeTerminal(args: TerminalRequest) {
+  const [kind, deps, root, id] = args
   const service = deps.service
   const row = service?.read.get(id)
-  const state =
-    row && row.place.environment === root && row.kind === 'terminal' ? service?.commands.settle(id) : undefined
-  if (
-    row &&
-    (row.place.environment !== root || row.kind !== 'terminal' || row.lifecycle === 'starting' || state !== 'clear')
-  ) {
-    const failure = {
-      kind: 'busy',
-      message:
-        state === 'running'
-          ? messages().failures.stop.running
-          : state === 'unclear'
-            ? messages().failures.stop.unclear
-            : messages().failures.rename.changing
-    } as const
-    return Promise.resolve(args[0] === 'prompt' ? { failure } : { outcome: 'failed' as const, failure })
+  if (service && row) {
+    if (row.place.environment !== root || row.kind !== 'terminal' || row.lifecycle === 'starting')
+      return refused(kind, 'busy')
+    const decision = args[0] === 'terminal' ? args[5] : undefined
+    const pending = service.commands.settle(id, decision)
+    const state = typeof pending === 'string' ? pending : await pending
+    if (state !== 'clear' || (decision && !decision.current())) return refused(kind, state)
   }
   if (args[0] === 'prompt') return resumeWithPrompt(args[1], root, id, args[4])
   return resumeSession(args[1], root, id, args[4])
@@ -72,11 +83,17 @@ export async function stopPrevious<T extends string>(
     const before = check()
     if (!current() || !decision.current() || before !== 'running') return before
     if (!(await signal(force))) return check()
-    for (let i = 0; i < 12; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 250))
-      const state = check()
-      if (state !== 'running') return state
-    }
+    const state = await waitForStop(check)
+    if (state !== 'running') return state
   }
   return 'unresponsive' as const
+}
+
+async function waitForStop<T extends string>(check: () => T) {
+  for (let i = 0; i < 12; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    const state = check()
+    if (state !== 'running') return state
+  }
+  return check()
 }
