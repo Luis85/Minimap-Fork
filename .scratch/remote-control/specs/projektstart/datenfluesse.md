@@ -115,14 +115,33 @@ Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/s
 
 ## Bericht an einen Agenten
 
-**Entschieden.** [`reports_to`](datenmodell.md#hierarchie-der-agenten) zeigt mögliche Ansprechpartner. Beim Öffnen des Projekts, bei einer Blockade und beim Wechsel der Leitung gehen weder Nachrichten noch Statusdaten an die Leitungen. Sie erhalten darüber keinen Lesezugriff.
+**Zwei Chats, eine Rückfrage.** Mia arbeitet in **„Mobile Suche“** (A). Sie wählt Noah als fachlichen Ansprechpartner und bittet um eine Empfehlung. Die [Hierarchie](datenmodell.md#hierarchie-der-agenten) hilft bei der Wahl. Weder das Öffnen des Projekts noch eine Blockade oder eine neue Leitung versenden einen Bericht. Noah hat mehrere Chats. Für diese Frage ist noch keiner als Ziel festgelegt.
 
-**Vorschlag für einen ausdrücklich veranlassten Bericht**
+1. **Vorschlagen.** In A sehe ich den Vorschlag, mit Noah **„Rückfrage zu Mobile Suche“** (B) zu starten, und den genauen Text von Mia. „Die Suche passt neben den Projektnamen. Bei langen Namen wird es eng. Was empfiehlst du?“ Bis zur Freigabe gibt es weder B noch eine vorgemerkte Nachricht. Bei Ablehnung bleibt es dabei.
+2. **Freigeben.** Ich bestätige Ziel und Text. Minimap prüft die gewählte [Berichtslinie](datenmodell.md#hierarchie-der-agenten), das Projekt, die Erlaubnis für diese Post und das Recht zum Start. Erst dann startet B mit Mias Bericht als erster Nachricht und Noah als festem Owner. Noah sieht Mia als Absenderin. Er erhält weder den gesamten Verlauf von A noch ein Leserecht darauf. Lea erhält keine Kopie.
+3. **Antworten.** Noah arbeitet in B. Er antwortet „Bei wenig Platz würde ich nur die Lupe zeigen.“ Minimap ordnet die Antwort der [ursprünglichen Nachricht](datenmodell.md#rückweg-einer-antwort) in A zu. Ich sehe sie [direkt unter Mias Frage](bildschirm.md#eine-rückfrage-an-noah) mit Noahs Namen. Meine nächste Eingabe in A geht weiterhin an Mia.
 
-1. **Ziel wählen.** Mia sieht im erlaubten Umfang Noah für fachliche und Lea für organisatorische Fragen. Für einen konkreten Bericht wählt sie Noah. Die Reihenfolge der Liste, die Bezeichnung der Aufgabe und ein früherer Bericht bestimmen keinen Empfänger.
-2. **Beziehung prüfen.** Der Rechner löst die gewählte direkte Beziehung im Projekt vor der Zustellung erneut auf. Wechselt Mias fachliche Leitung zu Sam, ist eine neue Wahl nötig. Eine Änderung nur der organisatorischen Linie lässt Mias Wahl von Noah bestehen.
-3. **Zustellung prüfen.** Für Noah als Empfänger und gegebenenfalls für die Aktivierung müssen die nötigen Rechte vorliegen. Die Hierarchie erweitert `allowed_targets` nicht. Ist die Zustellung an Noah unzulässig oder sein Ziel nicht erreichbar, erhält Mia einen Grund. Der Rechner weicht weder auf Lea noch auf eine höhere Ebene aus.
-4. **Inhalt begrenzen.** Nur die für diesen Bericht vorgesehenen und erlaubten Inhalte gehen über die Inbox an den gewählten Empfänger. Ein Verweis auf Mias Chat gibt keinen Zugriff auf den Verlauf. Noah antwortet aus seiner eigenen Session. Für eine Teilnahme an Mias Chat gilt weiter der bestätigte Beitritt.
+```mermaid
+sequenceDiagram
+    participant A as Mia · Mobile Suche
+    participant P as Minimap · Post
+    A->>P: Bericht mit Frage an Noah vorschlagen
+    Note over A,P: Ich prüfe Ziel und Text und gebe beides frei
+    create participant B as Noah · Rückfrage zu Mobile Suche
+    P->>B: Chat mit Mias Bericht starten
+    B-->>P: Antwort auf diesen Bericht
+    P-->>A: Noahs Antwort bei Mias Frage anzeigen
+```
+
+**Was die Freigabe abdeckt.** Ist ein bestimmter Chat mit Noah für diese Rückfrage bereits als Ziel festgelegt, prüft Minimap die Freigabe für diese Session. Minimap wählt keinen Chat nach Titel, letzter Aktivität oder Teilnahme aus. Die [Erlaubnis](../../issues/253-agent-schreibt-gezielt-einer-session.md) gilt für die konkrete Quelle und das konkrete Ziel, ist begrenzt, widerrufbar und höchstens acht Stunden gültig. Ein anderes Ziel braucht eine eigene Freigabe. Ändern sich vor dem ersten Start Ziel oder Text, sehe ich den geänderten Vorschlag zur erneuten Freigabe.
+
+**Wenn etwas dazwischenkommt.** Wechselt die fachliche Leitung vor der Zustellung zu Sam, muss Mia neu wählen. Ein Wechsel der organisatorischen Leitung berührt die Wahl von Noah nicht. Bei fehlendem Recht oder unzulässigem Ziel bleibt der Bericht mit einem Grund in A. Ist ein vorhandenes Ziel beschäftigt, wartet die erlaubte Nachricht. Eingaben des Menschen gehen vor. Ein Widerruf vor Zustellung stoppt den Versand. Bei unklarem Ausgang nach einem Abbruch zuerst den Stand lesen, nie blind erneut starten oder senden.
+
+**Wie weit der Austausch reicht**
+
+- **Nur informieren.** In einem vorhandenen, freigegebenen Ziel erscheint ein Hinweis sofort und geht mit dem nächsten Lauf mit. Er startet keinen Lauf und erwartet keine Antwort. Ohne Ziel wird für einen bloßen Hinweis kein Agent gestartet.
+- **Eine Antwort einholen.** Die Post erlaubt höchstens eine Antwort auf Mias Nachricht. Sie ist keine Zustimmung des Menschen und löst keine weitere Nachricht an Noah aus. Mia kann das Ergebnis im eigenen Chat verarbeiten.
+- **Weiter diskutieren.** Ein längerer Austausch der Agenten gehört in einen [Faden der Inbox](../../../agents-actors-and-personas/issues/84-direkte-session-zwischen-zwei-agenten-als-faden-in-der-inbox.md). Für die einzelne Rückfrage braucht es keinen dritten Chat.
 
 ## Zuordnen und fortsetzen
 

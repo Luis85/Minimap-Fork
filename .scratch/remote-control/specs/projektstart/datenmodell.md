@@ -33,6 +33,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | Verlauf | Geordnete Beiträge mit stabiler Position, Urheber, Zeit, Auftrag und ggf. Laufbezug. | Der Chat führt den Verlauf. Die Listenansicht braucht nur erlaubte Ausschnitte. Spätere Änderungen eines Titels schreiben keine Nachricht um. |
 | Verknüpfung | Session, Art des Bezugs, auflösbares Ziel, z. B. PR, Ticket, Arbeitsstand oder andere Session. | Der für den Bezug zuständige Dienst schreibt ihn. Ein Bezug gewährt keinen Zugriff auf sein Ziel. Ein PR kann mit mehreren Chats verbunden sein. |
 | Lauf | Eigene Laufkennung, ggf. Session, Start und Ergebnis. | Der ausführende Dienst meldet Fortschritt. Das Ende eines Laufs beendet den Chat nicht. |
+| Session-Post | Auftrag in der Quellsession, Nachricht je Ziel mit eigenem Zustellstand und höchstens einer Antwort. | Minimap bindet den [Rückweg](#rückweg-einer-antwort) an den Auftrag. Eine Nachricht allein belegt keinen Beitritt. |
 | Inbox-Faden | Eigene Fadenkennung und belegte Beziehung je antwortendem Agenten zur jeweiligen Session. | Die Inbox verwaltet die Zustellung. Ein gemeinsamer Faden mit Mia und Noah kann zwei Sessions erreichen. Die Fadenkennung ist kein Schreibziel für eine beliebige Session. |
 
 ## Owner, Teilnehmer und Zuordnung
@@ -137,6 +138,21 @@ Die abgerundeten Felder stehen für Agenten, die Rechtecke für Chats. Mia führ
 - **Gezielt berichten.** Ein [Bericht](datenfluesse.md#bericht-an-einen-agenten) erfordert eine eigene Handlung und einen erlaubten Empfänger. Die Hierarchie allein startet keinen Agentenlauf. Teilnahme, Ablage und Zugriffsrechte bleiben unverändert.
 
 **Sub-Sessions.** Startet Noah eine [Sub-Session](../../../agents-actors-and-personas/issues/83-sub-sessions-eines-agenten.md), verknüpft dieser Auftrag zwei Sessions. `reports_to` verbindet Agenten unabhängig von einem einzelnen Auftrag. Daraus folgt kein gemeinsames Kostenlimit. Stoppt Noah einen eigenen Chat, laufen Mias unabhängige Chats weiter.
+
+## Rückweg einer Antwort
+
+Im [Beispiel mit Mia und Noah](datenfluesse.md#bericht-an-einen-agenten) unterscheidet Minimap, **wen** Mia fragt, **wo** Noah antwortet und **wozu** seine Antwort gehört. Die Kürzel dienen nur dem Beispiel.
+
+| Bezug | Im Beispiel | Bedeutung |
+| --- | --- | --- |
+| Quelle A | „Mobile Suche“, Owner Mia | Hier liegt der Auftrag mit Mias Bericht. Der Absender folgt aus dem geprüften Aufrufer. |
+| Ziel B | „Rückfrage zu Mobile Suche“, Owner Noah | Vor der Freigabe gibt es nur einen Vorschlag für Noah. Beim Start bindet Minimap den Auftrag an die tatsächlich erzeugte Session. |
+| Nachricht N | Eine Zustellung von A an B | Die Nachricht identifiziert die Frage innerhalb des Auftrags. Die Antwort muss aus dem zugehörigen Lauf in B stammen. |
+| Antwort auf N | Noah empfiehlt die Lupe | Minimap ergänzt den Stand von N in A und zeigt dort Noah als Urheber. Ein erneuter Abruf derselben Antwort erzeugt keinen zweiten Beitrag. |
+
+Der [heutige Postauftrag](../../../../src/shared/sessions/native-mail.ts) enthält die Quelle (`MailJob.sessionId`) und die Auftragskennung (`id`). Pro Ziel stehen in `voices` die Nachrichtenkennung (`messageId`), die Zielsession nach Bindung (`sessionId`) und der Versuch (`attempt`). Das [Journal](../../../../src/main/sessions/mail-journal.ts) sucht in B den Turn, dessen `commandId` zu `mailTurnId` für diese Nachricht und diesen Versuch passt. Eine beliebige spätere Nachricht von Noah kann die Frage nicht beantworten. Ein unklarer Ausgang bleibt als solcher erkennbar.
+
+Die Zustellung ändert keinen Owner, keine Ablage und keine Teilnahme. Noahs [bestätigter Beitritt](#ab-wann-zählt-ein-agent-als-teilnehmer) zu A bleibt ein eigener Vorgang. Auch ein Wechsel der Leitung, eine Umbenennung von B oder ein anderer offener Chat am iPhone lenkt eine bereits zugeordnete Antwort nicht um. Der Zugriff auf den Zielchat wird beim Öffnen separat geprüft.
 
 ## Identitäten, die nicht austauschbar sind
 

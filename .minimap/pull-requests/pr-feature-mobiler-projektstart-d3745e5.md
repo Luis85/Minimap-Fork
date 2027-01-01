@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T13:54:32.837Z"
+updated_at: "2027-01-01T14:44:31.472Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,7 +27,7 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "7b8e25362d2e7099b71f37b7d5ea28a249a72095"
+  head_sha: "34d653d0526b5b1abf282c658dc0f7ae000b9116"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 22
     failing_names: []
-  additions: 856
+  additions: 879
   deletions: 0
   changed_files: 7
-  commits: 7
+  commits: 8
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T13:52:29Z"
+  updated_at: "2027-01-01T14:08:50Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T13:54:32.837Z"
+  synced_at: "2027-01-01T14:44:31.472Z"
 features:
   - "remote-control"
 ---
@@ -93,6 +93,7 @@ flowchart TD
 - [Teilnehmer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) wie Noah erscheinen ab bestätigtem Beitritt zu diesem Chat, auch vor ihrer ersten Nachricht.
 - [Neue Zuordnungen](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Minimap als Owner möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar.
 - Die [Hierarchie](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#hierarchie-der-agenten) erlaubt mehrere direkte Leitungen über `reports_to`. Mia berichtet fachlich an Noah und organisatorisch an Lea. Beide erhalten dadurch weder Nachrichten noch Zugriff auf Mias Chats.
+- [Mia fragt Noah](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenfluesse.md#bericht-an-einen-agenten) aus „Mobile Suche“. Fehlt ein Zielchat, schlägt Minimap [„Rückfrage zu Mobile Suche“](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md#eine-rückfrage-an-noah) vor und startet ihn erst nach Freigabe mit Mias Bericht. Noahs [Antwort](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#rückweg-einer-antwort) erscheint bei der Frage, auch wenn am iPhone inzwischen ein anderer Chat offen ist.
 
 Der [Abgleich mit dem Session-Dienst](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) enthält die [Rückfrage zur Lesesicht](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555), unseren [Hinweis zum Startweg](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282001375) und die [Bestätigung aus PR 30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510) zu [PR 32](https://github.com/Luis85/Minimap-Fork/pull/32).
 
@@ -109,12 +110,13 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - Noah zu „Mobile Suche“ einladen. Die Teilnehmerliste vor und nach der Bestätigung vergleichen, solange er noch nichts geschrieben hat. Mias zweiten Chat zur Kontrolle öffnen.
 - Nur Mias fachliche Leitung von Noah auf Sam ändern. Lea bleibt organisatorisch zuständig. Noah bleibt Teilnehmer seines bisherigen Chats. Sam erhält keinen Zugriff.
 - Eine Blockade und danach einen erlaubten Bericht an Noah durchspielen. Ausschließlich der gezielte Bericht wird zugestellt. Lea erhält keine Kopie.
+- Noah hat schon zwei andere Chats. Den Vorschlag für die Rückfrage erst abbrechen, dann freigeben. Vor dem Eintreffen der Antwort zum CSV-Chat wechseln und die Verbindung trennen. Die Antwort muss einmal bei Mias Bericht stehen und der CSV-Entwurf erhalten bleiben.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
 
 ## Offen
 
-- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk und der Arbeitsort bei PR-Bezug zu klären.
+- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk, der Arbeitsort bei PR-Bezug und die Bindung der Freigabe an den neu gestarteten Noah-Chat zu klären.
 - Die Ausgestaltung des aktiven Composers wird getrennt bearbeitet.
 - Die Freigaben für Konzept und Software-Design stehen aus. Keine Umsetzung und keine Übergabe an den Autopiloten.
 
@@ -123,8 +125,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <details>
 <summary>Für Reviewer</summary>
 
-- Drei Textskizzen für den ersten Aufruf, die Rückkehr und ein leeres Projekt.
-- Zwölf Anforderungen mit sechs Alltagssituationen und 23 Gegenproben.
+- Textskizzen für den ersten Aufruf, die Rückkehr, ein leeres Projekt und die Rückfrage an Noah.
+- Dreizehn Anforderungen mit sechs Alltagssituationen und 26 Gegenproben.
 - Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
 - Session mit festem Owner nach ADR 0066 und 0067. Beteiligung und lösbare Zuordnung zur Anzeige bleiben davon getrennt.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
@@ -137,10 +139,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst zwölf Anforderungen. Die Zuordnung zu Umsetzungstickets und die Freigaben bleiben offen.
-- 127 bestehende Tests für Zuordnung, Inbox, Agentenprofile und Zustellung in 13 Dateien bestanden. Die neue Regel zu `reports_to` ist im Entwurf mit F25 bis F29 beschrieben.
-- Die Links, sieben Diagramme und die Zuordnung aller 29 Anwendungsfälle zu den Anforderungen sind am Entwurf geprüft.
-- Laufende [Prüfungen des Drafts](https://github.com/Luis85/Minimap-Fork/pull/28/checks). Ein Produkttest auf dem iPhone gehört nicht zu diesem Entwurf.
+- [Prüfungen zum Entwurf](https://github.com/Luis85/Minimap-Fork/pull/28/checks) und lokaler Nachweis in der PR-Beschreibung.
+- F30 bis F32 beschreiben die erste Freigabe, die Zuordnung der Antwort und den Widerruf vor Zustellung. Die fachlichen Freigaben bleiben offen.
 
 </details>
 
@@ -153,3 +153,4 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - 2027-01-01 · Luis85 · Teilnahme ab bestätigtem Beitritt zur konkreten Session festgelegt. F19 und F24 prüfen die Anzeige vor dem ersten Beitrag und nach einem Austritt.
 - 2027-01-01 · Luis85 · `reports_to` als Beziehung zwischen Agenten ergänzt. Die Auswirkungen auf bestehende Chats und die Grenzen der Hierarchie stehen in F25 bis F27. [Gerätestart über das Tor bestätigt](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510).
 - 2027-01-01 · Luis85 · Mehrere gleichzeitige direkte Berichtslinien je Agent festgelegt. Die Hierarchie dient der Orientierung und löst keine Nachricht oder Rechtevergabe aus. F25 bis F29 decken die Entscheidung ab.
+- 2027-01-01 · Luis85 · A13 und F30 bis F32 ergänzt. Ohne festgelegtes Ziel schlägt Minimap einen eigenen Chat mit Noah vor. Erst nach Freigabe startet er mit Mias Bericht. Eine Antwort läuft über die Post zum Bericht zurück. Ein längeres Gespräch gehört in die Inbox.

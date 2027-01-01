@@ -9,9 +9,10 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | Frage | Unterlage |
 | --- | --- |
 | Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
-| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 23 Gegenproben](projektstart/anwendungsfaelle.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 26 Gegenproben](projektstart/anwendungsfaelle.md) |
 | Wem gehört der Chat, wer ist beteiligt und wo erscheint er? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) |
 | An wen berichtet ein Agent? | [Hierarchie der Agenten](projektstart/datenmodell.md#hierarchie-der-agenten) |
+| Wie kommt Noahs Antwort in Mias Chat zurück? | [Bericht aus „Mobile Suche“](projektstart/datenfluesse.md#bericht-an-einen-agenten) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
 | Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
 
@@ -49,6 +50,7 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A10** · muss · Leere, unvollständige oder gesperrte Daten sind unterscheidbar. Projektwechsel, Rechteentzug und Verbindungsabbruch dürfen weder Daten anderer Projekte zeigen noch Aufträge doppelt auslösen. · Quelle: [Fernzugriff](../../../docs/adr/0053-fernzugriff-vom-handy-im-lokalen-netz.md) und [Session-Lebenszyklus](../../../docs/adr/0066-zielbild-der-session.md)
 - **A11** · muss · Der automatische Tagesüberblick zeigt sofort die verfügbaren, belegten Projektdaten. Der Abruf startet keinen Agentenlauf. Eine ausführliche Zusammenfassung erstellt ein Agent ausschließlich auf ausdrückliche Anfrage. · Quelle: Entscheidung zur Erzeugung des Tagesüberblicks
 - **A12** · muss · Ein Agent kann über `reports_to` mehreren Agenten gleichzeitig direkt unterstellt sein. Die Hierarchie zeigt, an wen er berichten kann. Sie verschickt nichts und gewährt keinen Zugriff. Owner, Teilnehmer und Ablage eines Chats bleiben unverändert. · Quelle: Entscheidungen zur Agentenhierarchie
+- **A13** · muss · Fehlt für Mias erste Rückfrage ein festgelegter Zielchat bei Noah, schlägt Minimap einen eigenen Chat mit ihm vor. Erst nach meiner Freigabe von Ziel und Bericht beginnt dieser Chat mit dem Bericht. Noahs Antwort ist in Mias Chat bei ihrer Frage erkennbar. · Quelle: Durchlauf „Mobile Suche“ und [Post zwischen Sessions](../issues/253-agent-schreibt-gezielt-einer-session.md)
 
 ## Entwurf
 
@@ -67,6 +69,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 7. [„An einen Agenten hängen“](projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) ist für neue Zuordnungen auf Minimap als Owner beschränkt. Ein Chat mit Mia erscheint schon über seinen Owner bei Mia. Löst man eine alte Ablage bei Noah, bleibt es ein Chat mit Mia. Betrifft A4 und A7.
 8. Der [bestätigte Beitritt](projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) gilt nur für die gewählte Session. Eine Einladung allein fügt niemanden zur Teilnehmerliste hinzu. Mia bleibt Owner, wenn Noah teilnimmt. Betrifft A7 und A8.
 9. Mia kann [gleichzeitig an Noah und Lea berichten](projektstart/datenmodell.md#hierarchie-der-agenten). Jede direkte Berichtslinie ist unabhängig. Keine Leitung erhält dadurch Nachrichten, Statusdaten oder Zugriff auf Mias Chats. Ein konkreter Bericht ist eine eigene Handlung. Betrifft A7, A8 und A12.
+10. [„Rückfrage zu Mobile Suche“](projektstart/bildschirm.md#eine-rückfrage-an-noah) ist der vorgeschlagene neue Chat mit Noah. Seine anderen Chats bleiben unberührt. Die [Antwort](projektstart/datenmodell.md#rückweg-einer-antwort) gehört zu Mias Bericht und ändert den Owner des geöffneten Chats nicht. Betrifft A7, A8 und A13.
 
 ## Nachweis im Entwurf
 
@@ -80,6 +83,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 | A10 | F7, F8, F9, F10, F11, F12, F15, F23 | Ausfälle isolieren, kein doppelter Start oder unzulässiges Anhängen |
 | A11 | F1, F2, F6, F17 | Sofort verfügbare Fakten und ausführliche Zusammenfassung auf Anfrage |
 | A12 | F25, F26, F27, F28, F29 | Gleichzeitige Leitungen, Änderungen einzelner Beziehungen und gezielte Zustellung. Keine automatische Nachricht oder Rechtevergabe. |
+| A13, A7, A8, A9, A10 | F30, F31, F32 | Gezielter Start nach Freigabe, Rückweg nach Verbindungsabbruch und Unterschied zwischen Hinweis und Rückfrage |
 
 ## Gates
 

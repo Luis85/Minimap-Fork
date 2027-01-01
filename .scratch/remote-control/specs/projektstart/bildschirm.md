@@ -58,6 +58,30 @@ Die Texte illustrieren den Informationsgehalt. Die Aussage über den Platz der S
 - **Offene Pull Requests.** Nummer, Titel und der bekannte Stand als Text. Ein Entwurf ist als solcher erkennbar. „Alle“ öffnet die vollständige gefilterte Ansicht für genau dieses Projekt. Die Skizze zeigt je drei Beispiele, keine feste Obergrenze.
 - **Eingabe.** Der ruhende Composer belegt **genau eine Zeile**, auch mit einem Entwurf. Keine zweite dauerhaft sichtbare Leiste für Agent, Kontext oder Optionen. Der Text bleibt vollständig erhalten. Die Tastatur öffnet sich erst auf Wunsch. Auch bei großer Schrift, mit Bildschirmtastatur und am unteren Safari-Rand bleiben Eingabe und letzter Listeneintrag erreichbar.
 
+### Eine Rückfrage an Noah
+
+Ich öffne „Mobile Suche“ mit Mia. Für diese Rückfrage ist noch kein Noah-Chat festgelegt. In Mias Chat sehe ich den [Vorschlag für die erste Zustellung](datenfluesse.md#bericht-an-einen-agenten).
+
+> **Mia möchte Noah fragen**
+>
+> Neuer Chat mit Noah · Rückfrage zu Mobile Suche
+>
+> Die Suche passt neben den Projektnamen. Bei langen Namen wird es eng. Was empfiehlst du?
+>
+> **Chat starten und senden** · Abbrechen
+
+Beim Abbrechen bleibt der Vorschlag ungesendet. Nach der Freigabe sehe ich den Stand bei Mias Nachricht, etwa „Wartet auf Noah“. Nach Noahs Antwort kann ich beide Beiträge zusammen lesen.
+
+> **Mia an Noah** · Beantwortet
+>
+> Die Suche passt neben den Projektnamen. Bei langen Namen wird es eng. Was empfiehlst du?
+>
+> **Noah antwortet**
+>
+> Bei wenig Platz würde ich nur die Lupe zeigen.
+
+Mit „Übernimm Noahs Vorschlag“ schreibe ich direkt an Mia. Der Composer bleibt bei „Mobile Suche“. Falls ich inzwischen „CSV-Export planen“ geöffnet habe, bleibt auch dort mein Text stehen. Den neuen Chat mit Noah finde ich unter „Letzte Sessions“, sofern ich ihn sehen darf. Die Antwort erzeugt keine weitere Zeile für „Mobile Suche“.
+
 ## Wieder im selben Projekt
 
 ```text
