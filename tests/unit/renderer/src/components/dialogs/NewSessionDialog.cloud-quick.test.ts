@@ -1,4 +1,5 @@
 /** Prüft die Schnellaktionen für zuletzt verwendete Cloud-Kennungen im Dialog „Neue Session“. */
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { deferred } from '@tests/support/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
@@ -39,7 +40,7 @@ function project() {
     wrapper.unmount()
   }
 
-  return { open, remember, writeText }
+  return { open, remember, writeText, pinia }
 }
 
 it('teilt die letzte Kennung zwischen Status und Diff und übernimmt eine ältere nur ins Feld', async () => {
@@ -137,5 +138,20 @@ it('zeigt eine verspätete Kopierantwort nach einem Anbieterwechsel nicht mehr a
   expect(cloud.find('[role="alert"]').exists()).toBe(false)
   expect(cloud.get('input').element.value).toBe('task_1')
   expect(send).toHaveBeenCalledTimes(2)
+  wrapper.unmount()
+})
+
+it('entfernt die bisherige Kennung beim Projektwechsel aus dem offenen Dialog', async () => {
+  const { open, remember, pinia } = project()
+  await remember('codex-status', 'task_old')
+  const { wrapper, field, send } = await open('codex-diff')
+  expect(field.element.value).toBe('task_old')
+  useEnvironmentStore(pinia).environment = { name: 'Projekt', path: '/neu' }
+  await flushPromises()
+  const next = wrapper.get('.cloud-session')
+  await next.get('select').setValue('codex-diff')
+  expect(next.get('input').element.value).toBe('')
+  expect(next.find('.cloud-recent').exists()).toBe(false)
+  expect(send).toHaveBeenCalledTimes(1)
   wrapper.unmount()
 })

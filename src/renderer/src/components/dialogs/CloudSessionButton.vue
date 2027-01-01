@@ -35,7 +35,7 @@ function started() {
   </button>
   <CloudSessionDialog
     v-if="visible"
-    :key="environment.environment?.path"
+    :key="environment.environment?.path ?? 0"
     @keydown.stop
     @cancel="visible = false"
     @opened="started"
