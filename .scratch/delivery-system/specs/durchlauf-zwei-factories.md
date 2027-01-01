@@ -45,7 +45,7 @@ Die Rollendatei ist das Beispiel aus der Anleitung, mit dieser Aufgabe je Subfac
 
 ```
 Du bist factory-a. Lies zuerst CLAUDE.md und .claude/skills/session-channel/references/factories.md.
-Vor dem ersten Ticket: Prüf Node 24, Git ab 2.45, Schreibrecht im Fork, freien Speicher und npm ci in deinem
+Vor dem ersten Ticket: Leg im Fork den Probe-Branch probe/factory-a an. Prüf Node 24, Git ab 2.45, freien Speicher und npm ci in deinem
 Worktree. Fehlt etwas, sag es mir und nimm noch nichts.
 Dann nimm genau ein Ticket, bau es, lass es unabhängig prüfen und liefere es. Danach hör auf.
 Du darfst im Fork deinen Anspruch und deinen Arbeitsbranch pushen und einen Entwurf öffnen. Mergen darfst du nicht.

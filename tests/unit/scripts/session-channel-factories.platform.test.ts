@@ -45,7 +45,7 @@ describe('Anspruch', () => {
   it('bekommt genau eine von zwei Factories, und der Branch nennt sie', async () => {
     const { a, b } = await openTeam()
     const base = git(a.cwd, 'rev-parse', 'origin/main')
-    expect(text).toContain('git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH"')
+    expect(text).toContain('git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH')
     expect([claim(a.cwd, 'factory-a', base), claim(b.cwd, 'factory-b', base)]).toEqual([true, false])
     git(b.cwd, 'fetch', '-q', 'origin', 'ticket/kasse-07')
     expect(git(b.cwd, 'show', '-s', '--format=%s', 'FETCH_HEAD')).toBe('Anspruch: factory-a')

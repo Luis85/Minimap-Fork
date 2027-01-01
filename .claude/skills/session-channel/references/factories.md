@@ -30,7 +30,7 @@ Rollen heißen nach ihrer Aufgabe, nie nach einem Konto oder einer Person. Der K
 
 Übergeben wird ein Ticket oder ein **Paket**, das ist eine Gruppe von Tickets für genau eine Factory. Was sonst zu der Idee entstanden ist, Plan, Entwürfe und Dokumente, liegt mit den Tickets in einem Pull Request, den das Paket nennt. Wie sie die Tickets darin einteilt, entscheidet die Subfactory.
 
-Geordnet werden nur Tickets, nie zusätzlich Pull Requests, sonst gäbe es zwei Reihenfolgen. Ein Paket steht dort, wo sein oberstes Ticket steht.
+Geordnet werden nur Tickets, nie zusätzlich Pull Requests, sonst gäbe es zwei Reihenfolgen. Ein Paket steht dort, wo sein oberstes Ticket steht. **Ein Ticket, das in einem Paket steht, ist nicht einzeln zu haben:** Git verhindert das nicht, denn belegt ist nur der Branch des obersten. Die Zeile nennt darum alle Tickets des Pakets.
 
 Die Main-Factory ordnet die Arbeit in `AUFTRAGSLISTE.md` ein. Jede Zeile nennt:
 
@@ -54,16 +54,16 @@ Eine Subfactory nimmt die oberste freie Arbeit, die sie belegen kann, und hat h�
 ```sh
 B=ticket/kasse-07; BASIS=<commit aus der Liste>; ICH=factory-a
 git fetch origin "$BASIS"   # origin ist das Repository aus der Liste
-C=$(git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH")
+C=$(git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH ($RANDOM$RANDOM)")
 git push origin "$C:refs/heads/$B"
 ```
 
-- **Der eigene Commit ist nötig.** Pushen zwei Factories nur die gemeinsame Basis, meldet Git beiden Erfolg.
+- **Der eigene Commit ist nötig.** Pushen zwei Factories nur die gemeinsame Basis, meldet Git beiden Erfolg. Die Zufallszahl trennt zwei Sessions derselben Factory.
 - **Angenommen:** Die Arbeit gehört dir. Der Branch ist zugleich dein Arbeitsbranch.
-- **Abgelehnt:** Sie ist vergeben. Nimm die nächste.
-- **Verbindung abgerissen:** Sieh mit `git ls-remote origin "$B"` nach. Steht dort dein Commit, gehört sie dir.
+- **Abgelehnt:** Das heißt nicht immer vergeben, ein fehlendes Recht sieht genauso aus. Frag nach jeder Ablehnung `git ls-remote origin "refs/heads/$B"`. Gibt es den Branch, ist die Arbeit vergeben, nimm die nächste. Gibt es ihn nicht, hör auf und melde es dem Nutzer.
+- **Verbindung abgerissen:** Sieh mit `git ls-remote origin "refs/heads/$B"` nach. Steht dort dein Commit, gehört sie dir.
 
-Ob Arbeit frei ist, sagen allein die Branches, nicht die Liste. Wem sie gehört, steht im Commit `Anspruch: …`, dem ersten nach der Basis.
+Ob Arbeit frei ist, sagen allein die Branches, nicht die Liste. Wem sie gehört, steht im Commit `Anspruch: …`, dem ersten nach der Basis. Erledigte Arbeit kommt aus der Liste, bevor jemand ihren Branch löscht, sonst sieht sie wieder frei aus.
 
 Gibt eine Factory etwa vier Stunden kein Zeichen, fragt die Main-Factory einmal nach. Kommt nichts, entscheidet der Nutzer, ob die Arbeit frei wird. Niemand überschreibt einen Anspruch. Freigegeben bekommt die Arbeit in der Liste einen neuen Branch, `ticket/kasse-07-2`. Was die erste Factory später noch liefert, wird angesehen, nicht verworfen.
 
