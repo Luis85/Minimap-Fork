@@ -8,7 +8,10 @@ import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 
-function setup(kind: 'native' | 'terminal', previous = false) {
+function setup(
+  kind: 'native' | 'terminal',
+  { previous, activity }: { previous?: boolean; activity?: 'running' | 'free' } = {}
+) {
   const root = absolutePath('/projekt')
   const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
   const turnProcess = {
@@ -34,12 +37,13 @@ function setup(kind: 'native' | 'terminal', previous = false) {
     holder: 'core'
   })
   if (kind === 'terminal') book.process(id, 51)
-  book.change(id, { lifecycle: 'unclear' })
+  if (activity) book.change(id, { lifecycle: 'live', activity })
+  else book.change(id, { lifecycle: 'unclear' })
   book.shutdown()
   turnProcess.pid = 20
   const next = open()
   const consent = confirmedSession()
-  return { root, book: next, id, turnProcess, consent, update, stopTerminal }
+  return { root, book: next, id, turnProcess, consent, update, stopTerminal, open, file }
 }
 it('übernimmt nur eine nachweislich wieder verbundene native Session', () => {
   const { book, id } = setup('native')
@@ -51,17 +55,64 @@ it('übernimmt nur eine nachweislich wieder verbundene native Session', () => {
   expect(other.book.read.get(other.id)?.lifecycle).toBe('unclear')
   other.book.shutdown()
 })
+it.each(['weg', 'neu'])('gibt das Terminal nach dem Ende des alten Prozesses frei (%s)', (change) => {
+  const { book, id, turnProcess, consent } = setup('terminal')
+  expect(book.commands.settle(id, consent)).toBe('running')
+  expect(book.ownership.reserve(id, 'workflow')).toBeUndefined()
+  if (change === 'weg') turnProcess.exited.mockReturnValue(true)
+  else turnProcess.startOf.mockReturnValue('zwei')
+  expect(book.commands.settle(id)).toBe('clear')
+  expect(book.read.get(id)?.lifecycle).toBe('ended')
+  expect(book.ownership.reserve(id, 'workflow')).toBeDefined()
+})
+
+it.each(['weg', 'neu'])('ein beendeter Kern belegt kein Ende des nativen Laufs (%s)', async (change) => {
+  const { book, id, turnProcess, consent } = setup('native', { activity: 'running' })
+  expect(book.read.get(id)?.lifecycle).toBe('unclear')
+  expect(book.commands.settle(id, consent)).toBe('running')
+  expect(book.ownership.reserve(id, 'workflow')).toBeUndefined()
+  if (change === 'weg') turnProcess.exited.mockReturnValue(true)
+  else turnProcess.startOf.mockReturnValue('zwei')
+  expect(book.commands.settle(id)).toBe('unclear')
+  const confirm = vi.fn(async () => false)
+  expect(await book.commands.settle(id, { ...consent, confirm })).toBe('unclear')
+  expect(confirm).toHaveBeenCalledExactlyOnceWith('release')
+  expect(book.read.get(id)?.lifecycle).toBe('unclear')
+  expect(book.ownership.reserve(id, 'workflow')).toBeUndefined()
+  confirm.mockResolvedValue(true)
+  expect(await book.commands.settle(id, { ...consent, confirm })).toBe('clear')
+  expect(confirm.mock.calls).toEqual([['release'], ['release']])
+  expect(book.read.get(id)).toMatchObject({ lifecycle: 'ended', reason: 'closed' })
+  expect(book.ownership.reserve(id, 'workflow')).toBeDefined()
+})
+
+it.each(['device', 'autopilot', 'workflow', 'cli', 'mcp'])(
+  'hält den unklaren nativen Lauf nach Kernende auch auf der Platte gesperrt (%s)',
+  (caller) => {
+    const { book, id, turnProcess, open, file } = setup('native', { activity: 'running' })
+    turnProcess.exited.mockReturnValue(true)
+    const saved = file.read()
+    expect(book.commands.settle(id)).toBe('unclear')
+    expect(book.ownership.reserve(id, caller)).toBeUndefined()
+    book.shutdown()
+    expect(file.read()).toEqual(saved)
+    const again = open()
+    expect(again.read.get(id)?.lifecycle).toBe('unclear')
+    expect(again.ownership.reserve(id, caller)).toBeUndefined()
+    again.shutdown()
+  }
+)
+
+it('setzt einen ruhenden nativen Chat nach Kernende ohne Rückfrage fort', async () => {
+  const { book, id, turnProcess, consent } = setup('native', { activity: 'free' })
+  turnProcess.exited.mockReturnValue(true)
+  const confirm = vi.fn(async () => false)
+  expect(await book.commands.settle(id, { ...consent, confirm })).toBe('clear')
+  expect(confirm).not.toHaveBeenCalled()
+  expect(book.ownership.reserve(id, 'native')).toBeDefined()
+})
+
 for (const kind of ['native', 'terminal'] as const) {
-  it.each(['weg', 'neu'])('prüft vor der Freigabe den alten Prozess (' + kind + ', %s)', (change) => {
-    const { book, id, turnProcess, consent } = setup(kind)
-    expect(book.commands.settle(id, consent)).toBe('running')
-    expect(book.ownership.reserve(id, 'workflow')).toBeUndefined()
-    if (change === 'weg') turnProcess.exited.mockReturnValue(true)
-    else turnProcess.startOf.mockReturnValue('zwei')
-    expect(book.commands.settle(id)).toBe('clear')
-    expect(book.read.get(id)?.lifecycle).toBe('ended')
-    expect(book.ownership.reserve(id, 'workflow')).toBeDefined()
-  })
   it('ohne Beleg zählt nur die aktuelle Antwort des Fensters (' + kind + ')', async () => {
     const { book, id, turnProcess, consent } = setup(kind)
     turnProcess.startOf.mockReturnValue(undefined)
@@ -90,7 +141,7 @@ it('behält nach einem Speicherfehler den Beleg und sperrt die nächste Übernah
 it.each([true, false])('fordert für jede Stufe eine Antwort zum alten Terminal an (hart %s)', async (force) => {
   vi.useFakeTimers()
   try {
-    const { book, id, consent, stopTerminal, turnProcess } = setup('terminal', true)
+    const { book, id, consent, stopTerminal, turnProcess } = setup('terminal', { previous: true })
     const confirm = vi.fn(async (action: string) => action === 'stop' || force)
     const result = book.commands.settle(id, { ...consent, confirm })
     await vi.advanceTimersByTimeAsync(3100)
@@ -114,7 +165,7 @@ it.each([true, false])('fordert für jede Stufe eine Antwort zum alten Terminal 
 
 // Bis zur Reservierung läuft der echte Dienst. Die beiden Terminalzugänge starten keinen Prozess.
 function resumption(kind: 'terminal' | 'native' = 'terminal', previous = false) {
-  const state = setup(kind, previous)
+  const state = setup(kind, { previous })
   const terminals: ResumeDependencies['terminals'] & PromptDependencies['terminals'] = {
     beginResume: vi.fn(async () => ({ outcome: 'resumed' as const })),
     withBackgroundLease: vi.fn(async () => undefined)

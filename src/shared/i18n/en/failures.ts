@@ -120,7 +120,8 @@ export const failures: FailuresMessages = {
     unresponsive: 'Chat not responding.',
     force: 'Force quit? Unsaved work may be lost.',
     unclear: 'The previous process could not be verified.',
-    verify: 'Only resume if the previous session has ended.',
+    verify:
+      'Only resume if the previous run has ended. Otherwise, two agents could write to this chat at the same time.',
     verifyTicket: 'Release only if the previous run has ended. Autopilot can then start the ticket again.',
     releaseTicket: 'Release ticket',
     resumeAction: 'Resume',
