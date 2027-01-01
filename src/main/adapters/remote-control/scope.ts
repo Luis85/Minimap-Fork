@@ -17,8 +17,8 @@ export interface RequestScope {
   devices: Devices
   finish: Finish
   patienceMs: number
-  /** Zugang und Adresse dieser Anfrage, für `unfetched`. */
-  asked: string
+  /** Zugang, seine Rechte in diesem Moment und die Adresse, für `unfetched`: Nach einem Entzug passt Fertiges nicht mehr (remote-control/398). */
+  asked(): string
   unfetched: Unfetched
   outcomes: Outcomes
   cards: DraftCards
@@ -44,7 +44,7 @@ export async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): P
 const UNFETCHED_MS = 3_000
 
 /** Lässt `work` für die nächste gleiche Frage liegen. Was niemand abholt, verfällt; ein Fehler gilt nur dem, der ihn abholt. */
-export function leave({ unfetched, asked }: RequestScope, work: Promise<() => unknown>): void {
+export function leave({ unfetched }: RequestScope, asked: string, work: Promise<() => unknown>): void {
   unfetched.set(asked, work)
   const forget = () => {
     setTimeout(() => {

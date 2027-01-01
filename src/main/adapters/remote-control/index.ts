@@ -134,7 +134,7 @@ async function respond(
     devices,
     finish,
     patienceMs,
-    asked: token + ' ' + url,
+    asked: () => [token, devices.starts(token), devices.controls(token), url].join(' '),
     unfetched,
     outcomes: kept,
     cards,
