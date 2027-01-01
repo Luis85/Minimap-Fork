@@ -47,6 +47,8 @@ Gelesen auf `main` `b12968a31a`:
   - Prüfung: critical · Test je Form der Adresse
 - [ ] Lokale Pfade bleiben auf dem Rechner und stehen in keiner geteilten Datei. Einen geteilten Eintrag von jemand anderem benutzt Minimap erst, wenn er auf diesem Rechner bestätigt ist.
   - Prüfung: critical · Test am Hauptprozess
+- [ ] Landet ein Eintrag in einer geteilten Datei, sagt die Oberfläche das vor dem Speichern: In einem öffentlichen Projekt ist die Adresse dann für alle zu sehen.
+  - Prüfung: critical · Komponententest
 - [ ] Ob ein Repository erreichbar ist, prüft Minimap erst beim Öffnen des Abschnitts oder auf Tippen, mit Zeitgrenze und ohne Anmeldefenster.
   - Prüfung: standard · Test am Hauptprozess
 - [ ] Ändern zwei Geräte zugleich, geht nichts still verloren.
@@ -62,3 +64,4 @@ Backlog, Pull Requests und Chats über mehrere Repositorys, Klonen, Abgleich zwi
 
 - 01.01.2027, Product Manager: Angelegt nach dem Wunsch des Nutzers, über den Orchestrator gemeldet. Den Rang entscheidet der Nutzer.
 - 01.01.2027, Product Manager: Vor dem Bau: Ablage und der Begriff „Projekt“ durch den Solution Architekten, dann ein Clickdummy. Ob „ändern“ am Handy das Recht aus 563 oder ein eigenes braucht, ist offen; Vorschlag: ein eigenes, weil es nichts mit Freigeben zu tun hat.
+- 01.01.2027, Product Manager: Hinweis zu öffentlichen Adressen ergänzt, nach einem Einwand des Product Owners des Delivery Systems.
