@@ -24,3 +24,6 @@ Herkunft: Prüfung von `071684a975` durch den Delivery Manager, 01.01.2027, alle
   - Prüfung: standard · Test · manual
 
 ## Comments
+
+- 2027-01-01 · Der Nutzer will den ganzen Lebenszyklus lokal abbilden, GitHub ist nur ein Zusatz (gemeldet vom Orchestrator). In `factories.md` heißt Lieferung deshalb künftig: die lokale Akte auf dem Arbeitsbranch, mit ihrer Kennung statt einer GitHub-Nummer. Statt „CI grün“ steht dort ein Prüfergebnis zu genau diesem Commit. Wie es ohne GitHub abgelegt wird, hängt an der Sicht des Architekten.
+- Stille: Nach der Nachfrage wartet die Main-Factory weitere vier Stunden, dann entscheidet der Nutzer. Gleich gefasst wie in [#43](https://github.com/Luis85/Minimap-Fork/pull/43).
