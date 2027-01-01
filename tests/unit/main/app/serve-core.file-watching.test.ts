@@ -102,7 +102,7 @@ it('ohne Fenster beendet das Schließen auch Suchen und Index und sperrt alte Zu
   const received = vi.fn()
   files.start({}, 1, listed)
   texts.start({}, { searchId: 1, query: 'Hier' }, received)
-  expect((await index.suggestions()).files).toContain('hier.md')
+  expect((await index.suggestions()).documents).toContainEqual({ path: 'hier.md', headings: ['Hier'] })
   await vi.waitFor(() => {
     expect(signals[0]?.aborted).toBe(false)
     expect(listed).toHaveBeenCalledWith(expect.objectContaining({ done: true }))
@@ -113,7 +113,7 @@ it('ohne Fenster beendet das Schließen auch Suchen und Index und sperrt alte Zu
   listed.mockClear()
   files.start({}, 2, listed)
   texts.start({}, { searchId: 2, query: 'Hier' }, received)
-  expect((await index.suggestions()).files).toEqual([])
+  expect((await index.suggestions()).documents).toEqual([])
   expect(signals).toHaveLength(1)
   expect(received).not.toHaveBeenCalled()
   expect(listed).not.toHaveBeenCalled()

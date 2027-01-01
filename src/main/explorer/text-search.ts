@@ -49,9 +49,17 @@ async function search(
   root: AbsolutePath,
   viewer: ServiceViewer,
   query: string,
-  signal: AbortSignal,
+  subscription: AbortSignal,
   send: (chunk: Omit<TextSearchChunk, 'searchId'>) => void
 ): Promise<void> {
+  const failed = new AbortController()
+  const signal = AbortSignal.any([subscription, failed.signal])
+  const fail = (error: unknown): void => {
+    if (signal.aborted) return
+    failed.abort()
+    log.error(`Textsuche in ${root}`, error)
+    send({ matches: [], done: true, truncated: false, failure: 'failed' })
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   const clear = (): void => clearTimeout(timer)
   signal.addEventListener('abort', clear, { once: true })
@@ -72,12 +80,14 @@ async function search(
       if (!waiting.length) return
       const batch = waiting
       waiting = []
-      delivery = delivery.then(async () => {
-        if (signal.aborted) return
-        // ripgrep kann während der Suche durch einen ausgetauschten Verweis gelesen haben.
-        const matches = seen ? await confirmedFinds(seen, root, batch) : batch
-        if (!signal.aborted && matches.length) send({ matches, done: false, truncated: false })
-      })
+      delivery = delivery
+        .then(async () => {
+          if (signal.aborted) return
+          // ripgrep kann während der Suche durch einen ausgetauschten Verweis gelesen haben.
+          const matches = seen ? await confirmedFinds(seen, root, batch, signal) : batch
+          if (!signal.aborted && matches.length) send({ matches, done: false, truncated: false })
+        })
+        .catch(fail)
     }
     const found = (matches: readonly TextLineMatch[]): void => {
       if (signal.aborted || limit.signal.aborted) return
@@ -106,12 +116,11 @@ async function search(
     clear()
     await delivery
     if (signal.aborted) return
-    const matches = seen ? await confirmedFinds(seen, root, waiting) : waiting
+    const matches = seen ? await confirmedFinds(seen, root, waiting, signal) : waiting
     const failure = 'reason' in end ? end.reason : undefined
     if (!signal.aborted) send({ matches, done: true, truncated: limit.signal.aborted, ...(failure && { failure }) })
   } catch (error) {
-    log.error(`Textsuche in ${root}`, error)
-    if (!signal.aborted) send({ matches: [], done: true, truncated: false, failure: 'failed' })
+    fail(error)
   } finally {
     clear()
     signal.removeEventListener('abort', clear)

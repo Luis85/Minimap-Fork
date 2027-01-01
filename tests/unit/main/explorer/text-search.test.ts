@@ -105,3 +105,14 @@ describe('Textsuche je Abonnent (suche/06)', () => {
     expect(log.error).toHaveBeenCalledWith('Textsuche in /ordner', expect.any(Error))
   })
 })
+
+it('beendet bei einem Fehler während der Ausgabe auch die noch laufende Suche', async () => {
+  service.for(owner).start(subscriber, { searchId: 7, query: 'suche' }, (chunk) => {
+    if (!chunk.done) throw new Error('Ausgabe fehlgeschlagen')
+    emit(chunk)
+  })
+  port.runs[0]!.emit(match(1))
+  await vi.advanceTimersByTimeAsync(CHUNK_MS)
+  expect(port.runs[0]!.run.signal.aborted).toBe(true)
+  expect(chunks).toEqual([{ searchId: 7, matches: [], done: true, truncated: false, failure: 'failed' }])
+})

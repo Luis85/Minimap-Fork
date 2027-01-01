@@ -38,6 +38,7 @@ async function contentsOf(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   folder: EntryPath,
+  signal: AbortSignal | undefined,
   hiddenLink: ((entry: EntryPath) => Promise<boolean>) | undefined
 ): Promise<Found> {
   const found: Found = { files: [], folders: [] }
@@ -47,6 +48,7 @@ async function contentsOf(
     return found
   }
   for (const { name, kind, link } of entries) {
+    if (signal?.aborted) return found
     const entry = childEntry(folder, name)
     if (entry === undefined) continue
     // Der geschützte Datei-Port zeigt Verweise in den Datenordner wie solche nach außen.
@@ -87,7 +89,9 @@ export async function listFiles(
     if (signal?.aborted) return
     const batch = folders.slice(next, next + PARALLEL_READS)
     next += batch.length
-    const results = await Promise.all(batch.map((folder) => contentsOf(seen, environmentPath, folder, hiddenLink)))
+    const results = await Promise.all(
+      batch.map((folder) => contentsOf(seen, environmentPath, folder, signal, hiddenLink))
+    )
     for (const { files: named, folders: inside, unreadable } of results)
       take(
         tally,
