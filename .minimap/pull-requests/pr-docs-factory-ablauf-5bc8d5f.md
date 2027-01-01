@@ -47,6 +47,7 @@ flowchart LR
 
 - `.scratch/remote-control/issues/540-tickets-am-handy-schreiben.md` · neu, in Triage
 - `.scratch/workflow-board/issues/101-folge-einzelner-tickets.md` · neu, baubar
+- `.scratch/workflow-board/issues/102-ticketfolge-auf-klick-teilen.md` · neu, in Triage
 
 ## Von Hand prüfen
 
@@ -55,7 +56,7 @@ flowchart LR
 
 ## Offen
 
-- Fünf Entscheidungen des Nutzers, F1 bis F5 im Plan.
+- Vier Entscheidungen des Nutzers, F1 bis F4 im Plan.
 - Gegengelesen von Produkt, Delivery Manager und Delivery System, Punkte eingearbeitet. Die Ablage der Folge ist mit dem Architekten geklärt. Der Entwurf von UX zu 540 und 314 steht aus.
 - Der Ablauf soll ins Delivery System übergehen, sobald dessen Version 1.4 in `main` ist.
 - Was heute geht, ist im Code gelesen, nicht ausprobiert.

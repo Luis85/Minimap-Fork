@@ -29,7 +29,7 @@ Regeln:
 
 **Mit dem Bau** kommt ein kurzes ADR, denn es ist ein neues Dateiformat im Projekt. Der Delivery Manager hat dafür die Nummer 0074 vergeben; der Architekt liest den Entwurf gegen.
 
-**Grenze:** Ordnen schreibt eine uncommittete Datei; eine Cloud-Session sieht sie erst nach Commit und Push. Bis das gelöst ist, bleibt für die Factories die Auftragsliste im Kanal maßgeblich. Ansicht und Ziehen am Handy gehören zu remote-control/314. Die reine Ordnung liegt in `src/shared/autopilot/`; den Anschluss in `src/main/autopilot/` vorher mit Codex 1 absprechen (Fork #40).
+**Grenze:** Ordnen schreibt eine uncommittete Datei; eine Cloud-Session sieht sie erst nach Commit und Push. Das Teilen auf Klick baut 102. Bis dahin bleibt für die Factories die Auftragsliste im Kanal maßgeblich. Ansicht und Ziehen am Handy gehören zu remote-control/314. Die reine Ordnung liegt in `src/shared/autopilot/`; den Anschluss in `src/main/autopilot/` vorher mit Codex 1 absprechen (Fork #40).
 
 ## Abnahmekriterien
 

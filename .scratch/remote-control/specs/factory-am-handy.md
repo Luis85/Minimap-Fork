@@ -37,7 +37,8 @@ Quelle aller Anforderungen: der Nutzer, 1. Januar 2027. Stand gelesen auf `main`
 | F2 | Bleibt Git Pflicht für Agentenaufträge (ADR 0024)? | Nein für Ordner ohne Git. Dort arbeitet höchstens ein schreibender Umsetzer zugleich, bis es getrennte Kopien gibt | A8 |
 | F3 | Was ersetzt ohne Git den Pull Request? | Die lokale Akte unter `.minimap/pull-requests/` ohne Branch, wie im Plan [Backlog](backlog.md) | A7, A8 |
 | F4 | Delegiert der Hauptchat (#28) oder zieht der Umsetzer selbst? | Der Umsetzer zieht. Der Hauptchat ist die Inbox: Er nimmt an, schreibt Tickets und berichtet | A6, A10 |
-| F5 | Teilt „Ordnen“ die neue Folge später auf Klick, mit Commit und Push nur dieser Datei? | Ja, nie still. Sonst sehen Cloud-Sessions sie nicht | A10 in der Cloud, nicht workflow-board/101 |
+
+Entschieden am 1. Januar 2027: Die Folge der Tickets liegt in einer eigenen Datei (workflow-board/101). „Ordnen“ teilt sie auf Klick, mit Commit und Push nur dieser Datei, nie von selbst (workflow-board/102).
 
 ## Reihenfolge
 
