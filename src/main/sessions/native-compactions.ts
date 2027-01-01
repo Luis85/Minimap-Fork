@@ -45,15 +45,9 @@ const REASONS: Record<CompactionBlock, NativeReason> = {
   unclear: 'busy'
 }
 
-export function nativeCompactions(
-  entry: NativeEntry,
-  provider: NativeAgentProvider,
-  session: CompactionSession,
-  now = Date.now
-) {
-  let requesting = false
-  // Bis zur Wiederanbindung muss auch ein weiterer Neustart den offenen Auftrag erkennen.
-  // Nur die Anzeige sieht seinen Ausgang schon jetzt als unklar.
+function compactionHistory(entry: NativeEntry, session: CompactionSession, now: () => number) {
+  // Ohne Abschluss bleibt der gespeicherte Auftrag offen, auch wenn der Chat regulär schließt.
+  // Die Anzeige kennt den unklaren Ausgang schon vor der bestätigten Wiederanbindung.
   let interrupted = pendingCompaction(entry) ? restoredCompactions(entry.compactions, now()) : undefined
   const log = (): CompactionLog => interrupted ?? entry.compactions ?? []
   function attached() {
@@ -62,10 +56,48 @@ export function nativeCompactions(
     interrupted = undefined
   }
 
+  // Eine Entscheidung im noch angebundenen Chat (S-53) ersetzt den offenen Auftrag
+  // erst mit erfolgreicher Speicherung. Bei einem Fehler bleiben Anzeige und Sperre erhalten.
+  function saveDecision(next: CompactionLog) {
+    const before = entry.compactions
+    entry.compactions = next
+    const saved = session.save()
+    if ('reason' in saved) entry.compactions = before
+    else interrupted = undefined
+    return saved
+  }
+
+  // Spätere Beobachtungen bleiben im Protokoll. Nur der Auftrag ohne eigenen Abschluss
+  // bleibt auf der Platte offen, bis derselbe Anbieter einen neuen Lauf annimmt oder wir ihn neu anbinden.
+  function remember(next: CompactionLog, started = false) {
+    const pending = entry.compactions?.find((item) => item.state === 'requested')
+    if (!started && pending && next.some((item) => item.id === pending.id && item.state === 'uncertain')) {
+      interrupted = next
+      entry.compactions = next.map((item) => (item.id === pending.id ? pending : item))
+    } else {
+      interrupted = undefined
+      entry.compactions = next
+    }
+  }
+
+  return { log, attached, saveDecision, remember, needsResume: () => !!interrupted && !session.attached() }
+}
+
+export function nativeCompactions(
+  entry: NativeEntry,
+  provider: NativeAgentProvider,
+  session: CompactionSession,
+  now = Date.now
+) {
+  let requesting = false
+  const { log, attached, saveDecision, remember, needsResume } = compactionHistory(entry, session, now)
+
   /** Führt das Protokoll nach einem angenommenen Ereignis; nennt einen neuen Abschluss. */
   function note(event: NativeEvent, previous: NativeSnapshot, next: NativeSnapshot): CompactionDone | undefined {
-    const step = noteCompaction(log(), event, previous, next, now())
-    if (step.log !== log()) entry.compactions = step.log
+    const before = log()
+    const step = noteCompaction(before, event, previous, next, now())
+    const continued = event.kind === 'started' && pendingCompaction(entry)
+    if (continued || step.log !== before) remember(step.log, continued)
     return step.done
   }
 
@@ -91,17 +123,16 @@ export function nativeCompactions(
     const state = session.current()
     if (!session.idle() || !session.attached() || state.phase !== 'free') return { reason: 'busy' as const }
     const id = randomUUID()
-    const before = log()
-    entry.compactions = requestCompaction(decided(again), id, state.contextUsage, now())
-    const saved = session.save()
-    if ('reason' in saved) {
-      entry.compactions = before
-      return saved
-    }
+    const saved = saveDecision(requestCompaction(decided(again), id, state.contextUsage, now()))
+    if ('reason' in saved) return saved
     const reply = await compact({ sessionId: state.sessionId, requestId: id })
     if ('reason' in reply) {
-      entry.compactions = refuseCompaction(log(), id, reply.reason, now())
-      session.save()
+      const before = log()
+      const next = refuseCompaction(before, id, reply.reason, now())
+      if (next !== before) {
+        remember(next)
+        session.save()
+      }
       return reply
     }
     return { value: log() }
@@ -114,7 +145,7 @@ export function nativeCompactions(
   async function request(again = false): Promise<NativeReply<CompactionLog>> {
     if (!provider.compact) return { reason: 'unsupported' }
     if (again && !openUnclear(log())) return { reason: 'invalid' }
-    if (interrupted || requesting || !session.idle()) return { reason: 'busy' }
+    if (needsResume() || requesting || !session.idle()) return { reason: 'busy' }
     const denied = session.refusal()
     if (denied) return denied
     // Vor dem ersten `await` reserviert: Ein zweiter Klick wartet nicht, er wird abgewiesen.
@@ -130,17 +161,12 @@ export function nativeCompactions(
 
   /** Der Nutzer markiert einen unklaren Ausgang als erledigt; an den Anbieter geht nichts. */
   function done(): NativeReply<CompactionLog> {
-    if (interrupted) return { reason: 'busy' }
+    if (needsResume()) return { reason: 'busy' }
     const before = log()
     const next = settleUnclear(before)
     if (next === before) return { value: before }
-    entry.compactions = next
-    const saved = session.save()
-    if ('reason' in saved) {
-      entry.compactions = before
-      return saved
-    }
-    return { value: next }
+    const saved = saveDecision(next)
+    return 'reason' in saved ? saved : { value: next }
   }
 
   return { attached, note, request, done, list: (): NativeReply<CompactionLog> => ({ value: log() }) }
