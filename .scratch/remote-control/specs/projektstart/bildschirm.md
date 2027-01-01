@@ -89,6 +89,22 @@ Unter „Mobile Suche“ kann ich die freigegebenen [Worker-Chats und das gemein
 
 **Direkt zu Mia.** Wähle ich für eine neue Unterhaltung im Composer Mia, entsteht ein separater Chat mit ihr. Der Minimap-Chat behält seinen Owner und seinen Verlauf. Beim nächsten freien Projektaufruf bin ich wieder bei Minimap.
 
+### Eine Frage von Noah
+
+Solange Noah [selbst entscheiden kann](ereignisse.md#was-noah-entscheiden-kann) und die Frage bei ihm liegt, steht beim Einsatz „Wartet auf Noah“. Der Zähler „Braucht dich“ bleibt unverändert. Gibt Noah sie an mich weiter, sehe ich im fortlaufenden Projektchat zum Beispiel folgende Karte.
+
+> **Mobile Suche · Wartet auf dich**
+>
+> Frontend fragt zur Tastaturbedienung · Von Noah weitergegeben
+>
+> Soll Escape erst den Suchtext löschen oder die Suche sofort schließen?
+>
+> Noah empfiehlt „Erst den Text löschen, damit die Suche geöffnet bleibt.“
+>
+> **Erst Text löschen** · **Sofort schließen** · **Eigene Antwort**
+
+Die Empfehlung ist keine Vorauswahl. Ein Tipp auf „Eigene Antwort“ bindet den Composer an diese Frage. Nur Öffnen oder Lesen beantwortet sie nicht. Die Karte und der Eintrag in der Inbox zeigen denselben offenen Vorgang. Nach bestätigter Antwort steht dort, wer entschieden hat. Solange B die Antwort noch nicht erhalten hat, bleibt der Zustellstand sichtbar. Ein Entwurf zum CSV-Export bleibt beim CSV-Auftrag.
+
 ### Eine Rückfrage an Noah
 
 Ich öffne „Mobile Suche“ mit Mia. Für diese Rückfrage ist noch kein Noah-Chat festgelegt. In Mias Chat sehe ich den [Vorschlag für die erste Zustellung](datenfluesse.md#bericht-an-einen-agenten).
@@ -160,6 +176,7 @@ Das ist ein bestätigter Leerstand. Bei fehlender Verbindung steht stattdessen z
 | --- | --- | --- |
 | Freie Eingabe | Projekt, Ziel „Projektchat“, lokaler Entwurf, erlaubte Agenten und passende Rechte | Sofort an Minimap schreiben. Den bestehenden Projektchat fortsetzen oder beim ersten Auftrag anlegen. |
 | Antwort auf einen Auftrag | Projektchat und konkrete Auftragskennung | Den Bezug sehen und vor dem Senden lösen können. Neue Meldungen wechseln das Ziel nicht. |
+| Antwort auf eine weitergegebene Frage | Auftrag, genaue Frage und erwartete Fassung | Die Frage beim Antworten sehen. Ist sie bereits geklärt, den eigenen Text erhalten und nicht als freien Auftrag senden. |
 | Anderer Agent gewählt | Entwurf für einen eigenen neuen Chat | Bis zum ersten Senden änderbar. Der Owner des Projektchats bleibt Minimap. |
 | PR angesehen | Zunächst nur die Detailansicht | Im Entwurf übernimmt erst „Im Chat besprechen“ den Bezug. Zurück erhält den Entwurf. |
 | Chat geöffnet | Eindeutige Session, fester Owner, zugehöriger Verlauf und erlaubte Aktionen | Hier antworten oder zum eigenen Projektentwurf zurückkehren. |

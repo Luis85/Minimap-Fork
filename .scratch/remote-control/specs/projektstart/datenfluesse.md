@@ -65,7 +65,7 @@ Im Beispiel sind die sechs erfolgreichen Prüfungen und das fehlende Review der 
 
 ## Erster Auftrag
 
-**Ziel vor dem Start klären.** Der Default-Composer adressiert den Projektchat. Die erste Nachricht an Minimap legt ihn bei Bedarf an. Spätere Nachrichten gehen in dieselbe Session. Die Wahl eines anderen Agenten eröffnet einen eigenen Chat. Wer auf eine Rückfrage antwortet, übergibt die konkreten [Kennungen von Auftrag und Frage](ereignisse.md#eine-frage-über-nacht). Ein Eingang aus der Inbox oder eine neue Worker-Meldung kann dieses Ziel nicht wechseln.
+**Ziel vor dem Start klären.** Der Default-Composer adressiert den Projektchat. Die erste Nachricht an Minimap legt ihn bei Bedarf an. Spätere Nachrichten gehen in dieselbe Session. Die Wahl eines anderen Agenten eröffnet einen eigenen Chat. Wer auf eine Rückfrage antwortet, übergibt die konkreten [Kennungen von Auftrag und Frage](ereignisse.md#eine-frage-über-nacht). Ein Eingang aus der Inbox oder eine neue Worker-Meldung kann dieses Ziel nicht wechseln. Die [Weitergabe an den Menschen](architektur.md#weitergabe-einer-fachlichen-frage) ändert, wer entscheiden darf. Der Rückweg bleibt beim fragenden Einsatz.
 
 ```mermaid
 sequenceDiagram

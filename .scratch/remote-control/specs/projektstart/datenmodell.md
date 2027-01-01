@@ -158,6 +158,21 @@ Die [Verweise für Minimap](orchestrator.md#was-minimap-als-reporting-root-erhä
 
 Eine Ablage bei Mia ändert die Bindung eines Projektchats an Minimap nicht. Umgekehrt wird ein bisheriger Minimap-Chat durch eine Zuordnung nicht zum Projektchat. Die Übernahme vorhandener Chats sowie Archivierung und bewusster Ersatz eines Projektchats sind [offene Designfragen](architektur.md#offene-designfragen).
 
+### Wer gerade antworten darf
+
+Die [Escape-Frage von B](ereignisse.md#eine-frage-über-nacht) hat eine feste Kennung und genau einen aktuellen Adressaten. **Fest** bleiben Projekt, Auftrag, Einsatz mit Versuch, fragender Worker, ursprünglicher Fragetext und der wartende Schritt in seiner Session. **Veränderlich** sind Zuständigkeit, Stand und Fassung der Frage. Die Weitergabe hält fest, wer sie wann an wen gegeben hat. Eine Empfehlung und die verbindliche Antwort haben jeweils einen eigenen Urheber.
+
+| Stand derselben Frage | Wer kann entscheiden? | Was passiert bei B? |
+| --- | --- | --- |
+| Offen bei Noah | Nur Noah als direkter Auftraggeber dieses Einsatzes | B wartet. |
+| Von Noah an mich weitergegeben | Nur ich über eine berechtigte Ansicht | B wartet weiter. |
+| Von Noah oder mir beantwortet | Niemand mehr für diese Fassung | Der bestätigte Antwortbezug macht genau den wartenden Schritt einmal bereit. |
+| Einsatz inzwischen beendet oder ersetzt | Keine Zustellung an den alten oder den neuen Versuch | Der Verlauf bleibt nachvollziehbar. Kein automatischer Neustart. |
+
+**Vorschlag für das Speichern.** Die Inbox prüft Frage, aktuellen Adressaten und erwartete Fassung gemeinsam. Antwort und Weitergabe aus demselben Stand schließen sich aus. Nach bestätigter Weitergabe kann eine verspätete Antwort von Noah meine Wahl nicht vorwegnehmen. Bei zwei Geräten zählt die erste gültige Antwort. Das andere zeigt den bestätigten Stand und behält seinen ungesendeten Entwurf.
+
+Jede Nachricht behält ihre eigene Kennung. Der Bezug auf die ursprüngliche Frage verbindet Weitergabe und Antwort. Zwei Fragen im selben Auftrag bleiben unterscheidbar. Das Speichern einer Antwort und die Fortsetzung von B sind getrennte Schritte. Geht die Verbindung dazwischen verloren, bleibt die Frage beantwortet. Erst der Abgleich der [Zustellbelege](ereignisse.md#inbox-und-wiederaufnahme) klärt, ob B die Antwort bereits verarbeitet hat.
+
 ## Wer führt einen Auftrag?
 
 **Minimap** (`minimap`) ist der Hauptorchestrator der App. Der [Default-Composer](bildschirm.md#der-composer-als-eingang) adressiert Minimap, solange ich keinen anderen Agenten oder bestehenden Chat wähle. Jeder vorhandene Projektagent kommt als Worker infrage. Welche Aufträge er übernehmen kann, hängt von seiner Konfiguration, seiner Aktivierung, den Werkzeugen und dem freigegebenen Umfang ab.

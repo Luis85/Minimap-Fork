@@ -9,12 +9,13 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | Frage | Unterlage |
 | --- | --- |
 | Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
-| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 38 Gegenproben](projektstart/anwendungsfaelle.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 42 Gegenproben](projektstart/anwendungsfaelle.md) |
 | Wem gehört der Chat, wer ist beteiligt und wo erscheint er? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) |
 | An wen berichtet ein Agent? | [Hierarchie der Agenten](projektstart/datenmodell.md#hierarchie-der-agenten) |
 | Wie kommt Noahs Antwort in Mias Chat zurück? | [Bericht aus „Mobile Suche“](projektstart/datenfluesse.md#bericht-an-einen-agenten) |
 | Wie führt Minimap mehrere Aufträge in einem Projektchat? | [Orchestrator, Worker und Reporting Root](projektstart/orchestrator.md) |
 | Was muss auf einen Agenten warten und was läuft ohne Prompt? | [Ereignisse und asynchrone Inbox](projektstart/ereignisse.md) |
+| Wer beantwortet eine Rückfrage des Workers? | [Noah entscheidet oder gibt die Frage an mich weiter](projektstart/ereignisse.md#eine-frage-über-nacht) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
 | Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
 
@@ -60,6 +61,7 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A18** · muss · Der Orchestrator beauftragt einen Worker mit Integration und Prüfung in einem eigenen Workspace. Der Mensch bekommt ein gemeinsames Ergebnis zur Freigabe. · Quelle: Entscheidung zur Übergabe
 - **A19** · muss · Der Ereignisstrom hält Sichten und Mini-Brain aktuell. Eine Statusmeldung, ein Reporting-Verweis oder eine Quittung lösen für sich keinen Modellaufruf aus. Die Inbox bewahrt offene Fragen asynchron. Dieselbe Antwort darf höchstens den zugehörigen wartenden Schritt einmal fortsetzen. · Quelle: Auftrag zur ereignisgesteuerten Kommunikation
 - **A20** · muss · Agenten dürfen sich durch eigene, wiederholte oder wechselseitige Meldungen weder unbegrenzt aufwecken noch erneut beauftragen. Auch nach einer Lücke oder einem Neustart gilt der bestätigte Arbeitsstand. · Quelle: Anforderung zum Schutz vor Prompt-Pingpong
+- **A21** · muss · Eine fachliche Frage eines Workers geht zuerst an den direkt beauftragenden Orchestrator. Er darf sie selbst beantworten oder dieselbe Frage an mich weitergeben. Erst eine bestätigte Antwort kann den wartenden Schritt fortsetzen. Geschützte Freigaben bleiben beim Menschen. · Quelle: Entscheidung zur asynchronen Rückfrage bei „Mobile Suche“
 
 ## Entwurf
 
@@ -82,6 +84,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 11. Der [Projektchat](projektstart/datenmodell.md#projektchat-und-rückmeldungen) gehört Minimap und bleibt für neue Aufgaben derselbe. Er ist der Eingang für Ergebnisse und Entscheidungen. Ein [Kommunikationsverweis](projektstart/orchestrator.md#was-minimap-als-reporting-root-erhält) erzeugt weder eine Leseberechtigung noch einen weiteren Chat. Betrifft A14 und A15.
 12. [Minimap beauftragt Noah](projektstart/orchestrator.md#ein-auftrag-vom-iphone). Noah führt zwei Einsätze von „Frontend“ und beauftragt für Integration und Prüfung einen Worker in einem dritten Workspace. Die fachliche Arbeit bleibt bei den Workern. Betrifft A16 bis A18.
 13. [Ereignis, Inbox und Ausführung](projektstart/ereignisse.md#was-einen-agentenlauf-auslösen-darf) haben eigene Aufgaben. Die Agenten müssen keine Nachrichten weiterreichen, damit Minimap den Stand kennt. Betrifft A19 und A20.
+14. Bei der [Frage zur Escape-Taste](projektstart/ereignisse.md#eine-frage-über-nacht) entscheidet Noah selbst oder gibt die Frage an mich weiter. Die [Zuständigkeit](projektstart/datenmodell.md#wer-gerade-antworten-darf) kann wechseln. Die Antwort erreicht weiterhin den fragenden Einsatz. Betrifft A15, A19 bis A21.
 
 ## Nachweis im Entwurf
 
@@ -101,6 +104,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 | A16, A9 | F37, F38, F40 | Mehrstufige Führung, Wahl des Ausführungswegs und Grenzen einer Gruppe |
 | A17, A18 | F38, F39, F40 | Getrennte Workspaces, gemeinsames geprüftes Ergebnis und Wiederaufnahme |
 | A19, A20, A10, A15 | F36, F41, F42, F43, F44 | Asynchrone Frage, doppelte Ereignisse, unterbrochene Kette und Wiederanlauf |
+| A21, A19, A20, A10 | F41, F42, F45, F46, F47, F48 | Eigene Entscheidung, Weitergabe, konkurrierende Antworten und geschützte Freigaben |
 
 ## Gates
 

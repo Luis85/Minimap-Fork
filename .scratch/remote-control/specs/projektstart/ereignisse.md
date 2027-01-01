@@ -6,31 +6,50 @@
 
 ## Eine Frage über Nacht
 
-Der Frontend-Worker für die Tastaturbedienung braucht eine fachliche Entscheidung zur mobilen Suche. Ich habe Safari bereits geschlossen. **Vorschlag für eine Frage, die ich entscheiden muss.** Sie bleibt einmal in der Inbox offen und ist im Projektchat beim Auftrag erreichbar.
+**Entschieden.** Eine fachliche Rückfrage geht zuerst an den Orchestrator, der den Einsatz direkt beauftragt hat. Er kann sie selbst beantworten oder dieselbe Frage an mich weitergeben. Minimap erhält als [Reporting Root](orchestrator.md#was-minimap-als-reporting-root-erhält) den Verweis. Eine geschützte Freigabe bleibt dem Menschen vorbehalten.
 
-1. **Eine Frage stellen.** Worker B legt für seinen Auftrag genau eine adressierte Frage in der Projekt-Inbox an. „Soll Escape erst den Suchtext löschen oder die Suche sofort schließen?“ B wartet auf diese Frage und braucht dafür keinen laufenden Modellaufruf. A kann weiterarbeiten.
-2. **Den Stand teilen.** Noah und Minimap sehen denselben Wartezustand über ihre berechtigten Sichten. Ein [Verweis beim Reporting Root](orchestrator.md#was-minimap-als-reporting-root-erhält) löst keine weitere Nachricht aus. Minimap muss die Frage nicht durch mehrere Chats kopieren.
-3. **Später antworten.** Beim nächsten Öffnen sehe ich die offene Frage am Auftrag „Mobile Suche“. Ich antworte über den Composer „Erst den Text löschen.“ Die Antwort bezieht sich auf die offene Frage. Geschützte Freigaben bleiben eine eigene Entscheidung mit der dafür erforderlichen Berechtigung.
-4. **Gezielt fortsetzen.** Nach bestätigter Antwort ist genau B für diesen Schritt wieder bereit. Ist sein Chat belegt, wartet die Fortsetzung. Beim zweiten Empfang oder wenn ich die Ansicht am Rechner erneut öffne, beginnt kein weiterer Lauf.
+Worker B arbeitet an der Tastaturbedienung der mobilen Suche. Ich habe Safari bereits geschlossen. Weder der Auftrag noch die Projektdaten legen das Verhalten der Escape-Taste fest.
+
+> **Frontend · Tastaturbedienung an Noah**
+>
+> Soll Escape erst den Suchtext löschen oder die Suche sofort schließen?
+
+Noah hat B beauftragt. Die Inbox zeigt ihm die Frage. B wartet ohne laufenden Modellaufruf. Worker A arbeitet an der Kopfzeile weiter. Im Projektchat ist noch keine Entscheidung von mir angefordert.
+
+- **Noah entscheidet selbst.** Er antwortet „Erst den Text löschen. Ein zweites Escape schließt die Suche.“ Die Entscheidung trägt Noahs Namen. B kann sie verwenden. Ich erhalte keine Aufforderung, dieselbe Wahl noch einmal zu bestätigen.
+- **Noah gibt die Frage an mich weiter.** Er möchte die Bedienung mit mir abstimmen und kann eine Empfehlung ergänzen. Im [Projektchat](bildschirm.md#eine-frage-von-noah) sehe ich die ursprüngliche Frage einmal unter „Mobile Suche“. Ich antworte später vom iPhone „Sofort schließen.“ Meine Antwort geht zum wartenden Einsatz B. Noah und Minimap sehen den aktualisierten Stand.
 
 ```mermaid
 sequenceDiagram
     participant B as Worker B
     participant I as Inbox
-    participant L as Agentenlaufzeit
-    participant M as Projektchat
-    B->>I: Frage zum Auftrag hinterlegen
-    I-->>M: Offene Frage melden
-    Note over B,M: B wartet, A arbeitet weiter
-    M->>I: Meine Antwort zur Frage
-    I-->>M: Frage als beantwortet melden
-    I-->>L: Antwort zur Frage liegt vor
-    L->>L: Stand und Rechte prüfen
-    L->>B: Einen wartenden Schritt fortsetzen
-    Note over B,M: Kein weiterer Auftrag an Noah oder Minimap
+    participant N as Noah
+    participant U as Ich im Projektchat
+    B->>I: Frage zur Escape-Taste
+    I-->>N: Entscheidung für Auftrag B
+    alt Noah entscheidet
+        N->>I: Seine Antwort auf die Frage
+    else Noah gibt weiter
+        N->>I: Dieselbe Frage an mich geben
+        I-->>U: Mobile Suche · Wartet auf dich
+        U->>I: Meine Antwort auf die Frage
+    end
+    I-->>B: Einmal mit der bestätigten Antwort fortsetzen
+    I-->>N: Stand aktualisieren
 ```
 
-Die Pfeile zeigen die fachliche Zustellung. Die Inbox führt selbst keinen Worker aus. Die Agentenlaufzeit liest den bestätigten Stand und fordert eine erlaubte Fortsetzung über das Tor beim Session-Dienst an.
+Die Pfeile zeigen den fachlichen Ablauf. Die Agentenlaufzeit liest den bestätigten Stand und fordert eine erlaubte Fortsetzung über das Tor beim Session-Dienst an. Ein belegter Chat merkt den Schritt vor. Noah und Minimap brauchen für die Rückgabe meiner Antwort keinen weiteren Prompt.
+
+### Was Noah entscheiden kann
+
+| Situation | Verhalten im Entwurf |
+| --- | --- |
+| Der Auftrag nennt eine bereits getroffene Wahl. | Noah beantwortet die Frage mit dem belegten Stand. Gibt es eine eindeutige, maschinenlesbare Vorgabe, kann das Mini-Brain sie ohne Modell weitergeben. |
+| Die Wahl ist offen und gehört zu Noahs Auftrag. | Noah darf selbst abwägen und seine Entscheidung begründen, auch ohne bestehende Vorgabe. Er kann dieselbe Frage an mich weitergeben, wenn er meine Einschätzung braucht. |
+| Ich habe die Wahl ausdrücklich vorbehalten oder sie würde den vereinbarten Umfang erweitern. | Noah gibt die Frage an mich weiter. Seine Empfehlung bleibt als solche erkennbar. Sie setzt B nicht fort. |
+| Ein Arbeitsschritt erfordert eine persönliche Freigabe, etwa für zusätzliche Rechte. | Die Freigabe geht über den geschützten Weg direkt an mich. Weder eine fachliche Antwort noch eine Empfehlung von Noah erteilt Rechte. |
+
+Die Zuständigkeit folgt dem **unmittelbaren Auftrag**. Beauftragt Minimap B selbst, entscheidet Minimap als direkter Orchestrator. Beauftragt Noah eine weitere Orchestratorin, die ihrerseits B startet, ist sie zuerst zuständig. Gibt sie die Frage an mich weiter, müssen Noah und Minimap sie nicht nacheinander bearbeiten.
 
 ## Was einen Agentenlauf auslösen darf
 
@@ -40,6 +59,7 @@ Der Vorschlag trennt vier Schritte. Die Quelle sichert den fachlichen Stand. Ein
 | --- | --- | --- |
 | Status, Empfang, Lesebestätigung, Reporting-Verweis oder bloßer Hinweis | Den jeweiligen Stand aktualisieren. Keine Antwort erwarten. | Keine. |
 | Neue adressierte Frage oder Aufgabe | Identität, Empfänger, Auftrag, Fassung, Antworterwartung, Rechte und offene Zustellung prüfen. | Nur der bestimmte Empfänger kann diese Zustellung einmal übernehmen. Eine Frage an einen Menschen bleibt in der Inbox. |
+| Zuständigkeit wechselt zu mir | Dieselbe [Frage](datenmodell.md#wer-gerade-antworten-darf) in den beteiligten Sichten aktualisieren. | Keine Fortsetzung, keine neue Frage an Minimap und keine Bestätigung an Noah. |
 | Antwort auf eine offene Frage | Die Frage schließen und genau das Warten auf diese Frage auflösen. | Eine erlaubte Fortsetzung des bereits beauftragten Einsatzes. Keine Rückantwort an den Absender und kein neuer Auftrag an die Leitung. |
 | Abschluss eines Worker-Laufs | Den zugehörigen Auftrag neu lesen. Ein Laufende allein beweist weder eine Lieferung noch eine bestandene Prüfung. | Erst wenn beide erwarteten Ergebnisse für A und B vorliegen, darf Noahs Mini-Brain den bereits geplanten Integrationsauftrag C im freigegebenen Rahmen einmal anfordern. |
 | Freigegebenes Abo | Nur passende neue Treffer mit gültigem Filter und hinterlegtem Auftrag berücksichtigen. Gleiche Treffer bündeln. | Ein explizit [aktiviertes Abo](../../../minimap-agenten/issues/01-dauerhafte-abos-eines-agenten.md) kann auch bei ausgeschaltetem Autopilot eine Ansprache sein. Das reine Reporting ist kein solches Abo. |
@@ -62,7 +82,7 @@ Für eine gleichrangige [Rückfrage per Post](datenfluesse.md#bericht-an-einen-a
 | Heute im [Katalog](../../../../docs/ereignisse.md) | Was der Entwurf daraus ableitet |
 | --- | --- |
 | `inbox.message-received` | Die [Inbox](../../../../src/main/ipc/plugins/inbox/events.ts) meldet die neue Nachricht und die Art des Absenders. Empfänger, konkreter Absender, Berechtigung und Antworterwartung sind aus der zuständigen Quelle zu bestimmen. |
-| `inbox.message-answered` | Die Kennung bezieht sich auf die ursprüngliche Frage. Dieselbe Antwort kann auch einen Nachrichteneingang melden. Beide führen zur Prüfung derselben offenen Frage. Nur die bestätigte Antwort darf das Warten beenden. |
+| `inbox.message-answered` | Die Kennung bezieht sich auf die ursprüngliche Frage. Dieselbe Antwort kann auch einen Nachrichteneingang melden. Beide führen zur Prüfung derselben offenen Frage. Nur die bestätigte Antwort darf das Warten beenden. Das Weitergeben ist kein `inbox.message-answered`. |
 | `session.status-changed` und `session.run-finished` | Betroffene Session und Auftrag nachlesen. Ein freier Chat oder ein erfolgreicher Lauf ist kein Beleg für das vollständige Ergebnis einer konkreten Aufgabe. |
 | `worktrees.added` und `worktrees.removed` | Zuteilung neu prüfen. Ein hinzugekommener Worktree ist noch kein vorbereiteter und erlaubter Workspace. |
 

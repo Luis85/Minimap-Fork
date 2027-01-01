@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T14:44:31.472Z"
+updated_at: "2027-01-01T15:17:01.619Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,7 +27,7 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "34d653d0526b5b1abf282c658dc0f7ae000b9116"
+  head_sha: "98bd443aab274cf9ddc44c29bd6160cf74618f05"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 22
     failing_names: []
-  additions: 879
+  additions: 1304
   deletions: 0
-  changed_files: 7
-  commits: 8
+  changed_files: 9
+  commits: 10
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T14:08:50Z"
+  updated_at: "2027-01-01T15:14:22Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T14:44:31.472Z"
+  synced_at: "2027-01-01T15:17:01.619Z"
 features:
   - "remote-control"
 ---
@@ -94,6 +94,10 @@ flowchart TD
 - [Als Reporting Root](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/orchestrator.md#was-minimap-als-reporting-root-erhält) erhält Minimap je Kommunikation einen Verweis mit Absender, Ziel und Status. Inhalte erfordern Leserecht. Ergebnisse eigener Aufträge kommen vollständig zurück.
 - [Ereignisse und asynchrone Inbox](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md) verbinden offene Fragen mit dem wartenden Einsatz. Statuswechsel und wiederholte Zustellungen lösen keine Kette von Prompts aus.
 
+**Aktuelle Entscheidung zur Rückfrage**
+
+Bei der [Escape-Frage](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) ist Noah als direkter Auftraggeber zuerst zuständig. Er kann antworten oder [dieselbe offene Frage an den Menschen geben](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md#eine-frage-von-noah). Es bleibt bei [einem wartenden Schritt](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wer-gerade-antworten-darf) und einer verbindlichen Antwort. Persönliche Freigaben bleiben beim Menschen.
+
 **Session-Modell im Review**
 
 - Der [Owner](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag einer Session fest. Der fortlaufende Projektchat gehört Minimap.
@@ -118,7 +122,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - Nur Mias fachliche Leitung von Noah auf Sam ändern. Lea bleibt organisatorisch zuständig. Noah bleibt Teilnehmer seines bisherigen Chats. Sam erhält keinen Zugriff.
 - Eine Blockade und danach einen erlaubten Bericht an Noah durchspielen. Ausschließlich der gezielte Bericht wird zugestellt. Lea erhält keine Kopie.
 - Noah hat schon zwei andere Chats. Den Vorschlag für die Rückfrage erst abbrechen, dann freigeben. Vor dem Eintreffen der Antwort zum CSV-Chat wechseln und die Verbindung trennen. Die Antwort muss einmal bei Mias Bericht stehen und der CSV-Entwurf erhalten bleiben.
-- In der [Rückfrage über Nacht](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) den Eingang und die Antwort zweimal melden. Nur der wartende Schritt darf einmal fortfahren. Danach einen abgelaufenen Cursor und eine gegenseitige Weckung durchspielen.
+- In der [Rückfrage über Nacht](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) beide Wege durchspielen. Erst Noah selbst entscheiden lassen. Beim zweiten Durchgang gibt er die Frage weiter, dann antworten iPhone und Rechner fast gleichzeitig. Entscheidend ist, dass nur eine Antwort gilt und nur der fragende Einsatz fortsetzt.
 - Den Integrationsstand nach einer neuen Lieferung prüfen. Die alte Prüfung reicht für die neue Kombination nicht aus.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
@@ -126,7 +130,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 ## Offen
 
 - Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk, der Arbeitsort bei PR-Bezug und die Bindung der Freigabe an den neu gestarteten Noah-Chat zu klären.
-- Bei der Delegation sind Grenzen der Anbieter, die Weitergabe von Befugnissen über mehrere Ebenen und die Zuständigkeit für eine einmalige Fortsetzung zu belegen.
+- Zu prüfen bleiben die Grenzen der Anbieter, die Befugnisse über mehrere Ebenen und der [Zuständigkeitswechsel in der Inbox](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#weitergabe-einer-fachlichen-frage).
 - Die Ausgestaltung des aktiven Composers wird getrennt bearbeitet.
 - Die Freigaben für Konzept und Software-Design stehen aus. Keine Umsetzung und keine Übergabe an den Autopiloten.
 
@@ -136,7 +140,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Für Reviewer</summary>
 
 - Textskizzen für den ersten Aufruf, die Rückkehr, ein leeres Projekt, parallele Aufgaben und die Rückfrage an Noah.
-- Zwanzig Anforderungen mit sechs Alltagssituationen und 38 Gegenproben.
+- 21 Anforderungen mit sechs Alltagssituationen und 42 Gegenproben.
 - Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
 - Session mit festem Owner nach ADR 0066 und 0067. Beteiligung und lösbare Zuordnung zur Anzeige bleiben davon getrennt.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
@@ -150,7 +154,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Checks auf dem letzten Commit</summary>
 
 - [Prüfungen zum Entwurf](https://github.com/Luis85/Minimap-Fork/pull/28/checks) und lokaler Nachweis in der PR-Beschreibung.
-- F33 bis F44 prüfen den Entwurf für den fortlaufenden Projektchat, Delegation, Rückmeldungen, asynchrone Fragen und den Schutz vor Rückkopplungen. Keine Produktabnahme.
+- F41, F42 und F45 bis F48 prüfen die Zuständigkeit des direkten Orchestrators, konkurrierende Antworten, die Fortsetzung des richtigen Einsatzes und die Abgrenzung zu persönlichen Freigaben. Keine Produktabnahme.
 
 </details>
 
@@ -165,3 +169,4 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - 2027-01-01 · Luis85 · Mehrere gleichzeitige direkte Berichtslinien je Agent festgelegt. Die Hierarchie dient der Orientierung und löst keine Nachricht oder Rechtevergabe aus. F25 bis F29 decken die Entscheidung ab.
 - 2027-01-01 · Luis85 · A13 und F30 bis F32 ergänzt. Ohne festgelegtes Ziel schlägt Minimap einen eigenen Chat mit Noah vor. Erst nach Freigabe startet er mit Mias Bericht. Eine Antwort läuft über die Post zum Bericht zurück. Ein längeres Gespräch gehört in die Inbox.
 - 2027-01-01 · Luis85 · A14 bis A20 und F33 bis F44 ergänzt. Minimap führt den Projektchat und erhält Verweise auf die Kommunikation. Worker desselben Profils erhalten getrennte Aufträge und Workspaces. Die Entwürfe für Orchestrierung, Ereignisstrom und asynchrone Inbox bleiben in der Stufe `design`.
+- 2027-01-01 · Luis85 · A21, F41 und F45 bis F48 ergänzen die Entscheidung zur Rückfrage. Zuerst antwortet der direkte Orchestrator oder gibt dieselbe Frage an den Menschen weiter. Die Antwort gilt für den wartenden Einsatz. Keine Änderung an der App oder der Stufe.

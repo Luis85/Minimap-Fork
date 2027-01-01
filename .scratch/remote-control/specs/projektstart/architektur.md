@@ -66,6 +66,8 @@ Diese Schnittstellen beschreiben Ein- und Ausgaben für die Abstimmung. Sie lege
 | Tagesüberblick anzeigen | Berechtigtes Projekt, Tagesstand und ggf. Anzeigevermerk | Automatisch fällig oder manuell gewünscht. Bestätigung nur für die passende Anzeige. Keine Gelesen-Markierung eines Chats. |
 | Chat oder PR öffnen | Projekt und konkreter Zielverweis | Berechtigtes Detail oder verständlicher Grund. Kein Start und keine Änderung einer Verknüpfung. |
 | In den Projektchat schreiben | Stabiles Projekt, Anfrage, Text und gegebenenfalls konkreter Auftrag | Vorhandene Bindung wiederverwenden. Bei der ersten Nachricht genau einmal anlegen. Ein unklarer Stand ist kein freies Ziel. |
+| Fachliche Rückfrage stellen | Auftrag und Ausführungsversuch, wartender Schritt und Frage | Der Rechner bestimmt den direkt beauftragenden Orchestrator aus der Delegation. Weder die Hierarchie noch der Reporting Root überschreiben dieses Ziel. |
+| Frage an den Menschen weitergeben | Frage, erwartete Fassung, zuständiger Orchestrator und optionale Empfehlung | Die [Zuständigkeit](datenmodell.md#wer-gerade-antworten-darf) wechselt einmal. Die Frage bleibt offen. Der Worker wartet weiter. |
 | Auf eine Inbox-Frage antworten | Projekt, Auftrag, Frage, erwarteter Stand, autorisierter Antwortender und Antwort | Dieselbe offene Frage im [asynchronen Ablauf](ereignisse.md#eine-frage-über-nacht) schließen. Erst der wartende Schritt kann fortgesetzt werden. |
 | Rückmeldung lesen | Projekt, Kennung der Kommunikation und letzter bekannter Stand | Ein aktueller Verweis je Kommunikation. Inhalte nur mit Leserecht. Die Lesesicht kann keinen Lauf starten. |
 | Neuen Agenten-Chat beginnen | Projekt, Anfragekennung, Text, gewählter Agent oder Vorgabe, zulässige Startwerte und ggf. PR-Bezug | Genau ein angenommenes Gespräch mit der ersten Nachricht, begründete Ablehnung oder noch unklarer Ausgang. Der tatsächliche Owner kommt mit dem Ergebnis zurück. |
@@ -115,6 +117,14 @@ Für [Mias Bericht an Noah](datenfluesse.md#bericht-an-einen-agenten) gilt die [
 
 **Führung und Rechte.** Die Minimap-Rolle ist appweit dieselbe. Freigaben gelten für das jeweilige Projekt und den Auftrag. Projektwahl, Aktivierung eines Profils, Führung einer Gruppe, Weitergabe eines Teilauftrags und Lesen eines fremden Chats bleiben unterscheidbar. Ein Kommunikationsverweis erteilt keines dieser Rechte.
 
+### Weitergabe einer fachlichen Frage
+
+**Heutiger Stand.** [Offene Fragen](../../../../src/shared/workflow/review-thread.ts) werden pro Empfänger ermittelt. Eine Weitergabe kann die Zuständigkeit für den bisherigen Adressaten beenden. Das [Inbox-Ereignis für eine Antwort](../../../../src/main/ipc/plugins/inbox/events.ts) verlangt eine verknüpfte Antwort oder Entscheidung an den Fragenden. Die bestehende Aktion [Weitergeben](../../../../src/main/agent-inbox/question-actions.ts) handelt als Mensch. Ihre [Zielauswahl](../../../../src/shared/agent-inbox/questions.ts) nennt Agenten. Sie belegt noch keine Weitergabe von Noah an den Menschen.
+
+**Vorschlag.** Die Inbox hält die ursprüngliche Frage mit einem wechselnden Adressaten offen. Sie zeichnet die Übergabe als verknüpften Vorgang auf. Das schließt die Aufgabe für Noah und öffnet sie für mich in einem Schritt. Die Antwort verweist auf die Frage von B, auch wenn sie über den Projektchat kam. Eine Empfehlung bleibt Noah zugeordnet. Die Weitergabe erzeugt keinen separaten Auftrag an Minimap.
+
+**Schutzgrenze.** Der Orchestrator handelt mit seiner eigenen Identität und nur für die ihm gestellte fachliche Frage. [Persönliche Freigaben](../../../agent-inbox/issues/65-inbox-nur-der-mensch-zugriffe-entscheiden-und-rollen-freigeb.md) und die geschützte [Antwort auf eine Interaktion am Handy](../../issues/431-offene-fragen-am-handy.md) behalten ihren eigenen Weg. Der Eingang im Projektchat gibt Noah keine Befugnis, eine solche Aktion an meiner Stelle auszulösen.
+
 ## Abgleich mit PR 30
 
 **Stand des Abgleichs.** [PR 30](https://github.com/Luis85/Minimap-Fork/pull/30) auf `8e099c6d12` bearbeitet [sessions/105](../../../sessions/issues/105-nur-der-session-dienst-schreibt-ins-register.md) auf einer eigenen Basis. [Die Rückfrage zur Lesesicht](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555) bezieht sich auf den vorherigen Stand `76115d985e`. Der neuere Stand lässt die hier betrachteten Beziehungen unverändert. Die Folgerungen für den Projektstart sind Vorschläge.
@@ -158,5 +168,6 @@ Eine ausführliche Zusammenfassung ist ein eigenständiger, ausdrücklich gesend
 | 9 · Projektchat | Eine eindeutige Bindung im Profil je Projekt verwalten. | Für F33 bis F35 mit dem Session-Dienst klären, wie konkurrierende erste Eingaben, Übernahme bestehender Chats, Archivierung und bewusster Ersatz nach dem Löschen behandelt werden. |
 | 10 · Delegation | [Begrenzte Weitergabe](orchestrator.md#wer-wen-beauftragen-darf) und getrennte Workspaces pro Einsatz. | Für F36 bis F40 prüfen, wie ein Agent als Unterleitung mit begrenzter Tiefe arbeitet, welche Rechte am Gerät erteilt werden dürfen und wie die Anbieter die Grenzen der Worker nachweisen. |
 | 11 · Ereignisse und Inbox | Die [asynchrone Zustellung](ereignisse.md) aktualisiert eine Frage in allen Sichten und löst höchstens die gebundene Fortsetzung aus. | Für F41 bis F44 die Kennungen, Zuständigkeiten und Grenzen über Post, Inbox, Abos und Agentenlaufzeit hinweg prüfen. |
+| 12 · Zuständigkeit einer Frage | Eine [fachliche Frage](#weitergabe-einer-fachlichen-frage) beim direkten Orchestrator beginnen. Antwort und Weitergabe schließen einander für dieselbe Fassung aus. | Für F41 und F45 bis F48 den Zuständigkeitswechsel im Inbox-Journal, die Sicht am Handy und die einmalige Fortsetzung über konkurrierende Geräte und einen Neustart hinweg belegen. |
 
 **Abgrenzung.** Das sind Vorschläge für den Projektstart und die anschließende Orchestrierung. Änderungen an übergreifenden Architekturentscheidungen, Verträgen und bestehenden Tickets brauchen ein eigenes Review. Die Freigabe von Konzept und Software-Design steht aus.
