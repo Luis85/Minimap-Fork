@@ -4,6 +4,7 @@ Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, 
 
 | Datum (UTC) | Entscheidung | Wortlaut | Session |
 | --- | --- | --- | --- |
+| 01.01., vor 20:55 | Die feste Folge einzelner Tickets liegt in einer eigenen Datei unter .minimap/ (workflow-board/101) | „ok“ auf die Frage des Solution Architekten | Solution Architekt (von dort gemeldet) |
 | 01.01., 20:47 | Gemergt wird in der Main-Factory, dort gibt der Nutzer jeden Merge frei; Subfactories liefern und mergen nicht. Der erste Durchlauf mit zwei Cloud-Factories kommt direkt nach dem Merge von #472. Für Namen von Konten genügt die Regel in der Anleitung | „accepted“ auf die Empfehlungen des Orchestrators | Orchestrator (von dort gemeldet) |
 | 01.01., vor 20:30 | Das Factory-Ziel hat Vorrang, solange #428 auf den Besitzer des Hauptprojekts wartet. Ist #428 frei, hat der Release wieder Vorrang; 0.1.0 wartet nicht auf das Factory-Ziel (Lesart von produkt) | „dss factory-ziel hat prio bis der release pr unblocked ist“ | Product Manager (von dort gemeldet) |
 | 01.01., 20:25 | Zurück stehen: Wünsche für 0.1.2, Model-Router, Smart Nodes, Clickdummies zu Meilensteinen und Releases, Chats nach Agenten und Gruppenchats. H1 bis H4 gelten für die Nutzertests. Vorher behoben: Stillstand und späte Reaktion (remote-control/542, 359), unklarer Zustand (346), Rückmeldung beim Senden und Öffnen (358, 339, 357) | „accepted“ auf die Empfehlungen des Orchestrators | Orchestrator (von dort gemeldet) |
