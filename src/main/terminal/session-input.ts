@@ -12,7 +12,7 @@ import type { Runtime } from './terminal-runtime'
 import { createTypedInput } from './typed-input'
 
 interface Parts {
-  attachedRuntime(sessionId: SessionId): Runtime | undefined
+  attachedRuntime(sessionId: SessionId): Pick<Runtime, 'terminalId' | 'owner' | 'connection'> | undefined
   screens: Pick<ReturnType<typeof createScreenRequests>, 'ask'>
   dispatchTerminal(event: LifecycleEvent): readonly AccessEffect[]
 }

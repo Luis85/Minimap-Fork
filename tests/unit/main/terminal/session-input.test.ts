@@ -1,13 +1,13 @@
 import { expect, it, vi } from 'vitest'
 import { createSessionInput } from '@src/main/terminal/session-input'
-import type { Runtime } from '@src/main/terminal/terminal-runtime'
+import { tid } from '@tests/fakes/terminal-id'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 
 it('erkennt nur angenommene Nutzereingaben aus dem Fenster oder vom Gerät', () => {
   const sessionId = sid('chat')
   const owner = fakePage(1)
-  const attachment = { owner } as Runtime
+  const attachment = { owner, terminalId: tid(1) }
   const written = vi.fn()
   const effects = [{ kind: 'write', pty: 1, data: 'Hallo' }] as const
   const input = createSessionInput(

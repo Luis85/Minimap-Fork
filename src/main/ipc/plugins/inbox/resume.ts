@@ -20,7 +20,7 @@ const ARRIVAL_MS = 60_000
 const ARRIVAL_PAUSE_MS = 2_000
 
 type ResumeSessions = Pick<Sessions, 'sessionIdOfAttachId' | 'sessionHistory'> & {
-  sessionRegister?: { commands: Pick<NonNullable<Sessions['sessionRegister']>['commands'], 'permits'> }
+  sessionRegister: { commands: Pick<NonNullable<Sessions['sessionRegister']>['commands'], 'permits'> } | undefined
 }
 type ResumeParts = {
   wake?: ((session: AutopilotQuestionRun['sessionId']) => Promise<void>) | undefined
