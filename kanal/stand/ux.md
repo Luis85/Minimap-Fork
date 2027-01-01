@@ -1,1 +1,1 @@
-(2027-01-01 18:55 UTC) sessions/129: erster klickbarer Entwurf auf arbeit/ux-zielbild-session, 40fe36a32f. Vier offene Fragen liegen beim Nutzer. Danach 130, dann 131 nach seiner Freigabe.
+(2027-01-01 19:02 UTC) 129 entschieden und fertig. 130: Vorlage auf ed71b96fe9, wartet auf die Leitung (Aufteilung 116 und 346) und auf ein Wort des Nutzers („Anhalten“ oder „Beenden“). 131 (neuer Chat) wartet auf seine Freigabe.
