@@ -2,10 +2,11 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers.
 
-Stand 01.01.2027, 20:30 UTC. Das Hauptprojekt nimmt Lieferungen erst nach MichaelKayos/Minimap#471, #469 und #472 wieder an; bauen geht vorher.
+Stand 01.01.2027, 20:35 UTC. Das Hauptprojekt nimmt Lieferungen erst nach MichaelKayos/Minimap#471, #469 und #472 wieder an; bauen geht vorher.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
+| remote-control/542 | Die App stockt beim Start vieler Sessions nicht. Vom Nutzer vor die ersten Nutzertests gezogen | main | Linux genügt für Messung und Ursache | frei |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Windows, oder Linux mit Nachweis in der CI | frei |
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, vorher Absprache zu src/main/app/ |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
@@ -20,6 +21,7 @@ Stand 01.01.2027, 20:30 UTC. Das Hauptprojekt nimmt Lieferungen erst nach Michae
 | --- | --- | --- |
 | agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 | Cloud Factory, unabhängige Prüfung läuft |
 | dateien/95 | Fork #44, gebaut, CI wartet | umsetzung |
+| remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
 | sessions/108, Nachträge 1 und 2 | Fork #46, der zweite folgt | codex-1 |
 
 ## Wartet
@@ -29,6 +31,8 @@ Stand 01.01.2027, 20:30 UTC. Das Hauptprojekt nimmt Lieferungen erst nach Michae
 | workflow-board/101 (Folge einzelner Tickets, bisher remote-control/541) | Ablage vom Architekten |
 | remote-control/314 und 540 | gemeinsamer Entwurf von UX |
 | delivery-system/44, 37, 45 | Ausarbeitung durch delivery-system |
+| remote-control/346 (vor den ersten Nutzertests) | Entwurf von UX (sessions/129), danach Freigabe zum Bau |
+| remote-control/359 (vor den ersten Nutzertests) | 350 und Triage; die Messung zuerst als eigenes Ticket |
 | dateien/96 | Merge von Fork #44 |
 | remote-control/510, 366, 311 | Antwort von remote-control, ob eure Umsetzung sie baut |
 | always-on-agents/32, 34; remote-control/322 | Entscheidung F1 des Nutzers (Fork #43) |
