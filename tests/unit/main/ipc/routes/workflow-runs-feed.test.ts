@@ -23,6 +23,7 @@ const monitor = {
   wake: vi.fn(async () => undefined),
   tick: vi.fn(async () => undefined),
   listed: vi.fn(async () => undefined),
+  archived: { older: () => [], one: () => undefined },
   ready: undefined,
   triggers: { status: () => ({ actor: 'human:test', entries: [] }) }
 }

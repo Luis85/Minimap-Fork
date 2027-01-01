@@ -127,7 +127,7 @@ it('nennt nach dem nächsten Abgleich den neuen Stand der Prüfungen', async () 
 it('sagt in der dritten Zeile, dass ein Chat daran arbeitet, solange er läuft', async () => {
   computer.addPull({ id: 'a', number: 12, title: 'CSV', chat: 'running' })
   const page = await backlog()
-  expect(rowOf(page, 'CSV').get('[data-slot=row-note]').text()).toBe('Chat arbeitet')
+  expect(rowOf(page, 'CSV').get('[data-slot=row-note]').text()).toBe('Team arbeitet')
 })
 
 it('zeigt im geöffneten denselben Status und dieselbe Stufe und den ganzen Titel', async () => {
@@ -153,7 +153,7 @@ it('zeigt im geöffneten denselben Status und dieselbe Stufe und den ganzen Tite
 it('gleicht im Kopf ab: zwei Knöpfe nur als Zeichen, während des Abgleichs gesperrt', async () => {
   computer.addPull({ id: 'a', title: 'CSV' })
   const page = await backlog()
-  expect(page.get('.master header [data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
+  expect(page.get('.master [data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
   for (const name of ['Abgleichen', 'Neue Idee']) expect(label(page, name).text()).toBe('')
   const sync = label(page, 'Abgleichen')
   let release = () => {}
@@ -170,5 +170,7 @@ it('gleicht im Kopf ab: zwei Knöpfe nur als Zeichen, während des Abgleichs ges
   release()
   await settle()
   expect(sync.attributes('disabled')).toBeUndefined()
+  // Es beendet noch seine Umdrehung (remote-control/355).
+  await settle(1000)
   expect(sync.html()).not.toContain('animate-spin')
 })

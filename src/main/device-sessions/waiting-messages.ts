@@ -27,7 +27,8 @@ type Missing = Extract<Mentioned, { reason: unknown }>
  * `early`: Es ging nichts hinaus, gleich noch einmal. `occupied`: Der Ordner ist zu, weil dort jemand schreibt, der ihn
  * nicht teilt, oder eine Session gerade startet oder stoppt. `refused`: Es geht gerade nicht, etwa weil das Projekt zu ist.
  * `declined`: Der Anbieter nahm sie nicht an, etwa weil das Konto abgemeldet ist. `unsuited`: So nimmt er sie nie an.
- * `unclear`: Ob sie ankam, ist offen. `revoked`: Der Zugang des Geräts ist entzogen.
+ * `unclear`: Ob sie ankam, ist offen. `revoked`: Der Zugang des Geräts ist entzogen. `forbidden`: Der Chat handelt ohne
+ * Rückfrage, und dem Gerät fehlt dafür das Recht (`order-right.ts`).
  */
 export type WaitingOutcome =
   | 'sent'
@@ -38,6 +39,7 @@ export type WaitingOutcome =
   | 'unsuited'
   | 'unclear'
   | 'revoked'
+  | 'forbidden'
   | Missing
 /** Mit `after` geht sie von selbst auf diesen Lauf; ohne hat gerade jemand „Fortsetzen“ gewählt. */
 export type StartWaiting = (commandId: string, after: RunId | undefined) => Promise<WaitingOutcome>
@@ -49,8 +51,6 @@ interface Message {
   start: StartWaiting
   /** Das Gerät, das sie schickte. */
   device?: string | undefined
-  /** Das Gerät, dem sie gehört; ohne gehört sie allen (die App mit Fenster). */
-  sender: string | undefined
   /** Sie geht nicht mehr ab, weil ihr Gerät oder die Freigabe weg ist (E234, E336). */
   expired?: (() => void) | undefined
 }
@@ -63,6 +63,10 @@ interface Waiting extends Message {
   missing?: ReadonlySet<string>
   /** Sie ging schon einmal hinaus; der nächste Versuch ist ein neuer Auftrag. */
   tried?: boolean
+  /** Ihrem Gerät fehlte beim letzten Versuch das Recht; die übrigen gehen ihr vor. */
+  barred?: boolean
+  /** Als wievielte sie kam: Die eines Geräts gehen immer in dieser Reihenfolge ab. */
+  place: number
 }
 interface Queue {
   messages: Waiting[]
@@ -85,10 +89,6 @@ interface Queue {
   listening: Disposable
 }
 
-/** Ohne `sender` fragt niemand nach dem Gerät. */
-const belongs = (message: Message | undefined, sender: string | undefined): boolean =>
-  sender === undefined || message?.sender === sender
-
 const MOST = 10
 /** So oft und in diesem Abstand geht eine Nachricht noch einmal los, wenn der Chat seinen Lauf noch abschließt. */
 const TRIES = 20
@@ -106,6 +106,9 @@ const failedTwice = (item: NativeItem): boolean => {
   const last = item.entry.conversation.history.slice(-2)
   return last.length === 2 && last.every(({ events }) => events.some(({ kind }) => kind === 'failed'))
 }
+/** Gesperrte hinter die übrigen, sonst wie sie kamen. */
+const inOrder = (one: Waiting, other: Waiting): number =>
+  Number(!!one.barred) - Number(!!other.barred) || one.place - other.place
 const missingIn = (outcome: WaitingOutcome): ReadonlySet<string> =>
   new Set(typeof outcome === 'object' ? outcome.missing.map(mentionKey) : [])
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
@@ -125,6 +128,7 @@ export function waitingMessages(
   log: Pick<Logger, 'info'>
 ) {
   const queues = new Map<NativeItem, Queue>()
+  let places = 0
   /** Was schon in der Warteschlange stand: Noch einmal geschickt, geht es nicht doppelt ab. */
   const taken = new WeakMap<NativeItem, Set<string>>()
   const listeners = new Set<() => void>()
@@ -171,7 +175,18 @@ export function waitingMessages(
     clearTimeout(queue.retry)
     queue.retry = delay === undefined ? undefined : setTimeout(() => again(item, queue), delay)
   }
-  const retries = ({ paused, shut }: Queue): boolean => paused === 'blocked' || shut > 0
+  /** Dem Gerät der ersten fehlt das Recht: Die übrigen gehen vor. Fehlt es allen, warten sie, bis es wieder da ist. */
+  function setAside(item: NativeItem, queue: Queue, first: Waiting): boolean {
+    for (const message of queue.messages) if (message.device === first.device) message.barred = true
+    queue.messages.sort(inOrder)
+    if (queue.messages.every(({ barred }) => barred)) {
+      pause(queue, 'right')
+      retryAfter(item, queue, AGAIN_MS)
+      return false
+    }
+    return true
+  }
+  const retries = ({ paused, shut }: Queue): boolean => paused === 'blocked' || paused === 'right' || shut > 0
   function again(item: NativeItem, queue: Queue): void {
     if (queues.get(item) === queue && retries(queue)) resume(item, queue, true)
   }
@@ -201,6 +216,8 @@ export function waitingMessages(
     clearTimeout(queue.retry)
     queue.unclear = false
     queue.paused = undefined
+    for (const message of queue.messages) message.barred = false
+    queue.messages.sort(inOrder)
     const state = item.snapshot
     queue.after = state.phase === 'active' ? state.runId : undefined
     if (state.phase !== 'active') void next(item, queue, alone)
@@ -230,6 +247,10 @@ export function waitingMessages(
       changed()
       return next(item, queue, alone)
     }
+    if (outcome === 'forbidden') {
+      if (setAside(item, queue, first)) return next(item, queue, alone)
+      return
+    }
     goAfter(item, queue, outcome)
     if (outcome === 'sent') queue.declines = 0
     if (outcome !== 'occupied') queue.shut = 0
@@ -238,7 +259,7 @@ export function waitingMessages(
     changed()
   }
   /** Worauf die nächste jetzt wartet. */
-  function goAfter(item: NativeItem, queue: Queue, outcome: Exclude<WaitingOutcome, 'revoked'>): void {
+  function goAfter(item: NativeItem, queue: Queue, outcome: Exclude<WaitingOutcome, 'revoked' | 'forbidden'>): void {
     const { snapshot } = item
     const running = snapshot.phase === 'active' ? snapshot.runId : undefined
     // Kam ihr jemand mit einem eigenen Auftrag zuvor, wartet sie auch den ab.
@@ -312,7 +333,7 @@ export function waitingMessages(
       if (known.has(request)) return { value: true }
       if ((queues.get(item)?.messages.length ?? 0) >= MOST) return { reason: 'unsuited' }
       const queue = open(item)
-      const added = { ...message, request, id: request }
+      const added = { ...message, request, id: request, place: places++ }
       queue.messages.push(added)
       held.hold(item, heldOf(added, false))
       taken.set(item, known.add(request))
@@ -320,9 +341,9 @@ export function waitingMessages(
       changed()
       return { value: true }
     },
-    withdraw(item: NativeItem, id: string, sender?: string): RemoteReceipt {
+    withdraw(item: NativeItem, id: string): RemoteReceipt {
       const queue = queues.get(item)
-      const at = queue?.messages.findIndex((message) => message.id === id && belongs(message, sender)) ?? -1
+      const at = queue?.messages.findIndex((message) => message.id === id) ?? -1
       if (!queue || at < 0 || (queue.sending && at === 0)) return { reason: 'changed' }
       const { request } = queue.messages[at]!
       const answered = at === 0 && (queue.unclear || queue.paused === 'missing' || retries(queue))
@@ -347,10 +368,10 @@ export function waitingMessages(
         }
         drop(item, queue)
       }),
-    /** Setzt pausierte fort, wenn die erste diesem Gerät gehört; die übrigen gehen danach der Reihe nach. */
-    goOn(item: NativeItem, sender?: string): RemoteReceipt {
+    /** Setzt pausierte fort; sie gehen danach der Reihe nach. */
+    goOn(item: NativeItem): RemoteReceipt {
       const queue = queues.get(item)
-      if (!queue?.paused || queue.sending || !belongs(queue.messages[0], sender)) return { reason: 'changed' }
+      if (!queue?.paused || queue.sending) return { reason: 'changed' }
       resume(item, queue)
       changed()
       return { value: true }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Was sich mit einer Zeile des Backlogs tun lässt, ohne sie zu öffnen (remote-control/318, 320). Was gerade nicht geht, fehlt. */
+/** Was sich mit einer Zeile des Backlogs tun lässt, ohne sie zu öffnen (remote-control/318, 320). Was gerade nicht geht, fehlt; ohne Verbindung ist es gesperrt. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import UDropdownMenu from '@nuxt/ui/components/DropdownMenu.vue'
 import type { DropdownMenuItem } from '@nuxt/ui/components/DropdownMenu.vue'
@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
+import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import type { PullDeeds } from '../../pulls/pull-deeds'
 import type { PullWays } from '../../pulls/pull-order'
@@ -28,12 +29,13 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ move: [spot: TreeSpot]; nest: []; chat: []; hand: [move: 'give' | 'take-back'] }>()
 const t = useRemoteText()
+const { online } = useConnection()
 const items = computed((): DropdownMenuItem[][] => {
   const { order, menu, openAt } = t.value.pulls
   const { first, nested = false, nestable = false } = props.ways ?? {}
   const { chat, hand } = props.deeds
   const { url, platform = 'github' } = props.pull
-  const groups: DropdownMenuItem[][] = [
+  const atComputer: DropdownMenuItem[][] = [
     [
       ...(chat ? [{ label: menu[chat], icon: MessageSquare, onSelect: () => emit('chat') }] : []),
       ...(hand === 'give' ? [{ label: t.value.autopilot.give, icon: Bot, onSelect: () => emit('hand', hand) }] : []),
@@ -45,21 +47,13 @@ const items = computed((): DropdownMenuItem[][] => {
         : [{ label: order.toTop, icon: ArrowUpToLine, onSelect: () => emit('move', { how: 'before', at: first }) }]),
       ...(nestable ? [{ label: order.choose, icon: CornerDownRight, onSelect: () => emit('nest') }] : []),
       ...(nested ? [{ label: order.free, icon: CornerLeftUp, onSelect: () => emit('move', { how: 'top' }) }] : [])
-    ],
-    url === undefined
-      ? []
-      : [
-          {
-            label: openAt[platform],
-            icon: ExternalLink,
-            to: url,
-            external: true,
-            rel: 'noreferrer',
-            class: 'no-underline'
-          }
-        ]
+    ]
   ]
-  return groups.filter((group) => group.length)
+  const away = { icon: ExternalLink, external: true, rel: 'noreferrer', class: 'no-underline' }
+  return [
+    ...atComputer.map((group) => group.map((item) => ({ ...item, disabled: !online.value }))),
+    url === undefined ? [] : [{ ...away, label: openAt[platform], to: url }]
+  ].filter((group) => group.length)
 })
 </script>
 

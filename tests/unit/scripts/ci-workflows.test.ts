@@ -37,7 +37,7 @@ describe('Schnellprüfung als erstes Tor (infrastructure/18)', () => {
     })
     const e2e = jobsOf('electron-e2e.yml')
     expect(condition(e2e, 'stand')).toMatch(/alle-systeme/)
-    expect(condition(e2e, 'linux')).toBe("github.event_name != 'pull_request'")
+    expect(condition(e2e, 'linux')).toBe("github.event_name != 'pull_request' && inputs.systeme != 'leistung'")
   })
 })
 
@@ -118,7 +118,14 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       }),
       raw('electron-e2e.yml')
     )
-    expect(on.on.workflow_dispatch.inputs.systeme).toMatchObject({ default: 'linux', options: ['linux', 'alle'] })
+    expect(on.on.workflow_dispatch.inputs.systeme).toMatchObject({
+      default: 'linux',
+      options: ['linux', 'alle', 'leistung']
+    })
+  })
+
+  it('misst die Leistung nur, wenn jemand sie von Hand wählt, und fährt dann nicht die Suite (remote-control/363)', () => {
+    expect(e2e['leistung']?.if).toBe("github.event_name == 'workflow_dispatch' && inputs.systeme == 'leistung'")
   })
 
   it('erzeugt README-Screenshots nur unter macOS und nur nachts', () => {
@@ -126,12 +133,12 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
-  it('misst Coverage nur unter Linux: in vier Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
+  it('misst Coverage nur unter Linux: in fünf Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
     expect(runs(checks).filter(([, run]) => /npm (test|run test:(shard|merge))\b|--coverage/.test(run))).toEqual([
-      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/4'],
+      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/${{ strategy.job-total }}'],
       ['coverage', 'npm run test:merge']
     ])
-    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3, 4] } })
+    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3, 4, 5] } })
     expect(runList(checks, 'coverage')).toEqual([
       'npm run test:merge',
       'npm run quality:health',

@@ -1,12 +1,15 @@
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteGroup } from '../../../../shared/remote/groups'
+import type { InboxContact } from '../../../../shared/inbox-view'
+import type { ChatProject } from '../inbox/agent-chats'
+import { agentOf, projectOf } from './session-agents'
 import { treesOf, type ChatTree } from './tree'
 
 /**
  * Wonach die Übersicht gruppiert und worin sie sortiert; das erste ist die Vorgabe. `none`: eine Liste. In der eigenen
  * Reihenfolge bewegt nur der Nutzer ein Gespräch (remote-control/210), nie sein Status oder eine neue Antwort.
  */
-export const chatGroupings = ['none', 'project', 'pull', 'own'] as const
+export const chatGroupings = ['none', 'agent', 'project', 'pull', 'own'] as const
 export const chatSorts = ['own', 'active', 'oldest', 'title'] as const
 export interface ChatOrder {
   group: (typeof chatGroupings)[number]
@@ -16,10 +19,11 @@ export const usualOrder = (): ChatOrder => ({ group: 'none', sort: 'own' })
 
 /**
  * Eine Gruppe der Übersicht. `by` sagt, was ihre Überschrift nennt: die Favoriten, ein Projekt, einen Pull Request oder
- * eine eigene Gruppe (ohne sie der Rest), sonst nichts Gemeinsames.
+ * eine eigene Gruppe (ohne sie der Rest), sonst nichts Gemeinsames. Den Agenten nennt der Abschnitt darüber (`owned-sessions.ts`).
  */
 export type ChatGroup = { key: string; trees: ChatTree[] } & (
   | { by: 'favorite' }
+  | { by: 'agent'; agent: InboxContact | undefined }
   | { by: 'none' }
   | { by: 'project'; project: string }
   | { by: 'pull'; pull: RemoteRow['pull'] }
@@ -56,8 +60,8 @@ export function groupOf({ root, members }: ChatTree, groups: readonly RemoteGrou
   return known(root) ?? members.map(known).find((group) => group !== undefined)
 }
 
-/** Was sich über der Übersicht zu einer Session öffnet (remote-control/285). */
-export type RowPart = 'name' | 'setup'
+/** Was sich über der Übersicht zu einer Session öffnet (remote-control/285, 535). */
+export type RowPart = 'name' | 'setup' | 'agent'
 
 /** Der Knopf im Dokument, der das Menü dieser Session öffnet. */
 export const rowSpot = (id: string): string => 'group-of-' + id
@@ -66,6 +70,23 @@ export const rowSpot = (id: string): string => 'group-of-' + id
 export function groupSpot({ group, tree }: { group?: RemoteGroup; tree?: ChatTree }): string {
   if (tree) return rowSpot(tree.root.id)
   return 'group-' + (group?.id ?? 'new')
+}
+
+/** Dieselbe Adresse gibt es in jedem Projekt, und zwei Projekte können gleich heißen. */
+export const agentKey = (project: string | undefined, address: string | undefined): string =>
+  address === undefined ? 'unassigned' : [project, address].join(' ')
+
+/** Je Agent seine Gespräche, darunter die ohne einen. */
+function byAgent(trees: readonly ChatTree[], projects: readonly ChatProject[]): ChatGroup[] {
+  const groups = new Map<string, ChatGroup & { by: 'agent' }>()
+  for (const tree of trees) {
+    const agent = agentOf(tree, projects)
+    const key = agentKey(projectOf(tree.root, projects)?.id, agent?.address)
+    const group = groups.get(key)
+    if (group) group.trees.push(tree)
+    else groups.set(key, { by: 'agent', key, agent, trees: [tree] })
+  }
+  return [...groups.values()]
 }
 
 /** Alle eigenen Gruppen, auch leere, darunter der Rest. */
@@ -101,9 +122,13 @@ function grouped(trees: readonly ChatTree[], group: ChatOrder['group'], own: rea
 export function sessionGroups(
   rows: readonly RemoteRow[],
   { group, sort }: ChatOrder = usualOrder(),
-  own: readonly RemoteGroup[] = []
+  own: readonly RemoteGroup[] = [],
+  /** Die Projekte mit ihren Agenten. */
+  projects: readonly ChatProject[] = []
 ): ChatGroup[] {
   const trees = sorted(treesOf(rows), sort)
+  // Zweige bleiben beim Ursprung.
+  if (group === 'agent') return byAgent(trees, projects)
   const favorites: ChatGroup = { by: 'favorite', key: 'favorite', trees: trees.filter(isFavorite) }
   const others = trees.filter((tree) => !isFavorite(tree))
   return [favorites, ...grouped(others, group, own)].filter(

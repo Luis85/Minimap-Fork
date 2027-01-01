@@ -1,94 +1,15 @@
 /**
- * Der Vertrag für `serve --remote` (remote-control/84): die Fälle aus `fixtures/remote-control/`, die später Tor und
- * Adapter erfüllen. Hier entscheidet nichts über Rechte der App. Geprüft wird, dass die Tabellen vollständig sind,
- * den Entscheidungen E1 bis E4 folgen und jeden Weg nennen, den der Server heute wirklich annimmt.
+ * Der Vertrag für Remote Control, für App und `serve --remote` gleich (remote-control/84, 369):
+ * `fixtures/remote-control/ways.json` nennt jeden Weg, den der Server wirklich annimmt. Die Rechte darin prüft
+ * `tests/unit/main/remote-control/ways.test.ts` am Kern.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import access from '@fixtures/remote-control/project-access.json'
 import table from '@fixtures/remote-control/ways.json'
 import { remoteAction, remoteItems, remotePaths } from '@src/shared/remote'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from './paired-device'
-
-type Mode = keyof typeof access.modes
-type DeviceName = keyof typeof access.devices
-const REASONS = ['E1', 'E2', 'E3', 'E4']
-const ACTIONS = ['list', 'read', 'watch', 'order', 'start', 'answer']
-/** Welches Recht eine Handlung braucht; Lesen und Aufträge vergibt der Servermodus zusammen. */
-const RIGHT: Record<string, string> = { order: 'orders', start: 'start', answer: 'control' }
-
-/** Aus der Ferne gilt nur, was für dieses Projekt vergeben ist. */
-function remotely(grants: Record<string, string[]>, project: string, right: string): string {
-  const grant = grants[project]
-  if (!grant || !(access.modes.remote.selected as string[]).includes(project)) return 'hidden'
-  return grant.includes(right) ? 'allow' : 'no-right'
-}
-
-/** Was E1, E3 und E4 für eine Kombination verlangen, unabhängig von der Tabelle aufgeschrieben. */
-function decided(mode: Mode, name: DeviceName, project: string, action: string): string {
-  const device = access.devices[name]
-  const right = RIGHT[action]
-  if (mode === 'remote') return remotely(device.grants, project, right ?? 'orders')
-  if (device.pairedAt !== 'window') return 'no-caller'
-  if (!right) return 'allow'
-  if (!(device.rights as string[]).includes(right)) return 'no-right'
-  return (access.modes[mode].open as string[]).includes(project) ? 'allow' : 'no-window'
-}
-
-describe('Projektgrenzen je Betriebsart', () => {
-  it('nennt jede Kombination genau einmal, mit dem Entscheid aus dem Plan', () => {
-    const found = access.access.flatMap(({ mode, device, project, actions, expect: verdict }) =>
-      actions.map((action) => [mode, device, project, action, verdict].join(' '))
-    )
-    const wanted = (Object.keys(access.modes) as Mode[]).flatMap((mode) =>
-      (Object.keys(access.devices) as DeviceName[]).flatMap((device) =>
-        Object.keys(access.projects).flatMap((project) =>
-          ACTIONS.map((action) => [mode, device, project, action, decided(mode, device, project, action)].join(' '))
-        )
-      )
-    )
-    expect(found.toSorted()).toEqual(wanted.toSorted())
-  })
-
-  it('begründet jede Zeile aus dem Plan', () => {
-    for (const row of [...access.access, ...access.changes, ...access.pairing]) {
-      expect(REASONS, row.note).toContain(row.because)
-      expect(row.note).not.toBe('')
-    }
-  })
-
-  it('gibt demselben Gerät ohne den Modus kein Recht aus dem Modus und umgekehrt', () => {
-    const verdicts = (mode: string, device: string, project: string) =>
-      access.access.filter((row) => row.mode === mode && row.device === device && row.project === project)
-    const all = (mode: string, device: string, project: string) =>
-      new Set(verdicts(mode, device, project).map((row) => row.expect))
-    expect(all('remote', 'telefon', 'website')).toEqual(new Set(['allow']))
-    expect(all('window', 'telefon', 'website')).toEqual(new Set(['no-caller']))
-    expect(all('headless', 'telefon', 'website')).toEqual(new Set(['no-caller']))
-    expect(all('remote', 'tablet', 'website')).toEqual(new Set(['hidden']))
-    expect(all('remote', 'telefon', 'kunde')).toEqual(new Set(['hidden']))
-  })
-
-  it('koppelt am Terminal nur im Modus und nie über Gerät, Client oder Agent', () => {
-    const allowed = access.pairing.filter((row) => row.expect === 'allow').map(({ mode, by }) => [mode, by])
-    expect(allowed).toEqual([
-      ['window', 'window'],
-      ['remote', 'terminal']
-    ])
-    expect(access.pairing).toContainEqual(
-      expect.objectContaining({ mode: 'headless', by: 'terminal', expect: 'no-access' })
-    )
-  })
-
-  it('beschreibt den Entzug nur für Rechte, die vorher galten', () => {
-    for (const { device, project, note } of access.changes) {
-      const granted = access.devices[device as DeviceName].grants as Record<string, string[]>
-      expect(granted[project], note).toBeDefined()
-    }
-  })
-})
 
 describe('Wege des Servers', () => {
   const cleanups: (() => unknown)[] = []
@@ -101,7 +22,7 @@ describe('Wege des Servers', () => {
       read: some,
       earlier: some,
       starts: { ...none.starts, offer: async () => ({ providers: [] }) as never },
-      pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some },
+      pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some, ticket: some },
       inbox: { ...none.inbox, available: () => true, read: some },
       agents: { ...none.agents, available: () => true, read: some },
       pages: { ...none.pages, read: some, ticket: some },
@@ -118,7 +39,8 @@ describe('Wege des Servers', () => {
   const tails: Record<string, string> = {
     [remoteItems.history]: id + '/5',
     [remoteItems.agent]: id + '/reviewer',
-    [remoteItems.pageTicket]: id + '/shop/12'
+    [remoteItems.pageTicket]: id + '/shop/12',
+    [remoteItems.pullTicket]: id + '/a.md'
   }
 
   /** Ob der Server unter dieser Adresse etwas liest, geprüft am echten Server. */
@@ -153,12 +75,11 @@ describe('Wege des Servers', () => {
     expect([...new Set(written)].toSorted()).toEqual(page)
   })
 
-  it('ordnet jeden Weg genau einer Art zu und nennt nur Kennungen der Liste je Gerät', () => {
+  it('ordnet jeden Weg genau einer Art zu und nennt nur Kennungen, die es gibt', () => {
     expect(new Set(ways).size).toBe(ways.length)
     for (const entry of table.ways) {
-      const kinds = ['operations', 'beforeSignIn', 'refused'].filter((kind) => kind in entry)
+      const kinds = ['operations', 'beforeSignIn', 'beside', 'ownOrder'].filter((kind) => kind in entry)
       expect(kinds, entry.way).toHaveLength(1)
-      if (!('operations' in entry)) expect(entry.why, entry.way).toMatch(/\(.*(E|Z)\d+/)
       for (const operation of entry.operations ?? []) expect(Object.keys(table.catalog)).toContain(operation)
     }
     expect(table.ways.filter((entry) => 'beforeSignIn' in entry).map(({ way }) => way)).toEqual([

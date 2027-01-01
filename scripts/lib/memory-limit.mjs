@@ -74,18 +74,28 @@ export function stuckAt(mb) {
   }
 }
 
+/** Die Datei, in der der Kernel den Speicher des Scopes `unit` aufschlüsselt. */
+const memoryStat = (unit) =>
+  `/sys/fs/cgroup${systemctl('show', unit, '--property=ControlGroup', '--value').stdout.trim()}/memory.stat`
+
+/** Der eigene Speicher in Bytes aus dem Text von `memory.stat`, ohne Dateiseiten. */
+const anonIn = (text) => Number(/^anon (\d+)$/m.exec(text)?.[1])
+
 /** Beendet den Scope, sobald er feststeckt. Die Funktion, die zurückkommt, hört auf und sagt, ob es so kam. */
 export function watch({ unit, mb }) {
   const stuck = stuckAt(mb)
   let ended = false
   let stat
+  function look() {
+    stat ??= memoryStat(unit)
+    if (!stuck(anonIn(readFileSync(stat, 'utf8')))) return
+    ended = true
+    systemctl('kill', '--signal=SIGKILL', unit)
+  }
   const timer = setInterval(() => {
+    if (ended) return
     try {
-      stat ??= `/sys/fs/cgroup${systemctl('show', unit, '--property=ControlGroup', '--value').stdout.trim()}/memory.stat`
-      const [, anon] = /^anon (\d+)$/m.exec(readFileSync(stat, 'utf8')) ?? []
-      if (ended || !stuck(Number(anon))) return
-      ended = true
-      systemctl('kill', '--signal=SIGKILL', unit)
+      look()
     } catch {
       // Der Scope beginnt oder endet gerade.
       stat = undefined

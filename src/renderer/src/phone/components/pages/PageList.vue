@@ -42,7 +42,7 @@ const problemOf = (project: string) => (problem.value?.project === project ? pro
       </ScreenTop>
     </template>
     <ScreenContent>
-      <LoadingState v-if="!list" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!list" :text="t.waits.pages" form="rows" :failed="failed" @retry="refresh" />
       <template v-else>
         <UEmpty v-if="!rows.length" :icon="FileText" :title="t.reports.empty" variant="naked" />
         <ul v-else class="-mx-2 my-0 list-none p-0">

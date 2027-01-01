@@ -16,6 +16,7 @@ import {
   storeFilter,
   storePulls
 } from '../pulls-store'
+import { useCalm } from './use-calm'
 import { useConnection } from './use-connection'
 import { usePastPulls } from './use-past-pulls'
 import { usePullOrder } from './use-pull-order'
@@ -27,7 +28,14 @@ const REFRESH_MS = 15_000
 
 type Ci = NonNullable<RemotePull['ci']>
 
-export function usePulls(wanted: () => boolean) {
+/** Was an der Liste zu sehen ist, ohne die Zeiten: Sie laufen bei jeder Antwort weiter. */
+const looksOf = ({ rows, features, epics }: RemotePullList): string =>
+  JSON.stringify([rows, features, epics], (key, value: unknown) =>
+    key.endsWith('Ms') && typeof value === 'number' ? 0 : value
+  )
+
+/** `wanted`: ob die Liste gebraucht wird; `seen`: ob sie zu sehen ist und ein neuer Stand darum ruhig ankommen muss. */
+export function usePulls(wanted: () => boolean, seen: () => boolean = () => false) {
   const { send, paired } = useConnection()
   /** Filter und Sortierung; sie bleiben auf diesem Gerät. */
   const filter = shallowRef<PullFilter>(paired.value ? storedFilter() : noFilter())
@@ -56,6 +64,13 @@ export function usePulls(wanted: () => boolean) {
   const read = () => answer.value?.list.rows
   /** Der letzte Versuch schlug fehl; eine ältere Liste bleibt stehen. */
   const failed = ref(false)
+  /** Der Rechner hat seit dem Öffnen oder der Rückkehr geantwortet; bis dahin steht der letzte Stand da. */
+  const fresh = ref(false)
+  /** Eine Abfrage läuft, gleich wer sie wollte. */
+  const loading = ref(false)
+  /** Zählt die Antworten, mit denen die Liste anders aussieht. */
+  const arrived = ref(0)
+  const calm = useCalm()
   let disposed = false
   let next: ReturnType<typeof setTimeout> | undefined
   let running: Promise<void> | undefined
@@ -64,20 +79,29 @@ export function usePulls(wanted: () => boolean) {
   const past = usePastPulls(() => active() && isDone(filter.value))
 
   async function load(): Promise<void> {
-    const read = await listPulls(send, filter.value.view === 'features')
-    running = undefined
-    if (!active()) return
+    loading.value = true
+    const byFeature = filter.value.view === 'features'
+    const read = await listPulls(send, byFeature)
+    const at = Date.now()
     const gone = 'reason' in read
-    // Ohne Features ist die Ansicht dafür nicht gelesen, die Arbeit schon.
-    failed.value = gone || (filter.value.view === 'features' && !!read.projects.length && !read.features)
-    if (!gone) {
-      // Wer eben wechselte, sieht die Features von vorhin weiter, bis neue da sind.
-      const { epics, features } = answer.value?.list ?? {}
-      const list = { ...(epics && { epics }), ...(features && { features }), ...read }
-      answer.value = { list, at: Date.now() }
-      storePulls(answer.value)
+    if (!gone && active() && seen() && answer.value) await calm()
+    if (active()) {
+      // Ohne Features ist die Ansicht dafür nicht gelesen, die Arbeit schon.
+      failed.value = gone || (byFeature && !!read.projects.length && !read.features)
+      if (!gone) take(read, at)
+      next = setTimeout(() => void refresh(), REFRESH_MS)
     }
-    next = setTimeout(() => void refresh(), REFRESH_MS)
+    running = undefined
+    loading.value = false
+  }
+  function take(read: RemotePullList, at: number): void {
+    // Wer eben wechselte, sieht die Features von vorhin weiter, bis neue da sind.
+    const { epics, features } = answer.value?.list ?? {}
+    const list = { ...(epics && { epics }), ...(features && { features }), ...read }
+    if (seen() && answer.value && looksOf(answer.value.list) !== looksOf(list)) arrived.value++
+    fresh.value = true
+    answer.value = { list, at }
+    storePulls(answer.value)
   }
   function refresh(): Promise<void> {
     clearTimeout(next)
@@ -118,16 +142,23 @@ export function usePulls(wanted: () => boolean) {
     syncing.value = false
   }
 
+  /** Jemand kommt zur Liste zurück: Sie ist um die Zeit seitdem gealtert und gilt, bis die neue da ist. */
+  function again(): void {
+    const at = Date.now()
+    if (answer.value) answer.value = { list: agedPulls(answer.value.list, at - answer.value.at), at }
+    fresh.value = false
+    void refresh()
+  }
   watch(
     active,
     (on) => {
-      if (on) void refresh()
+      if (on) again()
       else clearTimeout(next)
     },
     { immediate: true }
   )
   useReturn(() => {
-    if (active()) void refresh()
+    if (active()) again()
   })
   onScopeDispose(() => {
     disposed = true
@@ -140,6 +171,7 @@ export function usePulls(wanted: () => boolean) {
   /** Vergisst alles Gelesene; Filter und Sortierung gelten weiter. */
   function reset(): void {
     answer.value = undefined
+    fresh.value = false
     checked.clear()
     order.forget()
     ranking.forget()
@@ -166,7 +198,10 @@ export function usePulls(wanted: () => boolean) {
     choose,
     read,
     failed,
+    fresh,
     refresh,
+    arrived,
+    loading,
     syncing,
     sync,
     arrange: order.arrange,

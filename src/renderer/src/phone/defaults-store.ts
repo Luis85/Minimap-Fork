@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { remoteProfile } from '../../../shared/remote'
 import { chatGroupings, chatSorts, usualOrder, type ChatOrder } from './sessions/session-groups'
 
-const startDefaults = v.object({
+export const startDefaults = v.object({
   provider: v.exactOptional(v.string()),
   model: v.exactOptional(v.string()),
   /** `null`: Anbieterstandard. */
@@ -97,5 +97,52 @@ export function storeProject(name: string): void {
     else localStorage.removeItem(PROJECT)
   } catch {
     // Behält der Browser nichts, gilt die Wahl bis zum Neuladen.
+  }
+}
+
+/** Je Gerät die letzte Wahl zwischen Baum und Agenten. */
+const CHAT_VIEW = 'minimap-chat-view'
+export function storedAgentView(): boolean {
+  try {
+    return localStorage.getItem(CHAT_VIEW) !== 'sessions'
+  } catch {
+    return true
+  }
+}
+export function storeAgentView(chosen: boolean): void {
+  try {
+    localStorage.setItem(CHAT_VIEW, chosen ? 'agents' : 'sessions')
+  } catch {
+    // Ohne Speicher gilt die Wahl bis zum Neuladen.
+  }
+}
+
+/** Je Projekt und Adresse nur die Abweichung von der normalen Liste, ohne Namen oder Nachrichten. */
+const places = v.array(v.tuple([v.string(), v.picklist(['favorite', 'hidden'])]))
+const DIRECTORY = 'minimap-agent-places'
+export type AgentPlacement = v.InferOutput<typeof places>[number][1]
+const DEFAULTS = 'minimap-project-agents'
+const defaults = v.array(v.tuple([v.string(), v.string()]))
+
+export const storedPlaces = () => readPairs(DIRECTORY, places)
+export const storePlaces = (value: Map<string, AgentPlacement>) => storePairs(DIRECTORY, value)
+export const storedAgents = () => readPairs(DEFAULTS, defaults)
+export const storeAgents = (value: Map<string, string>) => storePairs(DEFAULTS, value)
+
+function readPairs<T extends string>(key: string, schema: v.GenericSchema<unknown, [string, T][]>) {
+  try {
+    const read = v.safeParse(schema, JSON.parse(localStorage.getItem(key) ?? '[]'))
+    if (read.success) return new Map(read.output)
+  } catch {
+    // Im privaten Modus reicht der Speicher der Seite.
+  }
+  return new Map<string, T>()
+}
+function storePairs(key: string, value: ReadonlyMap<string, string>) {
+  try {
+    if (value.size) localStorage.setItem(key, JSON.stringify([...value]))
+    else localStorage.removeItem(key)
+  } catch {
+    // Die Wahl bleibt bis zum Neuladen erhalten.
   }
 }

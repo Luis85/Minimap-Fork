@@ -24,6 +24,17 @@ const unavailable = { reason: 'unavailable' } as const
 /** Mehrere Seiten des Handys fragen kurz nacheinander nach derselben Liste. */
 const FRESH_MS = 3_000
 
+/** Die Adressen im Projekt dieses Ordners, `open` ohne die deaktivierten; `undefined`: Die Inbox ließ sich nicht lesen. */
+export const agentsOfProject = (source: () => InboxChats | undefined) => async (root: AbsolutePath) => {
+  const listed = await source()
+    ?.list({ root })
+    .catch(() => unavailable)
+  if (!listed || 'reason' in listed) return undefined
+  const { contacts, resting = [] } = listed.value
+  const addresses = (of: typeof contacts) => new Set(of.map(({ address }) => address))
+  return { open: addresses(contacts), all: addresses([...contacts, ...resting]) }
+}
+
 export function remoteInbox({ source, remote, projects, current, now }: InboxParts): RemoteInbox {
   /** In welchem Projekt eine Unterhaltung liegt, die das Handy kennt. */
   const targets = new Map<string, { path: AbsolutePath; name: string }>()
@@ -35,32 +46,52 @@ export function remoteInbox({ source, remote, projects, current, now }: InboxPar
     return target && current() && remote.isOpen(target.path) ? target : undefined
   }
 
-  async function list(): ReturnType<RemoteInbox['list']> {
+  function readProjects(offer: InboxChats, search?: { project: string; term: string }) {
+    return Promise.all(
+      remote
+        .openProjects()
+        .filter((p) => !search || projects.idOf(p.path) === search.project)
+        .map(async ({ path, name }) => ({
+          path,
+          name,
+          listed: search
+            ? await offer.list({ root: path, search: search.term }).catch(() => unavailable)
+            : await memory(path, () => offer.list({ root: path }).catch(() => unavailable))
+        }))
+    )
+  }
+  async function list(search?: { project: string; term: string }): ReturnType<RemoteInbox['list']> {
     const offer = source()
     if (!offer || !current()) return { rows: [], projects: [] }
-    const read = await Promise.all(
-      remote.openProjects().map(async ({ path, name }) => ({
-        path,
-        name,
-        listed: await memory(path, () => offer.list({ root: path }).catch(() => unavailable))
-      }))
-    )
+    const read = await readProjects(offer, search)
+    if (!current()) return { rows: [], projects: [] }
+    return combine(read)
+  }
+
+  function combine(read: Awaited<ReturnType<typeof readProjects>>) {
     const answer: Awaited<ReturnType<RemoteInbox['list']>> = { rows: [], projects: [] }
-    const seen = new Set<string>()
+    const seen = new Map<string, (typeof answer.projects)[number]>()
     for (const { path, name, listed } of read) {
       const id = projects.idOf(path)
-      if (id === undefined) continue
+      if (id === undefined || !remote.isOpen(path)) continue
       if ('reason' in listed) {
         answer.projects.push({ id, name })
         continue
       }
-      const { inbox, rows, contacts } = listed.value
-      if (seen.has(inbox)) continue
-      seen.add(inbox)
-      answer.projects.push({ id, name, contacts })
+      const { inbox, rows, contacts, resting } = listed.value
+      const same = seen.get(inbox)
+      if (same) {
+        same.copies = [...(same.copies ?? []), id]
+        continue
+      }
+      const enhanced = listed.value.agentChats
+      const project = { id, name, contacts, ...(resting && { resting }), ...(enhanced && { agentChats: enhanced }) }
+      seen.set(inbox, project)
+      answer.projects.push(project)
+      const projectId = enhanced ? id : undefined
       for (const row of rows) {
         targets.set(row.id, { path, name })
-        answer.rows.push(inboxRow(row, name, now()))
+        answer.rows.push(inboxRow(row, name, now(), projectId))
       }
     }
     return answer

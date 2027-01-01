@@ -4,6 +4,7 @@
  * reicht es ans Handy.
  */
 import * as v from 'valibot'
+import { checkOutcomeSchema, projectCheckSchema } from './pr-checks'
 import { prPlatformSchema } from './pr-platform'
 import { handovers } from './pull-request-handover'
 import { prApartSchema, prStages } from './pull-requests'
@@ -96,6 +97,32 @@ const comment = v.object({
   place: v.exactOptional(v.string())
 })
 
+const projectCheckView = v.object({
+  title: v.string(),
+  required: v.boolean(),
+  state: projectCheckSchema.entries.state,
+  because: projectCheckSchema.entries.because,
+  manual: projectCheckSchema.entries.manual,
+  remote: projectCheckSchema.entries.remote,
+  own: projectCheckSchema.entries.own,
+  /** Eine offene Gruppe (checks/25): der Name, den ihre Checks unter `group` nennen. */
+  open: v.exactOptional(v.string()),
+  group: v.exactOptional(v.string()),
+  does: projectCheckSchema.entries.does,
+  category: projectCheckSchema.entries.category,
+  labels: projectCheckSchema.entries.labels,
+  /** Er ist für eine der geänderten Dateien wesentlich (checks/22). */
+  touches: v.exactOptional(v.literal(true)),
+  /** Womit ihn das Handy ändert (checks/21); fehlt, wo das nicht geht. */
+  edit: v.exactOptional(v.object({ name: v.string(), revision: v.string() })),
+  /** Womit das Handy sein Dokument liest (checks/24): in dem Commit, der gerade zu sehen ist. */
+  document: v.exactOptional(v.object({ name: v.string(), commit: v.string() })),
+  commit: v.exactOptional(v.string()),
+  ms: v.exactOptional(count),
+  parts: v.exactOptional(checkOutcomeSchema.entries.parts)
+})
+export type ProjectCheckView = v.InferOutput<typeof projectCheckView>
+
 export const prView = v.object({
   description: v.string(),
   descriptionCut: v.exactOptional(v.literal(true)),
@@ -105,7 +132,18 @@ export const prView = v.object({
   base: v.nullable(v.string()),
   /** `state`: der Titel der Spalte; fehlt, wenn sich das Ticket auf dem Rechner nicht lesen lässt. */
   tickets: v.object({
-    items: v.array(v.object({ name: v.string(), state: v.exactOptional(v.string()) })),
+    items: v.array(
+      v.object({
+        name: v.string(),
+        state: v.exactOptional(v.string()),
+        /** Sein Pfad im Projekt; damit lässt es sich öffnen und lösen. Eine ältere Fassung schickt ihn nicht. */
+        path: v.exactOptional(v.string()),
+        /** Zählt im Fortschritt als gebaut. */
+        built: v.exactOptional(v.literal(true)),
+        /** Auf dem Rechner gibt es keine lesbare Datei dazu. */
+        missing: v.exactOptional(v.literal(true))
+      })
+    ),
     total: count
   }),
   problem: v.exactOptional(v.picklist(problems)),
@@ -121,6 +159,12 @@ export const prView = v.object({
   checks: v.exactOptional(
     v.array(v.object({ name: v.string(), state: v.picklist(checkStates), ms: v.exactOptional(count) }))
   ),
+  /** Die Checks des Projekts auf dem Rechner (checks/06), `parts` mit dem Ende der Ausgaben; fehlt ohne solche. */
+  projectChecks: v.exactOptional(v.array(projectCheckView)),
+  /** Hier lassen sich eigene Checks anlegen (checks/21): Er ist offen, und sein Branch liegt auf dem Rechner. */
+  checksOpen: v.exactOptional(v.literal(true)),
+  /** Hier lassen sich Tickets verknüpfen (remote-control/530): Er ist offen, und seine Akte liegt auf dem Rechner. */
+  ticketsOpen: v.exactOptional(v.literal(true)),
   /** Die jüngsten; `total` zählt alle. */
   comments: v.exactOptional(v.object({ items: v.array(comment), total: count }))
 })

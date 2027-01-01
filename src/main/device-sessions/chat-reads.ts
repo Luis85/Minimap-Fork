@@ -3,7 +3,7 @@
  * sah, am Handy oder am Rechner. Eigene Nachrichten, Werkzeuge, Weckungen und Statuswechsel zählen nicht. Solange er
  * arbeitet, zählt nur seine offene Frage: Was er unterwegs schreibt, ist noch keine Antwort.
  */
-import type { NativeEvent } from '../../shared/sessions/native-session'
+import { openRequests, type NativeEvent } from '../../shared/sessions/native-session'
 import type { ChatReadStore } from '../ports/chat-reads'
 import type { Disposable } from '../ports/disposable'
 import type { NativeEntry } from '../ports/native-history'
@@ -34,7 +34,7 @@ export function createChatReads(store: ChatReadStore) {
 
   function isUnread(chat: Chat): boolean {
     const { snapshot } = chat.conversation
-    const open = snapshot.phase === 'active' && snapshot.pending.map(({ requestId }) => requestId)
+    const open = snapshot.phase === 'active' && openRequests(snapshot).map(({ requestId }) => requestId)
     const last = lastSaid(chat, (event, isLatest) => {
       if (!open || !isLatest) return says(event)
       return asks(event) && event.kind === 'requested' && open.includes(event.request.requestId)

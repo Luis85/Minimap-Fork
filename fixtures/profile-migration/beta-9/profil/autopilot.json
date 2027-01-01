@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": {
+    "config": {
+      "trigger": "ready",
+      "scope": {
+        "kind": "picked",
+        "features": [
+          "übersicht"
+        ],
+        "epics": [
+          "e1"
+        ]
+      },
+      "on": false,
+      "concurrency": 2,
+      "templates": {
+        "auto-ticket": "umsetzen"
+      },
+      "provider": "claude",
+      "model": "opus",
+      "effort": "high",
+      "permissionMode": "plan"
+    },
+    "memory": {
+      "streak": 1,
+      "failures": [
+        {
+          "ticket": ".scratch/übersicht/issues/02.md",
+          "reason": "no-template",
+          "at": 1796893200000
+        }
+      ]
+    }
+  },
+  "{{schluessel:werkzeug}}": {
+    "config": {
+      "trigger": "ready",
+      "scope": {
+        "kind": "all"
+      },
+      "on": true,
+      "concurrency": 1,
+      "templates": {},
+      "permissionMode": "acceptEdits"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
-import { platformCheckSchema, prCheckSchema } from './pr-checks'
+import { platformCheckSchema, prCheckSchema, projectCheckSchema } from './pr-checks'
 import { prPlatformSchema, reviewSignals } from './pr-platform'
 import { prSourceReasons } from './pr-source'
 import { prDiscussionSchema, prRemoteSchema, writesRemote } from './pr-remote'
@@ -210,7 +210,9 @@ export const prApartSchema = v.object({
   /** Commits, die nur auf dem Rechner liegen. */
   ahead: count,
   /** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
-  rewritten: v.exactOptional(v.literal(true))
+  rewritten: v.exactOptional(v.literal(true)),
+  /** Bei der Plattform liegen Commits, die der Branch auf dem Rechner nicht hat (remote-control/531). */
+  further: v.exactOptional(v.literal(true))
 })
 export type PrApart = v.InferOutput<typeof prApartSchema>
 export const prInspectionSchema = v.object({
@@ -233,6 +235,8 @@ export const prInspectionSchema = v.object({
   commits: v.array(v.string()),
   checks: v.array(platformCheckSchema),
   workflows: v.exactOptional(v.array(prCheckSchema)),
+  /** Die Checks des Projekts auf diesem Rechner (checks/06); fehlt ohne die Erweiterung. */
+  projectChecks: v.exactOptional(v.array(projectCheckSchema)),
   discussion: v.exactOptional(prDiscussionSchema),
   comments: v.array(v.string()),
   /** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */

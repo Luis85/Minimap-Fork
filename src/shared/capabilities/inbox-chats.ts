@@ -3,7 +3,15 @@
  * antworten und schreiben. Danach arbeiten Agenten; wer das darf, prüft der Aufrufer.
  */
 import * as v from 'valibot'
-import { inboxContact, inboxGlance, inboxMessageView, inboxMove, inboxOrder, inboxRefusals } from '../inbox-view'
+import {
+  inboxContact,
+  inboxGlance,
+  inboxHalt,
+  inboxMessageView,
+  inboxMove,
+  inboxOrder,
+  inboxRefusals
+} from '../inbox-view'
 import { MAX_PATH } from '../contract/values'
 import { defineCapability, method } from './define'
 
@@ -15,13 +23,16 @@ export const inboxChats = defineCapability({
   main: {
     methods: {
       list: method({
-        input: v.object({ root }),
+        input: v.object({ root, search: v.exactOptional(v.pipe(v.string(), v.maxLength(160))) }),
         output: v.object({
           /** Die Kennung der Inbox: Alle Worktrees eines Projekts teilen sich eine. */
           inbox: v.string(),
+          agentChats: v.exactOptional(v.literal(true)),
           rows: v.array(inboxGlance),
           /** An wen eine neue Unterhaltung gehen kann. */
-          contacts: v.array(inboxContact)
+          contacts: v.array(inboxContact),
+          /** Die deaktivierten Agenten: Sie nehmen nichts an, behalten aber ihre Sessions. */
+          resting: v.exactOptional(v.array(inboxContact))
         }),
         reasons: [],
         sync: false
@@ -34,6 +45,7 @@ export const inboxChats = defineCapability({
           messages: v.array(inboxMessageView),
           earlier: v.number(),
           orders: v.array(inboxOrder),
+          halt: v.exactOptional(inboxHalt),
           /** An wen es hier weitergehen kann, zuerst der, der zuletzt schrieb. */
           contacts: v.array(inboxContact)
         }),

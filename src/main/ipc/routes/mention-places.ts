@@ -19,7 +19,7 @@ export function mentionPlaces(
   return {
     async board(root) {
       const { root: folder, epics } = await workflowConfigOf(parts, root)
-      const { tickets, features, problem } = await parts.board.read(root, folder)
+      const { tickets, features, problem } = await parts.board.read(root, folder, undefined, { follows: true })
       return { epics, tickets, features, unread: !!problem }
     },
     files: (root, report, signal) =>

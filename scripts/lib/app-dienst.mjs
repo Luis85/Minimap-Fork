@@ -76,6 +76,14 @@ export async function nextVersion({ git, verdict, heads }, { remote, local, fail
   return { reason: 'Kein neuerer Stand ist fertig geprüft und grün' }
 }
 
+/** Ob die App ordentlich endete; nach einem Speichermangel tut sie das nur dem Code nach. */
+const endedWell = ({ code, starved }) => code === 0 && !starved
+
+/** Warum ein Stand nicht gilt, der bis zum Ende seiner Frist kein Lebenszeichen gab. Ohne Freigabe oder Netzwerk gilt er. */
+const unheard = (answer) => (answer === 'offline' ? undefined : { silent: true })
+/** Dasselbe für ein Ende davor: Beendet sie der Nutzer, ist das kein Fehler; hätte sie erst noch antworten sollen, schon. */
+const endedEarly = (end, answers) => (endedWell(end) && !answers ? undefined : end)
+
 const messageOf = (error) => (error instanceof Error ? error.message : String(error))
 
 /**
@@ -149,11 +157,10 @@ export async function keepRunning(parts) {
       const answer = answers ? await probe() : 'offline'
       if (answer === 'yes') return undefined
       // Ohne Freigabe oder Netzwerk genügt es, dass die App so lange läuft.
-      if (now() - began >= TRIAL_MS) return answer === 'offline' ? undefined : { silent: true }
+      if (now() - began >= TRIAL_MS) return unheard(answer)
       const end = await Promise.race([ended, wait(PROBE_MS)])
       if (stop.aborted) return undefined
-      // Beendet sie der Nutzer, ist das kein Fehler; hätte sie erst noch antworten sollen, schon.
-      if (end) return end.code === 0 && !end.starved && !answers ? undefined : end
+      if (end) return endedEarly(end, answers)
     }
   }
 
@@ -199,55 +206,92 @@ export async function keepRunning(parts) {
   /** Nach einem Rückfall muss sich auch der vorige Stand melden. */
   let returned = false
   let answers = false
-  while (!stop.aborted) {
+  function startOver() {
+    misses = 0
+    returned = false
+  }
+
+  /** Ob ein neuer oder wieder eingesetzter Stand richtig anlief; sonst, warum nicht. */
+  async function check(ended, fresh) {
+    const miss = fresh || returned ? await trial(ended, answers) : undefined
+    if (miss) say(miss.silent ? 'Die Handyseite antwortet nicht' : `Die App endete beim Start mit Code ${miss.code}`)
+    else if (fresh && !stop.aborted) note({ failed: undefined })
+    return miss
+  }
+
+  /** Der letzte Versuch bleibt offen, auch ohne Antwort: Am Rechner lässt er sich vielleicht noch bedienen. */
+  async function endSilent(app) {
+    if (misses < ATTEMPTS - 1) await app.end()
+    else say(`Auch nach ${ATTEMPTS} Versuchen antwortet die Handyseite nicht; die App bleibt offen`)
+  }
+
+  /** Wie lange der Dienst nach diesem Ende bis zum neuen Start wartet; nichts, wenn er selbst endet. */
+  function pauseAfter(end, miss, began) {
+    if (endedWell(end) && !miss) {
+      say('Die App wurde beendet; der Dienst startet sie erst nach der nächsten Anmeldung')
+      return undefined
+    }
+    misses = !miss && now() - began > STEADY_MS ? 1 : misses + 1
+    const why = end.starved ? 'wegen Speichermangels' : `mit Code ${end.code}`
+    if (misses >= ATTEMPTS) {
+      say(`Die App lief ${ATTEMPTS}-mal nacheinander nicht; der Dienst gibt auf. Zuletzt endete sie ${why}`)
+      return undefined
+    }
+    const pause = PAUSES_MS[misses - 1] ?? 0
+    say(`Die App endete ${why}; neuer Start in ${pause / 1000} s`)
+    return pause
+  }
+
+  /** Ein Lauf der App vom Nachsehen bis zu ihrem Ende. Ergibt, ob danach noch einer folgt. */
+  async function round() {
     request.drop()
     const fresh = await update()
-    if (stop.aborted) return
-    if (fresh) {
-      misses = 0
-      returned = false
-    }
+    if (stop.aborted) return false
+    if (fresh) startOver()
     // Den Rückfall misst er an dem, was vor dem Update galt; der gescheiterte Stand kann es geändert haben.
     if (!returned) answers = expected()
     const began = now()
     const app = await start()
     const ended = app.ended.then((code) => ({ code, starved: app.starved() }))
-    const miss = fresh || returned ? await trial(ended, answers) : undefined
-    if (miss) {
-      say(miss.silent ? 'Die Handyseite antwortet nicht' : `Die App endete beim Start mit Code ${miss.code}`)
-      if (fresh) {
-        await app.end()
-        await rollBack(fresh)
-        returned = true
-        continue
-      }
-    } else if (fresh && !stop.aborted) note({ failed: undefined })
-    // Der letzte Versuch bleibt offen, auch ohne Antwort: Am Rechner lässt er sich vielleicht noch bedienen.
-    if (miss?.silent && misses < ATTEMPTS - 1) await app.end()
-    else if (miss?.silent) say(`Auch nach ${ATTEMPTS} Versuchen antwortet die Handyseite nicht; die App bleibt offen`)
-    const { code, starved, accepted } = await follow(ended)
-    request.drop()
-    if (stop.aborted) return
-    if (accepted) {
-      misses = 0
-      returned = false
-      continue
+    const miss = await check(ended, fresh)
+    if (miss && fresh) {
+      await app.end()
+      await rollBack(fresh)
+      returned = true
+      return true
     }
-    if (code === 0 && !starved && !miss)
-      return say('Die App wurde beendet; der Dienst startet sie erst nach der nächsten Anmeldung')
-    misses = !miss && now() - began > STEADY_MS ? 1 : misses + 1
-    const why = starved ? 'wegen Speichermangels' : `mit Code ${code}`
-    if (misses >= ATTEMPTS)
-      return say(`Die App lief ${ATTEMPTS}-mal nacheinander nicht; der Dienst gibt auf. Zuletzt endete sie ${why}`)
-    const pause = PAUSES_MS[misses - 1] ?? 0
-    say(`Die App endete ${why}; neuer Start in ${pause / 1000} s`)
+    if (miss?.silent) await endSilent(app)
+    const { accepted, ...end } = await follow(ended)
+    request.drop()
+    if (stop.aborted) return false
+    if (accepted) {
+      startOver()
+      return true
+    }
+    const pause = pauseAfter(end, miss, began)
+    if (pause === undefined) return false
     await wait(pause)
+    return true
   }
+
+  let again = true
+  while (again && !stop.aborted) again = await round()
 }
 
 /** Ein Wort in einer Unit: Anführungszeichen, `%` und `$` haben dort eine eigene Bedeutung. */
 const quoted = (text) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('%', '%%')}"`
 const argument = (text) => quoted(text).replaceAll('$', '$$$$')
+
+/**
+ * Der `PATH` des Nutzers ohne die Ordner, die `npm run` voranstellt: `node_modules/.bin` jedes Ordners aufwärts, zuletzt
+ * `node-gyp-bin`. Sonst fänden Agenten in der App zuerst die Programme von Minimap (remote-control/331). Hinter
+ * `node-gyp-bin` steht nur, was der Nutzer selbst eingetragen hat.
+ */
+export function pathWithoutNpm(path) {
+  const folders = path.split(':')
+  const last = folders.findLastIndex((folder) => folder.endsWith('/node-gyp-bin'))
+  return folders.filter((folder, at) => at > last || !/\/(node_modules\/\.bin|node-gyp-bin)$/.test(folder)).join(':')
+}
 
 /** Die systemd-Unit im Benutzerkonto. */
 export const unitOf = ({ worktree, command, path }) => `[Unit]

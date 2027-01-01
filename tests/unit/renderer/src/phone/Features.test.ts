@@ -10,7 +10,8 @@ let computer: ReturnType<typeof fakeComputer>
 let fetched: ReturnType<typeof vi.fn<ReturnType<typeof fakeComputer>['fetch']>>
 enableAutoUnmount(afterEach)
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  // Mittags: Kurz nach Mitternacht hieße „vor 2 Std.“ schon „gestern“.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date(2026, 11, 28, 12) })
   computer = fakeComputer()
   computer.state.pulls = true
   fetched = vi.fn(computer.fetch)
@@ -53,7 +54,9 @@ async function features(): Promise<VueWrapper> {
   return page
 }
 const text = (row: { text(): string }) => row.text().replace(/\s+/g, ' ')
-const titles = (page: VueWrapper) => page.findAll('.master [data-slot=row-title]').map((row) => row.text())
+/** Ohne den alten Stand, der darüber noch vergeht (354). */
+const titles = (page: VueWrapper) =>
+  page.findAll('.master .scroll:not([aria-hidden]) [data-slot=row-title]').map((row) => row.text())
 const rowOf = (page: VueWrapper, title: string) =>
   page.findAll('.master [data-slot=row]').find((row) => row.get('[data-slot=row-title]').text() === title)!
 /** Der Pfeil davor. */
@@ -113,7 +116,7 @@ describe('Zeilen', () => {
   it('nennen am Feature Arbeit, offene Tickets, Aktivität und höchstens eine Besonderheit', async () => {
     const page = await features()
     expect(text(rowOf(page, 'Export'))).toMatch(/^Export2 in Arbeit62 offenvor 5 Min\. ?1 braucht dich$/)
-    expect(text(rowOf(page, 'Frei'))).toMatch(/^Frei3 offenvor 2 Std\. ?Chat arbeitet$/)
+    expect(text(rowOf(page, 'Frei'))).toMatch(/^Frei3 offenvor 2 Std\. ?Team arbeitet$/)
     computer.pulls.rows = computer.pulls.rows.filter(({ id }) => id !== 'csv')
     await settle(15_000)
     expect(text(rowOf(page, 'Suche'))).toContain('Chat wartet auf deine Antwort')

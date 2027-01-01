@@ -1,5 +1,5 @@
 /** Ein Agent im Formular: lesen, ändern, speichern, freigeben. Der Entwurf bleibt, bis er gespeichert oder verworfen ist. */
-import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import type { InboxProfileFields } from '../../../../shared/agent-inbox/profile-edit'
 import type { RemoteAgent, RemoteAgentOrder } from '../../../../shared/remote/agents'
 import { newDraft, savedFields, type AgentDraft } from '../agents/agent-fields'
@@ -7,6 +7,7 @@ import { changeAgent, readAgent, type AgentProblem } from '../api/agents'
 import type { AgentPlace } from '../route'
 import { agentKey } from './use-agents'
 import { useConnection } from './use-connection'
+import { useRecent } from './use-recent'
 import { useReturn } from './use-return'
 import { useSureGone } from './use-sure-gone'
 
@@ -20,7 +21,7 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
   const { send } = useConnection()
   const key = agentKey(place)
   const { project, id } = place
-  const loaded = shallowRef<RemoteAgent>()
+  const { value: loaded, fresh, take, forget } = useRecent<RemoteAgent>('agent', key)
   const failed = ref(false)
   const problem = ref<AgentProblem>()
   const acting = ref(false)
@@ -37,6 +38,7 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
 
   async function load(): Promise<void> {
     if (id === undefined) return
+    failed.value = false
     const read = await readAgent(send, project, id, left.signal)
     if (left.signal.aborted) return
     const reason = 'reason' in read ? read.reason : undefined
@@ -45,9 +47,12 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
     if (reason === 'invalid') problem.value = reason
     if ('reason' in read) return
     found()
-    loaded.value = read
+    take(read)
   }
-  const { missing, found } = useSureGone(gone, load)
+  const { missing, found } = useSureGone(() => {
+    forget()
+    gone()
+  }, load)
   /** Zurück auf den Stand des Rechners gilt als unverändert. */
   function edit(part: Partial<AgentDraft>): void {
     if (!draft.value) return
@@ -94,5 +99,7 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
   void load()
   useReturn(() => void load())
   onScopeDispose(() => left.abort())
-  return { loaded, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve }
+  /** Ein neuer Agent hat am Rechner noch keinen Stand, auf den er warten müsste. */
+  const settled = computed(() => id === undefined || fresh.value)
+  return { loaded, settled, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve }
 }

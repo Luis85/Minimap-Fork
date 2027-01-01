@@ -17,7 +17,6 @@ import { useChatScroll } from '../../composables/use-chat-scroll'
 import { useIdeaDraft } from '../../composables/use-idea-draft'
 import { useRefusal } from '../../composables/use-refusal'
 import { useSession } from '../../composables/use-session'
-import { useSpokenAnswer } from '../../composables/use-spoken-answer'
 import { useSessionWords } from '../../composables/use-session-words'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import ChatMenu from './ChatMenu.vue'
@@ -30,11 +29,13 @@ import DraftView from './DraftView.vue'
 import IdeaBars from './IdeaBars.vue'
 import NextSession from './NextSession.vue'
 import PausedBar from './PausedBar.vue'
+import AgentQuestions from '../chat/AgentQuestions.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionOver from './SessionOver.vue'
 import SessionTop from './SessionTop.vue'
 import ToEnd from './ToEnd.vue'
+import VerdictLine from './VerdictLine.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
@@ -85,7 +86,6 @@ const {
   fresh,
   failed,
   refresh,
-  archive,
   history,
   loading,
   loadEarlier,
@@ -95,6 +95,7 @@ const {
   awaited,
   handing,
   decided,
+  answers,
   ...orders
 } = useSession(
   props.session.id,
@@ -105,10 +106,11 @@ const {
 const tree = useBranches(props, view)
 const status = computed(() => view.value?.status ?? props.session.status)
 const locked = computed(() => busy.value || !online.value || props.starting)
-/** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
-const { request, requestKey, answered } = useAsked(view, decided)
+const { underway, told } = answers
+const asking = useAsked(view, answers)
+const { request, requestKey, more, guard } = asking
 /** Nach der letzten Antwort hier geht es bei der nächsten Session weiter. */
-const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
+const upcoming = computed(() => (decided.value && !request.value && !told.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
 const dock = useTemplateRef<InstanceType<typeof SessionDock>>('dock')
@@ -119,11 +121,12 @@ const { complete, linked, shownDraft } = idea
 /** Auch einer, den die Zeile des Chats noch nicht nennt. */
 const known = computed(() => linked.value ?? dock.value?.work.found)
 const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
-  archive,
+  archive: orders.archive,
   archived: () => emit('archived'),
   leads: () => !!known.value || tree.others !== undefined
 })
-const { word, heading, question } = useSessionWords({ view, status, complete, request, answered })
+const words = useSessionWords({ view, history, status, complete, told, ...asking })
+const { word, heading, question, verdict, spoken } = words
 const settled = computed(() => fresh.value && !request.value)
 const offersDraft = computed(() => complete.value && !request.value)
 /** Unter der letzten Antwort stehen die Daumen. */
@@ -133,14 +136,8 @@ const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
 const problem = useRefusal(refused)
 
-const { unseen, requestBelow, offersEnd, onScroll, toEnd, toRequest } = useChatScroll({
-  atEnd,
-  view,
-  history,
-  requestKey,
-  sending,
-  showsDraft
-})
+const scroll = useChatScroll({ atEnd, view, history, sending, showsDraft, ...asking })
+const { unseen, requestBelow, below, offersEnd, onScroll, toLast, toRequest } = scroll
 watch(requestKey, (_now, before) => {
   choice.value = ''
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
@@ -150,8 +147,6 @@ async function withdraw(message: RemoteQueued['messages'][number]): Promise<void
   if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
 useChatSeen(props, { view, fresh, status, atEnd, over: [showsDraft, about, menu] })
-const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
-const finished = useSpokenAnswer(status, history)
 </script>
 
 <template>
@@ -166,7 +161,7 @@ const finished = useSpokenAnswer(status, history)
         :menu="menuShown"
         :view="view"
         :about="about"
-        :finished="finished"
+        :finished="spoken"
         @back="$emit('back')"
         @about="about = true"
         @menu="menu = 'list'"
@@ -205,6 +200,7 @@ const finished = useSpokenAnswer(status, history)
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"
         />
+        <AgentQuestions :session="session.id" :view="view" :locked="locked" :fresh="fresh" @answered="refresh" />
         <RequestCard
           v-if="request?.kind === 'question'"
           ref="card"
@@ -212,12 +208,13 @@ const finished = useSpokenAnswer(status, history)
           v-model="choice"
           :request="request"
           :heading="heading"
+          :more="more"
         />
         <UButton v-else-if="offersDraft" class="mt-4" block variant="soft" @click="showsDraft = true">
           {{ t.idea.show }}
         </UButton>
       </ScreenContent>
-      <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="toLast" />
+      <ToEnd v-if="offersEnd" :waits="below" :unseen="unseen" @click="toLast" />
     </template>
     <SessionOver
       :covered="!!(about || menu)"
@@ -238,6 +235,7 @@ const finished = useSpokenAnswer(status, history)
         @withdraw="withdraw"
         @go-on="orders.goOn"
       />
+      <VerdictLine :words="verdict" />
       <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
       <ChatSheet
         v-if="about"
@@ -290,7 +288,9 @@ const finished = useSpokenAnswer(status, history)
         :sending="handing"
         :locked="locked"
         :fresh="fresh"
-        :settled="answered"
+        :failed="failed"
+        :answering="!!underway"
+        :turn="{ more, guard }"
         :below="requestBelow"
         @look="toRequest"
         :orders="orders"

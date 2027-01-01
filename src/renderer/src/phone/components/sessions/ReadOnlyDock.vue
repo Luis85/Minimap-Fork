@@ -13,12 +13,16 @@ import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
   reason: ReadOnlyReason
+  /** Schon Getipptes: Fehlt nur das Recht, bleibt es sichtbar, bis das Gerät wieder schreiben darf. */
+  text: string
   project: string
   place?: RemoteRow['place']
   continuable: boolean
   locked: boolean
+  /** Es läuft etwas, das dieses Gerät anhalten darf. */
+  interruptible: boolean
 }>()
-defineEmits<{ device: []; continue: [] }>()
+defineEmits<{ device: []; continue: []; interrupt: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const opening = useOpenProjects()?.opening
@@ -29,11 +33,15 @@ const why = computed(() => readOnlyWords(props.reason, props.place, t.value))
 
 <template>
   <ScreenDock is="footer">
+    <p v-if="reason === 'right' && text.trim()" class="kept">{{ text }}</p>
     <div v-if="soon" class="reason" role="status">{{ t.projects.opening }}</div>
     <div v-else class="reason">
       <Lock :size="16" aria-hidden="true" />
       <span><b>{{ t.readOnly }}</b>{{ why }}</span>
     </div>
+    <UButton v-if="interruptible" color="neutral" variant="outline" :disabled="locked" @click="$emit('interrupt')">{{
+      t.interruptRun
+    }}</UButton>
     <UButton v-if="reason === 'right'" color="neutral" variant="outline" @click="$emit('device')">{{
       t.toDevice
     }}</UButton>
@@ -53,6 +61,16 @@ const why = computed(() => readOnlyWords(props.reason, props.place, t.value))
   color: var(--muted);
   font-size: var(--text-m);
   line-height: 1.35;
+}
+
+.kept {
+  flex: 1 1 100%;
+  max-height: 30vh;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 b {

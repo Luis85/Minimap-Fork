@@ -8,15 +8,15 @@ import { sessionStatusWord } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
-  /** Unten wartet eine Anfrage. */
-  waits: boolean
+  /** Unten wartet eine Anfrage oder die Frage eines Agenten. */
+  waits: 'request' | 'question' | undefined
   /** Unten steht Neues. */
   unseen: boolean
 }>()
 const t = useRemoteText()
 const messages = useMessages()
 const word = computed(() => {
-  if (props.waits) return sessionStatusWord('needs-you')
+  if (props.waits) return props.waits === 'request' ? sessionStatusWord('needs-you') : t.value.toRequest
   return props.unseen ? t.value.newBelow : messages.value.files.reading.toEnd
 })
 </script>

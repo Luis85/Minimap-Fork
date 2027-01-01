@@ -26,7 +26,8 @@ const binding = { sessionId, providerId, accountId, threadId }
 // (G35).
 // `branch`: Minimap fragt selbst, ob der Agent mit der Aufgabe in `subject` einen Zweig beginnen darf (`native-asks.ts`).
 // `events`: ebenso, ob er diesen Chat von Ereignissen wecken lassen darf; `subject` ist das erste.
-// `automatic`: Minimap beantwortet sie gerade selbst, etwa bei „Alles erlauben“; dem Nutzer stellt sie sich nicht.
+// `automatic`: Minimap beantwortet sie gerade selbst, etwa bei „Alles erlauben“, oder sie ist schon beantwortet und das
+// Werkzeug läuft noch (remote-control/364); dem Nutzer stellt sie sich nicht.
 // `files`: die betroffenen Dateien. Codex nennt sie in `subject` samt Diffs als einen Text, aus dem sie nicht sicher zu
 // lesen sind (agenten-zugriff/73). `previous`: der alte Name einer Umbenennung. Nur im Speicher: Das strenge Schema
 // älterer Fassungen kennt das Feld nicht (`saveNative`, `display`).
@@ -76,6 +77,8 @@ export const nativeSnapshot = v.variant('phase', [
 export type NativeSnapshot = v.InferOutput<typeof nativeSnapshot>
 
 const event = { sessionId, sequence }
+/** So lang ist ein Textstück höchstens; ein längeres gälte beim Lesen als beschädigt, und mit ihm alle Chats. */
+export const LONGEST_TEXT = 100_000
 const runEvent = { ...event, runId }
 // Überlegung des Modells (native-agent-sessions/56): leerer Text markiert Beginn oder Ende, `redacted` eine
 // verschlüsselte Überlegung, die nur als Wort und Dauer erscheint. Die Grenze gleicht der des Antworttexts.
@@ -108,7 +111,7 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({
     ...runEvent,
     kind: v.literal('text-delta'),
-    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
+    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(LONGEST_TEXT))
   }),
   reasoning,
   // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen. `costUSD` und `meter.models`
@@ -158,7 +161,7 @@ export type NativeEvent = v.InferOutput<typeof nativeEvent>
  * Außerhalb des Speichers (IPC, Anbieter) gilt `nativeEvent` ohne Umwandlung. */
 export const storedNativeEvent = v.union([nativeEvent, thinkingDelta])
 
-/** Die Anfragen, die auf den Nutzer warten; ohne die, die Minimap selbst beantwortet (remote-control/56). */
+/** Die Anfragen, die auf den Nutzer warten; ohne beantwortete und die, die Minimap selbst beantwortet (remote-control/56). */
 export const openRequests = (state: NativeSnapshot): Active['pending'] =>
   state.phase === 'active' ? state.pending.filter(({ automatic }) => !automatic) : []
 

@@ -1,76 +1,98 @@
 /**
- * Die Freigabe von `minimap serve --remote` (remote-control/146, 147): dieselbe wie in der App, mit eigenem Server,
- * eigenem Gerätebestand und nur für die beim Start gewählten Projekte (`served.ts`).
+ * Bedient die eine Freigabe des Kerns vom Terminal aus (`minimap serve --remote`, remote-control/146, 369): Sie läuft aus
+ * dem Grund `terminal`, bis die CLI endet. Endet sie, bleibt sie an, wenn sie auch in der App eingeschaltet ist.
  */
 import type { ServedOrder, ServedProblem, ServedState } from '../../shared/agent-api/core-remote'
 import type { ServeShare } from '../ports/served-share'
+import type { DeviceAdmin, remoteShares } from '../remote-control'
 import type { NativeSessions } from '../sessions'
-import type { ContextGate } from '../work-contexts'
-import { remoteShares } from '../remote-control'
-import { shareSources } from './share-sources'
-import { servedSources } from './served'
+import type { leftAllowances } from './left-allowances'
 import type { RemoteSources } from './sources'
 
-/** `serving`: der Server am eigenen Port, mit eigenem Bestand und eigenem Zertifikat, nie die der App. */
-export function serveShare(
-  serving: NonNullable<RemoteSources['serving']>,
-  sessions: NativeSessions,
-  sources: RemoteSources,
-  gate?: ContextGate
-): ServeShare {
-  const { devices, admin } = serving
-  return async ({ projects, pair }) => {
+interface ServeShareParts {
+  /** Dieselbe, die auch die Fenster bedienen. */
+  shares: Pick<ReturnType<typeof remoteShares>, 'join' | 'leave' | 'change' | 'inspect' | 'onChange'>
+  sessions: Pick<NativeSessions, 'leaveUnattended'>
+  /** Erlaubnisse ohne Gerät, das sie noch geben dürfte (368). */
+  allowances?: Pick<ReturnType<typeof leftAllowances>, 'list' | 'takeBack'> | undefined
+  sources: Pick<RemoteSources, 'devices' | 'registry' | 'log'>
+  /** Der Mensch am Terminal; er ändert Geräte wie der am Fenster. */
+  admin: DeviceAdmin | undefined
+}
+
+export function serveShare({ shares, sessions, sources, admin, allowances }: ServeShareParts): ServeShare {
+  const { devices, registry, log } = sources
+  return async ({ pair }) => {
     if (!devices || !admin) return { reason: 'remote-failed' }
-    // Ein gewähltes Projekt, das inzwischen zu ist, fällt aus der Freigabe, bis es wieder aufgeht.
-    const open = () => projects.filter((path) => sources.ownerOf(path) !== undefined)
-    const parts = shareSources(sessions, servedSources(sources, serving, open), gate)
-    const shares = remoteShares(parts)
-    const end = () => {
-      shares.dispose()
-      parts.dispose()
-    }
-    // „Alles erlauben“ gilt am Server nie (E329): Es ruht, solange er läuft.
-    sessions.withholdAllowances()
-    const begun = await shares.begin()
+    const begun = await shares.join('terminal')
     if ('reason' in begun) {
-      sources.log.warn('serve.remote', { reason: begun.reason })
-      end()
-      return { reason: 'remote-failed' }
+      log.warn('serve.remote', { reason: begun.reason })
+      shares.leave('terminal')
+      // Ohne Server im Programm gibt es nichts zu beginnen.
+      return { reason: begun.reason === 'unavailable' ? 'remote-unavailable' : 'remote-failed' }
     }
     if (pair) await shares.change({ enabled: true, invite: true }, admin)
 
-    const state = (): ServedState | undefined => {
+    function state(): ServedState {
       const now = shares.inspect()
-      if ('reason' in now) return undefined
-      const listed = devices.list().map(({ id, name, control, start }) => ({ id, name, answer: control, start }))
-      const { fingerprint } = now.details
-      return { url: now.url, fingerprint, ...(now.code && { code: now.code }), devices: listed }
+      const listed = devices!.list().map(({ id, name, control, start }) => ({ id, name, answer: control, start }))
+      const left = allowances?.list() ?? []
+      const known = { devices: listed, ...(left.length > 0 && { left }) }
+      if ('reason' in now) return known
+      const { url, by, code, details } = now
+      return { open: { url, by, fingerprint: details.fingerprint, ...(code && { code }) }, ...known }
     }
-    const order = async (order: ServedOrder): Promise<ServedProblem | undefined> => {
-      const now = state()
-      if (!now) return 'closed'
-      if (order.do === 'show') return undefined
-      if (order.do === 'pair') return problemOf(await shares.change({ enabled: true, invite: true }, admin))
-      if (!now.devices.some(({ id }) => id === order.device)) return 'gone'
-      const on = order.do === 'allow'
-      const rights = order.do === 'remove' ? {} : order.right === 'answer' ? { control: on } : { start: on }
-      return problemOf(await shares.change({ enabled: true, device: order.device, ...rights }, admin))
+    async function order(order: ServedOrder): Promise<ServedProblem | undefined> {
+      switch (order.do) {
+        case 'show':
+          return undefined
+        case 'on':
+          return 'reason' in (await shares.join('terminal')) ? 'failed' : undefined
+        case 'off':
+          await shares.change({ enabled: false }, admin!)
+          return undefined
+        case 'pair':
+          return 'reason' in (await shares.change({ enabled: true, invite: true }, admin!)) ? 'closed' : undefined
+        case 'take-back':
+          return !allowances || allowances.takeBack(order.session) ? undefined : 'not-saved'
+        case 'remove':
+          return manage(order.device, {})
+        case 'allow':
+        case 'forbid': {
+          const on = order.do === 'allow'
+          return manage(order.device, order.right === 'answer' ? { control: on } : { start: on })
+        }
+      }
+    }
+    /** Auch bei ausgeschalteter Freigabe: Die Geräte gehören dem Kern. */
+    async function manage(device: string, rights: { control?: boolean; start?: boolean }) {
+      if (!devices!.list().some(({ id }) => id === device)) return 'gone'
+      return problemOf(await shares.change({ enabled: true, device, ...rights }, admin!))
     }
     return {
       ...{ state, order },
-      watch: (changed) => ({ dispose: devices.onChange(changed) }),
-      /** Danach kann nur noch ein Fenster antworten: Alles Übrige lehnt Minimap ab, damit der Lauf und der Kern enden. */
+      watch(changed) {
+        const stops = [devices.onChange(changed), shares.onChange(changed)]
+        return { dispose: () => stops.forEach((stop) => stop()) }
+      },
       dispose() {
-        end()
-        const shown = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
-        sessions.leaveUnattended((root) => shown().some(({ environment }) => environment.path === root))
+        shares.leave('terminal')
+        // Ab jetzt antwortet ein Fenster oder, solange die App freigibt, ein Handy mit dem Recht dazu. Wo beides fehlt,
+        // lehnt Minimap ab, damit der Lauf und der Kern enden.
+        const shown = () => registry.environmentPages().filter(({ page }) => !page.isClosed())
+        const byPhone = () => !('reason' in shares.inspect()) && devices.list().some(({ control }) => control)
+        const attended = (root: string) => byPhone() || shown().some(({ environment }) => environment.path === root)
+        const leave = () => sessions.leaveUnattended(attended)
+        leave()
+        shares.onChange(leave)
+        devices.onChange(leave)
       }
     }
   }
 }
 
 function problemOf(reply: object): ServedProblem | undefined {
-  if (!('reason' in reply)) return undefined
-  if (reply.reason === 'off') return 'closed'
+  // `off` sagt nur, dass die Freigabe aus ist; die Änderung am Gerät gilt trotzdem.
+  if (!('reason' in reply) || reply.reason === 'off') return undefined
   return reply.reason === 'right-not-granted' ? 'not-granted' : 'not-saved'
 }

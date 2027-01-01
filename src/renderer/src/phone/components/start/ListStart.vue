@@ -8,7 +8,7 @@ import SessionStart from './SessionStart.vue'
 
 const LIST = COMPOSER_PLACES.list.draft()
 const { device } = useConnection()
-const { navigation, opened, project, starts, groups, target } = usePhone()
+const { navigation, opened, project, starts, groups, target, inbox } = usePhone()
 const { shown: linked } = target
 /** Solange eine Gruppe ihren Namen bekommt, steht dort ihr Feld. */
 const { editing } = groups
@@ -18,7 +18,7 @@ const { composing, named, starting, problem } = starts
 </script>
 
 <template>
-  <template v-if="linked" />
+  <template v-if="linked || (route.tab === 'chats' && inbox.showingAgents.value)" />
   <template v-else-if="route.tab === 'inbox'"><LetterStart v-if="!detail && device.start" /></template>
   <SessionStart
     v-else-if="route.tab !== 'home' && composing && !editing"

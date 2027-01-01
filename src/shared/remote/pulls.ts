@@ -96,6 +96,8 @@ const remoteComment = v.object({
 })
 const remotePullView = v.object({
   row: remotePull,
+  /** Die Kennung seines Projekts, für Aufträge an seine Checks (checks/23) und die Suche nach Tickets (530). */
+  projectId: v.exactOptional(v.pipe(v.string(), v.uuid())),
   view: v.object({
     ...view,
     comments: v.optional(v.object({ items: v.array(remoteComment), total: v.number() }))
@@ -179,8 +181,14 @@ export type RemoteArranged = v.InferOutput<typeof remoteArranged>
 export const remotePullAnswer = v.union([remotePullView, v.object({ reason: v.picklist(['busy', 'unavailable']) })])
 export type RemotePullAnswer = v.InferOutput<typeof remotePullAnswer>
 
-/** Beide Einzelansichten des Handys aus einer Antwort des Tors. */
+/** Ein verknüpftes Ticket zum Lesen (remote-control/532); mit `reason` ließ es sich gerade nicht lesen. */
+const remotePullTicket = v.object({ title: v.string(), text: v.string() })
+export const remotePullTicketAnswer = v.union([remotePullTicket, v.object({ reason: v.literal('unavailable') })])
+export type RemotePullTicketAnswer = v.InferOutput<typeof remotePullTicketAnswer>
+
+/** Die Einzelansichten des Handys aus einer Antwort des Tors. */
 export const remoteInspection = v.strictObject({
+  ticket: v.optional(remotePullTicketAnswer),
   details: v.optional(remotePullAnswer),
   sessions: v.optional(remotePullSessions)
 })

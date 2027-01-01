@@ -61,11 +61,29 @@ it('schreibt in die Inbox nur mit dem Recht zu starten', async () => {
   const { chat, inbox } = computer()
   const { call, grant } = await pairedDevice(chat, cleanups, { control: true })
   expect((await call('/inbox', letter())).status).toBe(403)
+  // Auch wer antippt oder anhält, braucht das Recht (remote-control/504).
+  const order = { kind: 'order', chat: chatId, order: crypto.randomUUID(), action: 'run' }
+  for (const move of [order, { kind: 'halt', chat: chatId, on: true }])
+    expect((await call('/inbox', { ...letter(), move })).status).toBe(403)
   expect(inbox.act).not.toHaveBeenCalled()
   await grant({ start: true })
   expect(await call('/inbox', letter())).toEqual({ status: 200, data: JSON.stringify({ chat: chatId }) })
   expect((await call('/inbox', { ...letter(), move: { kind: 'loeschen' } })).status).toBe(400)
   expect(inbox.act).toHaveBeenCalledOnce()
+})
+
+it('hält mit dem Recht zu starten an, setzt aber nur mit dem Recht für Freigaben fort (remote-control/504)', async () => {
+  const { chat, inbox } = computer()
+  const { call, grant } = await pairedDevice(chat, cleanups, { start: true })
+  const halt = (on: boolean) => call('/inbox', { ...letter(), move: { kind: 'halt', chat: chatId, on } })
+  expect((await halt(true)).status).toBe(200)
+  expect((await halt(false)).status).toBe(403)
+  expect(inbox.act).toHaveBeenCalledOnce()
+  await grant({ start: true, control: true })
+  expect((await halt(false)).status).toBe(200)
+  await grant({ control: true, start: false })
+  expect((await halt(false)).status).toBe(403)
+  expect(inbox.act).toHaveBeenCalledTimes(2)
 })
 
 it('ändert Agenten nur mit beiden Rechten, auch wenn eines während der Arbeit entfällt', async () => {
@@ -92,4 +110,30 @@ it('kennt ohne die Erweiterung keine der Adressen', async () => {
   expect((await follow()).headers['x-minimap-inbox']).toBe('false')
   for (const path of ['/inbox', '/inbox-chat/' + chatId, '/agents', `/agent/${project}/reviewer`])
     expect((await call(path)).status).toBe(404)
+})
+
+it('sucht im gewählten Projekt mit dem dekodierten und gekürzten Suchtext', async () => {
+  const { chat, inbox } = computer()
+  const { call } = await pairedDevice(chat, cleanups)
+  const term = 'Entwürfe / Prüfung'
+  const path = '/inbox-search/' + project + '/'
+  expect((await call(path + encodeURIComponent('  ' + term + '  '))).status).toBe(200)
+  expect(inbox.list).toHaveBeenCalledExactlyOnceWith({ project, term })
+  expect((await call(path + 'a'.repeat(160))).status).toBe(200)
+})
+
+it('überspringt die Suche bei fehlendem Projekt oder ungültigem Suchtext', async () => {
+  const { chat, inbox } = computer()
+  const { call } = await pairedDevice(chat, cleanups)
+  for (const suffix of [
+    '/frage',
+    'projekt/frage',
+    project,
+    project + '/%20',
+    project + '/a/b',
+    project + '/' + 'a'.repeat(161)
+  ]) {
+    expect((await call('/inbox-search/' + suffix)).status, suffix).toBe(400)
+  }
+  expect(inbox.list).not.toHaveBeenCalled()
 })

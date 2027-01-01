@@ -1,15 +1,15 @@
 /** Wann eine wartende Nachricht nicht an ihren Chat geht, weil sich seit dem Absenden etwas änderte (remote-control/64). */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { startWaiting } from '@src/main/device-sessions/waiting-start'
 import { root, shared } from './computer'
 
 async function waiting() {
-  const { open, sessions } = await shared()
+  const { open, sessions, provider } = await shared()
   const { sessionId } = await open()
   const found = sessions.find(root, sessionId)
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
-  const state = { authorized: true, current: true, held: false, paths: true, mayStart: true }
+  const state = { authorized: true, current: true, held: false, paths: true, mayStart: true, approves: true }
   type Resolve = NonNullable<NonNullable<Parameters<typeof startWaiting>[1]['mentions']>['resolve']>
   const mentions: { resolve: Resolve } = { resolve: async () => ({ value: { items: [], named: [] } }) }
   const send = startWaiting(item, {
@@ -18,7 +18,8 @@ async function waiting() {
     authorized: () => state.authorized,
     held: async () => state.held,
     pathsAllowed: async () => state.paths,
-    mayStart: () => state.mayStart
+    mayStart: () => state.mayStart,
+    approves: () => state.approves
   })
   /** Etwas ändert sich, während die angehängten Einträge gelesen werden. */
   const during = (change: () => void) => {
@@ -27,7 +28,7 @@ async function waiting() {
       return { value: { items: [], named: [] } }
     }
   }
-  return { item, state, send, mentions, during, runs: () => item.entry.conversation.history.length }
+  return { item, state, send, mentions, during, sessions, provider, runs: () => item.entry.conversation.history.length }
 }
 
 describe('Übergabe einer wartenden Nachricht', () => {
@@ -47,6 +48,17 @@ describe('Übergabe einer wartenden Nachricht', () => {
     const { send, state, runs } = await waiting()
     Object.assign(state, change)
     expect(await send('a', undefined)).toBe(outcome)
+    expect(runs()).toBe(0)
+  })
+
+  it('hält an, wenn der Chat ohne Rückfrage handelt und dem Gerät das Recht fehlt, auch währenddessen', async () => {
+    const { item, send, state, during, runs } = await waiting()
+    item.allowAll(true)
+    state.approves = false
+    expect(await send('a', undefined)).toBe('forbidden')
+    state.approves = true
+    during(() => Object.assign(state, { approves: false }))
+    expect(await send('b', undefined)).toBe('forbidden')
     expect(runs()).toBe(0)
   })
 
@@ -77,6 +89,19 @@ describe('Übergabe einer wartenden Nachricht', () => {
     state.mayStart = true
     expect(await send('b', undefined)).toBe('sent')
     expect(runs()).toBe(1)
+  })
+
+  it('startet nichts mehr, wenn der Nutzer den Chat inzwischen löscht (remote-control/382)', async () => {
+    const { item, send, during, runs, sessions, provider } = await waiting()
+    const { sessionId } = item.snapshot
+    await item.close()
+    const resumed = vi.spyOn(provider, 'resume')
+    const begun = vi.spyOn(provider, 'start')
+    during(() => expect(sessions.deleteHistory(root, sessionId)).toEqual({ value: true }))
+    expect(await send('a', undefined)).toBe('refused')
+    expect([resumed.mock.calls, begun.mock.calls, runs()]).toEqual([[], [], 0])
+    expect(sessions.find(root, sessionId)).toHaveProperty('reason')
+    expect(sessions.isDeleted(sessionId)).toBe(true)
   })
 
   it('geht von selbst nur auf den erwarteten Lauf', async () => {

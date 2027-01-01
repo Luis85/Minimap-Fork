@@ -118,5 +118,5 @@ export interface NativeAgentProvider {
    * ollama-integration/06, G10). Endet nie mit einer Ausnahme. Anbieter, deren Verlauf der fremden Laufzeit gehört,
    * haben das nicht.
    */
-  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<void>
+  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<boolean>
 }

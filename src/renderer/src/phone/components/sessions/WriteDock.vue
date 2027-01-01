@@ -18,6 +18,8 @@ const props = defineProps<{
   sending: boolean
   /** Der gezeigte Stand kommt vom Rechner. */
   fresh: boolean
+  /** Der Chat lädt noch. */
+  loads: boolean
   locked: boolean
   images: ImageInput
   work: ChatWork
@@ -35,7 +37,7 @@ const composer = computed(() => ({
   text: props.sending ? '' : props.modelValue,
   writable: props.fresh && !!(props.view?.writable || props.view?.queues),
   queues: !!props.view?.queues,
-  interruptible: !!props.view?.runId,
+  interruptible: props.fresh && !!props.view?.runId,
   allowsAll: props.view?.allowsAll
 }))
 /** Was der Knopf zum Pull Request sagt; ohne fehlt er. */
@@ -56,6 +58,7 @@ const pull = computed(() => {
     :allows-all="composer.allowsAll"
     :images="images"
     :locked="locked"
+    :waits="loads"
     :pull="pull"
     :chats="(tree.others ?? 0) + 1"
     :spot="tree.spot?.text"

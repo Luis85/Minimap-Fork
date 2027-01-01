@@ -1,16 +1,20 @@
+import { routines } from './remote-routines'
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
+import { remoteOwners } from './remote-owners'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -20,6 +24,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
 import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -55,7 +60,7 @@ export const remote = {
   reply: 'Reply',
   ownAnswer: 'Your own answer',
   recommended: 'Recommended',
-  deny: 'Deny',
+  deny: 'Decline',
   approve: 'Approve once',
   held: {
     'credential-file': (count: number, names: string) =>
@@ -92,7 +97,7 @@ export const remote = {
   forget: 'Forget all and stop',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message chats in open projects, including later ones. In idea chats, the agent changes files in its own worktree without asking.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
@@ -118,6 +123,13 @@ export const remote = {
   'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Permissions still in effect',
+    removed: 'Removed device',
+    takeBack: 'Revoke',
+    takeBackFrom: (chat: string): string => `Revoke permissions: ${chat}`
+  },
   notice: {
     unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
     removed: (device: string): string => `Device ${device} is not valid: already removed.`,
@@ -133,8 +145,8 @@ export const remote = {
   unavailable: 'Remote Control is unavailable.',
   pairTitle: 'Connect to your computer',
   code: 'Access code',
-  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
-  codeDigit: 'Digit {index} of {length}',
+  codeMissing: (digits: number): string => (digits === 1 ? 'One digit left' : `${digits} digits left`),
+  codeNotFound: 'There is no six-digit code in it.',
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
@@ -146,6 +158,7 @@ export const remote = {
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
+  waits: remoteLoading,
   mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
@@ -154,6 +167,7 @@ export const remote = {
   chatName: 'Chat name',
   chats: remoteChats,
   groups: remoteGroups,
+  owners: remoteOwners,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'New message',
   copyAnswer: 'Copy answer',
@@ -167,7 +181,9 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
-  notServed: 'On a server, this cannot be done from the phone.',
+  cut: 'Offline',
+  since: (time: string): string => `Since ${time}`,
+  byTerminal: 'Turned on at the terminal',
   back: 'Back',
   cancel: 'Cancel',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -196,6 +212,7 @@ export const remote = {
   tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
+  routines,
   about: remoteAbout,
   menu: remoteMenu,
   connection: 'Connection',
@@ -226,6 +243,8 @@ export const remote = {
   target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
@@ -321,10 +340,18 @@ export const remote = {
     diverged: 'The worktree cannot be brought up to date with GitHub.',
     'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
+    begun: 'The first attempt already started a chat. Your new input was not sent.',
     slow: 'One step did not respond in time.',
     cancelled: 'The start was cancelled.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
+  },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `“${was}” is no longer available. “${now}” applies now.`,
+    project: (now: string): string => `The project you chose is no longer open. “${now}” applies now.`,
+    accept: 'Accept',
+    attached: 'The attachments did not survive the reload. Attach them again.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
@@ -349,5 +376,6 @@ export const remote = {
       uncertain: 'Unconfirmed.'
     }
   },
+  checks: remoteChecks,
   pulls: remotePulls
 }

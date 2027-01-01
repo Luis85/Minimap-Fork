@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "core.markdownSelection": false,
+  "core.markdownLinkPreview": false,
+  "core.markdownShortCode": false,
+  "core.markdownDoubleClick": false,
+  "core.markdownHistory": {
+    "enabled": true,
+    "days": 90,
+    "perFile": 20,
+    "mib": 100
+  },
+  "core.markdownReader": {
+    "font": "serif",
+    "size": 17,
+    "width": "narrow",
+    "leading": "relaxed",
+    "metadata": true,
+    "theme": "paper"
+  },
+  "core.autoSave": true,
+  "core.language": "de",
+  "core.ribbonExpanded": true,
+  "core.ribbonOrder": [
+    "features",
+    "sessions"
+  ],
+  "core.ribbonHidden": [
+    "inbox"
+  ],
+  "core.defaultProvider": "gemini",
+  "core.preferredSessionKind": "native",
+  "core.providerActions": {
+    "provider-first": {
+      "instanceId": "claude",
+      "kind": "native"
+    },
+    "provider-second": "dialog"
+  },
+  "core.setupAutoOffer": false,
+  "$moved": [
+    1,
+    2,
+    4
+  ],
+  "core.pluginSwitches": {
+    "pull-requests": "off",
+    "probe": "on"
+  },
+  "core.mcpEndpointAutoStart": false,
+  "core.mcpServerInbox": false,
+  "core.ollamaPort": 11500,
+  "core.ollamaModel": "qwen3:8b",
+  "core.ollamaContexts": {
+    "qwen3:8b": 8192
+  },
+  "core.mcpEndpointPort": 45111,
+  "core.closeButton": "tray",
+  "core.fremd": "unbekannt",
+  "core.ollamaMcpServers": [
+    {
+      "name": "suche",
+      "transport": {
+        "type": "stdio",
+        "command": "node",
+        "args": [
+          "ä.js"
+        ],
+        "env": {
+          "SCHLUESSEL": {
+            "secret": "00000000-0000-4000-8000-000000001301"
+          }
+        }
+      }
+    }
+  ]
+}

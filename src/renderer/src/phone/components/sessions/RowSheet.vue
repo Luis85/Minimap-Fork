@@ -15,7 +15,7 @@ import LoadingState from '../ui/LoadingState.vue'
 import ChatSheet from './ChatSheet.vue'
 import NameDock from './NameDock.vue'
 
-const props = defineProps<{ row: RemoteRow; part: RowPart }>()
+const props = defineProps<{ row: RemoteRow; part: Exclude<RowPart, 'agent'> }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useRemoteText()
 const { navigation, sessions } = usePhone()
@@ -65,6 +65,8 @@ async function save(name: string): Promise<void> {
     @events="navigation.go({ tab: 'chats', session: row, menu: 'events' })"
     @close="$emit('close')"
   >
-    <template v-if="!view" #default><LoadingState :failed="failed" @retry="refresh" /></template>
+    <template v-if="!view" #default
+      ><LoadingState :text="t.waits.details" form="rows" :failed="failed" @retry="refresh"
+    /></template>
   </ChatSheet>
 </template>

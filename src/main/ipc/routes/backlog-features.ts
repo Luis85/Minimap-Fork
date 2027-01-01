@@ -67,7 +67,9 @@ export function backlogFeatures(parts: Parameters<typeof backlogRanking>[0], now
     read: (root) =>
       memory(root, async () => {
         const { config, revision } = await revisedConfig(parts, root)
-        return { ...counted(await parts.board.read(root, config.root), config), revision }
+        // Das Handy fragt immer wieder; unberührte Worktrees liest niemand noch einmal (remote-control/313).
+        const board = await parts.board.read(root, config.root, undefined, { follows: true })
+        return { ...counted(board, config), revision }
       }),
     async rank(root, order, authorized) {
       const done = await rank(root, order, authorized)

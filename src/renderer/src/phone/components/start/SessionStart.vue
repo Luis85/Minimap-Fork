@@ -36,10 +36,13 @@ const {
   load,
   choice,
   differs,
+  lapsed,
   pick,
+  accept,
   shown,
   crowded,
   among,
+  place,
   homeless,
   ready,
   order,
@@ -68,6 +71,8 @@ function submit(): void {
         :failed="failed"
         :crowded="crowded && !pull"
         :homeless="homeless"
+        :lapsed="lapsed"
+        @accept="accept"
         @retry="load"
         @projects="navigation.toTab('home')"
       />
@@ -82,6 +87,8 @@ function submit(): void {
     />
     <ComposerDock
       :model-value="starting ? '' : prompt"
+      :agent-project="place.project"
+      :free-start="!pull"
       :at="pull ? 'pull' : 'list'"
       :words="words"
       :images="starting ? undefined : images"

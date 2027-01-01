@@ -7,6 +7,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { providerShortName } from '../../../sessions/session-identity'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import StartLapse, { type LapsedChoice } from './StartLapse.vue'
 
 const props = defineProps<{
   hint: string | undefined
@@ -18,8 +19,10 @@ const props = defineProps<{
   crowded?: boolean
   /** Der Weg zur Projektauswahl gehört dazu. */
   homeless?: boolean
+  /** Was früher gewählt war und jetzt fehlt. */
+  lapsed?: LapsedChoice
 }>()
-defineEmits<{ retry: []; projects: [] }>()
+defineEmits<{ retry: []; projects: []; accept: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
@@ -37,6 +40,7 @@ const missing = computed(() =>
   <p v-if="hint" class="state" role="status">{{ hint }}</p>
   <p v-for="line in missing" :key="line" class="state">{{ line }}</p>
   <p v-if="crowded" class="state">{{ t.crowded }}</p>
+  <StartLapse v-if="lapsed" v-bind="lapsed" @accept="$emit('accept')" />
   <UButton v-if="homeless" color="neutral" variant="outline" @click="$emit('projects')">{{
     t.projects.choose
   }}</UButton>

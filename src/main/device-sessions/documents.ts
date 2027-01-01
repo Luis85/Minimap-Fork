@@ -13,7 +13,12 @@ export async function readDocument(
 ): Promise<{ title: string; text: string } | undefined> {
   const read = await files.readText(root, entry, { maxBytes: MOST_BYTES })
   if (!('text' in read)) return undefined
-  const { body } = splitMarkdown(read.text)
+  return documentOf(read.text, named)
+}
+
+/** Schon gelesenes Markdown in derselben Form. */
+export function documentOf(markdown: string, named: string): { title: string; text: string } {
+  const { body } = splitMarkdown(markdown)
   const heading = /^#\s+(.+)$/m.exec(body)
   return { title: heading?.[1]?.trim() ?? named, text: heading ? body.replace(heading[0], '').trim() : body }
 }

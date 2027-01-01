@@ -91,6 +91,7 @@ export const agentAccess: Messages['agentAccess'] = {
     ways: {
       'window-card': 'request in the window',
       'window-list': 'in the window',
+      phone: 'request on the phone',
       settings: 'settings',
       'cli-create': 'terminal, minimap token create',
       'cli-grant': 'terminal, minimap token grant',

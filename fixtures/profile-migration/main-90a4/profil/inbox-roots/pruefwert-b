@@ -1,0 +1,7 @@
+{
+  "id": "00000000-0000-4000-8000-000000000502",
+  "root": "{{ordner:werkzeug}}",
+  "context": "{{ordner:werkzeug}}",
+  "identity": "1:1",
+  "git": true
+}

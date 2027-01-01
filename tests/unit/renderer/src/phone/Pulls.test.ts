@@ -64,6 +64,43 @@ async function openPull() {
 }
 const titles = (page: VueWrapper) => page.findAll('[data-slot=row-title]').map((row) => row.text())
 
+it('zeigt die Checks des Rechners über denen der Plattform, aufgeklappt mit Ausgabe (checks/06)', async () => {
+  const part = { title: 'Lint', state: 'failed', output: '2 Fehler', cut: true } as const
+  csv({
+    ...github,
+    projectChecks: [
+      { title: 'Lint', required: true, state: 'failed', commit: 'abc1234', ms: 45_000, parts: [part] },
+      { title: 'Links', required: false, state: 'stale', because: 'commit', commit: 'def5678' }
+    ]
+  })
+  const page = await openPull()
+  await click(page, 'Prüfungen')
+  const text = page.text().replace(/\s+/g, ' ')
+  expect(text).toContain('0 von 1 Pflicht-Checks bestanden')
+  expect(text).toContain('Commit abc1234 · 45 s')
+  expect(text).toContain('Commit def5678, nicht der neueste')
+  expect(page.get('details pre').text()).toBe('2 Fehler')
+  expect(text).toContain('Unit-Tests')
+})
+
+it('eine Sichtprüfung sagt, dass sie auf dich wartet, und danach, dass ein Mensch sie entschied', async () => {
+  const sight = { required: true, manual: true, commit: 'abc1234', ms: 0 } as const
+  csv({
+    ...github,
+    projectChecks: [
+      { ...sight, title: 'Startseite', state: 'held' },
+      { ...sight, title: 'Menü', state: 'passed' }
+    ]
+  })
+  const page = await openPull()
+  await click(page, 'Prüfungen')
+  const text = page.text().replace(/\s+/g, ' ')
+  expect(text).toContain('1 von 2 Pflicht-Checks bestanden')
+  expect(text).toContain('Wartet auf deine Prüfung')
+  expect(text).toContain('Entscheiden kannst du unter „Einstellungen“, „Checks“.')
+  expect(text).toContain('Commit abc1234 · Von einem Menschen geprüft')
+})
+
 describe('Liste', () => {
   it('fehlt ohne die Erweiterung und verschwindet, wenn sie am Rechner ausgeht', async () => {
     csv()
@@ -159,7 +196,7 @@ describe('Liste', () => {
     const page = await pairedPage()
     await click(page, 'Backlog')
     expect(page.get('[data-slot=sync-problems]').text()).toBe(word)
-    expect(page.get('[data-slot=sync]').text()).toMatch(/Abgeglichen vor 5 Min/)
+    expect(page.get('[data-slot=sync-age]').text()).toMatch(/Abgeglichen vor 5 Min/)
     expect(titles(page)).toEqual(['CSV-Export'])
   })
 
@@ -215,7 +252,7 @@ describe('Liste', () => {
     computer.pulls.projects.push({ name: 'minimap', ...state })
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('fetchedMs' in state ? '[data-slot=sync]' : '[data-slot=sync-problems]').text()).toBe(words)
+    expect(page.get('fetchedMs' in state ? '[data-slot=sync-age]' : '[data-slot=sync-problems]').text()).toBe(words)
     expect(page.find('[aria-label="Abgleichen"]').exists()).toBe(true)
     expect(page.text()).toContain('Keine Arbeit')
   })
@@ -233,12 +270,11 @@ describe('Liste', () => {
 })
 
 describe('Pull Request', () => {
-  it('zeigt Beschreibung ohne wirksame Verweise, Tickets mit Stand und Details', async () => {
+  it('zeigt Beschreibung ohne wirksame Verweise und Details', async () => {
     csv()
     const page = await openPull()
     const text = page.get('[role="tabpanel"]').text()
     expect(text).toContain('Listen exportieren.')
-    expect(text).toMatch(/export\/04 CSV schreiben\s*Prüfen.*export\/05-weg\s*Nicht lesbar/)
     expect(text).toMatch(/csv → main.*3 Commits, 9 Dateien/)
     expect(page.find('[role="tabpanel"] a[href]').exists()).toBe(false)
     expect(page.find('[role="tabpanel"] img').exists()).toBe(false)
@@ -281,21 +317,35 @@ describe('Pull Request', () => {
   ] as const)('nennt bei „%s“ den Grund, zeigt Lokales und versucht es erneut', async (problem, word) => {
     csv({ problem })
     const page = await openPull()
-    expect(page.get('.view .notice').text()).toContain(word)
-    expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
+    expect(page.get('[data-slot=part-state]').text()).toContain(word)
+    expect(page.get('[role="tabpanel"]').text()).toContain('Listen exportieren.')
+    expect(page.get('[data-slot=progress]').text()).toContain('von 2 gebaut')
     await click(page, 'Prüfungen')
     expect(page.get('[role="tabpanel"]').text()).toMatch(new RegExp('^' + word))
     csv()
-    await click(page, 'Erneut versuchen')
-    expect(page.find('.view .notice').exists()).toBe(false)
+    await click(page, 'Erneut')
+    expect(page.get('[data-slot=part-state]').text()).toBe('Aktualisiert')
     expect(page.get('[role="tabpanel"]').text()).toContain('Unit-Tests')
+  })
+
+  it('sagt nur im betroffenen Reiter, dass ein Teil fehlt, und holt ihn nach', async () => {
+    const { comments: _comments, ...rest } = github
+    csv({ ...rest, problem: 'unavailable' })
+    const page = await openPull()
+    await click(page, 'Prüfungen')
+    expect(page.get('[role="tabpanel"]').text()).toMatch(/^(?!Nicht verfügbar).*Unit-Tests/s)
+    await click(page, 'Diskussion')
+    expect(page.get('[role="tabpanel"]').text()).toMatch(/^Nicht verfügbar/)
+    csv()
+    await click(page, 'Erneut')
+    expect(page.find('[role="tabpanel"] [data-slot=comment-text]').exists()).toBe(true)
   })
 
   it('wartet, solange der Rechner liest, und fragt nach dem Verlassen nicht weiter', async () => {
     csv()
     computer.pullViews.set('a', 'pending')
     const page = await openPull()
-    expect(page.get('[role="tabpanel"]').text()).toBe('Lädt …')
+    expect(page.get('[data-slot=part-state]').text()).toBe('Angaben kommen vom Rechner')
     const reads = () => computer.reads.filter((path) => path === '/pull/a').length
     await settle(3_000)
     expect(reads()).toBeGreaterThan(1)

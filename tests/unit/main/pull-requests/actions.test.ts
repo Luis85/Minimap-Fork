@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { absolutePath, childEntry, entryPath, ROOT_ENTRY } from '@src/shared/brands'
 import { deferred } from '@tests/support/deferred'
 import { githubOnly } from '@tests/fakes/pull-request-git'
+import type { ProjectCheck } from '@src/shared/pr-checks'
 import type { PrAction, PrInspection, PrResult, PullRequest } from '@src/shared/pull-requests'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
@@ -197,6 +198,51 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(dispose).toHaveBeenCalledOnce()
     expect(value(await createPullRequests(parts).list(root)).items[0]?.merged).toBe(true)
     expect(await change(merge)).toEqual({ reason: 'blocked' })
+  })
+  it('ein Pflicht-Check des Projekts sperrt Freigabe und Merge, auch ohne Ticket', async () => {
+    const { pr, parts } = setup()
+    const check = { name: 'lint', title: 'Lint', required: true, state: 'stale' } as ProjectCheck
+    const standing = vi.fn(async () => ({ value: [check, { ...check, name: 'links', required: false }] }))
+    const outcome = vi.fn(async () => ({ value: { here: true, parts: [] } }))
+    const service = createPullRequests({
+      ...parts,
+      projectChecks: () => ({
+        standing,
+        outcome,
+        overview: vi.fn(),
+        began: vi.fn(),
+        change: vi.fn(),
+        document: vi.fn(),
+        saveGroup: vi.fn()
+      })
+    })
+    const change = async (action: PrAction) => service.change(root, value(await service.list(root)).revision, action)
+    expect(pr.tickets).toEqual([])
+    expect(await change(approve)).toEqual({ reason: 'blocked' })
+    expect(standing).toHaveBeenLastCalledWith({
+      pull: id,
+      environment: root,
+      checkout: root,
+      head,
+      base: 'main',
+      baseHead: base
+    })
+
+    expect(await service.projectChecks(root, id, { head, base })).toMatchObject({ value: [{ name: 'lint' }, {}] })
+    expect(await service.checkOutcome(root, id, 'lauf')).toEqual({ value: { here: true, parts: [] } })
+    expect(outcome).toHaveBeenLastCalledWith({ environment: root, checkout: root, run: 'lauf' })
+    expect(await service.checkOutcome(root, 'fehlt', 'lauf')).toEqual({ reason: 'missing' })
+
+    check.state = 'passed'
+    value(await change(approve))
+    // Zwischen Freigabe und Merge startete ihn jemand neu: Es zählt, was dann gilt.
+    check.state = 'running'
+    expect(await change(merge)).toEqual({ reason: 'blocked' })
+    // Ohne Antwort ist nichts bestanden.
+    standing.mockResolvedValueOnce({ reason: 'unavailable' } as never)
+    expect(await change(merge)).toEqual({ reason: 'blocked' })
+    check.state = 'passed'
+    expect(value(await change(merge)).items[0]?.merged).toBe(true)
   })
   it('verweigert alte, schmutzige, nicht lesbare und extern blockierte Stände', async () => {
     const { change, remote } = setup()

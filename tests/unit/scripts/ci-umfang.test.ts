@@ -17,6 +17,11 @@ describe('ciScope', () => {
     expect(ciScope(['.minimap/workflow.json']).code).toBe(true)
   })
 
+  it('zählt die Checks des Teams samt Skripten nicht als Code', () => {
+    expect(ciScope(['.minimap/checks/nummern.yaml', '.minimap/checks/nummern.mjs']).code).toBe(false)
+    expect(ciScope(['.minimap/checks/nummern.mjs', 'src/main/index.ts']).code).toBe(true)
+  })
+
   it('zählt Markdown unter fixtures/ und src/ als Code: Tests lesen es', () => {
     expect(ciScope(['fixtures/design-studio/studio/handoffs/a.md']).code).toBe(true)
     expect(ciScope(['src/renderer/src/hilfe.md']).code).toBe(true)

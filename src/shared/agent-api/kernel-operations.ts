@@ -40,6 +40,7 @@ import {
   boardSetFeatureFastlane,
   boardSetIndependentReview
 } from './operations/decide-about-tickets'
+import { GRANT_REQUEST_OPERATIONS } from './operations/ask-for-a-grant'
 import {
   workflowsActivate,
   workflowsGrant,
@@ -73,6 +74,7 @@ import { chatRename } from './operations/name-your-own-chat'
 import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
 import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
 import { eventsSubscribe } from './operations/follow-what-happens'
+import { coreRecording, coreStartRecording, coreStopRecording } from './operations/record-performance'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 import { accessJournal } from './operations/see-who-has-access'
@@ -176,6 +178,7 @@ import {
   workflowsWatchStack,
   workflowsWatchTriggers
 } from './operations/read-the-workflow-runs'
+import { WORKFLOW_RUN_LISTS } from './operations/workflow-run-lists'
 import {
   workflowsCatchUp,
   workflowsDeactivate,
@@ -250,6 +253,9 @@ export const KERNEL_OPERATIONS = [
   chatRequestPages,
   chatLinks,
   coreStatus,
+  coreStartRecording,
+  coreStopRecording,
+  coreRecording,
   catalogList,
   catalogDescribe,
   boardShow,
@@ -344,6 +350,7 @@ export const KERNEL_OPERATIONS = [
   workflowsWatchRuns,
   workflowsWatchTriggers,
   workflowsWatchStack,
+  ...WORKFLOW_RUN_LISTS,
   workflowsStartableAgents,
   workflowsEffectPlan,
   workflowsRunBasis,
@@ -351,6 +358,7 @@ export const KERNEL_OPERATIONS = [
   workflowsRevoke,
   workflowsSaveSecret,
   workflowsActivate,
+  ...GRANT_REQUEST_OPERATIONS,
   workflowsStart,
   workflowsRepeat,
   workflowsTestService,

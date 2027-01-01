@@ -28,7 +28,8 @@ import type {
   WorkContext,
   WorkContextAccess,
   WorkContextRevision,
-  WorkContextSummary
+  WorkContextSummary,
+  WorkContextUpdate
 } from '../../shared/work-contexts/model'
 import type {
   DraftInput,
@@ -81,7 +82,7 @@ interface WorkContextView extends DerivationAccess {
   revision(environment: string, id: string, revision: number): Access<WorkContextRevision>
   history(environment: string, id: string): Access<HistoryItem[]>
   /** Ein Agent schreibt mit seiner eigenen Herkunft; die mitgegebene gilt nur für den Nutzer. */
-  update(environment: string, id: string, change: WorkContextChange): Access<WorkContext>
+  update(environment: string, id: string, change: WorkContextChange): Access<WorkContextUpdate>
   drafts(environment: string, id: string): Access<WorkContextDraftState[]>
   saveDraft(environment: string, id: string, draft: DraftInput): Access<WorkContextDraftState>
   discardDraft(environment: string, id: string, draftId: string, draftSaved?: number): Access<true>
@@ -122,6 +123,8 @@ export interface WorkContexts
   onSettled(listener: (change: SettledChange) => void): Disposable
   /** Nach jeder gespeicherten Änderung am Inhalt und jedem Entzug, gleich wer sie auslöste (remote-control/239). */
   onChanged(listener: (change: ContextChange) => void): Disposable
+  /** Der Nutzer löschte diese Sessions: In keinem Projekt hängt noch etwas an ihnen (remote-control/382). */
+  forgetSessions: WorkContextStore['forgetSessions']
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
@@ -268,6 +271,7 @@ export function createWorkContexts(
     ...suggestions,
     accept: telling('content', suggestions.accept),
     onChanged,
+    forgetSessions: (gone) => store.forgetSessions(gone),
     ...sessions,
     ...events,
     // Ein Sessionwechsel prüft den bisherigen Stand mit derselben Regel wie die Automatik (Ticket 62).

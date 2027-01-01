@@ -4,7 +4,6 @@ import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
   idIn,
-  remoteHeaders,
   remoteItems,
   remotePaths,
   type RemoteAction,
@@ -16,6 +15,9 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteGrantRefusal } from '@src/shared/remote/grants'
+import { remoteHeaders } from '@src/shared/remote/headers'
+import type { AssignRefusal } from '@src/shared/remote/agent-sessions'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
@@ -26,8 +28,6 @@ import {
   pullNeedsYou,
   type RemoteArranged,
   type RemoteArrangement,
-  type RemoteHanded,
-  type RemoteHandover,
   type RemotePull,
   type RemotePullAnswer,
   type RemotePullList,
@@ -39,9 +39,15 @@ import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from 
 import type { RemoteSeen } from '@src/shared/remote/seen'
 import type { RemoteSight } from '@src/shared/remote/sight'
 import type { RemoteUpdate } from '@src/shared/remote/update'
+import { fakeAssign } from './fake-assign'
 import { fakeGroups } from './fake-groups'
+import { fakeChecks } from './fake-checks'
+import { fakeGrants } from './fake-grants'
+import { fakeHandover } from './fake-handover'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
+import { fakeQuestions } from './fake-questions'
+import { fakeTickets } from './fake-tickets'
 
 export interface Sent {
   path: string
@@ -83,8 +89,11 @@ export function fakeComputer() {
     control: false,
     start: false,
     pulls: false,
+    /** Warum eine Entscheidung über eine Freigabe nicht gilt. */
+    refuseGrant: undefined as RemoteGrantRefusal | undefined,
+    /** Warum er eine Session keinem Agenten zuordnet. */
+    refuseAssign: undefined as AssignRefusal | undefined,
     inbox: false,
-    served: false,
     /** Die Fassung der Seite, die er ausliefert; die Seite im Test ist „alt“. */
     page: 'alt',
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
@@ -134,6 +143,7 @@ export function fakeComputer() {
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
   /** Was der Rechner ohne die Plattform hat; ohne Eintrag kann er das gerade nicht lesen. */
   const pullsAtOnce = new Map<string, RemotePullAnswer>()
+  const tickets = fakeTickets(pullsAtOnce, () => state.control)
   /** Sessions je Pull Request; ohne Eintrag kennt der Rechner ihn nicht. */
   const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
@@ -151,9 +161,7 @@ export function fakeComputer() {
   const works = new Map<string, RemoteWork>()
   const worked: (RemoteWorkDone | 'pending' | 'lost')[] = []
 
-  /** Antworten auf die Übergabe eines Pull Requests der Reihe nach; ohne Eintrag gelingt sie. */
-  const handed: (RemoteHanded | 'lost')[] = []
-
+  const { handed, hand } = fakeHandover(pulls, () => state.start)
   /** Die Antwort als JSON, ohne eine der Status, mit dem der Rechner ablehnt. */
   const found = (answer: object | false | undefined, refusal: number): Response =>
     answer ? Response.json(answer) : new Response('', { status: refusal })
@@ -175,7 +183,6 @@ export function fakeComputer() {
         [remoteHeaders.start]: String(state.start),
         [remoteHeaders.pulls]: String(state.pulls),
         [remoteHeaders.inbox]: String(state.inbox),
-        [remoteHeaders.served]: String(state.served),
         [remoteHeaders.page]: state.page
       }
     })
@@ -184,19 +191,6 @@ export function fakeComputer() {
     if (token !== state.invitation) return new Response('', { status: 401 })
     state.invitation = ''
     return new Response(state.token)
-  }
-  function hand({ pull, move }: RemoteHandover): Response {
-    if (!state.start) return new Response('', { status: 403 })
-    const answer = handed.shift() ?? {}
-    if (answer === 'lost') throw new TypeError('Failed to fetch')
-    const row = pulls.rows.find(({ id }) => id === pull)
-    if (row && !answer.reason) {
-      delete row.ready
-      delete row.handover
-      delete row.question
-      Object.assign(row, move === 'take-back' ? { ready: true } : { handover: 'queued' })
-    }
-    return Response.json(answer)
   }
   /** Je Schritt der Stand davor, für „Rückgängig“; `arranged`: vorbereitete Antworten der Reihe nach. */
   const steps: ReturnType<typeof placesOf>[] = []
@@ -245,12 +239,21 @@ export function fakeComputer() {
     else delete row?.favorite
   }
   const { groups, order: group } = fakeGroups(rows, () => state.control)
+  const { grants, ...granting } = fakeGrants(state)
+  const { checks, ...checking } = fakeChecks(state)
+  const questions = fakeQuestions(views, () => state.control)
   const orders: Record<string, (body: never) => Response> = {
     [remotePaths.groups]: group,
+    [remotePaths.assign]: fakeAssign(rows, state),
+    [remotePaths.grants]: granting.decide,
+    ...{ [remotePaths.checks]: checking.order, [remotePaths.checkGroups]: checking.saveGroup },
+    [remotePaths.access]: checking.decide,
+    [remotePaths.answer]: questions.answer,
     [remotePaths.switcher]: openProject,
     [remotePaths.sync]: sync,
     [remotePaths.handover]: hand,
     [remotePaths.arrange]: arrange,
+    ...{ [remotePaths.pullChecks]: checking.change, [remotePaths.pullTickets]: tickets.link },
     [remotePaths.rank]: rank,
     [remotePaths.start]: () => begin(starts),
     [remotePaths.publish]: () => begin(published),
@@ -290,18 +293,26 @@ export function fakeComputer() {
     [remotePaths.pullFeatures]: () => Response.json({ ...board, ...pulls, projects: withRanking() }),
     [remotePaths.waiting]: readWaiting
   }
-  function readPulls(path: string): Response {
-    if (!state.pulls) return new Response('', { status: 404 })
-    const ofPull = idIn(remoteItems.pullSessions, path)
-    if (ofPull !== undefined) return readPullSessions(ofPull)
-    const whole = pullLists[path]
-    if (whole) return whole()
-    const from = idIn(remoteItems.pastPulls, path)
-    if (from !== undefined) return Response.json(pastPage(Number(from)))
-    const atOnce = idIn(remoteItems.pullAtOnce, path)
-    if (atOnce !== undefined) return Response.json(pullsAtOnce.get(atOnce) ?? { reason: 'unavailable' })
-    const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
+  function readPull(id: string): Response {
+    const view = pullViews.get(id)
     return view === 'pending' ? new Response('', { status: 202 }) : found(view, 404)
+  }
+  /** Was es je Pull Request, Ticket oder Seite zu lesen gibt. */
+  const pullItems: [item: string, read: (id: string) => Response][] = [
+    [remoteItems.pullSessions, readPullSessions],
+    [remoteItems.pullTicket, tickets.read],
+    [remoteItems.pastPulls, (from) => Response.json(pastPage(Number(from)))],
+    [remoteItems.pullAtOnce, (id) => Response.json(pullsAtOnce.get(id) ?? { reason: 'unavailable' })],
+    [remoteItems.pull, readPull]
+  ]
+  function readPulls(path: string): Response {
+    const whole = state.pulls ? pullLists[path] : undefined
+    if (whole) return whole()
+    for (const [item, read] of state.pulls ? pullItems : []) {
+      const id = idIn(item, path)
+      if (id !== undefined) return read(id)
+    }
+    return new Response('', { status: 404 })
   }
   function marksIn(id: string, from: number, end: number) {
     const { turns, own, pages: cards, made, pictures: sentIn, links } = marks.get(id) ?? {}
@@ -351,6 +362,9 @@ export function fakeComputer() {
   const lists: Record<string, () => Response> = {
     [remotePaths.sessions]: () => Response.json(rows),
     [remotePaths.groups]: () => Response.json(groups),
+    [remotePaths.grants]: granting.list,
+    [remotePaths.checks]: checking.list,
+    [remotePaths.access]: checking.listAccess,
     [remotePaths.projects]: () => found(state.start && projects, 403),
     [remotePaths.switcher]: () => Response.json(known()),
     [remotePaths.update]: () => Response.json(state.update)
@@ -372,7 +386,7 @@ export function fakeComputer() {
     reads.push(path)
     const list = lists[path]
     if (list) return list()
-    const special = pages.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
+    const special = pages.read(path) ?? checking.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
     if (special) return special
     for (const [prefix, answer] of kept) {
       const id = idIn(prefix, path)
@@ -404,18 +418,13 @@ export function fakeComputer() {
   }
 
   return {
+    ...{ grants, checks },
     rows,
     groups,
     views,
-    histories,
-    abouts,
-    linked,
-    pictures,
-    marks,
-    arrived,
-    waits,
+    ...{ histories, abouts, linked, pictures, marks, arrived, waits },
     sent,
-    ...{ sights, seen },
+    ...{ sights, seen, answered: questions.answered },
     state,
     inbox,
     pages,
@@ -428,7 +437,7 @@ export function fakeComputer() {
     pastPulls,
     pullViews,
     arranged,
-    pullsAtOnce,
+    ...{ pullsAtOnce, tickets },
     pullSessions,
     reads,
     finds,

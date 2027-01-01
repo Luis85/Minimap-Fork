@@ -30,29 +30,6 @@ describe('Koppeln', () => {
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
   })
 
-  it('nimmt den Code auch von Hand und meldet einen falschen', async () => {
-    const page = await openPage()
-    const digits = () => page.findAll<HTMLInputElement>('[aria-label="Zugangscode"] input[aria-label]')
-    const paste = async (text: string) => {
-      const event = new Event('paste', { cancelable: true })
-      Object.assign(event, { clipboardData: { getData: () => text } })
-      digits()[0]!.element.dispatchEvent(event)
-      await settle()
-    }
-    await paste('65432')
-    expect(page.find('[role="alert"]').exists()).toBe(false)
-    await paste('654321')
-    expect(page.get('[role="alert"]').text()).toBe('Zugangscode prüfen.')
-    expect(digits().map(({ element }) => element.value)).toEqual(Array(6).fill(''))
-    expect(document.activeElement).toBe(digits()[0]!.element)
-    expect(digits()[1]!.attributes('aria-label')).toBe('Ziffer 2 von 6')
-    // Wer den Code am Rechner abliest, tippt vielleicht die Lücke mit.
-    await paste('123 456')
-    expect(digits()).toHaveLength(0)
-    await open(page)
-    expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
-  })
-
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
     const page = await openPage('123456', true)
     expect(computer.state.invitation).toBe('123456')
@@ -81,7 +58,7 @@ describe('Koppeln', () => {
     computer.state.token = 'anderer'
     computer.changed()
     await settle()
-    expect(page.find('[aria-label="Zugangscode"] input').exists()).toBe(true)
+    expect(page.find('input[autocomplete=one-time-code]').exists()).toBe(true)
     expect(page.text()).not.toContain('Suchindex')
   })
 })
@@ -327,12 +304,24 @@ describe('Terminal', () => {
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'type', text: 'git status' }])
   })
 
-  it('schickt ohne das Recht nur ganze Aufträge an eine freie Eingabe', async () => {
+  it('sperrt ohne das Recht auch Aufträge, nennt den Grund und behält den getippten Text', async () => {
+    computer.state.control = true
     computer.add({ id: ID, kind: 'terminal' }, { terminal, writable: true })
     const page = await pairedPage()
     await open(page)
-    expect(page.find('.keys').exists()).toBe(false)
     await page.get('textarea').setValue('Weiter')
+    computer.state.control = false
+    Object.assign(computer.views.get(ID)!, { sequence: 2 })
+    computer.changed()
+    await settle()
+    expect(page.find('textarea').exists()).toBe(false)
+    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.get('.kept').text()).toBe('Weiter')
+    computer.state.control = true
+    Object.assign(computer.views.get(ID)!, { sequence: 1 })
+    computer.changed()
+    await settle()
+    expect(page.get('textarea').element.value).toBe('Weiter')
     await click(page, 'Senden')
     expect(computer.sent).toMatchObject([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
   })
@@ -360,7 +349,7 @@ describe('Verbindung', () => {
     // Ein kurzes Funkloch lässt die Seite nicht springen.
     expect(page.find('[data-slot=offline]').exists()).toBe(false)
     await settle(4_000)
-    expect(page.get('[data-slot=offline]').text()).toMatch(/^Verbindung verloren\s*Stand \d/)
+    expect(page.get('[data-slot=offline]').text()).toBe('Getrennt')
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     computer.state.online = true
     await settle(15_000)

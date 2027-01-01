@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import {
   inboxContact,
   inboxGlance,
+  inboxHalt,
   inboxMessageView,
   inboxMove,
   inboxOrder,
@@ -13,6 +14,7 @@ import {
   type InboxGlance
 } from '../inbox-view'
 
+export const inboxSearchPath = '/inbox-search/'
 const uuid = v.pipe(v.string(), v.uuid())
 const ago = v.pipe(v.number(), v.minValue(0))
 const { updatedAt: _updatedAt, ...glance } = inboxGlance.entries
@@ -21,6 +23,7 @@ export const remoteInboxRow = v.object({
   ...glance,
   /** Name des offenen Projekts. */
   project: v.string(),
+  projectId: v.exactOptional(uuid),
   /** So lange liegt die letzte Nachricht zurück. */
   quietMs: ago
 })
@@ -29,7 +32,18 @@ export type RemoteInboxRow = v.InferOutput<typeof remoteInboxRow>
 export const remoteInboxList = v.object({
   rows: v.array(remoteInboxRow),
   /** Je offenem Projekt (`RemoteProject`), an wen eine neue Unterhaltung gehen kann; ohne `contacts` ließ sich die Inbox nicht lesen. */
-  projects: v.array(v.object({ id: v.string(), name: v.string(), contacts: v.optional(v.array(inboxContact)) }))
+  projects: v.array(
+    v.object({
+      id: v.string(),
+      name: v.string(),
+      agentChats: v.exactOptional(v.literal(true)),
+      contacts: v.optional(v.array(inboxContact)),
+      /** Deaktivierte Agenten: Sie behalten ihre Sessions (535). */
+      resting: v.exactOptional(v.array(inboxContact)),
+      /** Die anderen offenen Arbeitskopien mit derselben Inbox (`RemoteProject`). */
+      copies: v.exactOptional(v.array(v.string()))
+    })
+  )
 })
 export type RemoteInboxList = v.InferOutput<typeof remoteInboxList>
 
@@ -40,6 +54,7 @@ const remoteInboxChat = v.object({
   /** So viele ältere stehen nur am Rechner. */
   earlier: v.number(),
   orders: v.array(inboxOrder),
+  halt: v.exactOptional(inboxHalt),
   contacts: v.array(inboxContact)
 })
 export type RemoteInboxChat = v.InferOutput<typeof remoteInboxChat>
@@ -57,6 +72,11 @@ export const remoteInboxDone = v.object({
 export type RemoteInboxDone = v.InferOutput<typeof remoteInboxDone>
 
 /** Eine Zeile mit der Dauer seit ihrer letzten Nachricht statt des Zeitpunkts. */
-export function inboxRow({ updatedAt, ...row }: InboxGlance, project: string, now: number): RemoteInboxRow {
-  return { ...row, project, quietMs: Math.max(0, now - updatedAt) }
+export function inboxRow(
+  { updatedAt, ...row }: InboxGlance,
+  project: string,
+  now: number,
+  projectId?: string
+): RemoteInboxRow {
+  return { ...row, project, ...(projectId && { projectId }), quietMs: Math.max(0, now - updatedAt) }
 }

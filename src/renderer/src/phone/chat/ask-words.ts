@@ -8,6 +8,12 @@ import type { RemoteRequest } from '../../../../shared/remote'
 type Words = RemoteText['approval']
 type Asked = Pick<RemoteRequest, 'kind' | 'subject' | 'change'>
 
+/** Eine Antwort dieses Handys und die Anfrage, der sie gilt. */
+export interface Given {
+  request: RemoteRequest
+  decision: 'approve' | 'approve-session' | 'all' | 'deny' | 'reply'
+}
+
 interface AskWords {
   sentence: string
   /** `code` steht Zeichen für Zeichen da, `quote` ist ein Text des Agenten, `note` einer von Minimap. */
@@ -23,6 +29,8 @@ function plainName(text: string): string {
     .trim()
   return name.length > NAME_CHARS ? `${name.slice(0, NAME_CHARS)}…` : name
 }
+
+const fileName = (path: string): string => plainName(path.replace(/^.*[\\/]/s, ''))
 
 function toolSentence(tool: string, words: Words): string {
   const [, server, ...name] = tool.startsWith('mcp__') ? tool.split('__') : []
@@ -43,13 +51,25 @@ export function heldWords({ held, subject }: RemoteRequest, words: RemoteText['h
   return words[held.reason](held.files.length, subject.includes('\n') ? held.files.join(', ') : '')
 }
 
+/** Was nach der Zusage dasteht: das Urteil und kurz, wozu. */
+export function answeredWords({ request, decision }: Given, words: Words): string {
+  if (decision === 'all') return words.allAllowed
+  if (decision === 'reply') return words.replied
+  const { kind, subject } = request
+  const [first] = split(subject)
+  const names = { command: plainName(first), file: fileName(first), tool: plainName(first).replaceAll('_', ' ') }
+  const name = kind in names ? names[kind as keyof typeof names] : ''
+  const word = decision === 'deny' ? words.denied : words.allowed
+  return name ? `${word}: ${name}` : word
+}
+
 export function askWords({ kind, subject, change }: Asked, words: Words): AskWords {
   if (kind === 'command') return { sentence: words.command, exact: { look: 'code', text: subject } }
   if (kind === 'branch') return { sentence: words.branch, exact: { look: 'quote', text: subject } }
   if (kind === 'file') {
     // Ohne Vorschlag stehen Pfade und Diff im Betreff.
     if (!change) return { sentence: words.files, exact: { look: 'code', text: subject } }
-    const name = plainName(subject.replace(/^.*[\\/]/s, ''))
+    const name = fileName(subject)
     return { sentence: change.operation === 'write' ? words.write(name) : words.edit(name) }
   }
   const [first, rest] = split(subject)

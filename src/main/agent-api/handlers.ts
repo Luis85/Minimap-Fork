@@ -31,7 +31,14 @@ import { deviceSessionOperations, deviceSessionHandlers } from './devices/sessio
 import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
 import type { probeOperations } from './probe-operations'
 import { arrangePullHandler } from './devices/arrange-pull-handler'
+import { pullCheckHandler } from './devices/pull-check-handler'
+import { pullTicketsHandler, type PullTicketsParts } from './devices/pull-tickets-handler'
 import { rankBacklogHandler } from './devices/rank-backlog-handler'
+import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
+import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
+import { answerQuestionHandler } from './devices/answer-question-handler'
+import { routineHandler } from './devices/routine-handler'
+import { assignAgentHandler } from './devices/assign-agent-handler'
 import { markReadHandler } from './devices/mark-read-handler'
 import { reportViewHandler } from './devices/report-view-handler'
 import { createPhoneViews } from './view/phone-views'
@@ -50,8 +57,10 @@ import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from '.
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflows/skill-handlers'
 import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
+import { grantRequestHandlers } from './workflows/request-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { recordingHandlers } from './core/recording-handlers'
 import { workflowRunHandlers } from './workflows/run-handlers'
 import { workflowStartHandlers } from './workflows/start-handlers'
 import { workflowSteerHandlers } from './workflows/steer-handlers'
@@ -88,6 +97,8 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
+  CheckHandlerParts &
+  PullTicketsParts &
   WorkflowAssistantHandlerParts &
   WorkflowWritingHandlerParts &
   WorkflowSkillHandlerParts &
@@ -123,6 +134,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...autopilotHandlers(parts.autopilots),
       ...ownChatHandlers(parts.chats),
       ...coreHandlers(parts),
+      ...recordingHandlers(parts),
       ...catalogHandlers(parts),
       ...boardHandlers(parts),
       ...boardChangeHandlers(parts),
@@ -138,6 +150,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowReadingHandlers(parts),
       ...workflowRunHandlers(parts),
       ...workflowRightsHandlers(parts),
+      ...grantRequestHandlers({ services: parts.services, nameOf: parts.autopilots.nameOf }),
       ...workflowStartHandlers(parts),
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),
@@ -148,9 +161,16 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),
+      ...pullCheckHandler(parts),
+      ...pullTicketsHandler(parts),
       ...rankBacklogHandler(),
       ...reportViewHandler(phones),
       ...markReadHandler(),
+      ...answerQuestionHandler(),
+      ...routineHandler(),
+      ...assignAgentHandler(),
+      ...checkDeviceHandlers(parts),
+      ...accessRequestDeviceHandlers(parts),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

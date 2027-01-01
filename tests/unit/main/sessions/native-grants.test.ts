@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory, savedChats } from '@tests/fakes/native-history'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { actionId, nativeRequestId as requestId } from '@src/shared/sessions/native-values'
@@ -88,10 +88,10 @@ it('hält die Erlaubnis über das Laufende hinaus, speichert sie nie und verwirf
   emit({ ...next(), kind: 'completed' })
   expect(item.snapshot.phase).toBe('free')
   expect(item.grants()).toEqual([{ kind: 'file' }])
-  const stored = JSON.stringify([data.read('native-sessions.json'), data.read('native-sessions-tail.json')])
+  const stored = savedChats(data)
   expect(stored).toContain('approve-session')
   expect(stored).not.toMatch(/grant/i)
-  const restarted = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('wait'), fakeNativeFolders()).find(
+  const restarted = createNativeSessions(memoryHistory(data), fakeNativeProvider('wait'), fakeNativeFolders()).find(
     root,
     sessionId
   )
@@ -178,7 +178,7 @@ it('gibt mit „Alles erlauben“ auch Offenes frei und fragt weiter nach', asyn
 it('hält „Alles erlauben“ über Ende und Neustart, bis „Wieder fragen“ es zurücknimmt', async () => {
   const { item, data, emit, next, sessionId } = await approvalRun()
   const again = () => {
-    const sessions = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
+    const sessions = createNativeSessions(memoryHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
     const found = sessions.find(root, sessionId)
     if ('reason' in found) throw new Error(found.reason)
     return found.value
@@ -268,4 +268,52 @@ it('stellt sie doch, wenn die Freigabe scheitert, und lässt eine laufende Antwo
   expect(await answering).toEqual({ value: true })
   await settled()
   expect(item.snapshot).toMatchObject({ pending: [] })
+})
+
+// remote-control/364: Der Anbieter meldet die Anfrage erst mit dem Ergebnis des Befehls als erledigt.
+it('stellt eine beantwortete Anfrage nicht mehr, während der Befehl noch läuft', async () => {
+  const { item, registry, answer, request } = await approvalRun()
+  answer.mockResolvedValue({ value: true })
+  const asked = request('a', 'command')
+  const listed: string[] = []
+  registry.overview.onChanged(() => listed.push(nativeStatus(item.snapshot)))
+  expect(nativeStatus(item.snapshot)).toBe('needs-you')
+  expect(await item.answer({ ...asked, decision: 'approve' })).toEqual({ value: true })
+  expect(openRequests(item.snapshot)).toEqual([])
+  expect(listed.at(-1)).toBe('running')
+  // Bis zum Ergebnis bleibt sie im Lauf vermerkt; eine nächste Anfrage steht wieder da.
+  expect(item.snapshot).toMatchObject({ pending: [{ requestId: 'a' }] })
+  request('b', 'command')
+  expect(openRequests(item.snapshot).map(({ requestId }) => requestId)).toEqual(['b'])
+})
+
+it('nimmt dieselbe Antwort noch einmal ohne Fehler an, schickt sie aber nur einmal; eine andere nicht', async () => {
+  const { item, answer, request } = await approvalRun()
+  answer.mockResolvedValue({ value: true })
+  const asked = request('a', 'command')
+  const twice = [item.answer({ ...asked, decision: 'approve' }), item.answer({ ...asked, decision: 'approve' })]
+  expect(await Promise.all(twice)).toEqual([{ value: true }, { value: true }])
+  expect(await item.answer({ ...asked, decision: 'approve' })).toEqual({ value: true })
+  expect(await item.answer({ ...asked, decision: 'approve' }, () => false)).toEqual({ reason: 'permission-required' })
+  expect(await item.answer({ ...asked, decision: 'deny' })).toEqual({ reason: 'busy' })
+  expect(answer).toHaveBeenCalledOnce()
+})
+
+it('lässt die Anfrage offen, wenn der Anbieter die Antwort nicht annimmt', async () => {
+  const { item, answer, request } = await approvalRun()
+  answer.mockResolvedValue({ reason: 'connection-lost' })
+  expect(await item.answer({ ...request('a', 'command'), decision: 'approve' })).toEqual({ reason: 'connection-lost' })
+  expect(openRequests(item.snapshot)).toHaveLength(1)
+  expect(nativeStatus(item.snapshot)).toBe('needs-you')
+})
+
+it('stellt nach einem Abriss auch eine schon beantwortete Anfrage wieder', async () => {
+  const { item, provider, answer, request, emit, settled } = await approvalRun()
+  answer.mockResolvedValue({ value: true })
+  provider.recover = async (before) => ({ value: before })
+  await item.answer({ ...request('a', 'command'), decision: 'approve' })
+  expect(openRequests(item.snapshot)).toEqual([])
+  emit({ kind: 'connection-lost', sessionId: item.snapshot.sessionId, sequence: item.snapshot.sequence + 1 })
+  await settled()
+  expect(openRequests(item.snapshot)).toHaveLength(1)
 })

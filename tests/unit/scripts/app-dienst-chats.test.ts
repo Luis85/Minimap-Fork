@@ -101,3 +101,29 @@ it('behält nur die letzten Kopien und je Stand eine', () => {
   copies().save('4'.repeat(40))
   expect(kept('vor').map((name) => name.at(-1))).toEqual(['2', '3', '4'])
 })
+
+it('sichert die Chats je Datei samt dem Stand ihres Umzugs und entfernt sie, wenn die Kopie noch keine hatte', () => {
+  const before = copies().save(TARGET)
+  mkdirSync(join(data, 'native-chats'))
+  writeFileSync(join(data, 'native-chats', 'stand.json'), 'umgezogen')
+  const after = copies().save('b'.repeat(40))
+  writeFileSync(join(data, 'native-chats', 'stand.json'), 'später')
+  copies().restore('b'.repeat(40), after)
+  expect(readFileSync(join(data, 'native-chats', 'stand.json'), 'utf8')).toBe('umgezogen')
+  copies().restore(TARGET, before)
+  expect(existsSync(join(data, 'native-chats'))).toBe(false)
+  expect(readFileSync(chats(), 'utf8')).toBe(OLD)
+})
+
+it('bringt ein Einsetzen zu Ende, das zwischen den beiden Umbenennungen abbrach', () => {
+  const place = join(data, 'native-chats')
+  for (const [name, text] of [
+    ['native-chats.alt', 'gescheitert'],
+    ['native-chats.neu', 'aus der Kopie']
+  ] as const) {
+    mkdirSync(join(data, name))
+    writeFileSync(join(data, name, 'stand.json'), text)
+  }
+  copies()
+  expect(readFileSync(join(place, 'stand.json'), 'utf8')).toBe('aus der Kopie')
+})

@@ -5,6 +5,7 @@ import { defineStore } from 'pinia'
 import { sameFolder, pathPlatformFor } from '../../../shared/path-containment'
 import { pullRequestMessages } from '../../../shared/i18n/pull-requests'
 import type { PersonalTarget, PrDamage, PrReason } from '../../../shared/pull-requests'
+import type { ContextSuggestion } from '../../../shared/work-contexts/session-links'
 import { api } from '../app/api'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { currentLanguage, m } from '../composables/use-i18n'
@@ -199,11 +200,19 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     if (!explicit || !result) return explicit ? null : result
     return sameFolder(result.path, explicit, platform) ? result : warning()
   }
-  async function attach(session: string, target: Destination) {
-    if (!target.contextId) return true
+  async function attach(session: string, target: Destination, suggestion?: ContextSuggestion) {
+    const id = target.contextId
+    if (!id) return true
     const contexts = useWorkContextSessionsStore()
-    if (!(await contexts.choose(session, target.contextId)) || contexts.blocks(session)) return false
-    return !target.prId || linkSession(session, target)
+    const linked =
+      suggestion?.kind === 'single' && suggestion.id === id
+        ? await contexts.begin(session, suggestion)
+        : await contexts.choose(session, id)
+    if (!linked) return false
+    const chosen = contexts.chosenTarget(session, id)
+    if (!chosen || (target.prId && !(await linkSession(session, target)))) return false
+    await contexts.waitForPreview(id)
+    return chosen()
   }
   async function linkSession(session: string, target: Destination) {
     const prs = usePullRequestsStore()

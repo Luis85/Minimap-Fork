@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { afterEach, expect, it, vi } from 'vitest'
 import { parse, is } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
@@ -30,7 +30,7 @@ async function setup(mode: 'complete' | 'question' | 'wait' = 'complete') {
   const allowed = vi.fn((_root?: string, use?: { instanceId: string }) => !use || !off.has(use.instanceId))
   const folders = fakeNativeFolders()
   const sessions = createNativeSessions(
-    jsonNativeHistory(nativeAppData()),
+    memoryHistory(nativeAppData()),
     provider,
     folders,
     undefined,
@@ -216,6 +216,17 @@ it('pausiert nach unklarem Absturz ohne Wiederholung und findet bekannte Prüf-S
   expect(list()[0]).toMatchObject({ enabled: false, last: { state: 'uncertain' } })
   await vi.advanceTimersByTimeAsync(16 * 60000)
   expect(start).toHaveBeenCalledOnce()
+})
+it('hängt nicht fest, wenn der Chat ihres Laufs nicht mehr zu lesen ist, und lässt sich entfernen (remote-control/375)', async () => {
+  const { save, agent, run, list, stored, sessions, jobs, command } = await setup('wait')
+  await save(agent)
+  await run()
+  const { child } = stored().job.last!
+  const find = sessions.find.bind(sessions)
+  vi.spyOn(sessions, 'find').mockImplementation((at, id) => (id === child ? { reason: 'corrupt' } : find(at, id)))
+  await jobs.tick()
+  expect(list()[0]).toMatchObject({ last: { state: 'uncertain', child } })
+  expect(await command('remove', stored().job.revision)).toEqual({ value: [] })
 })
 it('sperrt bei entzogener Freigabe, Kontowechsel oder gewechseltem Ordner', async () => {
   const { save, agent, provider, allowed, run, list, start, folders } = await setup()

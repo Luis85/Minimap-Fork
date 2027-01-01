@@ -60,7 +60,8 @@
         "worktree-management",
         "session-templates",
         "session-ereignisse",
-        "agent-and-session-organization"
+        "agent-and-session-organization",
+        "agentenrechte"
       ]
     },
     {
@@ -68,7 +69,7 @@
       "title": "Minimap Agenten",
       "description": "Eigene Agenten im Projekt anlegen, beauftragen und mit Menschen zusammenarbeiten lassen: Identität, Rechte, Harness, Inbox und Entscheidungen.",
       "features": [
-        "agents-actors-and-personas",
+        "minimap-agenten",
         "agent-harness",
         "agentenwerkzeuge",
         "agent-inbox",
@@ -94,12 +95,13 @@
     {
       "id": "feature-backlog",
       "title": "Backlog und Abnahme",
-      "description": "Arbeit planen, verfolgen und abnehmen: Board, Pull Requests, Prüfliste, Belege, Todos, Releases im Backlog und Kennzahlen.",
+      "description": "Arbeit planen, verfolgen und abnehmen: Board, Pull Requests, lokale Checks, Prüfliste, Belege, Todos, Releases im Backlog und Kennzahlen.",
       "features": [
         "workflow-board",
         "verified-delivery",
         "pruefliste",
         "aenderungen-pruefen",
+        "checks",
         "native-pull-requests",
         "releases",
         "projektkarte",
@@ -122,6 +124,8 @@
       "description": "Von der Idee zum prüfbaren Auftrag: Prototypen, Designsysteme, Produktmodelle und Whiteboards an einem Ort entwerfen und prüfen.",
       "features": [
         "design-studio",
+        "studio-methoden",
+        "agents-actors-and-personas",
         "design-systems",
         "studio-ecs",
         "live-prototyping-and-designing",
@@ -186,6 +190,16 @@
         "setup-onboarding",
         "sandbox-projekt",
         "user-manuals"
+      ]
+    },
+    {
+      "id": "experiences",
+      "title": "Experiences",
+      "description": "Minimap für Menschen, Entwickelnde und Agenten laufend besser bedienbar machen.",
+      "features": [
+        "user-experience",
+        "developer-experience",
+        "agent-experience"
       ]
     },
     {

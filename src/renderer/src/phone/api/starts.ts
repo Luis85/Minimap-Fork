@@ -14,7 +14,7 @@ import {
 import type { RemoteStartRefusal } from '../../../../shared/remote/start-refusal'
 import type { StartProgress } from '../../../../shared/remote/start-steps'
 import type { Answer } from './client'
-import { resumed, settled } from './outcome'
+import { patient, resumed, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
 /** `unconfirmed`: Ob die Session begann, ist offen; derselbe Aufruf klärt es. `occupied`: Ein anderer Start läuft noch. */
@@ -22,15 +22,8 @@ export type StartProblem = Omit<RemoteStartRefusal, 'reason'> & {
   reason: RemoteStartRefusal['reason'] | 'unconfirmed' | 'occupied'
 }
 
-/** 202: Der Rechner arbeitet noch daran. Dieselbe Anfrage wartet weiter und beginnt nichts Neues. */
-export async function patient(ask: () => Promise<Answer>): Promise<Answer> {
-  let answer = await ask()
-  while ('status' in answer && answer.status === 202) answer = await ask()
-  return answer
-}
-
 export async function listProjects(send: Send): Promise<RemoteProject[] | Unread> {
-  return read(remoteProjects, await send(remotePaths.projects))
+  return read(remoteProjects, await patient(() => send(remotePaths.projects)))
 }
 
 export async function readOffer(send: Send, project: string): Promise<RemoteOffer | Unread> {

@@ -9,25 +9,30 @@ import type { RemoteSeen } from '../../shared/remote/seen'
 import type { ChatReads } from './chat-reads'
 import type { remoteFavorites } from './favorites'
 import type { groupAccess } from './groups'
+import type { agentSessions } from './agent-sessions'
 import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
 import type { pullLinks } from './pull-links'
+import type { questionsForDevice } from './questions'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 interface RowParts {
   sessions: Pick<NativeSessions, 'overview' | 'relations'>
-  remote: Pick<ReturnType<typeof remoteSessions>, 'collect' | 'chatOf' | 'allowedLocation'>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'collect' | 'chatOf' | 'allowedLocation' | 'openProjects'>
   ids: Pick<ReturnType<typeof sessionIds>, 'idOf' | 'knownId' | 'keepOnly'>
   projects: Pick<ReturnType<typeof projectIds>, 'idOf'>
   favorites: Pick<ReturnType<typeof remoteFavorites>, 'has'>
   reads: Pick<ChatReads, 'isUnread' | 'mark'>
   targetOf: (id: string) => RemoteTarget | undefined
   groups: Pick<ReturnType<typeof groupAccess>, 'of'>
+  owners: Pick<ReturnType<typeof agentSessions>, 'of'>
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
   waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
+  /** Die Chats, deren Agent auf die Antwort auf eine eigene Frage wartet, mit deren Titel (431). */
+  questionsIn: ReturnType<typeof questionsForDevice>['waitingIn']
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   writable: (target: RemoteTarget) => boolean
   current: () => boolean
@@ -56,9 +61,15 @@ export function sessionRows(parts: RowParts) {
   function ownRow(target: RemoteTarget): RemoteRow {
     const favorite = favorites.has(target.session) && { favorite: true as const }
     const group = groups.of(target.session)
-    const row = { ...rowOf(idOf(target), target, parts.now()), ...favorite, ...(group !== undefined && { group }) }
-    if (target.session.kind !== 'native') return row
+    const agent = parts.owners.of(target.session)
+    const row = {
+      ...rowOf(idOf(target), target, parts.now()),
+      ...favorite,
+      ...(group !== undefined && { group }),
+      ...(agent !== undefined && { agent })
+    }
     const projectId = target.open ? projects.idOf(target.environment.path) : undefined
+    if (target.session.kind !== 'native') return { ...row, ...(projectId !== undefined && { home: projectId }) }
     const item = target.open ? parts.chatAt(target) : undefined
     const waits = item && { ...waiting.countOf(item), status: waiting.statusOf(item, row.status) }
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
@@ -96,6 +107,8 @@ export function sessionRows(parts: RowParts) {
     },
     async list(): Promise<RemoteRow[]> {
       const forgetMissing = keepOnly()
+      // Zuerst: Ein beendeter Chat steht nur da, wenn sein Agent noch auf eine Antwort wartet (`stays`).
+      const questions = await parts.questionsIn(new Set(remote.openProjects().map(({ path }) => path)))
       const found = await remote.collect()
       if (!current()) return []
       forgetMissing(found)
@@ -112,8 +125,15 @@ export function sessionRows(parts: RowParts) {
         const rank = rankOf(target.session)
         const entry = sessionEntry(sessions, target)
         const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
+        const asked = target.open ? questions.get(target.session.id) : undefined
+        const row = ownRow(target)
         return {
-          ...ownRow(target),
+          ...row,
+          // Eine Rückfrage im Verlauf hält den Agenten an; sie steht vor der Frage in einer eigenen Ansicht.
+          ...(asked !== undefined && {
+            status: 'needs-you' as const,
+            asks: row.asks ?? { kind: 'question' as const, subject: asked }
+          }),
           ...(nth !== undefined && { nth }),
           ...(rank !== undefined && { rank }),
           ...(entry && parts.reads.isUnread(entry) && { unread: true as const }),

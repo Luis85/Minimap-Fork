@@ -45,6 +45,7 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `extension.enabled` | An extension was switched on in the list of extensions. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user` | `{"extension":"canvas","kind":"core"}` | `src/main/ipc/plugins/extension-switch-events.ts` |
 | `extension.disabled` | An extension is off: switched off in the list, or disabled after failures. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user`<br>`reason`: `switched-off`, `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow`, `name-conflict`<br>`environment`: Kennung (kann fehlen) | `{"extension":"word-count","kind":"user","reason":"crashed","environment":"/projects/demo"}` | `src/main/ipc/plugins/extension-switch-events.ts` |
 | `extension.reloaded` | An agent reloaded an extension from the development folder. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user` | `{"extension":"word-count","kind":"user"}` | `src/main/ipc/plugins/extension-switch-events.ts` |
+| `routine.completed` | A routine completed and saved its result. | `environment`: Kennung<br>`routine`: Kennung<br>`run`: Kennung | `{"environment":"/projects/demo","routine":"afe216fa-4bf8-4ed1-beb2-3f45f8706244","run":"a4da7cfc-a8ab-4daa-92b4-9cb8ab6538ba"}` | `src/main/device-sessions/routines.ts` |
 | `workflow.run-started` | A workflow run started and its first checkpoint is in the run journal. | `environment`: Kennung<br>`workflow`: Kennung (`^\S+$`)<br>`run`: Kennung<br>`trigger`: `manual`, `event`, `schedule`, `completion`<br>`source`: Kennung (kann fehlen) | `{"environment":"/projects/demo","workflow":"release-check","run":"run-20261220-0001","trigger":"event"}` | `src/main/workflows/runs/events.ts` |
 | `workflow.run-waiting` | A workflow run waits: for you, an event, a timer, an agent, a limit or a failed check. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung<br>`for`: `human`, `event`, `timer`, `agent`, `limit`, `interceptor`<br>`limit`: `steps`, `budget` (kann fehlen) | `{"environment":"/projects/demo","run":"run-20261220-0001","for":"human"}` | `src/main/workflows/runs/events.ts` |
 | `workflow.run-resumed` | A workflow run that waited or had ended runs again. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung | `{"environment":"/projects/demo","run":"run-20261220-0001"}` | `src/main/workflows/runs/events.ts` |
@@ -106,6 +107,10 @@ Keine Ereignisse.
 | `canvas.saved` | The app saved a canvas file of an environment. | `environment`: Kennung<br>`canvas`: Kennung | `{"environment":"/projects/demo","canvas":"docs/flow.canvas"}` | `src/main/ipc/plugins/canvas/index.ts` |
 
 ### `diagrams`
+
+Keine Ereignisse.
+
+### `checks`
 
 Keine Ereignisse.
 
@@ -184,6 +189,7 @@ Jedes Ereignis entsteht an genau einer Stelle: eines des Kerns über den Port `E
 | `extension.enabled` | `core` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID ist nach der Einstellung `pluginSwitches` (mit Vorgabe aus `defaultSwitch`) nicht mehr aus (der Schalter in der Liste der Erweiterungen). Nicht beim Start. |
 | `extension.disabled` | `core` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID ist nach `pluginSwitches` neu aus (`reason: 'switched-off'`, ohne `environment`: gilt überall), oder die Aufsicht des Erweiterungs-Hosts schaltete eine Instanz nach Fehlschlägen ab (`crashed`, `load-failed`, `too-slow`; mit `environment`, wenn die Instanz aus dem Ordner einer Umgebung stammt). |
 | `extension.reloaded` | `core` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`, `reloaded`) | Das Werkzeug `reload_extension` (erweiterungen/13) hat eine Erweiterung im Entwicklungsordner neu geladen. Vorher der Kanal `user-extensions.reloaded` (architecture/135). |
+| `routine.completed` | `core` | `src/main/device-sessions/routines.ts` | Eine Routine hat ihr Ergebnis im lokalen Protokoll gespeichert. |
 | `workflow.run-started` | `core` | `src/main/workflows/runs/events.ts` (`publishRunEvents`, gerufen von `commit` in `runs/storage.ts`) | Der erste Prüfpunkt eines Laufs steht im Laufjournal: Start, Aufruf, Neustart, Abzweigung, Auslöser. Hielt ein Eingreifer den Lauf vor dem Beginn an (Prüfpunkt `intercepted`), erst mit dem ersten Prüfpunkt danach. Nicht für Testläufe (`testNodeId`). |
 | `workflow.run-waiting` | `core` | `src/main/workflows/runs/events.ts` (`publishRunEvents`) | Ein Prüfpunkt bringt den Lauf in eine Wartephase (Rückfrage, Pause, Warteknoten, unklarer Ausgang, Grenze) oder ändert ihren Grund. |
 | `workflow.run-resumed` | `core` | `src/main/workflows/runs/events.ts` (`publishRunEvents`) | Ein Prüfpunkt lässt einen wartenden oder fortsetzbar beendeten Lauf wieder arbeiten. |

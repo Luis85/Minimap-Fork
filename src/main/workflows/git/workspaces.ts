@@ -2,11 +2,13 @@ import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { uncommittedOf } from '../../../shared/git/worktree-details'
+import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import { taskEffect } from '../../../shared/workflows/effects'
 import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
 import { localTip, pullTips } from './pull-tip'
+import { commitWorkspace, commitReleases } from './commit-workspace'
 import { mergedWorkspace } from './merged-workspace'
 import { pullSlot, pullWorkspace } from './pull-workspace'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
@@ -24,6 +26,9 @@ function scope({ command, run }: Context) {
   if (command.itemId) key.push([token.id, command.itemId])
   return key
 }
+
+/** Der Ordner, für den der Lauf startete: ein Worktree der Umgebung oder sie selbst (checks/13). */
+const homeOf = ({ environment, run }: Context) => run.worktree ?? environment
 
 const IN_FOLDER: readonly string[] = ['prompt', 'file', 'ticket', 'git', 'script', 'command']
 
@@ -51,11 +56,16 @@ export function workspaces(parts: Sources) {
    * Wovon ein eigener Worktree abzweigt. Bei einem Pull Request sein Stand: der im übernommenen Ordner des Laufs, davor
    * der frisch geholte, ohne den lokalen Branch zu bewegen. Nach dem Merge steht dort der Zielbranch.
    */
-  async function baseOf({ environment: root, run: { review, pull, runId } }: Context) {
+  async function baseOf(input: Context) {
+    const {
+      environment: root,
+      run: { review, pull, runId }
+    } = input
     if (review) return review.head
-    if (!pull) return text(await parts.git.head(root))
+    if (!pull) return text(await parts.git.head(homeOf(input)))
     const taken = read(data)?.[pullSlot(parts, root, runId, pull)]
     if (taken) return localTip(parts.git, root, taken.branch)
+    if (pull.commit) return pull.commit
     if (pull.mergedInto) {
       const target = await tips.remote(root, pull.mergedInto)
       return 'reason' in target ? target : target.head
@@ -89,7 +99,7 @@ export function workspaces(parts: Sources) {
     const entry = slots[key]
     if (entry) return (await verified(parts, environment, entry)) ? { cwd: entry.path } : changed
     if (action?.operation === 'cleanup') return changed
-    if (action?.operation === 'compare' || action?.operation === 'resolve') return { cwd: environment }
+    if (action?.operation === 'compare' || action?.operation === 'resolve') return { cwd: homeOf(input) }
     return await allocate(input, key)
   }
 
@@ -104,20 +114,34 @@ export function workspaces(parts: Sources) {
   async function ofPull(input: Parameters<PrepareWorkspace>[0], pull: PullOrigin) {
     // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
     if (gitAction(input.node)?.operation === 'cleanup') return changed
-    const prepare = pull.mergedInto ? mergedWorkspace : pullWorkspace
+    const prepare = pull.commit ? commitWorkspace : pull.mergedInto ? mergedWorkspace : pullWorkspace
     return prepare(parts, tips, { ...input, pull }).catch(() => ({ reason: 'worktree-missing' as const }))
   }
 
+  /** Gibt es den Worktree des Laufs noch? Im Ordner der Umgebung liefe sonst etwas anderes, als jemand startete. */
+  async function present({ environment, run }: Context) {
+    if (!run.worktree) return true
+    const listed = text(await parts.git.listWorktrees(environment))
+    const rows = (listed && parseWorktreeList(listed)) || []
+    const known = rows.slice(1).filter((row) => !row.prunable && !row.bare)
+    const existing = (path: string) => parts.real(path).catch(() => undefined)
+    const real = await existing(run.worktree)
+    const paths = await Promise.all(known.map(({ path }) => existing(path)))
+    return real !== undefined && paths.includes(real)
+  }
+
   const prepareWorkspace: PrepareWorkspace = async (input) => {
-    const { environment, run, node } = input
-    if (!needsFolder(input)) return { cwd: environment }
+    const { run, node } = input
+    const home = homeOf(input)
+    if (!(await present(input))) return { reason: 'worktree-missing' }
+    if (!needsFolder(input)) return { cwd: home }
     const branch = scope(input)
     if (!branch) return changed
     const action = gitAction(node)
     if (!branch.length && run.pull) return ofPull(input, run.pull)
     if (!branch.length && workflowIsolation(run.definition, node) === 'workspace') {
-      if (run.review && !(await cleanRevision(environment, run.review.head))) return changed
-      return action?.operation === 'cleanup' ? changed : { cwd: environment }
+      if (run.review && !(await cleanRevision(home, run.review.head))) return changed
+      return action?.operation === 'cleanup' ? changed : { cwd: home }
     }
     try {
       return await isolated(input)
@@ -125,5 +149,5 @@ export function workspaces(parts: Sources) {
       return unavailable
     }
   }
-  return { owned, prepareWorkspace }
+  return { owned, prepareWorkspace, releaseWorkspaces: commitReleases(parts) }
 }

@@ -33,6 +33,8 @@ const ROLES: Readonly<Record<string, Role>> = {
   NativeProviderId: 'word',
   PullRequestNumber: 'word',
   RejectReason: 'word',
+  RoutineId: 'word',
+  RoutineRunId: 'word',
   RunId: 'word',
   SessionId: 'word',
   SettingKey: 'word',

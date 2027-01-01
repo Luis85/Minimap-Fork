@@ -12,6 +12,8 @@ Zu jeder Zeit höchstens ein Prozess, der in eine Session schreibt: ein angehän
 
 Eine neue Aktion, die in eine Session schreibt oder `claude` für sie startet, bekommt ein Ereignis in `nextAccess` und einen Fall in der Tabelle, keinen eigenen Halter. Der Eintrag entsteht vor dem ersten `await` (`beginStart`, `beginResume`, `stopSession`).
 
+Kein neuer Weg am Session-Dienst vorbei (ADR 0066): Was heute noch selbst ins Register schreibt, startet, fortsetzt, anhält, archiviert oder löscht, steht in `tests/lint/session-wege-erlaubt.ts`, und die Liste wird nur kürzer.
+
 ## Bekannte Fallen
 
 - **Neuladen des Fensters beim Anhängen.** Die Seite, die gefragt hat, kann beim Warten weg sein; ein PTY für sie bleibt leer. `attachSession` hält `scopeOf(asking)` vor dem ersten `await` fest; endet der Bereich, wird das Anhängen `gone` und startet keine PTY. Reservierung, Fortsetzen und Terminals eines Fensters enden mit seinem Bereich (Ereignis `window-gone`). Quelle: `.scratch/terminal/issues/23-anhaengen-waehrend-des-neuladens.md`, Commit `dbaf34dd`.

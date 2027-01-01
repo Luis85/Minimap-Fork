@@ -5,12 +5,13 @@
  */
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import { computed } from 'vue'
-import { GitPullRequest, House, Inbox, MessageCircle, Settings } from '@lucide/vue'
+import { BotMessageSquare, GitPullRequest, House, Inbox, MessageCircle, Settings } from '@lucide/vue'
 import { statusCountWord } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { tabs, type Tab } from '../../route'
 
 const props = defineProps<{
+  chatTab?: { agents: boolean; overview: boolean } | undefined
   tab: Tab
   waiting: Record<Exclude<Tab, 'home' | 'device'>, number>
   /** Was der Rechner anbietet. */
@@ -18,7 +19,20 @@ const props = defineProps<{
 }>()
 defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
-const icons = { home: House, chats: MessageCircle, pulls: GitPullRequest, inbox: Inbox, device: Settings }
+const icons = computed(() => ({
+  home: House,
+  chats: props.chatTab?.agents ? BotMessageSquare : MessageCircle,
+  pulls: GitPullRequest,
+  inbox: Inbox,
+  device: Settings
+}))
+const chatHint = computed(() => {
+  const state = props.chatTab
+  if (!state) return undefined
+  const words = t.value.chats.people
+  if (!state.overview) return words.openOverview(state.agents ? words.agents : words.sessions)
+  return words.switchTo(state.agents ? words.sessions : words.agents)
+})
 const waitingAt = (item: Tab): number => (item === 'home' || item === 'device' ? 0 : props.waiting[item])
 const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !== 'inbox') || props.offered[item]))
 </script>
@@ -36,7 +50,8 @@ const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !==
         type="button"
         data-slot="tab"
         class="group flex min-h-12 min-w-11 flex-1 cursor-pointer items-center justify-center rounded-full text-muted focus-visible:-outline-offset-2 aria-[current]:text-highlighted low:min-h-11"
-        :title="t.tabs[item]"
+        :title="item === 'chats' && chatHint ? chatHint : t.tabs[item]"
+        :aria-description="item === 'chats' ? chatHint : undefined"
         :aria-current="tab === item ? 'page' : undefined"
         @click="$emit('select', item)"
       >

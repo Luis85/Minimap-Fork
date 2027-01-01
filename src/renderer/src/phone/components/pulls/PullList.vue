@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Das Backlog: die Pull Requests des gewählten Projekts als Baum, gefiltert als flache Liste (remote-control/317). Wie alt der Abgleich ist, steht im Kopf. */
+/** Das Backlog: die Pull Requests des gewählten Projekts als Baum, gefiltert als flache Liste (remote-control/317). */
 import { computed, shallowRef, watch } from 'vue'
 import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
 import { useChosenProject } from '../../composables/use-chosen-project'
@@ -25,13 +25,13 @@ import PullMenu from './PullMenu.vue'
 import PullsNone from './PullsNone.vue'
 import PullsTop from './PullsTop.vue'
 import PullTree from './PullTree.vue'
-import SyncProblems from './SyncProblems.vue'
+import SyncLine from './SyncLine.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, backlog, project, sessions } = usePhone()
 /** Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. */
-const { list, failed } = backlog
+const { list, failed, arrived } = backlog
 const filter = computed({ get: () => backlog.filter.value, set: backlog.choose })
 const t = useRemoteText()
 const { online, device } = useConnection()
@@ -73,10 +73,10 @@ const { said, tell, undo, close } = note
 const { move } = usePullMoves(all, filter, note)
 /** Was dort beim langen Drücken stand, gilt in den anderen Sortierungen nicht. */
 watch(stack, (on) => on || close())
-/** Die Ordnung liegt am Rechner und gilt je Projekt. */
-const arrangeable = computed(() => device.value.control && online.value && !!project.value)
+/** Die Ordnung liegt am Rechner und gilt je Projekt. Fehlt die Verbindung, ist sie nur gesperrt: Verschwände sie, spränge die Liste (379). */
+const arrangeable = computed(() => device.value.control && !!project.value)
 /** Ob sich die Zeilen ziehen lassen. */
-const movable = computed(() => arrangeable.value && !flat.value && !stack.value)
+const movable = computed(() => arrangeable.value && online.value && !flat.value && !stack.value)
 /** Was sich an jedem ohne Ziehen ändern lässt; gerechnet mit dem ganzen Baum, denn es geht auch in einer gefilterten Liste. */
 const ways = computed(() => (arrangeable.value && !stack.value ? pullWays(all.value, filter.value.sort) : undefined))
 const waysOf = ({ id }: RemotePull) => ways.value?.get(id)
@@ -90,7 +90,7 @@ function nest(at: string): void {
   nesting.value = undefined
   if (own !== undefined) void move(own, { how: 'into', at })
 }
-const deedsOf = (pull: RemotePull) => pullDeeds(pull, sessions.rows.value, device.value.start && online.value)
+const deedsOf = (pull: RemotePull) => pullDeeds(pull, sessions.rows.value, device.value.start)
 /** Öffnet den Chat dazu; ohne einen beginnt er am geöffneten Pull Request. */
 function toChat(pull: RemotePull): void {
   const chat = chatOf(sessionsOf(sessions.rows.value, pull.id))
@@ -145,15 +145,15 @@ const elsewhere = computed(
 <template>
   <ScreenView>
     <template #header>
-      <PullsTop :chosen="chosen" :elsewhere="elsewhere" :projects="states" :folded="folded" @fold="foldAll" />
+      <PullsTop :chosen="chosen" :elsewhere="elsewhere" :folded="folded" @fold="foldAll" />
       <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" :waiting="needing" />
     </template>
-    <ScreenContent :steady="list">
+    <ScreenContent :steady="list" :fresh="arrived">
       <template v-if="list">
-        <SyncProblems :projects="states" />
+        <SyncLine :projects="states" />
         <PullsNone v-if="empty" :why="empty" @clear="showAll" />
         <PastPulls v-else-if="done" />
-        <FeatureTree v-else-if="byFeature" :features="features" :arrangeable="arrangeable" :note="note">
+        <FeatureTree v-else-if="byFeature" :features="features" :arrangeable="arrangeable && online" :note="note">
           <template #menu="{ pull }">
             <PullMenu :pull="pull" :deeds="deedsOf(pull)" @chat="toChat(pull)" @hand="handOver(pull, $event)" />
           </template>

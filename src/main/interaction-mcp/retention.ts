@@ -26,12 +26,12 @@ export interface RetentionSetting {
 type RetentionAnswer = { value: PageRetention } | { reason: 'confirm'; count: number } | { reason: 'unsaved' }
 
 /** Die Wahl, wie der Speicher sie liest; unlesbar heißt: nichts fällt nach Frist weg. */
-export function pageKeeping(setting: RetentionSetting, lives: SessionLives) {
+export function pageKeeping(setting: RetentionSetting, lives: SessionLives, isDeleted?: SessionLives) {
   /** Eine Wahl in diesem Lauf ersetzt den Wert, der sich beim Start nicht lesen ließ. */
   let chosen = false
   let removed: (ids: readonly InteractionId[]) => void = () => undefined
   const retention = (): PageRetention | undefined => (chosen || setting.wasRead() ? setting.get() : undefined)
-  const keeping: PageKeeping = { lives, retention, removed: (ids) => removed(ids) }
+  const keeping: PageKeeping = { lives, ...(isDeleted && { isDeleted }), retention, removed: (ids) => removed(ids) }
   return {
     keeping,
     retention,
@@ -74,6 +74,8 @@ export function createPageRetention({
   timer.unref?.()
   return {
     current: keeping.retention,
+    /** Eine Session wurde gelöscht: Was auf sie wartet, geht jetzt. */
+    tidy,
     /** `confirmed`: die Anzahl, der der Nutzer zugestimmt hat. Sind es inzwischen mehr, fragt es wieder. */
     choose(value: PageRetention, confirmed = 0): RetentionAnswer {
       const count = controller.countOutlived(value)

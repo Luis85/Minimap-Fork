@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Bedienung eines verbundenen Terminals: Tasten und Text einfügen mit dem Recht dazu, ein ganzer Auftrag nur, wenn die
+ * Bedienung eines verbundenen Terminals mit dem Recht dazu: Tasten und Text einfügen, ein ganzer Auftrag nur, wenn die
  * Eingabe von Claude frei und leer ist (`writable`). Enter und Strg+C wirken sofort und fragen vorher nach. Die Rückfrage zu
  * Enter gilt nur für den Bildschirm, auf dem getippt wurde; Strg+C meint das Laufende und gilt für den aktuellen Stand.
  */
@@ -24,7 +24,7 @@ function type(): void {
   emit('type')
   read()
 }
-const steers = computed(() => !!props.view.control && !!props.view.terminal?.interactive)
+const steers = computed(() => !!props.view.terminal?.interactive)
 const pending = ref<{ key: TerminalKey; label: string; sequence: number }>()
 watch(
   () => props.view.sequence,

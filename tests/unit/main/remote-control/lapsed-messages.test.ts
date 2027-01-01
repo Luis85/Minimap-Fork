@@ -177,12 +177,6 @@ it('zeigt eine, die in einer anderen Freigabe noch wartet, nicht als verfallen',
   expect(other.has(item)).toBe(true)
 })
 
-it('überlässt sie am Server nur dem Gerät, das sie schickte', () => {
-  const { item, lapsed } = alone([{ ...message, device: 'a' }])
-  expect(lapsed.withdraw(item, request, 'b')).toEqual({ reason: 'changed' })
-  expect(lapsed.withdraw(item, request, 'a')).toEqual({ value: true })
-})
-
 it('liest nur gültige Einträge', () => {
   const { appData } = memoryAppData({ 'held-messages.json': { a: [message, { text: 1 }], b: 'x' } })
   const store = jsonHeldMessages(appData)

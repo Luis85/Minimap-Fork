@@ -6,6 +6,7 @@ import {
   LOOK_MS,
   TRIAL_MS,
   opensOwnFolder,
+  pathWithoutNpm,
   scopeRule,
   sessionEnvironment,
   unitOf,
@@ -370,6 +371,29 @@ it('schützt Pfade in der Unit und lässt Sessions im Hintergrund am Leben', () 
   expect(unit).toContain('ExecStart="/usr/bin/node" "/home/x/$$a \\"b\\"/dienst.mjs"\n')
   expect(unit).toContain('Environment="PATH=/bin:/x%%y"\n')
   expect(unit).toContain('KillMode=process\n')
+})
+
+describe('PATH ohne die Ordner von npm', () => {
+  const gyp = '/opt/node/lib/node_modules/npm/node_modules/@npmcli/run-script/lib/node-gyp-bin'
+  const npm = `/home/x/app/node_modules/.bin:/home/x/node_modules/.bin:/node_modules/.bin:${gyp}`
+
+  it.each([
+    ['einem Aufruf mit npm run', `${npm}:/opt/node/bin:/usr/bin`, '/opt/node/bin:/usr/bin'],
+    ['verschachtelten Aufrufen', `${npm}:${npm}:/opt/node/bin:/usr/bin`, '/opt/node/bin:/usr/bin'],
+    ['einem Ordner, den eine Shell dazwischen voranstellt', `/eigen:${npm}:/usr/bin`, '/eigen:/usr/bin'],
+    [
+      'eigenen Ordnern dieser Art',
+      `${npm}:/home/x/mein/node_modules/.bin:/usr/bin`,
+      '/home/x/mein/node_modules/.bin:/usr/bin'
+    ]
+  ])('bleibt nach %s der des Nutzers', (_, path, own) => {
+    expect(pathWithoutNpm(path)).toBe(own)
+  })
+
+  it('bleibt ohne npm unverändert', () => {
+    const path = '/home/x/mein/node_modules/.bin:/usr/bin::/bin'
+    expect(pathWithoutNpm(path)).toBe(path)
+  })
 })
 
 it('lässt die App laufen, wenn der Kernel ein Programm in ihrem Scope beendet', () => {

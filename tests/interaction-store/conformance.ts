@@ -27,6 +27,8 @@ export interface StoreHarness {
   advance(ms: number): void
   /** Die Session, aus der die Interaktionen kommen, gibt es noch oder wurde gelöscht; ohne Aufruf gelöscht. */
   keepSession(on: boolean): void
+  /** Der Nutzer löschte die Session ausdrücklich. */
+  deleteSession(): void
   /** Die Wahl des Nutzers, wie lange Seiten bleiben; `undefined`: nicht lesbar. Ohne Aufruf `session`. */
   keepFor(retention: PageRetention | undefined): void
   /** Was der Speicher als entfernt gemeldet hat. */

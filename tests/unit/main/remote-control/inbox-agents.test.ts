@@ -61,6 +61,16 @@ const begin = { kind: 'begin', to: 'agent:reviewer', body: 'Hallo' } as const
 const request = crypto.randomUUID()
 
 describe('Inbox', () => {
+  it('sucht ausschließlich im gewählten offenen Projekt und verwirft nach Entzug auch laufende Antworten', async () => {
+    const { inbox, idOf, listChats, open } = computer()
+    const where = { project: idOf('/shop'), term: 'Farbe' }
+    const pending = inbox.list(where)
+    open.shift()
+    expect(await pending).toEqual({ rows: [], projects: [] })
+    expect(await inbox.list(where)).toEqual({ rows: [], projects: [] })
+    expect(listChats.mock.calls).toEqual([[{ root: '/shop', search: 'Farbe' }]])
+  })
+
   it('nennt jede Unterhaltung einmal, mit Dauer statt Zeitpunkt und ohne Pfade', async () => {
     const { inbox, idOf } = computer()
     const list = await inbox.list()
@@ -68,7 +78,7 @@ describe('Inbox', () => {
       { id: chatId, title: 'Review', agents: ['Reviewer'], excerpt: 'Fertig.', project: 'shop', quietMs: 60_000 }
     ])
     expect(list.projects).toEqual([
-      { id: idOf('/shop'), name: 'shop', contacts },
+      { id: idOf('/shop'), name: 'shop', contacts, copies: [idOf('/shop-kopie')] },
       { id: idOf('/blog'), name: 'blog', contacts }
     ])
     expect(JSON.stringify([list, await inbox.read(chatId)])).not.toMatch(/"\/|updatedAt/)

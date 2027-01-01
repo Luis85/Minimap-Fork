@@ -10,7 +10,7 @@ it('nimmt das Fenster, ohne Fenster den Kern, und nichts für ein geschlossenes 
   const open = [shown, unseen]
   const ownerOf = startOwner(
     { environmentPages: () => [{ page: window, environment: { path: shown, name: 'Fenster' } }] },
-    { openEnvironments: () => open }
+    () => open
   )
   expect(ownerOf(shown)).toBe(window)
   expect(ownerOf(absolutePath('/zu'))).toBeUndefined()

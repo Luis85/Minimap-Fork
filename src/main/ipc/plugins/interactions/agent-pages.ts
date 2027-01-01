@@ -22,7 +22,7 @@ export function agentPagesOf(
     controller,
     retention
   }: {
-    controller: Pick<StoredController, 'interactionsOf' | 'versions' | 'goneOf'>
+    controller: Pick<StoredController, 'interactionsOf' | 'versionTimes' | 'goneOf'>
     retention: Pick<PageRetentionControl, 'current'>
   },
   access: InteractionAccess,
@@ -43,7 +43,7 @@ export function agentPagesOf(
   }
   function glanceOf(interaction: Interaction): PageGlance {
     const { id, title, content, purpose, owner, version } = interaction
-    const stored = controller.versions(id)
+    const stored = controller.versionTimes(interaction)
     const heading = title ?? content['title']
     return {
       id,

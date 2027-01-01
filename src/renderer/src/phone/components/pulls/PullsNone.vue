@@ -26,5 +26,5 @@ const messages = usePrMessages()
   <ViewEmpty v-else-if="why === 'unread'" role="alert" :icon="GitPullRequest" :title="t.pulls.unread">
     <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
   </ViewEmpty>
-  <LoadingState v-else />
+  <LoadingState v-else :text="t.waits.work" form="rows" />
 </template>

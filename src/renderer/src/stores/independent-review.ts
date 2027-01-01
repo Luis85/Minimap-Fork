@@ -19,6 +19,8 @@ export const useIndependentReviewStore = defineStore('independent-review', () =>
     })
   }
   const state = shallowRef<IndependentState>()
+  /** Der Stand des Tickets ist angefragt und noch nicht da; auch nach einem Fehlschlag wieder `false`. */
+  const loading = ref(false)
   const busy = ref(false)
   const failed = ref(false)
   const writes = useWorkflowWritesStore()
@@ -44,10 +46,13 @@ export const useIndependentReviewStore = defineStore('independent-review', () =>
     adoptionFailed.value = false
     state.value = undefined
     failed.value = false
+    loading.value = true
     const refresh = async () => {
       const request = ++latest
       const next = await api.workflow.independentReview(path).catch(() => undefined)
-      if (latest === request) state.value = next
+      if (latest !== request) return
+      state.value = next
+      loading.value = false
     }
     const stop = onChanged((changed) => {
       if (!changed || changed === path) void refresh()
@@ -72,5 +77,5 @@ export const useIndependentReviewStore = defineStore('independent-review', () =>
       busy.value = false
     }
   }
-  return { state, busy, failed, follow, toggle, adopt, adoptionFailed, onChanged }
+  return { state, loading, busy, failed, follow, toggle, adopt, adoptionFailed, onChanged }
 })

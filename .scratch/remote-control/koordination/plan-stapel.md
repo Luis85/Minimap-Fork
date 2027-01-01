@@ -6,6 +6,28 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, zehnter:** 465 (keine Abgleichzeile über dem Backlog) nach dem Merge von #372, vor 0.1.0, mit 351, 353, 356, 384 und 436. 463 und 464 (Gesamtleiter über alle Projekte): Clickdummy in 0.1.2 mit 338 und 441, Bau von 463 nach 457, 464 zuletzt; vorher eine Entscheidung des Nutzers zur Grenze zwischen Projekten. Entschieden („accepted“): Der Gesamtleiter lässt jede Wirkung bestätigen.
+
+**Nachtrag 30.12.2026, neunter:** 461 (ein unbekanntes Ereignis von Claude beendet den ganzen Lauf) kommt als Erstes nach dem Merge von #372, vor 0.1.0.
+
+**Nachtrag 30.12.2026, achter:** Vom Nutzer entschieden („ja“): 457 (messen, wie gut und sparsam Agenten mit Minimap arbeiten) nach 0.1.0 zusammen mit agentenrechte/01, danach 458 (MCP und CLI verständlich und sparsam). 460 (Katalogsuche antwortet knapp) ist vorgezogen, vorgesehen für 0.1.2. 459: Der Nutzer wünscht das Epic „Experiences“ mit User, Developer und Agent Experience; angelegt wird es mit dem Schnitt nach Epics. 457, 458 und 460 ziehen danach nach `agent-experience`.
+
+**Nachtrag 30.12.2026, siebter:** Vom Nutzer entschieden („accepted“): Die Projektleitung führt 0.1.0 anstelle der Cloud-Leitung zusammen. 380 („nur, was neu ist“) kommt nach dem Merge, zusammen mit 386. 0.1.0 erscheint mit Electron 45.8.3, als eigener Schritt nach dem Merge. Vorgesehen für 0.1.2: 447 (Plus-Knöpfe in der Mindmap, nach 281), 448 und 450 (laufenden Agenten steuern; die Probe mit Claude direkt nach dem Merge). 451 bis 456 (Meilensteine, Umsetzungspläne, Releases, Aufnahmeknopf je Ansicht und Workflows am Handy): gemeinsamer Clickdummy in 0.1.2, Bau danach, nach dem Backlog-Schnitt.
+
+**Nachtrag 29.12.2026, sechster:** Laut Produkt vom Nutzer entschieden („ja“): 0.1.1 bleibt klein, nur Reste aus der Abnahme von 0.1.0. 433, 434, 437, 338, 438, 439, 441, 442, 443 und 444 kommen in 0.1.2. Das ersetzt den vierten und fünften Nachtrag, soweit dort 0.1.1 steht.
+
+**Nachtrag 29.12.2026, fünfter:** In 0.1.1 (Nutzer: „accepted“): 438 und 439 (Befehle im Verlauf und in Freigaben, gemeinsamer Entwurf zuerst), 338 und 441 (neues Projekt von der Startseite, gemeinsamer Clickdummy zuerst), 442 (Bilder in Pull Requests), 443 und 444 (Herkunft und Klickpfad, nach 353 und 384).
+
+**Nachtrag 29.12.2026, vierter:** Nach dem Merge von #372, vor 0.1.0: 436 (nur Berichte unter „Berichte“) mit 351, 353, 356 und 384. In 0.1.1 (Nutzer): 433, 434 und 437 (Artefakte in der Inbox prüfen, zuerst Clickdummy). Nach 0.1.0 (Nutzer): 386 (Ereignisse statt Abfragen).
+
+**Nachtrag 29.12.2026, dritter:** 311 Teil 1 (Server überwachen, Fehler und Last als Ereignisse) kommt direkt nach dem Merge von #372, vor 0.1.0, aus #383 herausgelöst (Nutzer: „accepted“).
+
+**Nachtrag 29.12.2026, zweiter:** 376 (Remote Control immer vom Server) kommt nach 0.1.0 als erstes größeres Stück, danach 377 und 378 (Nutzer: „accepted“). 366 bleibt vor 0.1.0.
+
+**Nachtrag 29.12.2026:** Neuer Plan `specs/eigene-daten-zuerst.md`. In #372, vor dem Merge (Nutzer): 371, 373, 374 und 375, dazu 379 und 380. 339, 357 und 358 bleiben im Pull Request danach.
+
+**Nachtrag 28.12.2026:** Vor dem Release 0.1.0, ohne Clickdummy (Nutzer): 366 (Server als Dienst) zuerst, dann 356 mit 351, 339 mit 357 und 358, 353 in einem eigenen Pull Request nach #372. 352 erst nach 0.1.0 (Nutzer). 268 bleibt nach #395. Noch in #372: 313, 350, 349, 354, 355, 361 in kleiner Fassung, 363, 364, 365, 367, 368, 369; dazu 359 messen. Rest von 361 und 362 danach.
+
 ## Befund
 
 - #383, #385, #387, #388, #389, #390 und #386 enthalten nur Entwürfe, Clickdummys und PR-Einträge, keinen Code der App. Alle außer #383 haben gegen #372 genau einen Konflikt: `.scratch/remote-control/spec.md`.
@@ -96,3 +118,7 @@ Aus Etappe 1 (#385) bewusst weggelassen, am 27.12.2026. Für die Sitemap nur wie
 - Zoomen der Karte
 
 Entschieden: Liste und Karte zeigen denselben Baum; Pull Requests sind nur auf der Karte eigene Knoten.
+
+**Nachtrag 29.12.2026, 11:20 Uhr:** Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 381 (Ablagen messbar, ein Schreibweg) und 382 (Daten je Chat). Danach ist die Liste für #372 zu.
+
+**Nachtrag 29.12.2026, 11:52 Uhr:** #392, #394, #395 sind über #412 in `main`. #413 bringt die letzten drei Clickdummys. Danach schließt die Integration #383 und #385 bis #390 (Ja des Nutzers, die Branches bleiben). Vom Stapel bleibt nur #372, danach das Release.

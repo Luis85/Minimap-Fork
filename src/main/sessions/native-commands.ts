@@ -45,6 +45,12 @@ export async function interruptRun(
   }
   return result
 }
+/** Nimmt einen Auftrag nach seiner Kennung zurück: Inzwischen kann schon ein anderer dahinterstehen. */
+export function withdrawPrompt(history: Conversation['history'], commandId: string): void {
+  const index = history.findLastIndex((turn) => turn.commandId === commandId)
+  if (index >= 0) history.splice(index, 1)
+}
+
 export function recordPrompt(history: Conversation['history'], draft: FramedDraft) {
   const { commandId, prompt, references, frame, woken } = draft
   const sent = providerPrompt(draft)
@@ -101,13 +107,13 @@ export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeRepl
 }
 
 /** Bei einer eindeutigen Ablehnung bleibt nur der Beleg für die Anforderungs-ID zurück. */
-export function refusedStart(entry: NativeEntry, reason: NativeReason): { reason: NativeReason } {
+export function refusedStart(entry: NativeEntry, commandId: string, reason: NativeReason): { reason: NativeReason } {
   const { history } = entry.conversation
-  const turn = history.at(-1)
+  const turn = history.find((item) => item.commandId === commandId)
   if (!turn || turn.events.length || ['unclear', 'timeout', 'connection-lost', 'invalid-result'].includes(reason))
     return { reason: 'unclear' }
-  history.pop()
+  withdrawPrompt(history, commandId)
   entry.refusals ??= []
-  entry.refusals.push({ commandId: turn.commandId, reason })
+  entry.refusals.push({ commandId, reason })
   return { reason }
 }

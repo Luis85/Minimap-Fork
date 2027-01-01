@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { useWorkflowLibrary } from '../../composables/use-workflow-library'
 import { useMessages } from '../../composables/use-i18n'
 import { libraryError } from '../../workflows/library'
+import GrantRequests from './grants/GrantRequests.vue'
 import WorkflowLibrary from './WorkflowLibrary.vue'
 import RunHistory from './monitor/RunHistory.vue'
 import RunMetrics from './monitor/RunMetrics.vue'
@@ -12,6 +13,7 @@ const t = useMessages()
 const l = computed(() => t.value.workflows.library)
 </script>
 <template>
+  <GrantRequests />
   <RunHistory />
   <RunMetrics />
   <div class="body">

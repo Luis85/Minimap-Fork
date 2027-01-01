@@ -125,7 +125,7 @@ describe('am Pull Request', () => {
 
   it('verschwindet das Eingabefeld, solange der Autopilot arbeitet', async () => {
     const page = await openPull({ handover: 'running' })
-    expect(page.get('.view [role="status"]').text()).toBe('Autopilot arbeitet')
+    expect(page.get('.view [data-slot=state][role=status]').text()).toBe('Autopilot arbeitet')
     expect(page.find('textarea').exists()).toBe(false)
   })
 })
@@ -135,7 +135,7 @@ describe('„Weiter mit Autopilot“', () => {
     const page = await openPull()
     await click(page, 'Weiter mit Autopilot')
     expect(posts('/handover')).toEqual([{ pull: PULL, move: 'resume' }])
-    expect(page.get('.view [role="status"]').text()).toBe('Wartet auf Autopilot')
+    expect(page.get('.view [data-slot=state][role=status]').text()).toBe('Wartet auf Autopilot')
     expect(page.find('.request').exists()).toBe(false)
   })
 

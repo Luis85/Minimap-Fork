@@ -55,7 +55,7 @@ export function createNativeFolders(sources: Sources): NativeFolders {
       : (await sources.occupied(root))(folder.path, owner)
     const previous = writing(folder, owner)
     if (!external && !previous.length) return take(root, folder, owner)
-    // Nur manuelle Starts dürfen mit anderen aktiven, beaufsichtigten Schreibern teilen (ADR 0024).
+    // Nur bewusste Starts dürfen mit anderen aktiven, beaufsichtigten Schreibern teilen (ADR 0024).
     const shared = previous.every((item) => item.owner.attended && item.owner.canShare?.())
     if (external === 'blocked' || !owner.attended || !shared) return busy
     return take(root, folder, owner)

@@ -19,9 +19,9 @@ export function useChatSeen(
   props: Readonly<{ session: RemoteRow; covered?: boolean }>,
   { view, fresh, status, atEnd, over }: Shown
 ): void {
-  const { online, device, tell } = useConnection()
-  // Von Sessions im Terminal weiß Minimap es nicht, und der Server ohne Fenster führt es nicht.
-  const kept = (): boolean => props.session.kind === 'native' && !device.value.served
+  const { online, tell } = useConnection()
+  // Von Sessions im Terminal weiß Minimap es nicht.
+  const kept = (): boolean => props.session.kind === 'native'
   useEndSeen(
     {
       sequence: () => (fresh.value && online.value && kept() ? view.value?.sequence : undefined),

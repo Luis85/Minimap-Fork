@@ -2,7 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteRequest } from '@src/shared/remote'
-import { NEXT_MS } from '@src/renderer/src/phone/composables/use-asked'
+import { TOLD_MS } from '@src/renderer/src/phone/composables/use-answers'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { fakeComputer } from './fake-computer'
 import { button, click, narrow, open, openMenu, openPage, openTab, pairedPage, settle } from './phone-page'
@@ -67,7 +67,7 @@ describe('Die Zahl am Reiter', () => {
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
     computer.pullViews.set('p', { row: pull, view })
     await settle(5_000)
-    expect(page.find('[data-slot=failed-checks]').exists()).toBe(true)
+    expect(page.get('[data-slot=note]').text()).toContain('1 Prüfung fehlgeschlagen')
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
   })
 
@@ -140,8 +140,7 @@ it('bietet nach einer Entscheidung die nächste wartende Session an, vorher nich
   Object.assign(computer.views.get('a')!, { status: 'running', requests: [], writable: true })
   computer.rows[0]!.status = 'running'
   await click(page, 'Einmal erlauben')
-  // Bis dahin könnte noch eine Anfrage derselben Session folgen.
-  await settle(NEXT_MS)
+  await settle(TOLD_MS)
   await click(page, 'Nächste: Zwei')
   expect(page.get('.view h1').text()).toBe('Zwei')
 })
@@ -153,8 +152,7 @@ describe('„Nächste“', () => {
     Object.assign(computer.views.get('a')!, { status: 'running', requests: [], writable: true })
     computer.rows[0]!.status = 'running'
     await click(page, 'Einmal erlauben')
-    // Bis dahin könnte noch eine Anfrage derselben Session folgen.
-    await settle(NEXT_MS)
+    await settle(TOLD_MS)
   }
   const asking = { status: 'needs-you' as const, runId: 'l', requests: [command] }
 

@@ -30,8 +30,7 @@ const device = v.object({
   control: v.boolean(),
   start: v.boolean(),
   pulls: v.boolean(),
-  inbox: v.boolean(),
-  served: v.boolean()
+  inbox: v.boolean()
 })
 type StoredDevice = v.InferOutput<typeof device>
 const deviceKey = (scope: string): string => key(scope) + '-device'

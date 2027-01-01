@@ -21,6 +21,35 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   'git-control-center': [],
   'github-control-center': [],
   diagrams: [],
+  checks: [
+    { member: 'files', reason: 'Checks mit der Sicht des Aufrufers lesen; `api.files` kennt keinen Aufrufer.' },
+    {
+      member: 'git',
+      reason:
+        'Definitionen aus dem Ziel-Branch lesen (checks/06) und den Stand eines Ordners ohne Fenster; `api.git` kennt nur offene Fenster und keine Dateien eines Commits.'
+    },
+    {
+      member: 'extensionGate',
+      reason:
+        'Hinter der Fähigkeit `project-checks` steht keine Anfrage: Sie fragt `workflows.*` am Tor als sie selbst.'
+    },
+    {
+      member: 'agentGate',
+      reason:
+        'Das Fenster liest die Laufzeiten mit `checks.metrics` durch dasselbe Tor wie CLI und Agenten (checks/08); die API v1 kennt kein Fenster als Aufrufer.'
+    },
+    { member: 'registry', reason: 'Ordner des Fensters, das am Tor fragt; die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Mit dem Fenster endet seine Frage am Tor.' },
+    {
+      member: 'worktrees',
+      reason:
+        'Ein Agent prüft in seinem Worktree (checks/13); `api.git` kennt nur offene Fenster, keinen Ordner eines Laufs.'
+    },
+    {
+      member: 'platform',
+      reason: 'Pfade des Aufrufers mit denen der Worktrees vergleichen, je System anders (checks/13).'
+    }
+  ],
   git: [
     {
       member: 'registry',
@@ -240,6 +269,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'unattendedAccount',
       reason: 'Konto und Kontozustand einer Zustellung (mehrere-konten/08); die API v1 kennt keine Konten.'
+    },
+    {
+      member: 'minimapAgents',
+      reason:
+        'Stand und Stoppen des mitgelieferten Agenten für das Handy, nur `overview` und `stop` (remote-control/504); er hat keine Zustellungen, und die API v1 kennt ihn nicht.'
     },
     { member: 'platform', reason: 'Plattform der App für Pfade; Innenleben des Kerns.' },
     { member: 'terminals', reason: 'Leasing und Anhängen von PTYs; PTY schließt Q21 aus.' },

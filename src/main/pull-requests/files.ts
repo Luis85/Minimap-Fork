@@ -117,7 +117,7 @@ const damageAt = ({ item, root }: Copy, opened: AbsolutePath): PrDamage => ({
 function settleUnread({ unread, unsure, opened }: Catalog, id: string, broken: UnreadCopy) {
   const { item, root, sure } = broken
   const files = sure ? unread : unsure
-  files.set(id, { item: { ...item, damage: damageAt(broken, opened) }, root })
+  files.set(id, { item: { ...structuredClone(item), damage: damageAt(broken, opened) }, root })
 }
 
 /** Warum die gezeigte Kopie gesperrt ist: wegen einer, die sich nicht lesen ließ, oder wegen der nächsten, die anders ist. */
@@ -151,12 +151,15 @@ function lock(catalog: Catalog, shown: ReadRecord, copies: readonly Copy[], lead
 function settleReadable(catalog: Catalog, copies: readonly Copy[], leader: Copy | undefined) {
   const { records, branches, opened } = catalog
   // `leading` nennt eine der Kopien; ist sie lesbar, steht sie hier vorn.
-  const source = [...(leader ? [leader] : []), ...copies].find(isReadable)!
+  const found = [...(leader ? [leader] : []), ...copies].find(isReadable)!
+  // Nur die gezeigte: Wer den Stand bekommt, ändert daran, und `found` gehört dem Gedächtnis.
+  const source = structuredClone(found)
   const { item } = source
+  for (const one of catalog.damaged) if (one.item === found.item) one.item = item
   item.worktree = (item.branch && branches.get(item.branch)) || null
   if (item.damage) item.damage = damageAt(source, opened)
   records.set(item.id, source)
-  if (source !== leader) lock(catalog, source, copies, leader && brokenOf([leader]))
+  if (found !== leader) lock(catalog, source, copies, leader && brokenOf([leader]))
 }
 
 /** Ordnet je ID die Kopien ein; die Arbeitskopien liest `scan` zugleich, und welche zuerst antwortet, darf nicht zählen. */
@@ -173,7 +176,7 @@ async function settle(files: Files, reading: Reading) {
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(
-  memory: Pick<RecordMemory, 'read'>,
+  memory: Pick<ReturnType<typeof recordMemory>, 'read'>,
   root: AbsolutePath,
   wanted?: (id: string) => boolean
 ): Promise<{ items: PullRequest[]; unread: boolean }> {
@@ -223,7 +226,7 @@ export async function scan(
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(memory, other, reading)))
-  memory.tidy()
+  memory.tidy(root, branches.values())
   await settle(files, reading)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
   catalog.invalid += catalog.unread.size + catalog.unsure.size
@@ -288,8 +291,11 @@ export async function persist(
   return { value: item }
 }
 
-/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git) {
-  const catalog = await scan(files, root, git)
+/**
+ * Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. Wer öfter fragt, gibt jedes Mal
+ * dasselbe `memory` über denselben `files`; ohne liest jeder Aufruf alle Akten aller Arbeitskopien (remote-control/538).
+ */
+export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git, memory?: RecordMemory) {
+  const catalog = await scan(files, root, git, { ...(memory && { memory }) })
   return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }

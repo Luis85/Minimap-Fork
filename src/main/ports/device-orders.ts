@@ -10,6 +10,8 @@ export interface DeviceOrder {
   /** Endet nur beim Ausschalten dieser Freigabe, nicht bei Fenster- oder Verbindungsverlust. */
   stopped?: AbortSignal
   valid(): boolean
+  /** Ob es jetzt das Recht für Freigaben hat; ohne beauftragt es keinen Chat, in dem etwas ohne Rückfrage geht (368). */
+  approves(): boolean
   expired(): void
 }
 

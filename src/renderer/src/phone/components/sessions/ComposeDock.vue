@@ -20,6 +20,7 @@ const props = defineProps<{
   queues?: boolean
   interruptible: boolean
   locked: boolean
+  waits?: boolean
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
   allowsAll: boolean | undefined
   images?: ImageInput | undefined
@@ -50,6 +51,7 @@ const drafting = computed(() => props.running && !props.writable && !branching.v
     :words="running && writable && !branching ? { empty: t.followUp } : undefined"
     :ready="ready"
     :locked="locked"
+    :waits="waits"
     :interruptible="interruptible"
     :images="images"
     :images-wait="running && !queues && !branching"

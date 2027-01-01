@@ -48,8 +48,12 @@ const props = defineProps<{
   locked: boolean
   /** Der gezeigte Stand kommt vom Rechner, nicht aus dem Gedächtnis der Seite. */
   fresh: boolean
-  /** Die Anfrage ist schon beantwortet; sie steht nur da, bis die nächste kommt. */
-  settled: boolean
+  /** Der Stand ließ sich nicht laden. */
+  failed: boolean
+  /** Eine Antwort auf die Anfrage ist unterwegs; bis zur Zusage bleibt sie stehen. */
+  answering: boolean
+  /** Wie viele hinter ihr warten, und wie lange sie noch keinen Tipper annimmt. */
+  turn: { more: number; guard: () => number }
   /** Die Anfrage steht unterhalb des Bildes: Erst ansehen, dann entscheiden. */
   below: boolean
   /** Was sich an die Session schicken lässt. */
@@ -83,7 +87,7 @@ const messages = useMessages()
 const { online } = useConnection()
 
 const dock = computed(() => {
-  if (props.settled) return 'decision'
+  if (props.answering) return 'decision'
   return props.view && dockOf(props.session.kind, props.view)
 })
 /** Die Anfrage, die hier zu entscheiden ist. */
@@ -91,8 +95,9 @@ const pending = computed(() => (dock.value === 'decision' ? props.request : unde
 /** Der Stand, solange hier ein Terminal zu bedienen ist. */
 const terminal = computed(() => (dock.value === 'terminal' ? props.view : undefined))
 /** Antworten gelten nur dem, was gerade wirklich offen ist. */
-const held = computed(() => props.locked || !props.fresh || props.settled)
+const held = computed(() => props.locked || !props.fresh)
 const readOnly = computed(() => readOnlyReason(dock.value))
+const haltable = computed(() => props.session.kind === 'native' && !props.view?.closed && !!props.view?.runId)
 /** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
 const composes = computed(() => {
   const { kind, closed } = props.session
@@ -140,9 +145,8 @@ function regain({ text, mentions = [] }: RemoteQueued['messages'][number]): void
 }
 async function sendReply(): Promise<void> {
   const text = reply.value
-  if (props.request && (await props.orders.reply(props.request, answer.value))) {
-    props.delivered(answerKey(props.session.id), text)
-  }
+  if (!props.request || !(await props.orders.reply(props.request, answer.value))) return
+  props.delivered(answerKey(props.session.id), text)
 }
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
@@ -176,9 +180,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :allowable="view?.allowsAll === false"
     :interruptible="!!view?.runId"
     @interrupt="halt"
+    v-bind="turn"
     :locked="held"
     @decide="orders.decide(pending, $event)"
-    @allow-all="orders.allowAll(true)"
+    @allow-all="orders.allowAll(true, pending)"
     @reply="sendReply"
   />
   <TerminalDock
@@ -205,6 +210,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :running="status === 'running'"
     :sending="sending"
     :fresh="fresh"
+    :loads="!fresh && !failed"
     :locked="locked"
     :images="images"
     :work="work"
@@ -219,10 +225,13 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
   <ReadOnlyDock
     v-else-if="readOnly"
     :reason="readOnly"
+    :text="draft"
     :project="session.project"
     :place="view?.place ?? session.place"
     :continuable="!!view?.continueIn"
     :locked="!online"
+    :interruptible="haltable"
+    @interrupt="halt"
     @device="$emit('device')"
     @continue="continueChat"
   />

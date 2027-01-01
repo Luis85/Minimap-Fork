@@ -11,7 +11,7 @@ const word = line(40)
 /** `session`, `mindmap`, `pull` und die übrigen Einzelseiten nennen ihren Eintrag in `item`. */
 export const viewPages = [
   ...['home', 'backlog', 'feature', 'pull', 'chats', 'session', 'mindmap', 'inbox', 'conversation'],
-  ...['reports', 'report', 'ticket', 'agents', 'agent', 'settings']
+  ...['reports', 'report', 'ticket', 'agents', 'agent', 'checks', 'settings']
 ] as const
 const viewItemKinds = [
   ...['session', 'pull-request', 'ticket', 'feature', 'epic', 'conversation', 'report', 'agent']

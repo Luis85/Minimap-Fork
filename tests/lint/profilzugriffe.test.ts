@@ -40,8 +40,8 @@ const allowed: Record<string, string> = {
 function excludeInfrastructure(file: string, hits: Record<string, number>) {
   const name = allowed[file]
   if (name) delete hits[name]
-  // Die beiden Einstiegspunkte.
-  if (file === 'main/app/host-parts.ts' || file === 'main/app/inbox-stdio.ts') {
+  // Die beiden Einstiegspunkte, der erste mit seinem Teil für das Profil.
+  if (['main/app/host-parts.ts', 'main/app/profile-host-parts.ts', 'main/app/inbox-stdio.ts'].includes(file)) {
     for (const name of Object.keys(hits)) if (name.startsWith('adapters/app-data')) delete hits[name]
   }
 }
@@ -62,7 +62,8 @@ it('hält die Fachmodule und die Oberfläche frei von direkten Profilzugriffen',
         !/\.(?:ts|vue)$/.test(file) ||
         file.startsWith('main/adapters/') ||
         file.startsWith('shared/i18n/') ||
-        file === 'main/ports/app-data.ts'
+        file === 'main/ports/app-data.ts' ||
+        file === 'main/ports/app-data-stores.ts'
       )
         continue
       const hits = accesses(await readFile('src/' + file, 'utf8'))

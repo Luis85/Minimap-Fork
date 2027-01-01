@@ -2,11 +2,15 @@
  * Dieselbe Freigabe, wie sie ein Gerät sieht: Was eine Operation hat, geht mit seinem Token über das Tor, der Rest durch
  * `deviceWays`. Ohne Token erkennt sie niemanden und gibt nichts heraus.
  */
+import * as v from 'valibot'
 import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
+import { routineReply } from '../../shared/remote/routines'
+import { remoteAssigned } from '../../shared/remote/agent-sessions'
+import { remoteAnswered } from '../../shared/remote/question'
 import type { DeviceConnection, DeviceGate, DeviceTargets } from '../ports/device-gate'
 import type { DevicePulls } from '../ports/device-pulls'
-import type { PairedDevices, RemoteChat } from '../ports/remote-control'
-import { pullClient, sessionClient, startClient, writeClient } from '../agent-api'
+import type { PairedDevice, PairedDevices, RemoteChat } from '../ports/remote-control'
+import { checkClient, grantClient, pullClient, sessionClient, startClient, writeClient } from '../agent-api'
 import { deviceWays, isBesideGate, type BesideGate } from './ways'
 
 interface Shared {
@@ -23,7 +27,7 @@ interface Shared {
   actBeside: (
     input: RemoteAction,
     authorized: () => boolean,
-    device: () => string | undefined
+    device: () => PairedDevice | undefined
   ) => Promise<RemoteReceipt>
   pulls: { backend: DevicePulls; available: () => boolean }
   kind: Parameters<typeof sessionClient>[2]
@@ -32,6 +36,9 @@ interface Shared {
   /** Ob in den laufenden Auftrag dieses Chats noch etwas hineingeht. */
   canSteer: (id: string) => boolean
 }
+
+/** Was das Tor selbst ablehnt: Sein Projekt ging gerade zu, sonst ist für das Gerät etwas weg. */
+const gateRefusal = (reason?: string) => (reason === 'no-window' ? ('closed' as const) : ('gone' as const))
 
 export function connectedChats(shared: Shared): RemoteChat {
   const { current, targets, backend, pulls } = shared
@@ -54,6 +61,8 @@ export function connectedChats(shared: Shared): RemoteChat {
         id: shared.id,
         current,
         starts: startClient(connection),
+        grants: grantClient(connection),
+        checks: checkClient(connection),
         pulls: { ...pullClient(connection, pulls.available, pulls.backend), ...ways.pulls },
         show: async (sight) => {
           const reply = await connection?.call('remote.report-view', sight)
@@ -63,6 +72,23 @@ export function connectedChats(shared: Shared): RemoteChat {
           const reply = await connection?.call('remote.mark-read', seen)
           return !!reply && !('reason' in reply)
         },
+        answer: async (order) => {
+          const reply = await connection?.call('remote.answer-question', order)
+          if (reply && !('reason' in reply)) return v.parse(remoteAnswered, reply.value)
+          // Was das Tor selbst ablehnt, etwa nach einem Entzug, ist für das Gerät weg.
+          const refused = v.safeParse(remoteAnswered, reply)
+          return refused.success ? refused.output : { reason: 'gone' }
+        },
+        routines: async (order) => {
+          const reply = await connection?.call('remote.routines', order)
+          return reply && !('reason' in reply) ? v.parse(routineReply, reply.value) : { reason: 'unavailable' }
+        },
+        assign: async (order) => {
+          const reply = await connection?.call('remote.assign-agent', order)
+          if (reply && !('reason' in reply)) return {}
+          const refused = v.safeParse(remoteAssigned, reply)
+          return refused.success && refused.output.reason ? refused.output : { reason: gateRefusal(reply?.reason) }
+        },
         // Dem Autopiloten in seinem Pull Request redet niemand dazwischen; für Chats fragt das ihr Schreibweg am Tor.
         send: async (id, ...message) =>
           targets.isTerminal?.(id) && device() && (await shared.isHeld(id))
@@ -70,9 +96,7 @@ export function connectedChats(shared: Shared): RemoteChat {
             : atGate.send(id, ...message),
         act: (input, authorized) =>
           isBesideGate(input.decision)
-            ? ways.act(input, input.decision, authorized, (allowed) =>
-                shared.actBeside(input, allowed, () => device()?.id)
-              )
+            ? ways.act(input, input.decision, authorized, (allowed) => shared.actBeside(input, allowed, device))
             : atGate.act(input, authorized)
       },
       shared.kind

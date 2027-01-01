@@ -28,7 +28,7 @@ const shown = computed(() => (projects.value ?? []).filter(({ name }) => !chosen
       </ScreenTop>
     </template>
     <ScreenContent>
-      <LoadingState v-if="!projects" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!projects" :text="t.waits.agents" form="rows" :failed="failed" @retry="refresh" />
       <NoProject v-else-if="!projects.length" />
       <AgentTeam v-for="project in shown" :key="project.id" :project="project" />
     </ScreenContent>

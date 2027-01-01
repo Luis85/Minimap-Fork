@@ -6,6 +6,7 @@ import { handedPulls } from './handed-pulls'
 import { handOver } from './handover'
 import { ideaPulls } from './idea-pulls'
 import { createFastlaneWriter } from './labels'
+import { pullFiles } from './pr-files'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
 import { loginOf, list, online, publish, mergeRemote, repositoryOf } from './pr-remote'
 import { readPulls } from './pr-watch'
@@ -33,6 +34,7 @@ export function createGitHubClient(
   ask: GitHubAsk = gh === systemGh ? askGh : askVia(gh),
   request: GitHubRequest = gh === systemGh ? createRequest() : async () => ({ reason: 'unavailable' })
 ): GitHubClient {
+  const files = pullFiles((signal) => until(gh, signal))
   return {
     kind: 'github',
     repositoryOf,
@@ -53,7 +55,7 @@ export function createGitHubClient(
     watched: (repository, known, branches) => readPulls(ask, repository, known, branches),
     claims: createClaimRemotes(request),
     fastlane: createFastlaneWriter(request),
-    inspect: (repository, pr, known, signal) => online(until(gh, signal), repository, pr, known),
+    inspect: (repository, pr, known, signal) => online(until(gh, signal), repository, pr, known, files),
     publish: (repository, pr, action) => publish(gh, repository, pr, action),
     merge: (repository, pr, action) => mergeRemote(gh, repository, pr, action),
     pair: (pr, input) => pairRemote(gh, pr, input),

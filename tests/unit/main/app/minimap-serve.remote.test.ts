@@ -1,6 +1,6 @@
 /**
- * `minimap serve --remote` in der CLI (remote-control/85): nur am Terminal, nur mit Ordner, und nie an einen Kern, der
- * schon läuft.
+ * `minimap serve --remote` in der CLI (remote-control/85): nur am Terminal, und nie an einen Kern, der schon
+ * läuft.
  */
 import { EventEmitter } from 'node:events'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
@@ -66,8 +66,33 @@ describe('minimap serve --remote (remote-control/85)', () => {
     expect(said).toEqual(['Kern bereit\n'])
   })
 
+  it('ohne Ordner startet der Kern mit den zuletzt offenen Projekten', async () => {
+    const { run, launch, line, ended } = setup()
+    const done = run(['--remote'])
+    await vi.waitFor(() => expect(launch).toHaveBeenCalled())
+    expect(launch.mock.lastCall?.[1]).toEqual(['--serve-remote'])
+    line(coreEventLine({ event: 'ready', server: 'on' }))
+    ended({ code: 0, errors: '' })
+    await done
+  })
+
   it.each([
-    ['ohne Ordner', ['--remote']],
+    ['de', 'Remote Control ist an: In der App ist „Beim Start von Minimap aktivieren“ gewählt. '],
+    ['en', 'Remote Control is on: "Enable when Minimap starts" is selected in the app. ']
+  ])(
+    'ein gewöhnliches serve sagt, wenn die App Remote Control mit dem Start einschaltet (%s)',
+    async (language, words) => {
+      const { run, launch, line, said, ended } = setup()
+      const done = run(['--folder', first], language)
+      await vi.waitFor(() => expect(launch).toHaveBeenCalled())
+      line(coreEventLine({ event: 'ready', server: 'on', shares: 'app' }))
+      ended({ code: 0, errors: '' })
+      await done
+      expect(said.join('')).toContain(words)
+    }
+  )
+
+  it.each([
     ['--pair ohne --remote', ['--pair', '--folder', first]],
     ['--folder ohne Wert', ['--folder', '--remote']],
     ['mit einem Wert', ['--remote=ja', '--folder', first]]
@@ -104,8 +129,11 @@ describe('minimap serve --remote (remote-control/85)', () => {
   })
 
   it.each([
-    ['de', 'Kern läuft schon, „--remote“ gilt nur beim Start (core-running)\n'],
-    ['en', 'core already running, "--remote" only applies when it starts (core-running)\n']
+    ['de', 'Kern läuft schon, „--remote“ gilt nur beim Start: Remote Control in Minimap einschalten (core-running)\n'],
+    [
+      'en',
+      'core already running, "--remote" only applies when it starts: turn on Remote Control in Minimap (core-running)\n'
+    ]
   ])('läuft schon ein Kern, bekommt er keine Auswahl (%s)', async (language, stderr) => {
     const ask = vi.fn<AgentDoorClient['ask']>(async () => ({ reply: {} }))
     const { run, launch } = setup({ door: { ask } })

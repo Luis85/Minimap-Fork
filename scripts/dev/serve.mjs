@@ -22,7 +22,7 @@ if (profile) mkdirSync(profile, { recursive: true })
 const program = {
   file: String(createRequire(import.meta.url)('electron')),
   args: [root],
-  last: profile ? [`--user-data-dir=${profile}`] : []
+  last: profile ? [`--user-data-dir=${profile}`, '--serve-probe'] : []
 }
 const doorFile = profile && join(profile, 'agent-api', 'door.json')
 const cli = join(root, 'artifacts/cli/minimap-dev.cjs')

@@ -35,6 +35,7 @@ import {
   CORE_STOP_LINE,
   coreEventLine,
   readAccessAnswer,
+  readPerformanceOrder,
   readServedOrder,
   type AccessAnswer,
   type CoreEvent
@@ -48,6 +49,7 @@ import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
 import { foldersFrom, remoteFrom, type RemoteChoice } from './serve-folders'
 import { compose } from './compose'
+import { fromSession } from './own-command'
 import { remoteTerminal, type RemoteTerminal } from './serve-remote'
 import type { RunningCore } from './serve-run'
 
@@ -75,15 +77,22 @@ function presses(): () => boolean {
   }
 }
 
-/** Startargumente der CLI im Paket und im Testbau gleich auswerten. */
+/**
+ * Startargumente der CLI im Paket und im Testbau gleich auswerten. Wer das Programm der App selbst startet, umgeht die
+ * Prüfung der CLI; darum sieht auch der Kern nach dem Token einer Session. Das hält einen irrenden Agenten auf, keinen
+ * Angreifer: Der nimmt es aus der Umgebung (ADR 0063).
+ */
 export function serveProgram(
   parts: AppParts,
   shell: AppShell<AppIpcEvent>,
   channel: CoreChannel,
-  args: readonly string[]
+  args: readonly string[],
+  env: Parameters<typeof fromSession>[0]
 ) {
   const service = parts.platform.id === 'linux' && args.includes(SERVICE_ARGUMENT)
-  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined, remoteFrom(args))
+  const asked = remoteFrom(args)
+  const remote = asked && fromSession(env) ? { ...asked, refused: 'session-token' as const } : asked
+  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined, remote)
 }
 
 export function serveCore(
@@ -213,8 +222,12 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, waiting, requests, share }: RunningCore): void {
-    say({ event: 'ready', server: serverOn ? 'on' : 'off', ...(waiting && { waiting }) })
+  function opened({ serverOn, waiting, requests, share, sharesWithApp, files }: RunningCore): void {
+    say({
+      ...{ event: 'ready', server: serverOn ? 'on' : 'off', files },
+      ...(waiting && { waiting }),
+      ...(!share && sharesWithApp && { shares: 'app' })
+    })
     requests.watch({
       asked: (asked) => say({ event: 'access-asked', ...asked }),
       closed: (request) => say({ event: 'access-closed', request })
@@ -247,16 +260,27 @@ export function serveCore(
     say({ event: 'access-answered', request: answer.request, outcome })
   }
 
+  /** Vor „bereit“ gibt es kein Menü, das darum bitten könnte. */
+  function turnPerformanceLog(on: boolean): void {
+    const running = started()
+    if (!running) return
+    running.performanceLog.turn(on)
+    say({ event: 'performance-log', on })
+  }
+
   channel.onLine((line) => {
     if (line === SERVICE_STOP_LINE) return stopService()
     if (line === CORE_STOP_LINE) return press()
     const answer = readAccessAnswer(line)
     if (answer) return answered(answer)
+    const measure = readPerformanceOrder(line)
+    if (measure !== undefined) return turnPerformanceLog(measure)
     const order = readServedOrder(line)
     if (order) devices?.order(order)
   })
   channel.onEnd(() => {
     alone = true
+    core?.performanceLog.turn(false)
     devices?.end()
     leave()
   })

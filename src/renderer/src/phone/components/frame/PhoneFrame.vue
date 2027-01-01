@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Der Rahmen der Handyseite (remote-control/74): eine Hülle mit festen Regionen, also Hinweis, Liste, Ansicht und
- * Navigation. Er hält die Ränder des Geräts frei und folgt der Tastatur. Was die Regionen zeigen, weiß er nicht.
+ * Der Rahmen der Handyseite (remote-control/74): eine Hülle mit festen Regionen, also Liste, Ansicht und Navigation.
+ * Er hält die Ränder des Geräts frei und folgt der Tastatur. Was die Regionen zeigen, weiß er nicht.
  */
 import { useTemplateRef } from 'vue'
 import { useVisibleArea } from '../../composables/use-visible-area'
@@ -17,12 +17,11 @@ defineProps<{
 defineSlots<{
   /** Der Eingang, solange das Gerät nicht gekoppelt ist. */
   gate(): unknown
-  notice?(): unknown
   list(): unknown
   view(): unknown
   /** Unter Liste und Ansicht, über die ganze Breite. */
   foot?(): unknown
-  /** Schwebt über Liste und Ansicht und nimmt nichts an. */
+  /** Über Liste und Ansicht, ohne ihnen Platz zu nehmen. */
   over?(): unknown
   navigation(): unknown
 }>()
@@ -36,7 +35,6 @@ useVisibleArea(() => ({ frame: frame.value, panes: panes.value }))
   <div ref="frame" class="remote" :class="{ wide, closed }">
     <slot v-if="closed" name="gate" />
     <template v-else>
-      <slot name="notice" />
       <main ref="panes" class="panes" :class="{ detail }">
         <div v-show="wide || !detail" class="master"><slot name="list" /></div>
         <div v-if="detail" class="view"><slot name="view" /></div>

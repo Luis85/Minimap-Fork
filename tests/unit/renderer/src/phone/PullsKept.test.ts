@@ -39,7 +39,8 @@ function holdList(): { release(): Promise<void> } {
   }
 }
 type Page = Awaited<ReturnType<typeof pairedPage>>
-const titles = (page: Page) => page.findAll('[data-slot=row-title]').map((row) => row.text())
+/** Ohne den alten Stand, der darüber noch vergeht (354). */
+const titles = (page: Page) => page.findAll('.scroll:not([aria-hidden]) [data-slot=row-title]').map((row) => row.text())
 
 /** Einmal gelesen, dann zehn Minuten später neu geladen; die Antwort lässt auf sich warten. */
 async function reloaded() {
@@ -56,7 +57,7 @@ it('zeigt nach dem Neuladen den letzten Stand mit seinem Alter, bis der Rechner 
   const { page, release } = await reloaded()
   expect(titles(page)).toEqual(['CSV-Export', 'Hilfe'])
   expect(page.get('[data-slot=row]').text()).toContain('vor 11 Min.')
-  expect(page.get('[data-slot=sync]').text()).toBe('Abgeglichen vor 15 Min.')
+  expect(page.get('[data-slot=sync]').text()).toMatch(/^Stand: vor 15 Min\.\s*Neues kommt vom Rechner$/)
   computer.addPull({ id: 'b', title: 'Import', quietMs: 0 })
   await release()
   expect(titles(page)).toEqual(['Import', 'CSV-Export', 'Hilfe'])

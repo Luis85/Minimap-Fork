@@ -29,6 +29,7 @@
 import * as v from 'valibot'
 import type { AccessLevel } from './access'
 import type { ServedWords } from './core-remote'
+import type { ServeMenuWords } from './serve-menu-words'
 import type { AccessAnswer, AccessOutcome } from './core-events'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
@@ -251,6 +252,8 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
 
 /** Die Wörter der CLI: Hilfe aus `agentCli`, Gründe aus der einen Tabelle (`./reason-words.ts`). */
 interface CliWords {
+  /** Die Sprache dieser Wörter, für Texte aus einem anderen Katalog. */
+  readonly language: Language
   readonly usage: string
   readonly commands: string
   readonly options: string
@@ -269,8 +272,10 @@ interface CliWords {
     readonly busy: (reason: string) => string
     readonly folder: string
     readonly remoteFlag: string
+    readonly remoteWithApp: string
     readonly pairFlag: string
     readonly remote: ServedWords
+    readonly menu: ServeMenuWords
     readonly serviceEnding: (reason?: string) => string
     readonly waiting: string
     /** Je Ordner aus `--folder`, wenn der Kern schon läuft; dahinter steht der Pfad. */
@@ -299,7 +304,7 @@ interface CliWords {
 
 export function cliWordsOf(language: Language): CliWords {
   const messages = messagesFor(language)
-  return { ...messages.agentCli, reasons: { ...reasonWords(messages), ...messages.agentCli.reasons } }
+  return { language, ...messages.agentCli, reasons: { ...reasonWords(messages), ...messages.agentCli.reasons } }
 }
 
 /** Der Exitcode einer Antwort: 0, sonst nach der Klasse des Grundes. */

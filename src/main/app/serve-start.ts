@@ -1,9 +1,10 @@
 /**
  * Was zwischen dem Start des Kerns und „bereit“ geschieht: Er öffnet die Ordner aus `--folder`, und mit `--remote` beginnt
- * danach die Freigabe (remote-control/85).
+ * danach die Freigabe (remote-control/85, 369). Ohne `--folder` öffnet er dafür die zuletzt offenen Projekte; gibt es
+ * keine, startet er trotzdem, und das Handy öffnet ein zuletzt benutztes.
  *
- * Ohne `--remote` bleibt ein Ordner, der seit der Prüfung in der CLI verschwand, einfach zu. Mit `--remote` gilt alles
- * oder nichts: Fehlt einer, gibt es keine Freigabe, und der Kern endet mit dem Grund.
+ * Ohne `--remote` bleibt ein Ordner, der seit der Prüfung in der CLI verschwand, einfach zu. Mit `--remote` gilt für
+ * genannte Ordner alles oder nichts: Fehlt einer, gibt es keine Freigabe, und der Kern endet mit dem Grund.
  */
 import type { RemoteServeReason } from '../../shared/agent-api/own-commands'
 import { absolutePath, type AbsolutePath } from '../../shared/brands'
@@ -16,6 +17,8 @@ import type { ServeRun } from './serve-run'
 interface ServeStart {
   serve: Pick<ServeRun, 'folders' | 'remote'>
   opener: Pick<EnvironmentOpener, 'openWithoutWindow' | 'openEnvironments'>
+  /** Die Projekte, die zuletzt offen waren, in der App oder am Server. */
+  lastOpen(): readonly AbsolutePath[]
   /** Fehlt, solange dieses Programm keine Freigabe am Terminal kann. */
   share: ServeShare | undefined
   own(resource: Disposable): unknown
@@ -31,6 +34,7 @@ interface Started {
 export async function startServed({
   serve: { folders, remote },
   opener,
+  lastOpen,
   share,
   own,
   log
@@ -44,16 +48,17 @@ export async function startServed({
     await Promise.all(folders.map(open))
     return {}
   }
+  if (remote.refused) return { notShared: remote.refused }
   if (!share) return { notShared: 'remote-unavailable' }
   const projects: AbsolutePath[] = [...new Set(folders)].map(absolutePath)
-  const all = await Promise.all(projects.map(open))
+  const all = await Promise.all((projects.length > 0 ? projects : lastOpen()).map(open))
   // Wurde ein Ordner seit der Prüfung gegen einen Verweis getauscht, ist ein anderer offen als der gewählte.
   const chosen = projects.every((folder) => opener.openEnvironments().includes(folder))
-  if (projects.length === 0 || all.includes(false) || !chosen) return { notShared: 'folder-not-found' }
+  if (projects.length > 0 && (all.includes(false) || !chosen)) return { notShared: 'folder-not-found' }
   // Bleibt die lokale Tür zu, endet der Kern gleich: Dann beginnt auch keine Freigabe.
   if (!(await remote.doorOpen)) return {}
   try {
-    const shared = await share({ projects, pair: remote.pair })
+    const shared = await share({ pair: remote.pair })
     if ('reason' in shared) return { notShared: shared.reason }
     own(shared)
     return { share: shared }

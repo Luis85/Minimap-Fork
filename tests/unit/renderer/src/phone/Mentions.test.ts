@@ -124,6 +124,18 @@ it('nimmt mehrere, auch gleich benannte, lässt sie einzeln entfernen und schick
   expect(chosen(page)).toEqual([])
 })
 
+it('entfernt einen Eintrag, ohne die Tastatur zu schließen (remote-control/383)', async () => {
+  const page = await chat()
+  await choose(page, 'Alpha', 'index.ts')
+  page.get<HTMLElement>('textarea').element.focus()
+  const press = new MouseEvent('mousedown', { cancelable: true, bubbles: true })
+  button(page, 'index.ts entfernen').element.dispatchEvent(press)
+  expect(press.defaultPrevented).toBe(true)
+  await click(page, 'index.ts entfernen')
+  expect(chosen(page)).toEqual(['Suche'])
+  expect(document.activeElement?.tagName).toBe('TEXTAREA')
+})
+
 it('nimmt höchstens zehn', async () => {
   computer.finds.set(
     'viele',

@@ -33,6 +33,10 @@ const TIMERS: Record<string, string> = {
     'Der Branch der Arbeitskopie für die Ablage der Inbox, auch ohne Fenster (Agenten über MCP); git.branch-changed kommt nur vom Wächter eines Fensters.',
   'src/main/autopilot/guard-store.ts':
     'Die Sperre des Ordners kann ein anderer Prozess ohne Fenster freigeben, auch durch einen Absturz. Dafür gibt es kein Ereignis im Prozess der App.',
+  'src/main/diagnostics/main-thread.ts':
+    'Misst, ob der Hauptthread rechtzeitig wieder da ist (remote-control/313): Kommt der Takt zu spät, war er blockiert; das kann kein Ereignis melden.',
+  'src/main/diagnostics/performance-log.ts':
+    'Misst Last und Pausen des Hauptthreads, nur solange das Leistungsprotokoll an ist (remote-control/516); dass er stand, kann kein Ereignis melden.',
   'src/main/explorer/preview-watch.ts':
     'Stand der einen offenen Vorschau, auch bei Ersetzen und Verweisen (performance/01); files.changed folgt keinem Verweis.',
   'src/main/git/branch-watch.ts':
@@ -50,6 +54,7 @@ const TIMERS: Record<string, string> = {
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',
+  'src/main/device-sessions/routines.ts': 'Der tägliche Zeitplan richtet sich nach der Ortszeit des Rechners.',
   'src/main/device-sessions/wakes.ts':
     'Verknüpfungen eines Chats mit Abo (239): Was jemand am Rechner verknüpft, meldet kein Ereignis.',
   'src/main/sessions/native-automations.ts': 'Zeitpläne der Automationen nativer Sessions.',
@@ -80,6 +85,8 @@ const TIMERS: Record<string, string> = {
   'src/renderer/src/composables/use-git-bar-refresh.ts':
     'Stashes alle 5 s, solange der Abschnitt offen ist; git.* meldet Branch, Stand und Arbeitskopien, keinen Stash.',
   'src/renderer/src/composables/use-now.ts': 'Die eine Uhr der Oberfläche für relative Zeiten.',
+  'src/renderer/src/composables/use-pr-tickets.ts':
+    'Tickets des offenen Pull Requests alle 15 s, solange das Fenster zu sehen ist: Seine Akte ändern auch Agenten, Skripte und das Handy, und kein Ereignis meldet das (remote-control/531).',
   'src/renderer/src/composables/use-provider-quota.ts':
     'Kontingente der Anbieter alle 30 s; sie kommen von den Anbietern, der Katalog kennt sie nicht.',
   'src/renderer/src/composables/use-dom-event.ts':

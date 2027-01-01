@@ -248,6 +248,14 @@ describe('Ablagen der Verknüpfungen', () => {
     expect(new TextDecoder().decode(open.contents().get(path))).toBe(text)
   })
 
+  it('nimmt den Stand von vorhin nur für jemanden, der regelmäßig nachsieht (313)', async () => {
+    const { places, board } = setup()
+    const inFiles = vi.spyOn(board, 'inFiles')
+    await places.targets(root, chat, false, { follows: true })
+    await places.targets(root, chat, true)
+    expect(inFiles.mock.calls.map((call) => (call as unknown[])[3])).toEqual([{ follows: true }, undefined])
+  })
+
   it('sagt, was es nicht lesen konnte', async () => {
     const { parts } = setup()
     expect((await linkPlaces(parts, () => undefined).targets(root, chat, true)).unread).toEqual(['pull-request'])

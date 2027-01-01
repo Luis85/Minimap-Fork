@@ -109,18 +109,20 @@ function renewed(same: Subscription | undefined, to: SubscribedTo, order: Subscr
   return same ? { ...same, to: renew(same.to, to), once, until } : { id: randomUUID(), to, once, since: now, until }
 }
 
+/** Das Wecken der laufenden Freigabe, wenn sie dieses Projekt zeigt; ohne sie weckt niemand. */
+export type WakesOf = (root: string) => Wakes | undefined
+
 export function agentWakes(
   sessions: NativeSessions,
   { files, clock, events, log }: Pick<RemoteSources, 'files' | 'clock' | 'events' | 'log'>,
-  /** Das Wecken der laufenden Freigabe; ohne sie nichts. */
-  running: () => Wakes | undefined
+  wakesOf: WakesOf
 ): AgentWakes {
   const ask = askOnce('events', { clock, log })
 
   function chatOf({ environment, session }: OwnChat): { item: NativeItem; wakes: Wakes } | Missing {
     const found = sessions.find(environment, session)
     if ('reason' in found) return { reason: 'no-own-chat' }
-    const wakes = running()
+    const wakes = wakesOf(environment)
     return wakes ? { item: found.value, wakes } : { reason: 'unavailable' }
   }
   const eventsOf = ({ item, wakes }: { item: NativeItem; wakes: Wakes }): EventWakes => {
@@ -194,12 +196,12 @@ export function agentWakes(
     const kept = wakes.store.of(item.snapshot.sessionId)?.events
     if (kept && !kept.allowed) return 'not-allowed'
     if (kept && (!outsiders || kept.outsiders)) return 'approved'
-    return ask(item, subject, () => {
-      const now = running()
+    return ask(item, subject, (by) => {
+      const now = wakesOf(item.entry.environment)
       return (
         !!now &&
         'value' in
-          now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true, ...(outsiders && { outsiders }) })
+          now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true, by, ...(outsiders && { outsiders }) })
       )
     })
   }

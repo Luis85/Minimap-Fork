@@ -10,6 +10,7 @@ import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
 import { stopRunning } from '../../quit'
 import { createRemovalProtection } from '../pr-removal'
+import { namedChats } from '../named-chats'
 import { automaticTurns, composeStartupStatus, registeredChat } from '../provider-registry'
 import { endWithSessions } from '../session-servers'
 import { wireSessions } from '../session-wiring'
@@ -34,7 +35,10 @@ export function composeWorkPhase(
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
   const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files, events })
   const protectRemoval = createRemovalProtection(
-    { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
+    {
+      ...{ files, workContexts, ports: parts.pluginPorts, log },
+      ...{ prProfile: profile.pullRequests, workflows: profile.workflows }
+    },
     () => late.get('git')
   )
   const gitService = assembleGit({
@@ -89,9 +93,15 @@ export function composeWorkPhase(
   )
   own(sessions)
   own(endWithSessions(core.sessionServerFiles, localEvents))
-  const chat = { ...registeredChat(providers, core.nativeProvider.id, policy.allows), accountStop: policy.accountStop }
+  const chat = {
+    ...namedChats(registeredChat(providers, core.nativeProvider.id, policy.allows), base.mainThread),
+    accountStop: policy.accountStop
+  }
   const nativeSessions = own(
-    nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
+    nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts, [
+      ...profile.sessionRemains,
+      { name: 'work-contexts', clear: async (ids) => 'value' in (await workContexts.forgetSessions([...ids])) }
+    ])
   )
   late.bind({ sessions, actions, nativeSessions })
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
@@ -101,7 +111,7 @@ export function composeWorkPhase(
         automation: gitService.automation,
         github: parts.github,
         handedPulls: parts.handedPulls,
-        increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts }, profile),
+        increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts, log }, profile),
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),

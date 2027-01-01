@@ -4,6 +4,7 @@ import { createSessionRegister } from '@src/main/sessions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createTerminals } from '@src/main/terminal'
 import { absolutePath } from '@src/shared/brands'
+import type { AttachId } from '@src/shared/claude/claude-cli'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { sid } from '@tests/fakes/session-id'
@@ -54,6 +55,16 @@ it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder G
       writer: { by: 'terminal' }
     })
     expect(book.snapshot().records.map((row) => row.kind)).toEqual(['shell', 'terminal'])
+    // Eine Shell ist kein Chat; der Agent in der eigenen PTY schon (sessions/104).
+    expect(book.snapshot().records.map((row) => row.own)).toEqual([undefined, true])
+    // Der eine Weg jedes Starts mit `claude --bg`: Dialog, Katalog, Autopilot und Workflow (`startNewSession`).
+    const job = sid('hintergrund')
+    book.project(root, { id: job, cwd: root, lastActivity: 1, archived: false, status: 'running' })
+    expect(book.get(job)?.own).toBe(false)
+    terminals.beginStart(page, root, 'posix')({ id: job, attachId: 'abcd1234' as AttachId })
+    expect(book.get(job)?.own).toBe(true)
+    book.finish(job, 'exited')
+    expect(book.get(job)?.own).toBe(true)
     book.shutdown()
     for (const pty of [shell, direct]) {
       expect(pty.written).toEqual([])
@@ -61,7 +72,7 @@ it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder G
       expect(pty.kills).toEqual([])
       pty.exit()
     }
-    expect(book.snapshot().records.map((row) => row.reason)).toEqual(['exited', 'exited'])
+    expect(book.snapshot().records.map((row) => row.reason)).toEqual(['exited', 'exited', 'exited'])
   } finally {
     scopes.dispose()
     ptys.port.shutdown()

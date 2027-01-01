@@ -79,7 +79,7 @@ export const remotePulls = {
       review: 'Bereit zur Prüfung',
       merge: 'Fertig zum Übernehmen'
     },
-    chat: 'Chat arbeitet',
+    chat: 'Team arbeitet',
     autopilot: { running: 'Autopilot arbeitet', queued: 'Wartet auf Autopilot' },
     below: (count: number): string => `${count} darunter`,
     /** An einer zugeklappten Zeile. */
@@ -100,6 +100,83 @@ export const remotePulls = {
   acceptAt: { github: 'Auf GitHub übernehmen', 'azure-devops': 'In Azure DevOps übernehmen' },
   /** Im geöffneten: wer im eigenen Baum über und unter ihm steht. */
   family: { above: 'Übergeordnet', below: 'Untergeordnet' },
+  /** Checks am geöffneten: die eigenen und die des Projekts (checks/21). */
+  checks: {
+    own: 'Nur an dieser Arbeit',
+    project: 'Vom Projekt',
+    projectNote: 'Gelten bei jeder Arbeit. Ändern geht nur unter „Einstellungen“, „Checks“.',
+    none: 'Noch keine eigenen Checks.',
+    noMatch: 'Keine passenden Checks.',
+    filter: 'Kategorie oder Label',
+    done: 'Abgeschlossen. Checks lassen sich nur noch ansehen.',
+    noBranch: 'Eigene Checks gehen erst, wenn der Branch auf dem Rechner in einem Ordner liegt.',
+    noRight: 'Dieses Gerät darf Checks nur ansehen. Mehr erlaubst du am Rechner.',
+    toApprove: 'Freigeben',
+    toJudge: 'Beurteilen',
+    toRead: 'Lesen',
+    toOpen: 'Öffnen',
+    openOne: (word: string, title: string): string => `${word}: „${title}“`,
+    add: 'Check hinzufügen',
+    edit: 'Check ändern',
+    change: 'Ändern',
+    changeOne: (title: string): string => `„${title}“ ändern`,
+    remove: 'Löschen',
+    removeOne: (title: string): string => `„${title}“ löschen`,
+    removeAsk: (title: string): string => `„${title}“ löschen?`,
+    removeText: 'Der Check verschwindet aus dieser Arbeit. Seine früheren Läufe bleiben.',
+    /** Eine offene Gruppe des Projekts, die jede Arbeit selbst füllt (checks/25). */
+    group: {
+      none: 'Noch keine Checks',
+      progress: (passed: number, all: number): string => `${passed} von ${all} bestanden`,
+      add: 'Hinzufügen',
+      addTo: (title: string): string => `Zu „${title}“ hinzufügen`,
+      at: (title: string): string => `Gehört zu „${title}“. Ob das Pflicht ist, sagt die Gruppe.`
+    },
+    kind: 'Art',
+    kinds: { command: 'Befehl', confirm: 'Sichtprüfung', document: 'Dokument', remote: 'Läuft woanders' },
+    value: {
+      command: 'Befehl',
+      confirm: 'Was soll ein Mensch ansehen?',
+      document: 'Markdown-Datei im Projekt',
+      remote: 'Name der Prüfung auf dem Server',
+      run: 'Skript',
+      checks: 'Checks der Gruppe'
+    },
+    example: {
+      command: 'npm run lint',
+      confirm: 'Sieht die Liste am Handy richtig aus?',
+      document: 'DEFINITION_OF_DONE.md',
+      remote: 'Unit-Tests'
+    },
+    byAgent: 'Das ändert dein Agent.',
+    title: 'Titel',
+    category: 'Kategorie',
+    labels: 'Labels, mit Komma getrennt',
+    required: 'Pflicht vor dem Übernehmen',
+    commit:
+      'Speichern legt einen Commit im Branch an und pusht ihn. Die Prüfungen auf dem Server beginnen damit von vorn.',
+    missing: 'Fehlt noch.',
+    saved: (title: string): string => `„${title}“ gespeichert und gepusht.`,
+    removed: (title: string): string => `„${title}“ gelöscht und gepusht.`,
+    notPushed: 'Committet, aber nicht gepusht: Der Push gelang nicht, oder im Branch liegen noch andere Commits.',
+    /** Warum er blieb, wie er war. */
+    refused: {
+      gone: 'Diesen Check gibt es nicht mehr.',
+      'no-branch': 'Der Branch liegt auf dem Rechner in keinem Ordner.',
+      'pull-closed': 'Die Arbeit ist schon abgeschlossen.',
+      changed: 'Der Check wurde inzwischen geändert. Öffne ihn neu.',
+      exists: 'So heißt schon ein Check.',
+      invalid: 'Der Wert passt nicht. Ein Befehl steht in einer Zeile.',
+      referenced: 'Eine Gruppe nennt ihn noch. Bitte deinen Agenten, sie zu ändern.',
+      'no-document': 'Im Branch gibt es diese Markdown-Datei nicht.',
+      terminal:
+        'Hier geht ein Commit nur im Terminal: Das Projekt verlangt Hooks oder Signaturen, oder Branches werden gerade zusammengeführt.',
+      uncommitted: 'Die Datei ist geschrieben, aber der Commit gelang nicht. Versuch es noch einmal.',
+      failed: 'Nicht gespeichert.',
+      forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
+      uncertain: 'Keine Antwort vom Rechner. Prüfe die Liste, bevor du es noch einmal versuchst.'
+    }
+  },
   order: {
     toTop: 'Nach ganz oben',
     choose: 'Unterordnen …',
@@ -152,8 +229,41 @@ export const remotePulls = {
     cancelled: 'Abgebrochen',
     unknown: 'Unbekannt'
   },
+  /** Der Fortschritt mit seinen Tickets (532). */
+  progress: {
+    title: 'Fortschritt',
+    built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} gebaut`,
+    missing: 'Auf dem Rechner nicht gefunden, zählt als offen',
+    none: 'Noch keine Tickets verknüpft',
+    link: 'Tickets verknüpfen',
+    change: 'Tickets ändern',
+    ticketGone: 'Dieses Ticket ist nicht mehr verknüpft.'
+  },
+  /** Das Blatt zum Verknüpfen und Lösen (530). */
+  links: {
+    title: 'Tickets dieser Arbeit',
+    field: 'Nummer oder Titel',
+    linked: 'Verknüpft',
+    more: 'Weitere',
+    onlyUnlink: 'Dieses Gerät kann Tickets nur lösen. Mehr erlaubst du am Rechner.',
+    refused: {
+      gone: 'Diese Arbeit ist nicht mehr verfügbar.',
+      'no-ticket': 'Dieses Ticket gibt es auf dem Rechner nicht mehr.',
+      'no-record': 'Diese Arbeit steht nur bei der Plattform. Verknüpfen geht erst, wenn sie auf dem Rechner liegt.',
+      'pull-closed': 'Die Arbeit ist schon abgeschlossen.',
+      damaged: 'Ihre Angaben auf dem Rechner sind beschädigt oder widersprechen sich.',
+      'in-use': 'Am Rechner ändert sie gerade jemand. Noch einmal versuchen.',
+      failed: 'Nicht gespeichert.',
+      forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
+      uncertain: 'Keine Antwort vom Rechner. Noch einmal versuchen schadet nicht.'
+    }
+  },
+  /** Kurze Zeilen oben in den Details, die zum Ausführlichen führen. */
+  next: 'Nächster Schritt',
+  /** Blockiert, aber niemand sagt wodurch. */
+  unnamed: 'Ohne Angabe',
+  asks: 'Autopilot fragt',
   tickets: 'Tickets',
-  ticketUnread: 'Nicht lesbar',
   details: 'Details',
   branch: 'Branch',
   commits: (count: number, more: boolean): string => (count === 1 ? '1 Commit' : `${count}${more ? '+' : ''} Commits`),
@@ -174,8 +284,6 @@ export const remotePulls = {
   noComments: 'Keine Kommentare',
   noDiff: 'Kein Diff verfügbar',
   notRead: 'Kein Stand der Plattform',
-  without: (parts: string[], reason: string): string =>
-    parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
   /** Warum Angaben fehlen (`PrView.problem`). */
   problem: {
     limited: 'GitHub-Limit erreicht',

@@ -4,7 +4,7 @@
  */
 import { expect, it, vi } from 'vitest'
 import type { AppParts } from '@src/main/app/app-parts'
-import { serveCore } from '@src/main/app/serve-core'
+import { serveCore, serveProgram } from '@src/main/app/serve-core'
 import type { ServeRun } from '@src/main/app/serve-run'
 import type { AppIpcEvent } from '@src/main/ipc/sender'
 import type { AppShell } from '@src/main/ports/app-shell'
@@ -26,6 +26,8 @@ function failed(begun?: CoreHeldReason) {
     held: { now: () => begun, by: async () => 'session-running' },
     end,
     serverOn: true,
+    files: { log: '/logs/main.log', performance: '/logs/performance.log', events: '/events' },
+    performanceLog: { turn: vi.fn() },
     notShared: 'remote-failed',
     requests: { watch: vi.fn(), answer: () => 'gone' }
   })
@@ -45,4 +47,20 @@ it('endet nicht, solange in ihm selbst etwas läuft', async () => {
   await Promise.resolve()
   expect(end).not.toHaveBeenCalled()
   app.dispose()
+})
+
+it.each([
+  ['einer Session von Minimap', { MINIMAP_AGENT_TOKEN: `mma_${'x'.repeat(43)}` }, 'session-token'],
+  ['einem gewöhnlichen Terminal', {}, undefined]
+])('das Programm der App, selbst gestartet aus %s (369)', (_name, env, refused) => {
+  const parts = { platform: { id: 'linux' } } as AppParts
+  const shell = { whenReady: async () => {} } as Partial<AppShell<AppIpcEvent>> as AppShell<AppIpcEvent>
+  const channel = { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
+  const app = serveProgram(parts, shell, channel, ['serve', '--serve-remote', '--serve-pair'], env)
+  const run = () => compose.mock.lastCall![2] as ServeRun
+  const { remote } = run()
+  expect([remote?.pair, remote?.refused]).toEqual([true, refused])
+  app.dispose()
+  serveProgram(parts, shell, channel, ['serve'], env).dispose()
+  expect(run().remote).toBeUndefined()
 })

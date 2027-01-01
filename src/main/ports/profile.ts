@@ -45,14 +45,17 @@ export interface Profile {
   boardConfig: BoardConfig
   autopilot: AutopilotProfile
   windows: WindowProfile
+  routines: ProfileDocument
   automations: AutomationStore
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites
   chatReads: ChatReadStore
   chatGroups: ChatGroups
   chatOrder: import('./chat-order').ChatOrder
+  sessionAgents: import('./session-agents').SessionAgents
   pullOrder: import('./pull-order').PullOrder
   heldMessages: import('./held-messages').HeldMessages
+  answerSenders: import('./answer-senders').AnswerSenders
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes
   chatLinks: import('./chat-links').LinkMarks
@@ -66,6 +69,10 @@ export interface Profile {
   lastStand: import('./last-stand').LastStand
   calls: CallFiles
   sessionRegister: Required<SessionFile>
+  /** Was daraus mit einem gelöschten Chat geht (remote-control/382). */
+  sessionRemains: readonly import('./session-remains').SessionRemains[]
+  /** Favorit, Gelesen, Gruppen und Reihenfolge waren nicht zu lesen; es gilt ihr älterer Stand. */
+  wasChatListBroken: () => boolean
   /** Die Konten der Anbieter (mehrere-konten/02). */
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */

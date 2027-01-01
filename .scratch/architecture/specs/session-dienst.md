@@ -1,6 +1,6 @@
 # Der Session-Dienst: Entwurf
 
-**Entwurf des Architekten, 28. Dezember 2026**, gelesen am Stand `024e82762a`, nichts davon ausgeführt. Er füllt aus, was [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md) entscheidet, mit den Antworten des Nutzers E395 bis E402 im [Plan](zielarchitektur.md). Gebaut wird er mit den Tickets aus [Paket 20](../pakete/20-session-kern-zielbild.md), vor allem sessions/105 bis 109, 111 und 126.
+**Entwurf des Architekten, 28. Dezember 2026**, gelesen am Stand `024e82762a`, nichts davon ausgeführt. Am 30. Dezember auf `3067d0e078` an [ADR 0067](../../../docs/adr/0067-was-zu-einem-chat-gehoert.md) und die Ablage je Chat (remote-control/375) angepasst. Er füllt aus, was [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md) entscheidet, mit den Antworten des Nutzers E395 bis E402 im [Plan](zielarchitektur.md). Gebaut wird er mit den Tickets aus [Paket 20](../pakete/20-session-kern-zielbild.md), vor allem sessions/105 bis 109, 111 und 126.
 
 Der Dienst ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht. Er vergibt das Schreibrecht und schreibt als Einziger ins Register.
 
@@ -29,7 +29,7 @@ Der Dienst liegt in `src/main/sessions/session-service.ts` und hat drei getrennt
 
 Heute schreibt `flush()` erst im nächsten Microtask und protokolliert einen Fehler nur. Der Dienst braucht ein `commit()`, das ein Ergebnis zurückgibt. Scheitert es, startet nichts; der Grund heißt `storage`.
 
-Bei einer nativen Session mit erstem Auftrag steht der Auftrag in `native-sessions.json`, nachdem der Eintrag gespeichert ist und bevor „übergeben“ vermerkt wird.
+Bei einer nativen Session mit erstem Auftrag steht der Auftrag in der Datei des Chats, nachdem der Eintrag gespeichert ist und bevor „übergeben“ vermerkt wird.
 
 | Absturz | Was danach gilt |
 | --- | --- |
@@ -69,7 +69,9 @@ Das Muster für den Beleg gibt es schon: `turnOwners` und `TurnProcess` (`src/ma
 
 **Anhalten (`stop`, E399):** zuerst sanft. Endet der Prozess nach einigen Sekunden nicht, lautet die Antwort „reagiert nicht“. Hart beendet ihn Minimap nur auf Klick des Nutzers (`force`, mit `killTree`).
 
-**Löschen (`remove`, E400, E402):** Arbeitet der Chat, wird er nach einer Frage zuerst angehalten. Scheitert das, wird nichts gelöscht. Dann geht es in dieser Folge: den Vermerk „wird gelöscht“ speichern, den Verlauf aus `native-sessions.json` nehmen, das Gespräch beim Anbieter löschen, falls gewählt, den Eintrag entfernen. Nach einem Absturz führt der Dienst das Löschen zu Ende. Bei Ollama geht das Gespräch immer mit.
+**Löschen (`remove`, E400, E402):** Arbeitet der Chat, wird er nach einer Frage zuerst angehalten. Scheitert das, wird nichts gelöscht. Danach gilt ADR 0067, und das ist für native Chats schon gebaut (remote-control/382): Der Speicher der Chats merkt zuerst die Kennung vor, dann räumt `src/main/sessions/chat-remains.ts` die übrigen Bestände, den Eintrag im Register und bei Ollama das Gespräch. Nach einem Abbruch räumt der nächste Start zu Ende.
+
+Der Dienst baut keinen zweiten Löschweg und keinen eigenen Vermerk am Eintrag. `remove` hält den Chat an, prüft das Schreibrecht und ruft diesen Weg. Neu bleiben das Anhalten vorher, Terminal-Sessions und die ausdrückliche Wahl, das Gespräch beim Anbieter mitzulöschen (E378). `begin` und `resume` fragen den Vermerk unmittelbar vor der Übergabe: Unter einer gelöschten Kennung startet nichts.
 
 ## Umstellen ohne zwei Schreiber
 
@@ -101,7 +103,7 @@ Je Aufrufer ist das ein Kriterium in sessions/106 und 107.
 
 - Es gibt keinen Umzug auf einmal. Neue Felder stehen nur im Register; dort schützt sie sessions/102.
 - Entwürfe fasst der Dienst nicht an (sessions/110).
-- Eine ältere App zeigt einen halb gelöschten Chat wieder an. Das kommt mit dem Code in `docs/breaking-changes.md`.
+- Den Rückweg für Chats beschreiben ADR 0067 und remote-control/375. Eine ältere App zeigt einen halb gelöschten Chat wieder an. Das kommt mit dem Code in `docs/breaking-changes.md`.
 
 ## Offen
 

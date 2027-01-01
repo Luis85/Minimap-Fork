@@ -7,6 +7,7 @@ import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRowDrag } from '../../composables/use-row-drag'
+import { contactLabel } from '../../inbox/agent-chats'
 import { pullNumber } from '../../pulls/pull-words'
 import { groupSpot, type ChatGroup, type RowPart } from '../../sessions/session-groups'
 import type { RemoteRow } from '../../../../../shared/remote'
@@ -39,12 +40,14 @@ const emit = defineEmits<{
   step: [from: number, by: -1 | 1]
   show: [row: RemoteRow, part: RowPart]
 }>()
-const { navigation, opened, groups } = usePhone()
+const { navigation, opened, groups, owners } = usePhone()
 const { selected } = opened
 const { device } = useConnection()
 const t = useRemoteText()
 const title = computed(() => {
   const { group } = props
+  // Der Abschnitt darüber nennt ihn und zählt mit.
+  if (group.by === 'agent') return undefined
   if (group.by === 'favorite') return t.value.chats.favorites
   if (group.by === 'project') return group.project
   if (group.by === 'own') return group.group?.name ?? t.value.groups.rest
@@ -62,6 +65,10 @@ function without({ project, pull }: RemoteRow, branch = false): ('project' | 'pu
       : []),
     ...(group.by === 'pull' && group.pull?.id === pull?.id ? (['pull'] as const) : [])
   ]
+}
+function agentFor(tree: ChatTree): string | undefined {
+  const agent = props.group.by === 'agent' ? undefined : owners.agentOf(tree)
+  return agent && contactLabel(agent, owners.projectOf(tree.root)?.contacts ?? [])
 }
 /** Diese Gespräche zeigen alle Zweige. */
 const unfolded = ref<ReadonlySet<string>>(new Set())
@@ -142,6 +149,7 @@ function fold({ root }: ChatTree): void {
             :without="without(tree.root)"
             :selected="tree.root.id === selected"
             :hides="hides(tree)"
+            :agent="agentFor(tree)"
             @open="navigation.go({ tab: 'chats', session: tree.root })"
           />
           <UButton

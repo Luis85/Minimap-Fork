@@ -65,7 +65,7 @@ export const remotePulls: typeof german = {
       review: 'Ready for review',
       merge: 'Ready to accept'
     },
-    chat: 'Chat is working',
+    chat: 'Team is working',
     autopilot: { running: 'Autopilot working', queued: 'Waiting for Autopilot' },
     below: (count: number): string => `${count} below`,
     waitsBelow: (count: number): string => (count === 1 ? '1 below needs you' : `${count} below need you`),
@@ -80,6 +80,80 @@ export const remotePulls: typeof german = {
   openAt: { github: 'View on GitHub', 'azure-devops': 'View in Azure DevOps' },
   acceptAt: { github: 'Accept on GitHub', 'azure-devops': 'Accept in Azure DevOps' },
   family: { above: 'Above', below: 'Below' },
+  checks: {
+    own: 'Only on this work',
+    project: 'From the project',
+    projectNote: 'They apply to all work. Change them under “Settings”, “Checks”.',
+    none: 'No checks of its own yet.',
+    noMatch: 'No matching checks.',
+    filter: 'Category or label',
+    done: 'Finished. You can only view its checks.',
+    noBranch: 'Adding checks needs a folder with this branch on the computer.',
+    noRight: 'This device can only view checks. Allow more on the computer.',
+    toApprove: 'Approve',
+    toJudge: 'Judge',
+    toRead: 'Read',
+    toOpen: 'Open',
+    openOne: (word: string, title: string): string => `${word}: “${title}”`,
+    add: 'Add check',
+    edit: 'Change check',
+    change: 'Change',
+    changeOne: (title: string): string => `Change “${title}”`,
+    remove: 'Delete',
+    removeOne: (title: string): string => `Delete “${title}”`,
+    removeAsk: (title: string): string => `Delete “${title}”?`,
+    removeText: 'The check disappears from this work. Its earlier runs stay.',
+    /** Eine offene Gruppe des Projekts, die jede Arbeit selbst füllt (checks/25). */
+    group: {
+      none: 'No checks yet',
+      progress: (passed: number, all: number): string => `${passed} of ${all} passed`,
+      add: 'Add',
+      addTo: (title: string): string => `Add to “${title}”`,
+      at: (title: string): string => `Belongs to “${title}”. The group says whether that is required.`
+    },
+    kind: 'Kind',
+    kinds: { command: 'Command', confirm: 'Visual check', document: 'Document', remote: 'Runs elsewhere' },
+    value: {
+      command: 'Command',
+      confirm: 'What should a human look at?',
+      document: 'Markdown file in the project',
+      remote: 'Name of the check on the server',
+      run: 'Script',
+      checks: 'Checks of the group'
+    },
+    example: {
+      command: 'npm run lint',
+      confirm: 'Does the list look right on the phone?',
+      document: 'DEFINITION_OF_DONE.md',
+      remote: 'Unit tests'
+    },
+    byAgent: 'Your agent changes this.',
+    title: 'Title',
+    category: 'Category',
+    labels: 'Labels, separated by commas',
+    required: 'Required before merging',
+    commit: 'Saving adds a commit to the branch and pushes it. The checks on the server start over.',
+    missing: 'Still missing.',
+    saved: (title: string): string => `“${title}” saved and pushed.`,
+    removed: (title: string): string => `“${title}” deleted and pushed.`,
+    notPushed: 'Committed but not pushed: the push failed, or the branch has other unpushed commits.',
+    refused: {
+      gone: 'This check no longer exists.',
+      'no-branch': 'No folder on the computer has this branch.',
+      'pull-closed': 'The work is already finished.',
+      changed: 'The check has changed in the meantime. Open it again.',
+      exists: 'A check already has this title.',
+      invalid: 'The value does not fit. A command is a single line.',
+      referenced: 'A group still names it. Ask your agent to change the group.',
+      'no-document': 'The branch has no such Markdown file.',
+      terminal:
+        'Commits here only work in the terminal: the project needs hooks or signatures, or branches are being combined.',
+      uncommitted: 'The file is written, but the commit failed. Try again.',
+      failed: 'Not saved.',
+      forbidden: 'This device may not do that. Check its rights on the computer.',
+      uncertain: 'No answer from the computer. Check the list before you try again.'
+    }
+  },
   order: {
     toTop: 'Move to top',
     choose: 'Put under …',
@@ -126,8 +200,38 @@ export const remotePulls: typeof german = {
     cancelled: 'Cancelled',
     unknown: 'Unknown'
   },
+  progress: {
+    title: 'Progress',
+    built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} built`,
+    missing: 'Not found on the computer, counts as open',
+    none: 'No tickets linked yet',
+    link: 'Link tickets',
+    change: 'Change tickets',
+    ticketGone: 'This ticket is no longer linked.'
+  },
+  links: {
+    title: 'Tickets of this work',
+    field: 'Number or title',
+    linked: 'Linked',
+    more: 'More',
+    onlyUnlink: 'This device can only unlink tickets. Allow more on the computer.',
+    refused: {
+      gone: 'This work is no longer available.',
+      'no-ticket': 'This ticket no longer exists on the computer.',
+      'no-record': 'This work only exists on the platform. Linking works once it is on the computer.',
+      'pull-closed': 'The work is already finished.',
+      damaged: 'Its data on the computer is damaged or contradictory.',
+      'in-use': 'Someone is changing it on the computer right now. Try again.',
+      failed: 'Not saved.',
+      forbidden: 'This device is not allowed to do that. Check its access on the computer.',
+      uncertain: 'No answer from the computer. Trying again does no harm.'
+    }
+  },
+  next: 'Next step',
+  /** Blockiert, aber niemand sagt wodurch. */
+  unnamed: 'Not named',
+  asks: 'Autopilot asks',
   tickets: 'Tickets',
-  ticketUnread: 'Not readable',
   details: 'Details',
   branch: 'Branch',
   commits: (count: number, more: boolean): string => (count === 1 ? '1 commit' : `${count}${more ? '+' : ''} commits`),
@@ -145,8 +249,6 @@ export const remotePulls: typeof german = {
   noComments: 'No comments',
   noDiff: 'No diff available',
   notRead: 'Nothing read from the platform',
-  without: (parts: string[], reason: string): string =>
-    parts.length ? `Without ${new Intl.ListFormat('en').format(parts)}: ${reason}` : reason,
   problem: {
     limited: 'GitHub limit reached',
     offline: 'Platform not reachable',

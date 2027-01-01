@@ -77,17 +77,19 @@ export function prepareProcess(
   // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80). Jede Zeile auch auf
   // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (architecture/120).
   // Ohne Fenster nicht: Dort gehört stdout den Ereignissen von `minimap autopilot` und `minimap serve`.
-  const { log, requests, traces } = processLog(
+  const { log, requests, traces, mainThread } = processLog(
     appFiles.logFolder(),
     parts.env,
     { ...appFiles.info(), platform: platform.id },
-    !headless && !serve
+    !headless && !serve,
+    appFiles.programFolder()
   )
   failure.log = log
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
   const lifecycle = createLifecycle(log)
   failure.lifecycle = lifecycle
   const { own } = lifecycle
+  own(mainThread.start())
   const locks = parts.autopilotLocks && own(parts.autopilotLocks(appFiles.file('autopilot-locks')))
   const local = headless && localOwner(() => lifecycle.alive)
   if (headless && !locks?.acquire(headless.root)) {
@@ -95,5 +97,5 @@ export function prepareProcess(
     return { locked: true as const, lifecycle }
   }
 
-  return { locked: false as const, local, locks, appFiles, log, requests, traces, lifecycle, own }
+  return { locked: false as const, local, locks, appFiles, log, requests, traces, mainThread, lifecycle, own }
 }

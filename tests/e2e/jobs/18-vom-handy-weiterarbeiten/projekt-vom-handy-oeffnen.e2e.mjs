@@ -8,7 +8,7 @@ import {
   allowStarts,
   environment,
   connectPhone,
-  expectChats,
+  openSessions,
   panel,
   shareComputer,
   useStartState
@@ -50,7 +50,7 @@ nordlicht(() => {
         const opened = await waitUntil(() => windows().find((window) => !before.includes(window)), {
           timeoutMsg: 'Das Fenster von Nordlicht ging nicht auf.'
         })
-        await expectChats(phone.page)
+        await openSessions(phone.page)
         await expect(byRole('heading', projectName, phone.page)).toBeVisible()
         expect(windows()).toHaveLength(2)
         return opened

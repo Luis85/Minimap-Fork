@@ -243,7 +243,7 @@ function readEntry(raw: unknown, at: number, keeping: PageKeeping): EnvironmentS
   const records = new Map<string, StoredRecord>()
   const gone = readGone(entry['gone'], keeping)
   const over: InteractionId[] = []
-  const rule = { lives: keeping.lives, retention: keeping.retention() }
+  const rule = { ...keeping, retention: keeping.retention() }
   const interactions = entry['interactions']
   if (interactions !== undefined && !isRecord(interactions))
     quarantine.push({ kind: 'interaction', key: '', at, data: interactions })

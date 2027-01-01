@@ -11,6 +11,7 @@ import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
 import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './mentions'
 import { remotePublication } from './publish'
+import { remoteQuestion } from './question'
 import { remotePull } from './pulls'
 import { startRefusal } from './start-refusal'
 import { startStep } from './start-steps'
@@ -34,6 +35,12 @@ export const remotePaths = {
   /** Was zum letzten Update der App zu sagen ist. */
   update: '/update',
   pulls: '/pulls',
+  /** Bitten um eine Freigabe: GET liest sie, POST entscheidet eine (`./grants`). */
+  grants: '/grants',
+  /** Die Checks der Projekte lesen; ein Auftrag dazu geht an dieselbe Adresse (`./checks`). */
+  checks: '/checks',
+  /** Bitten der Agenten um Zugriff: GET liest sie, POST entscheidet eine (`./checks`). */
+  access: '/access',
   /** Dieselbe Liste, dazu Epics und Features. */
   pullFeatures: '/pull-features',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
@@ -51,16 +58,20 @@ export const remotePaths = {
   handover: '/handover',
   /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
   arrange: '/arrange',
+  /** Tickets mit einem Pull Request verknüpfen oder lösen (`./pull-tickets`) und ein eigener Check (`./pull-checks`); eine offene Gruppe (`./checks`). */
+  ...{ pullTickets: '/pull-tickets', pullChecks: '/pull-checks', checkGroups: '/check-groups' },
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
   /** Welche Session das Handy gerade zeigt (`./sight`). */
   sight: '/sight',
   /** Bis wohin ein Chat zu sehen war (`./seen`). */
   seen: '/seen',
+  /** Die Antwort auf die Frage eines Agenten (`./question`); Sessions an einen Agenten hängen oder lösen (`./agent-sessions`). */
+  ...{ answer: '/answer', assign: '/assign' },
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
-  /** Ebenso die Agenten der Projekte. */
-  agents: '/agents',
+  /** Agenten und Routinen der Projekte. */
+  ...{ agents: '/agents', routines: '/routines' },
   /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
   pages: '/pages'
 } as const
@@ -83,7 +94,14 @@ export const remoteItems = {
   pull: '/pull/',
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',
-  pullSessions: '/pull-sessions/',
+  /** Seine Sessions, und ein verknüpftes Ticket zum Lesen, wie `pullTicketPath` es schreibt (`./pull-tickets`). */
+  ...{ pullSessions: '/pull-sessions/', pullTicket: '/pull-ticket/' },
+  /** Projekt und Check, bei einem eigenen auch der Pull Request, wie `checkContentPath` sie schreibt. */
+  checkContent: '/check-content/',
+  /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
+  checksOfPull: '/checks-of-pull/',
+  /** Projekt, Commit und Check, bei einem eigenen auch der Pull Request, wie `checkDocumentPath` sie schreibt. */
+  checkDocument: '/check-document/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',
@@ -116,27 +134,6 @@ export const findPath = (scope: FindScope, query: string): string => {
 /** Die Kennung hinter `item`, wenn die Adresse dazu gehört. */
 export const idIn = (item: string, url: string): string | undefined =>
   url.startsWith(item) ? url.slice(item.length) : undefined
-
-/**
- * Die Antwort (404) auf einen Weg, den `minimap serve --remote` nicht anbietet; die App schickt sie nie.
- * Es geschah sicher nichts, und das Handy kann sagen, warum.
- */
-export const NOT_SERVED = JSON.stringify({ reason: 'not-served' })
-
-/** Was der Strom der Änderungen beim Öffnen über das Gerät und den Rechner sagt. */
-export const remoteHeaders = {
-  device: 'X-Minimap-Device',
-  control: 'X-Minimap-Control',
-  start: 'X-Minimap-Start',
-  /** Ob der Rechner Pull Requests anbietet. */
-  pulls: 'X-Minimap-Pulls',
-  /** Ob er eine Inbox und ihre Agenten anbietet. */
-  inbox: 'X-Minimap-Inbox',
-  /** Er läuft als `minimap serve --remote` und bietet weniger an (remote-control/146). */
-  served: 'X-Minimap-Served',
-  /** Die Fassung der Seite, die der Rechner jetzt ausliefert (remote-control/123). */
-  page: 'X-Minimap-Page'
-} as const
 
 const uuid = v.pipe(v.string(), v.uuid())
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
@@ -238,6 +235,7 @@ export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' |
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
  * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
  * `no-name`: Der neue Name ist leer. `no-item`: Einträge, die mitgehen sollten (`missing`), gibt es nicht mehr.
+ * `forbidden`: Dieser Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht für Freigaben.
  */
 export const remoteRefused = v.object({
   reason: v.picklist([
@@ -251,14 +249,15 @@ export const remoteRefused = v.object({
     'failed',
     'no-file',
     'no-name',
-    'no-item'
+    'no-item',
+    'forbidden'
   ]),
   missing: v.optional(v.array(missingRef))
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | v.InferOutput<typeof remoteRefused>
 /** Warum ein Terminal eine Eingabe nicht annahm; Autopilot, Weckruf, Name und Einträge gibt es nur an Chats der App. */
-export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item'>
+export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item' | 'forbidden'>
 export type TerminalReceipt = { value: true } | { reason: TerminalRefusal }
 
 // Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.
@@ -300,8 +299,8 @@ export const remoteRow = v.object({
   lapsed: v.optional(v.number()),
   /** Ein Favorit; er steht in der Übersicht oben. */
   favorite: v.optional(v.literal(true)),
-  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
-  group: v.optional(v.string()),
+  /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`), die Adresse ihres Agenten (`./agent-sessions`), den es nicht mehr geben muss, und das offene Projekt einer Session ohne `projectId`. */
+  ...{ group: v.optional(v.string()), agent: v.optional(v.string()), home: v.optional(v.string()) },
   /** Der Agent schrieb oder fragte, seit zuletzt jemand das Ende sah (remote-control/294). */
   unread: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */
@@ -386,6 +385,8 @@ export const endingReasons = [
   'step-limit',
   'context-full',
   'output-limit',
+  // Der Agent rührte sich zu lange nicht (remote-control/445).
+  'timeout',
   'server-crashed'
 ] as const
 
@@ -413,9 +414,10 @@ export type RemoteContext = v.InferOutput<typeof remoteContext>
 /**
  * Warum wartende Nachrichten pausieren (remote-control/244, 251). `failed`: Zwei Läufe scheiterten nacheinander.
  * `blocked`: Der Chat nimmt sie gerade nicht an; sobald er es wieder kann, geht es von selbst weiter. `missing`: Ein
- * Eintrag, der mitgehen soll, ist nicht mehr da.
+ * Eintrag, der mitgehen soll, ist nicht mehr da. `right`: Der Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht
+ * für Freigaben.
  */
-const remotePause = v.picklist(['failed', 'blocked', 'missing'])
+const remotePause = v.picklist(['failed', 'blocked', 'missing', 'right'])
 export type RemotePause = v.InferOutput<typeof remotePause>
 
 const waitingMessage = v.object({
@@ -461,10 +463,15 @@ export const remoteView = v.object({
   /**
    * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
+   * `right`: Der Chat handelt ohne Rückfrage, und dem Gerät, das ihn wecken lässt, fehlt inzwischen das Recht (368).
    */
-  wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  wake: v.optional(
+    v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run', 'right'])) })
+  ),
   /** Die tägliche Uhrzeit, zu der Minimap ihn weckt (139); `halted` wie bei `events`. */
-  daily: v.optional(v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run'])) })),
+  daily: v.optional(
+    v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run', 'right'])) })
+  ),
   /**
    * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
    * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
@@ -472,7 +479,7 @@ export const remoteView = v.object({
   events: v.optional(
     v.object({
       allowed: v.boolean(),
-      halted: v.optional(v.picklist(['day', 'run'])),
+      halted: v.optional(v.picklist(['day', 'run', 'right'])),
       /** Seine offene Wiedervorlage (139). */
       again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
       items: v.array(
@@ -509,8 +516,12 @@ export const remoteView = v.object({
   /** Im letzten Auftrag lehnte Minimap eine Rückfrage ab, weil die Freigabe am Server geendet hatte (151). */
   unanswered: v.optional(v.literal(true)),
   requests: v.optional(v.array(remoteRequest)),
+  /** Die Fragen, die sein Agent als eigene Ansicht stellt (431), offene zuerst; auch beantwortete, damit jedes Gerät die Antwort zeigt. */
+  questions: v.optional(v.array(remoteQuestion)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),
+  /** In diesem Chat geht etwas ohne Rückfrage; ein Gerät ohne das Recht für Freigaben schreibt dort nicht (368). */
+  unasked: v.optional(v.literal(true)),
   /** Der Entwurf, wenn die Session eine Idee ist (remote-control/21). */
   draft: v.optional(remoteDraft),
   /** Der Draft-PR dieser Idee (remote-control/22). */

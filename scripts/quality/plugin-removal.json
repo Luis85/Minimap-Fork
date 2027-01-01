@@ -92,6 +92,7 @@
       "src/shared/i18n/en/studio-design-systems.ts",
       "src/shared/i18n/en/studio.ts",
       "src/shared/studio/menu-commands.ts",
+      ".scratch/studio-methoden/prototype/deliverables/**",
       "tests/unit/shared/plugins/design-studio.test.ts",
       "tests/unit/main/ipc/plugins/design-studio.test.ts",
       "tests/unit/main/ipc/plugins/design-studio/**",
@@ -261,6 +262,7 @@
       ".scratch/kontakte/prototype/kontakte/**",
       ".scratch/composer/prototype/aktueller-stand/**",
       ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
+      ".scratch/composer/prototype/aktueller-stand/inbox/**",
       "src/shared/plugins/inbox/**",
       "src/main/ipc/plugins/inbox/**",
       "src/renderer/src/plugins/inbox/**",
@@ -603,6 +605,26 @@
       "tests/unit/renderer/src/components/diagrams/**"
     ]
   },
+  "checks": {
+    "files": [
+      "src/shared/plugins/checks/**",
+      "src/main/ipc/plugins/checks/**",
+      "src/renderer/src/plugins/checks/**",
+      "src/shared/checks/**",
+      "src/main/checks/**",
+      "src/shared/i18n/*/checks.ts",
+      "src/shared/i18n/*/check-durations.ts",
+      "src/renderer/src/composables/use-check-metrics.ts",
+      "src/renderer/src/composables/use-check-words.ts",
+      "src/renderer/src/components/checks/**",
+      "tests/unit/renderer/src/components/checks/**",
+      "tests/unit/shared/checks/**",
+      "tests/unit/shared/plugins/checks.test.ts",
+      "tests/unit/main/checks/**",
+      "tests/unit/main/ipc/plugins/checks/**",
+      "tests/unit/main/app/serve-core.checks.test.ts"
+    ]
+  },
   "worktrees": {
     "files": [
       "src/renderer/src/components/work-contexts/WorktreeGroup.vue",
@@ -743,6 +765,9 @@
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
       "tests/unit/renderer/src/plugins/pull-requests/**",
       "tests/unit/shared/plugins/pull-requests/**",
+      "tests/unit/shared/workflows/pull-events.test.ts",
+      "tests/unit/main/ipc/plugins/pull-request-capabilities.testutil.ts",
+      "tests/unit/main/ipc/plugins/pull-request-sessions.test.ts",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
     ],

@@ -1,3 +1,4 @@
+import type { AnswerSenders } from './answer-senders'
 import type { Disposable } from './disposable'
 import type { InteractionStore, PageKeeping } from './interaction-store'
 import type { ProfileDocument } from './profile-document'
@@ -20,6 +21,8 @@ export interface InteractionProfile {
    * entscheidet, wie lange sie bleiben (remote-control/256).
    */
   questions(sameEnvironment: (stored: string, asked: string) => boolean, keeping?: PageKeeping): InteractionStore
+  /** Von wem eine noch nicht zugestellte Antwort kam (remote-control/432); derselbe Bestand wie `Profile.answerSenders`. */
+  senders: AnswerSenders
   /** Die Wahl je Umgebung, ob Läufe den Server bekommen (Ticket 10). */
   settings: WatchedFolderDocument
   /** Verknüpfungen von Hand mit Feature und Ticket (Ticket 19). */

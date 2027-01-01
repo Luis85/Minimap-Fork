@@ -24,9 +24,9 @@ export function messageQueue({ heldMessages, log }: Pick<RemoteSources, 'heldMes
       const parts = [waiting.onChanged(listener), lapsed.onChanged(listener)]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
-    withdraw(item: NativeItem, id: string, sender?: string): RemoteReceipt {
-      const done = waiting.withdraw(item, id, sender)
-      return 'value' in done ? done : lapsed.withdraw(item, id, sender)
+    withdraw(item: NativeItem, id: string): RemoteReceipt {
+      const done = waiting.withdraw(item, id)
+      return 'value' in done ? done : lapsed.withdraw(item, id)
     },
     statusOf: (item: NativeItem, status: RemoteRow['status']): RemoteRow['status'] =>
       lapsed.statusOf(item, waiting.statusOf(item, status)),

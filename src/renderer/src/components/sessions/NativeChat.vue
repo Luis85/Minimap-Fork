@@ -37,7 +37,7 @@ const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
 const chat = useNativeChat(props.sessionId, props.pane)
 const { snapshot, observing, draft, draftConflict, capabilities, profileRefused, reason, contextProblem } = chat
-const { status, rows, usage, disconnected, refused, canSend, busy, grants } = chat
+const { status, rows, usage, disconnected, refused, canSend, busy, waits, grants } = chat
 const { submit, implement, interrupt, resume, acceptLogin, retry } = chat
 const drag = useDragStore()
 const activePane = computed(() => !props.pane || view.activePane === props.pane)
@@ -87,7 +87,8 @@ const inspecting = computed(() => reviewing.value !== undefined || browsing.valu
 const showHistory = computed(() => browsing.value && reviewing.value === undefined)
 const ready = computed(() => !observing.value && status.value === 'free')
 const canFind = computed(() => !inspecting.value && rows.length > 0)
-const editable = computed(() => !observing.value && status.value !== 'ended')
+/** Auch beim Wiederaufnehmen steht die Eingabe schon da, mit dem Ladezeichen. */
+const editable = computed(() => !observing.value && (status.value !== 'ended' || busy.value))
 const mailJobs = computed(() => mail.state.value?.jobs)
 const hasMail = computed(() => !!mailJobs.value?.length || !!mailDialog.value)
 const mailDisabled = computed(() => viewOnly.value || ended.value)
@@ -273,6 +274,7 @@ function quote(text: string) {
               :capabilities="capabilities"
               :can-send="canSend"
               :busy="busy"
+              :waits="waits"
               :grants="grants"
               :tokens="usage"
               :dropped-path="drag.marks.droppedPath"

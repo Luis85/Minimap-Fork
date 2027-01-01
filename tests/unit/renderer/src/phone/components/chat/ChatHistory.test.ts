@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import SessionView from '@src/renderer/src/phone/components/sessions/SessionView.vue'
 import { connectionKey, createConnection } from '@src/renderer/src/phone/composables/use-connection'
 import { createImages, imagesKey } from '@src/renderer/src/phone/composables/use-images'
+import { phoneKey } from '@src/renderer/src/phone/composables/use-phone'
 import { createSeen, seenKey } from '@src/renderer/src/phone/composables/use-seen'
 import { createNotifications, notificationsKey } from '@src/renderer/src/phone/composables/use-notifications'
 import type { RemoteView } from '@src/shared/remote'
@@ -52,6 +53,7 @@ async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteVie
       provide: {
         [imagesKey as symbol]: createImages(),
         [seenKey as symbol]: createSeen(),
+        [phoneKey as symbol]: { sessions: { drafts: new Map(), draftOf: () => '' } },
         [connectionKey as symbol]: connection,
         [notificationsKey as symbol]: createNotifications(() => 'Meldung')
       }

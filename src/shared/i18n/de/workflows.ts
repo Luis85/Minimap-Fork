@@ -1,3 +1,4 @@
+import { workflowGrants } from './workflow-grants'
 import { workflowMonitor } from './workflow-monitor'
 import { workflowEvidence } from './workflow-evidence'
 import { workflowLibrary } from './workflow-library'
@@ -16,6 +17,7 @@ export const workflows = {
   canvas: workflowCanvas,
   decision: workflowDecision,
   skill: workflowSkill,
+  grants: workflowGrants,
   skillDialog: workflowSkillDialog,
   title: 'Workflows',
   newWorkflow: 'Neuer Workflow',

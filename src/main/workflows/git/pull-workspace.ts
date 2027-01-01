@@ -110,7 +110,7 @@ async function existing(parts: Sources, root: AbsolutePath, branch: string) {
 export async function known(parts: Sources, input: Input, entry: Checkout): Promise<Prepared> {
   const { environment: root, command, pull } = input
   // Nach einem Merge ist es der eigene neue Branch, sonst der des Pull Requests.
-  const own = !!pull.mergedInto || entry.branch === pull.branch
+  const own = !!pull.mergedInto || !!pull.commit || entry.branch === pull.branch
   const valid = own && (await verified(parts, root, entry))
   // Beim Fortsetzen ist der Auftrag schon draußen: ungewiss, nicht wiederholbar.
   if (!valid) return command.kind === 'resume' ? { reason: 'changed' } : missing

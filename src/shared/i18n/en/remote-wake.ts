@@ -8,7 +8,12 @@ export const remoteWake: typeof german = {
   off: 'Stop waking',
   active: 'Wakes on its own',
   halted: 'Waking on hold',
-  reason: { limit: 'Woken five times in a row', run: 'Last prompt did not finish', day: 'Woken 30 times in 24 hours' },
+  reason: {
+    limit: 'Woken five times in a row',
+    run: 'Last prompt did not finish',
+    day: 'Woken 30 times in 24 hours',
+    right: 'The device lacks permission for approvals'
+  },
   daily: 'Wake daily',
   time: 'Time',
   again: (time) => `Once, ${time}`,
@@ -20,6 +25,7 @@ export const remoteWake: typeof german = {
   receivedMany: (count) => `${count} events received`,
   wokenDaily: 'Woken daily',
   wokenAgain: 'Follow-up',
+  wokenAnswer: 'Question answered',
   ask: {
     chat: (when) => `Wake this chat ${when}?`,
     on: (what) => `Wake this chat on “${what}”?`,

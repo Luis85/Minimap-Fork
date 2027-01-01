@@ -4,7 +4,12 @@
  * steht, gibt der Ort als Slot mit diesem Namen. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed } from 'vue'
+import { computed, provide, shallowRef, ref, watch } from 'vue'
+import type { InboxContact } from '../../../../../shared/inbox-view'
+import { composerField } from '../../composables/use-recipient-menu'
+import { useComposerAgent } from '../../composables/use-composer-agent'
+import AgentRecipient from '../agent-chats/AgentRecipient.vue'
+import AgentMessage from './AgentMessage.vue'
 import {
   COMPOSER_PLACES,
   composerWords,
@@ -23,7 +28,13 @@ const props = withDefaults(
   defineProps<{
     at: ComposerPlaceName
     ready: boolean
+    freeStart?: boolean
+    agentProject?: string | undefined
+    members?: InboxContact[] | undefined
+    recipient?: InboxContact | undefined
     locked?: boolean
+    /** Was hier schreibt, lädt noch. */
+    waits?: boolean
     allowed?: boolean
     words?: Partial<ComposerWords> | undefined
     images?: ImageInput | undefined
@@ -33,11 +44,38 @@ const props = withDefaults(
   }>(),
   { allowed: true, words: undefined, images: undefined }
 )
-defineEmits<{ device: []; send: []; interrupt: [] }>()
+const emit = defineEmits<{ recipient: [address: string]; device: []; send: []; interrupt: [] }>()
 const slots =
-  defineSlots<Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way', () => unknown>>>()
+  defineSlots<
+    Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way' | 'toolbar', () => unknown>>
+  >()
+provide(composerField, shallowRef<HTMLTextAreaElement | null>(null))
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
+const separate = computed(
+  () =>
+    ['question', 'talk-question', 'pull-question', 'terminal', 'busy-terminal'].includes(props.at) ||
+    !!props.images?.count ||
+    !!props.images?.mentions.list.length
+)
+
+const { contacts, recipient, direct, pick, reset } = useComposerAgent(
+  props,
+  () => separate.value,
+  (address) => emit('recipient', address)
+)
+const confirmation = ref('')
+function sent(name: string) {
+  reset()
+  confirmation.value = t.value.chats.people.sentTo(name)
+}
+watch(
+  [text, direct, () => props.at],
+  () => {
+    confirmation.value = ''
+  },
+  { flush: 'sync' }
+)
 const place = computed(() => COMPOSER_PLACES[props.at])
 const shown = computed(() => composerWords(props.at, t.value, props.words))
 const attachable = computed(() => (place.value.files ? props.images : undefined))
@@ -50,6 +88,7 @@ const frame = computed(() => ({
   disabled: (form.value && props.locked) || undefined
 }))
 /** Bei jedem Zeichnen gefragt: Ein Slot kommt oft erst mit der Antwort des Rechners, und das meldet Vue nicht. */
+const hasToolbar = () => !!slots.toolbar || contacts.value.length > 0
 function parts() {
   const above = place.value.above.filter((one) => slots[one])
   const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
@@ -66,7 +105,25 @@ function parts() {
     <p>{{ t.noRight }}</p>
     <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
+  <ScreenDock v-else-if="direct">
+    <p role="status" class="m-0 pb-1 text-sm text-muted empty:hidden">{{ confirmation }}</p>
+    <AgentMessage
+      :fresh="freeStart"
+      :focused="focused"
+      :key="direct"
+      v-model="text"
+      :separate="separate"
+      :project="direct"
+      :recipient="recipient"
+      :contacts="contacts"
+      :members="members"
+      :locked="!!locked"
+      @pick="pick"
+      @sent="sent"
+    />
+  </ScreenDock>
   <ScreenDock v-else v-bind="frame">
+    <p role="status" class="m-0 pb-1 text-sm text-muted empty:hidden">{{ confirmation }}</p>
     <slot name="keys" />
     <PhoneComposer
       v-model="text"
@@ -75,9 +132,9 @@ function parts() {
       :action="shown.button"
       :labelled="!!shown.button"
       :silent="place.button === 'none'"
-      :rests="place.rests"
       :ready="ready"
       :locked="locked"
+      :waits="waits"
       :focused="focused"
       :images="attachable"
       :images-wait="imagesWait"
@@ -85,6 +142,19 @@ function parts() {
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >
+      <template v-if="hasToolbar()" #toolbar>
+        <slot name="toolbar">
+          <AgentRecipient
+            :contacts="contacts"
+            :members="members"
+            :recipient="recipient"
+            :fresh="freeStart"
+            :standard="!members"
+            :disabled="!!locked"
+            @pick="pick"
+          />
+        </slot>
+      </template>
       <template v-for="part in parts()" :key="part.name" #[part.name]>
         <TargetChoice v-if="part.targets" />
         <slot v-for="one in part.slots" :key="one" :name="one" />

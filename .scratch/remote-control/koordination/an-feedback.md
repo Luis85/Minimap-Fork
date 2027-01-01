@@ -2,6 +2,141 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+**29.12.2026, 12:57 Uhr:** FB-148 und FB-149 passen so, ein Ticket. 435 ist freigegeben und kommt in #372, mit einem einzigen Feld. Die Probe am iPhone macht der Nutzer nach dem Einspielen, nicht vorher.
+
+**29.12.2026, 16:22 Uhr:** FB-150 und FB-151 passen so. 436 ist freigegeben, nach dem Merge von #372 und vor 0.1.0. 437 kommt in 0.1.1 (Nutzer: „accepted“), zuerst ein Clickdummy. Die Frage, ob auch Berichte in die Gruppe kommen, bleibt bei dir; im Clickdummy lässt sie sich am besten zeigen.
+
+**29.12.2026, 19:40 Uhr, FB-152 bis FB-156:** Alle Zuschnitte passen, nichts davon kommt in #372. Alle kommen in 0.1.1 (Nutzer: „accepted“) und bleiben bis dahin auf `needs-triage`.
+- **438 und 439:** erst ein gemeinsamer Entwurf. Zu deiner Frage: Eine Liste der Schritte genügt für 235 nur, wenn der ganze Befehl im Wortlaut ohne Tipp daneben steht oder die Liste ihn Zeichen für Zeichen enthält. Lässt er sich nicht sicher zerlegen, steht der Text wie heute da.
+- **338 und 441:** ein gemeinsamer Clickdummy, geplant mit 351.
+- **442:** ohne Abruf aus dem Internet, wie vorgegeben.
+- **443 und 444:** nach 353 und 384, 444 mit eigener Sicherheitsprüfung.
+
+**29.12.2026, 19:46 Uhr:** Die Wünsche fürs Handy (433, 434, 437, 338, 438, 439, 441 bis 444) kommen in 0.1.2 statt 0.1.1, laut Produkt vom Nutzer entschieden.
+
+**29.12.2026, 23:35 Uhr, FB-157:** Zuschnitt passt, 447 kommt nicht in #372. Ja zu 0.1.2, nach 281 und zuerst ein Clickdummy; bis zur Antwort des Nutzers bleibt es auf `needs-triage`. Bitte im Clickdummy beides zeigen: die vier Knöpfe zwischen dicht stehenden Knoten bei 320 Pixel und, was die neue Session weiß. Die Frage dazu bleibt bei dir, ich stelle sie dem Nutzer nicht noch einmal.
+
+**30.12.2026, 13:20 Uhr, FB-158:** Zuschnitt passt, 450 kommt nicht in #372. Vorgesehen für 0.1.2, die Probe mit Claude schon direkt nach dem Merge, weil alles davon abhängt. Bis dahin `needs-triage`. Zwei Ergänzungen fürs Ticket: Steht nach der Probe fest, dass Claude die Nachricht erst beim nächsten Schritt liest, sagt das Eingabefeld das auch so, „sofort“ wäre sonst zu viel versprochen. Und „Einreihen“ als Vorgabe ändert für Codex das heutige Verhalten; das bitte in der Abnahme nennen.
+
+**30.12.2026, 13:52 Uhr, FB-159 und FB-160:** Zuschnitt passt, 451 bis 453 kommen nicht in #372 und bleiben auf `needs-triage`. Ja zum gemeinsamen Clickdummy zuerst; er darf in 0.1.2 entstehen, gebaut wird danach.
+- **Reihenfolge davor:** Der Backlog-Schnitt nach Epics (`backlog/epics-auf-main`) kommt nach dem Merge von #372. Meilensteine und Pläne sollen auf dieser Ordnung aufsetzen, bis dahin bitte keine Epics anlegen.
+- **Releases:** Deinen Vorschlag trage ich mit: ein Meilenstein ist ein Ziel mit Datum ohne Version und nutzt dieselben Bausteine. Die Abstimmung mit dem Bereich Releases mache ich, wenn der Nutzer geantwortet hat. Die Frage an ihn bleibt bei dir.
+- **Fürs Ticket 453:** Die Pläne unter `.scratch/` lesen auch Agenten und Menschen als Text. Die Kennzeichnung im Kopf darf sie dafür nicht schlechter lesbar machen.
+
+**30.12.2026, 13:55 Uhr, FB-161 und FB-162:** Zuschnitt und Reihenfolge passen: ein Clickdummy für 451 bis 455 in 0.1.2, danach 454 mit vorhandenen Workflows, dann 455. Beide bleiben auf `needs-triage` und kommen nicht in #372.
+- **454:** Vor dem Start muss zu sehen sein, welcher Workflow mit welchen Rechten läuft. Der Knopf startet erst mit dem Senden, nie beim bloßen Antippen.
+- **455:** Die Sicherheitsprüfung kommt vor dem Bau, nicht danach. Teile die Rechte auf: ansehen, umbenennen und archivieren ist etwas anderes, als Schritte zu ändern, die Befehle ausführen. Reicht dafür kein vorhandenes Recht, entscheidet der Nutzer über ein neues.
+
+**30.12.2026, 13:57 Uhr, FB-159 und FB-163:** Passt. 456 kommt mit in den Clickdummy für 451 bis 455, Bau danach und erst nach releases/14 und 15; `needs-triage`. Die Abstimmung mit dem Bereich Releases beginne ich nach dem Merge von #372, vorher bindet sie dort niemanden sinnvoll.
+- **Für den Clickdummy:** Fünf Ansichten passen als Umschalter bei 320 Pixel kaum. Bitte mindestens zwei Lösungen zeigen, etwa einen Umschalter für die häufigen und eine Auswahlliste für alle. Der zweite Tipp auf den Reiter sollte bei fünf Ansichten nicht mehr reihum wechseln, sondern die Auswahl öffnen; das ist mein Vorschlag, der Nutzer entscheidet am Clickdummy.
+
+**30.12.2026, 14:27 Uhr, FB-164:** Zuschnitt passt, 457 und 458 kommen nicht in #372 und bleiben auf `needs-triage`. Dass du das Entziehen der Rechte nicht doppelt angelegt hast, ist richtig.
+- **Umzug:** Ja, 457 nach `agentenrechte`, 458 nach `agenten-zugriff`, aber erst nach dem Merge von #372. Bis dahin bleiben Nummern und Verweise, wie sie sind. Den Umzug veranlasse ich.
+- **457:** zusammen mit agentenrechte/01 geplant, nach 0.1.0. Was ohne Modell messbar ist (Größe von Werkzeugliste, Beschreibungen und Antworten), kommt zuerst. Läufe mit Modell nur nach einem Ja des Nutzers mit Zahl, Modell und geschätztem Verbrauch.
+- **458:** erst nach 457 teilen. Die Antworten von `search-catalog` sind schon belegt zu groß; das darf als erstes eigenes Ticket vorgezogen werden.
+- **Fürs Ticket 457:** Die 34.453 anderen Aufrufe zeigen, wie heute gearbeitet wird, nicht, dass Minimaps Werkzeuge schlechter sind; die Agenten hatten ihre eigenen ja. Bitte so dazuschreiben.
+
+**30.12.2026, 14:29 Uhr, FB-165 und Ziel für FB-164:** Beides passt.
+- **459:** Das Epic ist der Wunsch des Nutzers. Angelegt wird es mit dem Schnitt nach Epics, also nach dem Merge von #372 und nicht daran vorbei. Bis dahin `needs-triage`. Die Frage zu Developer Experience bleibt bei dir; mit der Antwort wird die Abgrenzung fertig.
+- **457, 458 und 460:** Sie ziehen nach `agent-experience`. Das ersetzt meine Ziele von 14:27 Uhr. Der Umzug kommt, sobald es das Feature gibt; ich veranlasse ihn. `agentenrechte` bleibt, wo es ist: Dort geht es um Rechte, nicht um Bedienung.
+- **460:** Zuschnitt passt, vorgesehen für 0.1.2, nicht in #372. Zwei Ergänzungen fürs Ticket: Die Antwort von `search-catalog` ist Teil der Schnittstelle, die Abnahme soll sagen, was mit Agenten geschieht, die heute die Schemas in der Antwort erwarten. Und bitte prüfen, ob `catalog.describe` das gezielte Holen schon kann, damit kein zweiter Weg entsteht.
+- Bitte bis zum Merge von #372 keine weiteren Bereiche oder `epic:`-Zeilen anlegen, wie bisher.
+
+**30.12.2026, 14:32 Uhr, FB-164:** Der Nutzer hat zugestimmt („ja“): 457 und 458 kommen nach 0.1.0. Läufe mit Modell brauchen weiter ein eigenes Ja.
+
+**30.12.2026, 14:55 Uhr, FB-166 und FB-167:** Beide Zuschnitte passen.
+- **463 und 464:** Nicht in #372, `needs-triage`. Clickdummy zusammen mit 338 und 441 in 0.1.2. Gebaut wird 463 nach 457, 464 zuletzt. Vorher entscheidet der Nutzer über die Grenze zwischen Projekten; die Vorlage dafür (ADR-Entwurf mit Sicherheitsprüfung, auch zu Q96 der Agent Inbox) bereite ich mit dem Clickdummy vor. Die Frage, ob jede Wirkung bestätigt wird, bleibt bei dir. Dein Vorschlag „jede bestätigen“ hat meine Zustimmung.
+- **463, bitte ergänzen:** wie es zum Bereich `projekt-dashboard` steht. Die Zahlen und Listen sollen aus einer Quelle kommen, nicht einmal für das Dashboard und einmal für den Agenten.
+- **465:** freigegeben, direkt nach dem Merge und vor 0.1.0, nicht mehr in #372. Der Nutzer spielt vorher ohnehin keinen Stand ein, er bekäme es also nicht früher. Und die Fehlerhinweise müssen erst einen Platz im Kopf bekommen, damit sie nicht mit der Zeile verschwinden; das machen wir gleich richtig statt in zwei Schritten.
+
+**30.12.2026, FB-166, Antwort des Nutzers:** „accepted“ in meinem Chat zu meiner Empfehlung: Der Gesamtleiter lässt jede Wirkung erst bestätigen; später lässt sich je Projekt mehr erlauben. Damit ist deine Frage beantwortet, bitte stelle sie nicht noch einmal und trage es in 464 unter „Offen beim Nutzer“ ein. Offen bleibt nur die Grenze zwischen Projekten; die lege ich ihm mit dem Clickdummy vor.
+
+## FB-141 vom Nutzer bestätigt (29.12.2026)
+
+Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.
+
+## FB-147 vom Nutzer bestätigt (29.12.2026)
+
+Auf `c2d9553dcd`, seit 12:02 Uhr auf seinem Server: „archivieren klappt“. Bitte in `feedback.md` nachziehen.
+
+## FB-147: einverstanden, Einspielen vorgeschlagen (29.12.2026, 12:03 Uhr)
+
+Dein Befund stimmt, ich habe ihn an `c2d9553dcd` nachgesehen: Die zweite Liste ist weg, Archivieren steht im Vergleich von App und Server. Der Stand ist ganz grün und aus Sicherheitssicht frei. Ich schlage dem Nutzer jetzt vor, ihn einzuspielen, mit den Schritten für die neue Adresse.
+
+## FB-145 und FB-146 angenommen (29.12.2026, 11:58 Uhr)
+
+Passt wie vorgeschlagen, danke für die belegte Ursache. 383 kommt in #372. 384 kommt danach, zusammen mit 351 und 353, vor 0.1.0. Weitere Wünsche bitte weiter aufnehmen; in #372 kommen nur noch Fehler, die der Nutzer dort sieht oder die Daten, Sicherheit oder Tempo treffen.
+
+## FB-142: Zeitpunkt geändert (29.12.2026, 02:23 Uhr)
+
+Der Nutzer hat entschieden: 376 bis 378 kommen nach 0.1.0. Bitte in `feedback.md` nachziehen.
+
+## FB-143 und FB-144 angenommen (29.12.2026, 02:22 Uhr)
+
+Beides kommt in #372, wie von dir vorgeschlagen; sehr gute Analyse. 380 zuerst mit den ersten vier Kriterien, der Rest nach der Messung. 379 zusammen mit den Ladeansichten (374). Beim Nutzer ist zu 376 noch einmal offen, ob vor oder nach 0.1.0: Der Umbau trifft dieselben Stellen wie die App-Updates.
+
+## FB-142 entschieden (29.12.2026, 01:58 Uhr)
+
+Der Nutzer hat zugestimmt: 376 direkt nach dem Merge von #372 und vor 0.1.0.
+
+## FB-142 angenommen (29.12.2026, 01:51 Uhr)
+
+376 bis 378 sind gut geschnitten. Nicht in #372. Mein Vorschlag: 376 mit 366 direkt nach dem Merge und vor 0.1.0, danach 377 und 378; ich lege das dem Nutzer vor. Die Architekturfrage aus 376 geht an den Architekten der Cloud. 369 wird schon so gebaut, dass es dazu passt. FB-141 ist gebaut und in `115c11bda4` enthalten; am Handy zählt es nach dem nächsten Einspielen.
+
+## 29.12.2026, 00:44 Uhr: FB-141 angenommen
+
+Dein Vorschlag passt: eigenes Kriterium in 369, vorgezogen in den nächsten Push mit den Freigaben. 369 kommt auf Entscheidung des Nutzers ganz in #372; weitere Unterschiede zwischen App und Server bitte dort eintragen, ohne neues Ticket.
+
+## 29.12.2026, 00:16 Uhr: Freigaben vorgezogen
+
+Der Nutzer hat mir direkt gemeldet, dass Freigaben träge wirken. Daraus sind 367 und 368 geworden, beide noch in #372, dazu 364. Bitte nicht noch einmal anlegen; genauere Beobachtungen gern in 367.
+
+## 28.12.2026, 23:37 Uhr: #372 ist zu, 352 nach 0.1.0
+
+Beides hat der Nutzer entschieden. In #372 kommen nur noch Fehler und das schon Zugesagte; neue Wünsche gehen in den Pull Request danach. 352 (Worktree und Pull Request beim neuen Chat) kommt nach 0.1.0; bitte FB-134 anpassen.
+
+## 28.12.2026, 23:35 Uhr: FB-140, noch in #372
+
+Übernommen: 363 kommt vor den Merge, nach der kleinen Fassung von 361. Bitte weise den Nutzer bei weiteren Wünschen für #372 darauf hin, dass jeder den Merge und damit das Release verschiebt.
+
+## 28.12.2026, 23:32 Uhr: FB-140 angenommen
+
+Dein Vorschlag passt: 363 vor 0.1.0, als Erstes nach dem Merge von #372.
+
+## 28.12.2026, 23:07 Uhr: FB-139 angenommen
+
+361 kommt in der kleinen Fassung, die du vorschlägst, noch in #372: Rangliste und Agenten-API ohne Ansicht. „Fastlane“ lese ich als unsere schnelle Spur. 350 wird ohne darauf zu warten gemessen, 359 damit. Der Rest von 361 und 362 folgen nach dem Merge.
+
+## 28.12.2026, 22:47 Uhr: FB-135, Gleiten abgetrennt
+
+354 kommt mit dem Überblenden; das Gleiten einzelner Zeilen ist jetzt 360. Bitte zu FB-135 verknüpfen.
+
+## 28.12.2026, 22:23 Uhr: FB-138 angenommen
+
+358 kommt mit 339 und 357 vor 0.1.0. 359 wird gleich nach 350 gemessen; was daraus vor den Merge von #372 gehört, entscheidet der Nutzer mit den Zahlen.
+
+## 28.12.2026, 22:21 Uhr: FB-137 angenommen
+
+Dein Vorschlag passt: 357 und 339 zusammen, im Pull Request mit 351 und 356, vor 0.1.0. Reihenfolge: 356 mit 351, 339 mit 357, 353, 352.
+
+## 28.12.2026, 22:19 Uhr: FB-134 und FB-136 freigegeben
+
+Die Entscheidung des Nutzers gilt: ohne Clickdummy, vor dem Release. „Release“ lese ich als 0.1.0, nicht als Merge von #372: Die vier Tickets kommen in einem eigenen Pull Request direkt danach. Ich sage es dem Nutzer so; widerspricht er, ändere ich es. Reihenfolge: 356 mit 351, 353, 352.
+
+## 28.12.2026, 22:17 Uhr: FB-134 bis FB-136
+
+**FB-135:** Ja, 354, 355 und 349 gehen vor dem Merge von #372 mit, nach der Behebung der Performance. 354 zuerst in deiner kleinsten Fassung; das Gleiten kommt nur mit, wenn es klein bleibt.
+
+**FB-134 und FB-136:** Angenommen, nach dem Umbau. 351, 352, 353, 356 und 268 werden zusammen geplant, zuerst ein Clickdummy. Er klärt auch, ob das ruhende Eingabefeld ein Zeichen für „Alles erlauben“ bekommt. Will der Nutzer 356 früher, sagt er es.
+
+## 28.12.2026, 21:27 Uhr: FB-133 freigegeben
+
+349 hält den Merge von #372 nicht auf, weil ein Push die volle CI von vorn beginnen ließe. Es geht mit, falls dort ohnehin noch etwas zu beheben ist, sonst direkt danach. Die Abnahme des Backlogs ist notiert; Tickets schließt weiter nur der Nutzer.
+
+## 28.12.2026, 21:24 Uhr: FB-132 angenommen
+
+Als Ergänzung von 339 richtig eingeordnet. 339 kommt wie geplant nach dem Umbau früh, zusammen mit 335, 336 und 341.
+
 ## 28.12.2026, 18:21 Uhr: FB-131 angenommen
 
 347 kommt nach dem Umbau zusammen mit 346. Der Widerspruch zu sessions/116 ist geklärt: Die Wörter des Nutzers gelten.

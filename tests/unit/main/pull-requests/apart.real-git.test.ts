@@ -119,14 +119,14 @@ async function setup() {
   return { here, mine, other, fetch, port, read, showsGithub, asked }
 }
 
-it('zeigt den Stand von GitHub ohne Hinweis, wenn der lokale Branch nur älter ist', async () => {
+it('zeigt den Stand von GitHub und sagt, dass er weiter ist, wenn der lokale Branch nur älter ist', async () => {
   const { other, fetch, showsGithub, asked } = await setup()
   await other.commit('zwei')
   await fetch()
   const { quick, whole } = await showsGithub()
   for (const seen of [quick, whole]) {
     expect(seen.diff).toContain('+zwei')
-    expect(seen).not.toHaveProperty('apart')
+    expect(seen.apart).toEqual({ ahead: 0, further: true })
   }
   // Was geholt ist, liest der Rechner selbst.
   expect(asked.some((call) => call.includes('/files'))).toBe(false)
@@ -138,7 +138,7 @@ it('zeigt ihn auch, wenn er noch nicht geholt ist', async () => {
   const { quick, whole } = await showsGithub()
   expect(quick.diff).not.toContain('+zwei')
   expect(whole.diff).toContain('+zwei')
-  expect(whole).not.toHaveProperty('apart')
+  expect(whole.apart).toEqual({ ahead: 0, further: true })
 })
 
 it('stört sich nicht daran, wenn nur das Ziel lokal älter ist', async () => {
@@ -164,7 +164,9 @@ it.each([
   await fetch()
   for (const { quick, whole } of [early, await showsGithub()])
     for (const seen of [quick, whole]) {
-      expect(seen.apart).toEqual({ ahead: 2 })
+      // Was noch nicht geholt ist, weiß der Rechner allein nicht.
+      const further = moved && (seen === whole || seen.head === whole.head)
+      expect(seen.apart).toEqual({ ahead: 2, ...(further && { further: true }) })
       expect(seen.diff).not.toContain('+hier-1')
     }
 })

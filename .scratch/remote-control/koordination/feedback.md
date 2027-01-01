@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 18:20 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 30.12.2026, 14:54 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -138,7 +138,43 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-128 | 28.12.2026 | Verbesserung | Knöpfe über dem Backlog wie über den Chats: mit Zeichen, nicht gestaucht, Reihe schiebbar | stört | remote-control/342 | übergeben (Befund aus der Abnahme des Backlogs, freigegeben, geht mit 340) |
 | FB-129 | 28.12.2026 | Verbesserung | Jeden Turn mit Messwerten erfassen (ohne Prompt), Auswertung bis zum Turn, Finanz- und Projektübersicht | Idee | remote-control/343, 344, 345 | übergeben (angenommen, nach dem Umbau; Abo entschieden: a) |
 | FB-130 | 28.12.2026 | Verbesserung | Status: „Ready“ nur bei ungelesener Antwort, gelesen grau „Waiting“ | stört | remote-control/346 | übergeben (angenommen, nach dem Umbau, Rechner und Handy zusammen) |
-| FB-131 | 28.12.2026 | Verbesserung | Ungelesene Antworten als Zahl am Reiter „Chats“ | stört | remote-control/347 | übergeben (wartet auf den Umbau der Architektur) |
+| FB-131 | 28.12.2026 | Verbesserung | Ungelesene Antworten als Zahl am Reiter „Chats“ | stört | remote-control/347 | übergeben (angenommen, nach dem Umbau mit 346) |
+| FB-132 | 28.12.2026 | Verbesserung | Letzte Zeile sagt beim Laden eines Chats, was geladen wird (ergänzt FB-125) | stört | remote-control/339 | übergeben (angenommen, früh nach dem Umbau) |
+| FB-133 | 28.12.2026 | Verbesserung | Backlog: „Team is working“ statt „Chat is working“ | stört | remote-control/349 | übergeben (freigegeben, direkt nach dem Merge von #372) |
+| FB-134 | 28.12.2026 | Verbesserung | Eingabefeld aktiv dreizeilig, inaktiv einzeilig: Kontext, Text, Einstellungen | stört | remote-control/351, 352, 353 | übergeben (351 und 353 im Pull Request nach dem Merge von #372, vor 0.1.0; 352 nach 0.1.0, vom Nutzer entschieden) |
+| FB-135 | 28.12.2026 | Bug | Backlog aktualisiert sich abrupt; Abgleichzeichen steht beim Laden im Hintergrund still | stört | remote-control/354, 355, 360 | übergeben (354 mit Überblenden und 355 vor dem Merge von #372; Gleiten der Zeilen später als 360) |
+| FB-136 | 28.12.2026 | Verbesserung | Kopf des Chats: Zeichen für Ereignisse statt „Wakes on …“ und „Allow every…“ | stört | remote-control/356 | übergeben (freigegeben, eigener Pull Request nach dem Merge von #372, vor 0.1.0) |
+| FB-137 | 28.12.2026 | Bug | Beim Wiederöffnen eines Chats ist die neue Antwort plötzlich da | stört | remote-control/357 | übergeben (angenommen, mit 339 im Pull Request mit 351 und 356, vor 0.1.0) |
+| FB-138 | 28.12.2026 | Bug | Senden dauert lange, und man versteht nicht, was geschieht | stört | remote-control/358, 359 | übergeben (358 vor 0.1.0; 359 wird nach 350 gemessen) |
+| FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
+| FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es noch in #372 | remote-control/363 | übergeben (angenommen: noch in #372, nach der kleinen Fassung von 361) |
+| FB-141 | 29.12.2026 | Bug | Sessions bleiben ungelesen, obwohl der Chat gelesen ist (Server ohne Fenster) | stört | remote-control/369 (Dublette, Teil „Gelesen-Stand“) | erledigt (vom Nutzer am 29.12.2026 bestätigt: „gelesen passt“) |
+| FB-142 | 29.12.2026 | Verbesserung | Remote Control immer über den Server; in der App starten, überwachen, einstellen; App ganz schließbar | stört | remote-control/376, 377, 378 | übergeben (Nutzer: 376 bis 378 nach 0.1.0) |
+| FB-143 | 28.12.2026 | Bug | Sessions öffnen langsam, oft „Verbindung verloren“, alles wirkt hakelig (Eingang) | stört, Nutzer will es vor dem Merge von #372 | remote-control/380; Senden: 359; Laden der Chats: 375 | übergeben (angenommen: 380 in #372, zuerst die ersten vier Kriterien) |
+| FB-144 | 28.12.2026 | Bug | Hinweis „Verbindung verloren“ verschiebt das Layout und ist zu aufdringlich (Eingang) | stört | remote-control/379 | übergeben (angenommen: in #372, zusammen mit 374) |
+| FB-145 | 29.12.2026 | Bug | Geteilte Ansicht schrumpft beim Schreiben, Knopf zum Entfernen abgeschnitten | stört | remote-control/383 | übergeben (angenommen: noch in #372) |
+| FB-146 | 29.12.2026 | Verbesserung | Tipp auf die geteilte Ansicht zeigt, welche Daten mitgehen | stört | remote-control/384 | übergeben (angenommen: nach #372 mit 351 und 353, vor 0.1.0) |
+| FB-147 | 29.12.2026 | Bug | Am Server lässt sich keine Session archivieren; App und Server dürfen nicht auseinandergehen | stört | remote-control/369 (Dublette, gebaut) | erledigt (vom Nutzer am 29.12.2026 bestätigt: „archivieren klappt“) |
+| FB-148 | 29.12.2026 | Bug | Koppeln: Die Codefelder springen bei jeder Eingabe | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
+| FB-149 | 29.12.2026 | Bug | Koppeln: Ein kopierter Code lässt sich nicht einfügen | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
+| FB-150 | 29.12.2026 | Verbesserung | Unter „Berichte“ nur Berichte, keine Dokumente und Clickdummys | stört | remote-control/436 | übergeben (angenommen: nach #372, vor 0.1.0) |
+| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.2, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
+| FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben (angenommen, 0.1.2; gemeinsamer Entwurf mit 439 zuerst) |
+| FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben (angenommen, 0.1.2; gemeinsamer Entwurf mit 438 zuerst) |
+| FB-154 | 29.12.2026 | Verbesserung | Eingabefeld auf der Startseite, um ein neues Projekt zu beginnen | stört | remote-control/338 (ergänzt) | übergeben (angenommen, 0.1.2; gemeinsamer Clickdummy für 338 und 441 zuerst, mit 351 geplant) |
+| FB-155 | 29.12.2026 | Bug | Bilder in PR-Beschreibungen von GitHub fehlen am Handy | stört | remote-control/442 | übergeben (angenommen, 0.1.2; Bilder aus dem lokalen Repository, fehlende per Git) |
+| FB-156 | 29.12.2026 | Verbesserung | Agent erfährt die Seite vor dem Chat und den Klickpfad, um die Bedienung gemeinsam zu verbessern | stört | remote-control/443, 444 | übergeben (angenommen, 0.1.2; nach 353 und 384; 444 mit Sicherheitsprüfung) |
+| FB-157 | 29.12.2026 | Verbesserung | Mindmap: Plus an allen vier Seiten des aktiven Knotens beginnt dort eine neue Session | stört | remote-control/447 | übergeben (angenommen, 0.1.2 nach 281, zuerst Clickdummy; Nutzer: Vorwissen je nach Richtung) |
+| FB-158 | 30.12.2026 | Verbesserung | Nachricht sofort in den laufenden Turn geben statt einreihen, einstellbar | stört | remote-control/450 | übergeben (angenommen, 0.1.2; Probe mit Claude direkt nach dem Merge von #372) |
+| FB-159 | 30.12.2026 | Verbesserung | Meilensteine im Backlog anlegen, verwalten und verknüpfen, als eigene Ansicht im Umschalter | stört | remote-control/451, 452 | übergeben (angenommen, Clickdummy in 0.1.2, Bau danach; Nutzer: Meilensteine sind etwas Eigenes) |
+| FB-160 | 30.12.2026 | Verbesserung | Umsetzungspläne im Backlog erstellen, verwalten und verknüpfen, als eigene Ansicht im Umschalter | stört | remote-control/451, 453 | übergeben (angenommen, Clickdummy in 0.1.2, Bau danach) |
+| FB-161 | 30.12.2026 | Verbesserung | Idee-Knopf im Backlog je Ansicht einstellbar: Zeichen und Workflow, startet im Eingabefeld | stört | remote-control/454 | übergeben (angenommen, Clickdummy in 0.1.2, danach zuerst gebaut) |
+| FB-162 | 30.12.2026 | Verbesserung | Workflows in den Einstellungen am Handy bearbeiten und verwalten | stört | remote-control/455 | übergeben (angenommen, Clickdummy in 0.1.2, Bau nach 454 und Sicherheitsprüfung) |
+| FB-163 | 30.12.2026 | Verbesserung | Releases als eigene Ansicht im Backlog am Handy | stört | remote-control/456, 451 (ergänzt) | übergeben (angenommen, mit in den Clickdummy für 451 bis 455, Bau nach releases/14 und 15) |
+| FB-164 | 30.12.2026 | Verbesserung | Minimap für Agenten verständlich und sparsam machen (MCP, CLI, Server), Werkzeuge nur über Minimap | stört | remote-control/457, 458, 460 (dazu agentenrechte, gab es schon) | übergeben (angenommen, 457 nach 0.1.0; 460 in 0.1.2; alle ziehen später nach `agent-experience`) |
+| FB-165 | 30.12.2026 | Verbesserung | Epic „Experiences“ mit User, Developer und Agent Experience | stört | remote-control/459 | übergeben (angenommen, mit dem Schnitt nach Epics nach #372; Nutzer: Developer Experience meint beide) |
+| FB-166 | 30.12.2026 | Verbesserung | Gesamtleiter auf der Startseite: alle Projekte überblicken und steuern | stört | remote-control/463, 464 | übergeben (angenommen, Clickdummy in 0.1.2, 463 nach 457, 464 zuletzt; Nutzer: jede Wirkung bestätigen) |
+| FB-167 | 30.12.2026 | Bug | Über der Liste im Backlog steht wieder die Zeile zum Abgleich | stört | remote-control/465 | übergeben (freigegeben, direkt nach dem Merge von #372, vor 0.1.0) |
 
 ## Retro 27.12.2026
 
@@ -157,7 +193,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-131:** 347 ist klein und nur Handyseite: `unread` ist in jeder Zeile schon da, nur die Zählung ändert sich. Passt am besten zusammen mit 346, beide nutzen denselben Gelesen-Stand.
+- **FB-166:** Antwort des Nutzers: Er bestätigt jede Wirkung des Gesamtleiters. In 463 steht jetzt, dass Zahlen und Listen aus derselben Quelle kommen wie bei `projekt-dashboard`. Von mir ist nichts offen.
+- **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

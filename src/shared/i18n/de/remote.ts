@@ -1,16 +1,20 @@
+import { routines } from './remote-routines'
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
+import { remoteOwners } from './remote-owners'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -20,6 +24,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
 import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -97,7 +102,7 @@ export const remote = {
   forget: 'Alle Geräte entfernen und beenden',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Chats der offenen Projekte anschreiben, auch spätere. In Ideen-Chats ändert der Agent Dateien im eigenen Worktree ohne Rückfrage.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
@@ -126,6 +131,13 @@ export const remote = {
   'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Erlaubnisse gelten noch',
+    removed: 'Entferntes Gerät',
+    takeBack: 'Zurücknehmen',
+    takeBackFrom: (chat: string): string => `Erlaubnisse zurücknehmen: ${chat}`
+  },
   /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
   notice: {
     unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
@@ -142,8 +154,8 @@ export const remote = {
   unavailable: 'Remote Control ist nicht verfügbar.',
   pairTitle: 'Mit deinem Rechner verbinden',
   code: 'Zugangscode',
-  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
-  codeDigit: 'Ziffer {index} von {length}',
+  codeMissing: (digits: number): string => (digits === 1 ? 'Noch eine Ziffer' : `Noch ${digits} Ziffern`),
+  codeNotFound: 'Darin steht kein sechsstelliger Code.',
   openInSafari: 'In Safari öffnen',
   connectHere: 'Hier verbinden',
   send: 'Senden',
@@ -155,6 +167,7 @@ export const remote = {
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
+  waits: remoteLoading,
   mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
@@ -164,6 +177,7 @@ export const remote = {
   chatName: 'Name des Chats',
   chats: remoteChats,
   groups: remoteGroups,
+  owners: remoteOwners,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',
@@ -177,8 +191,11 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `Stand ${time}`,
   disconnected: 'Verbindung verloren',
-  /** Der Rechner läuft als Server und bietet das vom Handy aus nicht an. */
-  notServed: 'Am Server geht das nicht vom Handy aus.',
+  /** Dasselbe in einem Wort, für die Titelleiste. */
+  cut: 'Getrennt',
+  since: (time: string): string => `Seit ${time}`,
+  /** Die Freigabe läuft, weil ein `minimap serve --remote` offen ist. */
+  byTerminal: 'Am Terminal eingeschaltet',
   back: 'Zurück',
   cancel: 'Abbrechen',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -213,6 +230,7 @@ export const remote = {
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,
+  routines,
   about: remoteAbout,
   menu: remoteMenu,
   connection: 'Verbindung',
@@ -243,6 +261,8 @@ export const remote = {
   target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
@@ -342,10 +362,18 @@ export const remote = {
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
+    begun: 'Der erste Versuch hat schon einen Chat begonnen. Deine neue Eingabe ist nicht gesendet.',
     slow: 'Ein Schritt antwortete nicht rechtzeitig.',
     cancelled: 'Der Start ist abgebrochen.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
+  },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `„${was}“ steht nicht mehr zur Wahl. Jetzt gilt „${now}“.`,
+    project: (now: string): string => `Das gewählte Projekt ist nicht mehr geöffnet. Jetzt gilt „${now}“.`,
+    accept: 'So übernehmen',
+    attached: 'Die Anhänge haben das Neuladen nicht überstanden. Hänge sie neu an.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
@@ -370,5 +398,6 @@ export const remote = {
       uncertain: 'Unbestätigt.'
     }
   },
+  checks: remoteChecks,
   pulls: remotePulls
 }

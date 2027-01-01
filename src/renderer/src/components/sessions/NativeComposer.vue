@@ -4,7 +4,7 @@ import { ArrowUp, Plus, Square, AtSign } from '@lucide/vue'
 import type { NativeMail } from '../../composables/use-native-mail'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import { openRequests, type NativeSnapshot } from '../../../../shared/sessions/native-session'
+import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
 import { useNativeDecisions } from '../../stores/native-decisions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
@@ -38,6 +38,7 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  waits?: boolean
   grants?: readonly NativeGrant[]
   tokens?: RunTokens | undefined
   draftProvider?: NativeSnapshot['providerId'] | undefined
@@ -90,8 +91,8 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
 const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
-const composerTexts = useNativeComposerTexts(props.sessionId, draft, skills)
-const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = composerTexts
+const composerTexts = useNativeComposerTexts(props, draft, skills)
+const { messages, t, labels, texts, sendLabel, send, inputTitle } = composerTexts
 const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
@@ -117,7 +118,6 @@ function picked() {
   }
   focus()
 }
-const waiting = computed(() => !!props.snapshot && openRequests(props.snapshot).length > 0)
 const focus = () => field.value?.focus()
 watch(
   () => field.value && props.activePane && draft.review,
@@ -145,9 +145,8 @@ function enter(event: KeyboardEvent) {
   event.preventDefault()
   if (action === 'send') submit()
 }
-function leave(event: FocusEvent) {
-  const form = event.currentTarget
-  if (form instanceof HTMLElement && event.relatedTarget instanceof Node && form.contains(event.relatedTarget)) return
+function leave({ currentTarget: form, relatedTarget: next }: FocusEvent) {
+  if (form instanceof HTMLElement && next instanceof Node && form.contains(next)) return
   dismiss()
 }
 </script>
@@ -292,15 +291,11 @@ function leave(event: FocusEvent) {
       >
         <Square aria-hidden="true" />
       </button>
-      <button
-        type="submit"
-        class="button send"
-        :aria-label="sendLabel"
-        :title="sendTitle"
-        :class="{ primary: !waiting || draft.mail, preview: !!draft.mail }"
-        :disabled="!sendable"
-      >
-        <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
+      <button type="submit" class="button send" :aria-label="sendLabel" v-bind="send" :disabled="!sendable">
+        <span v-if="waits" class="spinner" aria-hidden="true" /><template v-else-if="draft.mail">{{
+          labels.preview
+        }}</template
+        ><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
     <NativeSessionWords v-bind="sessionWords" @ask-again="decisions.allowAll(sessionId, false)" />

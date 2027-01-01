@@ -2,7 +2,7 @@
  * Was die Fernsteuerung vom übrigen Hauptprozess braucht. Der Zusammenbau der Routen (`src/main/ipc/routes/all.ts`)
  * füllt es; hier stehen nur Typen.
  */
-import type { DeviceAdmin, RemoteCertificateStock, RemoteDeviceStock } from '../remote-control'
+import type { RemoteCertificateStock, RemoteDeviceStock } from '../remote-control'
 import type { BranchRefusal } from '../../shared/agent-api/operations/branch-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
@@ -25,12 +25,14 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { HeldMessages } from '../ports/held-messages'
+import type { AnswerSenders } from '../ports/answer-senders'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { MentionPlaces } from '../ports/mention-places'
 import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
+import type { SessionAgents } from '../ports/session-agents'
 import type { ChatOrder } from '../ports/chat-order'
 import type { PullOrder } from '../ports/pull-order'
 import type { ServeShare } from '../ports/served-share'
@@ -53,6 +55,7 @@ export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 export type InboxChats = ImplOf<'inbox-chats', 'main'>
 export type AgentProfiles = ImplOf<'agent-profiles', 'main'>
 export type AgentPages = ImplOf<'agent-pages', 'main'>
+export type AgentQuestions = ImplOf<'agent-questions', 'main'>
 
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
@@ -141,10 +144,14 @@ export interface RemoteSources {
   reads: ChatReads
   groups: ChatGroups
   order: ChatOrder
+  /** Zu welchem Agenten eine Session gehört (535). */
+  sessionAgents: SessionAgents
   /** Die eigene Ordnung der Pull Requests. */
   pullOrder: PullOrder
   /** Die wartenden Nachrichten, auch nach dem Ende der Freigabe (157). */
   heldMessages: HeldMessages
+  /** Das Gerät je Antwort, die ihr Agent noch nicht hat (432). */
+  answerSenders: AnswerSenders
   phoneKey: PhoneKey
   /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
   wakes: ChatWakes
@@ -160,19 +167,8 @@ export interface RemoteSources {
   /** Die gekoppelten Geräte und das Zertifikat; fehlt eines, lässt sich nichts freigeben. */
   devices?: RemoteDeviceStock | undefined
   certificate?: RemoteCertificateStock | undefined
-  /**
-   * Bei `minimap serve --remote` (147): der eigene Server mit eigenem Bestand und eigenem Zertifikat, und wer die Freigabe
-   * entgegennimmt, sobald es sie geben kann. Ein in der App gekoppeltes Gerät gilt dort nicht.
-   */
-  serving?:
-    | {
-        host: RemoteControl
-        devices: RemoteDeviceStock | undefined
-        certificate: RemoteCertificateStock | undefined
-        admin: DeviceAdmin | undefined
-        offer(share: ServeShare): void
-      }
-    | undefined
+  /** Nimmt entgegen, womit das Terminal von `minimap serve --remote` die Freigabe bedient, sobald es sie gibt (369). */
+  serveShare?: ((share: ServeShare) => void) | undefined
   profile: string
   /** Nimmt entgegen, wo die laufende Freigabe steht und ob in ihr Nachrichten warten (64); die jüngste gilt. */
   shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined
@@ -203,11 +199,11 @@ export interface RemoteSources {
    * beginnt dort nichts.
    */
   ownerOf(root: AbsolutePath): Connection | undefined
-  /** Die Projekte, auf die sich die Freigabe beschränkt (`served.ts`); fehlt es, gelten die Fenster. */
-  served?: (() => readonly OpenEnvironment[]) | undefined
+  /** Alle offenen Projekte, auch die ohne Fenster (`minimap serve`), aber keines, das nur ein Client-Token öffnete. */
+  openEnvironments(): readonly AbsolutePath[]
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]
-  /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */
+  /** Öffnet ein zuletzt geöffnetes Projekt, in seinem Fenster oder am Server ohne; ob es gelang, sagt danach `openEnvironments`. */
   openProject(path: AbsolutePath): Promise<void>
   /** Der ausgecheckte Branch eines Ordners; ohne Git oder ohne Branch nichts. */
   branchOf?: ((cwd: string) => Promise<string | undefined>) | undefined
@@ -226,9 +222,12 @@ export interface RemoteSources {
   pullHandover: () => PullHandover | undefined
   /** Wer die Unterhaltungen der Inbox (remote-control/80) und ihre Agenten (81) kennt, ebenso. */
   inboxChats: () => InboxChats | undefined
+  routines?: import('./routines').RoutineService | undefined
   agentProfiles: () => AgentProfiles | undefined
   /** Wer die Berichte der Projekte kennt (remote-control/143), ebenso. */
   agentPages: () => AgentPages | undefined
+  /** Was Agenten den Nutzer fragen (431); fehlt, solange die Erweiterung aus ist. */
+  agentQuestions: () => AgentQuestions | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */

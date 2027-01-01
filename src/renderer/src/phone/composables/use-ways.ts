@@ -7,6 +7,7 @@ import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import type { AgentPlace, MenuStep, Picture, Route } from '../route'
+import { useCheckWays } from './use-check-ways'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -32,13 +33,19 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   const { suggest, withdraw } = useSuggestion()
   /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
   function origin(): Route {
-    const { tab, feature, pull, part } = route.value
-    return { tab, ...(feature && { feature }), ...(pull && { pull }), ...(pull && part && { part }) }
+    const { tab, feature, pull, part, unfolded } = route.value
+    const shown = { ...(part && { part }), ...(unfolded && { unfolded }) }
+    return { tab, ...(feature && { feature }), ...(pull && { pull, ...shown }) }
   }
   /** Was am Geöffneten zu sehen ist; der Weg dorthin bleibt derselbe. */
   function show({ part, draft }: Pick<Route, 'part' | 'draft'>): void {
     const { part: _part, draft: _draft, ...rest } = route.value
     move({ ...rest, ...(part && { part }), ...(draft && { draft }) })
+  }
+  /** Die Liste der Tickets am Pull Request. */
+  function unfold(on: boolean): void {
+    const { unfolded: _unfolded, ...rest } = route.value
+    move({ ...rest, ...(on && { unfolded: true }) })
   }
   const showDraft = (on: boolean): void => show(on ? { draft: true } : {})
   /** Das Blatt mit mehr zur Session; den Fokus setzt es selbst. */
@@ -112,6 +119,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Die Agenten stehen unter den Einstellungen. */
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
   const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
+  const ofChecks = useCheckWays({ route, go, propose: (text) => suggest(orders, '', text) })
   const openPages = (): void => go({ tab: 'home', pages: true })
   /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht; `from`: die Zeile, wenn nicht seine eigene. */
   const openPage = (page: RemotePageRow, from?: string): void =>
@@ -158,6 +166,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   return {
     origin,
     show,
+    unfold,
     showDraft,
     showAbout,
     showMenu,
@@ -174,6 +183,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closeMap,
     suggestStart,
     openInbox,
+    ofChecks,
     openAgents,
     openAgent,
     openPages,

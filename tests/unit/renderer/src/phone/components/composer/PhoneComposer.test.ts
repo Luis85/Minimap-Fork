@@ -26,6 +26,16 @@ it('sendet mit dem Knopf, nicht solange nichts bereit oder etwas unterwegs ist',
   expect(view.get(send).attributes('disabled')).toBeDefined()
 })
 
+it('zeigt statt des Pfeils ein Ladezeichen, solange der Chat lädt oder etwas unterwegs ist', async () => {
+  const view = composer({ waits: true, ready: false })
+  const busy = () => view.get(send).attributes('aria-busy')
+  expect([busy(), view.get(send).attributes('title')]).toEqual(['true', 'Lädt …'])
+  await view.setProps({ waits: false, ready: true, locked: true })
+  expect(busy()).toBe('true')
+  await view.setProps({ locked: false })
+  expect(busy()).toBeUndefined()
+})
+
 it('zeigt im Lauf an einem Platz „Unterbrechen“ oder, sobald jemand im Feld schreibt, „Senden“', async () => {
   vi.useFakeTimers()
   const view = composer({ interruptible: true, modelValue: 'Weiter' })
@@ -83,7 +93,7 @@ describe('das Menü am Plus', () => {
   const words = (view: ReturnType<typeof composer>) => view.findAll('[role=menuitem]').map((item) => item.text())
 
   it('bietet genau zwei Wege, ohne dem Text Fokus und Schreibmarke zu nehmen', async () => {
-    const view = composer({ rests: true })
+    const view = composer()
     const { element } = view.get('textarea')
     element.focus()
     element.setSelectionRange(3, 3)
@@ -116,7 +126,7 @@ describe('das Menü am Plus', () => {
 
 // remote-control/231
 it('ist in Ruhe eine Kapsel und zeigt den Fokus deutlich, wenn die Tab-Taste hineinführt', async () => {
-  const view = composer({ rests: true, modelValue: '' })
+  const view = composer({ modelValue: '' })
   const form = view.get('form')
   expect(form.classes()).not.toContain('open')
   await view.get('textarea').trigger('focusin')
@@ -131,7 +141,7 @@ describe('Bewegung der Textzeile (278)', () => {
     const finish = vi.fn()
     const animate = vi.fn((_frames: Keyframe[], _timing: unknown) => ({ finish }) as unknown as Animation)
     vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
-    const view = composer({ rests: true, modelValue: '' })
+    const view = composer({ modelValue: '' })
     view.get<HTMLElement>('.editor').element.animate = animate as never
     view.get<HTMLElement>('form').element.animate = vi.fn(() => ({ finish })) as never
     return { view, finish, frames: () => animate.mock.calls.map(([frames]) => frames[0]) }
@@ -148,11 +158,13 @@ describe('Bewegung der Textzeile (278)', () => {
     expect(frames()[1]).toEqual({ opacity: 0, offset: 0 })
   })
 
-  it('bewegt nichts, wenn nur der Wortlaut wechselt, und gleitet, wenn der Text zurückkommt', async () => {
+  it('bleibt mit wiederhergestelltem Entwurf in Ruhe und wächst erst beim Fokussieren', async () => {
     const { view, frames } = moving()
     await view.setProps({ placeholder: 'Nachricht nachreichen' })
     expect(frames()).toEqual([])
     await view.setProps({ modelValue: 'Weiter' })
+    expect(frames()).toEqual([])
+    await view.get('textarea').trigger('focusin')
     expect(frames()[0]).toHaveProperty('transform')
   })
 

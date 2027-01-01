@@ -15,6 +15,7 @@ import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
+import type { RemoteAnswer, RemoteAnswered } from '../../shared/remote/question'
 import type { RemoteSeen } from '../../shared/remote/seen'
 import type { RemoteSight } from '../../shared/remote/sight'
 import type { RemoteAttached, RemoteImage } from '../../shared/remote/images'
@@ -44,11 +45,28 @@ import type {
   RemotePullAnswer,
   RemotePullList,
   RemotePullSessions,
+  RemotePullTicketAnswer,
   RemoteWaiting
 } from '../../shared/remote/pulls'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
+import type { RemoteGrant, RemoteGrantDecision, RemoteGrantRefusal } from '../../shared/remote/grants'
+import type {
+  RemoteAccess,
+  RemoteAccessDecision,
+  RemoteCheckContent,
+  RemoteCheckDocument,
+  RemoteCheckOrder,
+  RemoteCheckProject,
+  RemoteCheckRefusal,
+  RemoteCheckGroupOrder,
+  RemoteCheckGroupRefusal,
+  RemotePullChecks
+} from '../../shared/remote/checks'
+import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
+import type { RemoteAssigned, RemoteAssignment } from '../../shared/remote/agent-sessions'
+import type { RemotePullTicketsDone, RemotePullTicketsOrder } from '../../shared/remote/pull-tickets'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -68,7 +86,9 @@ export interface RemoteStarts {
     input: RemoteStart,
     authorized: () => boolean,
     report?: (progress: StartProgress) => void,
-    cancelled?: AbortSignal
+    cancelled?: AbortSignal,
+    /** Das Gerät, das ihn beginnt. */
+    by?: string
   ): Promise<RemoteStarted>
 }
 /** Die Projektauswahl (remote-control/83). */
@@ -131,20 +151,60 @@ export interface RemotePulls {
   read(id: string): Promise<RemotePullAnswer | undefined>
   /** Dasselbe, ohne auf die Plattform zu warten: der letzte Stand oder der aus Git (remote-control/214). */
   readAtOnce(id: string): Promise<RemotePullAnswer | undefined>
+  /** Eines seiner Tickets zum Lesen (remote-control/532); `path`: im Projekt. */
+  ticket(id: string, path: string): Promise<RemotePullTicketAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
   hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
   /** Setzt ihn im eigenen Baum an eine andere Stelle (318); braucht das Recht zu steuern. */
   arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
+  /** Legt einen eigenen Check an ihm an, ändert oder löscht ihn (checks/21); braucht dasselbe Recht. */
+  changeCheck(input: RemotePullCheckOrder, authorized: () => boolean): Promise<RemotePullCheckDone>
+  /** Verknüpft Tickets mit ihm oder löst sie (remote-control/530); braucht dasselbe Recht. */
+  linkTickets(input: RemotePullTicketsOrder, authorized: () => boolean): Promise<RemotePullTicketsDone>
   /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
   rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
+}
+/** Bitten um eine Freigabe aus den offenen Projekten (checks/11); das Recht dazu prüft das Tor bei jedem Aufruf. */
+export interface RemoteGrants {
+  list(): Promise<RemoteGrant[]>
+  decide(
+    decision: RemoteGrantDecision,
+    authorized: () => boolean
+  ): Promise<{ value: true } | { reason: RemoteGrantRefusal }>
+}
+type CheckAnswer = Promise<{ value: true } | { reason: RemoteCheckRefusal }>
+/** Die Checks der offenen Projekte (checks/14). Lesen darf sie jedes gekoppelte Gerät; alles andere braucht das Recht, Freigaben zu erteilen. */
+export interface RemoteChecks {
+  list(): Promise<RemoteCheckProject[]>
+  /** Der Inhalt eines Checks vor der Freigabe. */
+  content(project: string, name: string, pull?: string): Promise<RemoteCheckContent>
+  /** Die eigenen Checks eines Pull Requests (checks/23). */
+  ofPull(project: string, pull: string): Promise<RemotePullChecks>
+  /** Das Dokument eines Checks, wie es in diesem Commit steht (checks/24). */
+  document(at: {
+    project: string
+    name: string
+    commit: string
+    pull?: string | undefined
+  }): Promise<RemoteCheckDocument>
+  order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
+  /** Eine offene Gruppe des Projekts anlegen oder ändern (checks/25). */
+  saveGroup(
+    order: RemoteCheckGroupOrder,
+    authorized: () => boolean
+  ): Promise<{ value: true } | { reason: RemoteCheckGroupRefusal }>
+  /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
+  access(): Promise<RemoteAccess[]>
+  /** Ob einer davon ihn bekommt. */
+  decideAccess(decision: RemoteAccessDecision, authorized: () => boolean): CheckAnswer
 }
 /** Die Inbox der offenen Projekte (remote-control/80). Lesen darf sie jedes gekoppelte Gerät; schreiben braucht das Recht zu starten. */
 export interface RemoteInbox {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
-  list(): Promise<RemoteInboxList>
+  list(search?: { project: string; term: string }): Promise<RemoteInboxList>
   /** Ohne diese Unterhaltung in einem offenen Projekt nichts. */
   read(id: string): Promise<RemoteInboxAnswer | undefined>
   act(order: RemoteInboxOrder, authorized: () => boolean): Promise<RemoteInboxDone>
@@ -181,7 +241,7 @@ export interface RemoteChat {
   find(scope: FindScope, query: string): Promise<RemoteFound | undefined>
   /**
    * Eine Nachricht an eine Session. Welches Gerät sie schickt und was es darf, weiß das Tor: Der Chat einer Idee beginnt nach
-   * seinem Ende einen neuen Lauf nur mit dem Recht zu starten, und am Server gehört eine wartende Nachricht nur ihrem Gerät.
+   * seinem Ende einen neuen Lauf nur mit dem Recht zu starten.
    */
   send(
     id: string,
@@ -197,6 +257,10 @@ export interface RemoteChat {
   show(sight: RemoteSight): Promise<boolean>
   /** Bis hierhin war ein Chat zu sehen (294); ob es ankam. */
   markRead(seen: RemoteSeen): Promise<boolean>
+  /** Beantwortet die Frage eines Agenten (431); braucht das Recht zu steuern. */
+  answer(order: RemoteAnswer): Promise<RemoteAnswered>
+  /** Hängt Sessions an einen Agenten oder löst sie (535); braucht das Recht zu steuern. */
+  assign(order: RemoteAssignment): Promise<RemoteAssigned>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
@@ -206,7 +270,12 @@ export interface RemoteChat {
   works: RemoteWorks
   abouts: RemoteAbouts
   pulls: RemotePulls
+  grants: RemoteGrants
+  checks: RemoteChecks
   inbox: RemoteInbox
+  routines?(
+    order: import('../../shared/remote/routines').RoutineOrder
+  ): Promise<import('../../shared/remote/routines').RoutineReply>
   agents: RemoteAgents
   pages: RemotePages
   watch(id: string, changed: () => void, ended?: () => void): { dispose(): void }

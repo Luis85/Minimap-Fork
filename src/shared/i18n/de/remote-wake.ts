@@ -10,7 +10,8 @@ export const remoteWake = {
   reason: {
     limit: 'Fünfmal in Folge geweckt',
     run: 'Letzter Auftrag ohne Abschluss',
-    day: '30-mal in 24 Stunden geweckt'
+    day: '30-mal in 24 Stunden geweckt',
+    right: 'Dem Gerät fehlt das Recht für Freigaben'
   },
   daily: 'Täglich wecken',
   time: 'Uhrzeit',
@@ -24,6 +25,7 @@ export const remoteWake = {
   receivedMany: (count: number) => `${count} Ereignisse empfangen`,
   wokenDaily: 'Täglich geweckt',
   wokenAgain: 'Wiedervorlage',
+  wokenAnswer: 'Frage beantwortet',
   /** Die Frage vor dem ersten Abo (235); `pull` ist die Nummer mit #. */
   ask: {
     chat: (when: string) => `Diesen Chat wecken, ${when}?`,

@@ -9,6 +9,7 @@ import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/aut
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
+import type { WatchedLogger } from '../../../ports/logger'
 import type { ChatWakes } from '../../../ports/chat-wakes'
 import type { WindowConnection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
@@ -22,8 +23,10 @@ import {
   createRecordFeatures,
   ensurePersonal,
   sourcePlatform,
+  watchRecordFolders,
   type PrParts
 } from '../../../pull-requests'
+import type { FileWatcher } from '../../../ports/file-watcher'
 import { workflowConfigOf } from '../../../workflow'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { Capabilities } from '../capabilities'
@@ -35,6 +38,7 @@ import { createPullRequestEvents } from './events'
 import { pullRequestLookUps } from './look-ups'
 import { pullRequestHandlers } from './operations'
 import { pullRequestSessions } from './sessions'
+import { linkFromDevice, ticketLinks } from './ticket-links'
 import { createPullRequestStreams } from './streams'
 import { pullRequestViews } from './view'
 
@@ -42,6 +46,9 @@ import { pullRequestViews } from './view'
 interface PullRequestsCore {
   git: PrParts['git']
   files: PrParts['files']
+  watcher: FileWatcher
+  /** `during` nennt das Lesen der Akten in der Aufzeichnung (remote-control/538). */
+  log?: Pick<WatchedLogger, 'error' | 'during'>
   prProfile: PrParts['prProfile']
   workflows: PrParts['workflows']
   workContexts: PackageSources['workContexts']
@@ -77,6 +84,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   fields: {
     git: true,
     files: true,
+    watcher: true,
+    log: true,
     prProfile: true,
     workflows: true,
     workContexts: true,
@@ -100,7 +109,9 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     const service = createPullRequests({
       ...core,
       fetches,
+      recordFolders: context.own(watchRecordFolders(core.watcher)),
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
+      projectChecks: () => core.capabilities?.get('project-checks'),
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
     const claims = createPullRequestClaims({
@@ -120,17 +131,23 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
       })
     )
+    const backlogOf = async (root: AbsolutePath) => (await workflowConfigOf(core, root)).root
     const features = createRecordFeatures({
       ...{ files: core.files, git: core.git },
-      backlogOf: async (root) => (await workflowConfigOf(core, root)).root
+      backlogOf
     })
-    const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
+    const { during } = core.log ?? {}
+    const named: typeof features = during
+      ? { ...features, refresh: (...asked) => during('pull-requests.features', () => features.refresh(...asked)) }
+      : features
+    const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, named)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
     })
     context.own({ dispose: unlisten })
     return {
       service: { ...service, fetches, claims, streams, watch, features },
+      linkTickets: ticketLinks({ service, backlogOf, changed: (root) => core.autopilot.touch(root) }),
       reads: context.own(createReads()),
       ...pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
@@ -140,10 +157,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   capabilities: {
     'pull-request-view': ({ provided }) => provided.view,
     'pull-request-sessions': ({ provided }) => provided.sessions,
+    'pull-request-tickets': ({ provided }) => ({ link: linkFromDevice(provided.linkTickets) }),
     'pull-request-handover': ({ provided }) => provided.handover
   },
-  operations: ({ provided: { service } }) => pullRequestHandlers(service),
-  routes(router, { core }, { provided: { service, reads } }) {
+  operations: ({ provided: { service, linkTickets } }) => pullRequestHandlers({ ...service, linkTickets }),
+  routes(router, { core }, { provided: { service, reads, view } }) {
     const root = (sender: WindowConnection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
     const readKey = ({ id }: WindowConnection, read: string) => id + ' ' + read
@@ -162,6 +180,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         list: lookUps.list,
         inspect: lookUps.inspect,
         claim: lookUps.claim,
+        linkTickets: lookUps.linkTickets,
         workflows: async (input, sender) => {
           if (input.op === 'list' || input.op === 'logs') return lookUps.workflows(input, sender)
           const path = root(sender)
@@ -193,6 +212,22 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           // Erst mit dem neuen Lesen gilt sie für die Autopiloten; die Antwort wartet darauf.
           if ('value' in outcome) await service.watch.readNow(path)
           return outcome
+        },
+        projectChecks: ({ id, ...at }, sender) => {
+          const path = root(sender)
+          return path ? service.projectChecks(path, id, at) : Promise.resolve(absent)
+        },
+        checkOutcome: ({ id, run }, sender) => {
+          const path = root(sender)
+          return path ? service.checkOutcome(path, id, run) : Promise.resolve(absent)
+        },
+        tickets: async ({ id }, sender) => {
+          const path = root(sender)
+          if (!path) return absent
+          const read = await view.content({ root: path, id })
+          if ('reason' in read) return read
+          const { glance, view: shown } = read.value
+          return { value: { tickets: shown.tickets, ...(glance.progress && { progress: glance.progress }) } }
         },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)

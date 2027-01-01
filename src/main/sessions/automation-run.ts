@@ -97,6 +97,7 @@ export function progress(sessions: NativeSessions, row: StoredAutomation, run: A
   const uncertain = { ...run, state: 'uncertain' as const }
   if (!run.child) return uncertain
   const found = sessions.find(row.root, run.child)
+  // Auch wenn der Chat des Laufs da, aber nicht zu lesen ist: Hier läuft er nicht mehr, und die Prüfung bliebe sonst belegt.
   if ('reason' in found) return uncertain
   const { entry, snapshot } = found.value
   const link = entry.parentLink

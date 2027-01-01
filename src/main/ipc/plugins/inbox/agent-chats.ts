@@ -35,7 +35,10 @@ interface ChatSources {
     'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
-  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed' | 'waits' | 'arrived'>
+  delivery: Pick<
+    InboxDelivery,
+    'read' | 'observe' | 'stopping' | 'journalFailed' | 'waits' | 'arrived' | 'shown' | 'mayBegin'
+  >
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -231,18 +234,20 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       if (!journalAvailable) return undefined
       return { ...(pausedAgents?.includes(agentId) && { all: 'agent-paused' }), chats: pausedThreads }
     },
+    mayBegin: (root, message) => delivery.mayBegin(root, message),
     follow(listener) {
       const known = new Map<AbsolutePath, string>()
       return delivery.observe({
-        // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` liest.
+        // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` und `mayBegin` lesen.
         changed(root, { journalAvailable, settings, pausedThreads, pausedAgents }) {
           const stopping = delivery.stopping(root)
-          const held = [stopping, journalAvailable, delivery.waits(root)]
+          const held = [stopping, journalAvailable, delivery.waits(root), delivery.shown(root)]
           const state = JSON.stringify([...held, settings.paused, pausedThreads, pausedAgents])
           if (known.get(root) === state) return
           known.set(root, state)
           listener.changed(root)
         },
+        permitted: (root) => listener.changed(root),
         emergency: (root) => listener.emergency(root)
       })
     }

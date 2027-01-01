@@ -121,6 +121,18 @@ it('nimmt bei „alle“ eine neue Verknüpfung auf, zeigt sie dem Menschen und 
   expect(prompts()).toHaveLength(1)
 })
 
+it('sieht jede Minute nach, ohne unberührte Worktrees neu zu lesen (313)', async () => {
+  const { subscribed, finish, pass, links } = await linkedChat()
+  await subscribed({ links: 'all' })
+  await finish()
+  const targets = vi.spyOn(links.places, 'targets')
+  await pass(LINKS_MS)
+  expect(targets).toHaveBeenCalled()
+  expect(targets.mock.calls.map(([, , , options]) => options)).toEqual(
+    targets.mock.calls.map(() => ({ follows: true }))
+  )
+})
+
 it('hört nach dem Merge auf, meldet ihn aber noch und den gelöschten Branch nicht eigens', async () => {
   const { subscribed, publish, finish, pass, prompts, links, events } = await linkedChat()
   await subscribed({ links: 'all' })

@@ -23,9 +23,10 @@ defineEmits<{ emptied: [] }>()
       :locked="locked"
       @emptied="$emit('emptied')"
     />
-    <FileList v-if="images.files.length" :images="images" :locked="locked" @emptied="$emit('emptied')" />
+    <FileList v-if="images.files.length" class="rows" :images="images" :locked="locked" @emptied="$emit('emptied')" />
     <MentionList
       v-if="images.mentions.list.length"
+      class="rows"
       :mentions="images.mentions"
       :locked="locked"
       @emptied="$emit('emptied')"
@@ -54,14 +55,19 @@ p {
   font-weight: 600;
 }
 
-/* Wenig Höhe, quer oder neben der Tastatur: Bilder klein, der Hinweis daneben. */
+/*
+ * Wenig Höhe, quer oder neben der Tastatur: Bilder klein (`ImageList.vue`), der Hinweis daneben. Einträge und Dateien
+ * behalten ihre Zeile; passt nicht alles hinein, rollt nur dieser Bereich.
+ */
 :global(:root[data-low='true'] .remote .phone-composer .images) {
   grid-template-columns: minmax(0, auto) minmax(min-content, 1fr);
   align-items: center;
+  max-height: calc(var(--visible-height, 100dvh) * 0.34);
+  overflow-y: auto;
 }
 
-:global(:root[data-low='true'] .remote .phone-composer .images li) {
-  width: 56px;
-  height: 56px;
+:global(:root[data-low='true'] .remote .phone-composer .images > .rows) {
+  grid-column: 1 / -1;
+  max-height: none;
 }
 </style>

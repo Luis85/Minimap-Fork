@@ -16,8 +16,10 @@ if (!name || !script || !NEEDS[name]) {
 // Mit `--voll` hat ein Befehl einen eigenen Bedarf, wenn einer eingetragen ist.
 await takeTurn(args.includes('--voll') && NEEDS[`${name} --voll`] ? `${name} --voll` : name)
 if (isSmallMachine()) process.env['MINIMAP_TEST_WORKERS'] ??= '1'
-const limit = memoryLimit()
-if (limit) goFirst()
+// Einzeln gestartet, braucht die Typprüfung oft mehr als die Grenze und käme hier nie zu Ende (infrastructure/46). Vor der App
+// endet sie trotzdem.
+const limit = name === 'typecheck' ? undefined : memoryLimit()
+if (limit || isSmallMachine()) goFirst()
 const command = { file: process.execPath, args: [script, ...args] }
 const { file, args: all } = limit ? limited(command.file, command.args, limit) : command
 const child = spawn(file, all, { stdio: 'inherit' })
@@ -29,11 +31,15 @@ child.on('error', (error) => {
   console.error(`${script} startet nicht: ${error.message}`)
   process.exit(2)
 })
-child.on('close', (code) => {
+/** Ob der Befehl an seiner Speichergrenze endete. */
+function endedAtLimit() {
   const stuck = unwatch?.()
-  if (limit && (hitLimit(limit.unit) || stuck)) {
+  return !!limit && (hitLimit(limit.unit) || stuck)
+}
+child.on('close', (code) => {
+  if (endedAtLimit()) {
     console.error(
-      `${name} abgebrochen: Speichermangel, mehr als ${limit.mb} MB (Grenze für kleine Rechner). Was offen blieb, prüft die CI.`
+      `${name} abgebrochen: Speichermangel, mehr als ${limit?.mb} MB (Grenze für kleine Rechner). Was offen blieb, prüft die CI.`
     )
     process.exit(1)
   }

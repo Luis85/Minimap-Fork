@@ -20,12 +20,14 @@ import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sentImage } from './sent-images'
 import { sealedReview } from './sealed-review'
-import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
+import { inspectClaude, probeClaude, supportsProfile } from './protocol'
 import { checkAccess } from './access'
 import type { Discard } from './activities'
+import type { Fault } from './fault'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
+import { quietWatch } from './quiet'
 import { capabilities, claudeInput, interactionsFeature, printCall, startPrint } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
@@ -78,12 +80,6 @@ function needsApproval(input: NativeStart) {
     input.config.profile !== 'read-only' || input.config.shell || input.references.some((item) => item.kind === 'skill')
   )
 }
-/** Profile ohne Einzelfreigabe brauchen den passenden, in `--help` belegten Modus. */
-function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['config']) {
-  if (profile === 'workspace') return runtime.modes.workspace
-  if (profile === 'full') return runtime.modes.bypass
-  return true
-}
 type Bound = NativeOpen | NativeResume
 function bind(id: NativeSnapshot['providerId'], input: Bound, emit: Emit, files?: SkillFiles): Session {
   const { sessionId, accountId, cwd } = input
@@ -115,7 +111,7 @@ async function run(
   stdin: ComposedInput,
   accept: () => void,
   quota: (data: unknown) => void,
-  discarded: (reason: Discard) => void,
+  discarded: (reason: Discard, at?: Fault) => void,
   owners?: CheckoutOwners
 ) {
   const { input, answers, stop } = active
@@ -167,7 +163,10 @@ async function run(
     settled: answers.settled,
     denied: answers.denied,
     refusal: answers.refusal,
-    result: answers.end,
+    result() {
+      answers.end()
+      quiet.answered(output.hasBackground())
+    },
     discarded
   })
   const { accountId, threadId } = session.state
@@ -183,19 +182,24 @@ async function run(
     denied = !lease
     return !!lease
   }
+  const quiet = quietWatch(() => output.working() || answers.waiting(), output.silent)
   const result = await startPrint(
     calls,
     call,
     {
       cwd: config.cwd,
       agentSession: sessionId,
-      deadline: Date.now() + 30 * 60 * 1000,
+      // Über die Stille wacht `quiet`, eine Grenze für die ganze Dauer gibt es nicht.
+      deadline: 'none',
       signal: stop.signal,
       onInput: answers.onInput,
       beforeInput
     },
-    output.read
-  )
+    (text) => {
+      quiet.heard()
+      output.read(text)
+    }
+  ).finally(quiet.end)
   session.gone = 'reason' in result && result.reason === 'unclear' ? exited : Promise.resolve()
   // Ohne Belegung wurde keine Eingabe zugelassen. Der Auftrag bleibt wiederholbar.
   if (denied) return { kind: 'busy' } as const
@@ -305,7 +309,8 @@ export function nativeClaudeProvider(
       }
     }
     session.active = active
-    const discarded = (reason: Discard) => log?.warn('claude-native.discarded', { reason, sessionId, runId })
+    const discarded = (reason: Discard, at?: Fault) =>
+      log?.warn('claude-native.discarded', { reason, ...at, sessionId, runId })
     active.done = Promise.resolve()
       .then(() => run(calls, session, active, stdin, accept, reports.fromClaude, discarded, owners))
       .catch(() => ({ kind: 'connection-lost' }) as const)

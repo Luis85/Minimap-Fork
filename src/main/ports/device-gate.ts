@@ -11,8 +11,14 @@ import type { DeviceOrder, DeviceStarts, DeviceWriter } from './device-orders'
 /** Der Bestand hinter den Kennungen, die ein Gerät nennt; ein Pfad kommt nie von ihm. */
 export interface DeviceTargets {
   writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
+  routines?:
+    | ((
+        root: AbsolutePath,
+        action: import('../../shared/remote/routines').RoutineOrder['action']
+      ) => import('../../shared/remote/routines').RoutineReply)
+    | undefined
   starts?: DeviceStarts
-  pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect' | 'arrange' | 'rank'>
+  pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect' | 'arrange' | 'rank' | 'recordOf' | 'renew'>
   sessions?: Pick<import('./remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
   projects?: () =>
@@ -24,6 +30,18 @@ export interface DeviceTargets {
   sessionId?(id: string): string | undefined
   /** Bis hierhin war der Chat am Gerät zu sehen; `undefined`: Es gibt ihn dort nicht. */
   seen?(seen: import('../../shared/remote/seen').RemoteSeen): boolean | undefined
+  /** Beantwortet die Frage eines Agenten; `authorized` gilt noch einmal unmittelbar vor dem Speichern. */
+  answer?(
+    order: import('../../shared/remote/question').RemoteAnswer,
+    authorized: () => boolean,
+    /** Das Gerät, das antwortet. */
+    device: string
+  ): Promise<import('../../shared/remote/question').RemoteAnswered>
+  /** Hängt Sessions an einen Agenten oder löst sie; `authorized` gilt noch einmal unmittelbar vor dem Speichern. */
+  assign?(
+    order: import('../../shared/remote/agent-sessions').RemoteAssignment,
+    authorized: () => boolean
+  ): Promise<import('../../shared/remote/agent-sessions').RemoteAssigned>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

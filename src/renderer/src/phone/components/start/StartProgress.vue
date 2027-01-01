@@ -12,6 +12,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { startProblemText } from '../../start/start-choice'
 import ChatMessage from '../chat/ChatMessage.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
+import StartFailure from './StartFailure.vue'
 import StartSteps from './StartSteps.vue'
 
 /** Ab da dauert ein Schritt auffällig lange. */
@@ -32,13 +33,18 @@ defineSlots<{
   default?(): unknown
 }>()
 const t = useRemoteText()
-const { progress, cancel, stopping } = usePhone().starts
+const { progress, cancel, stopping, unattached } = usePhone().starts
 
 const why = computed(() => props.problem && startProblemText(props.problem, t.value))
 /** Was mit der Nachricht mitgeht. */
 const carried = computed(() => {
   const { list, files, mentions } = props.images ?? {}
   return { images: list?.length, previews: list, files: files?.map(({ name }) => name), mentions: mentions?.list }
+})
+/** Die Anhänge von vor dem Neuladen fehlen, bis neue da sind. */
+const missing = computed(() => {
+  const { images = 0, files = [], mentions = [] } = carried.value
+  return unattached.value && images + files.length + mentions.length === 0 ? t.value.startLapse.attached : undefined
 })
 /** Der Grund gehört zu einem Schritt; ein zweiter Start begann gar nicht erst. */
 const failed = computed(
@@ -61,6 +67,7 @@ onScopeDispose(() => clearTimeout(timer))
 </script>
 
 <template>
+  <ScreenNotice :text="missing" />
   <section v-if="starting || failed" class="start" :class="{ docked }" :aria-label="t.startSteps.label">
     <ChatMessage v-if="starting && text" :text="text" v-bind="carried" />
     <StartSteps :failed="failed" :at="problem?.step" />
@@ -68,11 +75,7 @@ onScopeDispose(() => clearTimeout(timer))
     <UButton v-if="starting" color="neutral" variant="outline" :disabled="stopping" @click="cancel">{{
       stopping ? t.startSteps.stopping : t.cancel
     }}</UButton>
-    <div v-if="failed" class="why">
-      <span role="alert">{{ why }}</span>
-      <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
-      <slot />
-    </div>
+    <StartFailure v-if="failed" :why="why" :chat="problem?.chat" @retry="$emit('retry')"><slot /></StartFailure>
   </section>
   <ScreenNotice v-else alert :text="why"><slot /></ScreenNotice>
 </template>
@@ -92,18 +95,5 @@ onScopeDispose(() => clearTimeout(timer))
 .slow {
   margin: 0 0 8px;
   color: var(--muted);
-}
-
-.why {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-  overflow-wrap: anywhere;
-}
-
-.why > [role='alert'] {
-  flex: 1 1 12rem;
 }
 </style>
