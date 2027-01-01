@@ -1,5 +1,7 @@
 /** Der Dienst wertet einen Prozessbeleg vor einer Rückfrage aus, unabhängig vom Einstieg. */
 import { expect, it, vi } from 'vitest'
+import type { PromptDependencies, ResumeDependencies } from '@src/main/sessions'
+import { messages } from '@src/shared/i18n/current'
 import { testSessionRegister, confirmedSession } from '@tests/fakes/session-service'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -37,7 +39,7 @@ function setup(kind: 'native' | 'terminal', previous = false) {
   turnProcess.pid = 20
   const next = open()
   const consent = confirmedSession()
-  return { book: next, id, turnProcess, consent, update, stopTerminal }
+  return { root, book: next, id, turnProcess, consent, update, stopTerminal }
 }
 for (const kind of ['native', 'terminal'] as const) {
   it.each(['weg', 'neu'])('prüft vor der Freigabe den alten Prozess (' + kind + ', %s)', (change) => {
@@ -98,4 +100,78 @@ it.each([true, false])('fordert für jede Stufe eine Antwort zum alten Terminal 
   } finally {
     vi.useRealTimers()
   }
+})
+
+// Bis zur Reservierung läuft der echte Dienst. Die beiden Terminalzugänge starten keinen Prozess.
+function resumption(kind: 'terminal' | 'native' = 'terminal', previous = false) {
+  const state = setup(kind, previous)
+  const terminals: ResumeDependencies['terminals'] & PromptDependencies['terminals'] = {
+    beginResume: vi.fn(async () => ({ outcome: 'resumed' as const })),
+    withBackgroundLease: vi.fn(async () => undefined)
+  }
+  const prepared: Pick<ResumeDependencies & PromptDependencies, 'service' | 'terminals'> = {
+    service: state.book,
+    terminals
+  }
+  const deps = prepared as ResumeDependencies & PromptDependencies
+  return { ...state, deps, terminals, resume: state.book.commands.resume }
+}
+
+it.each(['environment', 'native', 'starting'] as const)('wehrt unpassendes Fortsetzen ab (%s)', async (reason) => {
+  const { book, root, id, deps, resume, consent, terminals } = resumption(reason === 'native' ? 'native' : 'terminal')
+  if (reason === 'starting') book.change(id, { lifecycle: 'starting' })
+  const folder = reason === 'environment' ? absolutePath('/anderes') : root
+  expect(await resume('terminal', deps, folder, id, consent.window)).toEqual({
+    outcome: 'failed',
+    failure: { kind: 'busy', message: messages().failures.rename.changing }
+  })
+  expect(terminals.beginResume).not.toHaveBeenCalled()
+})
+
+it('unterscheidet laufende von ungeklärten Vorgängern auch beim Auftrag ohne Fenster', async () => {
+  const { root, id, deps, resume, turnProcess, terminals } = resumption()
+  const text = messages().failures.stop
+  expect(await resume('prompt', deps, root, id, 'Weiter')).toEqual({
+    failure: { kind: 'busy', message: text.running }
+  })
+  turnProcess.startOf.mockReturnValue(undefined)
+  expect(await resume('prompt', deps, root, id, 'Weiter')).toEqual({
+    failure: { kind: 'busy', message: text.unclear }
+  })
+  expect(terminals.withBackgroundLease).not.toHaveBeenCalled()
+  turnProcess.exited.mockReturnValue(true)
+  await resume('prompt', deps, root, id, 'Weiter')
+  expect(terminals.withBackgroundLease).toHaveBeenCalledExactlyOnceWith(id, expect.any(Function))
+})
+
+it('meldet den nicht reagierenden Vorgänger und reserviert kein zweites Terminal', async () => {
+  vi.useFakeTimers()
+  try {
+    const { root, id, deps, resume, consent, terminals } = resumption('terminal', true)
+    const result = resume('terminal', deps, root, id, consent.window, consent)
+    await vi.advanceTimersByTimeAsync(6100)
+    expect(await result).toEqual({
+      outcome: 'failed',
+      failure: { kind: 'busy', message: messages().failures.stop.unresponsive }
+    })
+    expect(terminals.beginResume).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('prüft das Fenster nach Freigabe erneut und reserviert nur für den neuen Versuch', async () => {
+  const { root, id, deps, resume, consent, terminals, turnProcess } = resumption()
+  turnProcess.startOf.mockReturnValue(undefined)
+  const pending = resume('terminal', deps, root, id, consent.window, consent)
+  // Nach der bestätigten Freigabe, noch vor der Fortsetzung im aufrufenden Dienst.
+  queueMicrotask(() => consent.window.close())
+  expect(await pending).toEqual({
+    outcome: 'failed',
+    failure: { kind: 'busy', message: messages().failures.stop.unclear }
+  })
+  expect(terminals.beginResume).not.toHaveBeenCalled()
+  const next = confirmedSession()
+  expect(await resume('terminal', deps, root, id, next.window, next)).toEqual({ outcome: 'resumed' })
+  expect(terminals.beginResume).toHaveBeenCalledExactlyOnceWith(id, next.window, expect.any(Function))
 })

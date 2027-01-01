@@ -60,12 +60,15 @@ function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, termi
     environment,
     cwd,
     owner: parts.owner.id,
-    kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
-    provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
-    ...(parts.direct
-      ? { handle: parts.direct.id }
-      : parts.shellInfo?.sessionId
-        ? { handle: parts.shellInfo.sessionId }
-        : {})
+    ...terminalIdentity(parts)
   })
+}
+
+function terminalIdentity({ direct, shellInfo }: RuntimeParts) {
+  const handle = direct?.id ?? shellInfo?.sessionId
+  return {
+    kind: direct || shellInfo?.agent ? 'terminal' : 'shell',
+    provider: direct?.instanceId ?? shellInfo?.agent ?? shellInfo?.shell ?? 'terminal',
+    ...(handle && { handle })
+  } as const
 }

@@ -4,7 +4,6 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
-import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { BranchReads } from '../ports/git-reads'
@@ -25,7 +24,7 @@ import {
 import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
-import { launchPrepared, type StartedOutcome } from './terminal-launch'
+import { launchPrepared, prepareTerminal, type StartedOutcome } from './terminal-launch'
 import type { TerminalCall } from '../../shared/claude/claude-cli'
 import { startTools, type StartToolParts } from './start-tools'
 
@@ -363,20 +362,13 @@ async function start(
       const late = refusal()
       if (late) return late
     }
-    const handle = direct ? dependencies.createSessionId?.() : undefined
-    const ticket = dependencies.terminals.prepareSession({
-      direct,
-      place: { environment: environmentPath, cwd, ...(worktree && { worktree: root }) },
-      provider: filled.providerId ?? DEFAULT_PROVIDER_ID,
-      account: filled.account,
-      request: dependencies.request,
-      ...(handle && { handle })
+    const opening = prepareTerminal(dependencies, filled, direct, {
+      environment: environmentPath,
+      cwd,
+      ...(worktree && { worktree: root })
     })
-    if ('reason' in ticket)
-      return ticket.reason === 'busy'
-        ? { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
-        : { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
-    const prepared = direct ? { ...dependencies, createSessionId: () => ticket.id } : dependencies
+    if (opening.failure) return { failure: opening.failure }
+    const { ticket, prepared } = opening
     const started = await launchPrepared(prepared, filled, cwd, env, {
       configs: tools.configs,
       progress,

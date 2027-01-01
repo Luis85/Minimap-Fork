@@ -231,3 +231,58 @@ it('behält beim parallelen Abgleich und erneutem Stopp den letzten Prozessbeleg
   book.reports.unlisted(id)
   expect(book.read.get(id)?.lifecycle).toBe('ended')
 })
+
+it('setzt nur einen unklaren nativen Thread ohne Schreiber nach der Wiederanbindung auf live', () => {
+  const { book } = setup()
+  const start = book.commands.begin(input)
+  if (!('id' in start)) throw Error(start.reason)
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('starting')
+  start.uncertain()
+  expect(book.get(id)?.reason).toBe('connection-lost')
+  book.reports.recovered(id)
+  expect(book.get(id)).toMatchObject({ lifecycle: 'live', reason: undefined })
+  start.ended('process', 'exited')
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('ended')
+})
+
+it('bewahrt bei der Wiederanbindung die Sperre eines aktiven Schreibers', () => {
+  const { book } = setup()
+  const start = book.commands.begin(input)
+  if (!('id' in start)) throw Error(start.reason)
+  const lease = book.ownership.reserve(id, 'fenster')
+  expect(lease).toBeDefined()
+  start.uncertain()
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('unclear')
+  lease?.release(true)
+  expect(book.get(id)?.lifecycle).toBe('ended')
+})
+
+it('ordnet eine mehrdeutige Startkennung auch bei nur einem laufenden Agenten nicht zu', () => {
+  const { book } = setup()
+  prepare(book).accepted('kurz')
+  const agent = { sessionId: sid('anbieter'), attachId: attachIdFrom('kurz'), cwd: root }
+  book.reports.processes([agent, { ...agent, sessionId: sid('alt'), state: 'stopped' }])
+  expect(book.get(agent.sessionId)).toBeUndefined()
+  prepare(book, sid('zwei')).accepted('kurz')
+  book.reports.processes([agent])
+  expect(book.get(agent.sessionId)).toBeUndefined()
+})
+
+it('bindet nur einen gelisteten, nicht beendeten Agenten im passenden Ordner', () => {
+  const { book } = setup()
+  prepare(book).accepted('kurz')
+  const handle = sid('anbieter')
+  const agent = { sessionId: handle, attachId: attachIdFrom('kurz'), cwd: root }
+  const poll = book.reports.polling()
+  book.reports.processes([agent], poll, new Map())
+  expect(book.get(handle)).toBeUndefined()
+  book.reports.processes([agent], poll, new Map([[handle, { status: 'ended' }]]))
+  expect(book.get(handle)).toBeUndefined()
+  book.reports.processes([{ ...agent, cwd: absolutePath('/anders') }], poll)
+  expect(book.get(handle)).toBeUndefined()
+  book.reports.processes([agent], poll)
+  expect(book.get(handle)?.id).toBe(id)
+})
