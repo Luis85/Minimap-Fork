@@ -1,0 +1,42 @@
+# Wegwerf-Lauf, nie mergen: ein Unit-Test unter Linux, je zwanzigmal, in Ruhe und unter Last.
+name: Probe Hauptchat am Server (Linux)
+on:
+  push:
+    branches: [ci/probe-hauptchat-am-server]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.stand.name }} ${{ matrix.art }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        art: [ruhig, last]
+        stand:
+          - { name: mit-472, ref: c716934794cdd504ed4a2e28388aaaf942f7890b }
+          - { name: main, ref: 5115a0e47c2774a05080e66e0eebcdbfc3dfe4e0 }
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.stand.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Zwanzig Durchgänge
+        shell: bash
+        env:
+          ART: ${{ matrix.art }}
+        run: |
+          set +e; rot=0
+          if [ "$ART" = last ]; then for n in $(seq 1 $((2 * $(nproc)))); do (while :; do :; done) & done; fi
+          for i in $(seq 1 20); do
+            npx vitest run tests/unit/main/app/serve-inbox-idle.real-git.test.ts > lauf.log 2>&1; c=$?
+            echo "Durchgang $i: Exit $c, $(grep -aE '^ +Tests ' lauf.log | tr -s ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ $c != 0 ]; then rot=$((rot+1)); grep -aE -A12 'FAIL|AssertionError|Error:' lauf.log | head -50; fi
+          done
+          echo "Rot: $rot von 20" | tee -a "$GITHUB_STEP_SUMMARY"
+          kill $(jobs -p) 2>/dev/null
+          test "$rot" = 0
