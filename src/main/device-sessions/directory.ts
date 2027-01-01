@@ -413,7 +413,7 @@ export function directory(
     known: list,
     answerHold: holdsAnswer({ sessions, remote, isHeld: pullSessions.isHeld, current }),
     dispose() {
-      for (const own of [projectsChanged, waiting, wakes, finder]) own.dispose()
+      for (const part of [projectsChanged, waiting, wakes, finder]) part.dispose()
     }
   }
 }
