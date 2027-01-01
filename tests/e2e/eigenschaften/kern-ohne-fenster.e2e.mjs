@@ -8,7 +8,6 @@
 // und minimap-serve.test.ts.
 import { expect, test as base } from '@playwright/test'
 import {
-  alive,
   canLackDisplay,
   canOpenWindows,
   coreSignals,
@@ -26,6 +25,16 @@ const test = base.extend(profileOptions)
 
 /** So kurz nach dem ersten beendet ein zweites Strg+C oder Signal den Kern (`serve-core.ts`). */
 const FORCE_WITHIN_MS = 5_000
+
+/** Lebt der Prozess noch? @param {number} pid */
+function alive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /**
  * Fragt die Tür immer wieder, bis `stop`; ergibt jeden Exitcode.
@@ -227,7 +236,7 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
           await expect.poll(terminal.text, ready).toContain('Kern bereit')
           await profile.hiddenWork()
           terminal[way]()
-          await expect.poll(terminal.runs, ready).toBe(false)
+          await expect.poll(terminal.exitCode, ready).toBeDefined()
           await goesOn()
           await endWork()
           await expect.poll(profile.doorOpen, ready).toBe(false)
@@ -330,7 +339,7 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
           exitCode: 1
         })
         terminal.close()
-        await expect.poll(terminal.runs, ready).toBe(false)
+        await expect.poll(terminal.exitCode, ready).toBeDefined()
         await new Promise((done) => setTimeout(done, 2_000))
         expect(profile.doorOpen()).toBe(true)
         await profile.typeInFile('Notiz')
@@ -415,7 +424,7 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         await expect.poll(terminal.text, ready).toContain('Kern bereit')
         await profile.openProject()
         terminal.close()
-        await expect.poll(terminal.runs, ready).toBe(false)
+        await expect.poll(terminal.exitCode, ready).toBeDefined()
         await new Promise((done) => setTimeout(done, 2_000))
         expect(profile.doorOpen()).toBe(true)
         expect(await profile.windowsShown()).toBe(1)

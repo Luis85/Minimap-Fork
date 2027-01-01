@@ -5,12 +5,12 @@ import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
-import { is, parse } from 'valibot'
+import { is } from 'valibot'
 import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
-import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
+import { openRegistered } from './native-opening'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
@@ -24,7 +24,7 @@ import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
-import { nativeFolderWork, nativeStop } from './native-folder-work'
+import { nativeFolderWork } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
@@ -68,7 +68,9 @@ export function createNativeSessions(
   const { registry, active, find, isDeleted, holds } = held
   const unattended = unattendedChats(held.present)
   const deletions = createStateSource()
-  store.clearRest(chatRemains({ remains, register: sessionRegister, providerFor }))
+  store.clearRest(
+    chatRemains({ remains, register: sessionRegister && { forget: sessionRegister.commands.remove }, providerFor })
+  )
 
   const { save, saveAll, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
@@ -230,31 +232,19 @@ export function createNativeSessions(
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
     if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
-    const id = parse(sessionId, randomUUID())
-    const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
-      all.value.get(id)?.receive(event)
-    )
-    if ('reason' in reply) return reply
-    const snapshot = reply.value
-    const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
-    if (refused) {
-      await abandon(provider, snapshot)
-      return refused === 'permission-required' ? refusalFor(provider.id)(root, cwd) : { reason: refused }
-    }
-    return register(all.value, snapshot, root, cwd, folder, provider, seed)
-  }
-
-  function checkBinding(
-    snapshot: NativeSnapshot,
-    id: SessionId,
-    account: NativeSnapshot['accountId'],
-    providerId: NativeSnapshot['providerId'],
-    permitted: boolean
-  ): 'wrong-session' | 'permission-required' | undefined {
-    if (!permitted) return 'permission-required'
-    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
-      return 'wrong-session'
-    return undefined
+    return openRegistered({
+      service: sessionRegister,
+      root,
+      cwd,
+      provider,
+      accountId: access.accountId,
+      parent: seed?.parentLink,
+      all: all.value,
+      refusal: () =>
+        !allowed(root, cwd) ? refusalFor(provider.id)(root, cwd) : disposed ? { reason: 'wrong-session' } : undefined,
+      abandon,
+      register: (snapshot) => register(all.value, snapshot, root, cwd, folder, provider, seed)
+    })
   }
 
   async function register(
@@ -340,7 +330,9 @@ export function createNativeSessions(
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
-  const stop = nativeStop(active)
+  async function stop(root?: AbsolutePath) {
+    await Promise.allSettled(active(root).map((item) => item.stop()))
+  }
   function shutdown() {
     return runningCount() ? stop().then(logs.flush) : logs.flush()
   }

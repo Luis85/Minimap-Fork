@@ -15,7 +15,7 @@ export interface StoredRows {
   unread: { raw: unknown; standIn: SessionRecord | undefined }[]
 }
 
-export function storedRows(root: string, items: readonly unknown[]): StoredRows {
+function storedRows(root: string, items: readonly unknown[]): StoredRows {
   const rows: StoredRows = { known: new Map(), unread: [] }
   for (const raw of items) {
     const row = readSessionRecord(raw)
@@ -101,9 +101,17 @@ export function savedIds(dirty: Iterable<SessionId>, refused: readonly Refused[]
 }
 
 /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt, Unbekanntes bleibt stehen. */
-export function mergeRows(previous: unknown, own: Own) {
+export function mergeRows(previous: unknown, own: Own, claim?: SessionId) {
   const { groups, other } = readGroups(previous, own)
   const standIns = Array.from(groups.values()).flatMap(({ unread }) => unread.flatMap(({ standIn }) => standIn ?? []))
+  // Erst unter der Profilsperre entscheidet sich, wer den neuen Lauf startet.
+  const occupied =
+    claim &&
+    (standIns.some((row) => row.backend.handles.includes(claim)) ||
+      [...groups.values()].some(
+        (group) =>
+          group.known.has(claim) || [...group.known.values()].some(({ row }) => row.backend.handles.includes(claim))
+      ))
   const refused = enterOwn(groups, new Set(standIns.flatMap(({ backend }) => backend.handles)), own)
   const removed = excessSessions(
     Array.from(groups.values()).flatMap(({ known }) => Array.from(known.values(), ({ row }) => row))
@@ -118,5 +126,18 @@ export function mergeRows(previous: unknown, own: Own) {
         ...unread.map(({ raw }) => raw)
       ]
   }
-  return { byEnvironment, groups, standIns, removed, refused }
+  return { byEnvironment, groups, standIns, removed, refused, occupied }
+}
+
+/** Zuerst die unlesbaren: Nennt eine andere Zeile dieselbe Session, macht sie sie nicht wieder frei. */
+export function restoreAll(
+  data: Record<string, unknown> | undefined,
+  hold: (row: SessionRecord) => void,
+  restore: (row: SessionRecord) => void
+) {
+  const saved = Object.entries(asObject(data?.['byEnvironment'])).map(([root, items]) =>
+    storedRows(root, Array.isArray(items) ? items : [])
+  )
+  for (const row of saved.flatMap((rows) => rows.unread)) if (row.standIn) hold(row.standIn)
+  for (const { row } of saved.flatMap((rows) => [...rows.known.values()])) restore(row)
 }

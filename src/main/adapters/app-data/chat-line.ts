@@ -42,8 +42,7 @@ export function storedSnapshot(snapshot: NativeSnapshot): NativeSnapshot {
   return { ...snapshot, pending: snapshot.pending.map(({ files: _files, ...request }) => request) }
 }
 
-/** Die Zeile und die ganze Datei enthalten dieselben Angaben, ohne den flüchtigen Hinweis zum Versand. */
-export const storedFields = ({ events: _events, contextOmitted: _omitted, ...own }: Turn) => own
+const ownOf = ({ events: _events, ...own }: Turn): Omit<Turn, 'events'> => own
 interface KnownTurn {
   own: Omit<Turn, 'events'>
   /** Darin die Objekte als Text, etwa die gemessenen Zeiten; die meisten Runden haben keine. */
@@ -59,13 +58,13 @@ export interface Known {
 }
 
 export function knownOf(entry: NativeEntry): Known {
-  const { conversation, commandReceipts: _receipts, disputedReceipts: _disputes, ...rest } = entry
+  const { conversation, ...rest } = entry
   const { history } = conversation
   const fields = Object.entries(rest).flatMap(([key, value]) =>
     value === undefined ? [] : [[key, JSON.stringify(value)] as const]
   )
   const turns = history.map((turn): [string, KnownTurn] => {
-    const own = storedFields(turn)
+    const own = ownOf(turn)
     const objects = Object.entries(own).filter(([, value]) => typeof value === 'object')
     const nested = objects.length ? JSON.stringify(objects) : ''
     return [turn.commandId, { own, nested, events: turn.events.length, last: turn.events.at(-1) }]

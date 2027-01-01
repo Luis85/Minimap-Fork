@@ -3,7 +3,7 @@
 // `agents.json` wieder her und löscht, was die Journey angelegt hat, auch nach einem Abbruch.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { atTestEnd, byRole, e2eRoot, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
+import { byRole, e2eRoot, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { project, sidebarTab } from '../../support/shared.mjs'
 import { restoreAgents, runInBackground as runSessions } from '../../support/start-state.mjs'
 
@@ -56,8 +56,7 @@ export function useStartState() {
   /** Legt einen leeren Ordner neben Nordlicht an, als zweite Umgebung. */
   async function makeFolder(name) {
     const folder = join(e2eRoot, name)
-    // Erst nach dem äußeren afterEach von Nordlicht ist das Fenster samt Zustellung geschlossen.
-    atTestEnd(() => rm(folder, { recursive: true, force: true }))
+    created.add(folder)
     await mkdir(folder, { recursive: true })
     return folder
   }

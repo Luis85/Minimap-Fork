@@ -40,7 +40,6 @@ import { operationStreams } from './operation-streams'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
 import { releases } from './releases'
-import { updates } from './updates'
 import { sandbox } from './sandbox'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -48,7 +47,6 @@ import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
 import { projectKit } from './project-kit'
-import { feedback } from './feedback'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
@@ -105,14 +103,12 @@ const coreContract = {
   mcpProject,
   settings,
   projectKit,
-  feedback,
   projectMap,
   autopilot,
   autopilotProposals,
   outsideImport,
   recent,
   releases,
-  updates,
   view,
   operationStreams,
   whiteboards,

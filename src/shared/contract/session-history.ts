@@ -21,7 +21,6 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         images: v.optional(v.number()),
         files: v.optional(v.array(v.string())),
         woken: v.optional(wokenList),
-        contextOmitted: v.optional(v.literal(true)),
         mentions: v.optional(
           v.array(
             v.object({

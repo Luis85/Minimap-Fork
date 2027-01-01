@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDecisionAvailable } from '../../composables/use-decision-available'
 import { useReviewActions, type ReviewContext } from '../../composables/use-review-actions'
 import { useReviewActionsStore } from '../../stores/review-actions'
@@ -28,15 +28,7 @@ watch(
   },
   { immediate: true }
 )
-const { running, settling, waiting, slow, settled, drop, offered, quickRequest } = useReviewActions(props)
-let gone = false
-store.asking = store.missed = undefined
-// Nimmt ein neuer Punkt die Leiste samt offener Entscheidung weg, sagt es die Prüfseite (`MissedAccept.vue`).
-onBeforeUnmount(() => {
-  gone = true
-  if (store.asking && !store.receipts.has(store.asking.path)) store.missed = store.asking
-  store.asking = undefined
-})
+const { running, settling, quickRequest } = useReviewActions(props)
 const acceptFirst = computed(
   () =>
     props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
@@ -60,42 +52,18 @@ async function prepareNotes() {
   if (ready && editing?.existing && editing.existing.kind !== 'draft' && editing.text !== editing.existing.text)
     ready = await notes.save()
   if (ready || !editing) ready = await notes.reload()
-  failed.value = !ready
-  inconclusive.value = false
   return ready
 }
-const occupied = () => busy.value || waiting.value || !!dialog.value
-/** Der Klick ist entschieden: ohne `next` fertig oder gescheitert, sonst fragt der Dialog. */
-function settle(next?: 'accept' | 'return') {
+async function open(kind: 'accept' | 'return') {
+  if (busy.value || dialog.value) return
+  preparing.value = true
+  const seen = kind === 'accept' ? quickRequest() : undefined
+  const ready = await prepareNotes()
+  failed.value = !ready
+  inconclusive.value = false
+  const saved = ready && kind === 'accept' && (await tryQuick(seen))
   preparing.value = false
-  dialog.value = next
-  if (!gone) store.asking = next && { path: props.ticket.path, kind: next }
-}
-/**
- * Meldet Git den Worktree gerade neu, gilt der Klick weiter und wartet auf den Stand (testarchitektur/113). „Zurückgeben“
- * bleibt dabei frei und löst ihn ab. `false`: abgelöst, oder die Leiste ist fort.
- */
-async function standRead() {
-  preparing.value = false
-  if ((await settled()) === 'dropped') return false
-  preparing.value = true
-  return true
-}
-async function accept() {
-  if (occupied()) return
-  preparing.value = true
-  const seen = offered.value
-  if (seen) store.asking = { path: props.ticket.path, kind: 'accept' }
-  if (!(await prepareNotes())) return settle()
-  if (seen && !(await standRead())) return
-  settle((await tryQuick(seen)) ? undefined : 'accept')
-}
-async function giveBack() {
-  drop()
-  if (occupied()) return
-  preparing.value = true
-  store.asking = undefined
-  settle((await prepareNotes()) ? 'return' : undefined)
+  if (ready && !saved) dialog.value = kind
 }
 </script>
 <template>
@@ -103,7 +71,6 @@ async function giveBack() {
   <div v-else-if="available" class="ticket-decisions" :aria-busy="settling">
     <p v-if="failed" role="alert">{{ t.workflow.ticketNotes.error }}</p>
     <span v-if="running">{{ words.running }}</span>
-    <span v-if="slow" role="status">{{ t.workflow.quickAccept.reading }}</span>
     <button
       type="button"
       class="button return-ticket"
@@ -111,7 +78,7 @@ async function giveBack() {
         primary: (decision.next === 'return' || (decision.next === 'accept' && !acceptFirst)) && tab === 'overview'
       }"
       :disabled="busy"
-      @click="giveBack"
+      @click="open('return')"
     >
       {{ words.giveBack }}
     </button>
@@ -119,8 +86,8 @@ async function giveBack() {
       type="button"
       class="button accept-ticket"
       :class="{ primary: acceptFirst }"
-      :disabled="busy || waiting || running"
-      @click="accept"
+      :disabled="busy || running"
+      @click="open('accept')"
     >
       {{ tab === 'changes' ? words.acceptTicket : t.workflow.review.accept }}
     </button>
@@ -131,7 +98,7 @@ async function giveBack() {
     :context="props"
     :kind="dialog"
     :running="running"
-    @close="settle()"
+    @close="dialog = undefined"
   />
 </template>
 <style scoped>

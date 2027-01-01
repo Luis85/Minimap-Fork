@@ -243,32 +243,8 @@ const coreAppMenuCommands = {
     section: 'keys',
     window: true
   },
-  'give-feedback': {
-    title: (m) => m.menu.help.feedback,
-    menu: 'help',
-    section: 'feedback',
-    window: true
-  },
-  // Unter macOS steht der ganze Abschnitt im App-Menü statt unter „Hilfe“.
+  // Unter macOS steht „Über Minimap“ als Rolle im App-Menü.
   about: { title: (m) => m.menu.help.about, visible: ({ host }) => host !== 'darwin', menu: 'help', section: 'about' },
-  'check-updates': {
-    title: (m) => m.menu.app.checkUpdates,
-    visible: ({ host }) => host !== 'darwin',
-    menu: 'help',
-    section: 'about'
-  },
-  'update-automatically': {
-    title: (m) => m.menu.app.updateAutomatically,
-    visible: ({ host }) => host !== 'darwin',
-    menu: 'help',
-    section: 'about'
-  },
-  'update-prereleases': {
-    title: (m) => m.menu.app.updatePrereleases,
-    visible: ({ host }) => host !== 'darwin',
-    menu: 'help',
-    section: 'about'
-  },
   'log-folder': { title: (m) => m.menu.help.logFolder, menu: 'help', section: 'log' },
   // Abgesicherter Start (erweiterungen/12, Q23): neu starten ohne Erweiterungen von Nutzern; auch `--safe-mode`.
   'restart-without-extensions': { title: (m) => m.extensions.safeMode.menu, menu: 'help', section: 'extensions' },
@@ -348,18 +324,15 @@ export type MainCommandId = Exclude<AppMenuCommandId, WindowCommandId | 'languag
 
 export type GoCommandId = `go-${GoCommand}`
 
-// Häkchen und Untermenüs brauchen den nativen Klick. Nur das App-Menü kennt die Release-Kennung.
-const menuOnly = [
-  'language',
-  'auto-save',
-  'check-updates',
-  'update-automatically',
-  'update-prereleases'
-] as const satisfies readonly AppMenuCommandId[]
-export type RunnableCommandId = Exclude<AppMenuCommandId, (typeof menuOnly)[number]>
+/**
+ * Was die Oberfläche über `app.runCommand` ausführen darf (suche/02): jeder Befehl des
+ * Menüs außer „Sprache“ (ein Untermenü) und „Automatisch speichern“ (ein Häkchen, das
+ * Electron beim Klick umlegt).
+ */
+export type RunnableCommandId = Exclude<AppMenuCommandId, 'language' | 'auto-save'>
 
 export const runnableCommandIds = appMenuIds.filter(
-  (id): id is RunnableCommandId => !menuOnly.some((only) => only === id)
+  (id): id is RunnableCommandId => id !== 'language' && id !== 'auto-save'
 ) as [RunnableCommandId, ...RunnableCommandId[]]
 
 /** Die Kürzel eines Befehls des App-Menüs als Accelerator dieses Systems; leer ohne Kürzel. */

@@ -6,7 +6,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 
 /**
  * Behaltene Sandbox-Projekte ziehen um, bevor Minimap endet (sandbox-projekt/09). „Abbrechen“ hält den Umzug an der
- * nächsten sicheren Stelle an; der Dialog schließt sofort.
+ * nächsten sicheren Stelle an; der Dialog geht von selbst, wenn keiner mehr läuft.
  */
 defineProps<{ names: readonly string[] }>()
 const t = useMessages()
@@ -23,7 +23,6 @@ function stop(): void {
 
 <template>
   <ModalDialog
-    v-if="!stopping"
     busy
     return-focus
     class="modal-dialog question-dialog sandbox-moving"
@@ -44,7 +43,7 @@ function stop(): void {
       </ul>
     </div>
     <div class="actions">
-      <button type="button" class="button" @click="stop">{{ t.sandbox.orphan.cancel }}</button>
+      <button type="button" class="button" :disabled="stopping" @click="stop">{{ t.sandbox.orphan.cancel }}</button>
     </div>
   </ModalDialog>
 </template>

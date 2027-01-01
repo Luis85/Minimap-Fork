@@ -17,7 +17,6 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { latest } from '../util/latest'
-import { saveWorkContextTarget } from './work-context-target'
 import { useWorkContextsStore } from './work-contexts'
 
 const LIST_WAIT_MS = 10_000
@@ -299,7 +298,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
         // Während der Vorschau kann die vorherige Wahl bereits zum Startort geworden sein.
         const input = { contextId: id, session, origin: origin && fresh(session), ...(attached && { attached }) }
         request.sent = true
-        const saved = await saveWorkContextTarget(input, current)
+        const saved = 'value' in (await safe(api.workContexts.attachSession(input)))
         if (saved && valid()) targetWritten(session, id)
         return saved
       })

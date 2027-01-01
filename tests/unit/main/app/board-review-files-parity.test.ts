@@ -289,7 +289,7 @@ describe('Rücknahme einer schnellen Abnahme', () => {
     expect(await world.ask(workflow.undoQuick, token)).toMatchObject({
       ticket: { path: DONE, status: 'ready-for-agent', title: 'Fertig' }
     })
-    expect(refresh).toHaveBeenCalledExactlyOnceWith(world.environment, DONE)
+    expect(refresh).toHaveBeenCalledWith(world.environment)
   })
 
   it('hat jemand das Ticket seither geändert, bleibt es stehen', async () => {

@@ -39,7 +39,7 @@ function setup(check: AccessRegister['check'] = () => ({ ok: true, level: 'see' 
   const callerOf = vi.fn<DoorCallerOf>(({ agentToken, clientToken }) =>
     agentToken === 'mma_gut' ? ownAgent : clientToken === 'mmc_gut' ? codex : { reason: 'no-caller' }
   )
-  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: check } })
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
   return { door: createAgentDoor({ gate, callerOf }), callerOf, gate }
 }
 
@@ -211,8 +211,7 @@ describe('Lokale Tür der Agenten-API', () => {
       }
     }
     const check = vi.fn<AccessRegister['check']>(() => ({ ok: true, level: 'see' }))
-    const peek = vi.fn<AccessRegister['peek']>(() => ({ ok: true, level: 'see' }))
-    const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers: listening, access: { check, peek } })
+    const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers: listening, access: { check } })
     const door = createAgentDoor({ gate, callerOf: setup().callerOf })
     const forged = { kind: 'owner', caller: { kind: 'owner', environment: U }, forWindow: true }
     await door(frame(forged))
@@ -221,7 +220,6 @@ describe('Lokale Tür der Agenten-API', () => {
     expect(await door(frame({ ...forged, tokens: {} }))).toMatchObject({ reason: 'no-caller' })
     expect(seen).toEqual(['minimap-agent', 'external'])
     expect(check).toHaveBeenCalledTimes(2)
-    expect(peek.mock.calls).toEqual(check.mock.calls)
   })
 
   it('eine andere Hauptnummer ergibt api-version-mismatch, auch wenn der Rest nicht passt', async () => {
@@ -260,7 +258,7 @@ describe('Lokale Tür der Agenten-API', () => {
     const gate = createAgentApiGate({
       operations: EXAMPLE_OPERATIONS,
       handlers,
-      access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
+      access: { check: () => ({ ok: true, level: 'see' }) }
     })
     const door = createAgentDoor({
       gate,
@@ -301,7 +299,7 @@ describe('Lokale Tür der Agenten-API', () => {
             }
           }
         },
-        access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
+        access: { check: () => ({ ok: true, level: 'see' }) }
       })
       const pair = memoryAgentDoor()
       await pair.host.open(createAgentDoor({ gate, callerOf: () => ownAgent }))

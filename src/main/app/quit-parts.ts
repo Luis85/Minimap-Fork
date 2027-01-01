@@ -3,7 +3,6 @@
  * der Erweiterungen) und ein Ablauf mit genau einem `app.quit()` (reliability/08). Die Schritte nach der Rückfrage
  * kommen aus der einen Liste (`lifecycle.ts`).
  */
-import type { SessionOutcome } from '../ports/quit-effects'
 import { runningShells, type Quit } from '../quit'
 import type { SandboxesAtQuit } from '../sandbox'
 import type { nativeHistoryGuard } from './native-lifecycle'
@@ -21,8 +20,6 @@ type Counted =
   | 'log'
   | 'sandboxes'
   | 'decided'
-  | 'isCurrent'
-  | 'watchApproval'
 
 interface AppQuitParts {
   quit: Quit
@@ -45,8 +42,6 @@ interface AppQuitParts {
   log: Ask['log'] & Parameters<typeof quitFlow>[1]['log']
   /** Die Schritte nach der Rückfrage, erst beim Beenden gelesen (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
-  onAllowed(): void
-  systemEnding?(ending: boolean): void
   /** Nur bei `minimap serve` (`ServeRun.quitAsked`). */
   withoutWindow?(): boolean
   systemQuiet?(): boolean | undefined
@@ -57,11 +52,7 @@ interface AppQuitParts {
 export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitParts) {
   const { quit, terminals, nativeSessions, contributions, sandboxes, dialog, registry, log } = parts
   return quitFlow(app, {
-    async ask(decided, isCurrent) {
-      let approved = () => true
-      let session: SessionOutcome | undefined
-      let notify: (() => void) | undefined
-      const valid = () => isCurrent() && approved()
+    async ask(decided) {
       const allowed = await parts.historyGuard.ask(
         quit.mayQuit({
           ...parts.stop,
@@ -71,42 +62,26 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
           runningWork: contributions.runningWork,
           sandboxes,
           decided,
-          isCurrent,
-          watchApproval(check, report, record) {
-            session = record
-            notify = report
-            approved = check
-          },
           dialog,
           windows: registry,
           log
-        }),
-        valid,
-        (id, state) => session?.(id, state)
+        })
       )
       // Erst jetzt gilt „Löschen“: Auch der Verlauf konnte das Beenden noch abbrechen.
-      if (!valid() || !allowed) {
-        notify?.()
-        return false
-      }
-      sandboxes.confirm()
-      return true
+      if (allowed) sandboxes.confirm()
+      return allowed
     },
-    onAllowed: parts.onAllowed,
     cancelled: sandboxes.withdraw,
     sessionEnds: sandboxes.sessionEnds,
     quiet: nothingToAsk({
       openEnvironments: parts.openEnvironments,
-      hasProtectedPage: quit.hasProtectedPage,
       terminals,
       contributions,
       nativeSessions,
       sandboxes
     }),
     steps: parts.steps,
-    ...(parts.systemEnding && { systemEnding: parts.systemEnding }),
-    // Hinter einer stillen Prüfung auf dem Mac kann schon der nächste Tastendruck liegen.
-    systemQuiet: () => (quit.hasProtectedPage() ? false : parts.systemQuiet?.()),
+    ...(parts.systemQuiet && { systemQuiet: parts.systemQuiet }),
     ...(parts.withoutWindow && { withoutWindow: parts.withoutWindow }),
     ...(parts.takes && { takes: parts.takes }),
     log,

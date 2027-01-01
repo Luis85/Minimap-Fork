@@ -59,9 +59,7 @@ export function createPageReload({ leave, dialog, scopeOf, registry }: ReloadPar
       const root: AbsolutePath | undefined = registry.environmentOf(page)?.path
       // Verworfene Entwürfe gehen erst mit der alten Seite: Bis dahin könnte sie sie noch einmal schreiben.
       unloading.set(page.id, root)
-      const scope = scopeOf(page)
-      scope.beginLeaving()
-      scope.own({
+      scopeOf(page).own({
         dispose() {
           unloading.delete(page.id)
           leave.closed(page.id, root)

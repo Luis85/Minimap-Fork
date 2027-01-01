@@ -101,11 +101,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Ändert einen Eintrag im Entwurf, auf der Revision des geöffneten Stands. */
   function change(id: string, base: number, entryChange: EntryChange) {
-    put(id, withChange(rows.edited(draftFor(id, base)), entryChange, base))
+    put(id, withChange(draftFor(id, base), entryChange, base))
   }
   function rename(id: string, base: number, title: string) {
-    // Auch das erneute Eingeben desselben Titels ist eine bewusste Umbenennung.
-    put(id, withTitle(rows.edited(draftFor(id, base)), title, base))
+    put(id, withTitle(draftFor(id, base), title, base))
   }
 
   /**
@@ -369,7 +368,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const before = confirmations.get(id)
     const reply = await api.workContexts.drafts({ id }).catch(() => ({ reason: 'storage' as const }))
     if (!valid()) return undefined
-    const stored = contexts.settle(reply)?.map(rows.read)
+    const stored = contexts.settle(reply)
     // Vor einer Bestätigung gefragt, nennt die Antwort vielleicht noch, was es nicht mehr gibt.
     if (stored && confirmations.get(id) !== before) return loadStored(id)
     if (stored) storedDrafts.value = { ...storedDrafts.value, [id]: stored }

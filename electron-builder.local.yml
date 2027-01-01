@@ -1,3 +1,0 @@
-# Ohne explizites null leitet der Builder einen Feed aus dem Git-Remote ab.
-extends: ./electron-builder.yml
-publish: null

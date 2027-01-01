@@ -97,15 +97,6 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   )
   const streams = routeOperationStreams(router, operations)
 
-  /** Der Systemfehler kann die Adresse enthalten, auch bei einer späteren Ablehnung. */
-  async function openInBrowser(address: string): Promise<void> {
-    try {
-      await shell.openUrl(address)
-    } catch {
-      dependencies.log.error('Link im Browser öffnen', new Error())
-    }
-  }
-
   const area = router.area(app, {
     claudeStatus: () => claude.status(),
     recheckClaude: () => claude.recheck(),
@@ -164,7 +155,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     openExternal: ({ url }, sender) =>
       openOutside(
         url,
-        (address) => void openInBrowser(address),
+        (address) => void shell.openUrl(address),
         () => linksOf(sender).take(Date.now()).allowed
       ),
     mayDisablePlugin: ({ id }, sender) => dependencies.switchOff.mayDisable(id, sender),

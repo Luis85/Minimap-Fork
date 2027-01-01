@@ -99,17 +99,10 @@ function readFlags(argv) {
 }
 
 /** Die Argumente für electron-builder: nur das Paket zum Installieren, Version nur für den Bau, nichts veröffentlichen. */
-export function builderArgs(platform, version, releaseSha = undefined) {
+export function builderArgs(platform, version) {
   const target = TARGETS[platform]
   if (!target) return undefined
-  const args = [...target.builder, '--publish', 'never', `-c.extraMetadata.version=${version}`]
-  if (!releaseSha) return [...args, '--config', 'electron-builder.local.yml']
-  // electron-builder muss schon beim Schreiben des Manifests den endgültigen Dateinamen kennen.
-  return [
-    ...args,
-    '-c.extraMetadata.minimapRelease=github',
-    `-c.artifactName=${packageFileName(platform, version, releaseSha)}`
-  ]
+  return [...target.builder, '--publish', 'never', `-c.extraMetadata.version=${version}`]
 }
 
 /** Der Name, unter dem das Paket abgelegt wird: mit Version und kurzem SHA, ohne Leerzeichen. */

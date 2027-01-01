@@ -159,6 +159,7 @@ export async function startDirect(
     if (!allowed()) return denied
     const { agentRun, ...command } = reply.value
     let taken = false
+    if (parts.terminals.canStartSession?.() === false) return unavailable
     parts.terminals.openShell(
       page,
       shellId,

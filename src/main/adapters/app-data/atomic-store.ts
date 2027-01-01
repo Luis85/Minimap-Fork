@@ -1,14 +1,13 @@
 import * as v from 'valibot'
 import type { AtomicStore } from '../../ports/atomic-store'
 import type { AppData, AppFile } from '../../ports/app-data'
-import { writeFailure, type StoredFailure } from '../../ports/stored-content'
+import { writeFailure } from '../../ports/stored-content'
 
-export function jsonStore<T, ExtraFailure extends StoredFailure = never>(
+export function jsonStore<T>(
   data: Pick<AppData, 'read' | 'update'>,
   file: AppFile,
-  schema: v.GenericSchema<unknown, T>,
-  failure?: (reason: StoredFailure) => 'unavailable' | 'corrupt' | ExtraFailure
-): AtomicStore<T, ExtraFailure> {
+  schema: v.GenericSchema<unknown, T>
+): AtomicStore<T> {
   const optional = v.optional(schema)
   function decode(raw: unknown) {
     const parsed = v.safeParse(optional, raw)
@@ -17,7 +16,7 @@ export function jsonStore<T, ExtraFailure extends StoredFailure = never>(
   return {
     read() {
       const current = data.read(file)
-      return current.ok ? decode(current.value) : { reason: failure?.(current.reason) ?? 'unavailable' }
+      return current.ok ? decode(current.value) : { reason: 'unavailable' }
     },
     change(apply) {
       let result: ReturnType<AtomicStore<T>['change']> = 'unavailable'
@@ -43,8 +42,7 @@ export function jsonStore<T, ExtraFailure extends StoredFailure = never>(
         },
         { onCorrupt: 'preserve' }
       )
-      const reason = writeFailure(written)
-      return reason ? (failure?.(reason) ?? 'unavailable') : result
+      return writeFailure(written) ? 'unavailable' : result
     }
   }
 }

@@ -1,0 +1,205 @@
+/** Ein Dienst je Profil. Nur er übersetzt Beobachtungen in Änderungen am Register (sessions/105). */
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { Session, SessionStatus } from '../../shared/session'
+import type { SessionEndReason } from '../../shared/sessions/session-record'
+import { createSessionOwnership } from '../providers'
+import type { SessionRegister } from './session-register'
+import type { SessionStart } from './session-start'
+
+export type SessionService = ReturnType<typeof createSessionService>
+export type RunService = { commands: Pick<SessionService['commands'], 'run'> }
+type Evidence = 'user' | 'provider' | 'harness' | 'process'
+const rank = { user: 1, provider: 2, harness: 3, process: 4 }
+const storage = { reason: 'storage' } as const
+
+export function createSessionService(book: SessionRegister, sameWriter?: Parameters<typeof createSessionOwnership>[1]) {
+  const { get, snapshot, subscribe } = book
+  const read = { get, snapshot, subscribe }
+  // Ein später Rückruf darf weder einen neuen Start noch ein stärkeres Ende überschreiben.
+  const starts = new Map<SessionId, { generation: number; evidence: number }>()
+  let generation = 0
+
+  function newStart(id: SessionId) {
+    const start = { generation: ++generation, evidence: 0 }
+    starts.set(id, start)
+    return start
+  }
+  function observe(id: SessionId) {
+    const start = newStart(id)
+    const current = () => starts.get(id) === start && !!get(id)
+    return {
+      ended(source: Evidence, reason: SessionEndReason) {
+        if (current()) ended(id, source, reason)
+      },
+      uncertain() {
+        if (current() && !start.evidence)
+          book.change(id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+      },
+      active: () => current() && !start.evidence
+    }
+  }
+
+  function ended(id: SessionId, source: Evidence, reason: SessionEndReason) {
+    const row = get(id)
+    if (!row) return
+    const start = starts.get(row.id) ?? newStart(row.id)
+    if (rank[source] <= start.evidence) return
+    start.evidence = rank[source]
+    book.finish(row.id, reason)
+  }
+
+  const ownership = createSessionOwnership(
+    {
+      get,
+      fenceFloor: book.fenceFloor,
+      writerChanged: (id, patch) => book.markWriter(id, patch),
+      confirmedLost: (id) => ended(id, 'user', 'closed')
+    },
+    sameWriter
+  )
+
+  function commit(id?: SessionId): { ok: true } | { reason: 'storage' | 'busy' } {
+    const saved = book.commit(id)
+    if (saved === 'busy') return { reason: 'busy' } as const
+    return saved ? ({ ok: true } as const) : storage
+  }
+  function begin(input: SessionStart) {
+    if (!book.writable && !canStart()) return storage
+    if (input.handle && get(input.handle)) return { reason: 'busy' } as const
+    const row = book.start(input, true)
+    const saved = commit(row.id)
+    if ('reason' in saved) {
+      book.discardStart(row.id)
+      return saved
+    }
+    return { id: row.id, ...observe(row.id) }
+  }
+  /** Nur die endgültige Kennung des Hintergrundprozesses kommt erst nach dem Start. */
+  function canStart() {
+    return 'ok' in commit()
+  }
+
+  function run(input: SessionStart) {
+    const start = begin(input)
+    if (!('id' in start)) return start
+    const token = starts.get(start.id)
+    book.change(start.id, { lifecycle: 'live', activity: 'running' })
+    return (reason: SessionEndReason) => {
+      start.ended('harness', reason)
+      if (starts.get(start.id) === token && get(start.id)?.origin.singleTurn) starts.delete(start.id)
+    }
+  }
+
+  function newStartForResume(id: SessionId) {
+    const token = starts.get(id)
+    if (token) {
+      token.generation = ++generation
+      token.evidence = 0
+    }
+  }
+  function watchNative(id: SessionId) {
+    const token = newStart(id)
+    return {
+      current: () => starts.get(id) === token,
+      record(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
+        if (starts.get(id) !== token || input.handle !== id) return
+        native(input, status, unknown, settled)
+      }
+    }
+  }
+  function native(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
+    const row = book.start(input)
+    if (row.lifecycle === 'unclear' && !settled) return
+    if (status === 'ended' && unknown && row.writer)
+      book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+    else if (status === 'ended') ended(row.id, 'harness', 'closed')
+    else {
+      if (row.lifecycle === 'ended') newStartForResume(row.id)
+      book.change(row.id, { lifecycle: 'live', reason: undefined })
+      book.activity(row.id, status)
+    }
+  }
+
+  /** Die Abfrage beginnt vor dem ersten await, auch wenn sie noch keine Kennungen kennt. */
+  function listing() {
+    const before = generation
+    const sequence = book.sequence
+    return (root: AbsolutePath, item: Session) => listed(root, item, sequence, before)
+  }
+  function listed(root: AbsolutePath, item: Session, sequence = Infinity, before = generation): Session {
+    const row = get(item.id)
+    const start = row && starts.get(row.id)
+    if (row && (row.seq > sequence || (start && start.generation > before))) {
+      const status = row.lifecycle === 'ended' ? 'ended' : row.activity === 'unknown' ? undefined : row.activity
+      return { ...item, status, ...(row.lifecycle === 'unclear' && { unclear: true }) }
+    }
+    return book.project(root, item, !!(start?.evidence && row?.own && row.lifecycle === 'ended'))
+  }
+  function terminal(entry: Parameters<SessionRegister['terminal']>[0]) {
+    const process = book.terminal(entry)
+    const row = entry.handle && get(entry.handle)
+    const start = row && observe(row.id)
+    return {
+      live() {
+        if (!start || start.active()) process.live()
+      },
+      end(result: 'ended' | 'unknown') {
+        if (start && result === 'ended') start.ended('process', 'exited')
+        else if (!start || start.active()) process.end(result)
+      }
+    }
+  }
+  function background(...args: Parameters<SessionRegister['background']>) {
+    book.background(...args)
+    const row = get(args[0])
+    if (row) observe(row.id)
+  }
+  function catalog(id: SessionId, root: AbsolutePath, request?: string) {
+    const row = get(id)
+    if (row?.place.environment === root)
+      book.change(id, { origin: { ...row.origin, catalogStart: true, ...(request && { request }) } })
+  }
+  function remove(id: SessionId) {
+    starts.delete(get(id)?.id ?? id)
+    return book.forget(id)
+  }
+  const commands = {
+    begin,
+    run,
+    remove,
+    commit: () => commit(),
+    canStart,
+    rename: (id: SessionId, title: string) => book.change(id, { title })
+  }
+  const reports = {
+    terminal,
+    background,
+    watchNative,
+    catalog,
+    listing,
+    moved: (id: SessionId, next: SessionId) => book.moved(id, next),
+    listed,
+    stopping(id: SessionId) {
+      const row = get(id)
+      if (!row) return
+      const token = starts.get(row.id) ?? newStart(row.id)
+      const before = token.generation
+      return () => {
+        if (starts.get(row.id)?.generation === before) ended(row.id, 'process', 'stopped')
+      }
+    },
+    polling() {
+      const before = generation
+      const sequence = book.sequence
+      return (id: SessionId) => {
+        const row = get(id)
+        return !row || (row.seq <= sequence && (starts.get(row.id)?.generation ?? 0) <= before)
+      }
+    },
+    unlisted(id: SessionId) {
+      const row = get(id)
+      if (row?.backend.handles.at(-1) === id && row.holder === 'external') ended(id, 'provider', 'exited')
+    }
+  }
+  return { read, commands, reports, ownership }
+}

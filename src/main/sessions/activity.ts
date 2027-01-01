@@ -21,8 +21,9 @@ import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { failureOf } from '../../shared/failure'
 import { accountGaps, listingNotes, type StatusGaps } from './account-gaps'
 import { createDeviationLog } from './deviation-log'
-import { sessionChanges, type SessionChange } from '../../shared/sessions/session-changes'
-import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { SessionEventSource } from './session-events'
+import { sessionChanges } from '../../shared/sessions/session-changes'
+import type { SessionId } from '../../shared/brands'
 import type { pendingBackground } from './background-writer'
 
 /** Nach so vielen Fehlern am Stück ist der alte Stand zu alt, um ihn zu zeigen. */
@@ -133,7 +134,7 @@ export function watchActivity(
     log: Pick<Logger, 'error' | 'info'>
     /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
     checked?(): void
-    events?: { cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void } | undefined
+    events?: Pick<SessionEventSource, 'cliChanged' | 'polling'> | undefined
   },
   wanted: () => boolean,
   changed: () => void,
@@ -148,7 +149,7 @@ export function watchActivity(
   let reported: Map<SessionId, TrackedActivity> | undefined
 
   /** Gibt der Quelle der Ereignisse, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
-  function report(): void {
+  function report(current?: (id: SessionId) => boolean): void {
     const changes = sessionChanges(reported, sessions)
     reported = sessions
     if (disposed) return
@@ -156,6 +157,7 @@ export function watchActivity(
     for (const change of changes) {
       // Antwortet das Konto der Session nicht, ist sie nicht beendet, nur unbekannt.
       if (change.kind === 'ended' && gaps.unknown(change.sessionId, unread)) continue
+      if (current && !current(change.sessionId)) continue
       sources.events?.cliChanged(change, sessions?.get(change.sessionId)?.cwd)
     }
   }
@@ -405,8 +407,9 @@ export function watchActivity(
       reported = undefined
       forgotten.clear()
     } else {
+      const current = sources.events?.polling?.()
       const settled = await refresh(startedAt)
-      report()
+      report(current)
       // Auch bei gleichem Stand: Der vergessene Ort gilt wieder. Nach dem Abbau hört niemand mehr.
       const different = visibleState(sessions) !== before
       if (different) changedAt = Date.now()
@@ -484,6 +487,7 @@ export function watchActivity(
     },
     async sessionIdOf(attachId: string) {
       // Nicht die laufende Abfrage: Sie kann älter als die Session sein.
+      const current = sources.events?.polling?.()
       const reconcile = sources.background?.discovery(attachId)
       const listed = await query(Date.now())
       // Auch das Anhängen danach darf keine ältere Abfrage mehr mitbenutzen.
@@ -492,7 +496,7 @@ export function watchActivity(
       // Stand sichtbar machen, dann die zugehörige Startreservierung abgeben.
       if (reconcile && !disposed && latest?.snapshot === listed) {
         sessions = listed
-        report()
+        report(current)
         await reconcile(listed, () => list(true))
         if (!disposed) changed()
       }

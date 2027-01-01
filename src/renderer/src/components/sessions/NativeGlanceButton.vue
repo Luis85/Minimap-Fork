@@ -17,7 +17,7 @@ const t = computed(() => messages.value.nativeReferences)
 const availability = computed(() =>
   props.draft.mail ? undefined : glanceAvailability(props.capabilities, props.draft.options?.model)
 )
-const attach = () => addReference(props.draft.references, { kind: 'glance' }, 'reselect')
+const attach = () => addReference(props.draft.references, { kind: 'glance' })
 </script>
 <template>
   <button

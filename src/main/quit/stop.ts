@@ -63,7 +63,7 @@ export async function runningOf(
 
 /**
  * Beendet die Session, die unter genau dieser ID läuft. `stopped: false`: Die
- * geprüfte ID läuft nicht mehr oder die Zustimmung ist erloschen. Scheitert das Beenden, steht der Grund im
+ * geprüfte ID läuft nicht mehr. Scheitert das Beenden, steht der Grund im
  * Ergebnis: `busy` (das `attach` endete nicht), `elsewhere` (nicht im
  * Hintergrund), `cli-failed` (`claude stop`).
  */
@@ -71,63 +71,52 @@ export function stopRunning(
   deps: StopDependencies,
   sessionId: SessionId,
   progress: (phase: StopPhase) => void = () => {},
-  justChecked?: ListedNow,
-  valid?: () => boolean
+  justChecked?: ListedNow
 ): Promise<StopSessionResult> {
-  return deps.terminals.stopSession(
-    sessionId,
-    (allowed = valid ?? (() => true)) =>
-      halt(deps, sessionId, progress, justChecked, allowed).finally(() => {
-        deps.forgetLocation(sessionId)
-        deps.schedulePush()
-      }),
-    valid
+  // Läuft schon ein Beenden der Session, gilt dessen Ergebnis.
+  return deps.terminals.stopSession(sessionId, () =>
+    halt(deps, sessionId, progress, justChecked).finally(() => {
+      deps.forgetLocation(sessionId)
+      deps.schedulePush()
+    })
   )
-}
-
-const skipped = { ok: true, stopped: false } as const
-
-/** Direkt vor dem Trennen prüfen. Ein direkter Lauf ist mit dem Trennen schon beendet. */
-async function detach(
-  deps: StopDependencies,
-  sessionId: SessionId,
-  direct: boolean,
-  valid: () => boolean
-): Promise<StopSessionResult | undefined> {
-  await deps.pushNow()
-  if (!valid()) return skipped
-  const failure = await deps.terminals.closeTerminal(sessionId)
-  if (failure) return { ok: false, failure }
-  return direct ? { ok: true, stopped: true } : undefined
 }
 
 async function halt(
   deps: StopDependencies,
   sessionId: SessionId,
   progress: (phase: StopPhase) => void,
-  justChecked: ListedNow | undefined,
-  valid: () => boolean
+  justChecked: ListedNow | undefined
 ): Promise<StopSessionResult> {
-  const direct = deps.terminals.isDirectTerminal?.(sessionId) ?? false
+  if (deps.terminals.isDirectTerminal?.(sessionId)) {
+    progress('disconnecting')
+    const failure = await timeOperation('sessions:stop.detach', async () => {
+      await deps.pushNow()
+      return deps.terminals.closeTerminal(sessionId)
+    })
+    return failure ? { ok: false, failure } : { ok: true, stopped: true }
+  }
   let listed = justChecked
   // Ohne Attach kann `stop` direkt auf die frische Abfrage folgen. Nach einem
   // Trennen wird der Ort erneut abgefragt, damit kein alter Stand gilt.
-  if (direct || listed?.location !== 'background' || !listed.attachId || deps.terminals.hasTerminalWork(sessionId)) {
+  if (listed?.location !== 'background' || !listed.attachId || deps.terminals.hasTerminalWork(sessionId)) {
     progress('disconnecting')
-    const result = await timeOperation('sessions:stop.detach', () => detach(deps, sessionId, direct, valid))
-    if (result) return result
-    if (!valid()) return skipped
+    const failure = await timeOperation('sessions:stop.detach', async () => {
+      await deps.pushNow()
+      return deps.terminals.closeTerminal(sessionId)
+    })
+    if (failure) return { ok: false, failure }
     progress('verifying')
     listed = await timeOperation('sessions:stop.verify', () => deps.listedAfresh(sessionId))
   }
-  if (!listed || !valid()) return skipped
+  if (!listed) return { ok: true, stopped: false }
   const { location, attachId } = listed
   // Nur im Hintergrund. Eine Session in einem Terminal beendet die App nie.
   if (location !== 'background' || !attachId) {
     return { ok: false, failure: { kind: 'elsewhere', message: messages().failures.common.notInBackground } }
   }
   progress('stopping')
-  return valid() ? cliStop(deps, attachId) : skipped
+  return cliStop(deps, attachId)
 }
 
 /**

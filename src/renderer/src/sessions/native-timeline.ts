@@ -14,7 +14,6 @@ type UserRow = {
   text: string
   references?: NativeDraft['references']
   cwd?: string | undefined
-  contextOmitted?: true | undefined
 }
 export type NativeRow = UserRow | AnswerRow | EventRow | BlockRow | ReasoningRow
 

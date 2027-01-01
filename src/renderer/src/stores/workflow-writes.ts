@@ -49,7 +49,11 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   const findTicket = (path: string): Ticket | undefined => state.tickets.find((one) => one.path === path)
 
   /** Setzt den Stand eines Tickets sofort, bis der Wächter den Ordner neu gelesen hat. */
-  const replaceTicket = state.replaceTicket
+  function replaceTicket(next: Ticket): void {
+    const current = state.snapshot
+    if (!current) return
+    state.snapshot = { ...current, tickets: current.tickets.map((one) => (one.path === next.path ? next : one)) }
+  }
 
   /** Meldet eine nicht gespeicherte Änderung: in den Details, wenn das Ticket offen ist, sonst unter dem Kopf des Boards. */
   function reportPending(waiting: PendingChange): void {

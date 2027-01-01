@@ -2,7 +2,6 @@
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
 import type { SentMention } from '../../mentions-store'
 import { computed } from 'vue'
-import { useMessages } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
@@ -36,7 +35,6 @@ const props = defineProps<{
   files?: readonly string[] | undefined
   /** Ihre Einträge aus Minimap. */
   mentions?: readonly SentMention[] | undefined
-  contextOmitted?: true | undefined
   /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
   recorded?: boolean
   /** Ihre Stelle im Verlauf; dorthin führt „Zurück“ von einem Verweis darin. */
@@ -45,10 +43,8 @@ const props = defineProps<{
 /** Was mit einem Ergebnis noch geht; `state`: wie es um deine Nachricht steht, in der Zeile des Knopfs zum Kopieren. */
 defineSlots<{ default?(): unknown; state?(): unknown }>()
 const t = useRemoteText()
-const messages = useMessages()
 /** Der Name ist nur vorgelesen. */
 const unnamed = computed(() => !props.author || props.follows)
-const showCopyBeside = computed(() => !props.closes && !props.grows)
 </script>
 
 <template>
@@ -58,7 +54,7 @@ const showCopyBeside = computed(() => !props.closes && !props.grows)
       <MessageTime v-if="author && at !== undefined" :at="at" :spoken="follows" />
     </div>
     <div v-if="author" class="body">
-      <CopyAnswer v-if="showCopyBeside" class="beside" :text="text" bare />
+      <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
       <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
       <span v-else class="beside place" />
       <MessageText :text="text" :grows="grows" :place="place" />
@@ -66,7 +62,6 @@ const showCopyBeside = computed(() => !props.closes && !props.grows)
     <p v-else class="text"><PageText :text="text" :place="place" /></p>
     <SentFiles :images="images" :sent="sent" :previews="previews" :files="files" />
     <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
-    <div v-if="contextOmitted" class="context-omitted" role="status">{{ messages.nativeChat.contextOmitted }}</div>
     <div v-if="!author" class="under">
       <slot name="state" /><MessageTime v-if="at !== undefined" :at="at" /><CopyAnswer :text="text" bare />
     </div>
@@ -134,16 +129,6 @@ const showCopyBeside = computed(() => !props.closes && !props.grows)
 
 .own .text :deep(.page-text) {
   white-space: inherit;
-}
-
-.context-omitted {
-  justify-self: end;
-  max-width: calc(100% - 40px);
-  padding-inline: 16px;
-  box-sizing: border-box;
-  font-size: var(--text-reader);
-  line-height: 1.5;
-  user-select: none;
 }
 
 /* Noch nicht beim Agenten: gestrichelt; das Wort dazu steht darunter. */

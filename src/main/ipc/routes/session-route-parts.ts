@@ -1,3 +1,4 @@
+import { readRoutineReply } from '../../providers'
 import { createStateSource } from '../../page/state-source'
 import { createRoutines } from '../../device-sessions'
 import { RECIPIENT } from '../../ports/data-folder'
@@ -19,17 +20,25 @@ export function sessionRouteParts(
 
 export function routineParts(parts: RouteDependencies, feed: Parameters<typeof createRoutines>[0]['feed']) {
   return (
-    parts.routineFile &&
+    parts.routines &&
     createRoutines({
+      readRoutineReply,
       changes: createStateSource<[]>(),
-      file: parts.routineFile,
+      ...parts.routines,
       events: parts.events,
       feed,
       open: parts.opener.chosenEnvironments,
       agents: () => parts.capabilities?.get('agent-profiles'),
       accounts: parts.unattendedAccount,
-      assistants: parts.isolatedAssistants,
       policy: parts.policy,
+      turnsFor: (id, root) => {
+        const turns = parts.providers.resolve(id)?.turns
+        if (!turns) return
+        return {
+          turns: parts.policy.turns(turns, id, 'routine', root),
+          current: () => parts.providers.resolve(id)?.turns === turns
+        }
+      },
       lease: parts.terminals.withBackgroundLease,
       closed: (root) => parts.files.dataFolder?.closed(root, RECIPIENT) ?? Promise.resolve(false)
     })

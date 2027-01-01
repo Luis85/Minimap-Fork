@@ -23,7 +23,6 @@ import {
   createSandboxListing,
   createSandboxWorkOf,
   createSandboxWorkers,
-  observeStop,
   folderIn,
   type Inside,
   type PlanData,
@@ -120,7 +119,6 @@ export function sandboxEndings(
       .some(({ environment }) => inside(environment.path))
 
   const workers = createSandboxWorkers({
-    log,
     platform: paths,
     resolve: sandbox.folders.resolve,
     listings: () => listingsOf(running(), platform.claudeMissing),
@@ -149,23 +147,12 @@ export function sandboxEndings(
           nativeSessions.inFolders.isOpen(inside)
         )
       },
-      async end(inside, valid, outcome) {
+      async end(inside) {
         const { terminals, nativeSessions } = running()
         const ended = await Promise.all([
-          valid() && observeStop(log, 'shells', () => terminals.closeShellsIn(inside)),
-          valid() && observeStop(log, 'native', () => nativeSessions.inFolders.end(inside, valid, outcome)),
-          ...terminals.directTerminalsIn(inside).map(
-            (id) =>
-              valid() &&
-              observeStop(log, 'direct', async () => {
-                const failure = await terminals.closeTerminal(id).catch((error: unknown) => {
-                  outcome?.(id, 'failed')
-                  throw error
-                })
-                outcome?.(id, failure ? 'failed' : 'stopped')
-                return !failure
-              })
-          )
+          terminals.closeShellsIn(inside),
+          nativeSessions.inFolders.end(inside),
+          ...terminals.directTerminalsIn(inside).map(async (id) => !(await terminals.closeTerminal(id)))
         ])
         return ended.every(Boolean)
       },
@@ -179,18 +166,7 @@ export function sandboxEndings(
         }
       },
       closeIdle: (inside) => running().nativeSessions.inFolders.closeIdle(inside),
-      async stop(sessionId, valid, outcome) {
-        if (!valid()) return false
-        const result = await stopRunning(running().stop, sessionId, undefined, undefined, valid).catch(
-          (error: unknown) => {
-            outcome?.(sessionId, 'failed')
-            throw error
-          }
-        )
-        if (!result.ok) outcome?.(sessionId, 'failed')
-        else if (result.stopped) outcome?.(sessionId, 'stopped')
-        return result.ok
-      }
+      stop: async (sessionId) => (await stopRunning(running().stop, sessionId)).ok
     }
   })
 

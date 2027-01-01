@@ -126,8 +126,7 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     chatGroups: fromOld('chatGroups', 'sessions'),
     chatOrder: fromOld('chatOrder', 'order'),
     nativeOwnerOptions: fromOld('nativeOwnerOptions', 'sessions'),
-    nativeAllowedBy: fromOld('nativeAllowedBy', 'sessions'),
-    nativeCommandReceipts: fromOld('nativeCommandReceipts', 'sessions')
+    nativeAllowedBy: fromOld('nativeAllowedBy', 'sessions')
   }
   const byRow = (name: StoresWith<'rows'>): SessionRemains => ({ name, clear: rows[name] })
   return [
@@ -143,7 +142,6 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     byRow('chatGroups'),
     byRow('chatOrder'),
     { ...byRow('nativeOwnerOptions'), afterOld: true },
-    { ...byRow('nativeAllowedBy'), afterOld: true },
-    { ...byRow('nativeCommandReceipts'), afterOld: true }
+    { ...byRow('nativeAllowedBy'), afterOld: true }
   ]
 }

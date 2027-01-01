@@ -68,6 +68,7 @@ import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
 import { azureCliPorts } from '../adapters/azure-cli/ports'
 import { originUrl } from '../adapters/azure-cli/origin'
+import { createGitHubClient } from '../adapters/github-cli'
 import { handedPullsOf } from '../adapters/git-cli/handed-pulls'
 import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
@@ -105,7 +106,7 @@ import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
-import type { AppShell, StartKind } from '../ports/app-shell'
+import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
 import { processCoreChannel } from '../adapters/core-channel'
 import type { BrowserHost } from '../ports/browser-host'
@@ -126,21 +127,18 @@ import { codexTurnPlace } from './codex-turn-place'
 import { dataFolderOf, dataFolderPlaces } from './data-folder-parts'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
-import { githubOn } from './github-host-parts'
 import { updateRequestIn } from '../adapters/app-update-request'
 import { settingsLayerOver } from './settings-layer-parts'
-import { updateHostParts } from './update-host-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
- * Nur der Desktop-Einstieg und `minimap serve` können den Feedback-Zugang für ein Fenster brauchen.
  */
-export function hostParts(host: HostPlatform = systemPlatform, start?: StartKind): AppParts {
+export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
-  const github = githubOn(host, start)
+  const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const processList = sharedProcessList(listProcesses)
@@ -164,7 +162,6 @@ export function hostParts(host: HostPlatform = systemPlatform, start?: StartKind
     env,
     updateRequest: updateFolder === undefined ? undefined : updateRequestIn(updateFolder, process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    ...updateHostParts(platform.id),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),
@@ -227,7 +224,7 @@ export function hostParts(host: HostPlatform = systemPlatform, start?: StartKind
     extensionHost: {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
-      relaunch: (safeMode) => relaunchApp(safeMode, platform.id),
+      relaunch: relaunchApp,
       // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
       // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,

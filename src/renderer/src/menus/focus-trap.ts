@@ -4,13 +4,9 @@ const FOCUSABLE = 'button:not(:disabled), [tabindex="0"]'
 /**
  * Tab bleibt im Popup: Vom letzten Ziel geht es zum ersten und umgekehrt; liegt der Fokus
  * draußen oder auf dem Popup selbst, kommt er an den Rand, in dessen Richtung man geht.
- * Ohne Ziel bleibt der Fokus, wo er ist. Lange Rückfragen dürfen zum Ziel scrollen.
+ * Ohne Ziel bleibt der Fokus, wo er ist.
  */
-export function trapTab(
-  popup: HTMLElement | null | undefined,
-  event: KeyboardEvent,
-  options: FocusOptions = { preventScroll: true }
-): void {
+export function trapTab(popup: HTMLElement | null | undefined, event: KeyboardEvent): void {
   const targets = [...(popup?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
   const first = targets[0]
   const last = targets.at(-1)
@@ -18,7 +14,7 @@ export function trapTab(
   const [edge, other] = event.shiftKey ? [first, last] : [last, first]
   if (inside(popup, document.activeElement) && document.activeElement !== edge) return
   event.preventDefault()
-  other.focus(options)
+  other.focus({ preventScroll: true })
 }
 
 /** Liegt der Fokus in einem Ziel des Popups, nicht auf dem Popup selbst? */

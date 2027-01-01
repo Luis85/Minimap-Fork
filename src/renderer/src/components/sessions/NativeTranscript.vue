@@ -167,7 +167,6 @@ async function copy(id: string, text: string) {
         :copy-label="row.copyLabel"
         :copied="copied === row.id"
         :references="row.references"
-        :context-omitted="row.kind === 'user' ? row.contextOmitted : undefined"
         :cwd="row.cwd"
         :ended="closed"
         @copy="copy(row.id, $event)"

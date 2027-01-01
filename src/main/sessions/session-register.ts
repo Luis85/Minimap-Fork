@@ -10,38 +10,21 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
-import { startedRecord, type SessionStart } from './session-start'
-import { mergeRows, savedIds, storedRows } from './stored-rows'
+import { startedRecord, type SessionChange, type SessionStart, type TerminalStart } from './session-start'
+import { mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
-type Change = Partial<
-  Pick<
-    SessionRecord,
-    | 'title'
-    | 'activity'
-    | 'lifecycle'
-    | 'reason'
-    | 'writer'
-    | 'fence'
-    | 'observers'
-    | 'backend'
-    | 'origin'
-    | 'own'
-    | 'place'
-    | 'holder'
-  >
->
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
 export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'error'>, now = Date.now) {
   const read = file.read()
-  const data = read.ok ? read.value : undefined
-  const writable = read.ok && (data === undefined || data['format'] === FORMAT)
+  let data = read.ok ? read.value : undefined
+  let writable = read.ok && (data === undefined || data['format'] === FORMAT)
   const records = new Map<SessionId, SessionRecord>()
   const handles = new Map<SessionId, SessionId>()
   const get = (id: SessionId) => records.get(handles.get(id) ?? id)
@@ -94,15 +77,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
     index(afterRestart(file.decorate?.(row) ?? row))
   }
-  /** Zuerst die unlesbaren: Nennt eine andere Zeile dieselbe Session, macht sie sie nicht wieder frei. */
-  function restoreAll() {
-    const saved = Object.entries(asObject(data?.['byEnvironment'])).map(([root, items]) =>
-      storedRows(root, Array.isArray(items) ? items : [])
-    )
-    for (const row of saved.flatMap((rows) => rows.unread)) if (row.standIn) hold(row.standIn)
-    for (const { row } of saved.flatMap((rows) => [...rows.known.values()])) restore(row)
-  }
-  if (writable) restoreAll()
+  if (writable) restoreAll(data, hold, restore)
 
   function evict(row: SessionRecord) {
     fenceFloor = Math.max(fenceFloor, row.fence)
@@ -123,16 +98,20 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     return row.origin.singleTurn && interrupted.get(row.id) === row.seq ? afterRestart(row) : row
   }
 
-  function flush() {
+  function flush(force = false, claim?: SessionId) {
     scheduled = false
-    if ((!dirty.size && !compact) || !writable) return
+    if (!writable) return false
+    if (!force && !dirty.size && !compact) return true
     let removed: SessionRecord[] = []
     let standIns: SessionRecord[] = []
     let refused: ReturnType<typeof mergeRows>['refused'] = []
+    let occupied = false
     const written = file.update((current) => {
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
-      const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover })
+      const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover }, claim)
+      occupied = !!next.occupied
+      if (occupied || (claim && next.refused.some((row) => row.id === claim))) return undefined
       ;({ removed, standIns, refused } = next)
       const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
       return {
@@ -160,24 +139,26 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
       }
       oldest = retentionFloor(records.values())
-    } else log.error('sessions.register', written.reason)
+    } else if (occupied) return 'busy' as const
+    else log.error('sessions.register', written.reason)
+    return written.ok && (!!claim || !refused.length)
   }
   function schedule() {
     if (scheduled) return
     scheduled = true
     queueMicrotask(flush)
   }
-  function publish(value: SessionRecord, persist: boolean) {
+  function publish(value: SessionRecord, persist: boolean, defer = false) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
     index(row)
     if (persist && writable) {
       dirty.add(row.id)
       schedule()
     }
-    changes.emit(row)
+    if (!defer) changes.emit(row)
     return row
   }
-  function change(id: SessionId, patch: Change, persist = true) {
+  function change(id: SessionId, patch: SessionChange, persist = true) {
     const before = get(id)
     if (!before || unread.has(before.id)) return before
     const row = { ...before, ...patch }
@@ -196,7 +177,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       return publish(refreshed, true)
     return found
   }
-  function start(input: SessionStart) {
+  function start(input: SessionStart, defer = false) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
     if (found) {
@@ -206,7 +187,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    return publish(startedRecord(input, { id, writer, at: now() }), true)
+    return publish(startedRecord(input, { id, writer, at: now() }), true, defer)
   }
   function moved(id: SessionId, handle: SessionId) {
     const row = get(id)
@@ -252,7 +233,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     for (const old of row.replaces ?? []) if (moved(old, row.id)) return
   }
   /** Eine Meldung des Anbieters kann veraltet sein, etwa nach einem Wechsel der Kennung. */
-  function project(environment: AbsolutePath, row: Session): Session {
+  function project(environment: AbsolutePath, row: Session, keepEnd = false): Session {
     const cwd = v.safeParse(absolutePathSchema, row.cwd)
     if (!cwd.success) return row
     linkPredecessor(row)
@@ -277,13 +258,14 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       title: row.title,
       createdAt: row.lastActivity
     })
-    return reconcile(before, environment, kind, row)
+    return reconcile(before, environment, kind, row, keepEnd)
   }
   function reconcile(
     before: SessionRecord,
     environment: AbsolutePath,
     kind: SessionRecord['kind'],
-    row: Session
+    row: Session,
+    keepEnd: boolean
   ): Session {
     if (before.kind !== kind || before.place.environment !== environment) return row
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
@@ -295,6 +277,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       } else return { ...row, status: undefined, unclear: true }
     }
     updateMetadata(before, row)
+    if (keepEnd) return { ...row, status: 'ended' }
     return projectStatus(get(row.id)!, row)
   }
   function updateMetadata(before: SessionRecord, row: Session) {
@@ -335,15 +318,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   }
 
   /** Eine direkte PTY oder Shell, auch bei einem Ende vor der Startbestätigung. */
-  function terminal(entry: {
-    terminalId: string
-    environment: AbsolutePath
-    cwd: string
-    handle?: SessionId
-    provider: string
-    kind: 'shell' | 'terminal'
-    owner: string
-  }) {
+  function terminal(entry: TerminalStart) {
     const row = start({
       ...entry,
       place: { environment: entry.environment, cwd: v.parse(absolutePathSchema, entry.cwd) },
@@ -384,9 +359,6 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
-  function subscribe(listener: (row: SessionRecord) => void) {
-    return changes.on(listener)
-  }
   return {
     start,
     markWriter,
@@ -399,12 +371,43 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     finish,
     forget,
     activity,
-    subscribe,
-    writable,
+    subscribe: (listener: (row: SessionRecord) => void) => changes.on(listener),
+    get writable() {
+      return writable
+    },
+    get sequence() {
+      return seq
+    },
     fenceFloor: () => fenceFloor,
     snapshot: () => ({ seq, records: [...records.values()] }),
     name: 'sessions.register',
-    shutdown: flush,
+    commit(id?: SessionId) {
+      if (!writable) {
+        const retry = file.read()
+        if (!retry.ok || (retry.value && retry.value['format'] !== FORMAT)) return false
+        data = retry.value
+        fenceFloor = Math.max(fenceFloor, savedFence(data?.['fenceFloor']))
+        restoreAll(data, hold, restore)
+        writable = true
+      }
+      const saved = flush(true, id)
+      if (saved !== true) return saved
+      if (!id) return true
+      const row = get(id)
+      if (!row || !stored.has(id) || unread.has(id)) return false
+      changes.emit(row)
+      return true
+    },
+    discardStart(id: SessionId) {
+      const row = get(id)
+      if (!row || row.lifecycle !== 'starting' || stored.has(id) || unread.has(id)) return
+      dirty.delete(id)
+      if (row.writer) pendingWriters.set(id, row.writer)
+      evict(row)
+    },
+    shutdown() {
+      flush()
+    },
     dispose() {
       changes = createStateSource<[row: SessionRecord]>()
       flush()

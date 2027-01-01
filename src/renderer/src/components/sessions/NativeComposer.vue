@@ -48,7 +48,7 @@ const props = defineProps<{
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const slots = usePluginSlotsStore()
 const decisions = useNativeDecisions()
-const emit = defineEmits<{ editText: []; submit: []; interrupt: []; context: [button: HTMLElement] }>()
+const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
 const recipients = computed(() => draft.mail && props.mail)
@@ -93,8 +93,7 @@ const skills = computed(() => props.capabilities?.features.skills === 'confirmed
 const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
 const composerTexts = useNativeComposerTexts(props, draft, skills)
 const { messages, t, labels, texts, sendLabel, send, inputTitle } = composerTexts
-const textEdited = () => emit('editText')
-const referenceInput = useNativeReferences(props, draft, field, textEdited, (range) => {
+const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
   return true
@@ -234,10 +233,7 @@ function leave({ currentTarget: form, relatedTarget: next }: FocusEvent) {
         @keyup="moved"
         @click="moved"
         @select="moved"
-        @input="
-          textEdited();
-          update()
-        "
+        @input="update"
         @paste="paste"
         :title="inputTitle"
         :aria-controls="addControls"

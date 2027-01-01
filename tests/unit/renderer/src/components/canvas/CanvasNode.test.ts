@@ -231,10 +231,8 @@ describe('CanvasNode', () => {
 
     it('öffnet die Datei mit dem Ziel aus dem Hauptprozess, und nur wenn es das gibt', async () => {
       const resolved = open({ node: file, context: { resolved: () => 'Vault/Notizen/plan.md' } })
-      await resolved.wrapper.vm.$nextTick()
-      expect(resolved.ctx.openFile).not.toHaveBeenCalled()
       await resolved.wrapper.get('.file-name').trigger('click')
-      expect(resolved.ctx.openFile).toHaveBeenCalledExactlyOnceWith('Vault/Notizen/plan.md')
+      expect(resolved.ctx.openFile).toHaveBeenCalledWith('Vault/Notizen/plan.md')
       const unknown = open({ node: file })
       await unknown.wrapper.get('.file-name').trigger('click')
       expect(unknown.ctx.openFile).not.toHaveBeenCalled()
@@ -280,10 +278,8 @@ describe('CanvasNode', () => {
       const { wrapper, api } = open({ node: { type: 'link', url: 'https://example.com/pfad' } })
       expect(wrapper.get('.link-card strong').text()).toBe('example.com')
       expect(wrapper.get('.link-card').attributes('title')).toBe('example.com im Browser öffnen')
-      await wrapper.vm.$nextTick()
-      expect(api.app.openExternal).not.toHaveBeenCalled()
       await wrapper.get('.link-card').trigger('click')
-      expect(api.app.openExternal).toHaveBeenCalledExactlyOnceWith({ url: 'https://example.com/pfad' })
+      expect(api.app.openExternal).toHaveBeenCalledWith({ url: 'https://example.com/pfad' })
       wrapper.unmount()
     })
 

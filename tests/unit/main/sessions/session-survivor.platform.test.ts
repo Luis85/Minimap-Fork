@@ -7,8 +7,7 @@ import { expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { createSessionOwnership } from '@src/main/providers'
-import { createSessionRegister } from '@src/main/sessions'
+import { testSessionRegister } from '@tests/fakes/session-service'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 
@@ -20,7 +19,7 @@ it('behält nach Ausfall des Kerns die Sperre eines lebenden Prozesses bis zum b
     stdio: ['ignore', 'ignore', 'ignore', 'ipc']
   })
   const open = () =>
-    createSessionRegister(
+    testSessionRegister(
       storedFile(
         createAppData((name) => join(environment, name)),
         APP_FILES.sessionRegister
@@ -43,11 +42,11 @@ it('behält nach Ausfall des Kerns die Sperre eines lebenden Prozesses bis zum b
         owner: 'window'
       })
       .live()
-    createSessionOwnership(original).reserve(handle, 'terminal')
+    original.ownership.reserve(handle, 'terminal')
     await Promise.resolve()
     // Kein shutdown, dispose oder Ende. Der neue Kern liest nur das gespeicherte Profil.
     const book = open()
-    const ownership = createSessionOwnership(book)
+    const ownership = book.ownership
     const pong = once(child, 'message')
     child.send('ping')
     expect((await pong)[0]).toBe('alive')

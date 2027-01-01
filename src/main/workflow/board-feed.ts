@@ -118,27 +118,11 @@ function onceLooked(
   }
 }
 
-/** Abnahme und Rücknahme können zwischen zwei Lesungen liegen (workflow-board/99).
- * Nur der nächste sichtbare Stand darf die Rücknahme bestätigen, auch wenn der Inhalt wieder gleich ist. */
-function withRestored(previous: WorkflowSnapshot, next: WorkflowSnapshot, restored: Set<string>): BoardChange {
-  const change = boardChange(previous, next)
-  if (restored.size) {
-    for (const ticket of change.tickets.changed) restored.delete(ticket.path)
-    for (const ticket of next.tickets) {
-      if (restored.delete(ticket.path)) change.tickets.changed.push(ticket)
-    }
-    restored.clear()
-  }
-  return change
-}
-
 function boardFeed(
   { board, boardConfig, log }: BoardReadParts,
   environment: AbsolutePath,
   { files, listed, connections, feature, seen, rootSeen = async (root) => root }: BoardReader
 ): OwnedFeed<WorkflowSnapshot, BoardChange> {
-  const restored = new Set<string>()
-  let published: WorkflowSnapshot | undefined
   const speaker = connections && feature === undefined ? { connections } : undefined
   const { state } = board
   const tell = speaker ? (snapshot: WorkflowSnapshot) => board.watch.told(environment, speaker, snapshot) : seen
@@ -170,18 +154,14 @@ function boardFeed(
       return { root: await rootSeen(root), problem: 'unreadable', features: [], tickets: [], unreadable: [] }
     }
   }
-  return createFeed<WorkflowSnapshot, BoardChange>({
+  return createFeed({
     read,
     same: sameWorkflow,
-    change: (previous, next) => withRestored(previous, next, restored),
+    change: boardChange,
     watch(on) {
       const listening = [
         board.watch.onBoard(environment, (touch) => {
-          if (typeof touch === 'object') {
-            // Der erste Stand enthält ohnehin jedes sichtbare Ticket.
-            if (published?.tickets.some((ticket) => ticket.path === touch.restored)) restored.add(touch.restored)
-            if (!published || restored.size) on.forget()
-          } else if (touch === 'root') on.forget()
+          if (touch === 'root') on.forget()
           // Bis `ready` fehlen Einzelmeldungen: Danach gleich nachlesen, auch wenn gerade eine frühere Lesung läuft.
           if (touch === 'touched') on.touch()
           else on.refresh()
@@ -202,10 +182,7 @@ function boardFeed(
         }
       }
     },
-    seen(snapshot) {
-      published = snapshot
-      told?.seen(snapshot)
-    },
+    ...(told && { seen: (snapshot) => told.seen(snapshot) }),
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,
     failed: (error) => log.error('Workflow melden', error)

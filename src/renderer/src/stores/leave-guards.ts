@@ -1,10 +1,8 @@
 import { defineStore } from 'pinia'
-import { onScopeDispose } from 'vue'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
-import { useFollowers } from '../composables/use-followers'
 import type { LeaveDecision } from '../explorer/edit-guard'
 import type { View } from '../frame/view-history'
-import { useEditingStore, type LeaveCheck } from './editing'
+import { useEditingStore } from './editing'
 
 /**
  * Wer den Hauptbereich verlassen darf: Dateien mit Änderungen fragen, eine
@@ -129,11 +127,4 @@ export function useNavigationGuards() {
     confirmPage: guards.confirmPage,
     pageGuarded: guards.pageGuarded
   }
-}
-
-/** Schützt Eingaben für die Lebensdauer der Ansicht, auch auf der Startseite ohne Umgebung. */
-export function useWindowLeave(check: LeaveCheck, unsaved: () => boolean): void {
-  const editing = useEditingStore()
-  onScopeDispose(editing.addLeaveCheck(check, unsaved))
-  useFollowers([editing])
 }

@@ -44,8 +44,6 @@ interface CalmParts {
     starting(root: AbsolutePath): number
   }
   workflows: Pick<WorkflowProfile['runs'], 'read'>
-  /** Geschützte Eingaben in allen Fenstern, einschließlich der Startseite. */
-  hasProtectedPage(): boolean
   /** Ob in dem Fenster etwas steht, das mit ihm verloren ginge; auch, wenn es nicht antwortet. */
   unsaved(page: WindowConnection): Promise<boolean>
 }
@@ -67,7 +65,6 @@ function busyNow(parts: CalmParts): Busy | undefined {
   const pilots = ({ environment: { path } }: ReturnType<typeof windows.environmentPages>[number]) =>
     autopilot.starting(path) > 0 || autopilot.runs(path).some(isOpenRun)
   const checks: [Busy, () => boolean][] = [
-    ['unsaved', () => parts.hasProtectedPage()],
     ['stopping', () => terminals.anyStopping()],
     ['sandbox', () => sandboxes.mayAsk()],
     ['chat', () => native.runningCount() > 0],

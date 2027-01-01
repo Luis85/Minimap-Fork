@@ -114,7 +114,7 @@ export function nativeOverview(
   entries: () => NativeReply<NativeEntry[]>,
   save: (only: NativeEntry) => NativeReply<true>,
   unsaved?: (entry: NativeEntry) => boolean,
-  sessionRegister?: import('./session-register').SessionRegister,
+  sessionRegister?: Pick<import('./session-service').SessionService, 'reports'>,
   noticesOf?: (root: AbsolutePath) => ChatNotice[]
 ) {
   let revision = 0
@@ -129,7 +129,7 @@ export function nativeOverview(
     accounts.set(key, number)
     const row = summary(entry, number, { denied: denied.get(entry), settled: settled.get(entry) })
     if (unsaved?.(entry)) row.historyUnsaved = true
-    return sessionRegister?.project(entry.environment, row) ?? row
+    return sessionRegister?.reports.listed(entry.environment, row) ?? row
   }
   const listeners = new Map<Listener, AbsolutePath>()
   const changes = createStateSource<[root: AbsolutePath]>()

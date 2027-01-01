@@ -101,13 +101,6 @@ export interface ClaudeTurnParts {
 }
 
 export interface AppParts {
-  recoverUpdate?(replacement?: string): void
-  releaseBuild?(): boolean
-  updateWait?(message: string, signal: AbortSignal): Promise<void>
-  updater?(
-    folder: string,
-    report: (reason: import('../ports/updater').ProcessFailure) => void
-  ): import('../ports/updater').Updater | undefined
   runtimeInventory?: (
     read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']
   ) => void

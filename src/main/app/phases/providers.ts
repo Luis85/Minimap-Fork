@@ -6,7 +6,7 @@ import { createStartReport, processStartClock } from '../../diagnostics'
 import { createConnectionScopes } from '../../page/connection-scope'
 import { createEvents } from '../../page/event-sink'
 import { createQuit } from '../../quit'
-import { createSessionRegister } from '../../sessions'
+import { createSessionRegister, createSessionService } from '../../sessions'
 import { createTerminals } from '../../terminal'
 import { createLeave } from '../../windows'
 import { composeAccounts } from '../account-parts'
@@ -46,7 +46,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     { parts, appFiles, endpoint: endpointParts, profile, log, sessions: () => late.get('sessions') },
     () => settings.get('mcpServerMinimap')
   )
-  const sessionRegister = own(createSessionRegister(profile.sessionRegister, log))
+  const sessionRegister = createSessionService(own(createSessionRegister(profile.sessionRegister, log)))
   const { session: ofProvider, ...provided } = composeProviders(
     parts,
     loggedParts,
@@ -89,8 +89,9 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
-    trackSession: sessionRegister.terminal,
-    sessionStarted: sessionRegister.background,
+    canStartSession: sessionRegister.commands.canStart,
+    trackSession: sessionRegister.reports.terminal,
+    sessionStarted: sessionRegister.reports.background,
     runtime: runtimes.terminal,
     runtimeEnvironment: (owner) => late.get('windows').registry.environmentOf(owner)?.path,
     ownership,

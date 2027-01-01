@@ -5,7 +5,6 @@
  * andere Fläche, die Dateien nennen kann (Suche, Dialoge, Git, übrige Seiten), nennt es als `other`.
  *
  * Zwischen den beiden Fragen sammelt es, was dazukommt: Auch was nur kurz zu sehen war, kann im Bild sein.
- * Bei einer privaten Fläche entwertet es jede laufende Aufnahme und nennt keine Pfade.
  */
 import { defineStore } from 'pinia'
 import { computed, shallowReactive, watch } from 'vue'
@@ -20,7 +19,6 @@ import { useDocumentFocusStore } from './document-focus'
 import { shownPopovers } from './shown-popovers'
 import { useSessionsStore } from './sessions'
 import type { Session } from '../../../shared/session'
-import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useExplorerStore } from './explorer'
@@ -38,7 +36,7 @@ const KEEP_MS = 30_000
 /** So lange wartet es auf das nächste Bild; ein verdecktes Fenster zeichnet keines. */
 const PAINT_MS = 200
 
-const INVALID: ShownFilesAnswer = { entries: [], other: true, environment: null }
+const NONE: ShownFiles = { entries: [], other: false }
 function together(a: ShownFiles, b: ShownFiles, required: readonly string[]): ShownFiles {
   const roots =
     a.companionRoots === null || b.companionRoots === null
@@ -120,10 +118,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   const notices = useNoticesStore()
   const focus = useDocumentFocusStore()
   const popovers = shownPopovers()
-  const dialogs = useDialogsStore()
-  const { surfaces, privateSurfaces } = useShownSurfacesStore()
-  // Der Dialog sperrt schon beim Nachladen, seine Komponente auch während des Abbaus.
-  const privateShown = computed(() => dialogs.open?.kind === 'feedback' || privateSurfaces.size > 0)
+  const { surfaces } = useShownSurfacesStore()
   const board = useWorkflowStateStore()
 
   /** Der Bereich, den die Seitenleiste gerade zeigt. */
@@ -194,22 +189,23 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   // Auch ein kurzer Wechsel zurück ist ein Wechsel. Die erste und die zweite
   // Frage allein würden in diesem Fall denselben Pfad melden.
   const environmentPath = () => environment.environment?.path ?? null
-  watch([environmentPath, privateShown], () => captures.clear(), { flush: 'sync' })
+  watch(environmentPath, () => captures.clear(), { flush: 'sync' })
 
   async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFilesAnswer> {
-    if (privateShown.value) return INVALID
     popovers.refresh()
     if (last) {
       const seen = captures.get(capture)?.seen
       captures.delete(capture)
-      return seen ? { ...together(seen, shown.value, surfacePaths()), environment: environmentPath() } : INVALID
+      return seen
+        ? { ...together(seen, shown.value, surfacePaths()), environment: environmentPath() }
+        : { ...NONE, other: true, environment: null }
     }
     // Was der Stand vor dem nächsten Bild war, steht vielleicht noch im Fenster.
     captures.set(capture, { seen: shown.value })
     setTimeout(() => captures.delete(capture), KEEP_MS)
     await painted()
     const seen = captures.get(capture)?.seen
-    return seen ? { ...seen, environment: environmentPath() } : INVALID
+    return seen ? { ...seen, environment: environmentPath() } : { ...NONE, other: true, environment: null }
   }
 
   const follow = followOnce(() => [

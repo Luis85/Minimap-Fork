@@ -11,7 +11,6 @@ import { contentSecurityPolicy } from './scripts/lib/app-csp.mjs'
 
 const repo = fileURLToPath(new URL('.', import.meta.url))
 const renderer = fileURLToPath(new URL('./src/renderer', import.meta.url))
-const icon = fileURLToPath(new URL('./docs/brand/minimap-logo-klein.svg', import.meta.url))
 const entry = fileURLToPath(new URL('./tests/web/entry.ts', import.meta.url))
 
 /** Lädt vor `src/main.ts` den Einstieg, der `window.minimap` setzt; er lädt `main.ts` danach selbst. */
@@ -20,10 +19,7 @@ function webEntry(): Plugin {
     name: 'minimap-web-entry',
     transformIndexHtml: (html) =>
       // Nach einem Neustart hängt Vite `?t=…` an; der Einstieg muss trotzdem davor.
-      html
-        // Ohne Icon fordert Chromium /favicon.ico an. Die Vorschau liefert dafür nur einen 404.
-        .replace('</head>', `<link rel="icon" href="/@fs/${icon.replaceAll('\\', '/').replace(/^\//, '')}" /></head>`)
-        .replace(/src="\/src\/main\.ts(\?[^"]*)?"/, `src="/@fs/${entry.replaceAll('\\', '/').replace(/^\//, '')}"`)
+      html.replace(/src="\/src\/main\.ts(\?[^"]*)?"/, `src="/@fs/${entry.replaceAll('\\', '/').replace(/^\//, '')}"`)
   }
 }
 

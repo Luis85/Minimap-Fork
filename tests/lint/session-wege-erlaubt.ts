@@ -20,41 +20,6 @@ export interface Kept extends Row {
 }
 
 const REGISTER: readonly Temporary[] = [
-  { file: 'sessions/sessions.ts', calls: ['SessionRegister.moved', 'SessionRegister.project'], ticket: 'sessions/105' },
-  { file: 'sessions/native-overview.ts', calls: ['SessionRegister.project'], ticket: 'sessions/105' },
-  {
-    file: 'sessions/session-events.ts',
-    calls: [
-      'SessionRegister.activity',
-      'SessionRegister.change',
-      'SessionRegister.finish',
-      'SessionRegister.project',
-      'SessionRegister.start'
-    ],
-    ticket: 'sessions/105'
-  },
-  {
-    file: 'sessions/single-run.ts',
-    calls: ['SessionRegister.change', 'SessionRegister.finish', 'SessionRegister.start'],
-    ticket: 'sessions/105'
-  },
-  { file: 'sessions/chat-remains.ts', calls: ['SessionRegister.forget'], ticket: 'sessions/126' },
-  {
-    file: 'providers/ownership.ts',
-    calls: ['SessionRegister.finish', 'SessionRegister.markWriter'],
-    ticket: 'sessions/105'
-  },
-  {
-    file: 'app/catalog-session-commands.ts',
-    calls: ['SessionRegister.background', 'SessionRegister.change', 'SessionRegister.finish'],
-    ticket: 'sessions/105'
-  },
-  // Als `trackSession` und `sessionStarted` an `terminal/terminal-observer.ts` und `terminal/terminals.ts`.
-  {
-    file: 'app/phases/providers.ts',
-    calls: ['SessionRegister.background', 'SessionRegister.terminal'],
-    ticket: 'sessions/105'
-  },
   // Der zweite Schreiber der Datei: die alten Ablagen unter `links`, am Register vorbei.
   { file: 'adapters/app-data/session-links.ts', calls: ['APP_FILES.sessionRegister'], ticket: 'sessions/99' }
 ]
@@ -184,6 +149,24 @@ export const TEMPORARY: Readonly<Record<Kind, readonly Temporary[]>> = { registe
 export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
   register: [
     {
+      file: 'sessions/session-service.ts',
+      calls: [
+        'activity',
+        'background',
+        'change',
+        'commit',
+        'discardStart',
+        'finish',
+        'forget',
+        'markWriter',
+        'moved',
+        'project',
+        'start',
+        'terminal'
+      ].map((name) => 'SessionRegister.' + name),
+      reason: 'Nur der Session-Dienst besitzt den schreibenden Zugriff (sessions/105).'
+    },
+    {
       file: 'adapters/app-data/profile.ts',
       calls: ['APP_FILES.sessionRegister'],
       reason: 'Reicht dem Register seine Datei; geschrieben wird erst dort.'
@@ -218,7 +201,7 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     {
       file: 'providers/read-only-reply.ts',
       calls: ['harnessTurn'],
-      reason: 'Eine Antwort der Assistenten ohne Werkzeuge: ein einzelner Lauf, kein Chat.'
+      reason: 'Einzelner Lauf für Assistenten oder Routinen mit den Rechten des geprüften Profils.'
     },
     {
       file: 'agents/thought.ts',

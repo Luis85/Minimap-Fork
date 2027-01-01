@@ -35,7 +35,6 @@ interface Built {
   work: WorkPhase
   router: Parameters<typeof routeAll>[0]
   preview: RouteDependencies['preview']
-  updates: RouteDependencies['updates']
   hosted: ReturnType<typeof hostOf>
   /** Das Menü der App; es entsteht erst nach den Routen, darum erst beim Aufruf gefragt. */
   appMenu: () => AppCommands
@@ -122,12 +121,10 @@ export function routeRequests(built: Built): void {
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
-    routineFile: profile.routines,
+    routines: { file: profile.routines, signalFor: window.services.signalFor },
     isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
     commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,
-    updates: built.updates,
-    feedback: base.feedback,
     cli: core.session.cli,
     data: core.session.data,
     directTerminalFor: core.session.directTerminalFor,

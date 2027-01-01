@@ -24,8 +24,6 @@ export interface MountOptions<C extends Component> {
   pinia?: Pinia
   /** Weitere Stubs, etwa für xterm, Vue Flow oder Shiki. */
   stubs?: Record<string, Component | boolean>
-  /** Was in der App `main.ts` einsetzt, etwa die Anzeige für Markdown im App-Rahmen. */
-  provide?: Record<symbol, unknown>
   /** In `document.body` einhängen, etwa für Fokus und `<dialog>`. */
   attach?: boolean
 }
@@ -55,7 +53,6 @@ export function mountWithApp<C extends Component>(component: C, options: MountOp
       attachTo: options.attach ? document.body : undefined,
       global: {
         plugins: [pinia],
-        provide: options.provide ?? {},
         stubs: { teleport: true, transition: false, ...options.stubs }
       }
     } as ComponentMountingOptions<Component>

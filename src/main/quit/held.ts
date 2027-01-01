@@ -26,8 +26,6 @@ interface HeldParts extends SessionParts {
   claude: ClaudeOnHost
   /** Hat eine Seite Ungespeichertes, auch hinter einem verborgenen Fenster? `unknown`: Eine antwortete nicht. */
   unsaved(): Promise<boolean | 'unknown'>
-  /** Die aktuellen Stände vorübergehend geschützter Eingaben, je Stand eine eindeutige Nummer. */
-  inputRevisions?(): readonly number[]
   hasOpenWindow(): boolean
   log: Pick<Logger, 'error' | 'info'>
 }
@@ -66,25 +64,11 @@ export function coreHeld(parts: HeldParts): CoreHeld {
   let noted = false
   const sessionRuns = (): boolean => nativeSessions.runningCount() > 0 || terminals.anyStopping()
 
-  const revisions = () => parts.inputRevisions?.() ?? []
-  let checked = new Set<number>()
-
-  /** Eine stille Freigabe gilt nur für die vor der Frage bekannten Eingaben. Eine neuere Prüfung hat Vorrang. */
-  async function checkPages() {
-    const asked = revisions()
-    const clean = new Set<number>()
-    checked = clean
-    const answer = await parts.unsaved()
-    if (answer === false) for (const revision of asked) clean.add(revision)
-    return answer
-  }
-
   function now(): CoreHeldReason | undefined {
     if (sessionRuns()) return 'session-running'
     if (contributions.running() > 0 || parts.workflowJobs() > 0) return 'work-running'
     if (nativeSessions.outstanding() && !nativeSessions.flushHistory()) return 'unsaved-changes'
-    if (parts.hasOpenWindow()) return 'window-open'
-    return revisions().some((revision) => !checked.has(revision)) ? 'not-checked' : undefined
+    return parts.hasOpenWindow() ? 'window-open' : undefined
   }
 
   async function look(fresh: boolean): Promise<Look> {
@@ -96,7 +80,7 @@ export function coreHeld(parts: HeldParts): CoreHeld {
     const [running, programs, unsaved] = await Promise.all([
       sessionsRun(parts, fresh),
       runningShells(terminals).then((count) => count > 0, unknown('core.held.programs')),
-      checkPages().catch(unknown('core.held.unsaved'))
+      parts.unsaved().catch(unknown('core.held.unsaved'))
     ])
     const held = now()
     if (running === true || held === 'session-running') return { reason: 'session-running' }

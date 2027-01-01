@@ -21,7 +21,6 @@ const names: Record<keyof LateParts, true> = {
   workflowRuns: true,
   historyGuard: true,
   hosted: true,
-  updates: true,
   quitting: true,
   menu: true,
   chatBranches: true,

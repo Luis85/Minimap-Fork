@@ -15,7 +15,7 @@ import { glanceOver } from '@tests/support/window-glance'
 const U = absolutePath('/u')
 const file: ViewReport = { subject: { kind: 'file', entry: 'src/a.ts', line: 3 }, included: true }
 
-function setup(blocked?: 'before' | 'after') {
+function setup() {
   const view = fakeViewWindows()
   const size = { width: 1200, height: 800, scale: 1 }
   const shots = fakeWindowCapture({ 1: size, 2: size })
@@ -30,21 +30,10 @@ function setup(blocked?: 'before' | 'after') {
   const registry = {
     environmentOf: (page: { id: string }) => (page.id === silent.id ? { path: U, name: U } : view.environmentOf(page))
   }
-  const asked: boolean[] = []
-  const shownFiles = {
-    watchShown: () => ({
-      current: () => true,
-      async next(last: boolean) {
-        asked.push(last)
-        const denied = blocked === (last ? 'after' : 'before')
-        return { entries: [], other: denied, environment: denied ? null : U }
-      }
-    })
-  }
-  const { access, glance: glanceFrom } = glanceOver({ views: view.views, capture: shots.capture, registry, shownFiles })
+  const { access, glance: glanceFrom } = glanceOver({ views: view.views, capture: shots.capture, registry })
   const check = vi.spyOn(access, 'check')
   const glance = (id: string) => glanceFrom(pages.get(id) ?? silent)
-  return { ...view, ...shots, access, check, glance, open, asked }
+  return { ...view, ...shots, access, check, glance, open }
 }
 
 describe('windowGlance (agenten-zugriff/11, 43)', () => {
@@ -58,17 +47,6 @@ describe('windowGlance (agenten-zugriff/11, 43)', () => {
     expect(shot.value.startsWith('data:image/png;base64,')).toBe(true)
     const png = new Uint8Array(Buffer.from(shot.value.slice('data:image/png;base64,'.length), 'base64'))
     expect(pngSize(png)).toEqual({ width: 1200, height: 800 })
-  })
-
-  it('gibt dem Composer weder beim offenen noch beim kurz sichtbaren Feedbackdialog ein Bild', async () => {
-    for (const blocked of ['before', 'after'] as const) {
-      const { views, open, glance, shots, asked } = setup(blocked)
-      const page = open(1, U)
-      views.changed(page, file)
-      await expect(glance(page.id)).resolves.toEqual({ reason: 'capture-failed' })
-      expect(asked).toEqual(blocked === 'before' ? [false] : [false, true])
-      expect(shots).toEqual(blocked === 'before' ? [] : [1])
-    }
   })
 
   it('minimiert: window-hidden ohne Aufnahme; ohne Stand des Fensters no-window', async () => {

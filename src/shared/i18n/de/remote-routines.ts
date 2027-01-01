@@ -25,7 +25,11 @@ export const routines = {
   paused: 'Pausiert',
   confirm: 'Routine mit allen Ergebnissen entfernen?',
   edit: 'Bearbeiten',
-  note: 'Der Rechner führt den Auftrag mit Claude aus, solange Minimap und das Projekt offen sind. Jeder Lauf beginnt ohne Verlauf, Dateien oder Werkzeuge. Automatische Starts können Kosten verursachen.',
+  unavailableProvider: 'Anbieter nicht verfügbar. Prüfe die Einstellungen am Rechner.',
+  localModel: 'Installiertes Modell mit Werkzeugen',
+  changes: 'Der Agent kann das Projekt auch bei automatischen Starts ändern.',
+  readOnly: 'Der Anbieter kann Projektdateien lesen. Änderungen sind gesperrt.',
+  note: 'Jeder Lauf beginnt ohne Verlauf. Minimap und das Projekt müssen offen sein. Automatische Starts können Kosten verursachen.',
   event: 'Der Auftrag erhält zusätzlich die Kennung des Features oder Epics bzw. den relativen Ticketpfad.',
   triggers: {
     manual: 'Manuell',
@@ -36,14 +40,18 @@ export const routines = {
   },
   revision: 'Fassung',
   status: {
+    'start-storage': 'Start nicht gespeichert. Speicherplatz und Schreibrechte prüfen und erneut starten.',
     storage: 'Ergebnis nicht gespeichert. Routine neu anlegen.',
     running: 'Läuft …',
     done: 'Erledigt',
-    blocked: 'Konto, Eingabe oder Agent prüfen',
+    blocked: 'Konto, Eingabe und Rechte prüfen. Bei geänderten Rechten oder älteren Claude-Routinen erneut speichern.',
     failed: 'Fehlgeschlagen oder Antwort nicht verwendbar',
     interrupted: 'Unterbrochen'
   },
   problem: {
+    uncertain: 'Antwort ausstehend. Wiederhole denselben Auftrag, um den Stand zu prüfen.',
+    model:
+      'Wähle ein installiertes Ollama-Modell mit Werkzeugunterstützung. Bei einem Agenten trägst du es im Profil ein.',
     unavailable: 'Projekt oder Verbindung nicht verfügbar.',
     conflict: 'Routine geändert oder noch aktiv. Bitte neu laden.',
     invalid: 'Sensible Angaben entfernen und erneut versuchen.',

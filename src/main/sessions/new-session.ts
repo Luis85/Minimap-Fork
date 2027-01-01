@@ -69,7 +69,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
    * reserviert, mit der kurzen ID aus dem Start (`claude agents` nennt eine
    * frische Session oft noch nicht).
    */
-  terminals: Pick<Terminals, 'beginStart'>
+  terminals: Pick<Terminals, 'beginStart'> & Partial<Pick<Terminals, 'canStartSession'>>
   /**
    * Die Worktrees der Umgebung (worktree-management/04): `create` legt einen
    * neuen an, `rootsOf` nennt die vorhandenen.
@@ -387,6 +387,8 @@ async function start(
       const late = refusal()
       if (late) return late
     }
+    if (dependencies.terminals.canStartSession?.() === false)
+      return { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
     const started = await launchPrepared(dependencies, filled, cwd, env, {
       configs: tools.configs,
       progress,

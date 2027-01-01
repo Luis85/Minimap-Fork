@@ -55,7 +55,6 @@ import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
-import { feedback } from './feedback'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
@@ -64,7 +63,6 @@ import { coreMessages } from '../../plugins/messages'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
 const coreDe = {
-  feedback,
   nativeChanges,
   nativeTeam,
   nativeMail,
