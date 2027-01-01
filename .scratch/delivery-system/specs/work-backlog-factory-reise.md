@@ -1,6 +1,6 @@
 # Vom Konto bis zur laufenden Factory
 
-Auftrag des Nutzers vom 1. Januar 2027, Ergänzung zum Entwurf [Work Backlog Factory](work-backlog-factory.md) · Tickets 37 bis 46 · nichts davon gebaut oder freigegeben
+Auftrag des Nutzers vom 1. Januar 2027, Ergänzung zum Entwurf [Work Backlog Factory](work-backlog-factory.md) · Tickets 37 bis 47 · nichts davon gebaut oder freigegeben
 
 ## Auftrag im Wortlaut
 
@@ -83,7 +83,7 @@ Die Regeln aus 36 zu Aufnahme, Kriterien mit Quellen, Reihenfolge und Abnahme ge
 ## Reihenfolge
 
 1. Gleichzeitig: Übergaben festlegen (44, mit [25](../issues/25-kanalformat-als-vertrag.md)), Clickdummy der Einrichtung (37, mit 14 und [26](../issues/26-clickdummy-kanal-in-der-inbox.md)) und Ausstattung (45).
-2. Den ganzen Ablauf einmal mit den heutigen Mitteln von Hand fahren. Das zeigt, was den Übergaben fehlt, bevor die Oberfläche entsteht.
+2. Den ganzen Ablauf einmal mit den heutigen Mitteln von Hand fahren ([47](../issues/47-durchlauf-zwei-factories.md)). Das zeigt, was den Übergaben fehlt, bevor die Oberfläche entsteht.
 3. Kanal in der Inbox lesen, beantworten und je Factory einstellen ([27](../issues/27-inbox-liest-den-kanal.md), [28](../issues/28-inbox-schreibt-in-den-kanal.md), [29](../issues/29-kanal-je-factory-einstellen.md)), dann Subfactories verbinden (40).
 4. Tickets am Handy schreiben und ordnen (remote-control/540, workflow-board/101), Übergabe (41), Meldung (42).
 5. Abnahme an Minimap selbst (46).
@@ -104,11 +104,16 @@ Aus dem zweiten Auftrag, 01.01.2027:
 - **R1 · Entfernt von Anfang an:** ja, als Subfactories.
 - **R2 · Was entfernt läuft:** Cloud-Sessions mit zwei weiteren Konten, je Konto eine Factory.
 
+Vom Nutzer am 01.01.2027 in der Orchestrator-Session angenommen, vom Orchestrator gemeldet:
+
+- **R3 · Wer mergt in `main`:** die Main-Factory, mit seinem Ja zu jedem Merge in ihrer Session. Subfactories liefern bis zur Meldung und mergen nicht.
+- **R5 · Durchlauf:** Der erste Durchlauf mit zwei Cloud-Factories kommt direkt nach dem Merge von #472 ([47](../issues/47-durchlauf-zwei-factories.md)).
+- **R6 · Kontonamen:** Die Regel in der Anleitung genügt.
+
 ## Offene Entscheidungen
 
 | Nr. | Frage | Empfehlung | Was dagegen spricht | Hält auf |
 | --- | --- | --- | --- | --- |
-| R3 | Wer mergt in `main`? | Zuerst der Mensch mit einem Klick, später nach den Regeln aus [F1](factory-am-backlog.md#entscheidungen) | Jeder PR wartet auf den Menschen | 42 |
 | R4 | Heißt der 1. Release weiter 0.1.0 und wartet auf dieses Ziel? | 0.1.0 wie geplant als Vorabversion fertigstellen, den 1. Release mit diesem Ziel abnehmen | Zwei Veröffentlichungen machen mehr Arbeit als eine | 46, Umfang von 0.1.0 |
 
 ## Gates

@@ -1,0 +1,60 @@
+# Erster Durchlauf mit zwei Cloud-Factories
+
+Vorbereitung vom 1. Januar 2027 · Ticket [47](../issues/47-durchlauf-zwei-factories.md) · noch nicht gestartet
+
+## Worum es geht
+
+Zwei Cloud-Sessions in zwei Konten nehmen sich je ein kleines echtes Ticket und liefern es, ohne dass der Nutzer Aufträge weiterreicht. So zeigt sich, was dem Ablauf fehlt, bevor eine Oberfläche dafür entsteht. Grundlage ist die Anleitung `.claude/skills/session-channel/references/factories.md`.
+
+**Gelungen ist es,** wenn beide Tickets als Entwurf mit grüner CI vorliegen, keines doppelt genommen wurde und jede Rückfrage den Nutzer über die Main-Factory erreicht hat. **Auch ein Abbruch ist ein Ergebnis,** wenn danach feststeht, woran es lag.
+
+## Voraussetzungen
+
+1. #472 ist in `main` des Hauptprojekts, und `main` im Fork steht auf demselben Commit.
+2. #42 und #50 sind geprüft und in `main`, sonst fehlen den Sessions Anleitung und Befehl. Ohne sie nennt die Liste als Basis den geprüften Commit von #50.
+3. Beide Konten haben Schreibrecht im Fork und die Cloud-Umgebung „Minimap“, nicht „Default“.
+4. Der Nutzer gibt in beiden Sessions Start und Kontingent frei.
+
+## Aufbau
+
+| Rolle | Wer | Aufgabe |
+| --- | --- | --- |
+| `main-factory` | die Orchestrator-Session des Nutzers | ordnet die Liste, beantwortet Fragen mit dem Nutzer, holt sein Ja zum Merge |
+| `factory-a`, `factory-b` | je eine frische Session in einem eigenen Konto | nehmen, bauen, prüfen, liefern |
+
+- **Kanal:** ein eigener Branch `koordination/factory-durchlauf` im Fork, damit der laufende Kanal unberührt bleibt. Der Nutzer erlaubt diesen Branch; angelegt ist er noch nicht.
+- **Repository:** Anspruch und Lieferung gehen in den Fork. Ins Hauptprojekt überträgt die Main-Factory zusammen mit dem Integration Manager. Wer überträgt, hat nicht selbst gebaut. Vorher prüft der Delivery Manager jede der beiden Lieferungen unabhängig.
+- **Liste:** zwei Tickets, dazu ein drittes als Reserve. Die Auswahl trifft die Inbox: klein, ohne gemeinsame Datei, außerhalb der Bereiche von Codex, ohne neue Oberfläche, unter Linux vollständig prüfbar.
+
+Die Rollendatei ist das Beispiel aus der Anleitung, mit dieser Aufgabe je Subfactory: „Nimmt das Oberste aus AUFTRAGSLISTE.md und liefert es nach references/factories.md des Skills session-channel.“
+
+## Der Startprompt
+
+`einrichten` gibt den Prompt für alle aus. Davor stellt der Nutzer diesen Absatz, für das zweite Konto mit `factory-b`:
+
+```
+Du bist factory-a. Lies zuerst CLAUDE.md und .claude/skills/session-channel/references/factories.md.
+Vor dem ersten Ticket: Prüf Node 24, Git ab 2.45, Schreibrecht im Fork, freien Speicher und npm ci in deinem
+Worktree. Fehlt etwas, sag es mir und nimm noch nichts.
+Dann nimm genau ein Ticket, bau es, lass es unabhängig prüfen und liefere es. Danach hör auf.
+Du darfst im Fork deinen Anspruch und deinen Arbeitsbranch pushen und einen Entwurf öffnen. Mergen darfst du nicht.
+Brauchst du eine Entscheidung, frag main-factory im Kanal, nicht mich hier.
+```
+
+## Was wir festhalten
+
+Je Session in ihrem Journal, mit Uhrzeit:
+
+- Startprompt eingefügt, angemeldet, Ticket belegt, geliefert
+- jedes Mal, wenn der Nutzer in der Cloud-Session selbst eingreifen musste, und warum
+- jede Frage und wie lange sie wartete
+- was nicht prüfbar war
+- verbrauchtes Kontingent, soweit die Session oder das Konto es anzeigt
+
+## Kontingent
+
+Eine Zahl kann ich nicht belegen: Gemessene Werte für ein einzelnes Ticket in einer frischen Cloud-Session gibt es hier nicht. Die Grenze ist deshalb die Menge, ein Ticket je Konto, höchstens ein Umsetzer zugleich und danach Schluss. Der Durchlauf liefert die erste Zahl.
+
+## Abbrechen
+
+Der Nutzer oder die Main-Factory hält mit `pausieren` an. Kommt eine Session nach zwei Stunden nicht bis zum belegten Ticket, endet der Durchlauf für sie, und der Grund kommt in Ticket [45](../issues/45-subfactory-ausstatten.md).

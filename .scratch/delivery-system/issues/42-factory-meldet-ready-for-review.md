@@ -1,6 +1,6 @@
 # 42: Die Factory meldet: bereit zur Review
 
-**What to build:** Sind alle Tickets eines übergebenen Pull Requests gebaut und geprüft, meldet sich die Factory einmal beim Nutzer und führt den PR über Review und Abnahme bis zum Merge.
+**What to build:** Sind alle Tickets eines übergebenen Pull Requests gebaut und geprüft, meldet sich die Factory einmal beim Nutzer und führt den PR bis zur Abnahme. Gemergt wird in der Main-Factory.
 
 **Type:** task
 
@@ -13,8 +13,6 @@ Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.
 **Anforderungen:** A6, A9
 
 Die Meldung kommt von der Subfactory, die den PR verantwortet, über den Vertrag aus [44](44-uebergaben-zwischen-factories.md). Der Entwurf aus Ticket 36 endet bei der lokalen Abnahme eines einzelnen Tickets. Hier geht es um den ganzen PR und den Weg danach. Ob das Team selbst mergt, regelt [19](19-mergen-und-schliessen-durch-das-team.md).
-
-**Zu entscheiden:** R3.
 
 ## Abnahmekriterien
 
@@ -32,3 +30,4 @@ Die Meldung kommt von der Subfactory, die den PR verantwortet, über den Vertrag
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
+- 2027-01-01 · R3 ist entschieden: Die Main-Factory mergt mit dem Ja des Nutzers.

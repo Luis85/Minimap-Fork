@@ -37,8 +37,8 @@ github: null
 ## Tickets
 
 - `.scratch/delivery-system/issues/25-kanalformat-als-vertrag.md` · Nachprüfen
-- `.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md` · ein Kriterium offen
-- Die Tickets 36 bis 46 und ihre Pläne kommen als Entwurf mit, daran ist nichts gebaut.
+- `.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md` · Nachprüfen
+- Die Tickets 36 bis 47 und ihre Pläne kommen als Entwurf mit, daran ist nichts gebaut.
 
 ## Von Hand prüfen
 
@@ -46,7 +46,6 @@ github: null
 
 ## Offen
 
-- Kontonamen im Kanal erkennt der Befehl nicht, das ist nur eine Regel. Entscheidung des Nutzers, ob das genügt.
 - Der Stapel aus Pull Requests ist mit dem Orchestrator abgestimmt, der Architekt hat noch nicht geantwortet.
 - Nicht mit echten Sessions in zwei Cloud-Konten erprobt.
 - Baut auf #42 auf und wird danach gemergt. Dessen CI ist rot, weil `src/main/device-sessions/directory.ts` auf `main` eine Zeile zu lang ist.

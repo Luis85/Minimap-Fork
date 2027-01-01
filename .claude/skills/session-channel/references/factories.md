@@ -41,7 +41,7 @@ Die Main-Factory ordnet die Arbeit in `AUFTRAGSLISTE.md` ein. Jede Zeile nennt:
 | Anspruch | der Branch, mit dem man sie belegt, `anspruch/pr-<nr>` oder `ticket/<bereich>-<nn>` |
 | Braucht | was nicht jede Factory hat, etwa ein Betriebssystem |
 
-Dürfen die Subfactories nicht in das Hauptprojekt schreiben, steht hier der Fork. Dann überträgt die Main-Factory die abgenommene Lieferung ins Hauptprojekt; die Subfactory ist mit ihrer Meldung fertig.
+Dürfen die Subfactories nicht in das Hauptprojekt schreiben, steht hier der Fork. Dann überträgt die Main-Factory die abgenommene Lieferung ins Hauptprojekt, mit dem Integration Manager, wenn es einen gibt; die Subfactory ist mit ihrer Meldung fertig.
 
 Danach schickt sie eine `info` an alle Subfactories. Wer nichts zu tun hat, wartet mit `warten --alles`, denn eine Info weckt sonst niemanden.
 

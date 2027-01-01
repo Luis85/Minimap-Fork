@@ -25,8 +25,9 @@ Zu klären ist, ob der Stapel aus Pull Requests oder aus Tickets besteht. Vorsch
 - [x] Das Journal einer Factory ist für die anderen lesbar und wird nur von ihr geschrieben.
   - Prüfung: standard · Test
   - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „schreibt nur die eigene Factory, lesen können es alle“ · 56abca7e22
-- [ ] Zugangsdaten, Kontonamen und private Pfade gelangen nicht in den Austausch.
+- [x] Zugangsdaten und private Pfade lehnt der Befehl ab. Kontonamen verbietet die Anleitung.
   - Prüfung: critical · Test mit erkennbaren Platzhaltern
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „behandelt … richtig“ · cff2160351
 - [x] Eine ältere Fassung des Vertrags wird erkannt und benannt, statt still falsch gelesen.
   - Prüfung: critical · Test
   - Beleg: test · Die Übergaben nutzen das Format des Kanals und seine Nummer, `tests/unit/scripts/session-channel-format.platform.test.ts`, „unbekannt“ · 56abca7e22
@@ -35,6 +36,6 @@ Zu klären ist, ob der Stapel aus Pull Requests oder aus Tickets besteht. Vorsch
 
 - 2027-01-01 · Aus dem zweiten Auftrag des Nutzers angelegt.
 - 2027-01-01 · Der Stapel besteht aus Pull Requests, einzelne Tickets sind erlaubt. Vorschlag des Product Owners, Zustimmung des Orchestrators; die Sicht des Architekten fehlt noch.
-- Offen bleibt das Kriterium zu privaten Angaben: Zugangsdaten, E-Mail-Adressen und Pfade lehnt der Befehl ab, auch unter Linux (neu, mit Test). Namen von Konten erkennt er nicht; das steht als Regel in der Anleitung. Ob das genügt, entscheidet der Nutzer.
+- Zum Kriterium zu privaten Angaben: Zugangsdaten, E-Mail-Adressen und Pfade lehnt der Befehl ab, auch unter Linux (neu, mit Test). Namen von Konten erkennt er nicht; das steht als Regel in der Anleitung. Das genügt, hat der Nutzer am 01.01.2027 in der Orchestrator-Session angenommen (vom Orchestrator gemeldet).
 - Gibt jemand eine zweite, andere Antwort, gilt nach der Anleitung die erste. Der Befehl verhindert die zweite nicht.
 - Der Ablauf ist mit drei Klonen auf einem Rechner belegt, nicht mit echten Sessions in zwei Cloud-Konten (Ticket 45).
