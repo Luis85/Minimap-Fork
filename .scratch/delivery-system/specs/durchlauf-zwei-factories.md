@@ -22,7 +22,7 @@ Zwei Cloud-Sessions in zwei Konten nehmen sich je ein kleines echtes Ticket und 
 | `main-factory` | die Orchestrator-Session des Nutzers | ordnet die Liste, beantwortet Fragen mit dem Nutzer, holt sein Ja zum Merge |
 | `factory-a`, `factory-b` | je eine frische Session in einem eigenen Konto | nehmen, bauen, prüfen, liefern |
 
-- **Kanal:** ein eigener Branch `factory-durchlauf` im Fork, damit der laufende Kanal unberührt bleibt. Er ist noch nicht angelegt. `koordination/factory-durchlauf` geht nicht: Git erlaubt keinen Branch unterhalb von `koordination`, solange es den laufenden Kanal unter diesem Namen gibt.
+- **Kanal:** ein eigener Branch `factory-durchlauf` im Fork, damit der laufende Kanal unberührt bleibt. Angelegt am 1. Januar 2027 mit dem Ja des Nutzers, die Liste ist noch gesperrt. Wer schon in einem anderen Kanal angemeldet ist, meldet sich aus einem eigenen Worktree an; sonst überschreibt die Anmeldung Befehl und Einstellung des ersten. `koordination/factory-durchlauf` geht nicht: Git erlaubt keinen Branch unterhalb von `koordination`, solange es den laufenden Kanal unter diesem Namen gibt.
 - **Repository:** Anspruch und Lieferung gehen in den Fork. Ins Hauptprojekt überträgt die Main-Factory zusammen mit dem Integration Manager. Wer überträgt, hat nicht selbst gebaut. Vorher prüft der Delivery Manager jede der beiden Lieferungen unabhängig.
 - **Liste:** kosten/14 (Abzweigung erkennt Kopien am Zeitstempel) und whiteboards/14 (sehr tief verschachtelte Gruppen leeren die Seitenleiste), vorgeschlagen von der Inbox und dort vorgemerkt. Bedingungen waren: klein, ohne gemeinsame Datei, außerhalb der Bereiche von Codex, ohne neue Oberfläche, unter Linux vollständig prüfbar.
 
