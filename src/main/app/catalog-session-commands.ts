@@ -16,7 +16,7 @@ import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
 import {
   endNative,
-  startNewSession,
+  terminalStarts,
   provisionChatWorktree,
   sessionHandover,
   type SessionService,
@@ -184,12 +184,13 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
   ): Promise<StartResult> {
     const deps = {
       ...dependencies,
+      request: input.request,
       literalPrompt: true,
       canLaunch: async () => !signal.aborted,
       reserveManual: (path: AbsolutePath) => reserveAutomaticFolder(parts.folders, root, path, platform)
     }
     const tree = input.worktree || input.pullRequest
-    const reply = await startNewSession(
+    const reply = await terminalStarts.start(
       deps,
       root,
       { providerId: input.provider, folder: tree ? '' : input.directory, prompt },
@@ -208,7 +209,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     const row = book.read
       .snapshot()
       .records.find((item) => item.place.environment === root && matches(item.origin.request))
-    if (row) return { session: row.id, command: row.origin.request }
+    if (row) return { session: row.backend.handles.at(-1) ?? row.id, command: row.origin.request }
     const entries = native.relations(root)
     if ('reason' in entries) return
     const saved = entries.value.find(({ conversation }) => matches(conversation.history[0]?.commandId))?.conversation
