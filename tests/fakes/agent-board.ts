@@ -239,6 +239,7 @@ export const servicesOf = (
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
       boardSettings: { create: () => ({ for: () => noSettings }) },
+      fileWatching: { create: () => ({ for: () => ({ folder: refuse, file: refuse }) }) },
       projectKit: { create: () => ({ for: () => noKit }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       reviewReading: { create: () => ({ for: () => noReview }) },

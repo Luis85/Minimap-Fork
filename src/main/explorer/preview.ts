@@ -15,9 +15,9 @@ import type { EditorProfile } from '../ports/editor-profile'
 import { decodeText, stripBom, toLf } from '../../shared/text-shape'
 import type { BytesRefusal, EnvironmentFiles } from '../ports/environment-files'
 import type { ImageOwner } from '../page/image-resources'
+import type { PreviewRead } from '../ports/file-watching'
 
-/** Eine Bildadresse entsteht erst, wenn der Wächter den Stand wirklich meldet. */
-export type PreviewRead = Exclude<FilePreview, { kind: 'image' }> | { kind: 'image' }
+export type { PreviewRead }
 
 const missing: PreviewRead = { kind: 'unavailable', reason: 'missing' }
 const noPreview = { kind: 'none' } as const
