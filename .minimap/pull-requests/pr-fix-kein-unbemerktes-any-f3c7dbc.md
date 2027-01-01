@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-fix-kein-unbemerktes-any-f3c7dbc"
 title: "Kein unbemerktes any in src: fünf Regeln werden Fehler"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2027-01-01T20:48:30.429Z"
@@ -13,21 +13,21 @@ branch: "fix/kein-unbemerktes-any"
 base: "main"
 worktree: ".claude/worktrees/fix-kein-unbemerktes-any"
 created_at: "2027-01-01T20:48:30.429Z"
-updated_at: "2027-01-01T21:49:27.385Z"
+updated_at: "2027-01-01T21:58:29.007Z"
 github:
   number: 474
   url: "https://github.com/MichaelKayos/Minimap/pull/474"
   node_id: "PR_kwDOWAAyNc8AAAABcKrE-Q"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "0081eea476b4114bce764a9a46a3f0a19a1ca184"
+  head_sha: "32fe604fefb74277eb11e469d1b7b5352291a2f6"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,31 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 8
-    failing: 3
-    pending: 0
-    skipped: 11
-    failing_names:
-      - "Betroffene Unit-Tests (Linux, 1/2)"
-      - "Betroffene Unit-Tests (Linux, 2/2)"
-      - "Entwurf grün"
-  additions: 269
-  deletions: 75
-  changed_files: 50
-  commits: 6
+    passing: 2
+    failing: 0
+    pending: 1
+    skipped: 10
+    failing_names: []
+  additions: 292
+  deletions: 81
+  changed_files: 52
+  commits: 8
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T20:48:51Z"
-  updated_at: "2027-01-01T21:49:26Z"
+  updated_at: "2027-01-01T21:58:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T21:49:27.385Z"
+  synced_at: "2027-01-01T21:58:29.007Z"
 ---
 
 # Kein unbemerktes any in src: fünf Regeln werden Fehler
 
-`pr-fix-kein-unbemerktes-any-f3c7dbc` · [#474](https://github.com/MichaelKayos/Minimap/pull/474) · Stufe: in-development
+`pr-fix-kein-unbemerktes-any-f3c7dbc` · [#474](https://github.com/MichaelKayos/Minimap/pull/474) · Stufe: in-review
 
 ## Worum es geht
 
