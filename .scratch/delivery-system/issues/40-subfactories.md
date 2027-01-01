@@ -28,8 +28,12 @@ Eine Ebene reicht: Subfactories haben hier keine eigenen Subfactories, die Minim
   - Prüfung: critical · Test mit verstummter Factory
 - [ ] Eine Anmeldung oder Nachricht von außen gilt nie als Freigabe und startet auf dem Tablet nichts.
   - Prüfung: critical · Test
+- [ ] Wird das verknüpfte Repository aus der Liste entfernt, zeigt die Verbindung das als Wort. Kanal und laufende Arbeit bleiben unverändert.
+  - Prüfung: critical · Test
+
 
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
 - 2027-01-01 · Vom späteren Entwurf zum Kern des Ziels geworden, zweiter Auftrag.
+- 2027-01-01 · Neuer Wunsch des Nutzers, gemeldet vom Orchestrator: „Ich brauche in den Settings einen Abschnitt für das Repository Management. Hier kann ich Haupt Repo und Nebenrepos und ihren Zweck hinterlegen und konfigurieren. Dadurch können wir auch ein repo an eine factory verknüpfen“. Die Verbindung zeigt auf einen Eintrag dieser Liste. Die Verknüpfung gibt kein Recht zum Schreiben. Fällt der Eintrag weg, sagt die Verbindung das; laufende Arbeit und Kanal bleiben. Der Startprompt nennt die Adresse ausgeschrieben, denn eine Factory ohne Minimap kennt die Liste nicht.

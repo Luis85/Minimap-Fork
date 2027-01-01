@@ -24,8 +24,12 @@ Worker innerhalb einer Factory auf diesem Rechner bleiben im Modell vorgesehen, 
   - Prüfung: review · Entwurf ohne Subfactory · manual
 - [ ] Speichern startet nichts. Eine Subfactory zu entfernen zeigt vorher, was mit ihrer laufenden Arbeit geschieht.
   - Prüfung: critical · Weg im Entwurf nachvollziehen · manual
+- [ ] Jede Factory ist mit genau einem Repository aus der Liste des Projekts verknüpft, ohne dass man die Adresse erneut eingibt.
+  - Prüfung: standard · Test
+
 
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
 - 2027-01-01 · Auf Main-Factory und Subfactories umgestellt, zweiter Auftrag. R1 ist entschieden.
+- 2027-01-01 · Neuer Wunsch des Nutzers, gemeldet vom Orchestrator: „Ich brauche in den Settings einen Abschnitt für das Repository Management. Hier kann ich Haupt Repo und Nebenrepos und ihren Zweck hinterlegen und konfigurieren. Dadurch können wir auch ein repo an eine factory verknüpfen“. Die Einrichtung wählt darum ein Repository aus der Liste des Projekts und fragt nicht noch einmal nach der Adresse. Vorschlag: genau eines je Factory, dorthin liefert sie. Der Kanal darf in einem anderen liegen, vorgegeben ist dasselbe. Wohin die Main-Factory Abgenommenes überträgt, ist das Hauptrepository. Die Liste selbst baut ein eigenes Ticket, das der Product Manager anlegt.
