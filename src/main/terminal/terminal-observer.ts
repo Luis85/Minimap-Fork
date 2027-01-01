@@ -28,14 +28,10 @@ export function observeTerminal(
   observer: TerminalObserver,
   owner: WindowConnection,
   id: TerminalId,
-  parts?: Pick<RuntimeParts, 'direct' | 'shellInfo'> & { pty: Pick<RuntimeParts['pty'], 'pid'> }
+  parts?: RuntimeParts
 ) {
   const environment = observer.runtimeEnvironment?.(owner)
-  const source = parts && terminalSource(parts)
-  const registration =
-    environment && source?.cwd
-      ? observer.trackSession?.({ ...source, cwd: source.cwd, terminalId: id, environment, owner: owner.id })
-      : undefined
+  const registration = parts && registerTerminal(observer, parts, id)
   let outcome: 'ended' | 'unknown' | undefined
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
@@ -53,16 +49,24 @@ export function observeTerminal(
   }
 }
 
-/** Ein Attach zeigt nur eine schon laufende Session. Direktstarts und Shells gehören der App. */
-function terminalSource({ direct, shellInfo }: Pick<RuntimeParts, 'direct' | 'shellInfo'>) {
-  if (direct)
-    return { kind: 'terminal' as const, provider: direct.instanceId ?? 'terminal', handle: direct.id, cwd: direct.cwd }
-  if (!shellInfo) return
-  const { agent, shell, sessionId, folder } = shellInfo
-  return {
-    kind: agent ? ('terminal' as const) : ('shell' as const),
-    provider: agent ?? shell,
-    ...(sessionId && { handle: sessionId }),
-    cwd: folder
-  }
+/** Eine angehängte CLI ist nur die Ansicht einer Session des Hintergrunddienstes. */
+function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, terminalId: TerminalId) {
+  if (!observer.trackSession || (!parts.direct && !parts.shellInfo)) return
+  const environment = observer.runtimeEnvironment?.(parts.owner)
+  const cwd = parts.direct?.cwd ?? parts.shellInfo?.folder
+  if (!environment || !cwd) return
+  const handle = parts.direct?.id ?? parts.shellInfo?.sessionId
+  return observer.trackSession({
+    terminalId,
+    environment,
+    cwd,
+    owner: parts.owner.id,
+    kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
+    provider: terminalProvider(parts),
+    ...(handle ? { handle } : {})
+  })
+}
+
+function terminalProvider({ direct, shellInfo }: RuntimeParts) {
+  return direct?.instanceId ?? shellInfo?.agent ?? shellInfo?.shell ?? 'terminal'
 }

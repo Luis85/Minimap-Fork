@@ -7,6 +7,7 @@ import { startDirect } from '@src/main/ipc/routes/start-direct'
 import type { ShellDependencies } from '@src/main/ipc/routes/shell'
 import { createSessionOwnership } from '@src/main/providers'
 import { fakePage } from '@tests/fakes/connection'
+import { testPreparation } from '@tests/fakes/terminal-registry'
 import { environment, files } from './shell-environment'
 
 function commands(help = '  cloud   Aufgaben\n  --cloud [description]') {

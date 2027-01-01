@@ -185,7 +185,13 @@ export function unixPty(
       let manualEnd: ReturnType<typeof sessionEnding> | undefined
       const tree =
         root === undefined ? undefined : treeEnding(root, request.tree, system, signal, (self) => ending.delete(self))
-      function stopTree(mode: KillMode) {
+      function endTerminal(mode: KillMode, manual?: boolean) {
+        // Der Timer des Baums wäre schon eine automatische Eskalation.
+        if (manual && mode !== 'force' && root) {
+          manualEnd ??= sessionEnding(root, system)
+          return
+        }
+        if (manualEnd && mode === 'force') return void manualEnd.force()
         if (!tree) return pty.kill(UNIX_SIGNALS[mode])
         ending.add(tree)
         tree.kill(mode)
@@ -215,15 +221,7 @@ export function unixPty(
         {
           started: Promise.resolve(true),
           pid: () => root,
-          kill(mode, manual) {
-            // Der Timer des Baums wäre schon eine automatische Eskalation.
-            if (manual && mode !== 'force' && root) {
-              manualEnd ??= sessionEnding(root, system)
-              return
-            }
-            if (manualEnd && mode === 'force') return void manualEnd.force()
-            stopTree(mode)
-          },
+          kill: endTerminal,
           async tree(age) {
             if (!root) return undefined
             const rows = await processList(age)

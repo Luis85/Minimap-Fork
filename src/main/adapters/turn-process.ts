@@ -25,20 +25,13 @@ function startOf(pid: number): string | undefined {
   }
 }
 
-function sameProcess(pid: number, stamp: string) {
+function sameTerminal(pid: number, stamp: string) {
   return pid > 1 && pid !== process.pid && !!stamp && startOf(pid) === stamp
 }
-function terminalGroup(rows: ProcessTable | undefined, pid: number) {
-  const root = rows?.find((row) => row.pid === pid)
-  return root?.pgid === pid && !['?', '??', '-'].includes(root.tty)
-}
 
-/** Nach einem Absturz muss es vor und nach der Momentaufnahme dieselbe Terminalgruppe sein. */
-async function verifiedTerminal(pid: number, stamp: string) {
-  if (!sameProcess(pid, stamp)) return
-  const system = psProcesses()
-  const rows = await system.snapshot()
-  if (terminalGroup(rows, pid) && startOf(pid) === stamp) return { system, rows }
+function hasOwnTerminal(rows: ProcessTable | undefined, pid: number) {
+  const root = rows?.find((row) => row.pid === pid)
+  return !!root && root.pgid === pid && !['?', '??', '-'].includes(root.tty)
 }
 
 export function turnProcess(): TurnProcess {
@@ -69,9 +62,12 @@ export function turnProcess(): TurnProcess {
         return true
       }
       if (force) return false
-      const target = await verifiedTerminal(pid, stamp)
-      if (!target || pending.has(key)) return false
-      const { system, rows } = target
+      if (!sameTerminal(pid, stamp)) return false
+      const system = psProcesses()
+      const rows = await system.snapshot()
+      // Nach einem Absturz muss es noch dieselbe eigene Terminalgruppe sein.
+      if (!hasOwnTerminal(rows, pid) || startOf(pid) !== stamp) return false
+      if (pending.has(key)) return false
       const valid = () => processExited(pid) || startOf(pid) === stamp
       const ending = sessionEnding(pid, system, rows, valid)
       pending.set(key, { ending, watching: false })

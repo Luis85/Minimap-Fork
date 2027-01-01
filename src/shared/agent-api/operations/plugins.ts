@@ -1,6 +1,6 @@
 /** Welche Erweiterungen stehen im Projekt des Aufrufers bereit? Jede Zeile beschreibt eine Instanz ohne Pfade oder interne Instanzkennung. */
 import * as v from 'valibot'
-import { cliName } from '../../contract/values'
+import { cliName } from '../../plugins/cli-name'
 import { FAILURE_REASONS } from '../../plugins/failure'
 import { PLUGIN_LIFECYCLE } from '../../plugins/lifecycle'
 import { defineOperation } from '../define-operation'

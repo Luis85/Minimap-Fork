@@ -4,6 +4,7 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
+import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { BranchReads } from '../ports/git-reads'
@@ -24,11 +25,11 @@ import {
 import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
-import { launchRegistered, type StartedOutcome } from './terminal-launch'
+import { launchPrepared, type StartedOutcome } from './terminal-launch'
 import type { TerminalCall } from '../../shared/claude/claude-cli'
 import { startTools, type StartToolParts } from './start-tools'
 
-import { startRefusal } from './start-gate'
+import { preparationFailure, startRefusal } from './start-gate'
 import { fillStartInput } from './start-context'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
@@ -353,27 +354,52 @@ async function start(
   // Studio-Werkzeug und Arbeitsstand-Zugang nur bei diesem ersten Start (design-studio/24, Ticket 69).
   const direct = !!dependencies.directTerminalFor?.(input.providerId)
   const tools = await startTools(dependencies, { environment: environmentPath, root, cwd, direct }, input)
+  const prepareTicket = () => {
+    const handle = direct ? dependencies.createSessionId?.() : undefined
+    return dependencies.terminals.prepareSession({
+      direct,
+      place: { environment: environmentPath, cwd, ...(worktree && { worktree: root }) },
+      provider: filled.providerId ?? DEFAULT_PROVIDER_ID,
+      account: filled.account,
+      request: dependencies.request,
+      starter: dependencies.starter,
+      ...(handle && { handle })
+    })
+  }
   let reservation: ReturnType<typeof backgroundWriter> | undefined
   let bound = false
   try {
     if (dependencies.reserveManual) {
       const lease = await dependencies.reserveManual(cwd)
-      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
+      if (!lease) return preparationFailure('busy')
       reservation = backgroundWriter(dependencies, cwd, lease)
       const late = refusal()
       if (late) return late
     }
-    const started = await launchRegistered(dependencies, filled, env, {
-      direct,
-      place: { environment: environmentPath, cwd, ...(worktree && { worktree: root }) },
+    const ticket = prepareTicket()
+    if ('reason' in ticket) return preparationFailure(ticket.reason)
+    const prepared = direct ? { ...dependencies, createSessionId: () => ticket.id } : dependencies
+    const started = await launchPrepared(prepared, filled, cwd, env, {
       configs: tools.configs,
       progress,
       viaTerminal,
-      accepted: reservation?.accepted
+      accepted(id) {
+        ticket.accepted(id)
+        return reservation?.accepted(id)
+      }
+    }).catch((error: unknown) => {
+      ticket.failed(!direct)
+      throw error
     })
-    if ('failure' in started) return started
+    if ('failure' in started) {
+      ticket.failed()
+      return started
+    }
+    if (!ticket.confirm(started.sessionId)) return preparationFailure('storage')
     tools.bind(started.sessionId)
     bound = true
+    if ('directCommand' in started)
+      return { ...started, directCommand: { ...started.directCommand, abandon: () => ticket.failed() } }
     return started
   } finally {
     reservation?.dispose()

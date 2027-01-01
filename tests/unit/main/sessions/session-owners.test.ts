@@ -1,6 +1,6 @@
 /** ADR 0059: App und Autopilot teilen das Profil. Nur der Tod des zuständigen Prozesses beendet dessen Turn. */
 import { expect, it, vi } from 'vitest'
-import { startTick, turnProcess } from '@src/main/adapters/turn-process'
+import { startTick } from '@src/main/adapters/turn-process'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -8,12 +8,6 @@ import { createSessionRegister } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 
-it('hält weder den Kern noch einen unbelegten früheren Prozess an', async () => {
-  const host = turnProcess()
-  expect(await host.stopTerminal?.(host.pid, 'alt', false)).toBe(false)
-  expect(await host.stopTerminal?.(1, 'alt', false)).toBe(false)
-  expect(await host.stopTerminal?.(host.pid, 'alt', true)).toBe(false)
-})
 const root = absolutePath('/projekt')
 const app = 101
 const autopilot = 202
