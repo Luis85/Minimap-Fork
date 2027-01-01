@@ -1,7 +1,7 @@
 /** Einstieg von src/main/sessions: nur, was andere Ordner brauchen (architecture/108). */
 export { resumeAutopilot } from './autopilot-reply'
 export { ticketTurn, type TicketTurns } from './ticket-turn'
-export { pendingStart } from './starter-claim'
+export { pendingTickets } from './starter-claim'
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'

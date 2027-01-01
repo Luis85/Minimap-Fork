@@ -1,4 +1,4 @@
-import { sessionControl, pendingStart } from '../sessions'
+import { sessionControl, pendingTickets } from '../sessions'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { GitHubClient } from '../ports/github-client'
 import type { HandedPulls } from '../ports/handed-pulls'
@@ -206,15 +206,7 @@ function autopilotOf({
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
-    pendingStarts: (root) =>
-      (sessions.sessionRegister?.read.snapshot().records ?? []).flatMap((row) =>
-        row.place.environment === root &&
-        row.origin.starter === 'autopilot' &&
-        row.origin.starterRef &&
-        pendingStart(row)
-          ? [{ ticket: row.origin.starterRef, id: row.backend.handles.at(-1) ?? row.id }]
-          : []
-      ),
+    pendingStarts: (root) => pendingTickets(sessions.sessionRegister?.read.snapshot().records ?? [], root),
     sessionsOf: activity.sessionsOf,
     chatsOf: activity.chatsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),

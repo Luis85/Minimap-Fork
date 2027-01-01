@@ -23,16 +23,13 @@ function resume(...args: Native | Login | ['terminal', ...Terminal] | ['prompt',
 
 type TerminalRequest = ['terminal', ...Terminal] | ['prompt', ...Prompt]
 
-function refused(kind: TerminalRequest[0], reason: string) {
+function stopMessage(reason: string) {
   const text = messages().failures.stop
-  const message =
-    reason === 'running'
-      ? text.running
-      : reason === 'unresponsive'
-        ? text.unresponsive
-        : reason === 'busy'
-          ? messages().failures.rename.changing
-          : text.unclear
+  return reason === 'running' || reason === 'unresponsive' ? text[reason] : text.unclear
+}
+
+function refused(kind: TerminalRequest[0], reason: string) {
+  const message = reason === 'busy' ? messages().failures.rename.changing : stopMessage(reason)
   const failure = { kind: 'busy', message } as const
   return kind === 'prompt' ? { failure } : { outcome: 'failed' as const, failure }
 }

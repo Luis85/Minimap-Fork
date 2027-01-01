@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { starterIds, type StarterId } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { pendingTickets } from '@src/main/sessions'
 import { starterEntrance } from '@src/main/agent-api/starter-entrance'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -68,6 +69,8 @@ it('wiederholt nach einem Absturz nur den unklaren Auftrag nicht', () => {
   const book = open()
   expect(book.commands.begin(start('autopilot', 'eins'))).toHaveProperty('id')
   const next = open()
+  expect(pendingTickets(next.read.snapshot().records, root)).toEqual([{ ticket: 'eins', id: expect.any(String) }])
+  expect(pendingTickets(next.read.snapshot().records, other)).toEqual([])
   expect(next.commands.begin(start('autopilot', 'eins'))).toEqual({ reason: 'busy' })
   for (const ticket of ['zwei', 'drei']) expect(next.commands.begin(start('autopilot', ticket))).toHaveProperty('id')
   next.shutdown()

@@ -4,7 +4,6 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
-import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { BranchReads } from '../ports/git-reads'
@@ -25,7 +24,7 @@ import {
 import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
-import { launchPrepared, type StartedOutcome } from './terminal-launch'
+import { launchRegistered, type StartedOutcome } from './terminal-launch'
 import type { TerminalCall } from '../../shared/claude/claude-cli'
 import { startTools, type StartToolParts } from './start-tools'
 
@@ -364,43 +363,17 @@ async function start(
       const late = refusal()
       if (late) return late
     }
-    const handle = direct ? dependencies.createSessionId?.() : undefined
-    const ticket = dependencies.terminals.prepareSession({
+    const started = await launchRegistered(dependencies, filled, env, {
       direct,
       place: { environment: environmentPath, cwd, ...(worktree && { worktree: root }) },
-      provider: filled.providerId ?? DEFAULT_PROVIDER_ID,
-      account: filled.account,
-      request: dependencies.request,
-      starter: dependencies.starter,
-      ...(handle && { handle })
-    })
-    if ('reason' in ticket)
-      return ticket.reason === 'busy'
-        ? { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
-        : { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
-    const prepared = direct ? { ...dependencies, createSessionId: () => ticket.id } : dependencies
-    const started = await launchPrepared(prepared, filled, cwd, env, {
       configs: tools.configs,
       progress,
       viaTerminal,
-      accepted(id) {
-        ticket.accepted(id)
-        return reservation?.accepted(id)
-      }
-    }).catch((error: unknown) => {
-      ticket.failed(!direct)
-      throw error
+      accepted: reservation?.accepted
     })
-    if ('failure' in started) {
-      ticket.failed()
-      return started
-    }
-    if (!ticket.confirm(started.sessionId))
-      return { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
+    if ('failure' in started) return started
     tools.bind(started.sessionId)
     bound = true
-    if ('directCommand' in started)
-      return { ...started, directCommand: { ...started.directCommand, abandon: () => ticket.failed() } }
     return started
   } finally {
     reservation?.dispose()

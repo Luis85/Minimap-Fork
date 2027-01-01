@@ -185,6 +185,11 @@ export function unixPty(
       let manualEnd: ReturnType<typeof sessionEnding> | undefined
       const tree =
         root === undefined ? undefined : treeEnding(root, request.tree, system, signal, (self) => ending.delete(self))
+      function stopTree(mode: KillMode) {
+        if (!tree) return pty.kill(UNIX_SIGNALS[mode])
+        ending.add(tree)
+        tree.kill(mode)
+      }
       let forward: (text: string) => void = () => {}
       // Wie der Windows-Helfer (Feinschliff 08): viel Ausgabe auf einmal kommt als wenige Ereignisse.
       const batch = outputBatcher((text) => forward(text), OUTPUT_BATCH_MS)
@@ -217,9 +222,7 @@ export function unixPty(
               return
             }
             if (manualEnd && mode === 'force') return void manualEnd.force()
-            if (!tree) return pty.kill(UNIX_SIGNALS[mode])
-            ending.add(tree)
-            tree.kill(mode)
+            stopTree(mode)
           },
           async tree(age) {
             if (!root) return undefined

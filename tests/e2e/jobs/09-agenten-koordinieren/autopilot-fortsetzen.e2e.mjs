@@ -12,7 +12,7 @@ import { folderKey } from '../../support/folders.mjs'
 import { byRole, e2eRoot, expect, inPage, test, waitUntil } from '../../support/harness.mjs'
 import { publish } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, showStartPage, startTitle, expectWindows } from '../../support/shared.mjs'
 import { agentsFile, conversation, useStartState } from './ausgangslage.mjs'
 
 const sessionId = '13a70caf-0000-4000-8000-000000000415'
@@ -95,7 +95,7 @@ async function askInTicket(cwd, state) {
   )
 }
 
-nordlicht(({ restartAndOpenProject }) => {
+nordlicht(({ restartAndOpenProject, start }) => {
   test.describe('Agenten koordinieren › Dem Autopilot antworten', () => {
     const state = useStartState()
 
@@ -165,6 +165,10 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Das Raster hängt das Terminal wieder an die fortgesetzte Session (attach)', async () => {
         await expect.poll(attachStarts, { timeout: 20_000 }).toBe(2)
       })
+      // Erst das aktive Attach lösen, dann darf useStartState den Testanbieter zurücksetzen.
+      start.window = await showStartPage()
+      await host.window.closeAllExcept(startTitle)
+      await expectWindows(startTitle)
     }
 
     test('Die Antwort aus der Inbox setzt den angehaltenen Autopilot-Lauf mit genau diesem Text fort', () =>

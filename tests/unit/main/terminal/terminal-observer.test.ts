@@ -1,3 +1,6 @@
+import { observeTerminal } from '@src/main/terminal/terminal-observer'
+import { sid } from '@tests/fakes/session-id'
+import { tid } from '@tests/fakes/terminal-id'
 import { expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
@@ -41,4 +44,35 @@ it('meldet nur bestätigte Starts und unterscheidet ein schnelles Ende vom Verlu
     [expect.stringMatching(/^t[0-9]+$/), environment, 'codex']
   ])
   expect(finish.mock.calls).toEqual([['ended'], ['unknown']])
+})
+
+it('erfasst nur eigene Starts und ordnet sie dem Fenster beim Start zu', () => {
+  const environment = absolutePath('/projekt')
+  const page = window()
+  const id = sid('chat')
+  const live = vi.fn()
+  const trackSession = vi.fn(() => ({ live, end: vi.fn() }))
+  const observer = { runtimeEnvironment: () => environment, trackSession }
+  const pty = { pid: () => 25 }
+  observeTerminal(observer, page, tid(1), { pty })
+  expect(trackSession).not.toHaveBeenCalled()
+  const direct = observeTerminal(observer, page, tid(2), { pty, direct: { id, cwd: environment, instanceId: 'codex' } })
+  direct.started()
+  expect(trackSession).toHaveBeenCalledWith({
+    owner: page.id,
+    terminalId: tid(2),
+    kind: 'terminal',
+    environment,
+    cwd: environment,
+    handle: id,
+    provider: 'codex'
+  })
+  expect(live).toHaveBeenCalledWith(25)
+  const shellInfo = { shell: 'bash', folder: environment }
+  observeTerminal(observer, page, tid(3), { pty, shellInfo })
+  expect(trackSession).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'shell', provider: 'bash' }))
+  observeTerminal(observer, page, tid(4), { pty, shellInfo: { ...shellInfo, sessionId: id, agent: 'claude' } })
+  expect(trackSession).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: 'terminal', handle: id, provider: 'claude' })
+  )
 })

@@ -28,10 +28,14 @@ export function observeTerminal(
   observer: TerminalObserver,
   owner: WindowConnection,
   id: TerminalId,
-  parts?: RuntimeParts
+  parts?: Pick<RuntimeParts, 'direct' | 'shellInfo'> & { pty: Pick<RuntimeParts['pty'], 'pid'> }
 ) {
   const environment = observer.runtimeEnvironment?.(owner)
-  const registration = parts && registerTerminal(observer, parts, id)
+  const source = parts && terminalSource(parts)
+  const registration =
+    environment && source?.cwd
+      ? observer.trackSession?.({ ...source, cwd: source.cwd, terminalId: id, environment, owner: owner.id })
+      : undefined
   let outcome: 'ended' | 'unknown' | undefined
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
@@ -49,23 +53,16 @@ export function observeTerminal(
   }
 }
 
-/** Eine angehängte CLI ist nur die Ansicht einer Session des Hintergrunddienstes. */
-function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, terminalId: TerminalId) {
-  if (!observer.trackSession || (!parts.direct && !parts.shellInfo)) return
-  const environment = observer.runtimeEnvironment?.(parts.owner)
-  const cwd = parts.direct?.cwd ?? parts.shellInfo?.folder
-  if (!environment || !cwd) return
-  return observer.trackSession({
-    terminalId,
-    environment,
-    cwd,
-    owner: parts.owner.id,
-    kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
-    provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
-    ...(parts.direct
-      ? { handle: parts.direct.id }
-      : parts.shellInfo?.sessionId
-        ? { handle: parts.shellInfo.sessionId }
-        : {})
-  })
+/** Ein Attach zeigt nur eine schon laufende Session. Direktstarts und Shells gehören der App. */
+function terminalSource({ direct, shellInfo }: Pick<RuntimeParts, 'direct' | 'shellInfo'>) {
+  if (direct)
+    return { kind: 'terminal' as const, provider: direct.instanceId ?? 'terminal', handle: direct.id, cwd: direct.cwd }
+  if (!shellInfo) return
+  const { agent, shell, sessionId, folder } = shellInfo
+  return {
+    kind: agent ? ('terminal' as const) : ('shell' as const),
+    provider: agent ?? shell,
+    ...(sessionId && { handle: sessionId }),
+    cwd: folder
+  }
 }

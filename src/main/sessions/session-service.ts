@@ -6,11 +6,23 @@ import type { PrepareTerminal } from '../ports/session-turns'
 /** Ein Dienst je Profil. Nur er übersetzt Beobachtungen in Änderungen am Register (sessions/105). */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionStatus } from '../../shared/session'
-import type { SessionEndReason } from '../../shared/sessions/session-record'
+import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { createSessionOwnership } from '../providers'
 import type { ListedAgent } from '../ports/claude-cli'
 import type { SessionRegister } from './session-register'
 import type { SessionStart } from './session-start'
+
+function ownedBackground(row: SessionRecord | undefined): row is SessionRecord {
+  return row?.kind === 'terminal' && !!row.own && row.holder === 'external' && row.lifecycle !== 'ended'
+}
+function matchingStart(agent: ListedAgent, agents: readonly ListedAgent[], pending: SessionRecord[]) {
+  if (!pending.length || !agent.attachId) return
+  if (agents.filter((item) => item.attachId === agent.attachId).length !== 1) return
+  const matches = pending.filter(
+    (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
+  )
+  return matches.length === 1 ? matches[0] : undefined
+}
 
 export interface SessionDecision {
   window: WindowConnection
@@ -146,13 +158,7 @@ export function createSessionService(
   ) {
     const pending = snapshot().records.filter(
       (row) =>
-        row.kind === 'terminal' &&
-        row.own &&
-        row.holder === 'external' &&
-        row.lifecycle !== 'ended' &&
-        row.backend.handles.length === 1 &&
-        row.backend.attachId &&
-        valid?.(row.id) !== false
+        ownedBackground(row) && row.backend.handles.length === 1 && row.backend.attachId && valid?.(row.id) !== false
     )
     for (const agent of agents) {
       if (
@@ -162,22 +168,13 @@ export function createSessionService(
         (found && !found.has(agent.sessionId))
       )
         continue
-      const matches =
-        pending.length && agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
-          ? pending.filter(
-              (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
-            )
-          : []
-      const only = matches.length === 1 ? matches[0] : undefined
+      const only = matchingStart(agent, agents, pending)
       const activity = found?.get(agent.sessionId)?.status
       if (only && activity !== 'ended' && get(only.id)?.backend.handles.length === 1)
         bind(only.id, agent.sessionId, activity)
       const row = get(agent.sessionId)
       if (
-        row?.kind === 'terminal' &&
-        row.own &&
-        row.holder === 'external' &&
-        row.lifecycle !== 'ended' &&
+        ownedBackground(row) &&
         row.backend.handles.at(-1) === agent.sessionId &&
         typeof agent.pid === 'number' &&
         typeof agent.startedAt === 'number'
@@ -335,8 +332,8 @@ export function createSessionService(
     /** Der Anbieter hat denselben aktiven Thread wieder angebunden, kein neuer Start. */
     recovered(id: SessionId) {
       const row = get(id)
-      if (row?.kind === 'native' && row.lifecycle === 'unclear' && !row.writer && !ownership.occupied(id))
-        book.change(id, { lifecycle: 'live', reason: undefined })
+      if (!row || row.kind !== 'native' || row.lifecycle !== 'unclear') return
+      if (!row.writer && !ownership.occupied(id)) book.change(id, { lifecycle: 'live', reason: undefined })
     },
     terminal,
     background,

@@ -63,6 +63,18 @@ function setupSession(tree: PtyProcessTree = 'session') {
   return { node, system, port, pty, exits }
 }
 
+it('eskaliert beim manuellen Beenden erst auf ausdrückliche Bestätigung', async () => {
+  const { system, pty } = setupSession()
+  pty.kill('hangup', true)
+  system.answer()
+  await vi.waitFor(() => expect(system.calls.killed).toEqual([SESSION_TARGETS]))
+  expect(system.calls.snapshots).toBe(1)
+  pty.kill('force', true)
+  await vi.waitFor(() => expect(system.calls.snapshots).toBe(2))
+  system.answer()
+  await vi.waitFor(() => expect(system.calls.killed).toEqual([SESSION_TARGETS, SESSION_TARGETS]))
+})
+
 describe('Prozessbaum unter Unix (terminal/25)', () => {
   it('erst die Momentaufnahme, dann SIGHUP an die Shell, nach 1 s SIGKILL an jede Gruppe', async () => {
     vi.useFakeTimers()
