@@ -170,9 +170,7 @@ export function directory(
   const named = chatReferences({ references, links, sessions, sources })
   const carded = decoratedHistory({ chatAt, knownId, pages, named, text: sources.promptText })
   const pullSessions = pullSessionAccess({
-    sources,
-    sessions,
-    remote,
+    ...{ sources, sessions, remote },
     targetOf: pulls.targetOf,
     at: pulls.at,
     handedIn: pulls.handedIn,
