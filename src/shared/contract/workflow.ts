@@ -79,7 +79,12 @@ const ticketChange = schemaOf<BoardTicketChange>()(
     ...sharedChanges,
     v.object({ kind: v.literal('criterionPlan'), index, label: criterionLabel, plan: v.nullable(checkPlan) }),
     v.object({ kind: v.literal('addCriterion'), plan: v.optional(checkPlan), label: criterionToAdd }),
-    v.object({ kind: v.literal('linkSession'), sessionId, stage: v.optional(columnId) }),
+    v.object({
+      kind: v.literal('linkSession'),
+      sessionId,
+      stage: v.optional(columnId),
+      linked: v.optional(v.literal(true))
+    }),
     v.object({
       kind: v.literal('unlinkSession'),
       sessionIds: v.pipe(v.array(sessionId), v.minLength(1), v.maxLength(MAX_UNLINKED_SESSIONS))
@@ -108,7 +113,8 @@ const configHash = text(128)
 /**
  * Eine Session, die mit einem Ticket verknüpft werden soll; `stage`: die
  * Spalte, in die es dabei wechselt. Mit `feature` (sessions/54) ist `path` der
- * Ordner eines Features und die Session soll ans Feature selbst.
+ * Ordner eines Features und die Session soll ans Feature selbst; `linked`: Der
+ * Nutzer wollte sie bloß verknüpfen (remote-control/536).
  */
 export interface PendingLink {
   /** Die Marke `SessionId`, wie das Schema `sessionId` sie liest. */
@@ -116,6 +122,7 @@ export interface PendingLink {
   path: string
   stage?: string | undefined
   feature?: true | undefined
+  linked?: true | undefined
 }
 
 export type SaveConfigResult =
@@ -143,7 +150,8 @@ const pendingLinks = schemaOf<PendingLink[]>()(
       sessionId,
       path: v.string(),
       stage: v.optional(v.string()),
-      feature: v.optional(v.literal(true))
+      feature: v.optional(v.literal(true)),
+      linked: v.optional(v.literal(true))
     })
   )
 )
@@ -380,10 +388,11 @@ export const workflow = {
       sessionId,
       path: filledPath,
       stage: v.optional(columnId),
-      feature: v.optional(v.literal(true))
+      feature: v.optional(v.literal(true)),
+      linked: v.optional(v.literal(true))
     })
   }),
-  forgetLink: message('workflow.forget-link', { in: v.object({ sessionId }) }),
+  forgetLink: message('workflow.forget-link', { in: v.object({ sessionId, path: filledPath }) }),
   /** Die gescheiterten Verknüpfungen haben sich geändert, auch aus einem anderen Fenster. */
   pendingLinksChanged: event('workflow.pending-links-changed', pendingLinks, { role: 'state' }),
   /**

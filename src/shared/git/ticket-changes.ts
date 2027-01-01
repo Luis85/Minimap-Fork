@@ -1,17 +1,18 @@
 import type { Session } from '../session'
 import { compareText } from '../util/compare'
+import { workingIds } from '../workflow/board'
 import type { Ticket } from '../workflow/model'
 import { ownsTicket } from './worktree-preselect'
 import type { WorktreeView } from './worktrees'
 import type { WorktreeDetails } from './worktree-details'
 
-/** Eine bloße Feature-Zuordnung reicht hier anders als beim Sessionstart nicht aus. */
+/** Eine bloße Feature-Zuordnung reicht hier anders als beim Sessionstart nicht aus, eine bloß verknüpfte Session auch nicht. */
 export function ticketWorktrees(
   ticket: Ticket,
   trees: readonly WorktreeView[],
   find: (id: string) => Pick<Session, 'worktree'> | undefined
 ) {
-  const paths = new Set(ticket.sessions.map((id) => find(id)?.worktree))
+  const paths = new Set(workingIds(ticket).map((id) => find(id)?.worktree))
   if (ticket.worktree) paths.add(ticket.worktree)
   return trees
     .filter((tree) => tree.state?.kind !== 'missing' && (paths.has(tree.path) || ownsTicket(tree.owner, ticket)))

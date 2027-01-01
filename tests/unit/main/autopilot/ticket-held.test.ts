@@ -40,6 +40,14 @@ describe('ticketHeld', () => {
     expect(await held()).toBe('free')
   })
 
+  it('lässt ein Ticket frei, mit dem ein laufender Chat nur verknüpft ist (remote-control/536)', async () => {
+    const { w, held } = setup({ sessions: [sid('s-1')], onlyLinked: [sid('s-1')] })
+    w.sessions.push(session({ id: 's-1', status: 'running', location: 'app' }))
+    expect(await held()).toBe('free')
+    w.board.tickets = [ticket('01', { sessions: [sid('s-1')] })]
+    expect(await held()).toBe('held')
+  })
+
   it('kennt den Halter nicht, solange der Status der Sessions nicht bekannt ist', async () => {
     const { w, held } = setup({ sessions: [sid('s-1')] })
     w.known.sessions = false

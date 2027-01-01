@@ -102,6 +102,8 @@ const coreDe = {
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',
     more: 'Weitere Freigaben',
+    /** Die Zeilen einer langen Frage, die noch zugeklappt sind. */
+    further: (count: number) => `${count} weitere`,
     askAgain: 'Wieder fragen',
     granted: {
       all: 'Alles erlaubt',

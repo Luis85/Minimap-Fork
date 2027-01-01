@@ -155,6 +155,13 @@ describe('Texte des Agenten in einer Freigabe (remote-control/235)', () => {
     }
   }
 
+  it('nennt bei vielen Verknüpfungen die Zahl und die ersten zehn, der Rest klappt auf (536)', async () => {
+    const lines = Array.from({ length: 12 }, (_, at) => `Ticket chat/${at + 10}`)
+    const { sentence, exact } = await box({ kind: 'links', subject: ['12 Verknüpfungen lösen?', ...lines].join('\n') })
+    expect(sentence).toBe('12 Verknüpfungen lösen?')
+    expect(exact).toMatch(/chat\/19\s*2 weitere\s*Ticket chat\/20/)
+  })
+
   it('stehen beim Zweig unter „Text des Agenten“, nie im Satz', async () => {
     const { sentence, exact, label } = await box({ kind: 'branch', subject: faked })
     expect(sentence).toBe('Einen neuen Chat daraus beginnen?')

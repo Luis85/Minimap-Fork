@@ -51,9 +51,10 @@ describe('logWrites', () => {
 
   it('nimmt auch eine schreibende Nachricht auf', () => {
     const { log, transport } = setup()
+    const payload = { sessionId: 'sitzung-1', path: '.scratch/hafen/issues/01-kai.md' }
 
-    transport.send(contract.workflow.forgetLink.channel, { sessionId: 'sitzung-1' })
+    transport.send(contract.workflow.forgetLink.channel, payload)
 
-    expect(log).toEqual([{ channel: 'workflow.forget-link', payload: { sessionId: 'sitzung-1' } }])
+    expect(log).toEqual([{ channel: 'workflow.forget-link', payload, path: payload.path }])
   })
 })

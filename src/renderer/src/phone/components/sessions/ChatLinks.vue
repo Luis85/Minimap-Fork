@@ -1,12 +1,13 @@
 <script setup lang="ts">
-/** Womit der Chat verknüpft ist (remote-control/238): öffnen, was es noch gibt, und jede Verknüpfung lösen. */
+/** Womit der Chat verknüpft ist (remote-control/238): öffnen, was es noch gibt, und jede Verknüpfung einzeln lösen. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { X } from '@lucide/vue'
-import { computed, useTemplateRef } from 'vue'
-import { linkKey, linkName, type ChatLink } from '../../../../../shared/sessions/chat-links'
+import { useTemplateRef } from 'vue'
+import type { ChatLink, LinkRef } from '../../../../../shared/sessions/chat-links'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import SheetGroup from '../ui/SheetGroup.vue'
+import LinkList from './LinkList.vue'
 
 const props = defineProps<{
   links: readonly ChatLink[]
@@ -19,27 +20,8 @@ const props = defineProps<{
 }>()
 const t = useRemoteText()
 const { navigation } = usePhone()
-const isNumber = (id: string) => /^\d+$/.test(id)
-const rows = computed(() =>
-  props.links.map((link) => {
-    const { kind, id, title, state, was, by } = link
-    const words = t.value.linked
-    const pull = kind === 'pull-request'
-    return {
-      link,
-      key: linkKey(link),
-      name: linkName(words.kinds[kind], link, title),
-      title,
-      notes: [state && words.states[state], was && words.was(was), by === 'agent' && words.byAgent]
-        .filter(Boolean)
-        .join(' · '),
-      // Ein Pull Request ohne Nummer steht noch in keinem Backlog.
-      opens: state !== 'gone' && (!pull || isNumber(id))
-    }
-  })
-)
 /** Ein Pull Request steht im Backlog, alles andere liest das Handy hier. */
-function show({ kind, id }: ChatLink): void {
+function show({ kind, id }: LinkRef): void {
   if (kind === 'pull-request') navigation.openPull(props.project, Number(id))
   else navigation.openLink({ kind, id })
 }
@@ -52,72 +34,17 @@ async function remove(link: ChatLink): Promise<void> {
 
 <template>
   <SheetGroup ref="section" class="outline-none" tabindex="-1" :title="t.linked.title">
-    <ul class="divide-y divide-default">
-      <li v-for="row in rows" :key="row.key">
-        <component
-          :is="row.opens ? 'button' : 'span'"
-          class="target"
-          :type="row.opens ? 'button' : undefined"
-          @click="row.opens && show(row.link)"
-        >
-          <span class="name">{{ row.name }}</span>
-          <span v-if="row.title">{{ row.title }}</span>
-          <small v-if="row.notes">{{ row.notes }}</small>
-        </component>
-        <UButton
-          v-if="control"
-          color="neutral"
-          variant="ghost"
-          :aria-label="t.linked.release(row.name)"
-          :disabled="locked"
-          @click="remove(row.link)"
-        >
-          <X :size="18" aria-hidden="true" />
-        </UButton>
-      </li>
-    </ul>
+    <LinkList v-slot="{ link, label }" :links="links" @open="show">
+      <UButton
+        v-if="control"
+        color="neutral"
+        variant="ghost"
+        :aria-label="t.linked.release(label)"
+        :disabled="locked"
+        @click="remove(link)"
+      >
+        <X :size="18" aria-hidden="true" />
+      </UButton>
+    </LinkList>
   </SheetGroup>
 </template>
-
-<style scoped>
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-li > button:last-child:not(:first-child) {
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-}
-
-.target {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 48px;
-  padding: 6px 0;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-m);
-  text-align: left;
-  overflow-wrap: anywhere;
-  background: none;
-  border: 0;
-}
-
-.name,
-small {
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-</style>

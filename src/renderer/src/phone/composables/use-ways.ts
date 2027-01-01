@@ -145,7 +145,11 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Darunter liegt wieder das Blatt, das den Fokus selbst setzt, oder die Stelle im Chat. */
   function closeLink(): void {
     const { link: _link, spot, ...under } = route.value
-    if (spot === undefined) move(under)
+    const { routes, index } = trail.value
+    const before = routes[index - 1]
+    // Von der Seite eines Agenten aus lag die Session nie darunter (536).
+    if (before && before.session?.id !== under.session?.id) go(before)
+    else if (spot === undefined) move(under)
     else go(under, spot)
   }
   /** Ein gesendetes Bild groß; der Verlauf darunter bleibt, wo er ist, und den Fokus setzt es selbst. */

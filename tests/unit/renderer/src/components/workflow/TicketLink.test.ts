@@ -61,7 +61,7 @@ describe('TicketLink', () => {
     expect(failed.attributes('role')).toBe('status')
     expect(failed.get('.failed-word').text()).toContain('Alpha #02')
     await failed.get('button.icon').trigger('click')
-    expect(api.workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's2' })
+    expect(api.workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's2', path: '.scratch/alpha/issues/02-t.md' })
     expect(useWorkflowWritesStore().failedLinks).toEqual([])
     await flushPromises()
     expect(wrapper.find('.link-failed').exists()).toBe(false)

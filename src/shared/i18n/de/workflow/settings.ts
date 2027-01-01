@@ -313,7 +313,7 @@ export const settings = {
   links: {
     linkTo: 'Mit Ticket oder Feature verknüpfen …',
     linked: (id: string) => `Die Session ist jetzt mit ${id} verknüpft.`,
-    unlinked: 'Die Session ist nicht mehr verknüpft.',
+    unlinked: (id: string) => `Die Session ist nicht mehr mit ${id} verknüpft.`,
     unlinkFailed: 'Die bisherige Verknüpfung ließ sich nicht lösen.',
     relinkFailed: 'Die neue Verknüpfung ließ sich nicht schreiben; die bisherige bleibt.',
     pending: (count: number) =>
@@ -326,8 +326,9 @@ export const settings = {
     /** Titel der Auswahl, wenn die Session schon hängt (sessions/55). */
     changeTitle: 'Verknüpfung ändern',
     change: 'Verknüpfung ändern …',
-    current: (where: string) => `Jetzt: ${where}`,
-    unlink: 'Verknüpfung lösen',
+    unlink: 'Lösen',
+    working: 'Arbeitet daran',
+    unlinkFrom: (id: string) => `Verknüpfung mit ${id} lösen`,
     pickHint: 'Die Session kommt an das Ticket oder Feature; die Spalte eines Tickets bleibt.',
     filter: 'Tickets und Features filtern',
     none: 'Kein laufendes Feature in diesem Ordner.',
