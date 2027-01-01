@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-kein-unbemerktes-any-f3c7dbc"
 title: "Kein unbemerktes any in src: fünf Regeln werden Fehler"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2027-01-01T20:48:30.429Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/kein-unbemerktes-any"
 base: "feature/lint-verbesserungsliste"
 worktree: ".claude/worktrees/fix-kein-unbemerktes-any"
 created_at: "2027-01-01T20:48:30.429Z"
-updated_at: "2027-01-01T20:48:30.429Z"
-github: null
+updated_at: "2027-01-01T20:48:54.827Z"
+github:
+  number: 474
+  url: "https://github.com/MichaelKayos/Minimap/pull/474"
+  node_id: "PR_kwDOWAAyNc8AAAABcKrE-Q"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "6538fdb52a5abdbf33ccbfd7ce5e5f3e74d8bcda"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 221
+  deletions: 73
+  changed_files: 50
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2027-01-01T20:48:51Z"
+  updated_at: "2027-01-01T20:48:54Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-01T20:48:54.827Z"
 ---
 
 # Kein unbemerktes any in src: fünf Regeln werden Fehler
 
-`pr-fix-kein-unbemerktes-any-f3c7dbc` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-kein-unbemerktes-any-f3c7dbc` · [#474](https://github.com/MichaelKayos/Minimap/pull/474) · Stufe: in-development
 
 ## Worum es geht
 
@@ -35,7 +73,7 @@ github: null
 
 ## Tickets
 
-- [quality/42](../../.scratch/quality/issues/42-kein-unbemerktes-any-in-src.md): Kein unbemerktes `any` im App-Code
+- [quality/42](https://github.com/MichaelKayos/Minimap/blob/fix/kein-unbemerktes-any/.scratch/quality/issues/42-kein-unbemerktes-any-in-src.md): Kein unbemerktes `any` im App-Code
 
 ## Von Hand prüfen
 
@@ -69,5 +107,10 @@ Nichts. Das Verhalten soll gleich bleiben.
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-kein-unbemerktes-any-f3c7dbc -->
 
 ## Kommentare
