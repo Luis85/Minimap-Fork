@@ -19,6 +19,11 @@ import type { EnvironmentFiles } from './environment-files'
 
 type Conversation = InferOutput<typeof conversation>
 type Provider = NativeSnapshot['providerId']
+export interface WindowStart {
+  provider: Provider
+  run(root: AbsolutePath, signal: AbortSignal): Promise<NativeReply<Conversation>>
+  reply?: NativeReply<Conversation>
+}
 export interface WindowTurn {
   draft: NativeDraft
   run(signal: AbortSignal): Promise<NativeReply<Conversation>>

@@ -1,3 +1,4 @@
+import { windowAction } from './window-action'
 /**
  * Das Tor der Agenten-API (agenten-zugriff/14, ADR 0034, Spec Grundsatz 6): Jeder Aufruf, ob über MCP oder später
  * über die lokale Tür der CLI, geht hier durch, in dieser Reihenfolge:
@@ -132,6 +133,7 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall<By = RecognizedCaller | NoCaller> {
   operation: string
+  windowStart?: import('../ports/session-turns').WindowStart
   windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: unknown
@@ -393,18 +395,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
-  function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
-    if (caller.kind !== 'owner' || operation.id !== 'sessions.send' || !call.windowTurn) return {}
-    return { windowTurn: call.windowTurn }
-  }
-
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
   async function passed<Op extends AgentOperation, Answer extends object>(
     operation: Op,
     { caller, input: given, signal }: Omit<OnwardCall, 'operation' | 'calls'>,
     passage: Passage,
     go: Go<Op, Answer>,
-    extra: Pick<OperationRequest, 'windowTurn'> = {}
+    extra: Pick<OperationRequest, 'windowTurn' | 'windowStart'> = {}
   ): Promise<Answer | Refused> {
     const barred = await barredFor(operation, caller)
     if (barred) return barred
@@ -447,7 +444,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      const extra = composer(caller, operation, call)
+      const extra = caller.kind === 'owner' ? windowAction(operation.id, call) : {}
       return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed

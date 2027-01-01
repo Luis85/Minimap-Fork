@@ -20,14 +20,14 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
-import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
+import { createNativeTeam, createNativeMail, nativeStarts } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
 import { nativeCommands } from './native-commands'
-import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
+import { sendWindowTurn, startWindowChat, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
@@ -261,7 +261,16 @@ export function routeNative(
     open: (input, page) => {
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
-      return within(page, (root) => sessions.open(root, folder, id))
+      return within(page, (root) => {
+        const open = () => nativeStarts.open(sessions, root, folder, id)
+        return remote?.operations
+          ? startWindowChat(remote.operations, page, {
+              provider: id,
+              run: async (target, signal) =>
+                target === root && !signal.aborted && rootOf(page) === root ? open() : missing
+            })
+          : open()
+      })
     },
     resume: (input, page) =>
       write(page, typeof input === 'string' ? input : input.sessionId, async (item) => {
@@ -279,7 +288,7 @@ export function routeNative(
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        const options: Parameters<typeof startNative>[2] = {
+        const options: Parameters<typeof nativeStarts.send>[2] = {
           gate,
           promptText,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
@@ -289,9 +298,9 @@ export function routeNative(
           ? sendWindowTurn(remote.operations, page, {
               draft: input,
               run: (signal) =>
-                startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
+                nativeStarts.send(item, input, { ...options, current: () => !signal.aborted && options.current() })
             })
-          : startNative(item, input, options)
+          : nativeStarts.send(item, input, options)
       }),
     interrupt: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -343,7 +352,8 @@ export function routeNative(
         const launch = launchTransfer ? launchTransfer(page) : undefined
         return transfers.send(item, input, transferGuard(page, item), launch)
       }),
-    fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
+    fork: (input, page) =>
+      write(page, input.sessionId, (item) => nativeStarts.fork(sessions, item.entry.environment, input)),
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
     saveHistory: (id, page) =>
