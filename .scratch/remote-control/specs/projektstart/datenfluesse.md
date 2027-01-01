@@ -51,7 +51,9 @@ sequenceDiagram
 
 ### Wie aus Daten ein kurzer Überblick wird
 
-**Vorschlag für den ersten Entwurf.** Minimap setzt den automatischen Überblick aus vorhandenen, freigegebenen Projektdaten zusammen. Dazu gehören die sichtbare Aktivität, bestätigte Fakten eines [Arbeitsstands](../../../../docs/adr/0027-arbeitsstand-und-projekt.md) und die PR-Übersicht. So lässt sich zu jedem Satz der zugrunde liegende Chat, Arbeitsstand oder PR öffnen. Eine längere Einordnung durch einen Agenten kann ich ausdrücklich im Composer anfordern. Für diese Anfrage gilt derselbe Ablauf wie für jeden anderen Auftrag.
+**Festgelegt.** Minimap zeigt sofort die verfügbaren, freigegebenen Projektdaten im Chat. Es wartet auf keinen Agenten und benötigt keinen Modellaufruf. Dazu gehören die sichtbare Aktivität, bestätigte Fakten eines [Arbeitsstands](../../../../docs/adr/0027-arbeitsstand-und-projekt.md) und die PR-Übersicht. So lässt sich zu jedem Satz der zugrunde liegende Chat, Arbeitsstand oder PR öffnen. Ein erneuter Abruf aktualisiert nur diese Lesesicht.
+
+**Ausführliche Zusammenfassung auf Anfrage.** Erst eine ausdrücklich gesendete Nachricht im Composer beauftragt einen Agenten. Sie folgt dem normalen Weg für einen ersten Auftrag oder für eine Antwort im geöffneten Chat. Der Agent liest nur die für ihn zugänglichen Quellen. Er bekommt keinen zusätzlichen Zugriff aus der Sicht des gekoppelten Geräts. Fehlen ihm Daten, benennt er die Lücke. Der Tagesvermerk bleibt davon unberührt.
 
 | Frage | Zugelassene Grundlage | Bei fehlendem Beleg |
 | --- | --- | --- |

@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T12:05:00.782Z"
+updated_at: "2027-01-01T12:29:02.825Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,34 +27,34 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "1cbb416aa40d0b6be0bc530be9b3e3a30f1598a1"
+  head_sha: "e77e254136f2148f040875b80b16476c8345542c"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 2
+    passing: 0
     failing: 0
-    pending: 0
-    skipped: 42
+    pending: 1
+    skipped: 10
     failing_names: []
-  additions: 139
+  additions: 657
   deletions: 0
-  changed_files: 2
-  commits: 1
+  changed_files: 7
+  commits: 2
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T11:56:11Z"
+  updated_at: "2027-01-01T12:26:45Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T12:05:00.782Z"
+  synced_at: "2027-01-01T12:29:02.825Z"
 features:
   - "remote-control"
 ---
@@ -65,7 +65,7 @@ features:
 
 ## Worum es geht
 
-**Was:** Nach der Projektwahl auf dem Handy kann ich direkt schreiben, einen Chat fortsetzen oder einen offenen Pull Request ansehen. Beim ersten Öffnen des Tages zeigt Minimap je Projekt und Gerät einen kurzen Überblick im Chat.
+**Was:** Nach der Projektwahl auf dem Handy kann ich direkt schreiben, einen Chat fortsetzen oder einen offenen Pull Request ansehen. Beim ersten Öffnen des Tages zeigt Minimap je Projekt und Gerät einen kurzen Überblick aus belegten Projektdaten.
 
 **Nutzen:** Wer schon eine Aufgabe hat, kann sie direkt eingeben. Wer Orientierung braucht, sieht den letzten Stand und einen begründeten nächsten Schritt.
 
@@ -74,7 +74,7 @@ features:
 ```mermaid
 flowchart TD
     P[Projekt öffnen] --> S[Chat mit freier Eingabe]
-    S -. einmal am Tag .-> T[Tagesüberblick im Chat]
+    S -. einmal am Tag .-> T[Tagesüberblick aus Projektdaten]
     S --> N[Idee oder Aufgabe schreiben]
     S --> F[Chat fortsetzen]
     S --> R[Offenen PR ansehen]
@@ -93,7 +93,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 
 ## Von Hand prüfen
 
-- Nordlicht zuerst am Rechner, dann auf dem iPhone und dort ein zweites Mal öffnen. Wann erscheint der Tagesüberblick?
+- Nordlicht zuerst am Rechner, dann auf dem iPhone und dort ein zweites Mal öffnen. Einmal täglich Fakten sehen, erst auf Nachfrage die ausführliche Zusammenfassung vom Agenten erhalten.
 - Einen Auftrag schreiben, bevor der Überblick vorliegt. Der ruhende Composer hat eine Zeile.
 - Von zwei Chats mit Mia genau den gewünschten öffnen, antworten und zum ursprünglichen Entwurf zurückkehren.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
@@ -101,7 +101,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 
 ## Offen
 
-- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die Zuordnung alter Chats, der Tagesvermerk, die Quellen des Überblicks und der Arbeitsort bei PR-Bezug zu klären.
+- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die Zuordnung alter Chats, der Tagesvermerk und der Arbeitsort bei PR-Bezug zu klären.
 - Die Ausgestaltung des aktiven Composers wird getrennt bearbeitet.
 - Die Freigaben für Konzept und Software-Design stehen aus. Keine Umsetzung und keine Übergabe an den Autopiloten.
 
@@ -111,7 +111,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Für Reviewer</summary>
 
 - Drei Textskizzen für den ersten Aufruf, die Rückkehr und ein leeres Projekt.
-- Zehn Anforderungen mit sechs Alltagssituationen und zehn Gegenproben.
+- Elf Anforderungen mit sechs Alltagssituationen und elf Gegenproben.
+- Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
 - Session mit festem Owner, Verlauf, Beteiligten, Verknüpfungen und Metadaten nach ADR 0066 und 0067.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
 - Ausschließlich Dokumentation und PR-Akte. Anwendung, Schnittstellen und Daten bleiben unverändert.
@@ -123,8 +124,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst zehn Anforderungen. Zuordnung zu Umsetzungstickets und Freigaben bleiben offen.
-- Markdown-Verweise, Diagramme und die Zuordnung der 16 Fälle zu den Anforderungen werden am Entwurf geprüft.
+- `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst elf Anforderungen. Zuordnung zu Umsetzungstickets und Freigaben bleiben offen.
+- Markdown-Verweise, Diagramme und die Zuordnung der 17 Fälle zu den Anforderungen sind am Entwurf geprüft.
 - Der [Prüfstand des Drafts](https://github.com/Luis85/Minimap-Fork/pull/28/checks) betrifft die Dokumentation. Ein Test der App auf dem iPhone steht außerhalb dieses PRs.
 
 </details>

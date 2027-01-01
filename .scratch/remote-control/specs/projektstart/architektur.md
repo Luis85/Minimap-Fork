@@ -78,6 +78,12 @@ Die Bestandteile der Lesesicht können getrennt eintreffen. Jeder Teil untersche
 | [Nachträgliches Anhängen](../../issues/535-bestehende-session-an-einen-agenten-haengen.md) und [fester Agent](../../../sessions/issues/120-jede-session-hat-genau-einen-agenten.md) | Die veränderliche Zuordnung dient der Organisation. Für frühere eigene Chats ohne sicheren Owner sieht das Zielbild `minimap` vor. Ungeklärte oder fremde Einträge nicht beim Auflisten übernehmen. Eine Umstellung darf Berechtigungen weder übertragen noch aus Anzeigenamen ableiten. |
 | [Entwürfe](../../../sessions/issues/110-entwuerfe-bekommen-einen-eigenen-platz.md), [erster Auftrag](../../../sessions/issues/111-session-und-erster-auftrag-entstehen-zusammen.md), [Composer ohne Session](../../../sessions/issues/112-der-composer-schreibt-ohne-session.md), [ein Schreiber](../../../sessions/issues/122-alle-fenster-und-geraete-sehen-einen-chat-einer-schreibt.md) | Die Zielregeln gelten auch für den mobilen Entwurf. Die Vorarbeit zur Speicherung auf dem Rechner löst die Ablage auf dem iPhone noch nicht. Der Bildschirm übernimmt keine Zuständigkeit für den Lebenszyklus. |
 
+## Entscheidung zum Tagesüberblick
+
+Der Rechner liefert den belegten Stand aus den vorhandenen Quellen, sobald er vorliegt. Das Handy wartet weder auf einen Modellaufruf noch auf die vollständige Aktualisierung aller PRs. Die Ansicht zeigt die Herkunft und kennzeichnet veraltete oder fehlende Angaben. Die automatische und die manuell erneut geöffnete Übersicht verwenden denselben Leseweg. Beide bleiben auch ohne verfügbaren Anbieter nutzbar.
+
+Eine ausführliche Zusammenfassung ist ein eigenständiger, ausdrücklich gesendeter Auftrag. Dafür gelten die normale Agentenwahl, der feste Owner eines bestehenden Chats und die Rechte des ausführenden Agenten. Der Projektstart eröffnet dafür keinen zusätzlichen Hintergrundweg. Siehe [F17](anwendungsfaelle.md#grenzfälle-als-gegenproben) und den [Ablauf](datenfluesse.md#wie-aus-daten-ein-kurzer-überblick-wird).
+
 ## Offene Designfragen
 
 | Reihenfolge | Vorschlag | Welcher Beleg vor einer Freigabe fehlt |
@@ -86,7 +92,6 @@ Die Bestandteile der Lesesicht können getrennt eintreffen. Jeder Teil untersche
 | 2 · Tagesstand | Den kleinen Anzeigevermerk auf dem Rechner pro Kopplung und Projekt führen. Den lokalen Kalendertag in der Zeitzone des Geräts bestimmen. | Die Fälle für zwei Tabs, neue Kopplung, Zeitwechsel und fehlende Bestätigung abstimmen. |
 | 3 · PR als Bezug | Das Besprechen eines PRs als bewusste Auswahl behandeln. Der heutige Start mit `folder.pull` nimmt auch den Worktree des PRs. | Entscheiden, ob ein reiner Verweis ohne Wechsel des Arbeitsorts angeboten wird. Vor dem Senden muss der wirksame Ort erkennbar sein. |
 | 4 · Wiederaufnahme | Offene Anfragen nach Neustart wiedererkennen. Bei fehlendem Beleg keine automatische Neuzustellung. | Festlegen, wie lange eine Anfrage nachweisbar bleibt und wie sich Safari mit entzogenem oder flüchtigem Speicher verhält. |
-| 5 · Herkunft des Überblicks | Zuerst belegte Projektdaten anzeigen. Eine längere Einordnung durch einen Agenten nur auf ausdrückliche Anfrage. | Anhand eines realistischen Vortags prüfen, ob der Stand auch ohne zusätzliche Zusammenfassung ausreicht. |
-| 6 · Kompatibilität | Erweiterte Aktionen nur bei beidseitig bekanntem Vertrag anzeigen. Andernfalls vorhandene Ansichten verwenden. | Beide Versionsrichtungen mit fehlender Agentenwahl und unvollständiger Projektauflösung durchgehen. Kein stiller Start als falscher Agent. |
+| 5 · Kompatibilität | Erweiterte Aktionen nur bei beidseitig bekanntem Vertrag anzeigen. Andernfalls vorhandene Ansichten verwenden. | Beide Versionsrichtungen mit fehlender Agentenwahl und unvollständiger Projektauflösung durchgehen. Kein stiller Start als falscher Agent. |
 
 **Abgrenzung.** Das sind Vorschläge für diesen Bildschirm. Änderungen an übergreifenden Architekturentscheidungen, Verträgen und bestehenden Tickets brauchen ein eigenes Review. Die Freigabe von Konzept und Software-Design steht aus.

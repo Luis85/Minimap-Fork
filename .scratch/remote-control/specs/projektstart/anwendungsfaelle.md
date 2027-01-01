@@ -12,7 +12,7 @@ Ich habe Nordlicht bereits am Rechner geöffnet. Am iPhone wähle ich es heute z
 
 ### F2 · Ich habe schon eine Idee
 
-Die PR-Liste lädt noch. Ich tippe „Berichte sollen als CSV exportierbar sein“ ein. Die Tagesnachricht kommt später. Text, Auswahl und Fokus bleiben erhalten. Ohne eine weitere Auswahl sende ich einmal. Der neue Chat enthält meinen Auftrag, gehört Minimap und erscheint genau einmal unter „Letzte Sessions“. Die Zusammenfassung wird nicht Teil des Prompts. Das Wort „Idee“ legt weder einen Worktree noch einen Draft-PR an.
+Die PR-Liste lädt noch. Ich tippe „Berichte sollen als CSV exportierbar sein“ ein. Die Tagesnachricht kommt später. Text, Auswahl und Fokus bleiben erhalten. Ohne eine weitere Auswahl sende ich einmal. Der neue Chat enthält meinen Auftrag, gehört Minimap und erscheint genau einmal unter „Letzte Sessions“. Der Tagesüberblick wird nicht Teil des Prompts. Das Wort „Idee“ legt weder einen Worktree noch einen Draft-PR an.
 
 ### F3 · Ich möchte mit Mia anfangen
 
@@ -46,6 +46,7 @@ Ich öffne Nordlicht am selben Tag erneut auf demselben iPhone. Die freie Eingab
 | F14 | Ein Chat ruht, ein anderer arbeitet, ein dritter wartet auf eine Freigabe. Ich öffne jeden und antworte, soweit erlaubt. | Der ruhende Chat behält seine Kennung. Laufende Arbeit bekommt keinen zweiten Schreiber. Eine Freigabe wird nie durch beliebigen Text ersetzt. |
 | F15 | Zwei Safari-Tabs öffnen dasselbe Projekt gleichzeitig. Ein Tab geht vor dem Laden zu. Es folgt ein Tag mit Zeitumstellung. | Höchstens eine automatische Anzeige bei bestätigter Übergabe. Schließt die einzige Ansicht vor der Anzeige, bleibt der Überblick fällig. Der folgende Kalendertag hat seinen eigenen Stand. |
 | F16 | Ein Agent ruft dieselbe fachliche Aktion per CLI und per MCP auf. Das Handy ist gekoppelt. | Es zählen nur die Rechte des jeweiligen Aufrufers. Gleiche Owner-Regel, kein Zugriff auf den lokalen Entwurf und keine Änderung des Tagesstands. |
+| F17 | Ich öffne das Projekt, rufe den Überblick erneut ab und tippe „Fasse die Entscheidungen zur mobilen Suche ausführlich zusammen“. Erst danach sende ich. | Vor dem Senden liegen nur belegte Projektdaten vor. Kein Agentenlauf, keine Session und kein Modellaufruf. Erst das Senden beauftragt den ausgewählten Agenten genau einmal. Auch bei nicht verfügbarem Agenten bleiben die belegten Fakten lesbar. |
 
 ## Zum gemeinsamen Review
 

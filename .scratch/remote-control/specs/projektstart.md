@@ -9,7 +9,7 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | Frage | Unterlage |
 | --- | --- |
 | Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
-| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und zehn Gegenproben](projektstart/anwendungsfaelle.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und elf Gegenproben](projektstart/anwendungsfaelle.md) |
 | Was gehört einer Session, was bleibt auf dem Gerät? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
 | Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
@@ -46,19 +46,21 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A8** · muss · Verlauf, Teilnehmer, Verknüpfungen und Metadaten sind über die Session eindeutig erreichbar. Fortsetzen adressiert genau diese Session. · Quelle: Auftrag zum Session-Modell und [ADR 0067](../../../docs/adr/0067-was-zu-einem-chat-gehoert.md)
 - **A9** · muss · Eingaben von Menschen über den Composer und Eingaben von Agenten über CLI und MCP beachten dieselben fachlichen Regeln und die Rechte ihres jeweiligen Aufrufers. · Quelle: Auftrag zu den Eingabewegen
 - **A10** · muss · Leere, unvollständige oder gesperrte Daten sind unterscheidbar. Projektwechsel, Rechteentzug und Verbindungsabbruch dürfen weder Daten anderer Projekte zeigen noch Aufträge doppelt auslösen. · Quelle: [Fernzugriff](../../../docs/adr/0053-fernzugriff-vom-handy-im-lokalen-netz.md) und [Session-Lebenszyklus](../../../docs/adr/0066-zielbild-der-session.md)
+- **A11** · muss · Der automatische Tagesüberblick zeigt sofort die verfügbaren, belegten Projektdaten. Der Abruf startet keinen Agentenlauf. Eine ausführliche Zusammenfassung erstellt ein Agent ausschließlich auf ausdrückliche Anfrage. · Quelle: Entscheidung zur Erzeugung des Tagesüberblicks
 
 ## Entwurf
 
 Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeiten“](../../../docs/ueberblick/roadmap.md#von-unterwegs-weiterarbeiten). Der [bisherige Entwurf zu Agenten-Chats](zielbild/system-design/stand-09/README.md) und die [Vorarbeit zum Composer](zielbild/system-design/stand-06/README.md) sind Referenzen. Dieser Plan beschreibt den Einstieg nach der Projektwahl.
 
-**Zur Diskussion.** Der [Abschnitt zu den offenen Designfragen](projektstart/architektur.md#offene-designfragen) trennt technische Vorschläge von den Anforderungen. Insbesondere sind die Übernahme eines PR-Bezugs aus der Detailansicht und die genaue Erzeugung des Tagesüberblicks noch zu prüfen.
+**Zur Diskussion.** Der [Abschnitt zu den offenen Designfragen](projektstart/architektur.md#offene-designfragen) trennt technische Vorschläge von den Anforderungen. Zu prüfen ist insbesondere, ob die Übernahme eines PR-Bezugs aus der Detailansicht den Arbeitsordner des Chats wechseln soll.
 
 ## Entscheidungen
 
 1. Die Tagesnachricht ist Teil des Einstiegs. Sie blockiert weder das Tippen noch die freie Agentenwahl. Betrifft A1 bis A3 und A6.
 2. Die Session ist die Identität des Gesprächs. Die Agentenkennung reicht zum Öffnen eines Verlaufs nicht aus. Betrifft A4, A7 und A8.
 3. Der Tagesüberblick zählt **je Projekt und Gerät**. Der Besuch am Rechner nimmt ihn dem iPhone nicht vorweg. Das gilt auch für zwei getrennt gekoppelte Handys. Betrifft A2 und A3.
-4. Das Design des Composers wird getrennt bearbeitet. Der Projektstart beschreibt die Übergabe und die sichtbaren Zustände. Betrifft A6 und A9.
+4. Der **Tagesüberblick** zeigt Fakten und einen daraus abgeleiteten Vorschlag. Das Öffnen und erneute Abrufen löst keinen Agentenlauf aus. Für eine **ausführliche Zusammenfassung** erteilt der Mensch einen eigenen Auftrag. Betrifft A2, A3 und A11.
+5. Das Design des Composers wird getrennt bearbeitet. Der Projektstart beschreibt die Übergabe und die sichtbaren Zustände. Betrifft A6 und A9.
 
 ## Nachweis im Entwurf
 
@@ -70,6 +72,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 | A6, A7 | F2, F3, F4 | Eine Zeile in Ruhe, Wahl bis zum Senden, danach fester Owner |
 | A9 | F10, F14, F16 | Rechte je Eingabeweg und exklusiver Schreiber |
 | A10 | F7, F8, F9, F10, F11, F12, F15 | Ausfälle isolieren, kein doppelter Start |
+| A11 | F1, F2, F6, F17 | Sofort verfügbare Fakten und ausführliche Zusammenfassung auf Anfrage |
 
 ## Gates
 

@@ -43,6 +43,8 @@ Offene Pull Requests                     Alle ›
 
 „Gestern“ führt zum konkreten Chat **Mobile Suche**, der Vorschlag zur Ansicht von **PR 42**. Beides sind Angebote. Ein Tipp auf das Eingabefeld genügt, um stattdessen „Plane den CSV-Export für Berichte“ zu schreiben. Der Auftrag geht ohne Bezug auf den letzten Chat oder den vorgeschlagenen PR an den gewählten Agenten.
 
+**Überblick und Zusammenfassung.** Minimap zeigt sofort die belegten Informationen, die der Rechner schon kennt. Es wartet dafür auf keinen Agenten. Für mehr Details kann ich zum Beispiel schreiben „Fasse mir die Entscheidungen zur mobilen Suche zusammen und nenne die offenen Fragen.“ Erst mit dem Senden wird daraus ein Auftrag an den gewählten Agenten. „Tagesüberblick“ zeigt jederzeit wieder die Fakten.
+
 Die Texte illustrieren den Informationsgehalt. Die Aussage über den Platz der Suche setzt eine freigegebene, belegte Gesprächsnotiz voraus. Liegt nur der Titel vor, lautet der Satz „Gestern hast du mit Mia an ‚Mobile Suche‘ gearbeitet.“ Ein Vorschlag führt keine Aktion aus. Der Hinweis auf das Review ist kein Auftrag, etwas freizugeben.
 
 ### Was im Blick bleibt
@@ -99,7 +101,7 @@ Das ist ein bestätigter Leerstand. Bei fehlender Verbindung steht stattdessen z
 | --- | --- | --- |
 | Freie Eingabe | Projekt, lokaler Entwurf, erlaubte Agenten und Startrecht | Sofort schreiben. Ohne eigene Wahl gilt Minimap. |
 | Agent gewählt | Auswahl für diesen Entwurf | Bis zum ersten Senden änderbar. Keine Vorbelegung des nächsten Chats. |
-| PR angesehen | Zunächst nur die Detailansicht | Vorschlag für die Rückkehr mit Bezug. Erst „Im Chat besprechen“ übernimmt den Bezug. Zurück erhält den Entwurf. |
+| PR angesehen | Zunächst nur die Detailansicht | Im Entwurf übernimmt erst „Im Chat besprechen“ den Bezug. Zurück erhält den Entwurf. |
 | Chat geöffnet | Eindeutige Session, fester Owner, zugehöriger Verlauf und erlaubte Aktionen | Hier antworten oder zum eigenen Projektentwurf zurückkehren. |
 | Gesendet | Bestätigung mit Session oder ein verständlicher Grund | Bei unklarem Ausgang den Stand prüfen. Kein automatischer zweiter Versuch. |
 
