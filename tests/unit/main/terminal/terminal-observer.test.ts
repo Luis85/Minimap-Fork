@@ -13,7 +13,9 @@ it('meldet nur bestätigte Starts und unterscheidet ein schnelles Ende vom Verlu
   const finish = vi.fn()
   const runtime = vi.fn(() => finish)
   const environment = absolutePath('/projekt')
+  const trackSession = vi.fn(() => ({ live: vi.fn(), end: vi.fn() }))
   const shells = createTerminals({
+    trackSession,
     attachSession: () => platform.claudeTerminal([]),
     pty: ptys.port,
     log,
@@ -36,6 +38,10 @@ it('meldet nur bestätigte Starts und unterscheidet ein schnelles Ende vom Verlu
   await settle()
   ptys.port.shutdown()
   scopes.dispose()
+  expect(trackSession).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: 'terminal', provider: 'codex', environment })
+  )
+  expect(trackSession).toHaveBeenCalledWith(expect.objectContaining({ kind: 'shell', provider: 'zsh', environment }))
   expect(runtime.mock.calls).toEqual([
     [expect.stringMatching(/^t[0-9]+$/), environment, undefined],
     [expect.stringMatching(/^t[0-9]+$/), environment, 'codex']

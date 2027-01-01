@@ -147,6 +147,15 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
         row.backend.attachId &&
         valid?.(row.id) !== false
     )
+    function uniquePending(agent: ListedAgent) {
+      const matches =
+        pending.length && agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
+          ? pending.filter(
+              (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
+            )
+          : []
+      return matches.length === 1 ? matches[0] : undefined
+    }
     for (const agent of agents) {
       if (
         valid?.(agent.sessionId) === false ||
@@ -155,28 +164,26 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
         (found && !found.has(agent.sessionId))
       )
         continue
-      const matches =
-        pending.length && agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
-          ? pending.filter(
-              (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
-            )
-          : []
-      const only = matches.length === 1 ? matches[0] : undefined
+      const only = uniquePending(agent)
       const activity = found?.get(agent.sessionId)?.status
       if (only && activity !== 'ended' && get(only.id)?.backend.handles.length === 1)
         bind(only.id, agent.sessionId, activity)
-      const row = get(agent.sessionId)
-      if (
-        row?.kind === 'terminal' &&
-        row.own &&
-        row.holder === 'external' &&
-        row.lifecycle !== 'ended' &&
-        row.backend.handles.at(-1) === agent.sessionId &&
-        typeof agent.pid === 'number' &&
-        typeof agent.startedAt === 'number'
-      )
-        book.process(row.id, agent.pid, agent.startedAt)
+      recordProcess(agent)
     }
+  }
+
+  function recordProcess(agent: ListedAgent) {
+    const row = get(agent.sessionId)
+    if (
+      row?.kind === 'terminal' &&
+      row.own &&
+      row.holder === 'external' &&
+      row.lifecycle !== 'ended' &&
+      row.backend.handles.at(-1) === agent.sessionId &&
+      typeof agent.pid === 'number' &&
+      typeof agent.startedAt === 'number'
+    )
+      book.process(row.id, agent.pid, agent.startedAt)
   }
 
   function run(input: SessionStart) {
