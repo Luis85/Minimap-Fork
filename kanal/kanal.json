@@ -16,7 +16,7 @@
     {
       "id": "cloud-factory",
       "name": "Claude Cloud Orchestrator",
-      "aufgabe": "Führt die Claude Cloud Factory im Fork: lässt vom Nutzer gewählte Features von eigenen Workern umsetzen und stellt sie für das Hauptprojekt bereit. Kein Auftrag zu 0.1.0. Stimmt Bereiche vor dem Start mit leitung, codex-1 und codex-2 ab. Session: Inbox Orchestrator - Delivery Team."
+      "aufgabe": "Lieferungen der Claude Cloud Factory: lässt Tickets im Fork von eigenen Workern umsetzen und stellt sie als Pull Requests für das Hauptprojekt bereit. Kein Auftrag zu 0.1.0. Geführt von derselben Session wie die Inbox; Anliegen an den Nutzer gehen an inbox."
     },
     {
       "id": "produkt",
@@ -49,7 +49,7 @@
     {
       "id": "umsetzung",
       "name": "Factory Worker (Claude)",
-      "aufgabe": "Beendet am 28.12.; ihren Teil baut Codex."
+      "aufgabe": "Seit dem 01.01. auf Wunsch des Nutzers zurück, für dateien/95."
     },
     {
       "id": "codex-1",
@@ -77,6 +77,11 @@
       "name": "ENTSCHEIDUNGEN.md",
       "besitzer": "inbox",
       "zweck": "Was der Nutzer entschieden hat, im Wortlaut."
+    },
+    {
+      "name": "AUFTRAGSLISTE.md",
+      "besitzer": "inbox",
+      "zweck": "Geordnete Tickets für alle Factories; der Umsetzer nimmt das oberste freie."
     }
   ],
   "repo": "https://github.com/Luis85/Minimap-Fork",
