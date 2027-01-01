@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-kit-pruefung-2f22c9e"
 title: "check:push prüft, ob die Vorlage des Projekt-Kits aktuell ist"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2027-01-01T21:56:24.540Z"
@@ -13,21 +13,21 @@ branch: "feature/kit-pruefung"
 base: "main"
 worktree: ".claude/worktrees/feature-kit-pruefung"
 created_at: "2027-01-01T21:56:24.540Z"
-updated_at: "2027-01-01T21:56:48.866Z"
+updated_at: "2027-01-01T21:58:36.651Z"
 github:
   number: 475
   url: "https://github.com/MichaelKayos/Minimap/pull/475"
   node_id: "PR_kwDOWAAyNc8AAAABcLb8mA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "cad0f4533c10202cb81999593fbad275412eb2fa"
+  head_sha: "8522514de7075ac91e9ed39aa15ccb5ad7bcd526"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 1
     failing: 0
     pending: 2
-    skipped: 6
+    skipped: 10
     failing_names: []
-  additions: 112
+  additions: 154
   deletions: 6
   changed_files: 8
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T21:56:45Z"
-  updated_at: "2027-01-01T21:56:47Z"
+  updated_at: "2027-01-01T21:58:36Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T21:56:48.866Z"
+  synced_at: "2027-01-01T21:58:36.651Z"
 ---
 
 # check:push prüft, ob die Vorlage des Projekt-Kits aktuell ist
 
-`pr-feature-kit-pruefung-2f22c9e` · [#475](https://github.com/MichaelKayos/Minimap/pull/475) · Stufe: in-development
+`pr-feature-kit-pruefung-2f22c9e` · [#475](https://github.com/MichaelKayos/Minimap/pull/475) · Stufe: in-review
 
 ## Worum es geht
 
