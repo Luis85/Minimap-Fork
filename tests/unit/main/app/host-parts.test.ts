@@ -8,14 +8,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { pathPlatform } from '@src/main/adapters/platform'
+import { pathPlatform, platform as systemPlatform } from '@src/main/adapters/platform'
 import { MAIN_PART } from '@src/main/ports/data-folder'
 import { absolutePath } from '@src/shared/brands'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import type { AppFiles } from '@src/main/host'
 import type { Logger } from '@src/main/ports/logger'
+import { post } from '../agent-api/feedback.testutil'
 
 const fake = vi.hoisted(() => ({
+  packagedFeedback: vi.fn(() => true),
+  windowMode: vi.fn(() => ''),
+  feedbackAdapter: vi.fn(() => ({ account: vi.fn() })),
   appTray: vi.fn((_system: string, statusArea?: () => Promise<boolean>) => ({ statusArea })),
   watched: vi.fn(async () => true),
   unixPty: vi.fn((..._args: unknown[]) => ({ kind: 'unix' })),
@@ -26,23 +30,16 @@ const fake = vi.hoisted(() => ({
   mcpClients: vi.fn((..._args: unknown[]) => ({ kind: 'mcp' }))
 }))
 // Electron gibt es im Test nicht; die Bausteine fassen es beim Laden nicht an.
-vi.mock('electron', () =>
-  Object.fromEntries(
-    [
-      'app',
-      'clipboard',
-      'dialog',
-      'ipcMain',
-      'Menu',
-      'nativeImage',
-      'net',
-      'protocol',
-      'safeStorage',
-      'session',
-      'shell'
-    ].map((name) => [name, {}])
-  )
-)
+vi.mock('electron', () => ({
+  ...Object.fromEntries(
+    ['clipboard', 'dialog', 'ipcMain', 'Menu', 'nativeImage', 'net', 'protocol', 'safeStorage', 'session', 'shell'].map(
+      (name) => [name, {}]
+    )
+  ),
+  app: { commandLine: { getSwitchValue: fake.windowMode } }
+}))
+vi.mock('@src/main/adapters/electron/feedback-package', () => ({ isPackagedFeedbackApp: fake.packagedFeedback }))
+vi.mock('@src/main/adapters/github-cli/feedback', () => ({ createFeedbackGitHub: fake.feedbackAdapter }))
 vi.mock('@src/main/adapters/electron/app-tray', () => ({ appTray: fake.appTray }))
 vi.mock('@src/main/adapters/platform/status-notifier', () => ({ statusNotifierWatched: fake.watched }))
 vi.mock('@src/main/adapters/node-pty/unix', () => ({ unixPty: fake.unixPty }))
@@ -55,13 +52,51 @@ vi.mock('@src/main/adapters/codex/terminal', () => ({ codexTerminal: fake.codexT
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
 vi.mock('@src/main/adapters/mcp-client', () => ({ mcpClients: fake.mcpClients }))
 
-const { directTerminalOn, ptyOn, settingStoresOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
+const { directTerminalOn, hostParts, ptyOn, settingStoresOn, systemProcessesOn, trayOn } =
+  await import('@src/main/app/host-parts')
 const { localAgentEnd, mcpClientsOn, ollamaParts } = await import('@src/main/app/ollama-host-parts')
 const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-list')
 
 const log = {} as Logger
 const appFiles = { info: () => ({ packaged: true }), bundled: vi.fn() } as unknown as AppFiles
 const platformOf = (id: HostPlatform['id']) => ({ id }) as unknown as HostPlatform
+
+describe('Verdrahtung des öffentlichen Feedbacks', () => {
+  it.each([
+    ['beim regulären Desktop-Start des Pakets', 'app'],
+    ['beim Paketstart mit serve für ein später geöffnetes Fenster', 'serve']
+  ] as const)('hält den Zugang %s bereit', (_kind, start) => {
+    fake.packagedFeedback.mockClear().mockReturnValue(true)
+    fake.windowMode.mockReturnValue('')
+    const adapterCount = fake.feedbackAdapter.mock.calls.length
+    const { feedback } = hostParts(systemPlatform, start).github
+    expect(fake.packagedFeedback).toHaveBeenCalledOnce()
+    expect(fake.feedbackAdapter.mock.calls).toHaveLength(adapterCount + 1)
+    expect(feedback).toBe(fake.feedbackAdapter.mock.results.at(-1)?.value)
+  })
+
+  it.each([
+    ['ungepackter Desktop-Start', systemPlatform, 'app', false, ''],
+    ['Desktop-Start ohne Anzeige', systemPlatform, 'app', true, 'headless'],
+    ['Aufruf ohne Desktop-Freigabe', systemPlatform, undefined, true, ''],
+    ['Ersatz-Plattform beim Desktop-Start', { ...systemPlatform }, 'app', true, ''],
+    ['ungepackter Start mit serve', systemPlatform, 'serve', false, ''],
+    ['Start mit serve ohne Anzeige', systemPlatform, 'serve', true, 'headless'],
+    ['Ersatz-Plattform beim Start mit serve', { ...systemPlatform }, 'serve', true, '']
+  ] as const)('schließt den Zugang bei %s', async (_kind, platform, start, packaged, windowMode) => {
+    fake.packagedFeedback.mockReturnValue(packaged)
+    fake.windowMode.mockReturnValue(windowMode)
+    const adapterCount = fake.feedbackAdapter.mock.calls.length
+    const { feedback } = hostParts(platform, start).github
+    const record = vi.fn(() => true)
+    const closed = { reason: 'feedback-package-required' }
+    await expect(feedback.account()).resolves.toEqual(closed)
+    await expect(feedback.create(post, record)).resolves.toEqual(closed)
+    await expect(feedback.find(post, 0)).resolves.toEqual(closed)
+    expect(record).not.toHaveBeenCalled()
+    expect(fake.feedbackAdapter.mock.calls).toHaveLength(adapterCount)
+  })
+})
 
 describe('Bausteine je Plattform', () => {
   it.each([

@@ -6,6 +6,7 @@ import { jsonReviews } from './review-profile'
 import { jsonExtensions } from './extension-profile'
 import { jsonCosts } from './cost-profile'
 import type { Profile } from '../../ports/profile'
+import { jsonFeedbackDrafts } from './feedback-profile'
 import { jsonInbox } from './inbox-profile'
 import { jsonStudio } from './studio-profile'
 import { jsonResearch } from './research-profile'
@@ -66,6 +67,7 @@ export function jsonProfile(
     boardSessions: jsonBoardSessions(data, paths)
   }
   return {
+    feedbackDrafts: jsonFeedbackDrafts(data),
     ...ofChats,
     wasChatListBroken: wasBroken,
     sessionRemains: sessionRemains(data, { ...ofChats, chatList: { forget } }),

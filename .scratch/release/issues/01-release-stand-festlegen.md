@@ -17,3 +17,4 @@
 ## Comments
 
 - 2026-12-10, angelegt aus der Produktrecherche vom 2026-12-10, Research-ID R01 und Kapitel 8 (Go/No-Go). Vorschlag dort: Early Access mit eingefrorenem Umfang.
+- 30.12.2026, Entscheidung des Nutzers zu 0.1.0: Der nächtliche E2E-Lauf (`electron-e2e.yml`) zählt für Windows und Linux. Rote Prüfungen unter macOS halten das Release nicht auf, stehen aber in den Notes.

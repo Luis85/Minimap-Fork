@@ -13,7 +13,7 @@ type QuitEvent = 'before-quit' | 'will-quit' | 'query-session-end' | 'session-en
  * nach `before-quit` ab, etwa weil ein Fenster nicht zugeht: `will-quit` bleibt aus.
  * `passes` löst ein Ereignis aus, etwa `query-session-end` von Windows.
  */
-function fakeApp() {
+export function fakeApp() {
   const events = new EventEmitter()
   const log: string[] = []
   let quitted = false
@@ -73,7 +73,7 @@ export function setup(
   const fake = fakeApp()
   const list = steps(fake.log)
   const options = {
-    ask: vi.fn((_decided?: () => void) => ask()),
+    ask: vi.fn((_decided?: () => void, _isCurrent?: () => boolean) => ask()),
     cancelled: vi.fn(),
     sessionEnds: vi.fn(),
     quiet: vi.fn(quiet),

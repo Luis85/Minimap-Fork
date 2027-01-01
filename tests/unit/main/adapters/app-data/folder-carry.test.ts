@@ -138,9 +138,11 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
   it('lässt geplante Aufträge und eine unlesbare Datei unter dem alten Pfad stehen', async () => {
     const { data, keep } = stores()
     data.setKey(f.nativeAutomations, 'jobs', [{ root: box, cwd: box }])
+    data.setKey(f.routines, 'rows', [{ root: box }])
     await writeFile(join(temp, f.inboxDrafts), '{ kaputt')
     expect(await keep()).toEqual({ failed: [f.inboxDrafts] })
     expect(contentIn(data, f.nativeAutomations)).toEqual({ jobs: [{ root: box, cwd: box }] })
+    expect(contentIn(data, f.routines)).toEqual({ rows: [{ root: box }] })
     expect(await readFile(join(temp, f.inboxDrafts), 'utf8')).toBe('{ kaputt')
   })
 

@@ -32,6 +32,7 @@ interface Turn {
   /** Wann der Rechner welches Ereignis sah; alte Aufträge haben es nicht mehr. */
   observed?: Readonly<Record<string, number>> | undefined
   woken?: WokenBy[] | undefined
+  contextOmitted?: true | undefined
   references?: readonly Reference[] | undefined
 }
 /** Vom Chat genügen sein Ordner und seine Beiträge. */
@@ -70,7 +71,7 @@ interface Call extends Pick<Tool, 'action' | 'status'> {
 
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
 function turnRows(
-  { prompt, events, submittedAt, observed = {}, woken, references = [] }: Turn,
+  { prompt, events, submittedAt, observed = {}, woken, contextOmitted, references = [] }: Turn,
   cwd: string,
   promptText: PromptTextOf
 ): { rows: HistoryEntry[]; calls: ReadonlyMap<string, Call> } {
@@ -96,6 +97,7 @@ function turnRows(
     text: woken ? prompt : taskOf(prompt, promptText),
     ...(submittedAt !== undefined && { at: submittedAt }),
     ...(woken && { woken }),
+    ...(contextOmitted && { contextOmitted }),
     ...(images && { images }),
     ...(files.length && { files }),
     ...(mentions.length && { mentions })

@@ -1,6 +1,7 @@
 /** Pausieren und Notstopp der Inbox gelten auch für den mitgelieferten Agenten (AGENT-3). */
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '@src/shared/i18n/current'
+import { deferred } from '@tests/support/deferred'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
 type Bench = ReturnType<typeof agentBench>
@@ -368,5 +369,102 @@ describe('Meldungen der Inbox', () => {
     expect(bench.followers.size).toBe(1)
     bench.runtime.dispose()
     expect(bench.followers.size).toBe(0)
+  })
+})
+
+describe('Zustellung wartet auf das Journal (testarchitektur/118)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+  const waiting = { all: 'delivery-waiting' as const, chats: [] }
+  async function blocked() {
+    const bench = agentBench()
+    bench.state.paused = true
+    bench.chats.halt.mockResolvedValue(waiting)
+    const window = bench.runtime.environmentOpened(ROOT)
+    await settle()
+    return { bench, window }
+  }
+
+  it('hält sofort an und meldet erst die nach drei Sekunden bestätigte Sperre einmal', async () => {
+    const { bench } = await blocked()
+    bench.write('m1')
+    await settle()
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: waiting.all })
+    await vi.advanceTimersByTimeAsync(2_999)
+    expect(bench.turns).toEqual([])
+    expect(bench.log.error).not.toHaveBeenCalled()
+    const check = deferred<typeof waiting>()
+    bench.chats.halt.mockReturnValueOnce(check.promise)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(bench.log.error).not.toHaveBeenCalled()
+    check.resolve(waiting)
+    await settle()
+    await bench.overview()
+    await vi.advanceTimersByTimeAsync(6_000)
+    expect(bench.log.error.mock.calls).toEqual([['agents.halted', waiting.all]])
+  })
+
+  it('erkennt die Erholung auch ohne Meldung der Inbox und prüft die nächste Sperre neu', async () => {
+    const { bench } = await blocked()
+    bench.chats.halt.mockResolvedValue({ chats: [] })
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(await bench.overview()).not.toHaveProperty('halted')
+    expect(bench.log.error).not.toHaveBeenCalled()
+    bench.chats.halt.mockResolvedValue(waiting)
+    bench.runtime.messageReceived(ROOT)
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(bench.log.error.mock.calls).toEqual([['agents.halted', waiting.all]])
+  })
+
+  it.each(['Erholung', 'Schließen', 'Beenden'])('ignoriert die späte Bestätigung nach %s', async (action) => {
+    const { bench, window } = await blocked()
+    const check = deferred<typeof waiting>()
+    bench.chats.halt.mockReturnValueOnce(check.promise)
+    await vi.advanceTimersByTimeAsync(3_000)
+    if (action === 'Erholung') {
+      bench.chats.halt.mockResolvedValue({ chats: [] })
+      bench.runtime.messageReceived(ROOT)
+      await settle()
+    } else if (action === 'Schließen') window.dispose()
+    else bench.runtime.dispose()
+    check.resolve(waiting)
+    await settle()
+    expect(bench.log.error).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('verwirft nach Wiederöffnung die alte Journalantwort schon vor der ersten neuen Antwort', async () => {
+    const { bench, window } = await blocked()
+    const old = deferred<typeof waiting>()
+    bench.chats.halt.mockClear().mockReturnValueOnce(old.promise)
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(bench.chats.halt).toHaveBeenCalledOnce()
+    window.dispose()
+
+    const current = deferred<{ chats: [] }>()
+    bench.chats.halt.mockClear().mockReturnValue(current.promise)
+    const reopened = bench.runtime.environmentOpened(ROOT)
+    await settle()
+    expect(bench.chats.halt).toHaveBeenCalled()
+    old.resolve(waiting)
+    await settle()
+    expect(await bench.overview()).not.toHaveProperty('halted')
+    expect(vi.getTimerCount()).toBe(0)
+    current.resolve({ chats: [] })
+    await settle()
+    expect(bench.log.error).not.toHaveBeenCalled()
+    reopened.dispose()
+  })
+
+  it('räumt die Frist beim Schließen auf und beginnt beim Wiederöffnen neu', async () => {
+    const { bench, window } = await blocked()
+    await vi.advanceTimersByTimeAsync(2_999)
+    window.dispose()
+    expect(vi.getTimerCount()).toBe(0)
+    bench.runtime.environmentOpened(ROOT)
+    await vi.advanceTimersByTimeAsync(2_999)
+    expect(bench.log.error).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(bench.log.error.mock.calls).toEqual([['agents.halted', waiting.all]])
   })
 })

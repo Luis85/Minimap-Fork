@@ -52,7 +52,7 @@ function world({
     }
   }
   const check = vi.fn(() => ({ ok: true, level: 'see' }) as const)
-  const gate = createAgentApiGate({ operations: OPERATIONS, handlers, access: { check } })
+  const gate = createAgentApiGate({ operations: OPERATIONS, handlers, access: { check, peek: check } })
   const tokens = createSessionTokens(undefined, { canonical, platform, rootsOf: () => worktrees })
   const clients = { recognize: () => undefined }
   const issue = (session: Parameters<ReturnType<typeof sessionVariables>>[0]) => {

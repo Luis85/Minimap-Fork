@@ -3,6 +3,8 @@ import { nativeBlocks } from './native-blocks'
 import { nativeIntent } from './native-intent'
 import { nativeReading } from './native-reading'
 export const nativeChat = {
+  contextOmitted:
+    'Work contexts could not be verified. Minimap did not attach any knowledge sources or handoffs from those contexts.',
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
     git: 'Git operation',

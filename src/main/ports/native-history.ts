@@ -54,7 +54,13 @@ export const nativeHistoryEntry = v.strictObject({
   // Ein unlesbares Protokoll fällt weg, statt das ganze Register unlesbar zu machen.
   compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
-export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry>
+export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry> & {
+  /** Nur im Hauptprozess. Die Vergleichsbelege liegen getrennt vom strengen Chatformat. */
+  commandReceipts?: { commandId: string; submittedAt: number; digest: string }[]
+  /** Auftrag und Absendezeit bei einem Widerspruch, bis zur nächsten erfolgreichen Sicherung.
+   * Das betrifft auch Textrunden, für die der Chat keinen eigenen Beleg führt. */
+  disputedReceipts?: Map<string, number>
+}
 
 /** Ein Hinweis mit dem Chat, den er meint, soweit bekannt; ohne Chat gilt er für alle. */
 export interface StoredChatNotice extends ChatNotice {
