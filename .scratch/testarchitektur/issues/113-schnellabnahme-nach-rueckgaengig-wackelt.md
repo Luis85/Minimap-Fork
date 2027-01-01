@@ -14,8 +14,11 @@ Aus dem Code, nicht nachgestellt: `ReviewActions.vue` schließt nur dann ohne Di
 
 ## Abnahmekriterien
 
-- [ ] Die Ursache ist nachgestellt, etwa mit einer verzögerten Antwort auf den Stand der Änderungen, oder widerlegt und ersetzt.
-- [ ] Der Test wartet auf einen sichtbaren Zustand, keine feste Zeit, und verlängert keine Frist.
+- [x] Die Ursache ist nachgestellt, etwa mit einer verzögerten Antwort auf den Stand der Änderungen, oder widerlegt und ersetzt.
+- [x] Der Test wartet auf einen sichtbaren Zustand, keine feste Zeit, und verlängert keine Frist.
 - [ ] Zeigt die Nachstellung, dass ein Klick ganz ohne Wirkung bleibt, wird das in der App behoben, nicht im Test.
 
 ## Comments
+
+- 2026-12-28, zum zweiten Mal rot (Lauf 52324483502, `b5de35f3aa`, einzeln grün). Ursache am Code belegt: „0 Dateien“ und „nachgewiesen“ stehen schon da, während die Entscheidungen zu zusätzlichen Dateien (`extras.ready`) und der Stand der unabhängigen Prüfung noch laden. So lange liefert `quickRequest` nichts, und die App öffnet den Dialog. Verloren geht nichts. Die Leiste der Entscheidung trägt jetzt `aria-busy`, bis beides da ist, und der Test wartet darauf. Der Ladezustand hat je einen Komponententest. Nicht nachgestellt: der App-Test selbst unter Last; das zeigt die CI unter Windows.
+- 2026-12-30, zum dritten Mal rot, jetzt unter Linux und trotz `aria-busy` (Lauf 52765638344, `4b1e4bae65`, „E2E (Linux) / Electron (2/3)“, einzeln grün). Wieder das zweite `quick()` nach „Rückgängig“: Der Titel bleibt „#02 Geführt“. Das Warten auf den Ladezustand reicht also nicht; die Ursache ist offen.

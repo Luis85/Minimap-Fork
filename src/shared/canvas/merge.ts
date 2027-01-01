@@ -15,7 +15,7 @@ export interface MergeConflict {
 type Rec = Record<string, unknown>
 
 /** Tiefe Gleichheit für JSON-Werte. */
-function sameValue(a: unknown, b: unknown): boolean {
+export function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
   if (Array.isArray(a) !== Array.isArray(b)) return false

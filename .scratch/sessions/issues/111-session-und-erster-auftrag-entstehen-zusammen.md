@@ -38,3 +38,4 @@ Als erste Nutzer stellt das Ticket zwei Stellen um, die sofort senden: den Entwu
   - Prüfung: standard · Test über CLI und MCP; Eintrag im Dokument · manual
 
 ## Comments
+- 2026-12-30: Statt `native-sessions.json` gilt die Datei des Chats (remote-control/375). Die Reihenfolge im Entwurf bleibt.

@@ -12,6 +12,7 @@ import { turnPrompt, type turnDeadline } from './delivery-policy'
 import { collectTurn, collectWithRebuild, type RebuiltTurn, type TurnOutcome } from './turn-outcome'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
+import type { DeliveryStarts } from './delivery-starts'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
 import type { UnattendedAccount } from '../ports/unattended-account'
 
@@ -165,6 +166,8 @@ export interface DeliveryRuntime {
   sessionBusy?(id: SessionId): Promise<boolean>
   /** Läuft in diesem Ordner ein Notstopp, dessen Pause noch nicht gespeichert ist? Dann beginnt kein Turn. */
   stopping?(root: AbsolutePath): boolean
+  /** Was von selbst beginnen darf (remote-control/504); ohne Angabe alles, wie mit einem Fenster. */
+  starts?: DeliveryStarts
   templateOf?(root: AbsolutePath, id: string): Promise<string | undefined>
   /** Rahmen und Abschnitte des Prompts in der Sprache der App (cli-aufrufe/18); ohne gelten die englischen Vorgaben. */
   promptText?: PromptTextOf

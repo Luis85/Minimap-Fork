@@ -3,6 +3,7 @@
  * sind, welche Regel niemand prüft und was offen ist. Reine Regeln, ohne Dateien und Git; was fehlt, steht als Lücke da.
  */
 import type { Ticket } from '../lieferweg/weg.ts'
+import type { Werte } from './kennzahlen.ts'
 
 /** So oft wird das Ziel mit dem Code verglichen; derselbe Takt steht im Workflow `architektur-konformitaet`. */
 const TAKT_TAGE = 7
@@ -39,7 +40,7 @@ export interface ArchitekturAngaben {
   /** Commits seit dem geprüften Stand. */
   seither?: number
   /** Der jüngste Bericht einer Konformitätsprüfung; `null`: Es gibt keinen. */
-  bericht: { pfad: string; datum: string; plan: boolean } | null
+  bericht: { pfad: string; datum: string; plan: boolean; werte?: Werte } | null
   /** Nur gefundene Tickets. */
   tickets: ReadonlyMap<string, Ticket>
   vorgeschlageneAdrs: string[]

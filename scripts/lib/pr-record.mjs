@@ -192,6 +192,7 @@ export function newMeta({
   assignee = null,
   worktree = null,
   stage = 'ideation',
+  features,
   now,
   seed
 }) {
@@ -202,6 +203,7 @@ export function newMeta({
     stage,
     assignees: assignee ? [assignee] : [],
     collaborators: [],
+    ...(features && { features }),
     claim: { status: assignee ? 'claimed' : 'open', since: assignee ? now : null },
     blocked_by: [],
     arbeitsstand: null,
@@ -380,6 +382,17 @@ export function triageMeta(previous, pr, now) {
   }
 }
 
+/**
+ * Die Features aus `a,b` (remote-control/324): Namen der Bereichsordner. Ein leerer Text heißt „bewusst keinem“. Wirft bei
+ * einem Pfad: Der Ordner des Backlogs steht nicht in der Akte.
+ */
+export function featuresFrom(text) {
+  const names = union(text.split(',').map((name) => name.trim()))
+  const path = names.find((name) => /[/\\]/.test(name) || /^\.{1,2}$/.test(name))
+  if (path) throw new Error(`„${path}“ ist kein Name eines Bereichsordners`)
+  return names
+}
+
 /** Art eines Blockers aus seinem Verweis: PR-ID oder `#<n>`, Ticketpfad unter `.scratch/`, Issue-URL, sonst `other`. */
 export function blockerKind(ref) {
   if (/^pr-/.test(ref) || /^#\d+$/.test(ref) || /\/pull\/\d+/.test(ref)) return 'pr'
@@ -435,7 +448,7 @@ function withPeople(stored, names) {
 /**
  * Fassung 3 nach einem Schritt: die vorhandenen Felder, auch unbekannte, und darüber nur, was der Schritt setzt oder
  * berechnet. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
- * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `block`, `reason`, `unblock`, `now`. Die ID und das
+ * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `features`, `block`, `reason`, `unblock`, `now`. Die ID und das
  * Erstelldatum bleiben.
  */
 export function updateMeta(previous, pr, options) {
@@ -454,6 +467,7 @@ export function updateMeta(previous, pr, options) {
     claim: claimOf(previous, { ...options, assignees }),
     collaborators: withPeople(kept.collaborators, [...contributors(remote.labels ?? []), options.contributor]),
     blocked_by: blockersOf(kept.blocked_by, options),
+    ...(options.features && { features: options.features }),
     arbeitsstand: kept.arbeitsstand ?? null,
     branch: latest('branch'),
     base: latest('base'),

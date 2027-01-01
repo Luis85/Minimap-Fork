@@ -1,6 +1,6 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
-import type { PrCheck } from '../../shared/pr-checks'
-import type { PullRequest } from '../../shared/pull-requests'
+import { passed, withRemote, type CheckOutcome, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
+import type { PrInspection, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket } from '../../shared/workflow/model'
 import type { WorkflowRun } from '../../shared/workflows/journal'
 import { readTicket } from '../../shared/workflow/markdown'
@@ -65,19 +65,111 @@ async function readCriterionSource(parts: TicketSources, anchor: AbsolutePath, p
 }
 
 /** Bei einem fehlenden lokalen Quellbranch nie die Ticketfassung aus dem Hauptordner übernehmen. */
-async function trustedCheckout(parts: TicketSources, root: AbsolutePath, pr: PullRequest) {
-  const branches = await checkouts(root, parts.git)
+async function trustedCheckout(
+  parts: TicketSources,
+  root: AbsolutePath,
+  pr: PullRequest,
+  checkedOut = () => checkouts(root, parts.git)
+) {
+  const branches = await checkedOut()
   const checkout = pr.branch ? branches.get(pr.branch) : undefined
   if (pr.worktree && checkout !== pr.worktree) return
   return pr.local ? checkout : (checkout ?? root)
 }
 
-/** Die Tickets eines PRs aus demselben Ordner wie ihre Prüfungen; `ticket` fehlt, wenn es sich dort nicht lesen lässt. */
-export async function prTickets(parts: TicketSources, root: AbsolutePath, pr: PullRequest, paths: readonly string[]) {
-  const anchor = paths.length ? await trustedCheckout(parts, root, pr) : undefined
+/**
+ * Die Tickets eines PRs aus demselben Ordner wie ihre Prüfungen; `ticket` fehlt, wenn es sich dort nicht lesen lässt.
+ * `checkedOut`: welcher Branch wo liegt; eine Liste sieht dafür einmal nach, nicht je Zeile (performance/18).
+ */
+export async function prTickets(
+  parts: TicketSources,
+  root: AbsolutePath,
+  pr: PullRequest,
+  paths: readonly string[],
+  checkedOut?: () => ReturnType<typeof checkouts>
+) {
+  const anchor = paths.length ? await trustedCheckout(parts, root, pr, checkedOut) : undefined
   return Promise.all(
     paths.map(async (path) => ({ path, ticket: anchor && (await readCriterionSource(parts, anchor, path)) }))
   )
+}
+
+/** Wo sein Branch ausgecheckt ist. */
+async function checkoutOf(parts: Pick<PrParts, 'git'>, environment: AbsolutePath, { branch }: PullRequest) {
+  const checkout = branch ? (await checkouts(environment, parts.git)).get(branch) : undefined
+  return checkout ? { checkout } : {}
+}
+
+/** Was ein Lauf eines Checks ergab; ohne die Erweiterung oder den Lauf `missing`. */
+async function checkOutcomeOf(
+  parts: Pick<PrParts, 'git' | 'projectChecks'>,
+  environment: AbsolutePath,
+  pr: PullRequest,
+  run: string
+): Promise<{ value: CheckOutcome } | { reason: 'missing' }> {
+  const provider = parts.projectChecks?.()
+  const read = await provider?.outcome({ environment, run, ...(await checkoutOf(parts, environment, pr)) })
+  return read && 'value' in read ? read : { reason: 'missing' }
+}
+
+/** Die Checks des Projekts für diesen Stand; ohne die Erweiterung keine. `base` ist die Spitze des Ziel-Branches. */
+export async function projectChecksOf(
+  parts: Pick<PrParts, 'git' | 'projectChecks'>,
+  environment: AbsolutePath,
+  pr: PullRequest,
+  { head, base }: { head: string; base: string | null }
+): Promise<ProjectCheck[] | undefined> {
+  const provider = parts.projectChecks?.()
+  if (!provider) return undefined
+  const read = await provider.standing({
+    ...{ environment, head, base: pr.base, baseHead: base },
+    ...(await checkoutOf(parts, environment, pr)),
+    ...(pr.platform && { number: String(pr.platform.number) }),
+    ...(pr.local && { pull: pr.id })
+  })
+  return 'value' in read ? read.value : [unknown]
+}
+
+/** Antwortet die Erweiterung nicht, ist auch keine Pflicht erfüllt. */
+const unknown: ProjectCheck = { name: '', title: '', required: true, state: 'unavailable' }
+
+/** Führt etwas an einem Pull Request aus, oder nennt, warum es ihn hier nicht gibt. */
+type OnPull = <T>(
+  root: AbsolutePath,
+  id: string,
+  work: (pr: PullRequest) => Promise<PrResult<T>>
+) => Promise<PrResult<T>>
+
+/** Was Fenster und Handy über die Checks des Projekts an einem Pull Request lesen (checks/06). */
+export const projectCheckReads = (parts: Pick<PrParts, 'git' | 'projectChecks'>, onPull: OnPull) => ({
+  /** Nur der Stand der Projekt-Checks, ohne die Plattform zu fragen; `at` nennt, was das Fenster zeigt. */
+  projectChecks: (root: AbsolutePath, id: string, at: { head: string; base: string }) =>
+    onPull<ProjectCheck[]>(root, id, async (pr) => ({ value: (await projectChecksOf(parts, root, pr, at)) ?? [] })),
+  /** Was ein Lauf eines Checks ergab, mit Ausgabe. */
+  checkOutcome: (root: AbsolutePath, id: string, run: string) =>
+    onPull<CheckOutcome>(root, id, (pr) => checkOutcomeOf(parts, root, pr, run))
+})
+
+type PlatformState = Pick<PrInspection, 'head' | 'checks' | 'checksPassed'>
+
+/**
+ * Ob Prüfungen aus Tickets und Pflicht-Checks des Projekts für diesen Stand bestanden sind. `platform` wird nur gefragt,
+ * wenn eine Pflicht woanders läuft.
+ */
+export async function allowed(
+  parts: Sources & Pick<PrParts, 'projectChecks'>,
+  root: AbsolutePath,
+  pr: PullRequest,
+  at: { head: string; base: string },
+  platform: { inspect(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PlatformState>> }
+): Promise<boolean> {
+  if (!passed(await prChecks(parts, root, pr, at.head))) return false
+  const checks = (await projectChecksOf(parts, root, pr, at)) ?? []
+  if (!checks.some(({ required, remote }) => required && remote !== undefined)) return passed(checks)
+  const read = await platform.inspect(root, pr)
+  if ('reason' in read || read.value.head !== at.head) return false
+  const seen = read.value
+  return passed(withRemote(checks, seen.checks, seen.checksPassed !== undefined))
 }
 
 export async function prChecks(parts: Sources, root: AbsolutePath, pr: PullRequest, head: string): Promise<PrCheck[]> {

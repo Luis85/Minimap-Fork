@@ -94,6 +94,10 @@ const setup = 'schreibt die Dateien der Einrichtung in den Ordner; der Nutzer si
 const TEXT_WAYS: Readonly<Record<string, Way>> = {
   'src/main/adapters/claude-native/project-skills.ts': rule('src/main/adapters/claude-native/project-skills.ts'),
   'src/main/adapters/ollama/prompt.ts': rule('src/main/adapters/ollama/prompt.ts'),
+  'src/main/agent-inbox/profile-writer.ts': {
+    by: 'kein Auftrag',
+    why: 'vergleicht nur die Fassung des Profils, ehe es das geänderte schreibt'
+  },
   'src/main/agent-profiles/read.ts': rule('src/main/agent-profiles/read.ts'),
   'src/main/agents/journal.ts': rule('src/main/agents/journal.ts'),
   'src/main/autopilot/start-files.ts': rule('src/main/autopilot/start-files.ts'),
@@ -110,6 +114,8 @@ const TEXT_WAYS: Readonly<Record<string, Way>> = {
   'src/main/ipc/routes/clipboard.ts': { by: 'kein Auftrag', why: 'liest die Zwischenablage, keine Datei' },
   'src/main/ipc/routes/extension-api.ts': rule('src/main/ipc/routes/extension-api.ts'),
   'src/main/local-agent/own-tool.ts': rule('src/main/local-agent/index.ts'),
+  'src/main/device-sessions/idea-draft.ts': rule('src/main/device-sessions/idea-draft.ts'),
+  'src/main/device-sessions/wake-file.ts': rule('src/main/device-sessions/wake-file.ts'),
   'src/main/sessions/independent-review.ts': rule('src/main/sessions/independent-review.ts'),
   'src/main/sessions/native-checkpoints.ts': { by: 'kein Auftrag', why: 'zeigt dem Nutzer die Änderungen eines Turns' },
   'src/main/sessions/native-context.ts': {
@@ -137,7 +143,8 @@ const TEXT_WAYS: Readonly<Record<string, Way>> = {
 const INJECTED: Readonly<Record<string, Way>> = {
   'Prompts der Workflows': rule('src/main/workflows/files.ts'),
   'Session-Vorlagen des Projekts': rule('src/main/workflow/templates.ts'),
-  'Einträge der Pull Requests': rule('src/main/pull-requests/files.ts'),
+  'Einträge der Pull Requests': rule('src/main/pull-requests/record-memory.ts'),
+  'Branch einer beschädigten Akte': rule('src/main/pull-requests/files.ts'),
   'Auftrag und seine Quellen': rule('src/main/workflow/assignment.ts'),
   'Diff einer unabhängigen Review': rule('src/main/app/wire-reviews.ts'),
   'Übernahme in ein Dokument': rule('src/main/interaction-frame/document-adoption.ts'),
@@ -170,7 +177,6 @@ const QUESTIONS: Readonly<Record<string, number>> = {
   'src/main/ipc/plugins/studio-assistants/index.ts': 2,
   'src/main/ipc/routes/all.ts': 2,
   'src/main/ipc/routes/extension-api.ts': 2,
-  'src/main/pull-requests/files.ts': 4,
   'src/main/workflow/closed-ticket.ts': 2
 }
 

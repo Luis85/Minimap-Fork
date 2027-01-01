@@ -49,6 +49,12 @@ const detailsId = useId()
 /** Der Stand, sobald er für diese ID gelesen ist. */
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
 const draft = computed(() => drafts.drafts[props.id])
+/** Der Knopf gehört zur gezeigten Fassung, auch wenn der Store vor dem nächsten Bild weiter ist (120). */
+const confirmation = computed(() => {
+  const { id } = props
+  const visible = draft.value
+  return { onConfirm: () => visible && drafts.commit(id, visible) }
+})
 const shown = computed(() => context.value && editorView(context.value, draft.value))
 const text = computed(() => t.value.workContexts.editor)
 const words = computed(() => t.value.workContextStructure)
@@ -69,9 +75,10 @@ const problem = computed(() => contexts.problem && t.value.workContexts.problems
 
 /** Nach dem Verwerfen blieb die neuere Fassung eines anderen Fensters; sie steht unter „Weitere Entwürfe“ (Ticket 118). */
 const hasNewer = computed(() => drafts.storedDrafts[props.id]?.some((row) => drafts.newer.includes(row.id)))
-/** Der Zustand des Inhalts als Wort: bestätigt, Entwurf gesichert oder nicht gesichert, neuere Fassung vorhanden. */
+/** Ein bestätigter Vorgang ohne Antwort wartet auf den Abgleich. Seine alte Sicherungszeile kann schon fehlen. */
 const status = computed(() => {
   if (drafts.unsaved.includes(props.id)) return text.value.unsaved
+  if (drafts.needsReconciliation(props.id)) return text.value.reconcile
   if (draft.value) return text.value.saved
   if (hasNewer.value) return text.value.newerDraft
   return context.value ? text.value.confirmed(context.value.revision) : text.value.loading
@@ -108,7 +115,7 @@ async function discard(): Promise<void> {
       :problem="problem"
       :details="details"
       :details-id="detailsId"
-      @confirm="drafts.commit(id)"
+      v-bind="confirmation"
       @discard="discard"
       @details="details = !details"
     />

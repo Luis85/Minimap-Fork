@@ -6,7 +6,9 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 import { alsMarkdown } from '../../../scripts/architektur/ausgabe.ts'
+import { kennzahlenAlsMarkdown, kennzahlenAus, merkzeile, werteAus } from '../../../scripts/architektur/kennzahlen.ts'
 import { leseArchitektur } from '../../../scripts/architektur/lesen.ts'
+import { messeKennzahlen } from '../../../scripts/architektur/messen.ts'
 import { abschnittAus, lageAus, ticketsIn, type ArchitekturAngaben } from '../../../scripts/architektur/stand.ts'
 
 const DOKUMENT = `# Architektur
@@ -143,6 +145,76 @@ describe('Lesen', () => {
     })
     expect(gelesen?.tickets.get('kasse/01')?.fertig).toBe(true)
     expect(gelesen && lageAus(gelesen).luecken[0]).toBe('Commits seit abcdef1: in diesem Klon unbekannt')
+  })
+})
+
+describe('Kennzahlen', () => {
+  const paar = (path_a: string, path_b: string, shared_revisions: number) => ({
+    ...{ path_a, path_b, shared_revisions, degree: 0.345 }
+  })
+  const roh = {
+    ...{ version: '3.54.0', health_score: { score: 88.4, grade: 'A' } },
+    vital_signs: {
+      ...{ duplication_pct: 0.2, circular_dep_count: 0, functions_over_60_loc_per_k: 18.4, coupling_high_pct: 4.7 }
+    },
+    hotspots: [
+      { path: 'tests/unit/kasse.test.ts', score: 20, commits: 90 },
+      { path: 'src/main/kasse/a.ts', score: 5, commits: 7 },
+      { path: 'src/main/lager/b.ts', score: 9, commits: 3 }
+    ],
+    hotspot_summary: { since: '6 months', shallow_clone: false },
+    change_coupling: {
+      since: '12 months',
+      pairs: [
+        paar('src/main/kasse/a.ts', 'src/main/lager/b.ts', 6),
+        paar('src/main/kasse/a.ts', 'src/main/kasse/c.ts', 50),
+        paar('src/shared/i18n/de/x.ts', 'src/shared/i18n/en/x.ts', 40),
+        paar('src/main/kasse/a.ts', 'tests/unit/kasse.test.ts', 30),
+        paar('src/main/kasse/a.ts', 'src/shared/kasse/d.ts', 9)
+      ]
+    }
+  }
+  const commit = 'c'.repeat(40)
+  const lies = (bericht: object = roh) => {
+    const gelesen = kennzahlenAus(JSON.stringify(bericht), commit)
+    if (!gelesen) throw new Error('nicht lesbar')
+    return gelesen
+  }
+  it('nennen nur Quellen und nur Paare aus verschiedenen Ordnern, das häufigste zuerst', () => {
+    const { hotspots, gemeinsam, werte } = lies()
+    expect(hotspots.map(({ pfad }) => pfad)).toEqual(['src/main/lager/b.ts', 'src/main/kasse/a.ts'])
+    expect(gemeinsam.map(({ b, commits }) => [b, commits])).toEqual([
+      ['src/shared/kasse/d.ts', 9],
+      ['src/main/lager/b.ts', 6]
+    ])
+    expect(werte).toMatchObject({ note: 88.4, gemeinsam: 2, commit })
+  })
+  it('lassen sich aus einem Bericht wieder lesen; eine kaputte Zeile zählt als keine', () => {
+    const { werte } = lies()
+    expect(werteAus(`# Bericht\n\n${merkzeile(werte)}\n`)).toEqual(werte)
+    expect(werteAus('<!-- kennzahlen: {"note":1} -->')).toBeUndefined()
+    expect(werteAus('<!-- kennzahlen: {kaputt} -->')).toBeUndefined()
+    expect(werteAus('# Bericht')).toBeUndefined()
+  })
+  it('stehen neben dem letzten Stand und warnen, wenn der Vergleich hinkt', () => {
+    const jetzt = lies()
+    const erster = kennzahlenAlsMarkdown(jetzt, undefined)
+    expect(erster).toContain('das ist der erste Stand')
+    expect(erster).toContain('| 88,4 | – |')
+    expect(erster).toContain('(6 Monate)')
+    expect(erster.endsWith(merkzeile(jetzt.werte))).toBe(true)
+    const vorher = { ...jetzt.werte, note: 90, fallow: '3.0.0' }
+    const flach = lies({ ...roh, hotspot_summary: { since: '6 months', shallow_clone: true } })
+    const naechster = kennzahlenAlsMarkdown(flach, vorher)
+    expect(naechster).toContain('| 88,4 | 90 |')
+    expect(naechster).toContain('nur bedingt vergleichbar')
+    expect(naechster).toContain('nicht die ganze Historie')
+  })
+  it('fehlen, wenn fallow scheitert oder anders berichtet', async () => {
+    const antwortet = (json: string) => (file: string) => Promise.resolve(file === 'git' ? `${commit}\n` : json)
+    expect((await messeKennzahlen(antwortet(JSON.stringify(roh))))?.werte.commit).toBe(commit)
+    expect(await messeKennzahlen(antwortet('{"version":"9"}'))).toBeUndefined()
+    expect(await messeKennzahlen(() => Promise.reject(new Error('aus')))).toBeUndefined()
   })
 })
 

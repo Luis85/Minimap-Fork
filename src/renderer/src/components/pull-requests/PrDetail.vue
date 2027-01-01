@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { usePrApart } from '../../composables/use-pr-apart'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrRemote from './PrRemote.vue'
@@ -10,8 +11,8 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { active } from '../../pull-requests/list'
 import PrDamage from './PrDamage.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
-import PrNextStep from './PrNextStep.vue'
 import PrOverview from './PrOverview.vue'
+import PrStanding from './PrStanding.vue'
 import PrDevelopment from './PrDevelopment.vue'
 import PrChanges from './PrChanges.vue'
 const props = defineProps<{ pr: PullRequest }>()
@@ -19,10 +20,9 @@ const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'history'] as const
-/** Ein anderer Stand auf der Plattform ist bei lokaler Arbeit normal und kein Fehler. */
+const apart = usePrApart(() => ({ platform: props.pr.platform?.kind, apart: store.inspection?.apart }))
 const problem = computed(() => {
-  const remote = store.inspection?.remoteProblem
-  const found = store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+  const found = store.inspectionProblem ?? store.inspection?.remoteProblem
   // Das sagt schon `PrDamage`, mit Datei und Ordner.
   const said = props.pr.damage && (found === 'damaged' || found === 'copies')
   return said ? undefined : found
@@ -57,18 +57,13 @@ async function switchTab(tab: (typeof tabs)[number]) {
       {{ m.tabs[tab] }}
     </button>
   </nav>
-  <div v-if="store.inspecting" class="pr-row">
-    <span role="status">{{ m.loading }}</span>
-    <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
-  </div>
-  <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
-  <template v-if="store.tab === 'overview'">
-    <PrNextStep :pr="pr" @prepare="prepare" />
-    <PrOverview :pr="pr" />
-  </template>
-  <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
+  <PrOverview v-if="store.tab === 'overview'" :pr="pr" @prepare="prepare"
+    ><PrStanding :problem="problem" :apart="apart"
+  /></PrOverview>
+  <PrStanding v-else :problem="problem" :apart="apart" />
+  <PrDevelopment v-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
   <PrChanges v-else-if="store.tab === 'changes'" />
-  <section v-else ref="focusReview" tabindex="-1">
+  <section v-else-if="store.tab !== 'overview'" ref="focusReview" tabindex="-1">
     <PrSessionHistory v-if="store.tab === 'history'" :pr="pr" />
     <PrRemote v-if="store.tab === 'discussion'" :pr="pr" />
     <PrReview :pr="pr" @prepare="prepare" />

@@ -80,12 +80,20 @@ const fields: Readonly<Record<string, readonly string[]>> = {
     'devices?: RemoteDeviceStock | undefined',
     'certificate?: RemoteCertificateStock | undefined',
     "log: Pick<Logger,'info'|'warn'|'error'>",
-    'gate: ShareGate'
+    'gate: ShareGate',
+    'launch?: ShareLaunch | undefined',
+    'allowances?: LeftAllowances | undefined'
   ],
-  ShareGate: ['connect(stopped:AbortSignal):RemoteChat', 'keepWatching():Disposable'],
+  // Nennt übrige Erlaubnisse ohne berechtigtes Gerät und nimmt sie zurück; geben kann darüber niemand etwas (remote-control/368).
+  LeftAllowances: ['list(): RemoteLeft[]', 'takeBack(session: string): boolean'],
+  // Nur Zeit: ob die App nach einem Update ihre Projekte wieder geöffnet hat, und eine Frist (remote-control/121).
+  ShareLaunch: ['readonly opened?: Promise<unknown> | undefined', 'wait(ms:number): Promise<unknown>'],
+  ShareGate: ['connect(stopped:AbortSignal):RemoteChat', 'prepare?(): Promise<unknown>', 'keepWatching():Disposable'],
   RemoteDeviceStock: [
     'extends PairedDevices',
     'list(): RemoteDevice[]',
+    // Liest nur, ob ein Gerät fort ist: Dann verfallen seine wartenden Nachrichten (remote-control/157).
+    'isGone(id:string):boolean',
     'notices(): readonly DeviceNotice[]',
     "unsaved(): RemoteUnsaved['reason'] | undefined",
     'save(): Promise<void> | undefined',
@@ -99,13 +107,20 @@ const fields: Readonly<Record<string, readonly string[]>> = {
     'acceptCertificate(fingerprint:string):Promise<OperationAnswer<typeof devicesAcceptCertificate>>'
   ],
   RemotePlace: ['pageRoot:string', 'folder:string', 'addresses:string[]', 'port:number'],
+  RemoteParts: [
+    'chat:RemoteChat',
+    'devices:PairedDevices',
+    'certificate:CertificateTrust',
+    'log?:RemoteLog|undefined',
+    'invites?:boolean|undefined'
+  ],
   Icons: ['(size:number)=>Buffer'],
   RemoteLog: ["Pick<Logger,'info'|'warn'|'error'>"]
 }
 const parameters: Readonly<Record<string, string>> = {
   remoteShares: 'sources?: RemoteSources',
   serveRemote:
-    'chat:RemoteChat, paired:PairedDevices, trust:CertificateTrust, icons:Icons, platform:PlatformId, place:Partial<RemotePlace>={}, log?:RemoteLog'
+    '{chat, devices:paired, certificate, log, invites}:RemoteParts, icons:Icons, platform:PlatformId, place:Partial<RemotePlace>={}'
 }
 function compact(code: string) {
   return code.replace(/\s+/gu, '').replace(/[;,]$/, '')

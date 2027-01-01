@@ -18,6 +18,7 @@ import type { WhiteboardProfile } from '../../../ports/whiteboard-profile'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import { createWhiteboardWatch } from './library'
 import { routeWhiteboardLibrary } from './library/routes'
+import { canvasHandlers } from './operations'
 import { routeCanvas } from './routes'
 import { createCanvasWatch } from './watch'
 import type { CoreContext } from '../core-context'
@@ -55,6 +56,7 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
   provides: (context: CoreContext<CanvasCore, Record<never, never>, typeof canvasWithContract>) => {
     const { core, own } = context
     return {
+      files: core.files,
       watch: own(
         createCanvasWatch({
           observeActivity: context.observeActivity,
@@ -78,6 +80,7 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
       }
     }
   },
+  operations: ({ provided }) => canvasHandlers(provided.files, provided.saved),
   routes: (router, { core }, { provided }) => ({
     canvas: routeCanvas(router, core.files, core.registry, core.scopes.scopeOf, core.log, provided),
     whiteboardLibrary: routeWhiteboardLibrary(router, {

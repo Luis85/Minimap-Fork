@@ -25,6 +25,10 @@ You are the **Solution Architect**. You own two things: that the documents say t
 | Verification | `npm run architektur` names nothing as due, and each open goal has a ticket or a reason |
 | Next | `manage-product` for the order, `deliver-pr` for large steps, `improve-value-stream` when the same deviation returns |
 
+## Reviewing a design with another agent
+
+For a shared C4 and UML whiteboard use [explain-system](../explain-system/SKILL.md) and the [review workflow](../../../docs/howto/architecture-board.md). Resume by board name and version. Check evidence, scope, one failure path and the trade-off at the affected view. Leave a text note with the question id or return it to the author. One writer prepares the next round. Separate your recommendation from an explicit user decision. Hand off the board, revision, changed views, unresolved questions and proposed verification to the next session. Keep the existing ADR and target approval rules.
+
 ## 1. See where it stands
 
 ```bash
@@ -55,10 +59,11 @@ Done when: `drift.mjs` reports no dead link, the marker names the checked commit
 Weekly, after a milestone, and before a pull request that moves a boundary is merged. The first two cover the whole section, the last only the levels it touches.
 
 1. **Fix the commit** and name it. Run the rule tools the project already has; their result is the cheapest evidence. Exceptions and allow lists count too: is one longer than last time?
-2. **Rules nobody checks** come next, those that serve the first driver first. Take what changed since the last report plus a part of the rest, so that every rule is looked at within four rounds.
-3. **Look with fresh eyes:** give each level to a read-only subagent that gets the rules and the commit, not your opinion. As many at once as the resource budget (`AGENTS.md`) allows. Follow [the guide](../../../docs/howto/architektur-pruefen.md): one real path from trigger to effect, with its counter-check.
-4. **Open every deviation yourself** before it enters the report, and sort it: **Abweichung** (code contradicts the target), **Fehlt noch** (goal not reached, planned), **Druckstelle** (rule holds, with little room), **Ziel überholt** (the code is right, the target is old).
-5. **Compare with the last report:** solved, still open, new. A deviation that comes back a third time is a question about the rule, not about the code.
+2. **Measure:** `npm run architektur -- --metriken` shows where to look: complex files that change often, and files of different folders that keep changing together, which hints at a boundary in the wrong place. A number is a lead, not a finding; no step aims at the score.
+3. **Rules nobody checks** come next, those that serve the first driver first. Take what changed since the last report plus a part of the rest, so that every rule is looked at within four rounds.
+4. **Look with fresh eyes:** give each level to a read-only subagent that gets the rules and the commit, not your opinion. As many at once as the resource budget (`AGENTS.md`) allows. Follow [the guide](../../../docs/howto/architektur-pruefen.md): one real path from trigger to effect, with its counter-check.
+5. **Open every deviation yourself** before it enters the report, and sort it: **Abweichung** (code contradicts the target), **Fehlt noch** (goal not reached, planned), **Druckstelle** (rule holds, with little room), **Ziel überholt** (the code is right, the target is old).
+6. **Compare with the last report:** solved, still open, new. A deviation that comes back a third time is a question about the rule, not about the code.
 
 Write the report. Do not repair on the way: what you find becomes a ticket.
 

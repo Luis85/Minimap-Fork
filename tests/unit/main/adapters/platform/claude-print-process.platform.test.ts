@@ -42,6 +42,14 @@ function options(controller = new AbortController()) {
 describe.each([{ name: 'Direkt', print: direct }, ...(windows ? [{ name: 'Windows-Worker', print: worker }] : [])])(
   '$name',
   ({ print }) => {
+    it('läuft ohne Frist, bis der Prozess von selbst endet (remote-control/445)', async () => {
+      const endless = { ...options(), deadline: 'none' as const }
+      const output = vi.fn()
+      const slow = "setTimeout(() => process.stdout.write('fertig'), 200)"
+      expect(await print(['-e', slow], endless, output)).toMatchObject({ exitCode: 0 })
+      expect(output).toHaveBeenCalledWith('fertig')
+    })
+
     it('sendet ohne bestätigte Prozessbelegung weder den Auftrag noch eine Antwort', async () => {
       const onInput = vi.fn((send: Write) => send(null))
       const output = vi.fn()

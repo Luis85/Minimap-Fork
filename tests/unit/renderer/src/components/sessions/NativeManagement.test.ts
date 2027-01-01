@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
+import { de } from '@src/shared/i18n/de'
 import { native } from '@src/shared/contract/native'
 import { targets } from '@src/shared/provider-settings'
 import { accountId } from '@src/shared/sessions/native-values'
@@ -30,7 +31,7 @@ it('fragt getrennt nach Beenden und lokalem Löschen und respektiert einen Abbru
   expect(api.native.close).toHaveBeenCalledWith(agent.id)
   await wrapper.setProps({ session: { ...agent, status: 'ended' } })
   await wrapper.get('button').trigger('click')
-  expect(dialogs.question?.body).toContain('Anbieter')
+  expect(dialogs.question?.body).toContain(de.nativeChat.nativeManagement.deleteHistoryHint)
   dialogs.answer(false)
   await flushPromises()
   expect(api.native.deleteHistory).not.toHaveBeenCalled()
@@ -61,6 +62,29 @@ it('zeigt eine neuere Verlaufsfassung neben Terminal-Sessions und lädt sie erne
   chat.draftFor(agent.id).text = 'Entwurf im zweiten Fenster'
   api.emit('native.overviewChanged', { revision: 1, sessions: [] })
   expect(chat.draftFor(agent.id).text).toBe('')
+  wrapper.unmount()
+})
+
+it('nennt Chats, an denen etwas fehlt, neben den lesbaren und übernimmt ältere auf Klick', async () => {
+  const { wrapper, api, pinia } = mountWithApp(NativeHistoryNotice)
+  const notices = [{ name: 'Export', reason: 'corrupt' }, { reason: 'unsure' }] as const
+  api.answer(native.overview, () => ({ revision: 0, sessions: [agent], notices: [...notices] }))
+  api.sessions.list.mockResolvedValue({ revision: 0, sessions: [] })
+  const store = useSessionsStore(pinia)
+  store.follow()
+  await flushPromises()
+  const lines = () => wrapper.findAll('[role=status]').map((line) => line.text())
+  expect(lines()).toEqual([
+    '„Export“ ist beschädigt. Die Datei bleibt unverändert liegen.',
+    expect.stringContaining('Ältere Chats fehlen vielleicht.')
+  ])
+  expect(store.sessions?.map((row) => row.id)).toEqual([agent.id])
+  api.answer(native.adoptChats, () => ({ value: true }))
+  await wrapper.get('button').trigger('click')
+  expect(api.native.adoptChats).toHaveBeenCalledOnce()
+  api.emit('native.overviewChanged', { revision: 1, sessions: [agent], notices: [{ reason: 'next-start' }] })
+  await flushPromises()
+  expect(lines()).toEqual(['Ältere Chats folgen beim nächsten Start.'])
   wrapper.unmount()
 })
 

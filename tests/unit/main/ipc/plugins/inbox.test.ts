@@ -136,7 +136,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       const starter = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { capabilities })
       starter.start('inbox')
     })
-    expect([...offered.keys()]).toEqual(['message-delivery', 'review-threads'])
+    expect([...offered.keys()]).toEqual(['message-delivery', 'review-threads', 'inbox-chats', 'agent-profiles'])
     expect(offered.get('message-delivery')).toEqual({ deliver: expect.any(Function) })
     expect(inboxHost).not.toHaveBeenCalled()
   })
@@ -159,7 +159,8 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
         'running',
         'tray',
         'trayArrived',
-        // Nur mit Fenster, nicht `environmentOpened`: Die Zustellung setzt Sessions im Hintergrund fort (workflow-board/77).
+        // Ohne Fenster beginnt nur, was der Nutzer selbst schickt oder startet (E312, remote-control/504).
+        'environmentOpened',
         'windowOpened'
       ].sort()
     )

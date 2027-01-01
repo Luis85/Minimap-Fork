@@ -81,7 +81,7 @@ const automations = (project: AbsolutePath): RegisterWorld => {
     async takesEffect(profile) {
       const find = vi.fn(() => ({ reason: 'busy' }))
       const jobs = createNativeAutomations({
-        sessions: { find } as unknown as Parameters<typeof createNativeAutomations>[0]['sessions'],
+        sessions: { find, exists: () => true } as unknown as Parameters<typeof createNativeAutomations>[0]['sessions'],
         store: automationStore(appData(profile)),
         active: () => true,
         ready: async () => ({ reason: 'unavailable' }),

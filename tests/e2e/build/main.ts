@@ -64,7 +64,7 @@ const mcpServer = mcpServerKind(process.argv)
 // `minimap serve` (agenten-zugriff/32) nimmt dieselben Ersatzteile, nur ohne Startfenster.
 function start(given: AppParts, shell: typeof hostShell): void {
   if (!process.argv.slice(2).includes('serve')) return void compose(given, shell)
-  serveProgram(given, shell, prepareServeProcess(), process.argv.slice(2))
+  serveProgram(given, shell, prepareServeProcess(), process.argv.slice(2), process.env)
 }
 if (mcpServer)
   void import('../../../src/main/app/mcp-server-mode')
@@ -82,7 +82,10 @@ else
       profile: (file, log, paths) =>
         parts.profile(
           (...path) =>
-            isolated && ['native-sessions.json', 'layouts.json'].includes(path[0] ?? '')
+            isolated &&
+            ['native-chats', 'native-sessions.json', 'native-sessions-tail.json', 'layouts.json'].includes(
+              path[0] ?? ''
+            )
               ? file(isolated + path[0])
               : file(...path),
           log,

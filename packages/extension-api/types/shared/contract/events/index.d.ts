@@ -33,9 +33,13 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"ticket.created", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
 }>, CoreEventEntry<"ticket.moved", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
@@ -46,6 +50,12 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}>, CoreEventEntry<"feature.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    feature: string & v.Brand<"FeatureId">;
+}>, CoreEventEntry<"epic.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    epic: string & v.Brand<"EpicId">;
 }>, CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"environment.closed", {
@@ -68,11 +78,15 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"extension.reloaded", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
+}>, CoreEventEntry<"routine.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    routine: string & v.Brand<"RoutineId">;
+    run: string & v.Brand<"RoutineRunId">;
 }>, CoreEventEntry<"workflow.run-started", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     run: string & v.Brand<"RunId">;
-    trigger: "event" | "manual" | "schedule" | "completion";
+    trigger: "event" | "schedule" | "manual" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
     for: "human" | "event" | "agent" | "timer" | "limit" | "interceptor";
@@ -105,6 +119,9 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     state: "off" | "active" | "paused";
+}>, CoreEventEntry<"app.updated", {
+    from: string & v.Brand<"AppStand">;
+    to: string & v.Brand<"AppStand">;
 }>, ...CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>>[], CoreEventEntry<"access.requested", {
     level: "view" | "see" | "control";
     holder: {
@@ -137,6 +154,13 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}>, CoreEventEntry<"work-context.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
+}>, CoreEventEntry<"work-context.access-revoked", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
 }>, CoreEventEntry<"setting.changed", {
     key: string & v.Brand<"SettingKey">;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
@@ -160,9 +184,13 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"ticket.created", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
 }> | CoreEventEntry<"ticket.moved", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
@@ -173,6 +201,12 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
 }> | CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"feature.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    feature: string & v.Brand<"FeatureId">;
+}> | CoreEventEntry<"epic.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    epic: string & v.Brand<"EpicId">;
 }> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"environment.closed", {
@@ -195,11 +229,15 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
 }> | CoreEventEntry<"extension.reloaded", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
+}> | CoreEventEntry<"routine.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    routine: string & v.Brand<"RoutineId">;
+    run: string & v.Brand<"RoutineRunId">;
 }> | CoreEventEntry<"workflow.run-started", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     run: string & v.Brand<"RunId">;
-    trigger: "event" | "manual" | "schedule" | "completion";
+    trigger: "event" | "schedule" | "manual" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
     for: "human" | "event" | "agent" | "timer" | "limit" | "interceptor";
@@ -232,6 +270,9 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     state: "off" | "active" | "paused";
+}> | CoreEventEntry<"app.updated", {
+    from: string & v.Brand<"AppStand">;
+    to: string & v.Brand<"AppStand">;
 }> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"access.requested", {
     level: "view" | "see" | "control";
     holder: {
@@ -264,6 +305,13 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"work-context.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
+}> | CoreEventEntry<"work-context.access-revoked", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
 }> | CoreEventEntry<"setting.changed", {
     key: string & v.Brand<"SettingKey">;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
@@ -313,13 +361,38 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.label-removed", {
+    label: string & v.Brand<"LabelName">;
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.opened", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.commit-pushed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.ready-for-review", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.converted-to-draft", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.check-failed", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;
@@ -339,7 +412,40 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.review-requested", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.comment-added", {
+    author: "writer" | "outsider";
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.conflict-changed", {
+    conflict: "resolved" | "arisen";
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.branch-pushed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    branch: string & v.Brand<"BranchName">;
+    change: "deleted" | "pushed" | "rewritten";
+    from?: (string & v.Brand<"CommitHash">) | undefined;
+    to?: (string & v.Brand<"CommitHash">) | undefined;
+    commits?: (string & v.Brand<"CommitCount">) | undefined;
 }> | CoreEventEntry<"pull-requests.merged", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.closed", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;

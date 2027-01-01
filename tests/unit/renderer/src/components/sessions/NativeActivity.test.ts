@@ -147,3 +147,13 @@ it.each([
   expect(wrapper.get('summary').text()).toBe(line)
   wrapper.unmount()
 })
+
+it('nennt eingeklappt, warum Minimap selbst abgelehnt hat', () => {
+  const tool = { action: 'file', target: '.claude/settings.json', status: 'declined', provenance: 'proposal' }
+  expect(
+    activity({ ...tool, refusal: 'protected' })
+      .get('summary')
+      .text()
+  ).toContain('von Minimap abgelehnt: geschützter Ordner')
+  expect(activity(tool).get('summary').text()).not.toContain('Minimap')
+})

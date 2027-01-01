@@ -1,0 +1,30 @@
+import type { workflowGrants as de } from '../de/workflow-grants'
+
+export const workflowGrants: typeof de = {
+  title: 'Approval requests',
+  heading: (name) => `Approve “${name}”?`,
+  asks: (askers) => `${askers} asks for approval`,
+  review: 'Review',
+  reviewNamed: (name) => `Review “${name}”`,
+  reason: 'Reason',
+  rights: 'What it may do',
+  full: 'Runs with your rights on this computer.',
+  changedSince: (date) => `Changed since your approval on ${date}`,
+  contents: 'Contents',
+  unchanged: 'No file changed.',
+  notShown: 'What a script calls itself is not shown here.',
+  withheld: 'Looks like credentials. Open the file yourself.',
+  cut: 'Too long. The rest is in the file.',
+  approve: 'Approve',
+  decline: 'Do not approve',
+  close: 'Close',
+  outdated: 'The contents have changed.',
+  show: 'Show the new state',
+  gone: 'This request is no longer open.',
+  failed: 'Not saved. Try again.',
+  confirm: 'Really approve?',
+  confirmYes: 'Yes, approve',
+  onComputer: 'Some content is missing here. Approve on the computer.',
+  approved: 'Approved.',
+  declined: 'Not approved.'
+}

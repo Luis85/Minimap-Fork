@@ -30,6 +30,18 @@ export interface Sources {
   ) => Promise<Disposable | { reason: 'checkout-busy' | 'worktree-missing' }>
   real: (path: string) => Promise<string | undefined>
   remove: (root: AbsolutePath, folder: AbsolutePath) => Promise<boolean>
+  /**
+   * Entfernt einen Worktree, den nur ein Lauf benutzte, mit allem, was darin liegt; seinen Branch nur, wenn er noch auf
+   * `commit` steht. `false`, solange jemand darin arbeitet.
+   */
+  discard: (root: AbsolutePath, tree: Checkout, commit: string) => Promise<boolean>
+  /**
+   * Bereitet einen neuen Worktree vor wie für eine Session: Dateien nach `.worktreeinclude`, dann die Befehle, die der
+   * Nutzer zugelassen hat. Fehlt die Zustimmung oder scheitert ein Befehl, läuft der Schritt trotzdem und sagt, was fehlt.
+   */
+  furnish: (root: AbsolutePath, path: AbsolutePath, signal?: AbortSignal) => Promise<void>
+  /** Die Uhr für die Abstände vergeblicher Versuche, in Millisekunden. */
+  now?: () => number
 }
 
 export function read(data: Sources['data']) {

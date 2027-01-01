@@ -6,7 +6,7 @@
 import { Handle, NodeResizer, Position } from '@xyflow/vue'
 import { computed } from 'vue'
 import type { Side } from '../../../../shared/canvas/model'
-import { isSticky } from '../../../../shared/canvas/minimap-extension'
+import { isSticky, itemEntry } from '../../../../shared/canvas/minimap-extension'
 import { sourceRefOf } from '../../../../shared/canvas/source-ref'
 import { presetColor } from '../../canvas/colors'
 import { useCanvasContext } from '../../composables/use-canvas-context'
@@ -62,7 +62,7 @@ const measured = computed(() => !!props.width && !!props.height)
 </script>
 
 <template>
-  <div class="canvas-node" :class="rootClass" :style="rootStyle">
+  <div class="canvas-node" :data-kind="itemEntry(node, 'kind')" :class="rootClass" :style="rootStyle">
     <NodeResizer
       v-if="canEdit"
       :is-visible="selected"
@@ -271,5 +271,42 @@ const measured = computed(() => !!props.width && !!props.height)
 
 .canvas-node.selected.type-group {
   border-color: var(--accent);
+}
+
+/* Die Anschlüsse und der Editor bleiben die der normalen Textkarte. */
+[data-kind='uml-actor'] .shape {
+  visibility: hidden;
+}
+[data-kind='uml-initial'] .shape,
+[data-kind='uml-activation'] .shape {
+  --node-fill: var(--text);
+  --node-line: var(--text);
+}
+[data-kind='uml-final'] .shape {
+  --node-line: var(--text);
+}
+[data-kind='uml-final'] .body::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  background: currentColor;
+  border-radius: 50%;
+}
+[data-kind='uml-fork'] .shape,
+[data-kind='uml-join'] .shape {
+  transform: scaleX(0.18);
+  --node-fill: var(--text);
+}
+[data-kind='uml-package']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 38%;
+  height: 14px;
+  border: 2px solid var(--node-line);
+  border-bottom: 0;
+  background: var(--node-fill);
+  border-radius: 5px 5px 0 0;
 }
 </style>

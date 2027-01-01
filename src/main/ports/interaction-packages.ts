@@ -85,6 +85,8 @@ export interface PackageDrafts {
   ): Promise<PackageSnapshot | Refused<'failed'>>
   /** Verwirft einen Entwurf; ein unbekannter ändert nichts. */
   discard(draftId: string): Promise<void>
+  /** Löscht alle Stände dieser Interaktion (remote-control/256); eine unbekannte ändert nichts. */
+  forget(interactionId: string): Promise<void>
   /** Räumt Reste eines früheren Laufs weg (Entwürfe, halbe Stände, Dateikopien), die vor `before` (ms) entstanden. */
   sweep(before: number): Promise<void>
 }
@@ -143,4 +145,16 @@ export interface FrozenSnapshots {
     interactionId: string,
     version: number
   ): Promise<ReadonlyMap<EntryPath, Uint8Array> | Refused<'missing' | 'too-large' | 'failed'>>
+}
+
+/** Einzelne Dateien eines eingefrorenen Stands (remote-control/144), ebenso nie aus dem Arbeitsordner. */
+export interface FrozenFiles {
+  /** Ob es den Stand dieser Fassung gibt. */
+  has(interactionId: string, version: number): Promise<boolean>
+  read(
+    interactionId: string,
+    version: number,
+    entry: EntryPath,
+    limit: number
+  ): Promise<Uint8Array | Refused<'missing' | 'too-large'>>
 }

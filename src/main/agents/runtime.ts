@@ -108,7 +108,7 @@ function createInstance(
   brain: AgentBrain,
   isOpen: (environment: AbsolutePath) => boolean
 ) {
-  const { changed } = parts
+  const { changed, files } = parts
   let agent = initial
   let behavior: BehaviorNode | undefined
   /** Der Stand aus dem Projekt gilt sofort; war er aktiviert und hat sich geändert, ruht der Agent. */
@@ -150,8 +150,8 @@ function createInstance(
     return found === root
   }
 
-  const { pauses, halted, ask: askHalt, known: halts } = createPauses(parts, root, initial.id)
-  const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed, wake: wakeUp })
+  const { pauses, halted, ask: askHalt, known: halts, mayBegin } = createPauses(parts, root, initial.id)
+  const waiting = createWaiting({ world: () => memory.world, isOpen, mayBegin, halts, files, changed, wake: wakeUp })
 
   const running = createHalts(stop.signal)
 
@@ -419,7 +419,7 @@ function createInstance(
 }
 
 export interface AgentRuntime extends Pick<MinimapAgents, 'overview' | 'stop'>, Disposable {
-  /** Eine Umgebung ist in einem Fenster offen; was zurückkommt, endet, wenn sie schließt. */
+  /** Eine Umgebung ist offen, mit oder ohne Fenster (`AgentChats.mayBegin`); was zurückkommt, endet, wenn sie schließt. */
   environmentOpened(environment: AbsolutePath): Disposable
   /** In den Chats unter `root` kam eine Nachricht an. */
   messageReceived(root: AbsolutePath): void

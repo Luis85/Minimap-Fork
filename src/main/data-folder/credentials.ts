@@ -17,7 +17,16 @@ type Options = NonNullable<Parameters<DataFolder['credentials']>[2]>
 export function credentialRule(
   places: Pick<RealPlaces, 'placeOf' | 'isCheckout' | 'holds' | 'checkoutHolds'>,
   credentialFiles: () => CredentialFiles
-): Pick<DataFolder, 'credentials' | 'credentialsIn' | 'credentialNames'> {
+): Pick<DataFolder, 'credentials' | 'credentialsIn' | 'credentialNames' | 'credentialsNow'> {
+  let last: { files: string; list: CredentialList } | undefined
+  /** Die Liste, wie sie jetzt gilt; ausgewertet nur, wenn sie eine andere ist als bei der letzten Frage. */
+  function listNow(): CredentialList {
+    const now = credentialFiles()
+    const files = JSON.stringify(now)
+    if (last?.files !== files) last = { files, list: credentialList(now) }
+    return last.list
+  }
+
   /** Die Antwort für einen Pfad ab `projects`, mit Nachsehen auf der Festplatte, wo er es allein nicht sagt. */
   async function isListedAt(
     list: CredentialList,
@@ -52,7 +61,7 @@ export function credentialRule(
 
   async function credentials(path: string, caller: PathCaller, options: Options = {}): Promise<boolean> {
     if (isOwner(caller)) return false
-    const list = credentialList(credentialFiles())
+    const list = listNow()
     // Ohne Pfade in der Liste genügt der Name; das spart den Blick auf die Festplatte.
     if (!list.hasPaths && list.isListed(path)) return true
     const from = list.hasPaths ? await bothWays(options.projects ?? []) : []
@@ -63,7 +72,7 @@ export function credentialRule(
 
   async function credentialsIn(folder: string, caller: PathCaller, options: Options = {}): Promise<FileCheck> {
     if (isOwner(caller)) return () => false
-    const list = credentialList(credentialFiles())
+    const list = listNow()
     // Der Name kommt aus der Auflistung selbst: So steht er auf der Festplatte, und kein Verweis führt weiter.
     if (!list.hasPaths) return (name) => list.isListed(name)
     const [from, folders] = await Promise.all([bothWays(options.projects ?? []), namesOf(folder, options.follow)])
@@ -82,9 +91,10 @@ export function credentialRule(
   return {
     credentials,
     credentialsIn,
+    credentialsNow: listNow,
     credentialNames(caller, from) {
       if (isOwner(caller)) return () => false
-      const list = credentialList(credentialFiles())
+      const list = listNow()
       if (!from) return (path) => list.isListed(path)
       const measured: MeasuredFrom = { projects: from.projects, isOwnProject: () => false }
       return (path) => list.isListed(ABSOLUTE.test(path) ? path : `${from.folder}/${path}`, measured)

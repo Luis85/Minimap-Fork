@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
-/** Ordner, deren Dateien Tests als Daten lesen; dazu Markdown im Wurzelordner. */
-const AREA = /^(?:(docs|\.claude|\.scratch|\.minimap|\.github)\/|([^/]+\.md)$)/
+/** Ordner, deren Dateien Tests als Daten lesen, ohne die Checks des Teams; dazu Markdown im Wurzelordner. */
+const AREA = /^(?:(docs|\.claude|\.scratch|\.minimap(?!\/checks\/)|\.github)\/|([^/]+\.md)$)/
 
 /** Der Wurzelordner des Repositorys, oder ein Lesen über einen relativen Pfad (`join('.claude', …)`, `readFile('docs/…`). */
 const REPO_ROOT =
@@ -104,7 +104,11 @@ export function testSources(git, root) {
 }
 
 /** Die Regeltests, die Doku lesen: Sie laufen in einem eigenen Projekt, darum hier genannt. */
-export const DOC_RULES = ['tests/lint/adr-nummern.test.ts', 'tests/lint/plugin-removal-list.test.ts']
+export const DOC_RULES = [
+  'tests/lint/adr-nummern.test.ts',
+  'tests/lint/coding-guidelines.test.ts',
+  'tests/lint/plugin-removal-list.test.ts'
+]
 
 /**
  * Die Regeltests unter `sources`, die Doku lesen und in `DOC_RULES` fehlen, auch über eine Testhilfe. Workflows zählen

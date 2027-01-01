@@ -30,7 +30,47 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
   ['sessions.send', 'session', message],
   ['sessions.steer', 'session', message],
   ['pull-requests.list', 'project', { project }],
-  ['pull-requests.inspect', 'project', { project, id }],
+  ['remote.grants', 'project', { project }],
+  ['remote.decide-grant', 'project', { project, request: id, seen: 'a', decision: 'grant', confirmed: true }],
+  ['remote.checks', 'project', { project }],
+  ['remote.check-content', 'project', { project, name: 'lint' }],
+  ['remote.check-document', 'project', { project, name: 'dod', commit: 'a'.repeat(40) }],
+  ['remote.save-check-group', 'project', { project, title: 'Kriterien', required: true }],
+  ['remote.order-check', 'project', { project, name: 'lint', version: '1', order: 'run', confirmed: true }],
+  ['remote.access-requests', 'project', { project }],
+  [
+    'remote.decide-access',
+    'project',
+    {
+      project,
+      holder: { kind: 'client', clientId: 'codex-1' },
+      since: 1,
+      decision: 'decline',
+      confirmed: true
+    }
+  ],
+  ['pull-requests.inspect', 'project', { project, id, part: 'sessions' }],
+  [
+    'remote.change-pull-check',
+    'project',
+    { project, order: { pull: id, change: { kind: 'remove', name: 'lint', revision: 'r1' }, confirmed: true } }
+  ],
+  [
+    'remote.link-pull-tickets',
+    'project',
+    { project, order: { pull: id, link: ['.scratch/a/issues/01-a.md'], unlink: [] } }
+  ],
+  ['remote.arrange-pull', 'project', { project, pull: id, spot: { how: 'top' }, seen: [id] }],
+  ['remote.rank-backlog', 'project', { project, kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }],
+  ['remote.report-view', undefined, { shown: true, session, step: 3 }],
+  ['remote.mark-read', 'session', { session, sequence: 3 }],
+  [
+    'remote.answer-question',
+    'session',
+    { session, question: 'q1', answer: { version: 1, eventId: 'e1', action: 'own', text: 'Später' } }
+  ],
+  ['remote.routines', 'project', { project, action: { kind: 'list' } }],
+  ['remote.assign-agent', 'session', { session, more: [id], agent: 'agent:design' }],
   ['remote.screen', 'session', { session }],
   ['remote.input', 'session', { ...message, kind: 'prompt' }],
   ['sessions.answer', 'session', { session, action: { ...run, decision: 'approve', requestId: 'A', actionId: 'B' } }],
@@ -41,8 +81,8 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
 ]
 
 describe('Eingaben der Geräte am Tor (E200)', () => {
-  it('kennt genau die 17 Operationen', () => {
-    expect(Object.keys(deviceInputs)).toHaveLength(17)
+  it('kennt genau die 35 Operationen', () => {
+    expect(Object.keys(deviceInputs)).toHaveLength(35)
     expect(new Set(Object.keys(deviceInputs))).toEqual(new Set(cases.map(([name]) => name)))
   })
   it.each(cases)('%s übernimmt genau das vorgesehene Ziel', (name, target, input) => {
@@ -50,7 +90,8 @@ describe('Eingaben der Geräte am Tor (E200)', () => {
     if (!schema) throw new Error(name)
     expect(v.parse(schema, input)).toEqual(input)
     if (target) expect(v.safeParse(schema, { ...input, [target]: undefined }).success).toBe(false)
-    expect(v.safeParse(schema, { ...input, ...(target === 'session' ? { project } : { session }) }).success).toBe(false)
+    const foreign = target === 'session' || 'session' in input ? { project } : { session }
+    expect(v.safeParse(schema, { ...input, ...foreign }).success).toBe(false)
     expect(v.safeParse(schema, { ...input, path: '/privat' }).success).toBe(false)
   })
   it.each(['', 'pullRequests.inspect', 'pullRequests.list', 'sessions.end', 'constructor', '__proto__', 'toString'])(

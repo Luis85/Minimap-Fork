@@ -9,11 +9,12 @@
  * zu einem anderen Bestand, beginnt sie neu. Eine Rücksicherung des ganzen Ordners samt Merkdatei
  * erkennt Minimap nicht.
  */
-import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
 import { idSchema } from '../../../shared/work-contexts/model'
+import { writeJsonFile } from '../app-data/json-file'
 import { transaction } from './work-context-schema'
 import { rowOf } from './work-context-rows'
 import { deleteAgain } from './work-context-deletion'
@@ -32,7 +33,8 @@ const RECORDED: ReadonlySet<WorkContextRequest['op']> = new Set([
   'delete-context',
   'revoke',
   'revoke-source',
-  'unlink-source'
+  'unlink-source',
+  'forget-sessions'
 ])
 export const recordsRemovals = (op: WorkContextRequest['op']) => RECORDED.has(op)
 
@@ -74,8 +76,7 @@ export function recordRemovals(db: DatabaseSync, file: string): void {
   ])
   const marker: Marker = { ...store, contexts: [...contexts], grants: [...grants] }
   try {
-    writeFileSync(`${file}.tmp`, JSON.stringify(marker))
-    renameSync(`${file}.tmp`, file)
+    writeJsonFile(file, marker, { compact: true })
   } catch {
     // Die Löschung selbst ist schon dauerhaft; die Merkdatei holt das nächste Löschen nach.
   }

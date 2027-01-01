@@ -48,6 +48,8 @@ interface ConfirmHow {
   beforeAsk?: () => void
   /** Ginge der Weg jetzt noch? Sonst bleibt auch nach „Verwerfen“ alles, wie es ist. */
   goes?: () => boolean
+  /** Läuft mit der Zustimmung, bevor eine neue Eingabe sie widerrufen kann. */
+  approved?: () => void
 }
 
 async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
@@ -73,6 +75,9 @@ export const useEditingStore = defineStore('editing', () => {
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
   type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
+  /** Was gegen ein stilles Ende der App spricht, ohne dass beim Schließen jemand danach fragt (remote-control/121). */
+  const holds: (() => boolean)[] = []
+  const addHold = (hold: () => boolean): void => void holds.push(hold)
   /** Die Nummer der Frage, nach der das Fenster neu lädt statt zu schließen. */
   let announcedReload: number | undefined
 
@@ -100,19 +105,18 @@ export const useEditingStore = defineStore('editing', () => {
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
         return false
     // Steht die Rückfrage dieses Fensters, fragt der Hauptprozess nicht zusätzlich.
-    const allowed = await confirmLeave('all', {
+    return confirmLeave('all', {
       drafts,
-      beforeAsk: () => api.app.checkingLeave({ requestId })
+      beforeAsk: () => api.app.checkingLeave({ requestId }),
+      approved: () => revokeOnInput(revoke)
     })
-    if (allowed) revokeOnInput(revoke)
-    return allowed
   }
 
   /** Bis das Fenster geht, fragen womöglich noch andere: Wer solange weiterschreibt, widerruft die Zustimmung. */
   let stopWaiting: (() => void) | undefined
   function revokeOnInput(revoke: () => void): void {
-    const known = leaving.openTexts()
-    const isNewer = (): boolean => [...leaving.openTexts()].some(([path, text]) => known.get(path) !== text)
+    const known = leaving.openInputs()
+    const isNewer = (): boolean => [...leaving.openInputs()].some(([path, input]) => known.get(path) !== input)
     const stop = watch(
       isNewer,
       (newer) => {
@@ -224,8 +228,9 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
-  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
-  const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
+  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. Eine offene Rückfrage zählt mit. */
+  const windowUnsaved = (): boolean =>
+    !!asking.value || hasUnsaved() || [...leaveChecks.values(), ...holds].some((unsaved) => unsaved())
 
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
   function dirtyIn(panes: PaneScope): DirtyFile[] {
@@ -351,6 +356,7 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    addHold,
     onStay,
     asking,
     register,

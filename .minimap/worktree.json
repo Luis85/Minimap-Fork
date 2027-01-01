@@ -1,0 +1,6 @@
+{
+  "setup": {
+    "posix": ["node scripts/install/prepare-worktree.mjs"],
+    "windows": ["npm ci"]
+  }
+}

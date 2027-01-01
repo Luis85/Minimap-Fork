@@ -1,7 +1,7 @@
 /** Was ein anderer als der Besitzer von einem Pull Request sieht (git/14): Nur das Gesperrte fehlt, alles Offene bleibt. */
 import { describe, expect, it, vi } from 'vitest'
 import { changedFiles } from '@src/main/pull-requests/changed-files'
-import { inspectionSeen, pullRequestSeen } from '@src/main/pull-requests/seen-pull-request'
+import { inspectionSeen, pullRequestSeen, pullRequestsSeen } from '@src/main/pull-requests/seen-pull-request'
 import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { credentialList } from '@src/shared/credential-list'
 import type { CheckoutView, RepositoryView } from '@src/main/ports/repository-view'
@@ -24,7 +24,8 @@ const view: RepositoryView = {
   shutEntry: shut,
   shutFolder: async (folder) => folder.startsWith('/projekt/daten'),
   naming: async () => () => false,
-  at: async () => checkout
+  at: async () => checkout,
+  forList: () => view
 }
 const seen = (more: Partial<PullRequest>) => pullRequestSeen(recorded('pr', more).pr, view)
 
@@ -53,6 +54,25 @@ describe('Beschreibung und Blocker', () => {
     shut.mockClear()
     await seen({ tickets: [OPEN], description: `- \`${OPEN}\`\n`.repeat(50) + `/${'a/'.repeat(50_000)}issues/x.md` })
     expect(shut).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Mehrere auf einmal (remote-control/373)', () => {
+  const description = `- \`${OPEN}\`\n- \`${SHUT}\``
+
+  it('fragt nach einem Pfad, den viele nennen, nur einmal und kürzt trotzdem jeden', async () => {
+    shut.mockClear()
+    const many = Array.from({ length: 20 }, (_, index) => recorded(`pr-${index}`, { description }).pr)
+    const all = await pullRequestsSeen(many, view)
+    expect(all.map((pr) => pr.description)).toEqual(many.map(() => `- \`${OPEN}\``))
+    expect(shut).toHaveBeenCalledTimes(2)
+  })
+
+  it('misst jeden an seiner eigenen Arbeitskopie', async () => {
+    const at = vi.fn(async (folder: string | null) => (folder === '/projekt/zu' ? undefined : checkout))
+    const prs = [null, '/projekt/zu', '/projekt/offen'].map((worktree) => recorded('pr', { description, worktree }).pr)
+    const all = await pullRequestsSeen(prs, { ...view, at })
+    expect(all.map((pr) => pr.description)).toEqual([`- \`${OPEN}\``, '', `- \`${OPEN}\``])
   })
 })
 

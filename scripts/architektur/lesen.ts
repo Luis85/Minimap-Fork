@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { oder, systemLauf, vorhanden, type SystemLauf } from '../lib/system-lauf.ts'
 import { ticketAus } from '../lieferweg/weg.ts'
 import { ticketDatei } from '../werkbank/lesen.ts'
+import { werteAus } from './kennzahlen.ts'
 import { abschnittAus, type ArchitekturAngaben } from './stand.ts'
 
 const DOKUMENT = 'docs/architecture.md'
@@ -19,7 +20,7 @@ async function juengsterBericht(root: string): Promise<ArchitekturAngaben['beric
   const letzter = berichte.toSorted((a, b) => b.datum.localeCompare(a.datum))[0]
   if (!letzter) return null
   const text = await readFile(join(root, letzter.pfad), 'utf8')
-  return { ...letzter, plan: /^## Verbesserungsplan\s*$/m.test(text) }
+  return { ...letzter, plan: /^## Verbesserungsplan\s*$/m.test(text), ...vorhanden({ werte: werteAus(text) }) }
 }
 
 /** Der Stand eines ADR steht in der Zeile mit dem Datum unter dem Titel. */

@@ -4,7 +4,7 @@ import { nativeHistoryEntry } from '@src/main/ports/native-history'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { searchTurns } from '@src/main/ipc/plugins/harness-details/search'
 import { readTurns } from '@src/main/ipc/plugins/harness-details/turns'
 import { attachEvidence } from '@src/main/ipc/plugins/harness-details/evidence'
@@ -76,8 +76,9 @@ it('folgt nur gemeldeten Umbenennungen im Projekt und findet den ersten Zug nach
   const data = nativeAppData()
   const foreign = fixture('b26ed63f-8ae6-4daa-9320-9e234eacb756', 'src/new.ts')
   foreign.environment = foreign.cwd = absolutePath('/other')
-  jsonNativeHistory(data).replace([fixture(), fixture(second, 'src/new.ts', 300, 'src/old.ts'), foreign])
-  const saved = jsonNativeHistory(data).load()
+  const written = memoryHistory(data)
+  for (const entry of [fixture(), fixture(second, 'src/new.ts', 300, 'src/old.ts'), foreign]) written.save(entry)
+  const saved = memoryHistory(data).load()
   if ('reason' in saved) throw Error(saved.reason)
   const find = (options: Partial<TurnQuery>) =>
     searchTurns(root, saved.value, { ...query, path: 'src/new.ts', ...options }, defaultPolicy())
@@ -125,8 +126,8 @@ it('grenzt Speicher nach Alter und Größe ein und nennt die betroffenen Session
 })
 it('verwirft veraltete Vorschauen und rollt Speicherfehler zurück, ohne den Chat zu löschen', async () => {
   const data = nativeAppData()
-  const history = jsonNativeHistory(data)
-  history.replace([fixture(), fixture(second, 'src/new.ts')])
+  const history = memoryHistory(data)
+  for (const entry of [fixture(), fixture(second, 'src/new.ts')]) history.save(entry)
   const registry = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
   const entries = registry.relations(root)
   if ('reason' in entries) throw Error(entries.reason)
@@ -155,7 +156,6 @@ it('verwirft veraltete Vorschauen und rollt Speicherfehler zurück, ohne den Cha
     manageLogs({ ...core, settings: core.settings as never }, entries.value, root, { ...confirm, selected: [] })
   ).toEqual({ reason: 'stale' })
   expect(apply()).toHaveProperty('value')
-  registry.saveLinks()
   registry.dispose()
   const next = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
   const after = next.relations(root)
@@ -167,4 +167,16 @@ it('verwirft veraltete Vorschauen und rollt Speicherfehler zurück, ohne den Cha
     (await searchTurns(root, after.value, { ...query, text: 'Beispiel' }, defaultPolicy())).hits.map((h) => h.session)
   ).toEqual([second])
   next.dispose()
+})
+it('nennt je Lauf seine eigenen Kosten, obwohl Claude die Summe der Session meldet (remote-control/229)', () => {
+  const entry = fixture()
+  Object.assign(entry.conversation.snapshot, { providerId: 'claude' })
+  const [one] = entry.conversation.history
+  const later = structuredClone(one!)
+  later.commandId = 'two'
+  for (const event of later.events) if (event.kind === 'usage') event.costUSD = 1.5
+  entry.conversation.history.splice(1, Infinity, later)
+  const { rows, detail } = readTurns([entry], { session: first })
+  expect(rows.map((row) => row.metrics?.cost)).toEqual([0.5, 1])
+  expect(detail?.costUSD).toBe(0.5)
 })

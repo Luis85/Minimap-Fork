@@ -57,7 +57,7 @@ import { runServe, type ServeParts } from './minimap-serve'
 import { runStop } from './minimap-stop'
 import { runToken } from './minimap-token'
 import { ownRefusal, terminalRefusal } from './own-command'
-import { readFolders } from './serve-folders'
+import { readServeChoice } from './serve-folders'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
 type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
@@ -111,7 +111,7 @@ async function offeredOf(
     : operations.filter(({ id }) => offered.includes(id))
 }
 
-/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` nimmt `--folder` und `--help`, `stop` nur `--help`. */
+/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` nimmt `--folder`, `--remote`, `--pair` und `--help`, `stop` nur `--help`. */
 async function ownCommand(
   name: CliOwnCommand,
   { serve, ...run }: MinimapCliRun & { serve: ServeParts },
@@ -121,11 +121,16 @@ async function ownCommand(
   const rest = run.argv.slice(1)
   if (rest.some((argument) => argument === '--help' || argument === '-h'))
     return { stdout: cliOwnHelp(words, name), stderr: '', exitCode: 0 }
-  const folders = readFolders(rest)
-  if (!folders || (name === 'stop' && folders.length > 0)) return cliOutput(refusedReply('invalid-input'), false, words)
-  if (name === 'serve') return runServe(serve, words, { folders, cwd: run.cwd })
-  const refusal = terminalRefusal(run)
-  return refusal ? ownRefusal(refusal, words) : runStop(serve, words)
+  const choice = readServeChoice(rest)
+  if (!choice || (name === 'stop' && choice.folders.length > 0))
+    return cliOutput(refusedReply('invalid-input'), false, words)
+  // Freigeben darf nur der Mensch am Terminal (ADR 0063): Die Frage nach einem Gerät braucht Eingabe und Ausgabe dort.
+  const human = name === 'stop' || choice.remote
+  const refusal = human
+    ? (terminalRefusal(run) ?? (choice.remote && !serve.input ? 'no-terminal' : undefined))
+    : undefined
+  if (refusal) return ownRefusal(refusal, words)
+  return name === 'serve' ? runServe(serve, words, { ...choice, cwd: run.cwd }) : runStop(serve, words)
 }
 
 type CliRequest = ReturnType<typeof parseCli>

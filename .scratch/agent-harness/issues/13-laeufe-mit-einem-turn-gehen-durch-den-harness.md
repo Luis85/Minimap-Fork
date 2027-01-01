@@ -50,3 +50,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 App und Autopilot können dasselbe Profil nutzen (ADR 0059). Der offene Umschlag des Registers merkt sich je laufendem Einzelturn die Prozesskennung, getrennt von den streng geprüften Zeilen. Beim Start zählt nur ein nachgewiesenes Ende des Prozesses. Fehlt bei Altbestand die Kennung, ist der Zugriff verweigert oder die Kennung wieder in Gebrauch, bleibt der Eintrag offen. Beendete Turns verlieren die Zuordnung. Das Vergessen des Ordners nimmt sie ebenfalls mit.
 
 Drei Gegenproben mit zwei Kernen waren vor der Korrektur rot, zwei weitere bei gleichzeitigem Umbenennen in beiden Schreibreihenfolgen. Ein bestätigtes Ende bleibt nun erhalten. Linux mit zwei simulierten Prozessen und dem echten Profiladapter, 97 Tests bestanden. Alle sechs Fälle in `session-owners.test.ts` einschließlich des zusätzlichen Profiltests sind grün.
+
+### 29.12.2026 · Kriterium 4: Ja des Nutzers
+
+- Der Nutzer beantwortete die Frage, ob seine Antwort den Agenten von selbst weiterarbeiten lassen darf, wenn der nicht mehr wartet, mit „Ja, von selbst“; es gilt am Handy und am Rechner. Anlass war sein Wunsch: „interaktionen müssen auch am handy über remote-control funktionieren, keine überraschungen für den user wenn er das gerät wechselt“.
+- Damit wird aus der Erlaubnis für ein einzelnes Ereignis (`deliveryGrant`, Q28, E147) eine dauerhafte Regel. Gebaut in remote-control/432: `src/main/device-sessions/answer-delivery.ts` sendet den Hinweis über `sessions.send`; `InteractionReach` gibt es nicht mehr. Abgehakt wird das Kriterium nach der Prüfung von 432.

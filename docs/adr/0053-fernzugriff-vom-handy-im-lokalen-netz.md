@@ -10,16 +10,18 @@
 - **Nur im lokalen Netz.** Er bindet an eine private IPv4-Adresse, Port 47831, spricht nur HTTPS und richtet keinen Weg ins Internet ein.
 - **Kopplung statt Konto.** Ein Code aus sechs Ziffern gilt einmal und 30 Minuten und endet nach fünf falschen Eingaben, die Kopplung 90 Tage, höchstens 16 Geräte. Auf dem Rechner liegt nur ein Prüfwert des Zugangs.
 - **Rechte je Gerät, vergeben nur am Rechner.** Lesen und Senden gehören zur Kopplung. „Freigaben und Terminaleingaben“ und „Sessions starten“ sind eigene Rechte, anfangs aus. Ein Entzug wirkt sofort.
-- **Weniger als am Rechner.** Vom Handy starten nur „Nur lesen“ und „Mit Freigabe“. Projekte ohne Fenster sind nur lesbar. An Pull Requests ändert das Handy nichts außer der Verknüpfung einer dort gestarteten Session.
+- **Weniger als am Rechner.** Vom Handy starten nur „Nur lesen“ und „Erst fragen“: Jede Dateiänderung und jeder Befehl braucht eine Freigabe, einmal, für genau diesen Befehl oder mit „Alles erlauben“ für alles, bis es jemand zurücknimmt. „Alles erlauben“ braucht beide Zusatzrechte, auch beim Start, ist am Chat gespeichert und lässt sich zurücknehmen; der Anbieter läuft weiter im fragenden Profil, die Freigaben erteilt Minimap nach denselben Prüfungen wie bei einem Klick. Ausnahme: Im Gespräch zu einer Idee ändert der Agent Dateien ihres eigenen Worktrees ohne Rückfrage, außer den Einstellungen von Git und Agenten. Projekte ohne Fenster sind nur lesbar. An Pull Requests kann das Handy eine dort gestartete Session verknüpfen, den Entwurf einer Idee anlegen und nachführen und ihn dem Autopiloten übergeben ([ADR 0062](0062-uebergabe-an-den-autopiloten-ueber-github.md)); alles andere nicht.
+- **Fragen der Agenten beantwortet nur, wer Freigaben erteilen darf** (remote-control/431), am Handy wie im Fenster; auch Ablehnen ist eine Antwort. Agenten, CLI und Client-Tokens antworten nicht, und eine Antwort ist nie die Freigabe für ein Werkzeug.
 - **Der Rechner entscheidet.** Jede Regel prüft der Hauptprozess, die Handyseite blendet nur aus. Er nennt Kennungen statt Pfade.
 - **Die Handyseite ist ein eigenes Bündel** (`out/phone`) aus Tokens, Texten und Komponenten der App, ohne Stores und ohne den Vertrag des Fensters, unter einer Inhaltsrichtlinie ohne fremde Quellen.
+- **Eigene Seiten der Agenten laufen abgeschottet** (remote-control/144), etwa ein Clickdummy. Die Richtlinie der Handyseite lässt dafür nur Rahmen unter `/draft/` zu. Der Rahmen gibt der Seite keinen Ursprung, ihre eigene Richtlinie nur ihre eigenen Dateien; Titel und „Zurück“ liegen außerhalb. Er schickt keinen Zugang mit, darum steht in der Adresse eine zufällige Karte: für ein Gerät, eine Seite und eine Fassung, bis zehn Minuten nach dem letzten Lesen oder bis zum Entzug. Ausgeliefert wird nur der Stand, den die Veröffentlichung geprüft und eingefroren hat.
 
 **Warum.** Unterwegs lesen, antworten und beginnen, ohne einen Dienst dazwischen und ohne die Projekte aus dem Haus zu geben. Eigene Rechte halten den Schaden eines verlorenen Handys klein.
 
 **Verworfen.**
 
 - **Relais oder Tunnel ins Internet:** ein fremder Dienst zwischen Handy und Projekt.
-- **Dieselben Berechtigungen wie am Rechner:** Ein Lauf ohne Rückfragen braucht jemanden, der davor sitzt.
+- **Dieselben Berechtigungen wie am Rechner:** „Arbeitsordner freigeben“ und „Ohne Rückfragen“ schalten die Rückfragen beim Anbieter ab; Minimap könnte sie dann weder prüfen noch mitten im Lauf zurücknehmen.
 - **Die Seite als Zeichenkette im Hauptprozess** (vorher): eigene Farben und Texte, von keinem Werkzeug geprüft.
 
 **Offen.** Die Protokollfrage ist mit E149 entschieden. Das Handy behält sein schmales HTTPS-Protokoll. Hinter der Anmeldung laufen alle fachlichen Aufrufe mit der Kennung des Geräts durch das gemeinsame Tor. Nach E208 beschreibt [ADR 0054](0054-http-auf-loopback-als-gesicht-des-katalogs.md) die Seite des Tors. Diese Entscheidung beschreibt Server, Kopplung und Adressen.
@@ -29,4 +31,5 @@
 - Ein Auftrag in einer Terminal-Session ohne Rückfragen kann Befehle im Konto des Nutzers ausführen. Er zählt als Eingabe des Nutzers. Den Zugang schützen der Einmalcode beim Koppeln und danach das Gerätetoken. Das ist kein autonomer Lauf (E167).
 
 - Wer im selben Netz den Code sieht, solange er gilt, kann koppeln. Der kurze Code lässt sich abtippen; erraten lässt er sich höchstens mit 5 zu 1 000 000 je Einladung. Dafür kann jemand im Netz eine Einladung mit falschen Codes beenden; am Rechner gibt es dann eine neue. Ohne eigenes Zertifikat muss der Nutzer den Fingerabdruck selbst vergleichen.
+- Eine Inhaltsrichtlinie sperrt WebRTC nicht in jedem Browser, wie schon in der HTML-Vorschau ([ADR 0018](0018-html-vorschau-fuehrt-skripte-im-abgeschotteten-rahmen-aus.md)). Eine eigene Seite könnte darüber höchstens nach außen geben, was sie selbst weiß: Zugang, Chats und Dateien des Projekts kennt sie nicht.
 - Eine neue Fähigkeit des Handys braucht ein Recht oder die Aussage, dass Lesen genügt, und einen Test, der sie ohne dieses Recht direkt aufruft.

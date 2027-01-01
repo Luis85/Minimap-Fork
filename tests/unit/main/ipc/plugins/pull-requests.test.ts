@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest'
 import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
 import { absolutePath } from '@src/shared/brands'
 import { pullRequests } from '@src/shared/contract/pull-requests'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { startSwitched } from '@tests/support/switched-plugins'
@@ -15,8 +16,11 @@ function setUp(environment: { sandbox?: true } | null) {
     git: {},
     settings: { get: vi.fn(), onSet: () => () => undefined },
     files: {},
+    watcher: fakeFileWatcher(),
     prProfile: {},
     workflows: {},
+    opener: { openEnvironments: () => [] },
+    chatWakes: { onSaved: () => ({ dispose: () => {} }) },
     workContexts: { projectId: async () => ({ value: 'projekt' }) },
     board: {},
     boardConfig: {},

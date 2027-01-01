@@ -24,6 +24,10 @@ Stand <Datum>, auf `<Commit>`. Umfang: <ganzer Abschnitt oder Ebenen>. Letzte Pr
 | Befund | Stand |
 | --- | --- |
 
+## Kennzahlen
+
+<Ausgabe von `npm run architektur -- --metriken`, Abschnitt „Kennzahlen“, samt der Zeile `<!-- kennzahlen: … -->`; dazu ein Satz, was sich warum bewegt hat>
+
 ## Verbesserungsplan
 
 | Nr. | Schritt | Hilft Treiber | Ticket | Woran man es sieht | Am Zug |
@@ -39,4 +43,5 @@ Bewusst nicht: <was liegen bleibt, je mit Grund>
 - **Art:** `Abweichung`, `Fehlt noch`, `Druckstelle` oder `Ziel überholt`.
 - **Beleg:** `nachgelesen` (der ganze Weg im Code), `gemessen` (Befehl mit Ergebnis) oder `vermutet`.
 - **Stand:** `gelöst`, `offen` oder `nur dem Wortlaut nach gelöst` (die Datei gibt es, der alte Weg wird weiter benutzt).
+- **Kennzahlen** sind Hinweise, wo man hinsieht, kein Ziel und kein Befund für sich. Aus der Zeile `<!-- kennzahlen: … -->` liest der Befehl den Vergleich für den nächsten Bericht; darum unverändert übernehmen.
 - Ein alter Bericht bleibt, wie er war. Ein Verbesserungsplan gilt, bis der nächste Bericht ihn ablöst.

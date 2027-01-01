@@ -38,6 +38,13 @@ interface Built {
   hosted: ReturnType<typeof hostOf>
   /** Das Menü der App; es entsteht erst nach den Routen, darum erst beim Aufruf gefragt. */
   appMenu: () => AppCommands
+  aroundUpdate: RouteDependencies['aroundUpdate']
+  openProject: RouteDependencies['openProject']
+  serveShare?: RouteDependencies['serveShare']
+  agentBranches: RouteDependencies['agentBranches']
+  agentWakes: RouteDependencies['agentWakes']
+  askForPages: RouteDependencies['askForPages']
+  linkOwnChat: RouteDependencies['linkOwnChat']
 }
 
 /** Was eine Route unter demselben Namen bekommt, wie der Zusammenbau es hält. */
@@ -114,6 +121,7 @@ export function routeRequests(built: Built): void {
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
+    routineFile: profile.routines,
     isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
     commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,
@@ -130,6 +138,7 @@ export function routeRequests(built: Built): void {
     agentAccess: window.agentApi.agentAccess,
     // Das nackte Tor: Der Schalter `mcpServerMinimap` gilt Tür und Server, nicht dem Fenster (agenten-zugriff/43).
     agentGate: window.agentApi.gate.forWindow,
+    extensionGate: window.agentApi.gate.forExtension,
     deviceGate: window.agentApi.gate.forDevice,
     clientTokens: window.agentApi.clientTokens,
     devices: window.agentApi.devices,
@@ -151,6 +160,13 @@ export function routeRequests(built: Built): void {
     sessionIdOf: work.sessions.sessionIdOfAttachId,
     sessions: work.actions,
     ...nativeTools(parts),
+    aroundUpdate: built.aroundUpdate,
+    openProject: built.openProject,
+    serveShare: built.serveShare,
+    agentBranches: built.agentBranches,
+    agentWakes: built.agentWakes,
+    askForPages: built.askForPages,
+    linkOwnChat: built.linkOwnChat,
     windows: {
       showStartPage: window.windows.showStartWindow,
       showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

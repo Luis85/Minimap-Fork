@@ -28,7 +28,8 @@ import type {
   WorkContext,
   WorkContextAccess,
   WorkContextRevision,
-  WorkContextSummary
+  WorkContextSummary,
+  WorkContextUpdate
 } from '../../shared/work-contexts/model'
 import type {
   DraftInput,
@@ -66,6 +67,7 @@ import { continuationMethods, type WorkContextContinuations } from './continuati
 import { exchangeMethods, type ExchangeFiles, type WorkContextExchange } from './exchange'
 import { importMethods, type WorkContextImport } from './exchange-import'
 import { createExchangeQueue } from './exchange-queue'
+import { contextChanges, type ContextChange } from './changes'
 import { deletionMethods, type WorkContextDeletion } from './deletion'
 
 type Access<T> = Promise<WorkContextAccess<T>>
@@ -80,7 +82,7 @@ interface WorkContextView extends DerivationAccess {
   revision(environment: string, id: string, revision: number): Access<WorkContextRevision>
   history(environment: string, id: string): Access<HistoryItem[]>
   /** Ein Agent schreibt mit seiner eigenen Herkunft; die mitgegebene gilt nur für den Nutzer. */
-  update(environment: string, id: string, change: WorkContextChange): Access<WorkContext>
+  update(environment: string, id: string, change: WorkContextChange): Access<WorkContextUpdate>
   drafts(environment: string, id: string): Access<WorkContextDraftState[]>
   saveDraft(environment: string, id: string, draft: DraftInput): Access<WorkContextDraftState>
   discardDraft(environment: string, id: string, draftId: string, draftSaved?: number): Access<true>
@@ -119,13 +121,18 @@ export interface WorkContexts
   gate: ContextGate
   /** Nach jeder Abrechnung eines Versands (58, 63, 70), damit offene Fenster neu laden. */
   onSettled(listener: (change: SettledChange) => void): Disposable
+  /** Nach jeder gespeicherten Änderung am Inhalt und jedem Entzug, gleich wer sie auslöste (remote-control/239). */
+  onChanged(listener: (change: ContextChange) => void): Disposable
+  /** Der Nutzer löschte diese Sessions: In keinem Projekt hängt noch etwas an ihnen (remote-control/382). */
+  forgetSessions: WorkContextStore['forgetSessions']
   /** Der Zugang für genau diesen Empfänger; ohne ihn gibt es keinen. */
   as(recipient: Recipient): WorkContextView
   /** Abschnittsrechte und Freigaben eines Stands; nur für den Nutzer. */
   access(environment: string, id: string): Access<AccessState>
   setSectionRight(environment: string, id: string, right: SectionRight): Access<AccessState>
   grant(environment: string, id: string, grant: NewGrant): Access<Grant>
-  revoke(environment: string, id: string, grantId: string): Access<Grant>
+  /** `cleanup`: Minimap räumt die Freigabe einer beendeten Bindung weg; das ist kein Entzug durch den Nutzer. */
+  revoke(environment: string, id: string, grantId: string, by?: 'cleanup'): Access<Grant>
   /** Struktur der Abschnitte (Ticket 54); nur für den Nutzer, Inhalt und Rechte bleiben unberührt. */
   structure(environment: string, id: string): Access<SectionLayout[]>
   setSection(environment: string, id: string, change: SectionChange): Access<SectionLayout[]>
@@ -186,6 +193,7 @@ export function createWorkContexts(
     return !('reason' in project) && (await closed(project.facts.anchorPath)) ? { reason: 'unavailable' } : project
   }
   const inProject = projectMethod(projectOf)
+  const { onChanged, telling } = contextChanges()
   /** Entwürfe und Anlegen bleiben beim Nutzer; ein anderer Empfänger erhält den Grund. */
   function ownerOnly<A extends unknown[], T>(
     recipient: Recipient,
@@ -208,8 +216,12 @@ export function createWorkContexts(
       read: inProject((projectId, id: string) => store.read(projectId, id, as())),
       revision: inProject((projectId, id: string, revision: number) => store.revision(projectId, id, revision, as())),
       history: inProject((projectId, id: string) => store.history(projectId, id, as())),
-      update: inProject((projectId, id: string, change: WorkContextChange) =>
-        store.update(projectId, id, author(change), as())
+      update: telling(
+        'content',
+        inProject((projectId, id: string, change: WorkContextChange) =>
+          store.update(projectId, id, author(change), as())
+        ),
+        { by: recipient }
       ),
       drafts: ownerOnly(recipient, (projectId, id: string) => store.drafts(projectId, id)),
       saveDraft: ownerOnly(recipient, (projectId, id: string, draft: DraftInput) =>
@@ -225,14 +237,18 @@ export function createWorkContexts(
       compare: inProject((projectId, id: string, from: number, to: number) =>
         store.compare(projectId, id, from, to, as())
       ),
-      restore: inProject((projectId, id: string, input: RestoreInput) =>
-        store.restore(projectId, id, author(input), as())
+      restore: telling(
+        'content',
+        inProject((projectId, id: string, input: RestoreInput) => store.restore(projectId, id, author(input), as())),
+        { by: recipient }
       ),
       check: inProject((projectId, id: string, purpose: AccessPurpose, section?: string) =>
         store.check(projectId, id, as(), purpose, section)
       ),
-      contribute: inProject((projectId, id: string, input: ContributionInput) =>
-        store.contribute(projectId, id, input, as())
+      contribute: telling(
+        'content',
+        inProject((projectId, id: string, input: ContributionInput) => store.contribute(projectId, id, input, as())),
+        { by: recipient, effective: ({ applied }) => applied > 0 }
       ),
       // Ableitungen (Ticket 64): ein Agent erstellt nie neu, nur der Nutzer ersetzt.
       ...derivationAccess(store, projectSeen, recipient, now)
@@ -245,12 +261,17 @@ export function createWorkContexts(
   const announce = (change: SettledChange) => {
     for (const listener of settledListeners) listener(change)
   }
+  const suggestions = suggestionMethods(store, projectOf)
+  const imports = importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths)
   const continuations = continuationMethods(store, projectOf, now, announce)
   return {
     as: view,
     ...links,
     ...assignmentMethods(store, files, projectOf),
-    ...suggestionMethods(store, projectOf),
+    ...suggestions,
+    accept: telling('content', suggestions.accept),
+    onChanged,
+    forgetSessions: (gone) => store.forgetSessions(gone),
     ...sessions,
     ...events,
     // Ein Sessionwechsel prüft den bisherigen Stand mit derselben Regel wie die Automatik (Ticket 62).
@@ -263,7 +284,10 @@ export function createWorkContexts(
     ...knowledgeSourceMethods(store, projectOf, announce, projectForAgent),
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
-    ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
+    ...imports,
+    importApply: telling('content', imports.importApply, {
+      effective: (outcome, _checkout, { expect }) => outcome.kind === 'imported' && outcome.revision > expect.revision
+    }),
     ...deletionMethods(store, projectOf, exchangeFiles),
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.
@@ -277,11 +301,17 @@ export function createWorkContexts(
     archive: inProject((projectId) => store.list(projectId, undefined, true)),
     setState: inProject((projectId, id: string, action: LifecycleAction) => store.setState(projectId, id, action)),
     access: inProject((projectId, id: string) => store.access(projectId, id)),
-    setSectionRight: inProject((projectId, id: string, right: SectionRight) =>
-      store.setSectionRight(projectId, id, right)
+    setSectionRight: telling(
+      'access-revoked',
+      inProject((projectId, id: string, right: SectionRight) => store.setSectionRight(projectId, id, right)),
+      { effective: (_state, { role }) => role === 'private' }
     ),
     grant: inProject((projectId, id: string, grant: NewGrant) => store.grant(projectId, id, grant)),
-    revoke: inProject((projectId, id: string, grantId: string) => store.revoke(projectId, id, grantId)),
+    revoke: telling(
+      'access-revoked',
+      inProject((projectId, id: string, grantId: string, _by?: 'cleanup') => store.revoke(projectId, id, grantId)),
+      { effective: (_grant, _id, by) => by !== 'cleanup' }
+    ),
     structure: inProject((projectId, id: string) => store.structure(projectId, id)),
     setSection: inProject((projectId, id: string, change: SectionChange) => store.setSection(projectId, id, change)),
     moveSection: inProject((projectId, id: string, section: string, position: number) =>

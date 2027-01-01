@@ -26,8 +26,10 @@ it('die Operationen des Katalogs', () => {
     ...gitOperations,
     ...gitWorktreeOperations,
     ...gitShowOperations,
+    // Ohne ihre Dateien: Diese Prüfung muss auch ohne diese Erweiterungen übersetzen.
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('canvas.')),
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('checks.')),
     ...interactionOperations,
-    // Ohne ihre Datei: Diese Prüfung muss auch ohne die Erweiterung übersetzen.
     ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.'))
   ])
 })

@@ -1,3 +1,4 @@
+import { savedChats } from '@tests/fakes/native-history'
 import { describe, expect, it, vi } from 'vitest'
 import { native } from '@src/shared/contract/native'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -72,11 +73,10 @@ describe('Native Sessions am Router', () => {
     const { a, data, open } = setup()
     const { sessionId } = await open()
     const again = setup('wait', data)
-    vi.spyOn(data, 'read')
-      .mockReturnValueOnce({ ok: false, reason: 'corrupt' })
-      .mockReturnValueOnce({ ok: false, reason: 'unsupported-version' })
-    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'corrupt' })
-    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'unsupported-version' })
+    const read = vi.spyOn(data, 'read').mockReturnValue({ ok: false, reason: 'io' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'storage' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'storage' })
+    read.mockRestore()
     expect(await again.call(native.overview, undefined, a)).toMatchObject({ sessions: [{ id: sessionId }] })
     const close = vi.spyOn(again.provider, 'close')
     expect(await again.call(native.close, sessionId, a)).toEqual({ value: true })
@@ -336,5 +336,5 @@ it('liefert die Erlaubnis für die Session nur mit dem Snapshot aus dem Speicher
   vi.spyOn(found.value, 'grants').mockReturnValue([{ kind: 'file' }])
   expect(await call(native.snapshot, draft.sessionId, a)).toMatchObject({ value: { grants: [{ kind: 'file' }] } })
   expect(await call(native.snapshot, draft.sessionId, b)).toMatchObject({ value: { grants: [{ kind: 'file' }] } })
-  expect(JSON.stringify(data.read('native-sessions.json'))).not.toMatch(/grant/i)
+  expect(savedChats(data)).not.toMatch(/grant/i)
 })

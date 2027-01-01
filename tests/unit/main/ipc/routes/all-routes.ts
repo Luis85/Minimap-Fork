@@ -30,6 +30,15 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessionChoices: profile.sessionChoices,
       boardConfig: profile.boardConfig,
       recentItems: profile.recents.items,
+      sessionFavorites: profile.sessionFavorites,
+      chatReads: profile.chatReads,
+      chatGroups: profile.chatGroups,
+      chatOrder: profile.chatOrder,
+      sessionAgents: profile.sessionAgents,
+      pullOrder: profile.pullOrder,
+      chatWakes: profile.chatWakes,
+      heldMessages: profile.heldMessages,
+      answerSenders: profile.answerSenders,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},
@@ -52,6 +61,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         interactionStore: () => ({})
       },
       agentProvider: {},
+      // Remote Control liest das Kontingent erst, wenn ein Chat danach fragt (remote-control/221).
+      providers: { quota: {} },
       // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.
       // Die Prompttexte ohne Abweichungen; Studio und Workflow-Assistent lesen sie beim Aufruf (cli-aufrufe/22).
       prompts: { onChanged: () => () => {}, filled: catalogueTexts('de') },

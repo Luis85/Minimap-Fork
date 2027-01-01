@@ -2,11 +2,12 @@
  * Ersatz für den Port `GitCli` (ADR 0016, 0017): Antworten statt `git`. Ohne
  * Angabe fehlt `git`, wie auf einem Rechner ohne Git.
  */
+import type { FilePublish } from '../../src/main/ports/file-publish'
 import type { GitCli, GitRun } from '../../src/main/ports/git-cli'
 import { WRITE_COMMANDS } from './git-write'
 
 /** Die Befehle für Worktrees; jeder Aufruf landet mit seinen Argumenten in `calls`. */
-type WorktreeCommand = Exclude<keyof GitCli, 'version' | 'status' | 'guarded' | 'effectiveRoot'>
+type WorktreeCommand = Exclude<keyof GitCli, 'version' | 'status' | 'guarded' | 'effectiveRoot' | keyof FilePublish>
 
 type Answer<Args extends unknown[]> = GitRun | ((...args: Args) => GitRun)
 
@@ -29,6 +30,8 @@ const WORKTREE_COMMANDS = Object.keys({
   advanceBranch: true,
   remoteTip: true,
   fastForward: true,
+  namesAt: true,
+  textAt: true,
   workflowSafe: true,
   workflowTip: true,
   workflowIndex: true,
@@ -105,6 +108,8 @@ export function fakeGitCli(
     statusCalls,
     calls,
     version: async () => answers.version ?? missing,
+    committable: async () => false,
+    publishFile: async () => 'failed',
     effectiveRoot: async (folder) => gitOutput(folder + '\n'),
     async status(folder) {
       statusCalls.push(folder)

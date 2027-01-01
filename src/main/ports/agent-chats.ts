@@ -47,7 +47,7 @@ export interface AgentHalts {
 
 /** Was der Nutzer in der Inbox anhält oder fortsetzt. */
 export interface AgentPauseListener {
-  /** Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
+  /** Die Pause, `halt` oder `mayBegin` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
   changed(root: AbsolutePath): void
   /**
    * Notstopp unter diesem Ordner: Laufendes endet, ohne auf das Speichern der Pause zu warten. Bis sie steht oder das
@@ -87,6 +87,11 @@ export interface AgentChats {
   paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
   /** Warum `paused` hier anhält, für die Anzeige; nichts, solange der Stand noch nicht bekannt ist. */
   halt(root: AbsolutePath, agentId: string): Promise<AgentHalts | undefined>
+  /**
+   * Darf der Agent über diese Nachricht nachdenken? Zeigt kein Fenster den Ordner, etwa unter `minimap serve`, nur wenn
+   * der Nutzer sie gerade selbst schickte oder startete (E312, remote-control/504). Ändert es sich, kommt `changed`.
+   */
+  mayBegin(root: AbsolutePath, message: string): boolean
   /** Meldet Pausen und Notstopps aller Ordner; das Ergebnis meldet ab. */
   follow(listener: AgentPauseListener): Disposable
 }

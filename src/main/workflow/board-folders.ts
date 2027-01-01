@@ -5,18 +5,26 @@
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { gitFolder } from '../../shared/git/worktrees'
+import { collect } from '../../shared/util/collect'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
+import { watchApart, type FileWatch, type FileWatcher, type WatchEvent } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import { resolveRoot } from './read'
 import type { BoardWorktreesOf } from './worktree-board'
+import type { FolderMark } from './worktree-copies'
 
 /**
  * Was am Board geschah. `touched`: Es kann sich etwas geändert haben. `ready`: Ein Wächter ist angeschlossen; was
  * zwischen Lesen und Anschluss geschah, meldet er nicht einzeln. `root`: Der Basisordner ist ein anderer.
  */
 export type BoardTouch = 'touched' | 'ready' | 'root'
+
+/**
+ * So lange sammelt es, welche Worktrees angeschlossen sind. Beim Start sind das viele kurz nacheinander, und jede Meldung
+ * lässt alle Leser das Board neu lesen (remote-control/350).
+ */
+const ATTACHED_MS = 1_000
 
 /** `touched` und `rescan` heißen: Es kann sich etwas geändert haben. Fehler stehen nur im Protokoll. */
 export const changedOn =
@@ -38,14 +46,24 @@ export interface BoardFolderParts {
 export class BoardFolders implements Disposable {
   private readonly parts: BoardFolderParts
   private readonly environment: AbsolutePath
-  private readonly tell: (touch: BoardTouch) => void
+  private readonly tell: (touch: BoardTouch, worktree?: string) => void
   private root: string | undefined
   private watching: FileWatch | undefined
   /** Je aktivem Worktree der Wächter seines Basisordners; `undefined`, solange er aufgelöst wird. */
   private readonly worktrees = new Map<string, FileWatch | undefined>()
+  /**
+   * Je beobachtetem Worktree der Stand seines Basisordners (`markOf`). Er gilt schon, solange der Wächter noch anschließt:
+   * Sonst läse jede Meldung alle übrigen Worktrees neu. Mit dem Anschluss kommt ein neuer, dann liest es einmal nach.
+   */
+  private readonly marks = new Map<string, object>()
+  private readonly attached = collect(ATTACHED_MS, () => this.tell('ready'))
   private closed = false
 
-  constructor(parts: BoardFolderParts, environment: AbsolutePath, tell: (touch: BoardTouch) => void) {
+  constructor(
+    parts: BoardFolderParts,
+    environment: AbsolutePath,
+    tell: (touch: BoardTouch, worktree?: string) => void
+  ) {
     this.parts = parts
     this.environment = environment
     this.tell = tell
@@ -90,45 +108,73 @@ export class BoardFolders implements Disposable {
     for (const [path, watch] of this.worktrees) {
       if (active.has(path)) continue
       watch?.close()
-      this.worktrees.delete(path)
+      this.unwatched(path)
     }
     for (const path of active) {
       if (this.worktrees.has(path)) continue
       this.worktrees.set(path, undefined)
+      this.marks.set(path, {})
       void resolveRoot(files, gitFolder(path), root).then(
         (resolved) => {
           const wanted = !this.closed && root === this.root && this.worktrees.has(path)
           if (!wanted || this.worktrees.get(path)) return
           // Ohne Basisordner dort: beim nächsten Angleichen noch einmal versuchen.
           if (!('path' in resolved)) {
-            this.worktrees.delete(path)
+            this.unwatched(path)
             return
           }
           const target = resolved.path
-          this.worktrees.set(path, watcher.watch(target, { depth: 2 }, this.events(root, target)))
+          this.worktrees.set(path, watchApart(watcher, path, target, { depth: 2 }, this.events(root, target, path)))
         },
         (error: unknown) => {
-          if (root === this.root && this.worktrees.get(path) === undefined) this.worktrees.delete(path)
+          if (root === this.root && this.worktrees.get(path) === undefined) this.unwatched(path)
           log.error(`Beobachten des Worktrees ${path}`, error)
         }
       )
     }
   }
 
-  private events(root: string, target: string) {
-    const changed = changedOn(target, () => this.tell('touched'), this.parts.log)
+  /** Niemand beobachtet ihn: Kein gelesener Stand gilt. */
+  private unwatched(worktree: string): void {
+    this.worktrees.delete(worktree)
+    this.marks.delete(worktree)
+  }
+
+  /** Der Stand des Basisordners im Worktree; ein anderer, sobald sich darin etwas getan haben kann. */
+  markOf(worktree: string): FolderMark {
+    return this.marks.get(worktree)
+  }
+
+  /** Kein Stand gilt mehr: Die App schrieb selbst, und die Meldung des Wächters steht noch aus. */
+  forgetMarks(): void {
+    for (const path of this.marks.keys()) this.marks.set(path, {})
+  }
+
+  /** Nach einem Fehler hängt der Wächter neu an; bis er das meldet, ist nichts bekannt. */
+  private mark(worktree: string | undefined, { kind }: WatchEvent): void {
+    if (worktree === undefined || !this.worktrees.has(worktree)) return
+    if (kind === 'error') this.marks.delete(worktree)
+    else if (kind !== 'touched' || this.marks.has(worktree)) this.marks.set(worktree, {})
+  }
+
+  private events(root: string, target: string, worktree?: string) {
+    const changed = changedOn(target, () => this.tell('touched', worktree), this.parts.log)
     return (event: WatchEvent) => {
       if (this.closed || root !== this.root) return
-      if (event.kind === 'ready') this.tell('ready')
-      else changed(event)
+      this.mark(worktree, event)
+      if (event.kind !== 'ready') changed(event)
+      else if (worktree === undefined) this.tell('ready')
+      else this.attached.touch()
     }
   }
 
   private closeAll(): void {
+    this.attached.cancel()
     this.watching?.close()
     this.watching = undefined
     for (const watch of this.worktrees.values()) watch?.close()
     this.worktrees.clear()
+    this.marks.clear()
   }
 
   dispose(): void {

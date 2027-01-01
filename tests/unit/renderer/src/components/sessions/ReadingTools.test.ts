@@ -55,6 +55,13 @@ describe('Werkzeugzeile der Leseansicht (remote-control/05)', () => {
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
+  it('zeigt einen Hinweis zum Aufruf schon eingeklappt, gleiche nur einmal', () => {
+    const note = 'von Minimap abgelehnt: geschützter Ordner'
+    const refused = { ...call('Datei', '.git/config'), note } as HistoryEntry
+    const wrapper = show(call('Read', 'a.ts'), refused, refused)
+    expect(wrapper.findAll('.tool-note').map((item) => item.text())).toEqual([note])
+  })
+
   it('bleibt ohne ein einziges Ziel die Zeile ohne Aufklappen', () => {
     const wrapper = show(call('Read'), call('Read'))
     expect(wrapper.find('details').exists()).toBe(false)

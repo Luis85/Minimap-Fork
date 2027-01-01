@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "project": {
+    "{{ordner:Projekt Übersicht}}": {
+      "all": {
+        "pinned": [
+          "x"
+        ],
+        "order": [
+          "y",
+          "x"
+        ]
+      }
+    },
+    "{{ordner:werkzeug}}": {
+      "ungrouped": {
+        "pinned": [],
+        "order": [
+          "z"
+        ]
+      }
+    }
+  },
+  "personal": {
+    "all": {
+      "pinned": [
+        "b1"
+      ],
+      "order": [
+        "b2",
+        "b1"
+      ]
+    }
+  }
+}

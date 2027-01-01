@@ -95,12 +95,13 @@
     {
       "id": "feature-backlog",
       "title": "Backlog und Abnahme",
-      "description": "Arbeit planen, verfolgen und abnehmen: Board, Pull Requests, Prüfliste, Belege, Todos, Releases im Backlog und Kennzahlen.",
+      "description": "Arbeit planen, verfolgen und abnehmen: Board, Pull Requests, lokale Checks, Prüfliste, Belege, Todos, Releases im Backlog und Kennzahlen.",
       "features": [
         "workflow-board",
         "verified-delivery",
         "pruefliste",
         "aenderungen-pruefen",
+        "checks",
         "native-pull-requests",
         "releases",
         "projektkarte",
@@ -189,6 +190,16 @@
         "setup-onboarding",
         "sandbox-projekt",
         "user-manuals"
+      ]
+    },
+    {
+      "id": "experiences",
+      "title": "Experiences",
+      "description": "Minimap für Menschen, Entwickelnde und Agenten laufend besser bedienbar machen.",
+      "features": [
+        "user-experience",
+        "developer-experience",
+        "agent-experience"
       ]
     },
     {

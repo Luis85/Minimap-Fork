@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
-import type { FileHit } from '@src/renderer/src/search/file-index'
+import type { FileHit } from '@src/shared/search/file-index'
 import type { SearchRequest, SearchState } from '@src/renderer/src/search/search-messages'
 import FileSearch from '@src/renderer/src/components/search/FileSearch.vue'
 

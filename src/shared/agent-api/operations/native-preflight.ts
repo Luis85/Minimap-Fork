@@ -83,3 +83,14 @@ export const nativeFolders = defineOperation({
   input: v.strictObject({}),
   output: v.strictObject({ result: v.array(v.strictObject({ key: identifier, path: v.string(), busy: v.boolean() })) })
 })
+
+/** In der Reihenfolge von `tools/list`. */
+export const NATIVE_PREFLIGHT_OPERATIONS = [
+  providersConnection,
+  providersRuntime,
+  providersCapabilities,
+  nativeDiscover,
+  nativeFolderFiles,
+  nativeFolderSkills,
+  nativeFolders
+] as const

@@ -7,13 +7,13 @@ import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { accountFolderOf, accountFolderReady, addAccount, dropFolder } from '../../support/accounts.mjs'
 import { byRole, e2eRoot, expect, inPage, keys, Key, page, restartApp, test } from '../../support/harness.mjs'
+import { nativeChats, removeNativeChats } from '../../support/native-chats.mjs'
 import { openProject } from '../../support/session-tree.mjs'
 import { backToGrid } from '../../support/shared.mjs'
 import { agentsFile, restoreAgents } from '../../support/start-state.mjs'
 import { terminalInput, tileOf } from './ausgangslage.mjs'
 
 const profile = join(e2eRoot, 'profile')
-const journal = join(profile, 'konten-native-sessions.json')
 const work = accountFolderOf('arbeit')
 const customer = accountFolderOf('kunde')
 
@@ -47,7 +47,7 @@ test.describe('Mit einer Session arbeiten › In einem gewählten Konto starten'
       whileClosed: async () => {
         for (const name of ['accounts.json', 'session-accounts.json', 'konten-layouts.json'])
           await rm(join(profile, name), { force: true })
-        await rm(journal, { force: true })
+        await removeNativeChats('konten-')
         await Promise.all([work, customer].map(dropFolder))
         await restoreAgents()
       }
@@ -120,7 +120,7 @@ test.describe('Mit einer Session arbeiten › In einem gewählten Konto starten'
       await expect(dialog()).not.toBeAttached()
       await expect(page().getByRole('article', { name: 'Du' })).toContainText('Bitte prüfen')
       await expect(page().getByRole('article', { name: 'Claude Code' })).toContainText('Antwort aus claude-e2e-kunde')
-      const { entries } = JSON.parse(await readFile(journal, 'utf8'))
+      const entries = await nativeChats('konten-')
       expect(entries.map(({ conversation }) => conversation.snapshot.providerId)).toEqual([customerId])
     })
   })

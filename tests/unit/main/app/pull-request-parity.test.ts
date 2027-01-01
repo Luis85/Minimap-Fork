@@ -51,11 +51,15 @@ const CASES: [string, object, unknown][] = [
   ['pull-requests.watch-claims', {}, { stands: [{ own: true, claims: [{ number: 7 }] }] }]
 ]
 
-it('jede Operation der Gruppe ist hier genannt: lesend, Stufe Sehen, kein eigenes Werkzeug, kein Abbrechen', () => {
-  const ids = pullRequestOperations.map(({ id }) => id)
+/** Schreibt; geprüft in `main/ipc/plugins/pull-requests/ticket-links.test.ts`. */
+const WRITING = 'pull-requests.link-tickets'
+
+it('jede lesende Operation der Gruppe ist hier genannt: Stufe Sehen, kein eigenes Werkzeug, kein Abbrechen', () => {
+  const reading = pullRequestOperations.filter(({ id }) => id !== WRITING)
+  const ids = reading.map(({ id }) => id)
   expect(CASES.map(([id]) => id).toSorted()).toEqual(ids.toSorted())
   expect(ids).not.toContain('pull-requests.cancel')
-  for (const operation of pullRequestOperations) {
+  for (const operation of reading) {
     expect(operation, operation.id).toMatchObject({ access: 'see', effect: 'read' })
     expect(operation, operation.id).not.toHaveProperty('mcpTool')
     expect(operation.input.entries, operation.id).not.toHaveProperty('call')

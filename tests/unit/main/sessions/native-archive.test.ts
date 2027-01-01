@@ -21,7 +21,7 @@ function setup(start: ArchiveItem, saves: NativeReply<true>[] = []) {
   const all = new Map<SessionId, ArchiveItem>([[id, start]])
   const save = vi.fn(() => saves.shift() ?? { value: true as const })
   const changed = vi.fn()
-  return { all, save, changed, shelf: nativeArchive(() => ({ value: all }), save, changed) }
+  return { all, save, changed, shelf: nativeArchive(() => ({ value: all }), save, save, changed) }
 }
 
 describe('Archiv der Agenten-Sessions', () => {
@@ -47,7 +47,7 @@ describe('Archiv der Agenten-Sessions', () => {
     const { shelf } = setup(item('ended', { environment: absolutePath('/anders') }))
     expect(shelf.archive(root, id)).toEqual({ reason: 'gone' })
     expect(shelf.unarchive(root, sid('c26ed63f-8ae6-4daa-9320-9e234eacb754'))).toEqual({ reason: 'gone' })
-    const broken = nativeArchive(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn())
+    const broken = nativeArchive(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn(), vi.fn())
     expect(broken.archive(root, id)).toEqual({ reason: 'storage' })
   })
   it('nimmt beide Änderungen zurück, wenn das Speichern scheitert', () => {

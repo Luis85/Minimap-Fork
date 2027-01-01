@@ -58,6 +58,15 @@ describe('Autopiloten der Umgebung', () => {
     })
   })
 
+  it('nennt die Ereignisse, die ein Mensch wählte, auch bei einem Workflow ohne eigenen Auslöser', () => {
+    const events = ['pull-requests.opened', 'pull-requests.commit-pushed']
+    const items = [entry('a', 'v1', { kind: 'manual' })]
+    expect(listAutopilots(items, [active('a')], [])).toEqual([])
+    expect(listAutopilots(items, [active('a', 'v1', { events })], [])).toMatchObject([
+      { trigger: { kind: 'manual' }, hears: { kind: 'event', event: events[0], also: [events[1]] } }
+    ])
+  })
+
   it('zeigt Läufe von Hand nicht als Lauf des Autopiloten', () => {
     const { usage, run: manual } = run('a', 'running', 1)
     const { occurrence: _occurrence, ...rest } = manual

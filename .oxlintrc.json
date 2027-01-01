@@ -21,6 +21,7 @@
     ".tsbuildinfo/**",
     ".fallow/**",
     ".scratch/**",
+    ".minimap/checks/**",
     ".claude/worktrees/**",
     "tests/lint/typbasiert-proben/**",
     "packages/extension-api/types/**",

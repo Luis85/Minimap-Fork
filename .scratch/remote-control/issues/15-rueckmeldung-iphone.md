@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 15: Rückmeldung vom iPhone: Chat statt Formular, kurzer Code, Safari
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 03, 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 12, 13, 14, 15
 
@@ -38,3 +39,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 12, 13, 14, 15
 - Volle Prüfung auf `478ec26d7`: Lauf 51651349550.
 - „In Safari öffnen“ nutzt das Schema `x-safari-https`. Apple dokumentiert es nicht; Berichte nennen iOS 17 und 18, zu iOS 26 fehlt ein Beleg. Darum gibt es „Hier verbinden“ und den Code zum Abtippen.
 - Ursache des schmalen Formulars: `PhoneApp.vue` verdeckte die Liste nur bei geöffneter Session oder Pull Request, nicht bei „Neue Session“. Test in `NewSession.test.ts`.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

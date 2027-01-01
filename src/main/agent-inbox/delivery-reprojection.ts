@@ -30,16 +30,22 @@ interface Reactions {
 export function createReprojection({ root, journal, runtime, input, enabled, now }: Parts, on: Reactions) {
   const again = createRetry(() => void on.refresh().catch(() => undefined), ATTEMPTS)
 
+  /** Der letzte Abgleich blieb offen: Dann sieht auch ohne Fenster der Takt nach. */
+  let open = false
+
   async function run(): Promise<void> {
     const { snapshot, hasCoordinated } = input()
+    open = false
     // Ohne festen Checkout meldet das Lesemodell von selbst bald einen neuen Stand.
     if (snapshot.checkout === undefined || !hasCoordinated) return again.stop()
+    open = true
     const result = await runtime.dispatch?.reconcile(root, snapshot, journal, now(), runtime.uuid)
     // Kam währenddessen `suspend`, entsteht kein Termin mehr.
     if (result === 'unsettled' && enabled()) return again.later()
+    open = false
     again.stop()
     if (result === 'changed') on.changed()
   }
 
-  return { run, stop: () => again.stop() }
+  return { run, isOpen: () => open, stop: () => again.stop() }
 }

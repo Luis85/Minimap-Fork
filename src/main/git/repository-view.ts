@@ -19,7 +19,7 @@ import {
   type OpenRows,
   type RepositoryView
 } from '../ports/repository-view'
-import { closedPaths, credentialRows, namesOf } from './closed-paths'
+import { closedPaths, credentialRows, namesOf, shutAlone, shutByFolder } from './closed-paths'
 import { createGitFolders } from './git-folders'
 
 /** Die Pfade aus einer Liste, die zu sind. */
@@ -91,13 +91,13 @@ export async function repositoryView(
     projects: isPart ? [folder, paths.join(folder, inTop)] : [folder]
   })
   const gitFolders = await createGitFolders(located.gitFolders, sources)
-  /** Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist. */
-  function seenAt(folders: readonly string[], barred: (path: string) => boolean) {
-    async function shut(path: string): Promise<boolean> {
-      if (barred(path)) return true
-      for (const folder of folders) if (await rule?.closedInRepository(folder, path, viewer)) return true
-      return false
-    }
+  /**
+   * Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist.
+   * `listing`: für eine lange Liste (`RepositoryView.forList`).
+   */
+  function seenAt(folders: readonly string[], barred: (path: string) => boolean, listing: boolean) {
+    const ask = listing && rule ? shutByFolder(folders, rule, viewer) : shutAlone(folders, rule, viewer)
+    const shut = async (path: string): Promise<boolean> => barred(path) || ask(path)
     async function shutAmong(paths: readonly string[]): Promise<ReadonlySet<string>> {
       const shutNow = new Set(paths.filter(barred))
       const left = paths.filter((path) => !shutNow.has(path))
@@ -109,41 +109,45 @@ export async function repositoryView(
     return { shut, shutAmong, credentials }
   }
   const inGitFolder = await gitFolders.under(top)
-  const main = seenAt(
-    places,
-    (path) => !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
-  )
+  const outOfMain = (path: string): boolean =>
+    !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
   const closed = await gitFolders.closedIn(environment)
   const { projects } = measured(top)
-  const { credentials } = main
   const isCredentialIn = (folder: string) => rule?.credentialNames(viewer, measured(folder)) ?? (() => false)
-  async function at(folder: string | null): Promise<CheckoutView | undefined> {
-    if (folder === null)
-      return {
-        shut: main.shut,
-        open: (files) => patchableOf(files, main.shutAmong),
-        credentials,
-        isCredential: isCredentialIn(top),
-        closed,
-        projects
-      }
-    if (await shutFolder(folder)) return undefined
-    // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
-    const tree = seenAt([folder, ...places], await gitFolders.under(folder))
-    const open: OpenRows = (files) => patchableOf(files, tree.shutAmong)
-    return {
-      shut: tree.shut,
-      open,
-      credentials: tree.credentials,
-      isCredential: isCredentialIn(folder),
-      closed: await gitFolders.closedIn(folder),
-      projects: measured(folder).projects
-    }
-  }
-  const shutEntry = (entry: string): Promise<boolean> =>
-    main.shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
-  const open: OpenRows = (files) => openOf(files, main.shutAmong)
   const naming: RepositoryView['naming'] = async (folder) =>
     (await rule?.namedIn([environment, ...places, ...(folder === null ? [] : [folder])], viewer)) ?? (() => false)
-  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, credentials, at, closed, projects }
+
+  function viewWith(listing: boolean): RepositoryView {
+    const main = seenAt(places, outOfMain, listing)
+    const { shut, credentials } = main
+    async function at(folder: string | null): Promise<CheckoutView | undefined> {
+      if (folder === null)
+        return {
+          shut,
+          open: (files) => patchableOf(files, main.shutAmong),
+          credentials,
+          isCredential: isCredentialIn(top),
+          closed,
+          projects
+        }
+      if (await shutFolder(folder)) return undefined
+      // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
+      const tree = seenAt([folder, ...places], await gitFolders.under(folder), listing)
+      const open: OpenRows = (files) => patchableOf(files, tree.shutAmong)
+      return {
+        shut: tree.shut,
+        open,
+        credentials: tree.credentials,
+        isCredential: isCredentialIn(folder),
+        closed: await gitFolders.closedIn(folder),
+        projects: measured(folder).projects
+      }
+    }
+    const shutEntry = (entry: string): Promise<boolean> =>
+      shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
+    const open: OpenRows = (files) => openOf(files, main.shutAmong)
+    const forList = () => viewWith(true)
+    return { whole: false, shut, shutEntry, shutFolder, naming, open, credentials, at, closed, projects, forList }
+  }
+  return viewWith(false)
 }

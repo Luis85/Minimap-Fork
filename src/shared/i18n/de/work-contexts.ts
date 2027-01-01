@@ -142,6 +142,7 @@ export const workContexts = {
     discard: 'Entwurf verwerfen',
     confirmed: (revision: number) => `Bestätigt · Version ${revision}`,
     saved: 'Entwurf gesichert',
+    reconcile: 'Bestätigt · Abgleich ausstehend',
     unsaved: 'Entwurf nicht gesichert',
     conflicts: (count: number) => (count === 1 ? '1 Konflikt offen' : `${count} Konflikte offen`),
     otherDrafts: 'Weitere Entwürfe',

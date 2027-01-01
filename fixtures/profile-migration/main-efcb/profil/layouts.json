@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "root": {
+      "kind": "pane"
+    },
+    "active": 0,
+    "version": 2,
+    "front": 1,
+    "workspace": 2,
+    "tabs": [
+      {
+        "kind": "loose",
+        "view": {
+          "kind": "page",
+          "page": {
+            "kind": "grid"
+          }
+        }
+      },
+      {
+        "kind": "kept",
+        "view": {
+          "kind": "layout",
+          "layout": {
+            "root": {
+              "kind": "pane",
+              "content": {
+                "kind": "file",
+                "path": "Notizen/Übersicht.md"
+              }
+            },
+            "active": 0
+          }
+        }
+      },
+      {
+        "kind": "workspace",
+        "number": 2,
+        "layout": {
+          "root": {
+            "kind": "pane"
+          },
+          "active": 0
+        }
+      },
+      {
+        "kind": "saved",
+        "workspace": "00000000-0000-4000-8000-000000000303"
+      }
+    ]
+  },
+  "{{ordner:werkzeug}}": {
+    "root": {
+      "kind": "pane",
+      "content": {
+        "kind": "file",
+        "path": "README.md"
+      }
+    },
+    "active": 0,
+    "fixed": true
+  }
+}
