@@ -194,3 +194,15 @@ du arbeitest. Aus den Anmeldedaten ermittelt Minimap weder Tarif noch Restkontin
 Das Öffnen des Terminals bestätigt nur den lokalen Prozessstart. Bei unklarer Übermittlung vor einem
 erneuten Start die Webapp prüfen. Das Schließen des Terminals bestätigt keinen Abbruch beim Anbieter.
 Eine dauerhafte Liste, automatische Aktualisierung, Handy-Steuerung und eigene Worker gehören zum weiteren Ausbau.
+
+### Zuletzt verwendete Kennungen
+
+Nach dem ersten Abruf von **Status** oder **Diff** steht die Codex-Auftragskennung bei beiden Aktionen
+wieder im Feld. Bei **Claude verbinden** genügt auch die Sitzungsadresse. Minimap merkt sich daraus
+nur die Kennung. Bei einem neuen Auftrag musst du die Kennung zunächst aus der CLI-Ausgabe übernehmen.
+
+Das Fenster merkt sich pro Projekt und Anbieter bis zu fünf verschiedene Kennungen, sobald der lokale
+Terminalstart bestätigt ist. Ein Klick auf eine Kennung füllt das Feld aus. Erst die Bestätigung im
+Dialog startet die CLI. Über **Kopieren** gelangt die Kennung in die Zwischenablage. Das Kreuz entfernt
+sie aus der Liste und lässt den Auftrag beim Anbieter unberührt. Beim Schließen oder Neuladen des
+Fensters werden die Listen verworfen.

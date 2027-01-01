@@ -8,6 +8,15 @@ export const sessionDialogs: SessionDialogsMessages = {
   noAgentRole: 'No preset role',
   roleDetails: 'Full role instructions',
   cloud: {
+    recent: {
+      codex: 'Recent Codex tasks',
+      claude: 'Recent Claude sessions',
+      pick: (target) => `Use in the input field: ${target}`,
+      copy: 'Copy',
+      copied: 'Copied',
+      copyFailed: 'Copy failed. Try again.',
+      forget: (target) => `Remove ${target} from the list`
+    },
     'permission-required': 'This project does not allow the provider or account.',
     'no-folder': 'The working folder is missing.',
     'no-environment': 'No project is open.',
