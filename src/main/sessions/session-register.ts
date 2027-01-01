@@ -98,6 +98,24 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     return row.origin.singleTurn && interrupted.get(row.id) === row.seq ? afterRestart(row) : row
   }
 
+  function afterSave({
+    removed,
+    standIns,
+    refused
+  }: Pick<ReturnType<typeof mergeRows>, 'removed' | 'standIns' | 'refused'>) {
+    for (const id of savedIds(dirty, refused, (text) => log.error('sessions.register', text))) stored.add(id)
+    dirty.clear()
+    interrupted.clear()
+    deleted.clear()
+    standIns.forEach(hold)
+    compact = false
+    for (const row of removed) {
+      const local = records.get(row.id)
+      if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
+    }
+    oldest = retentionFloor(records.values())
+  }
+
   function flush(force = false, claim?: SessionId) {
     scheduled = false
     if (!writable) return false
@@ -127,19 +145,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         byEnvironment: next.byEnvironment
       }
     })
-    if (written.ok) {
-      for (const id of savedIds(dirty, refused, (text) => log.error('sessions.register', text))) stored.add(id)
-      dirty.clear()
-      interrupted.clear()
-      deleted.clear()
-      standIns.forEach(hold)
-      compact = false
-      for (const row of removed) {
-        const local = records.get(row.id)
-        if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
-      }
-      oldest = retentionFloor(records.values())
-    } else if (occupied) return 'busy' as const
+    if (written.ok) afterSave({ removed, standIns, refused })
+    else if (occupied) return 'busy' as const
     else log.error('sessions.register', written.reason)
     return written.ok && (!!claim || !refused.length)
   }

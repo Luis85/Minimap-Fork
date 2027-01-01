@@ -66,6 +66,7 @@ import { deviceAdminOf, terminalDeviceAdmin } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
+import { cloudTerminal } from '../../cli-calls'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
 import { reviewSourcesOf } from './review-sources'
@@ -116,7 +117,7 @@ export function routeAll(
     files,
     scopeOf,
     worktrees: parts.worktrees,
-    direct: { ...parts, ...checkout },
+    direct: { ...parts, ...checkout, cloud: cloudTerminal(parts) },
     pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)

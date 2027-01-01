@@ -1,3 +1,4 @@
+import type { CloudAction } from '../../../shared/sessions/cloud'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useShellsStore, type DirectStart } from '../stores/shells'
@@ -13,4 +14,10 @@ export function useDirectStart() {
     if ('value' in started) void preferences.remember(target)
     return started
   }
+}
+
+/** Eine Cloud-Aktion ändert die gemerkte Wahl für lokale Sitzungen nicht. */
+export function useCloudStart() {
+  const shells = useShellsStore()
+  return (input: { instanceId: string; prompt: string; cloud: CloudAction }) => shells.startAgent(input)
 }
