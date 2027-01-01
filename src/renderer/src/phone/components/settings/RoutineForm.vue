@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SwitchButton from '../../../components/ui/SwitchButton.vue'
+import SelectField from '../ui/SelectField.vue'
 import FormField from '../ui/FormField.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -50,6 +51,17 @@ const rights = computed({
     config.value.capabilityProfile = value
   }
 })
+const permissionOptions = computed(() =>
+  offeredCapabilities(provider.value).map((value) => ({ value, name: t.value.agents.right[value] }))
+)
+const permissionHint = computed(() =>
+  rights.value === 'read-only' ? t.value.routines.readOnly : t.value.routines.changes
+)
+const triggerOptions = computed(() =>
+  routineTriggers.map((value) => ({ value, name: t.value.routines.triggers[value] }))
+)
+const localModel = computed(() => provider.value === 'ollama')
+const modelHint = computed(() => (localModel.value ? t.value.routines.localModel : t.value.agents.standard))
 const missing = computed(() => !!config.value.agent && !selected.value)
 const unavailable = computed(() => !props.providers.includes(provider.value))
 const ownModel = computed(() => !config.value.agent && provider.value !== 'claude-code')
@@ -83,11 +95,12 @@ onMounted(loadAgents)
 <template>
   <form class="grid min-w-0 gap-4" @submit.prevent="save">
     <FormField :label="t.routines.name"><input v-model="config.name" required maxlength="80" /></FormField>
-    <FormField :label="t.routines.trigger"
-      ><select v-model="config.trigger">
-        <option v-for="key in routineTriggers" :key="key" :value="key">{{ t.routines.triggers[key] }}</option>
-      </select></FormField
-    >
+    <SelectField
+      :label="t.routines.trigger"
+      :value="config.trigger"
+      :options="triggerOptions"
+      @pick="config.trigger = $event"
+    />
     <FormField v-if="config.trigger === 'daily'" :label="t.routines.time"
       ><input v-model="config.time" type="time" required
     /></FormField>
@@ -110,18 +123,18 @@ onMounted(loadAgents)
       {{ t.routines.agentError }}
       <button type="button" class="min-h-11 underline" @click="loadAgents">{{ t.retry }}</button>
     </p>
-    <FormField :label="t.agents.rights">
-      <select v-model="rights" :disabled="!!config.agent">
-        <option v-for="right in offeredCapabilities(provider)" :key="right" :value="right">
-          {{ t.agents.right[right] }}
-        </option>
-      </select>
-    </FormField>
+    <SelectField
+      :label="t.agents.rights"
+      :value="rights"
+      :options="permissionOptions"
+      :locked="!!config.agent"
+      @pick="rights = $event"
+    />
     <FormField v-if="ownModel" :label="t.agents.model">
       <input
         v-model.trim="config.model"
-        :required="provider === 'ollama'"
-        :placeholder="provider === 'ollama' ? t.routines.localModel : t.agents.standard"
+        :required="localModel"
+        :placeholder="modelHint"
         maxlength="200"
         pattern="[a-zA-Z0-9][a-zA-Z0-9._:\/\-]{0,199}"
         autocapitalize="off"
@@ -141,9 +154,7 @@ onMounted(loadAgents)
       :label="t.routines.automatic"
       @toggle="config.enabled = !config.enabled"
     />
-    <p class="text-sm text-muted">
-      {{ rights === 'read-only' ? t.routines.readOnly : t.routines.changes }} {{ t.routines.note }}
-    </p>
+    <p class="text-sm text-muted">{{ permissionHint }} {{ t.routines.note }}</p>
     <div class="flex flex-wrap gap-2">
       <UButton type="submit" class="min-h-11" :disabled="busy || invalid">{{ t.save }}</UButton>
       <UButton color="neutral" variant="ghost" class="min-h-11" :disabled="busy" @click="$emit('cancel')">{{
