@@ -1,4 +1,4 @@
-# 540: Tickets am Handy anlegen und bearbeiten
+# 560: Tickets am Handy anlegen und bearbeiten
 
 **What to build:** Am Handy legt der Nutzer im Backlog ein Ticket an, ändert Titel, Beschreibung, Kriterien und Blocker und schiebt es in eine andere Spalte.
 

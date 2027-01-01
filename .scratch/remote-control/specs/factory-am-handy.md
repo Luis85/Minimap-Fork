@@ -23,7 +23,7 @@ Quelle aller Anforderungen: der Nutzer, 1. Januar 2027. Stand gelesen auf `main`
 | A3 | mit Agenten arbeiten | Chat, Fragen, Freigaben, Inbox | 430, 518 bis 526 |
 | A4 | Agenten miteinander arbeiten lassen | Post zwischen Sessions, Ziele gibt der Rechner frei | 253, agents-actors-and-personas/84 |
 | A5 | Agenten mit Minimap arbeiten lassen | Board, Sessions, Workflows, Ereignisse als Operationen | agenten-zugriff/79 und die knappe Katalogsuche (Fork #45), always-on-agents/32, 33 |
-| A6 | Aufgaben planen, ordnen, verwalten, umsetzen lassen | Epics und ihre Features ordnen, Ideen zu Tickets machen | Lieferstand sehen und ordnen (314, workflow-board/101), Tickets schreiben (540), Autopilot schalten |
+| A6 | Aufgaben planen, ordnen, verwalten, umsetzen lassen | Epics und ihre Features ordnen, Ideen zu Tickets machen | Lieferstand sehen und ordnen (314, workflow-board/101), Tickets schreiben (560), Autopilot schalten |
 | A7 | Entwurf, Umsetzung und Freigabe über Pull Requests führen | lesen, Checks sehen, Entwurf anlegen, an den Autopiloten geben | Merge (322), Freigabe des Entwurfs als Schritt |
 | A8 | alles lokal und ohne Git tun | Tickets liegen in Dateien | Ersatz für den Pull Request, getrennte Arbeit (worktree-management/14), Autopilot |
 | A9 | – (die Lösung folgt [12-Factor](../../../docs/twelve-factor.md)) | architecture/119 und 120 gebaut | architecture/121, 122; Dauerbetrieb 510, 366 |
@@ -49,7 +49,7 @@ Zuerst der Kern des Ablaufs, dann die Ränder. Ein Ticket kommt in die Auftragsl
 1. **Finden:** agenten-zugriff/79 und die knappe Katalogsuche (remote-control/460, mit Fork #15 agent-experience/03). Gebaut in Fork #45, in Prüfung.
 2. **Ordnen:** workflow-board/101, die Folge einzelner Tickets im Kern. Ablage mit dem Solution Architekten geklärt, baubar.
 3. **Sehen und ordnen am Handy:** 314 mit „Als Nächstes“. Nützt sofort, auch wenn Tickets noch am Rechner entstehen.
-4. **Eingeben:** 540, Tickets am Handy schreiben. Ein gemeinsamer Entwurf von UX mit 314, getrennt gebaut.
+4. **Eingeben:** 560, Tickets am Handy schreiben. Ein gemeinsamer Entwurf von UX mit 314, getrennt gebaut.
 5. **Ziehen und schalten:** always-on-agents/32, 34 und ihr Teil am Handy. Nach F1, in Dateien von Codex.
 6. **Freigeben:** 322 und die Freigabe des Entwurfs. Nach F1.
 7. **Ohne Git:** lokale Akte und getrennte Kopien. Nach F2 und F3.
@@ -72,5 +72,5 @@ Die Factory selbst, ihre Einrichtung, Subfactories und Übergaben plant das Deli
 | --- | --- | --- |
 | G1 | offen | Der Nutzer bestätigt „Fertig, wenn“ |
 | G3 | offen | F1 bis F4 entschieden |
-| G4 | offen | Clickdummy zu 540 und 314 |
+| G4 | offen | Clickdummy zu 560 und 314 |
 | G5 | Ablage geklärt, sonst offen | Prüfung der Rechte aus F1 |
