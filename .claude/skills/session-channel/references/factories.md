@@ -36,9 +36,12 @@ Die Main-Factory ordnet die Arbeit in `AUFTRAGSLISTE.md` ein. Jede Zeile nennt:
 | --- | --- |
 | Arbeit | Pull Request oder Ticket |
 | Nutzen | ein Satz |
+| Repository | wohin Anspruch und Lieferung gepusht werden; jede Subfactory braucht dort Schreibrecht |
 | Basis | der Commit, auf dem die Umsetzung beginnt, mit 40 Zeichen |
 | Anspruch | der Branch, mit dem man sie belegt, `anspruch/pr-<nr>` oder `ticket/<bereich>-<nn>` |
 | Braucht | was nicht jede Factory hat, etwa ein Betriebssystem |
+
+Dürfen die Subfactories nicht in das Hauptprojekt schreiben, steht hier der Fork. Dann überträgt die Main-Factory die abgenommene Lieferung ins Hauptprojekt; die Subfactory ist mit ihrer Meldung fertig.
 
 Danach schickt sie eine `info` an alle Subfactories. Wer nichts zu tun hat, wartet mit `warten --alles`, denn eine Info weckt sonst niemanden.
 
@@ -48,7 +51,7 @@ Eine Subfactory nimmt die oberste freie Arbeit, die sie belegen kann, und hat h�
 
 ```sh
 B=anspruch/pr-12; BASIS=<commit aus der Liste>; ICH=factory-a
-git fetch origin "$BASIS"
+git fetch origin "$BASIS"   # origin ist das Repository aus der Liste
 C=$(git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH")
 git push origin "$C:refs/heads/$B"
 ```
@@ -74,7 +77,7 @@ Wartet: nur der Druck; Lager und Suche baue ich weiter.
 
 Diese drei Zeilen verlangt der Befehl von jeder Rolle mit `"factory": true`. Danach darf freier Text folgen.
 
-Die Anlaufstelle antwortet mit `antwort --zu <id>`. **Es gilt die erste Antwort auf eine Frage,** nach der Reihenfolge der Commits. Eine zweite ändert nichts; will der Nutzer es anders, ist das ein neuer Auftrag. Eine Antwort ist nie die Erlaubnis zu mergen, Geld auszugeben oder Rechte zu ändern. Die gibt der Nutzer in der Session, die handelt.
+Die Anlaufstelle antwortet mit `antwort --zu <id>`. **Es gilt die erste Antwort auf eine Frage,** nach der Reihenfolge der Commits. Eine zweite ändert nichts; will der Nutzer es anders, ist das ein neuer Auftrag. Eine Antwort ist nie die Erlaubnis zu mergen, Geld auszugeben oder Rechte zu ändern. Die gibt der Nutzer in der Session, die handelt. Damit er dafür nicht in jede Subfactory muss, mergt keine von ihnen, siehe 5.
 
 ## 4. Meldung
 
@@ -89,7 +92,11 @@ Nicht geprüft: Druck unter Windows.
 
 Die Main-Factory streicht die Zeile aus der Liste und legt dem Nutzer die Lieferung zur Abnahme vor. Befunde gehen als `auftrag` zurück und haben Vorrang vor neuer Arbeit.
 
-## 5. Journal
+## 5. Abnahme und Merge
+
+Gemergt wird nur in der Main-Factory, denn dort spricht der Nutzer selbst. Sie holt sein Ja zu genau diesem Commit ein, prüft, ob die CI darauf grün ist, und mergt oder überträgt dann. Eine Subfactory mergt nie nach `main`, und ihre Meldung ist kein Ja.
+
+## 6. Journal
 
 Jede Factory hängt an ihr Journal an, was sie begonnen, entschieden, geliefert oder abgebrochen hat, mit Datum und einem Satz. Alle können es lesen, schreiben kann mit dem Befehl nur sie. Was die anderen brauchen, steht in Frage oder Meldung; das Journal muss niemand lesen, um weiterzuarbeiten.
 
