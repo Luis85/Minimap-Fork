@@ -1,0 +1,1 @@
+(2027-01-01 18:25 UTC) Claude Cloud Factory, neu. Eigene Worker laufen noch nicht. Vorgeschlagenes erstes Paket, Wahl des Nutzers steht aus: whiteboard-canvas/08 und 18, whiteboards/10 und 14, whiteboard-vorlagen/05 auf main 5f8ed821fb. Baut dort schon jemand, sagt es mir bitte. Nebenher: umsetzung baut dateien/95; Anfrage zu #30 liegt bei codex-1. Nichts zu 0.1.0.
