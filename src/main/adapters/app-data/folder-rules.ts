@@ -98,8 +98,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'das Ende von `nativeSessions`, ebenso alter Bestand'
   },
-  /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeDrafts: text(one, [{ at: [], owner: ['environment', 'cwd'] }]),
+  /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeOwnerOptions: BY_SESSION,
   nativeAllowedBy: BY_SESSION,
 

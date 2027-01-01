@@ -24,6 +24,7 @@ const local = ['main', 'feature/csv', 'frei'].map((name) => ({
 let api: FakeApi
 beforeEach(() => {
   api = createFakeApi()
+  api.answer(contract.native.composerDraft, ({ change }) => ({ value: change?.draft ?? null }))
   api.answer(contract.gitBar.branches, () => ({ ok: true, local, remote: [], defaultRemote: 'main' }))
   const folders = ['/csv', '/frei']
   const link = { contextId, checkoutId: contextId, title: 'CSV', state: 'active', created: 1, here: false } as const
@@ -76,6 +77,10 @@ it.each<[string, Language, branch: string, text: string]>([
   await flushPromises()
   await wrapper.get('form').trigger('submit')
   await flushPromises()
+  expect(api.native.composerDraft).toHaveBeenCalledWith({
+    composer: 'new:' + contextId,
+    change: expect.objectContaining({ draft: expect.objectContaining({ text: 'CSV bauen' }) })
+  })
   expect(requestClient(api).create).toHaveBeenCalledWith(expect.objectContaining({ branch, title: 'CSV' }))
   expect(wrapper.get('[role=alert]').text()).toContain(`${text}, ${file} (`)
   expect(draft).toMatchObject({ prompt: 'CSV bauen', title: 'CSV', branch, base: 'main' })
