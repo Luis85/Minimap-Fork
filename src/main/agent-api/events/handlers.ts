@@ -1,5 +1,6 @@
 /**
- * Der Handler von `events.subscribe` (agenten-zugriff/42): die Ereignisse des Ordners des Aufrufers aus dem Sink des
+ * Die Handler von `events.list` und `events.describe` (agenten-zugriff/79, `src/shared/agent-api/event-catalog.ts`) und
+ * der von `events.subscribe` (agenten-zugriff/42): die Ereignisse des Ordners des Aufrufers aus dem Sink des
  * Hauptprozesses, ohne Fenster und ohne Verbindung. Verpasstes liest er aus dem Journal nach.
  *
  * Ein Aufrufer bekommt ein Ereignis nur, wenn der Katalog die Art freigibt (`CALLER_EVENTS`), die Nutzlast genau seinen
@@ -8,13 +9,15 @@
  */
 import type { eventsSubscribe } from '../../../shared/agent-api/operations/follow-what-happens'
 import { CALLER_EVENTS } from '../../../shared/agent-api/operations/follow-what-happens'
+import { describeEvent, listEvents, type EventSources } from '../../../shared/agent-api/event-catalog'
+import type { eventsDescribe, eventsList } from '../../../shared/agent-api/operations/look-up-events'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import { asObject } from '../../../shared/util/as-object'
 import type { PathCaller } from '../../ports/data-folder'
 import type { EventJournal } from '../../ports/event-journal'
-import { callerScope, type StreamHandler } from '../gate'
+import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import type { StreamSource } from '../operation-stream'
 
 /** Woher die Ereignisse kommen (`eventFeed` im Zusammenbau). */
@@ -25,14 +28,16 @@ interface EventFeed {
   /** Das neueste Ereignis seit dem Start. */
   latest(): EventId | undefined
   /** Gehört es gerade zum Katalog: Ein Ereignis einer abgeschalteten Erweiterung nicht. */
-  accepts(event: CoreEvent): boolean
+  accepts(event: Pick<CoreEvent, 'name'>): boolean
+  /** Die Manifeste der Nutzer-Erweiterungen, die in dieser Umgebung laufen: nie die eines anderen Projekts. */
+  manifests(environment: AbsolutePath): EventSources['manifests']
   /** Nennt ein Ereignis etwas, das für diesen Aufrufer zu ist (`closedEvents`)? Je Durchgang eine neue Frage. */
   closedFor(caller: PathCaller): (event: CoreEvent) => Promise<boolean>
   platform: PathPlatform
 }
 
 export interface EventHandlerParts {
-  /** Ohne gibt es keinen Strom (`operation-failed`); nur Tests anderer Handler lassen es weg. */
+  /** Ohne gibt es weder Strom noch Katalog (`operation-failed`); nur Tests anderer Handler lassen es weg. */
   events?: EventFeed | undefined
 }
 
@@ -114,5 +119,22 @@ export function eventHandlers({ events }: EventHandlerParts) {
     open: async ({ caller, scope: { environment }, input }) =>
       events ? sourceFor(events, caller, environment, input) : { reason: 'operation-failed' }
   }
-  return { 'events.subscribe': subscribe } as const
+  const sourcesOf = ({ accepts, manifests }: EventFeed, environment: AbsolutePath): EventSources => ({
+    accepts,
+    manifests: manifests(environment)
+  })
+  const list: OperationHandler<typeof eventsList> = {
+    scope: callerScope,
+    run: async ({ scope: { environment }, input }) =>
+      events ? { ok: true, value: listEvents(sourcesOf(events, environment), input) } : { reason: 'operation-failed' }
+  }
+  const describe: OperationHandler<typeof eventsDescribe> = {
+    scope: callerScope,
+    async run({ scope: { environment }, input }) {
+      if (!events) return { reason: 'operation-failed' }
+      const value = describeEvent(sourcesOf(events, environment), input.name)
+      return value ? { ok: true, value } : { reason: 'not-found' }
+    }
+  }
+  return { 'events.subscribe': subscribe, 'events.list': list, 'events.describe': describe } as const
 }

@@ -229,6 +229,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.accept-certificate',
       'devices.activity',
       'events.subscribe',
+      'events.list',
+      'events.describe',
       'project-kit.status',
       'project-kit.preview',
       'project-kit.write',

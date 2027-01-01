@@ -214,6 +214,8 @@ const WITHOUT_TOOL = [
   'devices.revoke-all',
   'devices.accept-certificate',
   'devices.activity',
+  'events.list',
+  'events.describe',
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',

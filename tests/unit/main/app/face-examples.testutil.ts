@@ -106,7 +106,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'core.stop-recording': [{}],
   'core.recording': [{}],
   'catalog.list': [{}],
-  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
+  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe', output: true }],
   'board.show': [{}, { feature: 'alpha' }],
   // Ohne Feature (`null`) geht an der CLI nur als JSON, nicht als Flag; das prüft `board-create-parity.test.ts`.
   'board.create-ticket': [
@@ -316,6 +316,8 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
   'devices.activity': [{ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
+  'events.list': [{}, { group: 'work', area: 'ticket', use: 'subscribe', query: 'board' }],
+  'events.describe': [{ name: 'ticket.moved' }],
   'project-kit.status': [{}],
   'project-kit.preview': [{ action: 'write' }],
   'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],
