@@ -1,4 +1,3 @@
-import { testPreparation } from '@tests/fakes/terminal-registry'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { shell } from '@src/shared/contract/shell'
