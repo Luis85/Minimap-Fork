@@ -360,7 +360,7 @@ export function routeAll(
         log
       }),
       routeWorkflowAssistant(router, { ...assistants, operations }),
-      routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
+      routeSearch(router, { files, registry, scopeOf, log, services: parts.services }),
       runs,
       routeWorkflowRuns(router, operations),
       routeWorkflows(router, operations),

@@ -11,6 +11,8 @@
  * jeder wissen, dass es sie gibt; nur ihr Inhalt bleibt dem Besitzer. Der Grund heißt darum `credential-file`.
  */
 import type { Caller } from '../../shared/agent-api/caller'
+import type { AbsolutePath } from '../../shared/brands'
+import type { EnvironmentFiles } from './environment-files'
 import type { CREDENTIAL_FILE } from '../../shared/credential-files'
 
 /**
@@ -65,6 +67,13 @@ export interface NamesFrom {
 }
 
 export interface DataFolder {
+  /** Prüft Treffer fremder Prozesse noch einmal mit der geschützten Sicht des Aufrufers. */
+  confirmedFinds<T extends { path: string; text?: string }>(
+    files: Pick<EnvironmentFiles, 'list' | 'readBytes'>,
+    folder: AbsolutePath,
+    finds: readonly T[],
+    signal?: AbortSignal
+  ): Promise<T[]>
   /**
    * Ist `path` (voller Pfad) für `caller` zu? Es zählt das aufgelöste Ziel; gibt es das noch nicht, sein tiefster
    * vorhandener Ordner. Lässt sich nicht feststellen, wohin der Pfad führt, ist er zu. Wirft nie.

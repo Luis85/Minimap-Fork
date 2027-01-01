@@ -70,6 +70,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           costProfile: profile.costs,
           pathPlatform: pathPlatformFor(platform.id)
         },
+        explorer: { files, watcher: parts.watcher, log, textSearch: parts.textSearch },
         projectKit: { files, appFiles, allowed: core.policy.setup },
         projectMap: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, log, localEvents: core.localEvents },

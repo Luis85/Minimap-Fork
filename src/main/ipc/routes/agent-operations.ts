@@ -248,7 +248,7 @@ export function windowChanges<Op extends AgentStream>(parts: AgentOperationParts
 }
 
 export interface WindowServiceParts {
-  services: Pick<EnvironmentServices, 'use'>
+  services: Pick<EnvironmentServices, 'use' | 'until'>
   registry: Pick<WindowRegistry, 'environmentOf'>
 }
 
@@ -259,6 +259,8 @@ export interface EnvironmentOfWindow {
     name: Name,
     run: (service: KernelServices[Name]) => Promise<Result>
   ): Promise<Result | NoService>
+  /** Hält einen Dienst, bis `signal` abbricht (dateien/95). */
+  until<Name extends keyof KernelServices>(signal: AbortSignal, name: Name): KernelServices[Name] | NoService
 }
 
 /**
@@ -271,7 +273,11 @@ export function windowServices({ services, registry }: WindowServiceParts) {
     const caller = windowCaller({ registry }, sender)
     const { environment } = caller
     if (environment === undefined) return noEnvironment
-    return { environment, use: (name, run) => services.use(name, { caller, environment }, run) }
+    return {
+      environment,
+      use: (name, run) => services.use(name, { caller, environment }, run),
+      until: (signal, name) => services.until(signal, name, { caller, environment })
+    }
   }
 }
 

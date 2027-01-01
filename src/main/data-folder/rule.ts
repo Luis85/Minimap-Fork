@@ -14,6 +14,7 @@ import { basename, dirname, join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { CredentialFiles } from '../../shared/credential-files'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
+import { confirmedFinds } from './confirmed-finds'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
 import { credentialRule } from './credentials'
@@ -152,6 +153,7 @@ export function createDataFolder({
     closed,
     ...credentialRule(places, credentialFiles),
     closedUnder,
+    confirmedFinds,
     namedIn: namedUnder,
     async closedInRepository(mainFolder, path, caller) {
       const full = join(mainFolder, path)

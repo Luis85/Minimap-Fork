@@ -110,13 +110,14 @@ export function routeRequests(built: Built): void {
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
   const explorer = explorerParts({
+    services: window.services,
+    registry,
     files,
     watcher: direct.watcher,
     scopeOf: core.scopeOf,
     log,
     images: direct.images,
-    previewTickets: core.previewTickets,
-    textSearch: parts.textSearch
+    previewTickets: core.previewTickets
   })
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
@@ -177,7 +178,7 @@ export function routeRequests(built: Built): void {
     },
     worktrees: git.worktrees,
     ...hosted.routes,
-    // Dateien, Vorschau, Suche und Checkout je Fenster.
+    // Dateien und Vorschau je Fenster.
     ...explorer,
     // Der Basisordner kommt vom Board: bei jedem Lesen neu, und einen Wechsel meldet die Umgebung, auch ohne Fenster.
     releases: own(

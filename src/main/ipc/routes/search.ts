@@ -1,60 +1,92 @@
 /** Anfragen des Bereichs Suche. */
 import { search } from '../../../shared/contract/search'
-import { linkExcerpt, linksOf, type TextSearches, type FileSearch } from '../../explorer'
-import type { WindowRegistry } from '../../ports/window-registry'
+import { linkExcerpt } from '../../explorer'
+import { Scope } from '../../lifecycle'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
+import { publish } from '../../page/publish'
+import type { WindowConnection } from '../../ports/connection'
+import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { KernelServices } from '../../ports/environment-services'
 import type { Logger } from '../../ports/logger'
 import type { AppRouter } from '../sender'
-import type { Disposable } from '../../ports/disposable'
-import type { ScopeOf } from '../../page/connection-scope'
+import { windowServices, type WindowServiceParts } from './agent-operations'
 
-export function routeSearch(
-  router: AppRouter,
-  files: EnvironmentFiles,
-  registry: Pick<WindowRegistry, 'environmentOf'>,
-  scopeOf: ScopeOf,
-  log: Pick<Logger, 'error'>,
-  searches: FileSearch,
-  texts: TextSearches
-): Disposable {
+interface SearchParts extends WindowServiceParts {
+  files: EnvironmentFiles
+  scopeOf: ScopeOf
+  log: Pick<Logger, 'error'>
+}
+
+/** Die Verbindung hält nur das Abonnement. Suchläufe und Index gehören der Umgebung. */
+class Subscription implements Disposable {
+  current?: Scope
+  dispose(): void {
+    this.current?.dispose()
+    delete this.current
+  }
+}
+
+/** Je Suchart ein Lauf pro Fenster. Auch wenn er von selbst endet, gibt er den Dienst sofort frei. */
+function windowSearch<Name extends 'fileSearch' | 'textSearch'>(parts: SearchParts, name: Name) {
+  const running = new WindowPart<Subscription>()
+  const inWindow = windowServices(parts)
+  return {
+    stop: (_input: unknown, sender: WindowConnection) => running.find(parts.scopeOf(sender))?.dispose(),
+    start(
+      sender: WindowConnection,
+      run: (service: KernelServices[Name], subscriber: object, done: () => void) => Disposable
+    ) {
+      const window = parts.scopeOf(sender)
+      running.find(window)?.dispose()
+      const here = inWindow(sender)
+      if (!window.alive || 'reason' in here) return
+      const scope = new Scope(parts.log, 'Suche beenden')
+      const subscription = running.of(window, () => new Subscription())
+      subscription.current = scope
+      const controller = new AbortController()
+      scope.own({ dispose: () => controller.abort() })
+      const service = here.until(controller.signal, name)
+      if ('reason' in service) return scope.dispose()
+      scope.own(run(service, subscription, scope.dispose))
+    }
+  }
+}
+
+export function routeSearch(router: AppRouter, parts: SearchParts): Disposable {
+  const inWindow = windowServices(parts)
+  const files = windowSearch(parts, 'fileSearch')
+  const texts = windowSearch(parts, 'textSearch')
   return router.area(search, {
     linkExcerpt: async (input, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? linkExcerpt(files, environment.path, input) : { kind: 'missing' as const }
+      const environment = parts.registry.environmentOf(sender)
+      return environment ? linkExcerpt(parts.files, environment.path, input) : { kind: 'missing' as const }
     },
     markdownLinks: async (path, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (!environment) return { incoming: [], outgoing: [], truncated: true }
-      return linksOf(path, await searches.markdownOf(files, environment.path, scopeOf(sender)))
+      const here = inWindow(sender)
+      const result = 'reason' in here ? here : await here.use('markdownIndex', (index) => index.links(path))
+      return 'reason' in result ? { incoming: [], outgoing: [], truncated: true } : result
     },
     markdownSuggestions: async (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (!environment) return { documents: [], files: [], truncated: true }
-      const { documents, files: paths, truncated } = await searches.markdownOf(files, environment.path, scopeOf(sender))
-      // Nur Namen und Überschriften übertragen, nie die Linkliste oder Datei-Inhalte.
-      let remaining = 10000
-      const entries = documents.map(({ path, headings }) => {
-        const labels = headings.slice(0, Math.max(0, remaining)).map((heading) => heading.text)
-        remaining -= headings.length
-        return { path, headings: labels }
-      })
-      return { documents: entries, files: paths, truncated: truncated || remaining < 0 }
+      const here = inWindow(sender)
+      const result = 'reason' in here ? here : await here.use('markdownIndex', (index) => index.suggestions())
+      return 'reason' in result ? { documents: [], files: [], truncated: true } : result
     },
-    markdownPaths: async (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (!environment) return { paths: [], truncated: true }
-      const { documents, truncated } = await searches.markdownOf(files, environment.path, scopeOf(sender))
-      return { paths: documents.map((doc) => doc.path), truncated }
-    },
-    start: (searchId, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment) searches.startFileSearch(files, environment.path, searchId, sender, scopeOf, log)
-    },
-    stop: (_input, sender) => searches.stopFileSearch(sender, scopeOf),
-    textStart: (input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment) texts.startTextSearch(environment.path, input, sender, scopeOf, log)
-    },
-    textStop: (_input, sender) => texts.stopTextSearch(sender, scopeOf)
+    start: (searchId, sender) =>
+      files.start(sender, (service, subscriber, done) =>
+        service.start(subscriber, searchId, (chunk) => {
+          publish(sender, search.files, chunk)
+          if (chunk.done) done()
+        })
+      ),
+    stop: files.stop,
+    textStart: (input, sender) =>
+      texts.start(sender, (service, subscriber, done) =>
+        service.start(subscriber, input, (chunk) => {
+          publish(sender, search.text, chunk)
+          if (chunk.done) done()
+        })
+      ),
+    textStop: texts.stop
   })
 }
