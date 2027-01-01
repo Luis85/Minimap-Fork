@@ -77,7 +77,7 @@ export interface QueueInput {
    * Nutzer antwortet. Sie zählen als arbeitend, ihr Ticket ist nicht hängengeblieben.
    */
   deciding?: readonly string[] | undefined
-  /** Chats, die Minimap noch weckt (remote-control/543): Auch beendet halten sie ihr Ticket. */
+  /** Chats, die auch beendet von selbst weitermachen (remote-control/543): Sie halten ihr Ticket. */
   waking?: readonly string[] | undefined
 }
 
@@ -245,7 +245,7 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
   const awaited = [...deciding, ...(input.waking ?? [])]
   const stays = (session: QueueSession) => isLiveSession(session) || goesOnIn(session, awaited)
   const claim = ticketClaim(ticket, find, awaited)?.reason ?? (inside.some(stays) ? 'live' : undefined)
-  const holds = (session: QueueSession) => isWorkingSession(session) || deciding.includes(session.id)
+  const holds = (session: QueueSession) => isWorkingSession(session) || goesOnIn(session, awaited)
   const working = inside.some(holds) || sessionsAtWork(ticket, find).some(holds)
   return stateOf(ticket, { input, column, worktree, claim, working })
 }

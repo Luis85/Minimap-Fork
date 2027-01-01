@@ -34,7 +34,7 @@ export interface Look {
   asked?: readonly AskedQuestion[] | undefined
   resumed?: readonly HeldSession[] | undefined
   asking?: readonly HeldSession[] | undefined
-  /** Chats, die Minimap noch weckt (remote-control/543). */
+  /** Chats, die auch beendet von selbst weitermachen (`wakingSessions`). */
   waking?: readonly string[] | undefined
   /** Tickets, deren Session für eine Fastlane ruht (`run-halt.ts`). */
   halted?: readonly string[] | undefined

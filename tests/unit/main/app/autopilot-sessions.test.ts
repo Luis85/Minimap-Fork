@@ -253,7 +253,7 @@ it.each(['decidingSessions', 'wakingSessions'] as const)(
   async (kind) => {
     const { terminal, native } = setup()
     const waiting: string[] = []
-    const waits = { [kind]: () => (kind === 'wakingSessions' ? waiting : Promise.resolve(waiting)) }
+    const waits = { [kind]: async () => waiting }
     const activity = autopilotSessions(terminal, native.overview, waits)
     const linked = ticket({ sessions: [sid('terminal')] })
     expect(await activity.ticketAvailable(environment, linked)).toBe(true)

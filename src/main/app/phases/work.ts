@@ -123,6 +123,7 @@ export function composeWorkPhase(
         boardConfig,
         pilotProfile: profile.autopilot,
         chatWakes: profile.chatWakes,
+        agentQuestions: () => core.capabilities.get('agent-questions'),
         appFiles,
         registry,
         scopeOf,

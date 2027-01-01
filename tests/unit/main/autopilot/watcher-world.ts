@@ -175,7 +175,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     resumedSessions: async () => resumed.filter(({ until }) => until > clock),
     askedQuestions: async () => [...inbox.asked],
     askQuestion,
-    wakingSessions: () => waking,
+    wakingSessions: async () => waking,
     unsentDecisions: async () => unsent,
     markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
       ids.map((id) => {

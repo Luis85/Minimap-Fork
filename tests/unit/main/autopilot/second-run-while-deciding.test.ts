@@ -41,6 +41,10 @@ describe.each([
     const w = await backInReady(still)
     w.board.tickets = w.board.tickets.map((one) => ({ ...one, sessions: [] }))
     expect(await w.autopilot.ticketHeld(ENV, path('01'), async () => false)).toBe('held')
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'working' })
     w.board.tickets = w.board.tickets.map((one) => ({ ...one, sessions: [sid('s-01')] }))
     Object.assign(w.sessions[0]!, { id: 'neu', replaces: ['s-01'], worktree: undefined })
     expect(await w.autopilot.ticketHeld(ENV, path('01'), async () => false)).toBe('held')
@@ -55,10 +59,13 @@ describe.each([
   })
 })
 
-it('endet das Warten, ist das Ticket wieder frei', async () => {
-  const w = await backInReady('deciding')
-  w.deciding.length = 0
-  await w.listed()
-  await settled()
-  expect(started(w.start)).toEqual([path('01'), path('01')])
-})
+it.each(['deciding', 'resumed', 'waking'] as const)(
+  'endet das Warten, ist das Ticket wieder frei (%s)',
+  async (still) => {
+    const w = await backInReady(still)
+    w[still].length = 0
+    await w.listed()
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('01')])
+  }
+)

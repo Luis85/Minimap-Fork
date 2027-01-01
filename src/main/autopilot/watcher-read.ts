@@ -27,13 +27,14 @@ export async function waitsOf(
   >,
   root: AbsolutePath
 ) {
-  const [deciding = [], unsent = [], asked = [], resumed = []] = await Promise.all([
+  const [deciding = [], unsent = [], asked = [], resumed = [], waking = []] = await Promise.all([
     deps.decidingSessions?.(root),
     deps.unsentDecisions?.(root),
     deps.askedQuestions?.(root),
-    deps.resumedSessions?.(root)
+    deps.resumedSessions?.(root),
+    deps.wakingSessions?.(root)
   ])
-  return { deciding, unsent, asked, resumed, waking: deps.wakingSessions?.() ?? [] }
+  return { deciding, unsent, asked, resumed, waking }
 }
 
 /** Der Fingerabdruck einer Lesung: die Sessions und worauf ihre Läufe warten (Q94, I9). */

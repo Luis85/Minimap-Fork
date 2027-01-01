@@ -60,7 +60,7 @@ import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureMark, workflowConfigOf, type Board } from '../workflow'
 import { handedPullsWith } from './handed-pull-parts'
 import type { ChatWakes } from '../ports/chat-wakes'
-import { wakingChats } from '../device-sessions'
+import { askingChats, wakingChats } from '../device-sessions'
 import { createTicketClaims } from './ticket-claims'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
@@ -93,6 +93,7 @@ interface AutopilotParts {
   platform: Pick<HostPlatform, 'id'>
   pilotProfile: AutopilotProfile
   chatWakes: Pick<ChatWakes, 'of' | 'sessions'>
+  agentQuestions: Parameters<typeof askingChats>[0]
   boardConfig: BoardConfig
   files: EnvironmentFiles
   start: UnattendedStart
@@ -288,18 +289,22 @@ interface AutopilotOwners {
   board: AutopilotParts['board'] & { state: UnattendedStartParts['board'] }
   sessions: AutopilotParts['sessions'] &
     Pick<Sessions, 'sessionIdOfAttachId' | 'environmentSessions' | 'statusKnown' | 'onListed' | 'holdBackground'>
-  nativeSessions: Pick<NativeSessions, 'overview'>
+  nativeSessions: Pick<NativeSessions, 'overview' | 'find'>
   actions: AutopilotParts['actions']
   worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
 }
 
 /** Wer noch weitermacht, für die Wächter und für die letzte Prüfung vor jedem Start ohne Klick. */
-function runWaits({
-  pilotProfile: { decisions, questions },
-  chatWakes,
-  headless,
-  questionAsks
-}: Pick<AutopilotParts, 'pilotProfile' | 'chatWakes' | 'headless' | 'questionAsks'>) {
+function runWaits(
+  {
+    pilotProfile: { decisions, questions },
+    chatWakes,
+    agentQuestions,
+    headless,
+    questionAsks
+  }: Pick<AutopilotParts, 'pilotProfile' | 'chatWakes' | 'agentQuestions' | 'headless' | 'questionAsks'>,
+  native: AutopilotOwners['nativeSessions']
+) {
   return {
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
     // Ohne Fenster zählen offene Rückfragen immer: Ob die App sie gerade stellt, weiß die Kommandozeile nicht.
@@ -310,7 +315,16 @@ function runWaits({
         headless || (questionAsks?.asksAutopilotQuestions() ?? true) ? questions : undefined
       ),
     resumedSessions: (root: AbsolutePath) => resumedSessions(decisions, root, questions, Date.now()),
-    wakingSessions: () => wakingChats(chatWakes, Date.now())
+    wakingSessions: async (root: AbsolutePath) => {
+      // Die Antwort auf die Frage eines archivierten Chats bleibt liegen.
+      const chats = native.overview.list(root).sessions.filter(({ archived }) => !archived)
+      const asking = await askingChats(
+        agentQuestions,
+        root,
+        chats.map(({ id }) => id)
+      )
+      return [...asking, ...wakingChats(chatWakes, (session) => native.find(root, session), Date.now())]
+    }
   }
 }
 
@@ -352,12 +366,10 @@ export function autopilotSessions(
     // Wer wartet, kommt nach der Terminalliste: Was sie beendet nennt, kann sich kurz davor angemeldet haben.
     let awaited: string[] = []
     const sessions = await sessionsOf(root, true, async () => {
-      const { deciding, resumed } = await waitsOf({ ...waits }, root)
-      awaited = awaitedSessions({ deciding, resumed })
+      awaited = awaitedSessions(await waitsOf({ ...waits }, root))
       return verify?.() ?? true
     })
-    const all = [...awaited, ...(waits?.wakingSessions?.() ?? [])]
-    return !!sessions && !ticketClaim(ticket, sessionLookup(sessions), all)
+    return !!sessions && !ticketClaim(ticket, sessionLookup(sessions), awaited)
   }
   return { sessionsOf, chatsOf, onListed, ticketAvailable }
 }
@@ -375,7 +387,7 @@ export function autopilotWiring(
   const pathPlatform = pathPlatformFor(parts.platform.id)
   // Eine Reservierung je Ticket für Autopilot und Workflow-Auslöser (workflows/28).
   const ticketClaims = createTicketClaims(workflows, pathPlatform)
-  const waits = runWaits(parts)
+  const waits = runWaits(parts, nativeSessions)
   const activity = autopilotSessions(sessions, nativeSessions.overview, waits)
   const sessionStart = {
     ...shared,
