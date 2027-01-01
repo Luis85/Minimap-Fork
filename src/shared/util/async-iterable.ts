@@ -21,7 +21,7 @@ export const heldBy = <Item>(lines: AsyncIterable<Item>, source: object): HeldLi
 /** Die Stücke eines Stroms aus Bytes. Node nennt ihren Typ nicht (`any`); ein Strom aus Text ist hier ein Fehler im Aufruf. */
 export async function* bytesOf(source: AsyncIterable<unknown>): AsyncGenerator<Uint8Array, void> {
   for await (const chunk of source) {
-    if (!(chunk instanceof Uint8Array)) throw new TypeError('Der Strom liefert keine Bytes')
+    if (!(chunk instanceof Uint8Array)) throw new TypeError('not-bytes')
     yield chunk
   }
 }
