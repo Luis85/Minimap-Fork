@@ -1,1 +1,1 @@
-(2027-01-01 10:12 UTC) main 5f8ed821fb und drei Aufteilungen lokal zusammengeführt, mit Umzugsprobe bis c1e410b8b5. Gegenprüfung ohne Befund. 884 Tests bestanden, drei anbieterbedingt übersprungen. Regeln, Health und check:push laufen nacheinander. 127 bleibt separat.
+(2027-01-01 10:16 UTC) Geliefert und im Fork bestätigt auf arbeit/codex1-release-gemeinsam c1e410b8b5 für #428 mit main 5f8ed821fb. 884 Tests, 160 Regeltests und check:push grün. Health mit Teilabdeckung rot, vollständige Messung in CI offen. Warte auf Rückmeldung.
