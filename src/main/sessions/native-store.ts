@@ -83,6 +83,16 @@ export function expiredRequests(snapshot: NativeSnapshot): NativeEvent[] {
   }))
 }
 
+/**
+ * Vor der Übergabe speichert nativeTurns den Auftrag mit leerer Ereignisliste. Fehlt beim Neustart noch
+ * das started, ist der Abriss das erste Ereignis dieses Auftrags. lastRun gehört dann zum vorigen Auftrag.
+ * Nur der aktuelle Abriss zählt, kein früherer vor einer bestätigten Wiederanbindung.
+ */
+export function unconfirmedTurn({ history, snapshot }: NativeEntry['conversation']) {
+  const first = history.at(-1)?.events[0]
+  return first?.kind === 'connection-lost' && first.sequence === snapshot.sequence
+}
+
 // Ein gespeicherter Lauf beweist nach einem Neustart weder Erfolg noch eine aktuelle Freigabe.
 export function restored(entry: NativeEntry) {
   let { snapshot } = entry.conversation

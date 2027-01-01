@@ -279,7 +279,12 @@ export const useTerminalsStore = defineStore('terminals', () => {
     const result = await api.native
       .resume(session.unclear ? { sessionId: session.id, confirmLost: true } : session.id)
       .catch(() => undefined)
-    if (!result || 'reason' in result) notices.showNotice(m().sessionDialogs.newSession.native.resumeFailed)
+    if (!result || 'reason' in result)
+      notices.showNotice(
+        result?.reason === 'storage' && session.unclear
+          ? m().failures.stop.register
+          : m().sessionDialogs.newSession.native.resumeFailed
+      )
     newFocusIntent()
     openReading(session.id)
   }

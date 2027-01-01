@@ -117,6 +117,8 @@ export const failures: FailuresMessages = {
     couldNotRun: (command) => `Minimap could not run "${command}".`
   },
   stop: {
+    register:
+      'Minimap could not save the session. Check free space and file permissions. If the problem persists, back up session-register.json and contact support. Do not delete the file.',
     unresponsive: 'Chat not responding.',
     force: 'Force quit? Unsaved work may be lost.',
     unclear: 'The previous process could not be verified.',

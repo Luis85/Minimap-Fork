@@ -81,7 +81,7 @@ Einen laufenden nativen Chat nach Kernabsturz öffnen. Erst ablehnen und den ges
 
 ## Wiederanlauf
 
-Ist der letzte Lauf im Verlauf unbekannt und fehlt ein bestätigtes Ende im Register, bleibt der Chat gesperrt. Die Entscheidung muss sich speichern lassen. Bei einer unlesbaren Registerdatei oder einem ungültigen Format bleibt die Sperre bestehen.
+Ist der letzte Lauf im Verlauf unbekannt und fehlt ein bestätigtes Ende im Register, bleibt der Chat gesperrt. Die Entscheidung muss sich speichern lassen. Bei einer unlesbaren Registerdatei oder einem ungültigen Format bleibt die Sperre bestehen. Das Fenster empfiehlt, die Zugriffsrechte zu prüfen und die Datei zu sichern. Der Verlauf belegt auch den Abbruch vor der ersten Startmeldung. Bestätigt der Anbieter später das Schließen, zählt dieses Ende auch ohne neuen Auftrag.
 
 Die Tests prüfen den Gerätezugang, die CLI, MCP über HTTP und stdio sowie die Wiederverwendung durch einen Workflow. Der Autopilot hat keinen eigenen Weg zum Fortsetzen eines nativen Chats. Seine Berechtigungsprüfung verweigert `sessions.send` auch nach der Klärung.
 

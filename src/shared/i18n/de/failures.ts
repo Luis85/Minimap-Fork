@@ -135,6 +135,8 @@ export const failures = {
     couldNotRun: (command: string) => `Minimap konnte „${command}“ nicht ausführen.`
   },
   stop: {
+    register:
+      'Minimap konnte die Session nicht speichern. Prüfe freien Speicherplatz und Zugriffsrechte. Sichere bei anhaltenden Problemen die Datei session-register.json und wende dich an den Support. Lösche die Datei nicht.',
     unresponsive: 'Der Chat reagiert nicht.',
     force: 'Beenden erzwingen? Nicht gespeicherte Arbeit kann verloren gehen.',
     unclear: 'Der vorherige Prozess lässt sich nicht prüfen.',

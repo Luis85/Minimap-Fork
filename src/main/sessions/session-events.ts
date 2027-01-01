@@ -23,7 +23,7 @@ import type { SessionStatus } from '../../shared/session'
 import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
 import type { SessionService } from './session-service'
-import type { NativeEntry } from './native-store'
+import { unconfirmedTurn, type NativeEntry } from './native-store'
 
 /** Der Anbieter jeder CLI-Session: `claude agents` listet nur Sessions von Claude Code. */
 const CLI_PROVIDER = v.parse(providerId, DEFAULT_PROVIDER_ID)
@@ -50,6 +50,24 @@ export interface SessionEventSource {
 /** Was die Quelle von einer nativen Session liest; der Stand wird bei jedem Wechsel neu gelesen. */
 type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLink'> &
   Partial<Pick<NativeEntry, 'cwd' | 'title' | 'lastActivity'>>
+
+/** Beim erneuten Anhängen bleibt das alte Laufergebnis erhalten. Ein späteres bestätigtes
+ * Schließen gilt für den aktuellen Prozess, auch wenn dieser keinen neuen Auftrag bekam. */
+function unconfirmedEnd(conversation: NativeEntry['conversation']) {
+  const { snapshot, history } = conversation
+  const events = history.at(-1)?.events
+  const last = events?.at(-1)
+  if (last?.sequence === snapshot.sequence) {
+    if (last.kind === 'closed') return false
+    // Ein neuer Auftrag hätte einen eigenen Verlaufseintrag. Folgt im selben Eintrag auf ein Ende
+    // nur eine erneute Trennung, war der wieder angebundene Chat bis dahin frei.
+    if (last.kind === 'connection-lost') {
+      const prior = events?.findLast((event) => event.sequence < last.sequence && event.kind !== 'compacted')
+      if (prior?.kind === 'closed' || prior?.kind === 'connection-lost') return false
+    }
+  }
+  return unconfirmedTurn(conversation) || snapshot.lastRun?.result.kind === 'unknown'
+}
 
 interface NativeWatch {
   /**
@@ -116,7 +134,7 @@ export function createSessionEvents({
           createdAt: entry.lastActivity
         },
         status,
-        snapshot.lastRun?.result.kind === 'unknown',
+        status === 'ended' && unconfirmedEnd(entry.conversation),
         from === 'now' && status === 'free' && snapshot.phase === 'free'
       )
     }
