@@ -14,6 +14,11 @@
       "anlaufstelle": true
     },
     {
+      "id": "orchestrator",
+      "name": "Orchestrator des Nutzers (Claude Cloud)",
+      "aufgabe": "Nimmt mit dem Nutzer Ideen und Prioritäten auf, führt das Journal dazu und gibt sie an die zuständigen Rollen weiter. Baut nichts, gibt nichts frei und verteilt nichts aus 0.1.0. Die Auftragsliste führt inbox. Eigene Session, nicht die der Inbox."
+    },
+    {
       "id": "cloud-factory",
       "name": "Claude Cloud Orchestrator",
       "aufgabe": "Lieferungen der Claude Cloud Factory: lässt Tickets im Fork von eigenen Workern umsetzen und stellt sie als Pull Requests für das Hauptprojekt bereit. Kein Auftrag zu 0.1.0. Geführt von derselben Session wie die Inbox; Anliegen an den Nutzer gehen an inbox."
