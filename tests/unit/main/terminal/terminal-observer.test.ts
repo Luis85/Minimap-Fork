@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, sessionIdFrom } from '@src/shared/brands'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { log, platform, settle, window } from './terminals.testutil'
 
@@ -47,4 +47,31 @@ it('meldet nur bestätigte Starts und unterscheidet ein schnelles Ende vom Verlu
     [expect.stringMatching(/^t[0-9]+$/), environment, 'codex']
   ])
   expect(finish.mock.calls).toEqual([['ended'], ['unknown']])
+})
+
+it('unterscheidet eine Shell von der reservierten Agenten-Session mit eigener Kennung', async () => {
+  const scopes = createConnectionScopes(vi.fn())
+  const ptys = fakePtyPort()
+  const trackSession = vi.fn(() => ({ live: vi.fn(), end: vi.fn() }))
+  const environment = absolutePath('/projekt')
+  const terminals = createTerminals({
+    attachSession: () => platform.claudeTerminal([]),
+    pty: ptys.port,
+    log,
+    scopeOf: scopes.scopeOf,
+    trackSession,
+    runtimeEnvironment: () => environment
+  })
+  const owner = window()
+  const size = { cols: 80, rows: 24 }
+  const command = { file: '/bin/zsh', args: [], env: {}, name: 'zsh' }
+  const sessionId = sessionIdFrom('cloud-1')!
+  terminals.openShell(owner, 'a', size, { command, cwd: environment })
+  terminals.openShell(owner, 'b', size, { command, cwd: environment, agent: 'codex', sessionId })
+  await settle()
+  expect(trackSession).toHaveBeenNthCalledWith(1, expect.objectContaining({ kind: 'shell', provider: 'zsh' }))
+  expect(trackSession).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ kind: 'terminal', provider: 'codex', handle: sessionId })
+  )
 })

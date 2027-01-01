@@ -274,3 +274,21 @@ it('sendet ohne Prozessliste kein Signal an eine unvollständige Gruppe', async 
   await Promise.resolve()
   expect(system.calls.killed).toEqual([])
 })
+
+it('behält beim Wechsel von manuellem Hangup zu Terminate dieselbe Gruppe ohne automatische Eskalation', async () => {
+  vi.useFakeTimers()
+  try {
+    const { node, system, pty } = setupSession()
+    const signal = vi.spyOn(system.processes, 'kill')
+    pty.kill('hangup', true)
+    pty.kill('terminate', true)
+    expect(system.calls.snapshots).toBe(1)
+    system.answer()
+    await vi.advanceTimersByTimeAsync(SESSION_KILL_AFTER_MS * 2)
+    expect(signal).toHaveBeenCalledOnce()
+    expect(signal).toHaveBeenCalledWith(SESSION_TARGETS, 'SIGHUP')
+    expect(node.calls.kill).toEqual([])
+  } finally {
+    vi.useRealTimers()
+  }
+})
