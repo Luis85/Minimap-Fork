@@ -10,9 +10,9 @@
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
-**Anforderungen:** A3, A4, A8
+**Anforderungen:** A3, A4, A8, A12
 
-Minimap startet die Cloud-Session nicht. Es zeigt den fertigen Startprompt und wartet auf die Anmeldung, wie in [Ticket 15](15-workflow-factory-einrichten.md) für Rollen vorgesehen. Eine lokale Factory nutzt denselben Weg.
+Minimap startet die Cloud-Session nicht. Es zeigt den fertigen Startprompt und wartet auf die Anmeldung, wie in [Ticket 15](15-workflow-factory-einrichten.md) für Rollen vorgesehen. Eine auf einem anderen Rechner betriebene Subfactory kann denselben Weg nutzen. Eine eigenständige lokale Factory braucht keine Anmeldung bei einer Main-Factory.
 
 Eine Ebene reicht: Subfactories haben hier keine eigenen Subfactories, die Minimap kennen müsste.
 
@@ -24,7 +24,7 @@ Eine Ebene reicht: Subfactories haben hier keine eigenen Subfactories, die Minim
   - Prüfung: critical · Test
 - [ ] Nichts verlangt von einer Subfactory, Worker, Modelle oder innere Schritte offenzulegen.
   - Prüfung: standard · Durchsicht des Formats
-- [ ] Meldet sich eine Subfactory nicht mehr, ist das mit Zeitpunkt zu sehen. Ihre Arbeit wird erst frei, wenn der Nutzer oder eine vereinbarte Frist sie freigibt. Eine späte Lieferung geht nicht verloren.
+- [ ] Eine fehlende Meldung bleibt mit Zeitpunkt sichtbar. Bei Fristablauf wird nachgefragt. Erst eine bestätigte Übergabe mit beendetem Schreibrecht erlaubt die Neuvergabe. Eine verspätete Lieferung bleibt im Verlauf.
   - Prüfung: critical · Test mit verstummter Factory
 - [ ] Eine Anmeldung oder Nachricht von außen gilt nie als Freigabe und startet auf dem Tablet nichts.
   - Prüfung: critical · Test

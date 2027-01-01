@@ -1,6 +1,6 @@
 # 42: Die Factory meldet: bereit zur Review
 
-**What to build:** Sind alle Tickets eines übergebenen Pull Requests gebaut und geprüft, meldet sich die Factory einmal beim Nutzer und führt den PR über Review und Abnahme bis zum Merge.
+**What to build:** Sind die Tickets eines Auftrags gebaut und geprüft, meldet sich die Factory einmal beim Nutzer und führt den PR über Review und Abnahme bis zum Merge.
 
 **Type:** task
 
@@ -10,15 +10,15 @@
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
-**Anforderungen:** A6, A9
+**Anforderungen:** A6, A9, A12
 
-Die Meldung kommt von der Subfactory, die den PR verantwortet, über den Vertrag aus [44](44-uebergaben-zwischen-factories.md). Der Entwurf aus Ticket 36 endet bei der lokalen Abnahme eines einzelnen Tickets. Hier geht es um den ganzen PR und den Weg danach. Ob das Team selbst mergt, regelt [19](19-mergen-und-schliessen-durch-das-team.md).
+Die Meldung kommt von der ausführenden Factory nach [44](44-uebergaben-zwischen-factories.md). Sie ist lokal für ihren eigenen Auftrag oder im Verbund für die übernommene Arbeit zuständig. Der Mensch erhält das Ergebnis und das unabhängige Urteil zur selben Lieferung. Ob das Team selbst mergt, regelt [19](19-mergen-und-schliessen-durch-das-team.md).
 
 **Zu entscheiden:** R3.
 
 ## Abnahmekriterien
 
-- [ ] Die Meldung kommt genau einmal, wenn das letzte Ticket geprüft ist, und führt direkt zum PR. Ein Neustart wiederholt sie nicht.
+- [ ] Die Meldung kommt genau einmal pro geprüftem Stand, wenn für alle zugehörigen Tickets die Belege vorliegen. Sie führt zum lokalen Draft und gegebenenfalls zum veröffentlichten PR. Ein Neustart wiederholt sie nicht.
   - Prüfung: critical · Test
 - [ ] Sie nennt in wenigen Sätzen, was gebaut wurde, was belegt ist, was offen ist und wie man es in höchstens fünf Minuten ausprobiert.
   - Prüfung: review · Nutzer prüft einen echten PR damit · manual

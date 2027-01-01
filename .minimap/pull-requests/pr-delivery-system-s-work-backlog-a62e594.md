@@ -29,7 +29,7 @@ branch: "delivery-system/s-work-backlog-factory"
 base: "delivery-system/v1"
 worktree: ".claude/worktrees/delivery-system-s-work-backlog-factory"
 created_at: "2027-01-01T17:15:48.249Z"
-updated_at: "2027-01-01T18:59:12.378Z"
+updated_at: "2027-01-01T22:11:01.699Z"
 github: null
 ---
 
@@ -39,11 +39,11 @@ github: null
 
 ## Worum es geht
 
-**Was:** Der Entwurf zeigt, wie die Factory einen klaren Wunsch als Ticket mit lokalem Draft-PR aufnimmt und einen Worker nach dem hinterlegten Ablauf beauftragt. Der Mensch ordnet Epics und Features, der Orchestrator die Tickets darin.
+**Entwurf** · Eine lokale Factory mit eigenen Workern und eine Main-Factory mit Subfactories verwenden dieselben Übergaben. Du ordnest Epics und Features. Der Orchestrator plant die Tickets.
 
-**Nutzen:** Wer im Work Backlog Arbeit einstellt, kann jederzeit sehen, warum gerade dieses Ticket läuft, was der Worker belegt hat und welche Entscheidung noch fehlt.
+**Nutzen** · Am Ticket siehst du, wer es übernommen hat, was noch auf dich wartet und welcher Stand geprüft wurde.
 
-**Outcome:** Annahme – am Beispiel eines CSV-Exports lässt sich der Weg vom Wunsch bis zur Abnahme ohne Suche in Agenten-Chats erklären. Während eine Antwort aussteht, kann der Worker andere Aufgaben übernehmen. Über eine Veröffentlichung auf GitHub entscheidet der Mensch je Ticket.
+**Erwartetes Ergebnis** · Im [CSV-Beispiel](../../.scratch/delivery-system/specs/work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) kommen eine Frage und das spätere Prüfergebnis in denselben Faden zurück. Über eine Veröffentlichung entscheidest du einzeln am Ticket.
 
 ```mermaid
 flowchart TD
@@ -54,12 +54,14 @@ flowchart TD
   T --> K{Kriterien mit Quellen vollständig?}
   K -->|nein| Q[Am Ticket nachfragen]
   Q -->|Antwort einarbeiten| K
-  K -->|ja| O[Orchestrator wählt den nächsten Schritt]
-  O --> W[Worker setzt um]
-  W -->|Stand und Belege| P[Frischer Einsatz prüft nach neuer Auswahl]
-  P -->|erster Befund| O
-  P -->|erneuter Befund| B[Mensch erhält Stand und beide Befunde]
-  P -->|bestätigt| A[Mensch erhält Ergebnis und Urteil]
+  K -->|ja| O[Ausführbare Arbeit nach Priorität übergeben]
+  O -->|Lokal| L[Eigene Factory übernimmt]
+  O -->|Verbund| S[Eine Subfactory übernimmt]
+  L --> W[Umsetzung und getrennte Prüfung]
+  S --> W
+  W -->|Frage| R[Gleiche Frage im zuständigen Faden]
+  R -->|Antwort| W
+  W -->|Geprüfter Stand oder weiterer Befund| A[Mensch erhält Ergebnis und Urteil]
 ```
 
 **Vorhaben:** Agenten und Mensch arbeiten über Minimap zusammen
@@ -80,6 +82,8 @@ flowchart TD
 
 ## Von Hand prüfen
 
+- Dieselbe Anfrage lokal und im Verbund aufgeben. Den Anspruch kontrollieren, Q18 einmal beantworten und das Ergebnis mit den Belegen zu E1 vergleichen.
+- Die Bestätigung einer Übernahme verlieren. Bis zur Klärung darf kein zweiter Schreiber beginnen.
 - Einen konkreten Wunsch, eine unklare Nachricht und Feedback zu laufender Arbeit vergleichen.
 - Für denselben Wunsch einmal eine Regel aus dem Feature entfernen. Das Paar entsteht sofort und wartet auf Q17. Erst nach der Antwort darf der Worker umsetzen.
 - Die vorgeschlagene Besetzung vor Aktivierung ändern. Suche und Export müssen weiter denselben Ablauf verwenden.
@@ -90,15 +94,16 @@ flowchart TD
 
 ## Offen
 
-- Der Auftrag vom 01.01.2027 geht über das erste Inkrement hinaus. Im Zentrum stehen eine Main-Factory ohne Worker und zwei Subfactories in der Cloud. [Weg, Aufgaben und offene Entscheidungen](../../.scratch/delivery-system/specs/work-backlog-factory-reise.md) stehen in einem eigenen Plan, die Tickets 37 bis 46 sind noch nicht umsetzbar.
+- Für geteilte Tickets ist ein eindeutiger Anspruch bei gleichzeitiger Übernahme über Git nachzuweisen.
 - Die Übernahme vorhandener Tickets mit gemeinsamem PR und die Rechte beim Wechsel einer Besetzung prüfen.
-- Die Änderungen bleiben im Fork `Luis85/Minimap-Fork`. Umsetzung und Merge sind nicht beauftragt.
+- Der Designstand wird im Fork `Luis85/Minimap-Fork` mit [PR 30](https://github.com/Luis85/Minimap-Fork/pull/30) zusammengeführt. Umsetzung und Merge nach `main` bleiben offen.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
+- [Gemeinsame Übergaben](../../.scratch/delivery-system/specs/work-backlog-factory-uebergaben.md) und [Weg zur laufenden Factory](../../.scratch/delivery-system/specs/work-backlog-factory-reise.md) verbinden die Entscheidungen zu beiden Betriebsarten mit den Tickets 37 bis 46.
 - [Work Backlog Factory](../../.scratch/delivery-system/specs/work-backlog-factory.md) beschreibt das erste Inkrement und seine Grenzen.
 - [Einrichtung und Vorschau](../../.scratch/delivery-system/specs/work-backlog-factory-konfiguration.md) zeigt die änderbaren Vorschläge für die Rollen eines gemeinsamen Ticket-Workflows. Der Orchestrator übernimmt [Kriterien mit Quellen](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md#was-im-ticket-steht).
 - [Beispieldurchlauf](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md) und [Software-Design](../../.scratch/delivery-system/specs/work-backlog-factory-architektur.md) zeigen die Auswahl, die getrennte Prüfung und den Wiederanlauf.
@@ -112,7 +117,7 @@ flowchart TD
 <summary>Prüfungen im lokalen Entwurf</summary>
 
 - Der [Prüfplan](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md) enthält die offenen Kriterien für das Designreview.
-- Alle zehn Anforderungen sind mit dem Designticket verknüpft. Die fünf Designprüfungen und sechs Abnahmekriterien sind offen.
+- Ticket 36 trägt elf Anforderungen und sieben offene Kriterien. Der ergänzende Plan mit zwölf Anforderungen ordnet die gemeinsame Übergabe insbesondere Ticket 44 zu. Die Designprüfungen sind offen.
 - `npm run check:fast -- origin/delivery-system/v1` zur Einrichtung und Rollenzuordnung. 2.441 von 2.444 Tests bestanden, drei Zeitüberschreitungen. Beim [Nachlauf beider betroffenen Dateien](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md#comments) mit einem Worker bestanden alle 27 Tests mit unveränderten Zeitgrenzen. Die Prüfung mit `oxlint` war erfolgreich. Die Typprüfung entfiel für die reine Dokumentationsänderung.
 - `npm run quality:change -- --base origin/delivery-system/v1` hat die Änderung als Dokumentation erkannt und die Codeanalyse ausgelassen.
 - Keine GitHub-CI und kein Test eines laufenden Factory-Workflows. Gegenstand ist der Entwurf.
