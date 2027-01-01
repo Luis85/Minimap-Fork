@@ -1,0 +1,1 @@
+(2027-01-01 19:43 UTC) Nimmt mit dem Nutzer Ideen und Prioritäten auf, läuft lokal. Wichtigstes Produktziel: Main-Factory ohne Worker und zwei Cloud-Factories, Plan auf delivery-system/s-work-backlog-factory (b407163dfe), ab jetzt bei delivery-system. Beim Nutzer offen: Umfang des 1. Releases, Einzelheiten der Abnahme, wer in main mergt.
