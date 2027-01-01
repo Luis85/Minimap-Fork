@@ -1,5 +1,4 @@
 /** Eine Verknüpfung in Minimaps Datenordner darf keinem fremden Abonnenten einen Fund verraten (dateien/96). */
-import { confirmedFinds } from '@src/main/local-agent'
 import { expect, it, vi } from 'vitest'
 import { createFileSearches } from '@src/main/explorer/file-search'
 import { createTextSearches } from '@src/main/explorer/text-search'
@@ -48,7 +47,9 @@ it('beginnt nach dem Schließen keine weitere Gruppe von Dateiprüfungen', async
   })
   try {
     const finds = Array.from({ length: 100 }, (_, i) => ({ path: i + '.md', text: 'offen' }))
-    expect(await confirmedFinds({ ...world.files, readBytes }, world.environment, finds, controller.signal)).toEqual([])
+    expect(
+      await world.rule.confirmedFinds({ ...world.files, readBytes }, world.environment, finds, controller.signal)
+    ).toEqual([])
     expect(readBytes).toHaveBeenCalled()
     expect(readBytes.mock.calls.length).toBeLessThan(finds.length)
   } finally {

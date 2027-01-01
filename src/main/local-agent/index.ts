@@ -12,8 +12,7 @@ import { listDirTool, readFileTool, searchTool } from './read-tools'
 import type { LocalTool } from './registry'
 import { editFileTool, writeFileTool } from './write-tools'
 
-// Nur, was Zusammenbau, Textsuche und Tests nutzen (fallow).
-export { confirmedFinds } from './confirmed-finds'
+// Nur, was Zusammenbau und Tests nutzen (fallow).
 export { createToolRegistry, defineTool, type ToolResult, type ToolStep } from './registry'
 export { folderTools } from './folder-tools'
 export { folderWriteTools } from './write-tools'

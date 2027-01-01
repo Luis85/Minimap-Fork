@@ -63,6 +63,17 @@ async function contentsOf(
   return found
 }
 
+/** Ein Verweis kann einen ansonsten verborgenen Namen verraten. */
+function reader(files: EnvironmentFiles, environmentPath: AbsolutePath, signal?: AbortSignal, viewer?: PathCaller) {
+  const seen = viewer ? agentView(files, viewer) : files
+  const rule = files.dataFolder
+  const hiddenLink =
+    viewer && !isOwner(viewer) && rule
+      ? (entry: EntryPath) => rule.closed(join(environmentPath, entry), viewer)
+      : undefined
+  return (folder: EntryPath) => contentsOf(seen, environmentPath, folder, signal, hiddenLink)
+}
+
 /**
  * Meldet die Dateien in Stücken, relativ zur Umgebung, Ebene für Ebene: Bei
  * einer gekürzten Liste fehlen so die tiefsten. Das letzte Stück hat `done`.
@@ -74,12 +85,7 @@ export async function listFiles(
   report: (chunk: FileListChunk) => void,
   { limit = MAX_SEARCH_FILES, skip, signal, viewer }: ListOptions = {}
 ): Promise<void> {
-  const seen = viewer ? agentView(files, viewer) : files
-  const rule = files.dataFolder
-  const hiddenLink =
-    viewer && !isOwner(viewer) && rule
-      ? (entry: EntryPath) => rule.closed(join(environmentPath, entry), viewer)
-      : undefined
+  const read = reader(files, environmentPath, signal, viewer)
   const folders = [ROOT_ENTRY]
   const tally: Tally = { chunk: [], count: 0, truncated: false, unreadable: 0 }
   let reportedAt = performance.now()
@@ -89,9 +95,7 @@ export async function listFiles(
     if (signal?.aborted) return
     const batch = folders.slice(next, next + PARALLEL_READS)
     next += batch.length
-    const results = await Promise.all(
-      batch.map((folder) => contentsOf(seen, environmentPath, folder, signal, hiddenLink))
-    )
+    const results = await Promise.all(batch.map(read))
     for (const { files: named, folders: inside, unreadable } of results)
       take(
         tally,

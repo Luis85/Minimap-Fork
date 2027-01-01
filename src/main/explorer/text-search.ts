@@ -5,7 +5,6 @@
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { TEXT_SEARCH_LIMITS, type TextLineMatch, type TextSearchChunk } from '../../shared/text-search'
-import { confirmedFinds } from '../local-agent'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
@@ -68,7 +67,8 @@ async function search(
     const closed = rule && (await rule.closedUnder(root, viewer))
     if (signal.aborted) return
     const credential = rule?.credentialNames(viewer, { folder: root, projects: [root] })
-    const seen = rule && agentView(files, viewer)
+    const seen = agentView(files, viewer)
+    const confirmed = (matches: TextLineMatch[]) => (rule ? rule.confirmedFinds(seen, root, matches, signal) : matches)
     // An der Obergrenze endet nur ripgrep. Der Abonnent bekommt noch das letzte Stück.
     const limit = new AbortController()
     let waiting: TextLineMatch[] = []
@@ -84,7 +84,7 @@ async function search(
         .then(async () => {
           if (signal.aborted) return
           // ripgrep kann während der Suche durch einen ausgetauschten Verweis gelesen haben.
-          const matches = seen ? await confirmedFinds(seen, root, batch, signal) : batch
+          const matches = await confirmed(batch)
           if (!signal.aborted && matches.length) send({ matches, done: false, truncated: false })
         })
         .catch(fail)
@@ -116,7 +116,7 @@ async function search(
     clear()
     await delivery
     if (signal.aborted) return
-    const matches = seen ? await confirmedFinds(seen, root, waiting, signal) : waiting
+    const matches = await confirmed(waiting)
     const failure = 'reason' in end ? end.reason : undefined
     if (!signal.aborted) send({ matches, done: true, truncated: limit.signal.aborted, ...(failure && { failure }) })
   } catch (error) {
