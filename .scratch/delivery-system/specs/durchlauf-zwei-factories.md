@@ -43,14 +43,20 @@ Die Rollendatei ist das Beispiel aus der Anleitung, mit dieser Aufgabe je Subfac
 
 `einrichten` gibt den Prompt für alle aus. Davor stellt der Nutzer diesen Absatz, für das zweite Konto mit `factory-b`:
 
+````
+Du bist **factory-a**. Lies zuerst CLAUDE.md und die Anleitung für Factories in ihrer geprüften Fassung:
+
+```sh
+git fetch https://github.com/Luis85/Minimap-Fork delivery-system/t-vertrag-kanal-und-factories
+git show 79fcdc276333a66ef21d678eec398f10abd63fff:.claude/skills/session-channel/references/factories.md
 ```
-Du bist factory-a. Lies zuerst CLAUDE.md und .claude/skills/session-channel/references/factories.md.
-Vor dem ersten Ticket: Leg im Fork den Probe-Branch probe/factory-a an. Prüf Node 24, Git ab 2.45, freien Speicher und npm ci in deinem
-Worktree. Fehlt etwas, sag es mir und nimm noch nichts.
-Dann nimm genau ein Ticket, bau es, lass es unabhängig prüfen und liefere es. Danach hör auf.
-Du darfst im Fork deinen Anspruch und deinen Arbeitsbranch pushen und einen Entwurf öffnen. Mergen darfst du nicht.
-Brauchst du eine Entscheidung, frag main-factory im Kanal, nicht mich hier.
-```
+
+**Vor dem ersten Ticket:** Leg im Fork den Branch `probe/factory-a` an. Prüf Node 24, Git ab 2.45, freien Speicher und `npm ci` in deinem Worktree. Fehlt etwas, sag es mir und nimm noch nichts.
+
+**Dann** nimm genau ein Ticket aus der Liste im Kanal, sobald dort eine Basis steht. Bau es, lass es von jemandem prüfen, der nicht gebaut hat, und liefere es als Entwurf im Fork. Führ dein Journal mit Uhrzeiten: angemeldet, belegt, geliefert, jeder Eingriff von mir, was nicht prüfbar war, verbrauchtes Kontingent, soweit du es siehst. Danach hör auf.
+
+**Du darfst** im Fork `probe/factory-a`, den Branch deines Tickets und den Kanal pushen und einen Entwurf öffnen. Mergen und löschen darfst du nicht, im Hauptprojekt nichts. Brauchst du eine Entscheidung, frag `main-factory` im Kanal, nicht mich hier.
+````
 
 ## Was wir festhalten
 
