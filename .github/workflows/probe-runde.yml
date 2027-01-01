@@ -1,0 +1,48 @@
+# Wegwerf-Lauf, nie mergen: kommt die Runde nach der Freigabe unter Last, auf main und mit #472?
+name: Probe Runde nach Freigabe (Linux)
+on:
+  push:
+    branches: [ci/probe-runde-nach-freigabe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: zuerst ${{ matrix.folge }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        folge: ['main mit472', 'mit472 main']
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: probe, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: bfd87dbfdc40243f0e101f0459430f0eb4ede1c0, path: main, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: 55f0ecc430a15d36b5149873444788058ff8fe5a, path: mit472, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: main/.nvmrc }
+      - name: Einrichten
+        run: |
+          for d in main mit472; do
+            (cd $d && git log -1 --format="$d %H" && npm ci >/dev/null && python3 ../probe/probe-patch.py tests/unit/main/app/serve-inbox-idle.real-git.test.ts)
+          done
+      - name: Abwechselnd messen, 25 Minuten unter Last
+        shell: bash
+        env:
+          FOLGE: ${{ matrix.folge }}
+        run: |
+          set +e
+          for n in $(seq 1 $((2 * $(nproc)))); do (while :; do :; done) & done
+          i=0
+          while [ $SECONDS -lt 1500 ]; do
+            i=$((i+1))
+            for d in $FOLGE; do
+              (cd $d && npx vitest run tests/unit/main/app/serve-inbox-idle.real-git.test.ts -t 'ein eigener Auftrag' > ../lauf.log 2>&1); c=$?
+              echo "ERG $d $i exit=$c $(grep -a MESSUNG lauf.log || grep -aE 'AssertionError|Error:' lauf.log | head -2 | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+          done
+          kill $(jobs -p) 2>/dev/null; exit 0
