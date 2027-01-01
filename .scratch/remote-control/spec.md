@@ -17,6 +17,7 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 - [Zielbild](specs/zielbild/README.md) (Entwurf, #386): Sitemap, Informationsarchitektur und User Flows der Handyseite über alle Entwürfe.
 - [User Feedback](specs/user-feedback.md) · [Clickdummy](prototype/user-feedback/README.md) für den Weg vom Feedback-Chat zum öffentlichen GitHub-Issue.
 - [Backlog](specs/backlog.md) (Entwurf): Feature-Backlog, Planung und Arbeitsstände auf Basis lokaler Markdown-Dateien.
+- [Reviews und Mergen am Handy](specs/reviews-und-mergen.md) (Entwurf): prüfen, freigeben und übernehmen, auch ohne GitHub, Tickets 561 bis 564 und 322.
 - [Ausbau](specs/ausbau.md): alle laufenden Sessions, Pull Requests mit Details, native Sessions starten, bessere Ansicht für Sessions, die nur lesbar sind.
 - [Vom Chat zum PR-Stack](specs/pr-stack.md) · [Clickdummy](prototype/pr-stack/README.md) · #385
 
