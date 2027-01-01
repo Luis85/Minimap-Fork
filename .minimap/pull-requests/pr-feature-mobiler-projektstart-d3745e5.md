@@ -65,31 +65,38 @@ features:
 
 ## Worum es geht
 
-**Was:** Nach der Projektwahl auf dem Handy kann ich direkt schreiben, einen Chat fortsetzen oder einen offenen Pull Request ansehen. Beim ersten Öffnen des Tages zeigt Minimap je Projekt und Gerät einen kurzen Überblick aus belegten Projektdaten.
+**Was:** Nach der Projektwahl auf dem Handy schreibe ich im fortlaufenden Minimap-Chat des Projekts. Hier laufen meine Aufgaben, Rückfragen und Ergebnisse zusammen. Ich kann einen Agenten-Chat öffnen oder einen offenen Pull Request ansehen. Beim ersten Öffnen des Tages zeigt Minimap je Projekt und Gerät einen kurzen Überblick aus belegten Projektdaten.
 
 **Nutzen:** Wer schon eine Aufgabe hat, kann sie direkt eingeben. Wer Orientierung braucht, sieht den letzten Stand und einen begründeten nächsten Schritt.
 
-**Outcome:** Wir nehmen an, dass der erste Auftrag ohne Umweg über eine Agentenliste gelingt. Im Durchlauf sollen auch zwei Chats desselben Agenten eindeutig unterscheidbar bleiben.
+**Outcome:** Im Durchlauf sollen der erste Auftrag ohne Umweg über eine Agentenliste und eine eindeutige Antwort bei zwei parallel laufenden Aufgaben gelingen. Eine Statusmeldung allein löst keinen Modellaufruf aus.
 
 ```mermaid
 flowchart TD
-    P[Projekt öffnen] --> S[Chat mit freier Eingabe]
+    P[Projekt öffnen] --> S[Minimap · ein Chat je Projekt]
     S -. einmal am Tag .-> T[Tagesüberblick aus Projektdaten]
-    S --> N[Idee oder Aufgabe schreiben]
-    S --> F[Chat fortsetzen]
-    S --> R[Offenen PR ansehen]
-    R -. auf Wunsch als Bezug .-> N
-    N --> A[Erstes Senden bindet den Agenten]
-    F --> B[Verlauf und Owner bleiben]
+    S --> N[Aufgabe schreiben]
+    S --> F[Auf eine offene Frage antworten]
+    S --> R[Chat oder PR öffnen]
+    N --> A[Arbeit an Worker delegieren]
+    F --> B[Wartenden Schritt fortsetzen]
+    A --> E[Ein geprüftes Ergebnis zur Freigabe]
 ```
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
 [Überblick](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart.md) · [Bildschirm](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md) · [Anwendungsfälle](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/anwendungsfaelle.md) · [Datenmodell](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md) · [Architektur](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md) · [Datenflüsse](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenfluesse.md)
 
+**Aufträge und Kommunikation im Review**
+
+- Im [Default-Composer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md#der-composer-als-eingang) laufen CSV-Export und mobile Suche im selben Projektchat. Die Antwort auf eine Frage bleibt am richtigen Auftrag.
+- [Minimap als Hauptorchestrator](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/orchestrator.md) beauftragt Noah. Er führt zwei getrennte Einsätze des Workers „Frontend“. Integration und Prüfung übernimmt ein Worker im dritten Workspace.
+- [Als Reporting Root](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/orchestrator.md#was-minimap-als-reporting-root-erhält) erhält Minimap je Kommunikation einen Verweis mit Absender, Ziel und Status. Inhalte erfordern Leserecht. Ergebnisse eigener Aufträge kommen vollständig zurück.
+- [Ereignisse und asynchrone Inbox](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md) verbinden offene Fragen mit dem wartenden Einsatz. Statuswechsel und wiederholte Zustellungen lösen keine Kette von Prompts aus.
+
 **Session-Modell im Review**
 
-- Der [Owner](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag fest. Ohne Auswahl ist es Minimap.
+- Der [Owner](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag einer Session fest. Der fortlaufende Projektchat gehört Minimap.
 - [Teilnehmer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) wie Noah erscheinen ab bestätigtem Beitritt zu diesem Chat, auch vor ihrer ersten Nachricht.
 - [Neue Zuordnungen](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Minimap als Owner möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar.
 - Die [Hierarchie](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#hierarchie-der-agenten) erlaubt mehrere direkte Leitungen über `reports_to`. Mia berichtet fachlich an Noah und organisatorisch an Lea. Beide erhalten dadurch weder Nachrichten noch Zugriff auf Mias Chats.
@@ -111,12 +118,15 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - Nur Mias fachliche Leitung von Noah auf Sam ändern. Lea bleibt organisatorisch zuständig. Noah bleibt Teilnehmer seines bisherigen Chats. Sam erhält keinen Zugriff.
 - Eine Blockade und danach einen erlaubten Bericht an Noah durchspielen. Ausschließlich der gezielte Bericht wird zugestellt. Lea erhält keine Kopie.
 - Noah hat schon zwei andere Chats. Den Vorschlag für die Rückfrage erst abbrechen, dann freigeben. Vor dem Eintreffen der Antwort zum CSV-Chat wechseln und die Verbindung trennen. Die Antwort muss einmal bei Mias Bericht stehen und der CSV-Entwurf erhalten bleiben.
+- In der [Rückfrage über Nacht](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) den Eingang und die Antwort zweimal melden. Nur der wartende Schritt darf einmal fortfahren. Danach einen abgelaufenen Cursor und eine gegenseitige Weckung durchspielen.
+- Den Integrationsstand nach einer neuen Lieferung prüfen. Die alte Prüfung reicht für die neue Kombination nicht aus.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
 
 ## Offen
 
 - Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk, der Arbeitsort bei PR-Bezug und die Bindung der Freigabe an den neu gestarteten Noah-Chat zu klären.
+- Bei der Delegation sind Grenzen der Anbieter, die Weitergabe von Befugnissen über mehrere Ebenen und die Zuständigkeit für eine einmalige Fortsetzung zu belegen.
 - Die Ausgestaltung des aktiven Composers wird getrennt bearbeitet.
 - Die Freigaben für Konzept und Software-Design stehen aus. Keine Umsetzung und keine Übergabe an den Autopiloten.
 
@@ -125,8 +135,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <details>
 <summary>Für Reviewer</summary>
 
-- Textskizzen für den ersten Aufruf, die Rückkehr, ein leeres Projekt und die Rückfrage an Noah.
-- Dreizehn Anforderungen mit sechs Alltagssituationen und 26 Gegenproben.
+- Textskizzen für den ersten Aufruf, die Rückkehr, ein leeres Projekt, parallele Aufgaben und die Rückfrage an Noah.
+- Zwanzig Anforderungen mit sechs Alltagssituationen und 38 Gegenproben.
 - Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
 - Session mit festem Owner nach ADR 0066 und 0067. Beteiligung und lösbare Zuordnung zur Anzeige bleiben davon getrennt.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
@@ -140,7 +150,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Checks auf dem letzten Commit</summary>
 
 - [Prüfungen zum Entwurf](https://github.com/Luis85/Minimap-Fork/pull/28/checks) und lokaler Nachweis in der PR-Beschreibung.
-- F30 bis F32 beschreiben die erste Freigabe, die Zuordnung der Antwort und den Widerruf vor Zustellung. Die fachlichen Freigaben bleiben offen.
+- F33 bis F44 prüfen den Entwurf für den fortlaufenden Projektchat, Delegation, Rückmeldungen, asynchrone Fragen und den Schutz vor Rückkopplungen. Keine Produktabnahme.
 
 </details>
 
@@ -154,3 +164,4 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - 2027-01-01 · Luis85 · `reports_to` als Beziehung zwischen Agenten ergänzt. Die Auswirkungen auf bestehende Chats und die Grenzen der Hierarchie stehen in F25 bis F27. [Gerätestart über das Tor bestätigt](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510).
 - 2027-01-01 · Luis85 · Mehrere gleichzeitige direkte Berichtslinien je Agent festgelegt. Die Hierarchie dient der Orientierung und löst keine Nachricht oder Rechtevergabe aus. F25 bis F29 decken die Entscheidung ab.
 - 2027-01-01 · Luis85 · A13 und F30 bis F32 ergänzt. Ohne festgelegtes Ziel schlägt Minimap einen eigenen Chat mit Noah vor. Erst nach Freigabe startet er mit Mias Bericht. Eine Antwort läuft über die Post zum Bericht zurück. Ein längeres Gespräch gehört in die Inbox.
+- 2027-01-01 · Luis85 · A14 bis A20 und F33 bis F44 ergänzt. Minimap führt den Projektchat und erhält Verweise auf die Kommunikation. Worker desselben Profils erhalten getrennte Aufträge und Workspaces. Die Entwürfe für Orchestrierung, Ereignisstrom und asynchrone Inbox bleiben in der Stufe `design`.

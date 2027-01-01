@@ -28,6 +28,8 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | Agent | Im Projekt gültige Agentenkennung, Anzeigename und Verfügbarkeit. | Eine Umbenennung ändert keine Identität. Ein deaktivierter Agent behält seine Chats. Kein stiller Ersatz beim Schreiben. |
 | Hierarchie | Je Agent 0 bis n direkte Beziehungen `reports_to` zu anderen Agenten im Projekt, jeweils mit Zuständigkeit. | Die Agentenverwaltung löst die Kennungen im Projekt auf. Die [Hierarchie](#hierarchie-der-agenten) ändert keine Session. |
 | Session | Minimap-Kennung, Projektbezug, Owner, Art, Anbieter, Herkunft und Arbeitsort. Metadaten wie Titel, Erzeugungszeit, Aktivität, Zustand und Archivstatus. | Der Session-Dienst vergibt die Kennung und bindet den Owner beim Start. Anbieterkennungen sind Referenzen. Mehrere Läufe und ein `/clear` ändern die Identität nicht. |
+| Projektchat | Eine eindeutige aktive Verbindung zwischen Projekt und Session mit Owner `minimap`. | Projektweit derselbe [Eingang](#projektchat-und-rückmeldungen). Andere Chats von Minimap bleiben eigene Sessions. |
+| Auftrag | Kennung innerhalb des Projekts, Ursprung im Chat, Ziel, optionaler Elternauftrag, Status und Ergebnis. | Mehrere Aufträge je Projektchat. Jeder Worker-Einsatz bezieht sich auf genau einen Auftrag und einen Versuch. |
 | Beteiligung | Session, Akteursart und Kennung, Rolle, Beginn und gegebenenfalls Ende. | Der Owner wird aus der Session abgeleitet. Für weitere Agenten zählt der [bestätigte Beitritt](#ab-wann-zählt-ein-agent-als-teilnehmer). Teilnahme erteilt keine Schreibrechte und schafft keinen zweiten Owner. |
 | Zuordnung | Session und optionaler Agentenbezug im Projekt. | Die Ablage für Gruppierungen verwaltet den Bezug getrennt von Owner und Verlauf. |
 | Verlauf | Geordnete Beiträge mit stabiler Position, Urheber, Zeit, Auftrag und ggf. Laufbezug. | Der Chat führt den Verlauf. Die Listenansicht braucht nur erlaubte Ausschnitte. Spätere Änderungen eines Titels schreiben keine Nachricht um. |
@@ -38,7 +40,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 
 ## Owner, Teilnehmer und Zuordnung
 
-**Beispiel.** Ich starte „CSV-Export planen“ ohne Agentenwahl. Minimap wird Owner. Später lege ich den Chat bei Mia ab. Jetzt finde ich ihn dort wieder. Mia hat dadurch keine Nachricht erhalten und kann den Verlauf nicht allein wegen der Ablage lesen. Wenn ich im Chat weiterschreibe, arbeitet weiterhin Minimap.
+**Beispiel.** Der bisherige Chat „CSV-Export planen“ hat Minimap als Owner. Später lege ich den Chat bei Mia ab. Jetzt finde ich ihn dort wieder. Mia hat dadurch keine Nachricht erhalten und kann den Verlauf nicht allein wegen der Ablage lesen. Wenn ich im Chat weiterschreibe, arbeitet weiterhin Minimap.
 
 | Frage | Beziehung je eigenem Chat | Wer entscheidet? | Was ändert sich? |
 | --- | --- | --- | --- |
@@ -59,7 +61,7 @@ erDiagram
 
 Die Namen beschreiben das fachliche Modell. Eine physische Ablage ist damit noch nicht festgelegt. `ACTOR` steht für die stabile Identität eines Menschen oder eines Agenten.
 
-- **`ownerAgentId`** ist die Agentenidentität der Session. Im Entwurf kann ich die Wahl ändern. Erst wenn der Session-Dienst den ersten Auftrag annimmt, steht der Owner fest. Fortsetzen, Umbenennen, Archivieren und `/clear` ändern ihn nicht. Fehlt sein Profil später, bleibt die Identität erhalten. Der Chat zeigt den Grund, falls er nicht schreiben kann. Es gibt keinen stillen Ersatz. Eine freigegebene Änderung am Profil kann ab dem nächsten Lauf wirken, ohne die Identität des Agenten zu ändern. Siehe [E393](../../../architecture/specs/zielarchitektur.md).
+- **`ownerAgentId`** ist die Agentenidentität der Session. Für einen neuen Chat kann ich die Wahl bis zur Annahme des ersten Auftrags ändern. Der bestehende Projektchat bleibt bei Minimap. Fortsetzen, Umbenennen, Archivieren und `/clear` ändern ihn nicht. Fehlt sein Profil später, bleibt die Identität erhalten. Der Chat zeigt den Grund, falls er nicht schreiben kann. Es gibt keinen stillen Ersatz. Eine freigegebene Änderung am Profil kann ab dem nächsten Lauf wirken, ohne die Identität des Agenten zu ändern. Siehe [E393](../../../architecture/specs/zielarchitektur.md).
 - **`participants`** ist die Sicht auf die beteiligten Personen und Agenten. Der Owner erscheint genau einmal, abgeleitet aus der Session. Es gibt kein zweites änderbares Owner-Feld in der Teilnehmerliste. Für weitere Agenten zählt der bestätigte Beitritt zu genau dieser Session. Entscheidend sind Session-Kennung, Akteursart und stabile Kennung des Akteurs. Ein Mensch am Rechner und auf dem iPhone bleibt dieselbe Person. Eine Erwähnung im Text und das Öffnen auf einem zweiten Gerät fügen niemanden hinzu.
 - **`assignedAgentId`** steht für den optionalen Bezug der Ablage. Die bisherige Agentenadresse darf erst nach eindeutiger Auflösung im richtigen Projekt als Agentenkennung gelten. Lösen entfernt ausschließlich den Bezug. Es gibt keinen Wechsel von Modell, Arbeitsordner, laufendem Prozess, Wissen oder Rechten.
 
@@ -139,6 +141,38 @@ Die abgerundeten Felder stehen für Agenten, die Rechtecke für Chats. Mia führ
 
 **Sub-Sessions.** Startet Noah eine [Sub-Session](../../../agents-actors-and-personas/issues/83-sub-sessions-eines-agenten.md), verknüpft dieser Auftrag zwei Sessions. `reports_to` verbindet Agenten unabhängig von einem einzelnen Auftrag. Daraus folgt kein gemeinsames Kostenlimit. Stoppt Noah einen eigenen Chat, laufen Mias unabhängige Chats weiter.
 
+## Projektchat und Rückmeldungen
+
+**Entschieden.** Die App hat einen Hauptorchestrator, jedes Projekt einen fortlaufenden Minimap-Chat für alle Aufgaben. Für Nordlicht öffnen Rechner und iPhone denselben Verlauf. Der Tagesvermerk bleibt pro Gerät getrennt. „CSV-Export“ und „Mobile Suche“ sind zwei Aufträge innerhalb dieses Chats. Eine neue Aufgabe erzeugt keinen weiteren Projektchat.
+
+**Vorschlag für die Zuordnung**
+
+| Was wird aufgelöst? | Eindeutiger Bezug | Folge |
+| --- | --- | --- |
+| Projektchat | Profil des Rechners und stabile Projektkennung → aktive Session mit Owner `minimap` | Erst beim ersten angenommenen Senden an Minimap anlegen. Ein zweites Gerät, ein neuer Tag und ein anderer Worktree desselben Projekts verwenden dieselbe Bindung. Nie aus Titel, Ablage oder zuletzt benutztem Minimap-Chat ableiten. |
+| Auftrag im Chat | Projektchat und Auftragskennung → zugehörige Nachrichten, Rückfragen, Kinder und Ergebnis | Eine gezielte Antwort enthält den Auftragsbezug. Die letzte eintreffende Worker-Nachricht setzt kein neues Schreibziel. |
+| Rückmeldung | Projekt, Quelle und stabile Kennung der Kommunikation → Absender, Ziel, Status und letzter bestätigter Stand | Die Lesesicht des Reporting Root kann schon vor dem ersten Senden Verweise führen. Keine leere Session und kein Modellaufruf. Ein erneuter Empfang aktualisiert denselben Eintrag. |
+| Lieferung | Auftrag, Einsatz und Versuch → vollständiges Ergebnis und vereinbarte Belege | Ein eigenes Arbeitsergebnis erreicht den beauftragenden Chat vollständig. Das gibt ihm keinen Zugriff auf die übrigen Nachrichten des Workers. |
+
+Die [Verweise für Minimap](orchestrator.md#was-minimap-als-reporting-root-erhält) enthalten für sich keinen Nachrichtentext, keine Anhänge und keine daraus erzeugte Zusammenfassung. Inhalte zu einem Verweis werden mit aktuellem Leserecht aufgelöst. Nach Entzug des Leserechts verschwinden Inhaltsvorschauen. Ein gelöschter Chat darf über einen Verweis weder wieder erscheinen noch neu gestartet werden. Ein nicht erreichbarer Projektchat ist kein Beleg dafür, dass es ihn nicht gibt.
+
+Eine Ablage bei Mia ändert die Bindung eines Projektchats an Minimap nicht. Umgekehrt wird ein bisheriger Minimap-Chat durch eine Zuordnung nicht zum Projektchat. Die Übernahme vorhandener Chats sowie Archivierung und bewusster Ersatz eines Projektchats sind [offene Designfragen](architektur.md#offene-designfragen).
+
+## Wer führt einen Auftrag?
+
+**Minimap** (`minimap`) ist der Hauptorchestrator der App. Der [Default-Composer](bildschirm.md#der-composer-als-eingang) adressiert Minimap, solange ich keinen anderen Agenten oder bestehenden Chat wähle. Jeder vorhandene Projektagent kommt als Worker infrage. Welche Aufträge er übernehmen kann, hängt von seiner Konfiguration, seiner Aktivierung, den Werkzeugen und dem freigegebenen Umfang ab.
+
+Im [Beispiel](orchestrator.md#ein-auftrag-vom-iphone) beauftragt Minimap Noah. Noah ist Worker für diesen Auftrag und selbst Orchestrator für seine Teilaufträge. Er beauftragt zweimal „Frontend“. Die Rollen beziehen sich jeweils auf eine konkrete Übergabe.
+
+| Beziehung | Gegenstand | Reichweite |
+| --- | --- | --- |
+| Owner | Ein Agent je eigener Session | Fest für die Lebensdauer des Chats. „Frontend“ kann beide Chats führen. |
+| `reports_to` | Ein Agent und seine möglichen Leitungen | Organisationsstruktur im Projekt. Mehrere Leitungen sind möglich. |
+| Delegation | Auftrag, übergeordneter Auftrag, beauftragende Session und genau ein ausführender Einsatz je Versuch | Steuert Arbeit und Rückweg des Ergebnisses. Die konkrete Führung ist je Einsatz eindeutig, auch bei mehreren Leitungen. |
+| Reporting Root | Minimap als gemeinsame Stelle für Rückmeldungen | Hält den Zusammenhang zur ursprünglichen Kommunikation und zum Projekt. Verändert weder Owner noch Teilnahme. |
+
+Eine Agentenkennung allein reicht zum Weiterarbeiten nicht aus. Auch bei zwei gleichzeitigen Einsätzen von „Frontend“ bleiben Auftrag, Verlauf, Workspace und Ergebnis je Einsatz getrennt. Nur für eine tatsächlich gestartete Minimap-Session gibt es eine neue Chat-Kennung. Ein werkzeugintern gestarteter Sub-Agent bleibt seinem aufrufenden Einsatz zugeordnet.
+
 ## Rückweg einer Antwort
 
 Im [Beispiel mit Mia und Noah](datenfluesse.md#bericht-an-einen-agenten) unterscheidet Minimap, **wen** Mia fragt, **wo** Noah antwortet und **wozu** seine Antwort gehört. Die Kürzel dienen nur dem Beispiel.
@@ -165,13 +199,13 @@ Die Zustellung ändert keinen Owner, keine Ablage und keine Teilnahme. Noahs [be
 | Wie wird gearbeitet? | Anbieter, Modell und Ausführungsprofil. Ein Anbieterwechsel ergibt eine eigene, verknüpfte Session. Ein Agent mit eigenem Profil arbeitet nur nativ. |
 | Wie finde ich den Chat wieder? | Auf dem Rechner die Minimap-Kennung. Am Handy der [undurchsichtige Verweis](../../../../src/main/device-sessions/phone-ids.ts) im freigegebenen Projekt. |
 
-**Minimap** (`minimap`) ist der Standardagent. **Minimap-Agent** (`assistant`) ist der separat mitgelieferte Agent. Er erbt keine Rechte von `minimap`. Die Beschriftung „Minimap“ über dem Tagesüberblick benennt die Anwendung. Sie bindet keinen dieser Agenten. Siehe [Aufruferkennungen](../../../../src/shared/agent-api/caller-tokens.ts) und [Agentenregel](../../../sessions/issues/120-jede-session-hat-genau-einen-agenten.md).
+**Minimap** (`minimap`) ist der Standardagent und im Entwurf zugleich Hauptorchestrator. **Minimap-Agent** (`assistant`) ist der separat mitgelieferte Agent. Er erbt keine Rechte von `minimap`. Die Anzeige des Tagesüberblicks allein startet keinen Agenten und legt keine Session an. Siehe [Aufruferkennungen](../../../../src/shared/agent-api/caller-tokens.ts) und [Agentenregel](../../../sessions/issues/120-jede-session-hat-genau-einen-agenten.md).
 
 ## Was vor der Session existiert
 
 | Zustand | Schlüssel und Inhalt | Schreiber und Lebensdauer |
 | --- | --- | --- |
-| Entwurf | Zugang, Projekt, eigene Entwurfskennung je offenem Composer. Ziel „neu“ oder genau eine Session, Text, Revision, ggf. gewählter Agent und PR-Bezug. | Der Composer auf diesem Gerät. Übersteht reguläres Neuladen und Neustart. Nur die bestätigte Fassung entfernen. Ein zwischenzeitlich weitergeschriebener Text bleibt erhalten. |
+| Entwurf | Zugang, Projekt, eigene Entwurfskennung je offenem Composer. Ziel „Projektchat“, „neuer Agenten-Chat“ oder genau eine bestehende Session, ggf. Auftragsbezug, Text, Revision, ggf. gewählter Agent und PR-Bezug. | Der Composer auf diesem Gerät. Übersteht reguläres Neuladen und Neustart. Nur die bestätigte Fassung entfernen. Ein zwischenzeitlich weitergeschriebener Text bleibt erhalten. |
 | Tagesstand | Profil, erkannte Gerätekopplung und Projekt. Für das aktuelle lokale Kalenderdatum der Stand „fällig“, „in Anzeige“ oder „gezeigt“. | Vorschlag für den Rechner im Profil der Kopplung. Nur der Tagesvermerk und ggf. eine kurzlebige Reservierung. Kein Gesprächstext und keine Ablage im Projekt. |
 | Tagesüberblick | Projekt, Tagesgrenzen, Stand der Quellen und berechtigte Verweise mit Gründen. | Aus aktuellen Lesedaten gebildet. Keine dauerhafte Nachricht, kein Agentenlauf, keine Session. Manuelles Öffnen liest erneut. |
 | Sendevorgang | Berechtigter Aufrufer, Projekt, Anfragekennung, unveränderlicher Auftrag einschließlich Ziel, Agentenwahl und Bezug. Ergebnis oder Status. | Das Gerät hält die offene Anfrage vom editierbaren Entwurf getrennt. Der Dienst am Rechner erkennt Wiederholungen und ordnet sie dem ursprünglichen Ergebnis zu. |

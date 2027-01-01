@@ -9,10 +9,12 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | Frage | Unterlage |
 | --- | --- |
 | Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
-| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 26 Gegenproben](projektstart/anwendungsfaelle.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 38 Gegenproben](projektstart/anwendungsfaelle.md) |
 | Wem gehört der Chat, wer ist beteiligt und wo erscheint er? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) |
 | An wen berichtet ein Agent? | [Hierarchie der Agenten](projektstart/datenmodell.md#hierarchie-der-agenten) |
 | Wie kommt Noahs Antwort in Mias Chat zurück? | [Bericht aus „Mobile Suche“](projektstart/datenfluesse.md#bericht-an-einen-agenten) |
+| Wie führt Minimap mehrere Aufträge in einem Projektchat? | [Orchestrator, Worker und Reporting Root](projektstart/orchestrator.md) |
+| Was muss auf einen Agenten warten und was läuft ohne Prompt? | [Ereignisse und asynchrone Inbox](projektstart/ereignisse.md) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
 | Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
 
@@ -28,11 +30,11 @@ Ein freies Eingabefeld und ein kurzer Überblick im selben Chat helfen beiden Gr
 
 ## Ziel
 
-Ab der Projektwahl ist das Eingabefeld ohne weiteren Navigationsschritt erreichbar. Wenn Minimap den ersten Auftrag annimmt, entsteht genau eine Session mit dem gewählten Agenten. Die Rückkehr in ein vorhandenes Gespräch erzeugt keine neue Session. Im Entwurfsdurchlauf prüfen wir dies für ein neues und ein laufendes Projekt. Ein gemessener Ausgangswert für die Zeit bis zur ersten Nachricht liegt nicht vor.
+Ab der Projektwahl ist das Eingabefeld ohne weiteren Navigationsschritt erreichbar. Über den Default-Composer gehen Aufgaben an Minimap. Jedes Projekt hat dafür einen fortlaufenden Chat. Mehrere Aufträge und die Chats der Worker bleiben eindeutig verbunden. Die bewusste Wahl eines anderen Agenten eröffnet einen eigenen Chat. Im Entwurfsdurchlauf prüfen wir dies für ein neues und ein laufendes Projekt. Ein gemessener Ausgangswert für die Zeit bis zur ersten Nachricht liegt nicht vor.
 
 ## Umfang
 
-Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an Chats und Pull Requests sowie die Verantwortungen im Kern. Die Kopplung und die Auswahl des Projekts sind Voraussetzungen. Das separate Composer-Konzept bestimmt die Bedienung im Detail. Hier gilt die Randbedingung, dass der ruhende Composer genau eine Zeile belegt.
+Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an Chats und Pull Requests sowie die Verantwortungen im Kern. Die Orchestrierung ist ein weiterführendes Konzept zum selben Eingang. Die Kopplung und die Auswahl des Projekts sind Voraussetzungen. Das separate Composer-Konzept bestimmt die Bedienung im Detail. Hier gilt die Randbedingung, dass der ruhende Composer genau eine Zeile belegt.
 
 Änderungen an App, API, Ablage und Berechtigungen, Migrationen, neue Ausführungswege und eine automatische Übergabe an die Entwicklung sind ausgeschlossen.
 
@@ -43,7 +45,7 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A3** · muss · Der Überblick erzeugt keine leere Session und bindet keinen Agenten. Später bleibt er auf Wunsch erreichbar. · Quelle: Rückmeldung zum Tagesüberblick und [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md)
 - **A4** · muss · „Letzte Sessions“ enthält die sichtbaren Chats des Projekts nach letzter Aktivität. Mehrere Chats desselben Agenten bleiben einzeln erreichbar. · Quelle: Auftrag zur gemeinsamen Liste
 - **A5** · muss · Ein aktiver PR lässt sich aus dem Projekt heraus öffnen. Der eigene Text bleibt beim Zurückkehren erhalten. · Quelle: Durchlauf mit Nordlicht
-- **A6** · muss · Der ruhende Composer ist einzeilig. Vor dem ersten Senden ist der Agent im Composer wählbar. Ohne Auswahl gilt der Standardagent Minimap. · Quelle: Auftrag und Abgrenzung zum Composer
+- **A6** · muss · Der ruhende Composer ist einzeilig. Für einen neuen Chat ist der Agent im Composer wählbar. Ohne Auswahl geht die Eingabe an Minimap im Projektchat. · Quelle: Auftrag und Abgrenzung zum Composer
 - **A7** · muss · Jede hier gestartete Session hat genau einen unveränderlichen Owner. Teilnahme und Ablage ändern ihn nicht. Nur Chats mit Owner `minimap` lassen sich neu zuordnen. Bisherige Zuordnungen bleiben sichtbar und lösbar. · Quelle: Entscheidung zur Zuordnung, [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md) und [bestehende Zuordnung](../issues/535-bestehende-session-an-einen-agenten-haengen.md)
 - **A8** · muss · Verlauf, Teilnehmer, Verknüpfungen und Metadaten sind über die Session eindeutig erreichbar. Ein hinzugezogener Agent zählt ab bestätigtem Beitritt zu diesem Chat als Teilnehmer, auch ohne eigenen Beitrag. Fortsetzen adressiert genau diese Session. · Quelle: Entscheidung zur Teilnahme und [ADR 0067](../../../docs/adr/0067-was-zu-einem-chat-gehoert.md)
 - **A9** · muss · Eingaben von Menschen über den Composer und Eingaben von Agenten über CLI und MCP beachten dieselben fachlichen Regeln und die Rechte ihres jeweiligen Aufrufers. · Quelle: Auftrag zu den Eingabewegen
@@ -51,6 +53,13 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A11** · muss · Der automatische Tagesüberblick zeigt sofort die verfügbaren, belegten Projektdaten. Der Abruf startet keinen Agentenlauf. Eine ausführliche Zusammenfassung erstellt ein Agent ausschließlich auf ausdrückliche Anfrage. · Quelle: Entscheidung zur Erzeugung des Tagesüberblicks
 - **A12** · muss · Ein Agent kann über `reports_to` mehreren Agenten gleichzeitig direkt unterstellt sein. Die Hierarchie zeigt, an wen er berichten kann. Sie verschickt nichts und gewährt keinen Zugriff. Owner, Teilnehmer und Ablage eines Chats bleiben unverändert. · Quelle: Entscheidungen zur Agentenhierarchie
 - **A13** · muss · Fehlt für Mias erste Rückfrage ein festgelegter Zielchat bei Noah, schlägt Minimap einen eigenen Chat mit ihm vor. Erst nach meiner Freigabe von Ziel und Bericht beginnt dieser Chat mit dem Bericht. Noahs Antwort ist in Mias Chat bei ihrer Frage erkennbar. · Quelle: Durchlauf „Mobile Suche“ und [Post zwischen Sessions](../issues/253-agent-schreibt-gezielt-einer-session.md)
+- **A14** · muss · Der Default-Composer ist der Eingang zu genau einem fortlaufenden Minimap-Chat je Projekt, geräteübergreifend und über den Tageswechsel hinweg. Jede Aufgabe behält ihren Bezug zu Nachrichten, Rückfragen, Worker-Chats und Ergebnissen. · Quelle: Entscheidung zum Projektchat
+- **A15** · muss · Minimap erhält als Reporting Root zu jeder Kommunikation einen Verweis mit Absender, Ziel und Status. Inhalte sieht Minimap nur mit Leserecht. Ergebnisse eigener Aufträge kommen vollständig zurück. · Quelle: Entscheidung zum Reporting Root
+- **A16** · muss · Minimap ist Hauptorchestrator der App. Alle vorhandenen Agenten kommen als Worker infrage. Orchestratoren delegieren die fachliche Arbeit an Worker oder weitere Orchestratoren in der Hierarchie. Ihr Mini-Brain unterstützt die Wahl von Aufgabe, Werkzeug und Sub-Agent oder Sub-Session. · Quelle: Auftrag zur Orchestrierung und [Hauptsession](../../sessions/issues/97-hauptsession-orchestriert-weitere-sessions.md)
+- **A17** · muss · Ein Worker-Profil kann beliebig oft eingesetzt werden. Parallele Worker-Chats desselben Owners haben eigene Aufträge, Verläufe und zugeteilte Workspaces. Worker dürfen keine Worktrees anlegen. · Quelle: Entscheidung zu Worker-Klonen
+- **A18** · muss · Der Orchestrator beauftragt einen Worker mit Integration und Prüfung in einem eigenen Workspace. Der Mensch bekommt ein gemeinsames Ergebnis zur Freigabe. · Quelle: Entscheidung zur Übergabe
+- **A19** · muss · Der Ereignisstrom hält Sichten und Mini-Brain aktuell. Eine Statusmeldung, ein Reporting-Verweis oder eine Quittung lösen für sich keinen Modellaufruf aus. Die Inbox bewahrt offene Fragen asynchron. Dieselbe Antwort darf höchstens den zugehörigen wartenden Schritt einmal fortsetzen. · Quelle: Auftrag zur ereignisgesteuerten Kommunikation
+- **A20** · muss · Agenten dürfen sich durch eigene, wiederholte oder wechselseitige Meldungen weder unbegrenzt aufwecken noch erneut beauftragen. Auch nach einer Lücke oder einem Neustart gilt der bestätigte Arbeitsstand. · Quelle: Anforderung zum Schutz vor Prompt-Pingpong
 
 ## Entwurf
 
@@ -70,6 +79,9 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 8. Der [bestätigte Beitritt](projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) gilt nur für die gewählte Session. Eine Einladung allein fügt niemanden zur Teilnehmerliste hinzu. Mia bleibt Owner, wenn Noah teilnimmt. Betrifft A7 und A8.
 9. Mia kann [gleichzeitig an Noah und Lea berichten](projektstart/datenmodell.md#hierarchie-der-agenten). Jede direkte Berichtslinie ist unabhängig. Keine Leitung erhält dadurch Nachrichten, Statusdaten oder Zugriff auf Mias Chats. Ein konkreter Bericht ist eine eigene Handlung. Betrifft A7, A8 und A12.
 10. [„Rückfrage zu Mobile Suche“](projektstart/bildschirm.md#eine-rückfrage-an-noah) ist der vorgeschlagene neue Chat mit Noah. Seine anderen Chats bleiben unberührt. Die [Antwort](projektstart/datenmodell.md#rückweg-einer-antwort) gehört zu Mias Bericht und ändert den Owner des geöffneten Chats nicht. Betrifft A7, A8 und A13.
+11. Der [Projektchat](projektstart/datenmodell.md#projektchat-und-rückmeldungen) gehört Minimap und bleibt für neue Aufgaben derselbe. Er ist der Eingang für Ergebnisse und Entscheidungen. Ein [Kommunikationsverweis](projektstart/orchestrator.md#was-minimap-als-reporting-root-erhält) erzeugt weder eine Leseberechtigung noch einen weiteren Chat. Betrifft A14 und A15.
+12. [Minimap beauftragt Noah](projektstart/orchestrator.md#ein-auftrag-vom-iphone). Noah führt zwei Einsätze von „Frontend“ und beauftragt für Integration und Prüfung einen Worker in einem dritten Workspace. Die fachliche Arbeit bleibt bei den Workern. Betrifft A16 bis A18.
+13. [Ereignis, Inbox und Ausführung](projektstart/ereignisse.md#was-einen-agentenlauf-auslösen-darf) haben eigene Aufgaben. Die Agenten müssen keine Nachrichten weiterreichen, damit Minimap den Stand kennt. Betrifft A19 und A20.
 
 ## Nachweis im Entwurf
 
@@ -84,6 +96,11 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 | A11 | F1, F2, F6, F17 | Sofort verfügbare Fakten und ausführliche Zusammenfassung auf Anfrage |
 | A12 | F25, F26, F27, F28, F29 | Gleichzeitige Leitungen, Änderungen einzelner Beziehungen und gezielte Zustellung. Keine automatische Nachricht oder Rechtevergabe. |
 | A13, A7, A8, A9, A10 | F30, F31, F32 | Gezielter Start nach Freigabe, Rückweg nach Verbindungsabbruch und Unterschied zwischen Hinweis und Rückfrage |
+| A14, A6, A7, A10 | F2, F3, F33, F34, F35 | Derselbe Projektchat auf zwei Geräten, getrennte Aufträge und eindeutige Antwortziele |
+| A15, A8, A12 | F28, F31, F36 | Verweise ohne automatisches Leserecht, vollständige Ergebnisse zu eigenen Aufträgen |
+| A16, A9 | F37, F38, F40 | Mehrstufige Führung, Wahl des Ausführungswegs und Grenzen einer Gruppe |
+| A17, A18 | F38, F39, F40 | Getrennte Workspaces, gemeinsames geprüftes Ergebnis und Wiederaufnahme |
+| A19, A20, A10, A15 | F36, F41, F42, F43, F44 | Asynchrone Frage, doppelte Ereignisse, unterbrochene Kette und Wiederanlauf |
 
 ## Gates
 

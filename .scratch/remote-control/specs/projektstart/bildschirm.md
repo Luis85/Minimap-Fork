@@ -2,7 +2,7 @@
 
 [Projektstart](../projektstart.md) · [Anwendungsfälle](anwendungsfaelle.md) · [Datenmodell](datenmodell.md)
 
-**Einstieg.** Minimap läuft am Rechner, das Projekt ist eingerichtet und geöffnet. Das gekoppelte iPhone erreicht den Rechner über Remote Control. Ich wähle das Projekt in Safari. Ich kann sofort eine Aufgabe eingeben, den Stand nachlesen oder ein Gespräch fortsetzen. Ich muss weder einen Agenten noch einen Anbieter auswählen.
+**Einstieg.** Minimap läuft am Rechner, das Projekt ist eingerichtet und geöffnet. Das gekoppelte iPhone erreicht den Rechner über Remote Control. Ich wähle das Projekt in Safari. Ich lande im fortlaufenden Minimap-Chat für dieses Projekt. Ich kann sofort eine Aufgabe eingeben, den Stand nachlesen oder ein Gespräch fortsetzen. Ich muss weder einen Agenten noch einen Anbieter auswählen.
 
 ## Zum ersten Mal heute
 
@@ -51,12 +51,43 @@ Die Texte illustrieren den Informationsgehalt. Die Aussage über den Platz der S
 
 - **Kopf.** Zurück zur Projektwahl, aktuelles Projekt und Verbindungszustand als Wort. Kein zusätzlicher Titel „Neuer Chat“.
 - **Chat.** Die Frage und der kurze Tagesüberblick erscheinen im Gesprächsbereich. Kein eigenes Fenster, keine Bestätigung, kein künstlicher erster Auftrag. Die Orientierung gehört zum Einstieg und wird nicht automatisch als Nachricht im späteren Chat gespeichert.
-- **Letzte Sessions.** Pro Gespräch eine Zeile mit Titel, letzter Aktivität und Status. Eigene Agenten stehen mit Namen dabei. Beim Standardagenten entfällt der Zusatz, solange die Ablage keinen anderen Eindruck erweckt. Liegt ein Chat mit Minimap bei Mia, steht dort zum Beispiel „Mit Minimap · Bei Mia abgelegt“. Öffnen und Antworten führen zum selben Chat. Zwei Chats mit Mia bleiben zwei Ziele. Bei gleichen Titeln helfen z. B. ihr PR-Bezug und der Zeitpunkt.
+- **Letzte Sessions.** Der fortlaufende Projektchat zählt als eine Session, auch mit mehreren Aufträgen. Pro Gespräch eine Zeile mit Titel, letzter Aktivität und Status. Eigene Agenten stehen mit Namen dabei. Beim Standardagenten entfällt der Zusatz, solange die Ablage keinen anderen Eindruck erweckt. Liegt ein Chat mit Minimap bei Mia, steht dort zum Beispiel „Mit Minimap · Bei Mia abgelegt“. Öffnen und Antworten führen zum selben Chat. Zwei Chats mit Mia bleiben zwei Ziele. Bei gleichen Titeln helfen z. B. ihr PR-Bezug und der Zeitpunkt.
 - **Teilnehmer im geöffneten Chat.** In „Mobile Suche“ sehe ich nach Noahs [bestätigtem Beitritt](datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) „Mia (führt den Chat)“, „Du“ und „Noah“, auch wenn Noah noch nichts geschrieben hat. Am Projektstart bleibt es eine Zeile für „Mobile Suche“ mit Mia.
 - **Hierarchie.** Mia [berichtet fachlich an Noah und organisatorisch an Lea](datenmodell.md#hierarchie-der-agenten). In „Letzte Sessions“ erscheint „Mobile Suche“ einmal mit Mia. Es entstehen keine weiteren Listeneinträge. Noah und Lea erhalten durch die Hierarchie weder Statusmeldungen noch Zugriff. In den Chatdetails erscheint Noah erst nach seinem bestätigten Beitritt.
 - **Chatmenü.** „An einen Agenten hängen“ erscheint bei einem Minimap-Chat ohne Ablage, wenn ich Chats ordnen darf. Ein Chat mit Mia ist bereits bei ihr zu finden. War er früher zusätzlich bei Noah abgelegt, sehe ich „Mit Mia · Bei Noah abgelegt“ und kann diese [Zuordnung lösen](datenmodell.md#wann-ist-eine-zuordnung-sinnvoll). Danach bleibt „Mit Mia“.
 - **Offene Pull Requests.** Nummer, Titel und der bekannte Stand als Text. Ein Entwurf ist als solcher erkennbar. „Alle“ öffnet die vollständige gefilterte Ansicht für genau dieses Projekt. Die Skizze zeigt je drei Beispiele, keine feste Obergrenze.
 - **Eingabe.** Der ruhende Composer belegt **genau eine Zeile**, auch mit einem Entwurf. Keine zweite dauerhaft sichtbare Leiste für Agent, Kontext oder Optionen. Der Text bleibt vollständig erhalten. Die Tastatur öffnet sich erst auf Wunsch. Auch bei großer Schrift, mit Bildschirmtastatur und am unteren Safari-Rand bleiben Eingabe und letzter Listeneintrag erreichbar.
+
+### Der Composer als Eingang
+
+Ohne Auswahl schreibe ich im **Projektchat mit Minimap**. Er ist mein Eingang für Aufgaben, offene Entscheidungen und Ergebnisse. Den Tagesüberblick sehe ich je Gerät einmal am Tag. Die Aufträge und ihre Antworten bleiben über Geräte und Tage hinweg im selben Verlauf. Für die Orientierung ist kein eigener Wechsel in die Inbox nötig.
+
+```text
+‹ Projekte       Nordlicht       Verbunden
+
+Minimap                         Zur Übersicht
+
+Du · Mobile Suche
+Bei langen Namen soll nur die Lupe stehen.
+Denk auch an die Tastatur.
+
+Minimap · Mobile Suche
+Noah koordiniert zwei Frontend-Aufgaben.
+Kopfzeile fertig · Tastatur in Arbeit
+                         2 Einsätze ansehen ›
+
+Minimap · CSV-Export
+Welches Trennzeichen soll ich verwenden?
+                         Auf CSV antworten ›
+
+[ Idee oder Aufgabe schreiben …             ]
+```
+
+„Auf CSV antworten“ bindet meinen Text an den CSV-Auftrag. Auch wenn Noah jetzt die Suche fertig meldet, bleibt meine Antwort „Semikolon“ beim CSV-Export. Eine freie neue Aufgabe geht weiterhin an Minimap. Ist bei „Mach das so“ unklar, welchen Auftrag ich meine, fragt Minimap nach. Eine geschützte Freigabe erfordert ihre eigene Aktion.
+
+Unter „Mobile Suche“ kann ich die freigegebenen [Worker-Chats und das gemeinsame Ergebnis](orchestrator.md#ein-auftrag-vom-iphone) aufrufen. Normale Statusänderungen aktualisieren den jeweiligen Auftrag. Der Eingang zeigt mir vor allem Rückfragen und entscheidungsreife Ergebnisse. Ein Verweis auf eine fremde Unterhaltung fügt deren Text nicht in meinen Projektchat ein.
+
+**Direkt zu Mia.** Wähle ich für eine neue Unterhaltung im Composer Mia, entsteht ein separater Chat mit ihr. Der Minimap-Chat behält seinen Owner und seinen Verlauf. Beim nächsten freien Projektaufruf bin ich wieder bei Minimap.
 
 ### Eine Rückfrage an Noah
 
@@ -87,9 +118,10 @@ Mit „Übernimm Noahs Vorschlag“ schreibe ich direkt an Mia. Der Composer ble
 ```text
 ‹ Projekte       Nordlicht       Verbunden
 
-Minimap
-Was möchtest du als Nächstes erledigen?
-                         Tagesüberblick ›
+Minimap                   Tagesüberblick ›
+Mobile Suche · Integration läuft
+CSV-Export · Wartet auf dich
+                         Zum Verlauf ›
 
 Letzte Sessions                         Alle ›
 CSV-Export planen               vor 8 Min.
@@ -126,8 +158,9 @@ Das ist ein bestätigter Leerstand. Bei fehlender Verbindung steht stattdessen z
 
 | Augenblick | Was der Projektstart übergibt | Was beim Menschen bleibt |
 | --- | --- | --- |
-| Freie Eingabe | Projekt, lokaler Entwurf, erlaubte Agenten und Startrecht | Sofort schreiben. Ohne eigene Wahl gilt Minimap. |
-| Agent gewählt | Auswahl für diesen Entwurf | Bis zum ersten Senden änderbar. Keine Vorbelegung des nächsten Chats. |
+| Freie Eingabe | Projekt, Ziel „Projektchat“, lokaler Entwurf, erlaubte Agenten und passende Rechte | Sofort an Minimap schreiben. Den bestehenden Projektchat fortsetzen oder beim ersten Auftrag anlegen. |
+| Antwort auf einen Auftrag | Projektchat und konkrete Auftragskennung | Den Bezug sehen und vor dem Senden lösen können. Neue Meldungen wechseln das Ziel nicht. |
+| Anderer Agent gewählt | Entwurf für einen eigenen neuen Chat | Bis zum ersten Senden änderbar. Der Owner des Projektchats bleibt Minimap. |
 | PR angesehen | Zunächst nur die Detailansicht | Im Entwurf übernimmt erst „Im Chat besprechen“ den Bezug. Zurück erhält den Entwurf. |
 | Chat geöffnet | Eindeutige Session, fester Owner, zugehöriger Verlauf und erlaubte Aktionen | Hier antworten oder zum eigenen Projektentwurf zurückkehren. |
 | Gesendet | Bestätigung mit Session oder ein verständlicher Grund | Bei unklarem Ausgang den Stand prüfen. Kein automatischer zweiter Versuch. |

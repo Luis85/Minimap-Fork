@@ -18,13 +18,19 @@ flowchart TB
     V --> P["Pull Requests"]
     V --> I["Agenten und Inbox"]
     V --> R["Sessions und Aktivität"]
+    V --> Q["Projektchat und offene Aufträge"]
+    I -. Ereignisse .-> E["Gemeinsamer Ereignisstrom"]
+    R -. Ereignisse .-> E
+    E --> Q
+    E --> M["Mini-Brain"]
+    M -->|Erlaubte Aufträge| G
     G -->|Starten oder antworten| S["Session-Dienst"]
     S --> R
     S --> L["Anbieter"]
     P --> X["GitHub oder Azure DevOps"]
 ```
 
-Die Pfeile zeigen fachliche Abhängigkeiten des Vorschlags. Das Tor lässt je Aufrufer nur erlaubte Operationen durch. Der Tagesstand ist gerätespezifisch. Der Session-Dienst ist das gemeinsame Ziel für einen zulässigen Start und für die Fortsetzung. Ein Aufruf über CLI oder MCP bedient keine Handyansicht.
+Die Pfeile zeigen fachliche Abhängigkeiten des Vorschlags. Das Tor lässt je Aufrufer nur erlaubte Operationen durch. Der Tagesstand ist gerätespezifisch. Der Projektchat wird geräteübergreifend aufgelöst. Die [Ereignisse](ereignisse.md#anschluss-an-das-ereignissystem) veranlassen ein gezieltes Nachlesen. Sie übergeben keine Prompts an Anbieter. Der Session-Dienst ist das gemeinsame Ziel für einen zulässigen Start und für die Fortsetzung. Ein Aufruf über CLI oder MCP bedient keine Handyansicht.
 
 ### Wo die Regeln liegen
 
@@ -59,7 +65,10 @@ Diese Schnittstellen beschreiben Ein- und Ausgaben für die Abstimmung. Sie lege
 | Projektstart lesen | Aufgelöster Zugang, Projektverweis, gewünschter Einstieg und lokale Zeitzone | Getrennt verfügbare Teile für erlaubte Aktionen und Agenten, letzte Sessions, PRs und Tagesüberblick. Jede Antwort gehört zu genau einer Projektwahl. Der Server leitet das Gerät selbst ab. |
 | Tagesüberblick anzeigen | Berechtigtes Projekt, Tagesstand und ggf. Anzeigevermerk | Automatisch fällig oder manuell gewünscht. Bestätigung nur für die passende Anzeige. Keine Gelesen-Markierung eines Chats. |
 | Chat oder PR öffnen | Projekt und konkreter Zielverweis | Berechtigtes Detail oder verständlicher Grund. Kein Start und keine Änderung einer Verknüpfung. |
-| Erste Nachricht senden | Projekt, Anfragekennung, Text, gewählter Agent oder Vorgabe, zulässige Startwerte und ggf. PR-Bezug | Genau ein angenommenes Gespräch mit der ersten Nachricht, begründete Ablehnung oder noch unklarer Ausgang. Der tatsächliche Owner kommt mit dem Ergebnis zurück. |
+| In den Projektchat schreiben | Stabiles Projekt, Anfrage, Text und gegebenenfalls konkreter Auftrag | Vorhandene Bindung wiederverwenden. Bei der ersten Nachricht genau einmal anlegen. Ein unklarer Stand ist kein freies Ziel. |
+| Auf eine Inbox-Frage antworten | Projekt, Auftrag, Frage, erwarteter Stand, autorisierter Antwortender und Antwort | Dieselbe offene Frage im [asynchronen Ablauf](ereignisse.md#eine-frage-über-nacht) schließen. Erst der wartende Schritt kann fortgesetzt werden. |
+| Rückmeldung lesen | Projekt, Kennung der Kommunikation und letzter bekannter Stand | Ein aktueller Verweis je Kommunikation. Inhalte nur mit Leserecht. Die Lesesicht kann keinen Lauf starten. |
+| Neuen Agenten-Chat beginnen | Projekt, Anfragekennung, Text, gewählter Agent oder Vorgabe, zulässige Startwerte und ggf. PR-Bezug | Genau ein angenommenes Gespräch mit der ersten Nachricht, begründete Ablehnung oder noch unklarer Ausgang. Der tatsächliche Owner kommt mit dem Ergebnis zurück. |
 | Teilnehmer eines Chats lesen | Projekt und Session mit Leserecht | Fester Owner und erlaubte aktive Beteiligungen zum bestätigten Stand. Der [Beitritt](datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) zählt bereits vor der ersten Nachricht. Eine fehlende Quelle ergibt keine leere Teilnehmerliste. |
 | Chat zuordnen oder Zuordnung lösen | Projekt, konkrete Sessions, erwartete bisherige Ablage und gewünschte Aktion | Der Rechner prüft jedes Ziel nach der [Regel für die Zuordnung](datenmodell.md#wann-ist-eine-zuordnung-sinnvoll). Ergebnis je Auftrag ist eine bestätigte Änderung oder ein Grund für die Ablehnung. Kein Schreiben ins Session-Register. |
 | In bestehendem Chat antworten | Projekt, Session, Nachrichtenkennung und Inhalt | Bestehender Chat mit aktuellem Zustellstand oder Grund. Die Aktion nimmt keine neue Owner-Wahl entgegen. |
@@ -77,8 +86,8 @@ Die Bestandteile der Lesesicht können getrennt eintreffen. Jeder Teil untersche
 
 | Bezug | Was erhalten bleibt und was geklärt werden muss |
 | --- | --- |
-| [Projektwahl](../../issues/208-projektauswahl-als-startseite.md), [Rückkehr in den Chat](../../issues/306-chat-knopf-fuehrt-in-den-letzten-chat.md), [Gesamtleiter](../../issues/463-gesamtleiter-auf-der-startseite.md) | Die Projektwahl bleibt davor. Zurück führt zum bestehenden Ziel. Der Überblick gilt nur für das gewählte Projekt. |
-| [Hauptchat](../../issues/519-hauptchat.md), [neues Thema](../../issues/520-neustart.md), [Ziele](../../issues/526-zuordnung.md) | Aus Stand 09 übernehmen wir getrennte Entwürfe und eindeutige Ziele. Der Projektstart braucht keinen Hauptchat je Agent. Ein gemeinsamer Faden mit mehreren Agenten ist nach ADR 0066 kein Chat mit wechselndem Owner. |
+| [Projektwahl](../../issues/208-projektauswahl-als-startseite.md), [Rückkehr in den Chat](../../issues/306-chat-knopf-fuehrt-in-den-letzten-chat.md), [Gesamtleiter](../../issues/463-gesamtleiter-auf-der-startseite.md) und [Steuerung](../../issues/464-gesamtleiter-steuert-projekte.md) | Minimap ist appweit Hauptorchestrator. Der Default-Composer öffnet den Eingang des gewählten Projekts. Ein projektübergreifender Überblick und Aktionen in einem anderen Projekt bleiben gesondert zu prüfen. |
+| [Hauptchat](../../issues/519-hauptchat.md), [neues Thema](../../issues/520-neustart.md), [Ziele](../../issues/526-zuordnung.md) | Aus Stand 09 übernehmen wir getrennte Entwürfe und eindeutige Ziele. Dieser Entwurf bindet den fortlaufenden Projektchat an `minimap`. Andere Agenten können mehrere eigene Chats haben. Ein gemeinsamer Faden mit mehreren Agenten ist nach ADR 0066 kein Chat mit wechselndem Owner. |
 | [Nachträgliches Anhängen](../../issues/535-bestehende-session-an-einen-agenten-haengen.md) und [fester Agent](../../../sessions/issues/120-jede-session-hat-genau-einen-agenten.md) | Die lösbare Zuordnung dient der Organisation. Für nachweislich eigene frühere Chats ohne gebundenen Agenten sieht das Zielbild beim Umzug `minimap` vor. Neue Zuordnungen sind nur bei diesem Owner möglich. Bestehende Zuordnungen bleiben sichtbar und lösbar. Bei ungeklärter Herkunft nur den zulässigen Lesezugriff anbieten. Eine Umstellung darf Berechtigungen weder übertragen noch aus Anzeigenamen ableiten. |
 | [Entwürfe](../../../sessions/issues/110-entwuerfe-bekommen-einen-eigenen-platz.md), [erster Auftrag](../../../sessions/issues/111-session-und-erster-auftrag-entstehen-zusammen.md), [Composer ohne Session](../../../sessions/issues/112-der-composer-schreibt-ohne-session.md), [ein Schreiber](../../../sessions/issues/122-alle-fenster-und-geraete-sehen-einen-chat-einer-schreibt.md) | Die Zielregeln gelten auch für den mobilen Entwurf. Die Vorarbeit zur Speicherung auf dem Rechner löst die Ablage auf dem iPhone noch nicht. Der Bildschirm übernimmt keine Zuständigkeit für den Lebenszyklus. |
 
@@ -97,6 +106,14 @@ Für [Mias Bericht an Noah](datenfluesse.md#bericht-an-einen-agenten) gilt die [
 **Heute am Rechner.** Die [native Post](../../../../src/main/sessions/native-mail.ts) verwaltet den Auftrag an der Quelle. [Freigaben](../../../../src/main/sessions/mail-grants.ts) begrenzen Ziele, Dauer, Nachrichten und Starts. Die [Zustellung](../../../../src/main/sessions/mail-delivery.ts) prüft Quelle und Ziel und verwendet ein schreibgeschütztes Ausführungsprofil. Das [Journal](../../../../src/main/sessions/mail-journal.ts) verknüpft das Ergebnis mit dem Auftrag. Die [Warteschlange](../../../../src/main/sessions/mail-queue.ts) kann eine eigene Auswertung in der Quelle veranlassen. Sie ist von Noahs Antwort zu unterscheiden.
 
 **Zielbild am Handy.** Für [gezielte Nachrichten](../../issues/253-agent-schreibt-gezielt-einer-session.md) und die [gemeinsame Post über den Katalog](../../../sessions/issues/86-sessions-schreiben-uebergabe-unter-sessions-und-post-zwische.md) braucht es denselben Kern. Die Agentenkennung bestimmt den gewünschten Owner. Der Mensch prüft Quelle, Ziel und Bericht vor dem ersten Start. Der Rechner bindet die Zustimmung an diesen Vorschlag und nach erfolgreichem Start an die erzeugte Session. Der [Rückweg](datenmodell.md#rückweg-einer-antwort) ist Bestandteil der Zustellung. Er gibt Noah kein allgemeines Schreibrecht in Mias Chat. Weder `reports_to` noch die Empfängerliste `allowed_targets` der Inbox ersetzen die Freigabe der Post.
+
+### Wie Minimap Aufträge führt
+
+**Ein Projektchat je Projekt.** Der [Default-Composer](bildschirm.md#der-composer-als-eingang) gibt die Absicht „an Minimap in diesem Projekt“ an den Rechner. Der Session-Dienst löst die [eindeutige Bindung](datenmodell.md#projektchat-und-rückmeldungen) auf. Ein Auftrag verweist von dort auf seine Einsätze. Die Inbox bewahrt offene Fragen und Entscheidungen, der Session-Dienst verwaltet Sessions und exklusives Schreiben. Die App kann mehrere Aufträge verfolgen, während in einem Chat jeweils nur ein Lauf schreibt.
+
+**Ereignisse als Arbeitsgrundlage.** Die zuständigen Dienste veröffentlichen Änderungen im gemeinsamen Strom. Der [Reporting Root](orchestrator.md#was-minimap-als-reporting-root-erhält) aktualisiert Verweise. Das [Mini-Brain](orchestrator.md#wie-der-orchestrator-den-nächsten-schritt-wählt) prüft den Stand der betroffenen Aufträge. Eine wirksame Aktion braucht eine eigene zulässige Operation am Tor. Die [Regeln gegen Rückkopplungen](ereignisse.md#wie-minimap-rückkopplungen-verhindert) verhindern, dass Zustellungen, Statuswechsel oder eigene Meldungen zu weiteren Prompts werden.
+
+**Führung und Rechte.** Die Minimap-Rolle ist appweit dieselbe. Freigaben gelten für das jeweilige Projekt und den Auftrag. Projektwahl, Aktivierung eines Profils, Führung einer Gruppe, Weitergabe eines Teilauftrags und Lesen eines fremden Chats bleiben unterscheidbar. Ein Kommunikationsverweis erteilt keines dieser Rechte.
 
 ## Abgleich mit PR 30
 
@@ -138,5 +155,8 @@ Eine ausführliche Zusammenfassung ist ein eigenständiger, ausdrücklich gesend
 | 6 · Kompatibilität | Erweiterte Aktionen nur bei beidseitig bekanntem Vertrag anzeigen. Andernfalls vorhandene Ansichten verwenden. | Beide Versionsrichtungen bei fehlender Agentenwahl und unvollständiger Projektauflösung prüfen. Für F21 bis F23 klären, wie ältere Geräte eine geänderte Ablage erkennen. Der [heutige Auftrag](../../../../src/shared/remote/agent-sessions.ts) nennt beim Lösen keinen vorherigen Agenten. |
 | 7 · Hierarchie | `reports_to` als Menge direkter Berichtslinien mit Zuständigkeit im Projektprofil abbilden. | Für F25 bis F29 festlegen, wie Zuständigkeiten benannt, doppelte Einträge erkannt und Änderungen mit älteren Profilversionen abgeglichen werden. |
 | 8 · Erster Bericht | Den angezeigten Vorschlag für B nach einmaliger Freigabe über den Session-Dienst starten. Die Post liefert die Antwort an A. | Für F30 bis F32 belegen, wie das Gerät den Vorschlag freigeben darf, wie der Rechner die Freigabe beim Start genau einer Zielkennung zuordnet und wie er nach Abbruch zwischen wartend, zugestellt und unklar unterscheidet. |
+| 9 · Projektchat | Eine eindeutige Bindung im Profil je Projekt verwalten. | Für F33 bis F35 mit dem Session-Dienst klären, wie konkurrierende erste Eingaben, Übernahme bestehender Chats, Archivierung und bewusster Ersatz nach dem Löschen behandelt werden. |
+| 10 · Delegation | [Begrenzte Weitergabe](orchestrator.md#wer-wen-beauftragen-darf) und getrennte Workspaces pro Einsatz. | Für F36 bis F40 prüfen, wie ein Agent als Unterleitung mit begrenzter Tiefe arbeitet, welche Rechte am Gerät erteilt werden dürfen und wie die Anbieter die Grenzen der Worker nachweisen. |
+| 11 · Ereignisse und Inbox | Die [asynchrone Zustellung](ereignisse.md) aktualisiert eine Frage in allen Sichten und löst höchstens die gebundene Fortsetzung aus. | Für F41 bis F44 die Kennungen, Zuständigkeiten und Grenzen über Post, Inbox, Abos und Agentenlaufzeit hinweg prüfen. |
 
-**Abgrenzung.** Das sind Vorschläge für diesen Bildschirm. Änderungen an übergreifenden Architekturentscheidungen, Verträgen und bestehenden Tickets brauchen ein eigenes Review. Die Freigabe von Konzept und Software-Design steht aus.
+**Abgrenzung.** Das sind Vorschläge für den Projektstart und die anschließende Orchestrierung. Änderungen an übergreifenden Architekturentscheidungen, Verträgen und bestehenden Tickets brauchen ein eigenes Review. Die Freigabe von Konzept und Software-Design steht aus.

@@ -16,7 +16,7 @@ sequenceDiagram
     U->>G: Projekt und Zeitzone
     G->>G: Zugang prüfen
     G->>P: Projekt abfragen
-    P-->>G: Startoptionen
+    P-->>G: Projektchat und Startoptionen
     G-->>U: Erlaubte Aktionen
     par Tagesstand
         P->>Q: Heute fällig?
@@ -35,7 +35,7 @@ sequenceDiagram
 ```
 
 1. **Ziel zuerst.** Ein vorgegebenes Detailziel hat Vorrang. Beim freien Projektstart erhält die Ansicht eine eigene Kennung für diesen Aufruf. Der lokale Entwurf gehört zu diesem Zugang und diesem Projekt. Tippen darf beginnen, während Daten nachladen. Über die Zustellung entscheidet der Rechner.
-2. **Getrennt lesen.** Kein Abruf von PR-Details oder Gesprächsverläufen hält die Eingabe auf. Der Rechner filtert vor dem Zählen und Sortieren. Die Liste und der Überblick verwenden dieselbe freigegebene Projektsicht. Die gestrige Arbeit darf auch außerhalb der ersten sichtbaren Zeilen liegen.
+2. **Getrennt lesen.** Minimap löst die [Bindung des Projektchats](datenmodell.md#projektchat-und-rückmeldungen) auf. Bei einem vorhandenen Chat lädt es die erlaubten Ausschnitte und die offenen Fragen der Inbox. Die Projektsicht kann schon vor dem ersten Auftrag Verweise enthalten. Kein Abruf von PR-Details oder Gesprächsverläufen hält die Eingabe auf. Der Rechner filtert vor dem Zählen und Sortieren. Die Liste und der Überblick verwenden dieselbe freigegebene Projektsicht. Die gestrige Arbeit darf auch außerhalb der ersten sichtbaren Zeilen liegen.
 3. **Antwort prüfen.** Vor dem Ausliefern werden Rechte und Ziel erneut geprüft. Bei jedem Teil müssen Zugang, Projekt und aktueller Aufruf noch stimmen, auch nach A → B → A. Veraltete Antworten verwerfen. Ein neuer Stand derselben Quelle darf nicht von einem älteren überschrieben werden.
 4. **Fokus behalten.** Eine späte Antwort ergänzt die passende Stelle. Ist inzwischen ein Auftrag unterwegs oder ein Chat offen, wird der Einstieg nicht wieder vorgeschoben. Ein ungesehener Überblick bleibt fällig.
 
@@ -65,6 +65,8 @@ Im Beispiel sind die sechs erfolgreichen Prüfungen und das fehlende Review der 
 
 ## Erster Auftrag
 
+**Ziel vor dem Start klären.** Der Default-Composer adressiert den Projektchat. Die erste Nachricht an Minimap legt ihn bei Bedarf an. Spätere Nachrichten gehen in dieselbe Session. Die Wahl eines anderen Agenten eröffnet einen eigenen Chat. Wer auf eine Rückfrage antwortet, übergibt die konkreten [Kennungen von Auftrag und Frage](ereignisse.md#eine-frage-über-nacht). Ein Eingang aus der Inbox oder eine neue Worker-Meldung kann dieses Ziel nicht wechseln.
+
 ```mermaid
 sequenceDiagram
     participant U as Composer
@@ -77,21 +79,30 @@ sequenceDiagram
     G->>S: Geprüfter Auftrag
     alt Anfrage bekannt
         S-->>G: Stand oder Konflikt
-    else Neuer Auftrag
-        S->>S: Owner binden
-        S->>S: Chat und Text sichern
+    else Neue Nachricht
+        S->>S: Ziel im Projekt eindeutig auflösen
+        opt Erster Start
+            S->>S: Owner und Session binden
+        end
+        S->>S: Nachricht mit Auftrag sichern
         S->>S: Recht erneut prüfen
-        S->>S: Übergabe vermerken
-        S->>L: Lauf beginnen
-        L-->>S: Lauf bestätigen
+        alt Ziel belegt
+            S->>S: Auftrag einmal vormerken
+        else Lauf erforderlich und zulässig
+            S->>S: Übergabe vermerken
+            S->>L: Lauf beginnen
+            L-->>S: Übernahme bestätigen
+        end
         S-->>G: Chat und PR-Bezug
     end
     G-->>U: Ziel oder Grund
 ```
 
-Beim ausdrücklichen Senden sichert der Composer die Revision und eine Anfragekennung. Mit der Anfrage gehen Projekt, Text, Agentenwahl und gegebenenfalls der PR-Bezug ans Gerätetor. Der Dienst reserviert das Schreibrecht. Er sichert zuerst den Eintrag im Register, dann die Nachricht im Chat. Beide Bestätigungen müssen vor dem Übergabevermerk vorliegen.
+Das Diagramm zeigt die Eingabe eines neuen Auftrags. Beim ausdrücklichen Senden sichert der Composer die Revision und eine Anfragekennung. Mit der Anfrage gehen Projekt, Text, Agentenwahl und gegebenenfalls der PR-Bezug ans Gerätetor. Der Dienst reserviert das Schreibrecht. Er sichert zuerst den Eintrag im Register, dann die Nachricht im Chat. Beide Bestätigungen müssen vor dem Übergabevermerk vorliegen.
 
-Der neue Chat entsteht fachlich zusammen mit dem ersten Auftrag. Erst jetzt wird der Agent fest. Ohne Auswahl gilt `minimap`. Eine ausdrücklich gewählte, nicht mehr gültige Identität wird abgewiesen. Den Arbeitsort und gültige Vorgaben bestimmt der Rechner im Projekt. Fehlen notwendige Werte, ist eine gezielte Korrektur möglich. Weder der Tagesüberblick noch andere Chatverläufe werden ungefragt angehängt.
+**Gleichzeitige erste Aufträge.** Der Rechner reserviert die Bindung an den Projektchat unabhängig von der Anfragekennung. Starten iPhone und Rechner zugleich, erzeugt nur der erste angenommene Auftrag die Session. Der zweite löst die Bindung nach dem ersten Start neu auf und schreibt im selben Chat mit eigener Auftragskennung. Er wird bei Bedarf vorgemerkt. Ist der erste Start unklar, wartet auch der zweite auf die Klärung. Ein doppelter Versand derselben Anfrage erzeugt keinen weiteren Auftrag.
+
+Ein neuer Chat entsteht fachlich zusammen mit dem ersten Auftrag. Erst jetzt wird der Agent fest. Ohne Auswahl gilt `minimap`. Eine ausdrücklich gewählte, nicht mehr gültige Identität wird abgewiesen. Den Arbeitsort und gültige Vorgaben bestimmt der Rechner im Projekt. Fehlen notwendige Werte, ist eine gezielte Korrektur möglich. Weder der Tagesüberblick noch andere Chatverläufe werden ungefragt angehängt.
 
 Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/specs/session-dienst.md). Die erste Nachricht und der Chat müssen als fachliche Einheit wiederherstellbar sein. Eine PR-Verknüpfung kann getrennt scheitern.
 
@@ -132,6 +143,8 @@ sequenceDiagram
     B-->>P: Antwort auf diesen Bericht
     P-->>A: Noahs Antwort bei Mias Frage anzeigen
 ```
+
+**Was beim Reporting Root ankommt.** Minimap erhält für Frage und Antwort jeweils [einen Verweis](orchestrator.md#was-minimap-als-reporting-root-erhält). Beide verweisen auf den Austausch zwischen A und B. Die entsprechende Statusänderung [weckt keinen Agenten](ereignisse.md#was-einen-agentenlauf-auslösen-darf). Der Projektchat wird weder zum dritten Gesprächspartner noch zum Umweg für Noahs Antwort.
 
 **Was die Freigabe abdeckt.** Ist ein bestimmter Chat mit Noah für diese Rückfrage bereits als Ziel festgelegt, prüft Minimap die Freigabe für diese Session. Minimap wählt keinen Chat nach Titel, letzter Aktivität oder Teilnahme aus. Die [Erlaubnis](../../issues/253-agent-schreibt-gezielt-einer-session.md) gilt für die konkrete Quelle und das konkrete Ziel, ist begrenzt, widerrufbar und höchstens acht Stunden gültig. Ein anderes Ziel braucht eine eigene Freigabe. Ändern sich vor dem ersten Start Ziel oder Text, sehe ich den geänderten Vorschlag zur erneuten Freigabe.
 
