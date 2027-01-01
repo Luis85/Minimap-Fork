@@ -1,0 +1,14 @@
+---
+name: minimap-briefing
+description: Erstellt ein Stakeholder-Briefing, einen Systembericht oder eine priorisierte Architekturprüfung für Minimap. Nutze diesen Skill bei Fragen zu Projektlage, Qualitätsentwicklung, Agentenbetrieb oder Inspector-Reporting.
+---
+
+# Systembriefing vorbereiten
+
+Bei reinem Lesezugriff vorhandene Berichte prüfen und die Erzeugung als Auftrag an die Umsetzung zurückgeben.
+
+1. Lies AGENTS.md und scripts/type-model/README.md. Ermittle HEAD und lokale Änderungen mit `git rev-parse HEAD` und `git status --short`. Notiere Zielgruppe und Entscheidung aus dem Auftrag. Standard ist ein technisches Stakeholder-Briefing.
+2. Erzeuge mit `npm run inspector:briefing` aus dem Checkout und den verfügbaren Messungen einen neuen Bericht. Für eine aktuelle lokale Neumessung nutze stattdessen `npm run inspector:briefing:refresh`. Das aktualisiert Fallow und die Vitest-Stichprobe, aber weder Build noch GitHub noch Git-Historie. Für zusätzliche Quellen die Befehle in der README nutzen. Verwende nur ausdrücklich bereitgestellte DeliverySnapshot-Dateien über INSPECTOR_DELIVERY. Keine Journaldateien oder Gesprächsinhalte einsammeln.
+3. Prüfe die ausgegebenen Dateipfade. Vergleiche Commit, Messzeitpunkte und CI-Zeitraum im Briefing. Fehlt Chromium, öffne die Ansicht Briefing im lokalen Inspector und nutze die Druckansicht. Kennzeichne fehlende, abweichende oder alte Messungen. Fehlt eine Vergleichsbasis, berichte nur über den Bestand.
+4. Prüfe bis zu drei P1-Aufträge aus der JSON-Datei an den genannten Deklarationen. Erkläre Regel, Messwert, Grenzwert und Gegenargument. Berücksichtige beabsichtigte Rekursion und zentrale Verträge. Dateiänderungen belegen keine Änderungen an einem einzelnen Typ. Prüfe neue Hinweise über den Vergleichsstand. Ordne Testbestand, Stichprobe, CI-Fehler und technische Zustellungsquote getrennt ein.
+5. Liefere den lokalen PDF-Pfad, den Inspector und die Prüfaufträge. Gib höchstens drei Entscheidungen mit Auswirkung, nächstem Schritt und messbarem Prüfkriterium an. Nenne einen sinnvollen Zeitpunkt für die Nachmessung. Trenne technische Abschlüsse von fachlichem Erfolg. Gib keine Rohdaten an Dritte weiter.
