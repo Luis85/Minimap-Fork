@@ -26,7 +26,7 @@ Gelesen auf `main` `b12968a31a`:
 
 - **Ein Repository ist ein Git-Ort:** ein Ordner, ein eigener Server oder GitHub. GitHub ist eine Art davon, keine Voraussetzung.
 - **Hauptrepo ist eine Rolle.** Es muss nicht das sein, aus dem der Ordner stammt: Wer in einem Fork arbeitet, kann das Original als Hauptrepo führen.
-- **Zweck:** Auswahl (Original, Fork, Bibliothek, Dokumentation, Anderes) und ein freier Satz.
+- **Zweck:** Auswahl (Original, Fork, Website, Abgleichsziel, Dokumentation, Bibliothek, Anderes) und ein freier Satz.
 - **Ablage, klärt der Solution Architekt:** Name, Zweck und Adresse geteilt im Projekt, lokale Pfade und Bestätigung nur auf dem Rechner.
 
 ## Abnahmekriterien
