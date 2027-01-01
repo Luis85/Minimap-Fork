@@ -1,9 +1,10 @@
 /**
  * Port „Ordnern und Dateien einer Umgebung folgen“ (dateien/95), ohne Fenster: Wer folgt, ist ein Abonnent, gleich ob
  * dahinter ein Fenster, die CLI oder ein Agent steht. Umgesetzt in `src/main/explorer/file-watching.ts`; den Dienst gibt es
- * über `EnvironmentServices` unter `fileWatching`. Endet die Umgebung, endet jedes Abonnement.
+ * über `EnvironmentServices` unter `fileWatching`. Endet die Umgebung, endet jedes Abonnement, und danach beginnt keines mehr.
+ * Sonst endet eines nur mit seinem `dispose`: Wer den Dienst über `until` hält, beendet es, wenn sein Signal abbricht.
  */
-import type { EntryPath } from '../../shared/brands'
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { ExplorerListing, FilePreview } from '../../shared/explorer'
 import type { Disposable } from './disposable'
 
@@ -16,6 +17,10 @@ export type PreviewRead = Exclude<FilePreview, { kind: 'image' }> | { kind: 'ima
 export interface FileWatching {
   /** Der Inhalt des Ordners, ohne seine Unterordner, und danach jede Änderung. */
   folder(folder: EntryPath, on: (listing: FolderListing) => void): Disposable
-  /** Was die Vorschau dieser Datei zeigt, und danach jede Änderung. */
-  file(entry: EntryPath, on: (preview: PreviewRead) => void): Disposable
+  /**
+   * Was die Vorschau dieser Datei zeigt, und danach jede Änderung. `folder`: der Worktree dieser Umgebung, aus dem sie
+   * kommt, wenn es nicht ihr eigener Ordner ist; ihn findet der Hauptprozess, nie nennt ihn ein Aufrufer. Das Abonnement
+   * hängt auch dann an dieser Umgebung, selbst wenn der Worktree daneben als eigene offen ist und schließt.
+   */
+  file(entry: EntryPath, on: (preview: PreviewRead) => void, folder?: AbsolutePath): Disposable
 }

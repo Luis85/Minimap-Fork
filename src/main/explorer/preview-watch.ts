@@ -149,7 +149,7 @@ class PreviewsOfWindow implements Disposable {
 
 /** Was die Vorschau eines Feldes braucht: den Dienst, dem sie folgt, und wie sie das Fenster der Seite findet. */
 interface PreviewWatchParts {
-  /** Wer der Datei folgt: der Dienst der Umgebung, aus deren Ordner sie kommt (dateien/95). */
+  /** Wer der Datei folgt: der Dienst der Umgebung des Fensters, auch für eine Datei aus einem Worktree (dateien/95). */
   watchingOf: FileWatchingOf
   images: ImageResources
   scopeOf: ScopeOf
@@ -192,8 +192,8 @@ export function createPreviewWatch({ watchingOf, images, scopeOf, tickets }: Pre
       publish(contents, contract.update, update)
     })
     const shown = previewImages(images.forPage(contents), environmentPath)
-    const { watching, release } = fileWatchingIn(watchingOf, contents, environmentPath)
-    const following = watching?.file(entry, (read) => updates.show(shown.show(entry, entry, read)))
+    const { watching, release } = fileWatchingIn(watchingOf, contents)
+    const following = watching?.file(entry, (read) => updates.show(shown.show(entry, entry, read)), environmentPath)
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
     return {
       root: environmentPath,

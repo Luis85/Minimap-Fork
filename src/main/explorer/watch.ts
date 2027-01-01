@@ -12,19 +12,15 @@ import type { Disposable } from '../ports/disposable'
 import type { FileWatching } from '../ports/file-watching'
 
 /**
- * Der Dienst des Ordners `root` für den Menschen an diesem Fenster, bis `signal` abbricht; `undefined`, wenn das Fenster
- * keine Umgebung mehr zeigt oder die App endet. Wer fragt, sagt allein die Fensterroute (`windowServices`).
+ * Der Dienst der Umgebung dieses Fensters für den Menschen daran, bis `signal` abbricht; `undefined`, wenn es keine mehr
+ * zeigt oder die App endet. Wer fragt, sagt allein die Fensterroute (`windowServices`).
  */
-export type FileWatchingOf = (
-  page: WindowConnection,
-  root: AbsolutePath,
-  signal: AbortSignal
-) => FileWatching | undefined
+export type FileWatchingOf = (page: WindowConnection, signal: AbortSignal) => FileWatching | undefined
 
 /** Hält den Dienst für ein Fenster, bis `release`. */
-export function fileWatchingIn(watchingOf: FileWatchingOf, page: WindowConnection, root: AbsolutePath) {
+export function fileWatchingIn(watchingOf: FileWatchingOf, page: WindowConnection) {
   const ending = new AbortController()
-  return { watching: watchingOf(page, root, ending.signal), release: () => ending.abort() }
+  return { watching: watchingOf(page, ending.signal), release: () => ending.abort() }
 }
 
 /** Die Ordner, die ein Fenster gerade zeigt. Sie enden mit ihm. */
@@ -48,7 +44,7 @@ class ExplorerOfWindow implements Disposable {
   private watchingIn(environment: AbsolutePath): FileWatching | undefined {
     if (this.service?.environment !== environment) {
       this.dispose()
-      this.service = { environment, ...fileWatchingIn(this.watchingOf, this.contents, environment) }
+      this.service = { environment, ...fileWatchingIn(this.watchingOf, this.contents) }
     }
     return this.service?.watching
   }

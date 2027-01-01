@@ -221,12 +221,16 @@ function folderReader(
   return { changed: () => listing.touch(), close: () => listing.close() }
 }
 
+/** Ein Abonnement nach dem Ende der Umgebung: Es hält nichts. */
+const nothing: Disposable = { dispose() {} }
+
 export const createFileWatchings =
   (parts: FileWatchingParts) =>
   (environment: AbsolutePath): SharedService<FileWatching> => {
     const folders = new Map<EntryPath, WatchedFolder>()
     /** Alles, was gerade läuft: Es endet mit der Umgebung. */
     const following = new Set<Disposable>()
+    let ended = false
 
     /** Auch die Ordner darunter können damit andere sein. */
     const entryTouched = (folder: EntryPath, name: string): void => {
@@ -249,6 +253,7 @@ export const createFileWatchings =
         const seen: Reader = { files: agentView(parts.files, caller), log: parts.log, caller }
         return {
           folder(folder, on) {
+            if (ended) return nothing
             const watched = folders.get(folder) ?? new WatchedFolder(parts, environment, folder, entryTouched)
             folders.set(folder, watched)
             const reader = folderReader(seen, environment, folder, on)
@@ -260,10 +265,14 @@ export const createFileWatchings =
               }
             })
           },
-          file: (entry, on) => held({ dispose: watchPreview(seen.files, environment, entry, on, seen.log) })
+          file(entry, on, folder = environment) {
+            if (ended) return nothing
+            return held({ dispose: watchPreview(seen.files, folder, entry, on, seen.log) })
+          }
         }
       },
       dispose() {
+        ended = true
         for (const one of [...following]) one.dispose()
         following.clear()
       }

@@ -5,7 +5,7 @@ import type { FolderListing, PreviewRead } from '@src/main/ports/file-watching'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { fileWatchingServices } from '@tests/support/file-watching'
+import { fileWatchingServices } from '@tests/fakes/file-watching-services'
 
 const root = absolutePath('/u')
 const docs = entryPath('docs')
@@ -114,4 +114,48 @@ it('endet die Umgebung, enden Wächter und Zeitgeber aller Abonnenten', async ()
   expect(vi.getTimerCount()).toBe(0)
   await settle()
   expect(heard).toHaveBeenCalledTimes(2)
+})
+
+it('nach dem Ende der Umgebung beginnt kein Abonnement mehr, auch nicht über einen noch gehaltenen Dienst', async () => {
+  let open = [root]
+  const watcher = fakeFileWatcher()
+  const services = fileWatchingServices({ files: filesWith({ 'docs/a.md': '# A' }), watcher }, () => open)
+  const target = { caller: { kind: 'external' }, environment: root } as const
+  const service = services.until(new AbortController().signal, 'fileWatching', target)
+  if ('reason' in service) throw new Error(service.reason)
+  open = []
+  services.environmentClosed()
+  const heard = vi.fn()
+  service.folder(docs, heard).dispose()
+  service.folder(docs, heard)
+  service.file(entryPath('docs/a.md'), heard)
+  await settle()
+  expect(heard).not.toHaveBeenCalled()
+  expect(watcher.watches).toEqual([])
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('eine Datei aus einem Worktree hängt an der Umgebung des Abonnenten, auch wenn der Worktree als eigene schließt', async () => {
+  const tree = absolutePath('/u/baum')
+  let open = [root, tree]
+  const files = filesWith({ 'docs/a.md': '# A' })
+  const services = fileWatchingServices({ files }, () => open)
+  const until = (environment: typeof root) => {
+    const service = services.until(new AbortController().signal, 'fileWatching', { caller: owner, environment })
+    if ('reason' in service) throw new Error(service.reason)
+    return service
+  }
+  const [seen, own]: [PreviewRead[], PreviewRead[]] = [[], []]
+  until(root).file(entryPath('docs/a.md'), (preview) => seen.push(preview), tree)
+  until(tree).file(entryPath('docs/a.md'), (preview) => own.push(preview))
+  await settle()
+  open = [root]
+  services.environmentClosed()
+  await files.writeText(tree, entryPath('docs/a.md'), '# Neu', 'any')
+  await settle()
+  expect(seen).toMatchObject([{ text: '# A' }, { text: '# Neu' }])
+  expect(own).toHaveLength(1)
+  open = []
+  services.environmentClosed()
+  expect(vi.getTimerCount()).toBe(0)
 })

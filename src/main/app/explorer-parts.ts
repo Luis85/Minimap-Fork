@@ -31,9 +31,9 @@ export function explorerParts({
   textSearch
 }: WatchParts) {
   const inWindow = windowServices({ services, registry })
-  const watchingOf: FileWatchingOf = (page, root, signal) => {
+  const watchingOf: FileWatchingOf = (page, signal) => {
     const here = inWindow(page)
-    const service = 'reason' in here ? here : here.until(signal, 'fileWatching', root)
+    const service = 'reason' in here ? here : here.until(signal, 'fileWatching')
     return 'reason' in service ? undefined : service
   }
   return {

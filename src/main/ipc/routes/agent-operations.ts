@@ -259,15 +259,8 @@ export interface EnvironmentOfWindow {
     name: Name,
     run: (service: KernelServices[Name]) => Promise<Result>
   ): Promise<Result | NoService>
-  /**
-   * Hält einen Dienst, bis `signal` abbricht (dateien/95). `root` ist der Ordner, um den es geht, wenn es nicht die
-   * Umgebung selbst ist: ein Worktree, den der Hauptprozess gefunden hat.
-   */
-  until<Name extends keyof KernelServices>(
-    signal: AbortSignal,
-    name: Name,
-    root?: AbsolutePath
-  ): KernelServices[Name] | NoService
+  /** Hält einen Dienst, bis `signal` abbricht (dateien/95). */
+  until<Name extends keyof KernelServices>(signal: AbortSignal, name: Name): KernelServices[Name] | NoService
 }
 
 /**
@@ -283,7 +276,7 @@ export function windowServices({ services, registry }: WindowServiceParts) {
     return {
       environment,
       use: (name, run) => services.use(name, { caller, environment }, run),
-      until: (signal, name, root = environment) => services.until(signal, name, { caller, environment: root })
+      until: (signal, name) => services.until(signal, name, { caller, environment })
     }
   }
 }
