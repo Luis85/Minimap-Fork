@@ -85,7 +85,7 @@ export function createSessionService(
     if (!book.writable && 'reason' in commit()) return storage
     if (input.origin?.starter && !starters.mayStart(input)) return { reason: 'busy' } as const
     if (input.handle && get(input.handle)) return { reason: 'busy' } as const
-    const row = book.start(input, true)
+    const row = book.start(input, { defer: true })
     const saved = commit(row.id)
     if ('reason' in saved) {
       book.discardStart(row.id)
@@ -226,8 +226,8 @@ export function createSessionService(
     }
   }
   function native(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
-    const row = book.start(input)
-    if (row.lifecycle === 'unclear' && !(settled && book.wasIdleBinding(row))) return
+    const row = book.start(input, { confirmIdle: settled && status === 'free' })
+    if (row.lifecycle === 'unclear') return
     // Nach einem Absturz kennt manchmal nur der Verlauf den abgerissenen Lauf.
     // Ohne bestätigtes Ende im Register ist ein fehlender Schreiber keine Freigabe.
     if (status === 'ended' && unknown) {

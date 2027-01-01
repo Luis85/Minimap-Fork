@@ -216,17 +216,19 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       return publish(refreshed, true)
     return found
   }
-  function start(input: SessionStart, defer = false) {
+  function start(input: SessionStart, options: { defer?: boolean; confirmIdle?: boolean } = {}) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
     if (found) {
       if (unread.has(found.id)) return found
+      if (options.confirmIdle && input.own && idleBindings.has(found))
+        return change(id, { own: true, lifecycle: 'live', activity: 'free', reason: undefined }) ?? found
       // Die Liste des Anbieters war schneller als der Start, oder die Zeile ist älter als das Feld.
       return decorated((input.own && change(id, { own: true })) || found)
     }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    return publish(startedRecord(input, { id, writer, at: now() }), true, defer)
+    return publish(startedRecord(input, { id, writer, at: now() }), true, options.defer)
   }
   function moved(id: SessionId, handle: SessionId, bind = false) {
     const row = get(id)
@@ -306,7 +308,6 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   return {
     start,
     markWriter,
-    wasIdleBinding: (row: SessionRecord) => idleBindings.has(row),
     starterCurrent: (row: SessionRecord) => starterCurrent(file, row, FORMAT),
     /** Das Ende erst nach der gesicherten Freigabe zeigen. Beim Schreibfehler bleibt auch der Beleg. */
     settle(row: SessionRecord, reason: SessionEndReason) {
