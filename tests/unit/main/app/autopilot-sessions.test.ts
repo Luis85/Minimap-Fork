@@ -10,7 +10,6 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
-import { sid } from '@tests/fakes/session-id'
 import { session, ticket } from '../../builders'
 import {
   environment,
