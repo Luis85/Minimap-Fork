@@ -53,7 +53,10 @@ export function afterRestart(record: SessionRecord): SessionRecord {
   return {
     ...empty,
     activity: 'unknown',
-    lifecycle: native || record.backend.terminalId ? 'unclear' : 'unreconciled',
+    lifecycle:
+      native || record.backend.terminalId || (record.kind === 'terminal' && record.lifecycle === 'starting')
+        ? 'unclear'
+        : 'unreconciled',
     ...(native && { reason: 'connection-lost' as const })
   }
 }

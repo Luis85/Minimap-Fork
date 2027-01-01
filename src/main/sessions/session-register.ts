@@ -9,8 +9,9 @@ import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
-import { runningElsewhere, turnOwners } from './session-owners'
-import { startedRecord, type SessionChange, type SessionStart, type TerminalStart } from './session-start'
+import { type ProcessProof, exitedSession, runningElsewhere, turnOwners } from './session-owners'
+import { startedRecord, type SessionChange, type SessionStart } from './session-start'
+import { registeredTerminal } from './registered-terminal'
 import { mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
@@ -25,6 +26,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   const read = file.read()
   let data = read.ok ? read.value : undefined
   let writable = read.ok && (data === undefined || data['format'] === FORMAT)
+  const processes = new Map<SessionId, ProcessProof>()
   const records = new Map<SessionId, SessionRecord>()
   const handles = new Map<SessionId, SessionId>()
   const get = (id: SessionId) => records.get(handles.get(id) ?? id)
@@ -75,17 +77,22 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     stored.add(row.id)
     if (runningElsewhere(data?.['turnOwners'], row, file.turnProcess)) return index(row)
     if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
-    index(afterRestart(file.decorate?.(row) ?? row))
+    const restored = afterRestart(file.decorate?.(row) ?? row)
+    if (exitedSession(data?.['sessionOwners'], row, file.turnProcess)) {
+      index({ ...restored, lifecycle: 'ended', reason: 'exited', activity: 'free', origin: endedOrigin(row) })
+      dirty.add(row.id)
+    } else index(restored)
   }
   if (writable) restoreAll(data, hold, restore)
 
   function evict(row: SessionRecord) {
     fenceFloor = Math.max(fenceFloor, row.fence)
+    processes.delete(row.id)
     stored.delete(row.id)
     records.delete(row.id)
     for (const handle of row.backend.handles) handles.delete(handle)
   }
-  let compact = interrupted.size > 0
+  let compact = interrupted.size > 0 || dirty.size > 0
   for (const row of excessSessions(records.values())) {
     evict(row)
     compact = true
@@ -119,7 +126,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         ...value,
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
-        sessionOwners: turnOwners(value['sessionOwners'], next.groups, fresh, file.turnProcess, 'session'),
+        sessionOwners: turnOwners(value['sessionOwners'], next.groups, fresh, file.turnProcess, 'session', processes),
         turnOwners: turnOwners(value['turnOwners'], next.groups, fresh, file.turnProcess),
         byEnvironment: next.byEnvironment
       }
@@ -186,9 +193,26 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     pendingWriters.delete(id)
     return publish(startedRecord(input, { id, writer, at: now() }), true, defer)
   }
-  function moved(id: SessionId, handle: SessionId) {
+  function moved(id: SessionId, handle: SessionId, bind = false) {
     const row = get(id)
-    if (!row || get(handle)) return false
+    if (!row) return false
+    const prior = get(handle)
+    if (prior) {
+      if (
+        !bind ||
+        prior.own !== false ||
+        prior.kind !== 'terminal' ||
+        prior.place.environment !== row.place.environment ||
+        prior.writer ||
+        prior.observers.length ||
+        prior.backend.handles.length !== 1 ||
+        isUnread(handle)
+      )
+        return false
+      dirty.delete(prior.id)
+      evict(prior)
+      deleted.add(prior.id)
+    }
     if (unread.has(row.id)) handles.set(handle, row.id)
     change(id, { backend: { ...row.backend, catalogueId: undefined, handles: [...row.backend.handles, handle] } })
     return true
@@ -314,33 +338,6 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if (row.status !== 'ended') activity(row.id, row.status ?? 'unknown')
   }
 
-  /** Eine direkte PTY oder Shell, auch bei einem Ende vor der Startbestätigung. */
-  function terminal(entry: TerminalStart) {
-    const row = start({
-      ...entry,
-      place: { environment: entry.environment, cwd: v.parse(absolutePathSchema, entry.cwd) },
-      holder: 'core',
-      ...(entry.kind === 'terminal' && { own: true })
-    })
-    change(row.id, {
-      holder: 'core',
-      backend: { ...row.backend, terminalId: entry.terminalId },
-      observers: [entry.owner]
-    })
-    let ended = false
-    return {
-      live() {
-        if (!ended && get(row.id)?.backend.terminalId === entry.terminalId)
-          change(row.id, { lifecycle: 'live', activity: 'running', reason: undefined })
-      },
-      end(result: 'ended' | 'unknown') {
-        ended = true
-        if (get(row.id)?.backend.terminalId !== entry.terminalId) return
-        if (result === 'ended') finish(row.id, 'exited')
-        else change(row.id, { observers: [], lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
-      }
-    }
-  }
   function background(id: SessionId, environment: string, folder: string, provider: string = DEFAULT_PROVIDER_ID) {
     const root = v.safeParse(absolutePathSchema, environment)
     const cwd = v.safeParse(absolutePathSchema, folder)
@@ -359,8 +356,22 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   return {
     start,
     markWriter,
+    process(id: SessionId, pid: number, startedAt = now()) {
+      if (
+        processes.has(id) ||
+        !Number.isSafeInteger(pid) ||
+        pid <= 0 ||
+        pid > 0x7fffffff ||
+        !Number.isFinite(startedAt) ||
+        startedAt <= 0
+      )
+        return
+      processes.set(id, { pid, start: { startedAt, stamp: file.turnProcess?.startOf?.(pid) } })
+      dirty.add(id)
+      flush()
+    },
     project,
-    terminal,
+    terminal: registeredTerminal(start, change, get, finish),
     background,
     get,
     moved,

@@ -1,10 +1,11 @@
+import type { SessionService } from '../sessions'
 import type { RuntimeParts } from './terminal-runtime'
 import type { AbsolutePath, TerminalId, SessionId } from '../../shared/brands'
 import type { WindowConnection } from '../ports/connection'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 
 export interface TerminalObserver {
-  canStartSession?(): boolean
+  prepareSession?: SessionService['commands']['prepareTerminal'] | undefined
   trackSession?(entry: {
     terminalId: TerminalId
     environment: AbsolutePath
@@ -14,7 +15,7 @@ export interface TerminalObserver {
     kind: 'shell' | 'terminal'
     owner: string
   }): {
-    live(): void
+    live(pid?: number): void
     end(result: 'ended' | 'unknown'): void
   }
   sessionStarted?(id: SessionId, environment: string, cwd: string, provider?: string): void
@@ -36,7 +37,7 @@ export function observeTerminal(
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
     started(instanceId?: string) {
-      registration?.live()
+      registration?.live(parts?.pty.pid?.())
       finish = observer.runtime?.(id, environment, instanceId)
       if (outcome) finish?.(outcome)
     },
@@ -62,6 +63,10 @@ function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, termi
     owner: parts.owner.id,
     kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
     provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
-    ...(parts.direct && { handle: parts.direct.id })
+    ...(parts.direct
+      ? { handle: parts.direct.id }
+      : parts.shellInfo?.sessionId
+        ? { handle: parts.shellInfo.sessionId }
+        : {})
   })
 }

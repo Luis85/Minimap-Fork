@@ -83,6 +83,7 @@ export type TreeAge = 'fresh' | 'recent'
 export type PtyProcessEnd = 'root-exited' | 'never-started'
 
 export interface PtyHandle {
+  pid?(): number | undefined
   /**
    * true: Der Adapter hat den Prozess angelegt; Eingabe, Größe und `force`
    * erreichen ihn. Scheitert das Programm danach noch (etwa weil es fehlt),

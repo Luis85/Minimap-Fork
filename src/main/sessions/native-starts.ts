@@ -17,8 +17,9 @@ async function discard(store: Store, item: Item) {
 }
 
 /** Der erste Auftrag benutzt dasselbe Startprotokoll wie ein Folgeauftrag. */
-async function deliver<T extends object>(item: Item, commandId: string, send: () => Promise<T>) {
-  const recorded = () => item.entry.conversation.history.some((turn) => turn.commandId === commandId)
+async function deliver<T extends object>(item: Item, commandId: string | undefined, send: () => Promise<T>) {
+  const recorded = () =>
+    commandId !== undefined && item.entry.conversation.history.some((turn) => turn.commandId === commandId)
   try {
     const reply = await send()
     if ('reason' in reply && reply.reason === 'storage' && recorded()) return { reason: 'unclear' } as const

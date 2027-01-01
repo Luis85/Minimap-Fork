@@ -46,7 +46,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     stop,
     dependencies: {
       ...base,
-      terminals: { ...base.terminals, canStartSession: book.commands.canStart },
+      terminals: { ...base.terminals, prepareSession: book.commands.prepareTerminal },
       platform: { id: 'linux' },
       files: memoryFiles({ README: 'hi' }),
       worktrees: {

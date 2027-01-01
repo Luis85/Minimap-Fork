@@ -134,7 +134,7 @@ export function watchActivity(
     log: Pick<Logger, 'error' | 'info'>
     /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
     checked?(): void
-    events?: Pick<SessionEventSource, 'cliChanged' | 'polling'> | undefined
+    events?: Pick<SessionEventSource, 'cliChanged' | 'polling' | 'processes'> | undefined
   },
   wanted: () => boolean,
   changed: () => void,
@@ -225,6 +225,7 @@ export function watchActivity(
         onAccountFailure: (account, failure) => void notes.failures.set(account, failure)
       })
     )
+    sources.events?.processes?.(agents)
     deviations.noteListed(agents)
     return agents
   }

@@ -5,6 +5,18 @@ import { asObject } from '../../shared/util/as-object'
 import type { TurnProcess } from '../ports/session-file'
 import type { StoredRows } from './stored-rows'
 
+export interface ProcessProof {
+  pid: number
+  start: { startedAt: number; stamp: string | undefined }
+}
+export function exitedSession(value: unknown, row: SessionRecord, host?: TurnProcess) {
+  if (!host || row.kind !== 'terminal' || !row.own || row.lifecycle === 'ended') return false
+  const proof = owner(value, row)
+  if (!proof?.start) return false
+  if (host.exited(proof.pid)) return true
+  const stamp = proof.start.stamp && host.startOf?.(proof.pid)
+  return stamp !== undefined && stamp !== proof.start.stamp
+}
 function owner(value: unknown, row: SessionRecord) {
   const group = asObject(asObject(value)[row.place.environment])
   const pid = group[row.id]
@@ -48,14 +60,20 @@ export function turnOwners(
   groups: ReadonlyMap<string, StoredRows>,
   fresh: (row: SessionRecord) => boolean,
   host?: TurnProcess,
-  scope: 'turn' | 'session' = 'turn'
+  scope: 'turn' | 'session' = 'turn',
+  processes?: ReadonlyMap<string, ProcessProof>
 ) {
   const own = host && { pid: host.pid, start: { startedAt: host.startedAt, stamp: host.startOf?.(host.pid) } }
   /** Prozess und Startzeit eines laufenden Einzelturns; eine Zuordnung in unbekannter Form sagt nur, dass es eine gibt. */
   function ownerOf(row: SessionRecord, before: Record<string, unknown>) {
-    const found = owner(previous, row) ?? (fresh(row) && (scope === 'turn' || row.kind === 'native') ? own : undefined)
+    const found =
+      processes?.get(row.id) ??
+      owner(previous, row) ??
+      (fresh(row) && (scope === 'turn' || row.kind === 'native') ? own : undefined)
     const start = asObject(before['starts'])[row.id]
-    return found ? { pid: found.pid, start: found.start && (start ?? found.start) } : { pid: before[row.id], start }
+    return found
+      ? { pid: found.pid, start: processes?.get(row.id)?.start ?? (found.start && (start ?? found.start)) }
+      : { pid: before[row.id], start }
   }
   function ownersIn(root: string, rows: StoredRows) {
     const before = asObject(asObject(previous)[root])

@@ -3,6 +3,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionStatus } from '../../shared/session'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
 import { createSessionOwnership } from '../providers'
+import type { ListedAgent } from '../ports/claude-cli'
 import type { SessionRegister } from './session-register'
 import type { SessionStart } from './session-start'
 
@@ -74,7 +75,90 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     }
     return { id: row.id, ...observe(row.id) }
   }
-  /** Nur die endgültige Kennung des Hintergrundprozesses kommt erst nach dem Start. */
+  function prepareTerminal(
+    input: Pick<SessionStart, 'provider' | 'place' | 'account' | 'handle'> & {
+      direct: boolean
+      request?: string | undefined
+    }
+  ) {
+    const { direct, request, ...entry } = input
+    const start = begin({
+      ...entry,
+      kind: 'terminal',
+      own: true,
+      holder: direct ? 'core' : 'external',
+      origin: { source: 'app', ...(request && { request, catalogStart: true }) }
+    })
+    if (!('id' in start)) return start
+    const { id } = start
+    let accepted = false
+    return {
+      id,
+      accepted(attachId?: string) {
+        accepted = true
+        const row = get(id)
+        if (attachId && row && start.active()) {
+          book.change(id, { backend: { ...row.backend, attachId } })
+          commit()
+        }
+      },
+      confirm(handle: SessionId) {
+        if (!start.active()) return false
+        if (!direct && !bind(id, handle)) {
+          start.uncertain()
+          commit()
+          return false
+        }
+        return 'ok' in commit()
+      },
+      failed(uncertain = false) {
+        if (!start.active()) return
+        if (!accepted && !uncertain && get(id)?.lifecycle === 'starting') remove(id)
+        else {
+          start.uncertain()
+          commit()
+        }
+      }
+    }
+  }
+  function bind(id: SessionId, handle: SessionId) {
+    if (get(handle)?.id !== id && !book.moved(id, handle, true)) return false
+    book.change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
+    return true
+  }
+  /** Nur die kurze Startkennung verbindet eine verspätete Liste mit dem Auftrag. */
+  function processes(agents: readonly ListedAgent[]) {
+    const pending = snapshot().records.filter(
+      (row) =>
+        row.kind === 'terminal' &&
+        row.own &&
+        row.holder === 'external' &&
+        row.lifecycle !== 'ended' &&
+        row.backend.handles.length === 1 &&
+        row.backend.attachId
+    )
+    for (const agent of agents) {
+      const matches = agent.attachId
+        ? pending.filter(
+            (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
+          )
+        : []
+      const only = matches.length === 1 ? matches[0] : undefined
+      if (only && get(only.id)?.backend.handles.length === 1) bind(only.id, agent.sessionId)
+      const row = get(agent.sessionId)
+      if (
+        row?.kind === 'terminal' &&
+        row.own &&
+        row.holder === 'external' &&
+        row.lifecycle !== 'ended' &&
+        row.backend.handles.at(-1) === agent.sessionId &&
+        typeof agent.pid === 'number' &&
+        typeof agent.startedAt === 'number'
+      )
+        book.process(row.id, agent.pid, agent.startedAt)
+    }
+  }
+
   function canStart() {
     return 'ok' in commit()
   }
@@ -140,7 +224,8 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     const row = entry.handle && get(entry.handle)
     const start = row && observe(row.id)
     return {
-      live() {
+      live(pid?: number) {
+        if (start?.active() && row?.own && pid) book.process(row.id, pid)
         if (!start || start.active()) process.live()
       },
       end(result: 'ended' | 'unknown') {
@@ -168,12 +253,13 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     run,
     remove,
     commit: () => commit(),
-    canStart,
+    prepareTerminal,
     rename: (id: SessionId, title: string) => book.change(id, { title })
   }
   const reports = {
     terminal,
     background,
+    processes,
     watchNative,
     catalog,
     listing,

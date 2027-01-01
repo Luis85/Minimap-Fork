@@ -22,6 +22,7 @@ interface RawPty<E> {
 }
 
 interface HandleOptions<E> {
+  pid?(): number | undefined
   started: Promise<boolean>
   /** Schickt die Art des Beendens an den Prozess. Je Art höchstens einmal, `force` erst nach dem Start. */
   kill(mode: KillMode): void
@@ -115,6 +116,7 @@ export function ptyHandle<E>(raw: RawPty<E>, options: HandleOptions<E>): Adapter
   })
 
   const handle: PtyHandle = {
+    ...(options.pid && { pid: options.pid }),
     started,
     write(text) {
       if (!ending) raw.write(text)

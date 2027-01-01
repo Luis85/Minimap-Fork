@@ -84,7 +84,7 @@ export interface Runtime {
    * nach dem Neuladen; `number` ist die Nummer gleicher Titel, die das Fenster
    * vergab (`shell.numbered`, Entscheidung 19).
    */
-  shellInfo?: { shell: string; folder: string; number?: number; name?: string; agent?: string }
+  shellInfo?: { sessionId?: SessionId; shell: string; folder: string; number?: number; name?: string; agent?: string }
 }
 
 /** Was ein Terminal mitbringt; Zeitgeber, das Warten aufs Ende und die Ereignisse der PTY kommen in `trackPty` dazu. */
@@ -409,7 +409,11 @@ export function openAttachPty(
 }
 
 /** Der bestätigte Startkontext. Die Belegung geht nur beim Spawn an die PTY über. */
+function agentInfo({ sessionId, agent }: ShellOpening) {
+  return { ...(sessionId && { sessionId }), ...(agent && { agent }) }
+}
 export interface ShellOpening {
+  sessionId?: SessionId
   agent?: string
   command: ShellCommand
   cwd: string
@@ -473,7 +477,7 @@ export function openShellPty(
       shellId,
       folderUse,
       replay,
-      shellInfo: { shell: command.name, folder: cwd, ...(opening.agent && { agent: opening.agent }) }
+      shellInfo: { shell: command.name, folder: cwd, ...agentInfo(opening) }
     },
     dispatch,
     observer
