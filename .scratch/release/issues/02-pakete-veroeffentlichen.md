@@ -12,6 +12,8 @@
 
 - [ ] Die Pakete für macOS (Apple silicon) und Windows x64 entstehen reproduzierbar aus dem Release-SHA, mit SHA256-Prüfsummen.
 - [ ] Ein GitHub Release trägt Pakete, Prüfsummen und Changelog.
+- [ ] Für 0.1.0 lässt sich der gesamte Ablauf vom Festlegen des Release-Stands über den Paketbau bis zur bestätigten Veröffentlichung auf GitHub in Minimap bedienen.
+  - Prüfung: critical · [Ablauf im Release-Plan](../../releases/plan/0.1.0.md#010-aus-minimap-veröffentlichen) im Testrepository prüfen. Das Release erscheint genau einmal am geprüften Commit. Abbruch, fehlende Rechte und eine ausbleibende Antwort führen zu keiner falschen Erfolgsmeldung. · manual
 - [ ] Eine Anleitung beschreibt Installieren, Aktualisieren und Deinstallieren je Plattform, auch was beim Deinstallieren bleibt (Benutzerdatenordner).
 - [ ] Ist ein Paket unsigniert oder nicht notarisiert, nennt die Anleitung die Warnung des Systems und den Weg daran vorbei, ohne sie kleinzureden.
 
