@@ -90,7 +90,7 @@ Nichts. Das Verhalten soll gleich bleiben.
 <summary>Für Reviewer</summary>
 
 - Neu: `bytesOf` in `src/shared/util/async-iterable.ts` prüft beim Lesen eines Stroms jedes Stück; Text statt Bytes ist ein Fehler. Genutzt beim Laden von Bildern, bei Aufträgen vom Handy und beim Verwerfen von Dateien.
-- `createRecording`: `named` und `namedAll` teilen sich `watchedPart`; vorher verdeckte `any`, dass die Namen nicht zum Typ passten.
+- `createMainThreadWatch`: `named` und `namedAll` teilen sich `watchedPart`; vorher verdeckte `any`, dass die Namen nicht zum Typ passten.
 - Der Rest sind Typangaben ohne neues `as` außer `as const`. Ein vorhandenes `as AsyncComponentLoader` ist enger geworden.
 - Der Test der Liste prüft nun auch die Regeln, die nur für `src` gelten.
 
