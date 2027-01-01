@@ -1,6 +1,6 @@
 # Auftragsliste der Factories
 
-Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers.
+Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
 Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428 frei ist. Seine Tickets kommen nach oben, sobald sie baubar sind; das erste ist workflow-board/101. Das Hauptprojekt nimmt Lieferungen nach dem Merge von MichaelKayos/Minimap#472 wieder an; bauen geht vorher.
 
@@ -10,7 +10,7 @@ Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | remote-control/542 | Die App stockt beim Start vieler Sessions nicht. Vom Nutzer vor die ersten Nutzertests gezogen | main | Linux genügt für Messung und Ursache | frei |
 | remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main nach #472 | Linux zuerst, Nachweis auch macOS und Windows | frei, src/main/app/ mit codex-1 absprechen |
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main nach #472 | Linux | frei |
-| testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Windows, oder Linux mit Nachweis in der CI | frei |
+| testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei |
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, vorher Absprache zu src/main/app/ |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | Reserve für den ersten Durchlauf |
