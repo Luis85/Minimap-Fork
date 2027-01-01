@@ -15,7 +15,7 @@ export interface StoredRows {
   unread: { raw: unknown; standIn: SessionRecord | undefined }[]
 }
 
-export function storedRows(root: string, items: readonly unknown[]): StoredRows {
+function storedRows(root: string, items: readonly unknown[]): StoredRows {
   const rows: StoredRows = { known: new Map(), unread: [] }
   for (const raw of items) {
     const row = readSessionRecord(raw)
