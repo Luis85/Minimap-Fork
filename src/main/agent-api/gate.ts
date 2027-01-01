@@ -244,13 +244,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
    * gibt, und erfährt nicht, ob es eins gibt. Erst mit der Stufe kommt `no-window` oder `outside-scope`, und erst
    * dann die Einzelheit dazu.
    */
-  async function unreachable(
-    operation: AgentOperation,
-    caller: Caller,
-    refused: Refused,
-    ask: AskAccess
-  ): Promise<Refused> {
-    const reason = denied(ask, operation, caller, await callerScope({ caller }))
+  async function unreachable(op: AgentOperation, caller: Caller, refused: Refused, ask: AskAccess): Promise<Refused> {
+    const reason = denied(ask, op, caller, await callerScope({ caller }))
     return reason ? { reason } : refusalFields(refused)
   }
 
@@ -394,6 +389,11 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
+  function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
+    if (caller.kind !== 'owner' || operation.id !== 'sessions.send' || !call.windowTurn) return {}
+    return { windowTurn: call.windowTurn }
+  }
+
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
   async function passed<Op extends AgentOperation, Answer extends object>(
     operation: Op,
@@ -443,10 +443,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      const extra =
-        caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
-          ? { windowTurn: call.windowTurn }
-          : {}
+      const extra = composer(caller, operation, call)
       return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed
