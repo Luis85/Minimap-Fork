@@ -9,13 +9,13 @@ import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
-import { type ProcessProof, exitedSession, runningElsewhere, turnOwners } from './session-owners'
+import { type ProcessProof, owner, processState, exitedSession, runningElsewhere, turnOwners } from './session-owners'
 import { startedRecord, type SessionChange, type SessionStart } from './session-start'
 import { registeredTerminal } from './registered-terminal'
 import { mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
-import type { Session } from '../../shared/session'
-import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
+import { sessionProjection } from './session-projection'
+import { absolutePathSchema } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
@@ -26,6 +26,15 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   const read = file.read()
   let data = read.ok ? read.value : undefined
   let writable = read.ok && (data === undefined || data['format'] === FORMAT)
+  // Stopp und Anbieterabfrage dürfen einen einmal gesehenen Prozess nicht unabhängig freigeben.
+  const observed = new Set<SessionId>()
+  function providerEnded(row: SessionRecord) {
+    const saved = file.read()
+    if (!saved.ok || unread.has(row.id)) return false
+    const state = processState(saved.value?.['sessionOwners'], row, file.turnProcess, processes.get(row.id))
+    if (state === 'running') observed.add(row.id)
+    return state === 'ended' || (state === 'unknown' && !observed.has(row.id))
+  }
   const processes = new Map<SessionId, ProcessProof>()
   const records = new Map<SessionId, SessionRecord>()
   const handles = new Map<SessionId, SessionId>()
@@ -87,6 +96,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
 
   function evict(row: SessionRecord) {
     fenceFloor = Math.max(fenceFloor, row.fence)
+    observed.delete(row.id)
     processes.delete(row.id)
     stored.delete(row.id)
     records.delete(row.id)
@@ -123,7 +133,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     oldest = retentionFloor(records.values())
   }
 
-  function flush(force = false, claim?: SessionId) {
+  function flush(force = false, claim?: SessionId, settling?: SessionRecord) {
     scheduled = false
     if (!writable) return false
     if (!force && !dirty.size && !compact) return true
@@ -135,6 +145,20 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
       const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover }, claim)
+      if (settling) {
+        const { id, place } = settling
+        const saved = next.groups.get(place.environment)?.known.get(id)
+        if (
+          saved?.row.seq !== records.get(id)?.seq ||
+          saved?.row.lifecycle !== 'ended' ||
+          next.refused.some((r) => r.id === id)
+        )
+          return undefined
+        const old = asObject(saved.raw)
+        if (typeof old['seq'] === 'number' && old['seq'] > settling.seq) return undefined
+        if (processState(value['sessionOwners'], settling, file.turnProcess, processes.get(id)) === 'running')
+          return undefined
+      }
       occupied = !!next.occupied
       if (occupied || (claim && next.refused.some((row) => row.id === claim))) return undefined
       ;({ removed, standIns, refused } = next)
@@ -225,6 +249,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     return true
   }
   function finish(id: SessionId, reason: SessionEndReason) {
+    observed.delete(get(id)?.id ?? id)
     processes.delete(get(id)?.id ?? id)
     return change(id, {
       lifecycle: 'ended',
@@ -257,95 +282,17 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)
   }
-  function linkPredecessor(row: Session) {
-    if (get(row.id)) return
-    for (const old of row.replaces ?? []) if (moved(old, row.id)) return
-  }
-  /** Eine Meldung des Anbieters kann veraltet sein, etwa nach einem Wechsel der Kennung. */
-  function project(environment: AbsolutePath, row: Session, keepEnd = false): Session {
-    const cwd = v.safeParse(absolutePathSchema, row.cwd)
-    if (!cwd.success) return row
-    linkPredecessor(row)
-    if (isUnread(row.id)) return { ...row, status: undefined, unclear: true }
-    const kind = row.kind ?? 'terminal'
-    // Alte fremde Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
-    const old = kind !== 'native' && row.status === 'ended' && row.lastActivity <= oldest
-    if (old && !get(row.id) && !pendingWriters.has(row.id)) return row
-    const before = start({
-      kind,
-      provider: row.providerId ?? DEFAULT_PROVIDER_ID,
-      account: row.account,
-      handle: row.id,
-      place: {
-        environment,
-        cwd: cwd.output,
-        ...(row.worktree && { worktree: v.parse(absolutePathSchema, row.worktree) })
-      },
-      holder: kind === 'native' ? 'core' : 'external',
-      // Native Chats führt nur Minimap; jede andere, die hier zuerst auftaucht, hat jemand anderes gestartet.
-      own: kind === 'native',
-      title: row.title,
-      createdAt: row.lastActivity
-    })
-    return reconcile(before, environment, kind, row, keepEnd)
-  }
-  function reconcile(
-    before: SessionRecord,
-    environment: AbsolutePath,
-    kind: SessionRecord['kind'],
-    row: Session,
-    keepEnd: boolean
-  ): Session {
-    if (before.kind !== kind || before.place.environment !== environment) return row
-    // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
-    if (before.backend.handles.at(-1) !== row.id && before.backend.catalogueId !== row.id) return row
-    if (before.lifecycle === 'unclear') {
-      if (kind === 'terminal' && row.status === 'ended') {
-        finish(row.id, 'exited')
-        return row
-      } else return { ...row, status: undefined, unclear: true }
-    }
-    updateMetadata(before, row)
-    if (keepEnd) return { ...row, status: 'ended' }
-    return projectStatus(get(row.id)!, row)
-  }
-  function updateMetadata(before: SessionRecord, row: Session) {
-    const origin = {
-      ...before.origin,
-      ...(row.origin && { source: row.origin }),
-      ...(row.automatic && { automatic: true }),
-      ...(row.startedFrom && { startedFrom: row.startedFrom })
-    }
-    if (JSON.stringify(origin) !== JSON.stringify(before.origin)) change(row.id, { origin })
-    if (row.title !== undefined && row.title !== before.title) change(row.id, { title: row.title })
-    const provider = row.providerId ?? before.backend.provider
-    const account = row.account ?? before.backend.account
-    if (provider !== before.backend.provider || account !== before.backend.account)
-      change(row.id, { backend: { ...before.backend, provider, ...(account && { account }) } })
-  }
-  function projectStatus(before: SessionRecord, row: Session): Session {
-    if (before.kind === 'native' && before.lifecycle === 'ended' && !row.status) return { ...row, status: 'ended' }
-    if (before.backend.terminalId && before.lifecycle !== 'ended') {
-      if (row.status && row.status !== 'ended') activity(row.id, row.status)
-      return row
-    }
-    updateLifecycle(before, row)
-    const current = get(row.id)!
-    const status =
-      current.lifecycle === 'ended' ? 'ended' : current.activity === 'unknown' ? undefined : current.activity
-    return { ...row, status, ...(current.title && { title: current.title }) }
-  }
-  function updateLifecycle(before: SessionRecord, row: Session) {
-    if (before.backend.terminalId && row.status && row.status !== 'ended') {
-      const { terminalId: _old, ...backend } = before.backend
-      change(row.id, { backend, holder: 'external' })
-    }
-    if (row.status === 'ended') finish(row.id, 'exited')
-    else if (row.status) change(row.id, { lifecycle: 'live', reason: undefined })
-    else if (before.lifecycle === 'ended') change(row.id, { lifecycle: 'unreconciled', reason: undefined })
-    if (row.status !== 'ended') activity(row.id, row.status ?? 'unknown')
-  }
-
+  const project = sessionProjection({
+    get,
+    change,
+    start,
+    finish,
+    moved,
+    activity,
+    isUnread,
+    providerEnded,
+    keep: (id, time) => time > oldest || pendingWriters.has(id)
+  })
   function background(id: SessionId, environment: string, folder: string, provider: string = DEFAULT_PROVIDER_ID) {
     const root = v.safeParse(absolutePathSchema, environment)
     const cwd = v.safeParse(absolutePathSchema, folder)
@@ -364,6 +311,48 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   return {
     start,
     markWriter,
+    /** Das Ende erst nach der gesicherten Freigabe zeigen. Beim Schreibfehler bleibt auch der Beleg. */
+    settle(row: SessionRecord, reason: SessionEndReason) {
+      if (get(row.id) !== row || row.writer || unread.has(row.id)) return false
+      const pending = dirty.has(row.id)
+      const done = publish(
+        { ...row, lifecycle: 'ended', reason, activity: 'free', observers: [], origin: endedOrigin(row) },
+        true,
+        true
+      )
+      if (flush(true, undefined, row) !== true) {
+        index(row)
+        if (!pending) dirty.delete(row.id)
+        return false
+      }
+      observed.delete(row.id)
+      processes.delete(row.id)
+      changes.emit(done)
+      return true
+    },
+    providerEnded,
+    previousTerminal(row: SessionRecord) {
+      const host = file.turnProcess
+      if (
+        row.kind !== 'terminal' ||
+        row.holder !== 'core' ||
+        !row.own ||
+        !row.backend.terminalId ||
+        !host?.stopTerminal
+      )
+        return
+      const saved = file.read()
+      if (!saved.ok) return
+      const proof = owner(saved.value?.['sessionOwners'], row)
+      const stamp = proof?.start?.stamp
+      if (!proof || !stamp || proof.pid === host.pid) return
+      return (force: boolean) => host.stopTerminal!(proof.pid, stamp, force)
+    },
+    processState(row: SessionRecord) {
+      const saved = file.read()
+      if (!saved.ok || unread.has(row.id)) return 'unavailable'
+      return processState(saved.value?.['sessionOwners'], row, file.turnProcess, processes.get(row.id))
+    },
     process(id: SessionId, pid: number, startedAt = now()) {
       if (
         processes.has(id) ||

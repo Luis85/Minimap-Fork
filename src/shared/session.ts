@@ -254,6 +254,7 @@ interface StartSessionFailure {
  * ist; das Fenster zeigt sie in seiner Oberfläche und antwortet mit der Nummer.
  */
 export interface StopQuestion {
+  action?: string | undefined
   requestId: number
   message: string
   detail: string

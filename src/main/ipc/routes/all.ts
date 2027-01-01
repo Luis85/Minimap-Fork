@@ -246,6 +246,7 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          askStop: parts.quit.askStop,
           operations: { gate: parts.agentGate, registry, scopeOf },
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           screenChanges: createStateSource<[]>,

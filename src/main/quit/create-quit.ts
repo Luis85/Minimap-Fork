@@ -20,6 +20,7 @@ export function createQuit(leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>) {
     askCloseWindow: quitQuestion.askCloseWindow,
     /** Vor dem Abschalten einer Erweiterung mit laufender Arbeit (erweiterungen/08). */
     askSwitchOff: quitQuestion.askSwitchOff,
+    askStop: stopQuestion.askStop,
     stopFromWindow: createStopFromWindow(stopQuestion),
     quitAnswerReceived: quitQuestion.quitAnswerReceived,
     quitQuestionShown: quitQuestion.quitQuestionShown,

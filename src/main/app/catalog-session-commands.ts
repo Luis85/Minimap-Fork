@@ -15,7 +15,7 @@ import type { ImplOf } from '../../shared/capabilities'
 import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
 import {
-  endNative,
+  sessionControl,
   terminalStarts,
   provisionChatWorktree,
   sessionHandover,
@@ -260,7 +260,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       book.commands.rename(session, name)
       return { ok: true, value: { session } } as const
     }
-    if (!(await endNative(found.value))) return busy
+    if (!(await sessionControl.stop('interrupt', found.value))) return busy
     native.overview.list(root)
     return { ok: true, value: { session } } as const
   }
@@ -298,11 +298,9 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         if (!(await renameSession(parts.rename, root, handle, name, false)).ok) return busy
         book.commands.rename(session, name)
       } else if (parts.terminals.isDirectTerminal(session)) {
-        if (await parts.terminals.closeTerminal(session)) return busy
+        if (!(await parts.stop(session)).ok) return busy
       } else if (book.read.get(session)?.origin.catalogStart) {
-        const stopped = book.reports.stopping(session)
-        if (!stopped || !(await parts.stop(handle)).ok) return busy
-        stopped()
+        if (!(await parts.stop(handle)).ok) return busy
       } else return unavailable
       return { ok: true, value: { session } }
     }

@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 /**
  * Ein Auftrag des Workflows in einer nativen Session (workflows/82): derselbe Weg wie der Chat, also für jeden
  * Anbieter mit einem nativen Modul. Schreibt der Auftrag, belegt der Lauf der Session den Ordner selbst.
@@ -130,7 +131,7 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
     const options = ownerOptions(item.entry)
     if (!options || !(await confirm(session)) || !(await request.stillAllowed())) return failed
     if (item.running() || JSON.stringify(shown(item)) !== JSON.stringify(session)) return failed
-    if (item.snapshot.phase === 'ended' && 'reason' in (await item.resume())) return failed
+    if (item.snapshot.phase === 'ended' && 'reason' in (await sessionControl.resume('native', item))) return failed
     return send(item, request, prompt, options, alive)
   }
   return { find, start, reuse }

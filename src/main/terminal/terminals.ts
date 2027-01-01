@@ -1,3 +1,4 @@
+import { terminalCloser } from './close-terminal'
 /**
  * Baustein „Terminal“: der Zugang zu den Sessions (Start, Fortsetzen, Beenden,
  * Umbenennen, Anhängen) und der Lebenszyklus ihrer Terminals, auch der
@@ -167,7 +168,8 @@ export function createTerminals({
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
   const isDirectTerminal = (sessionId: SessionId): boolean =>
-    sessionId in state.terminals.attached && state.terminals.attached[sessionId]?.attachId === undefined
+    (sessionId in state.terminals.attached && state.terminals.attached[sessionId]?.attachId === undefined) ||
+    endingOf(state.terminals, sessionId).some((pty) => state.terminals.ending[pty]?.attachId === undefined)
   const backgroundLeases = createBackgroundLeases()
   const mayEnter = (id: SessionId) => !backgroundLeases.has(id) && writers.enter(id)
   const hasTerminalWork = (sessionId: SessionId): boolean =>
@@ -469,11 +471,7 @@ export function createTerminals({
      * Fängt `claude attach` erst danach an, weckt es die Session wieder auf.
      * `busy`: Es endete nicht rechtzeitig; dann beginnt kein Beenden.
      */
-    async closeTerminal(sessionId: SessionId): Promise<Failure | undefined> {
-      dispatchTerminal({ type: 'close', sessionId })
-      await terminalsEnded(sessionId)
-      return endingOf(state.terminals, sessionId).length ? detachIncomplete() : undefined
-    },
+    closeTerminal: terminalCloser(() => state.terminals, runtimes, dispatchTerminal, terminalsEnded, detachIncomplete),
     detachAllTerminals(): void {
       dispatchTerminal({ type: 'detach-all' })
     },

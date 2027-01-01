@@ -14,7 +14,7 @@ export type PtyRequest =
   | { kind: 'resize'; id: number; cols: number; rows: number }
   /** Flusskontrolle: aufhören, die Ausgabe zu lesen, und weiterlesen (terminal/42). */
   | { kind: 'pause' | 'resume'; id: number }
-  | { kind: 'kill'; id: number }
+  | { kind: 'kill'; id: number; manual?: true }
   /** Zweite Stufe: Der Prozess endet nicht. Ein zweites `kill` der PTY ließe den Helfer abstürzen (#983). */
   | { kind: 'force'; id: number }
   /** Welche Prozesse unter dem Prozess des Terminals laufen (Job-Objekt, terminal/25). Antwort mit `request`. */
@@ -227,16 +227,18 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
         terminal.batch.end()
         const tree = bound.get(id)
         resolveExitCode(exit.exitCode, pty.readExitCode, (exitCode) => {
-          bound.finished(id, exitCode)
-          const swallowed = Object.keys(terminal.swallowed).length ? { swallowed: terminal.swallowed } : {}
-          send({
-            kind: 'exit',
-            id,
-            ...exit,
-            exitCode,
-            beforeOutput: !terminal.output,
-            killed: terminal.killed || tree?.stopped === true,
-            ...swallowed
+          bound.waitForChildren(id, () => {
+            bound.finished(id, exitCode)
+            const swallowed = Object.keys(terminal.swallowed).length ? { swallowed: terminal.swallowed } : {}
+            send({
+              kind: 'exit',
+              id,
+              ...exit,
+              exitCode,
+              beforeOutput: !terminal.output,
+              killed: terminal.killed || tree?.stopped === true,
+              ...swallowed
+            })
           })
         })
       })
@@ -326,7 +328,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
     resize: (terminal, request) => terminal.pty.resize(request.cols, request.rows),
     pause: (terminal) => flow(terminal, 'pause'),
     resume: (terminal) => flow(terminal, 'resume'),
-    kill: (terminal, request) => end(request.id, terminal, 'kill'),
+    kill: (terminal, request) => end(request.id, terminal, 'kill', request.manual),
     force: (terminal, request) => end(request.id, terminal, 'force')
   }
 
@@ -336,8 +338,15 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
    * ersten Beenden, auch wenn `killOnce` das Schließen noch aufschiebt, bis die
    * PTY wieder liest (terminal/42).
    */
-  function end(id: number, terminal: Running, kind: 'kill' | 'force'): void {
+  function end(id: number, terminal: Running, kind: 'kill' | 'force', manual = false): void {
     terminal.killed = true
+    // node-pty.kill beendet ConPTY hart. Strg+C lässt dem Agenten die Wahl.
+    if (manual) {
+      const job = bound.get(id)
+      if (job) job.manual = true
+      return terminal.pty.write('\x03')
+    }
+    if (kind === 'force' && bound.get(id)?.manual) return bound.stop(id, kind)
     bound.stop(id, kind)
     if (kind === 'kill') killOnce(id, terminal)
     // Unter der Beta ist die PID 0, bis der Prozess steht: process.kill(0)
@@ -365,7 +374,8 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
       if (request.kind === 'processes') return processes(request)
       const terminal = running.get(request.id)
       if (!terminal) {
-        if (request.kind === 'kill' || request.kind === 'force') bound.stop(request.id, request.kind)
+        if ((request.kind === 'kill' && !request.manual) || request.kind === 'force')
+          bound.stop(request.id, request.kind)
         return
       }
       try {

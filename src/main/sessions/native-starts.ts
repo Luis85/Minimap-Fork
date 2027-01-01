@@ -1,3 +1,4 @@
+import { sessionControl } from './session-control'
 /** Native Aufträge des Session-Dienstes. Der Aufrufer prüft seine Rechte bis zur Übergabe. */
 import type { NativeSessions } from './native-sessions'
 import type { NativeConversation } from './native-conversation'
@@ -10,7 +11,7 @@ type Item = NativeConversation
 async function discard(store: Store, item: Item) {
   const { environment, conversation } = item.entry
   if (conversation.history.length || item.running()) return false
-  const closed = await item.close()
+  const closed = await sessionControl.stop('native', item)
   if ('reason' in closed || conversation.history.length) return false
   const removed = store.deleteHistory(environment, conversation.snapshot.sessionId)
   return 'value' in removed

@@ -15,7 +15,7 @@ import type { Leave } from '../windows'
 import type { WindowConnection } from '../ports/connection'
 import type { QuitQuestionHost, QuitQuestions, QuitReply } from './quit-question'
 import { messages } from '../../shared/i18n/current'
-import { runningOf, stopRunning, type StopDependencies } from './stop'
+import { runningOf, type StopDependencies } from './stop'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 
@@ -105,12 +105,12 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
       }
       try {
         if (deps.terminals.isDirectTerminal?.(session.id)) {
-          const result = await stopRunning(deps, session.id)
+          const result = await deps.stopTerminal(deps, session.id)
           if (!result.ok) failed(result.failure)
           return
         }
         const running = await runningOf(deps, session.id)
-        const result = running && (await stopRunning(deps, running.id))
+        const result = running && (await deps.stopTerminal(deps, running.id))
         if (result && !result.ok) failed(result.failure)
       } catch (error) {
         // Was nicht vorkommen darf, etwa eine gescheiterte Abfrage der Liste.

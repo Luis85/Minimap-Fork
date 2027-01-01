@@ -13,15 +13,15 @@ import { uncertainLaunch } from '../../shared/sessions/background-writer'
 import type { InstanceId } from '../../shared/sessions/provider-target'
 import type { EndOutcome, HaltSessions, SessionStanding, WakeOutcome } from '../ports/halt-sessions'
 import type { NativeFolders } from '../ports/native-folders'
-import { runningOf, stopRunning, type StopDependencies } from '../quit'
-import { resumeWithPrompt } from '../sessions'
+import { runningOf, type StopDependencies } from '../quit'
+import { sessionControl, type PromptDependencies } from '../sessions'
 import type { Terminals } from '../terminal'
 import type { autopilotSessions } from './autopilot-parts'
 import type { WorkflowAccounts } from './workflow-account'
 
 interface Parts {
   stop: StopDependencies
-  resume: Parameters<typeof resumeWithPrompt>[0]
+  resume: PromptDependencies
   terminals: Pick<Terminals, 'isTyping' | 'isDirectTerminal'>
   sessionsOf: ReturnType<typeof autopilotSessions>['sessionsOf']
   claimWriter: NativeFolders['claimWriter']
@@ -71,7 +71,7 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
         return { kind: 'busy', message: messages().failures.rename.changing }
       }
     }
-    const stopped = await stopRunning({ ...stop, terminals: guarded }, id)
+    const stopped = await sessionControl.stop('terminal', { ...stop, terminals: guarded }, id)
     if (stopped.ok) return 'ended'
     return typing || stopped.failure.kind === 'elsewhere' ? 'taken-over' : 'failed'
   }
@@ -81,19 +81,15 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
   const wake: HaltSessions['wake'] = async ({ environment, runId, sessionId, begin }) => {
     const account = parts.resume.cli.accountOf?.(sessionId) as InstanceId | undefined
     let launched = false
-    const { cli } = parts.resume
     try {
       const hold = await parts.accounts?.stop({ environment }, account, sessionId)
       if (hold) return hold
-      const result = await resumeWithPrompt(
+      const result = await sessionControl.resume(
+        'prompt',
         {
           ...parts.resume,
-          cli: {
-            ...cli,
-            resumeInBackground(...call) {
-              launched = true
-              return cli.resumeInBackground(...call)
-            }
+          onLaunch: () => {
+            launched = true
           },
           canLaunch: async () => begin(),
           async reserveManual(cwd) {

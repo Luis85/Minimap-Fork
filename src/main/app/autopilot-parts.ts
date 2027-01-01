@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { GitHubClient } from '../ports/github-client'
 import type { HandedPulls } from '../ports/handed-pulls'
@@ -31,7 +32,7 @@ import {
   withoutHalted,
   type UnattendedStart
 } from '../autopilot'
-import { stopRunning, type StopDependencies } from '../quit'
+import { type StopDependencies } from '../quit'
 import type { ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
 import { startSettingsOf } from '../../shared/autopilot/config'
@@ -189,7 +190,7 @@ function autopilotOf({
     locks: headless ? undefined : locks,
     start: start.start,
     claimTicket: ticketClaims.claim,
-    stopSession: (sessionId) => stopRunning(actions.stop, sessionId),
+    stopSession: (sessionId) => sessionControl.stop('terminal', actions.stop, sessionId),
     noteLimit: (worktree, ticket, minutes) => noteLimit(files, worktree, ticket, minutes),
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,

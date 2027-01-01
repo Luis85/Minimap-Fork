@@ -43,6 +43,7 @@ const ask = (
   isDirectTerminal?: (id: string) => boolean
 ): Promise<boolean> =>
   mayQuit({
+    stopTerminal: stop.stopRunning,
     openSessions,
     runningShells,
     runningWork,

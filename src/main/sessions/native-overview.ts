@@ -106,7 +106,7 @@ function hasDraft({ draft }: NativeEntry) {
 interface Attempts {
   entry: NativeEntry
   start(...args: never[]): Promise<NativeReply<unknown>>
-  resume(confirmLost?: boolean): Promise<NativeReply<unknown>>
+  resume(decision?: import('./session-service').SessionDecision): Promise<NativeReply<unknown>>
 }
 type Overview = SessionList & { reason?: NativeReason; notices?: ChatNotice[] }
 type Listener = (list: Overview) => void
@@ -201,8 +201,8 @@ export function nativeOverview(
         noteAccess(entry, result)
         return result
       },
-      async resume(confirmLost?: boolean) {
-        const result = await resume(confirmLost)
+      async resume(decision?: import('./session-service').SessionDecision) {
+        const result = await resume(decision)
         noteAccess(entry, result)
         return result
       }

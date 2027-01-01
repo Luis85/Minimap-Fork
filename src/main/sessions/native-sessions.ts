@@ -1,3 +1,4 @@
+import { sessionControl } from './session-control'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
@@ -110,7 +111,8 @@ export function createNativeSessions(
       index,
       accessOf(entry.conversation.snapshot.providerId),
       observers.notify,
-      sessions
+      sessions,
+      sessionRegister
     )
   const notices = chatNotices(store)
   const overview = nativeOverview(
@@ -272,7 +274,8 @@ export function createNativeSessions(
       accessOf(provider.id),
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
-      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
+      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
+      sessionRegister
     )
     if (!item.attach(snapshot, writer)) {
       await abandon(provider, snapshot)
@@ -284,7 +287,7 @@ export function createNativeSessions(
       all.delete(id)
       // Sofort: Das Schließen dauert, und inzwischen versuchte es die Sicherung noch einmal.
       discard(item.entry)
-      await item.close()
+      await sessionControl.stop('native', item)
       await forgetThread(provider, snapshot)
       discard(item.entry)
       item.dispose()
@@ -335,7 +338,7 @@ export function createNativeSessions(
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
   async function stop(root?: AbsolutePath) {
-    await Promise.allSettled(active(root).map((item) => item.stop()))
+    await Promise.allSettled(active(root).map((item) => sessionControl.stop('drain', item)))
   }
   function shutdown() {
     return runningCount() ? stop().then(logs.flush) : logs.flush()

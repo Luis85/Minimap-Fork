@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import type { TurnProcess } from '../ports/session-file'
 import { platform } from './platform'
+import { sessionEnding } from './node-pty/session-ending'
+import { psProcesses } from './node-pty/process-tree'
 import { processExited } from './process-exit'
 
 /** Feld 22 aus proc_pid_stat(5). Der Name davor darf selbst Leerzeichen und Klammern enthalten. */
@@ -25,10 +27,43 @@ function startOf(pid: number): string | undefined {
 
 export function turnProcess(): TurnProcess {
   const own = startOf(process.pid)
+  const pending = new Map<string, { ending: ReturnType<typeof sessionEnding>; watching: boolean }>()
+  function terminalPending(pid: number, stamp: string) {
+    const key = pid + ':' + stamp
+    const handle = pending.get(key)
+    if (!handle) return false
+    const now = startOf(pid)
+    if (!handle.watching && (processExited(pid) || (now !== undefined && now !== stamp))) {
+      handle.watching = true
+      void handle.ending.exited(() => pending.delete(key))
+    }
+    return true
+  }
   return {
     pid: process.pid,
     startedAt: performance.timeOrigin,
     startOf: (pid) => (pid === process.pid ? own : startOf(pid)),
-    exited: processExited
+    exited: processExited,
+    terminalPending,
+    async stopTerminal(pid, stamp, force) {
+      const key = pid + ':' + stamp
+      const previous = pending.get(key)
+      if (previous) {
+        if (force) await previous.ending.force()
+        return true
+      }
+      if (force) return false
+      if (pid <= 1 || pid === process.pid || !stamp || startOf(pid) !== stamp) return false
+      const system = psProcesses()
+      const rows = await system.snapshot()
+      const root = rows?.find((row) => row.pid === pid)
+      // Nach einem Absturz muss es noch dieselbe eigene Terminalgruppe sein.
+      if (!root || root.pgid !== pid || ['?', '??', '-'].includes(root.tty) || startOf(pid) !== stamp) return false
+      if (pending.has(key)) return false
+      const valid = () => processExited(pid) || startOf(pid) === stamp
+      const ending = sessionEnding(pid, system, rows, valid)
+      pending.set(key, { ending, watching: false })
+      return true
+    }
   }
 }

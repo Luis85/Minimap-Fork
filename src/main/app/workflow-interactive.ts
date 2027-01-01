@@ -8,7 +8,7 @@ import type { ScopeOf } from '../page/connection-scope'
 import type { WindowRegistry } from '../ports/window-registry'
 import {
   terminalStarts,
-  resumeSession,
+  sessionControl,
   type Sessions,
   type NewSessionDependencies,
   type ResumeDependencies
@@ -83,7 +83,8 @@ export function createWorkflowInteractive(parts: Parts) {
         signal
       ),
     resume: ({ environment, page, stillAllowed, takeWriter }, id) =>
-      resumeSession(
+      sessionControl.resume(
+        'terminal',
         { ...parts.resume, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
         environment,
         id,

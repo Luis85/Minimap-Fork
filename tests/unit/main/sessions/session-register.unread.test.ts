@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { testSessionRegister } from '@tests/fakes/session-service'
+import { testSessionRegister, confirmedSession } from '@tests/fakes/session-service'
 import { createSessionEvents } from '@src/main/sessions/session-events'
 import { absolutePath } from '@src/shared/brands'
 import type { SessionRecord } from '@src/shared/sessions/session-record'
@@ -146,7 +146,7 @@ describe.each(UNREAD)('unlesbare Zeile: %s', (_name, raw) => {
       expect(next.get(id)?.lifecycle).toBe('unclear')
       for (const by of ['native', 'terminal', 'autopilot', 'direct'])
         expect(ownership.reserve(id, by), by).toBeUndefined()
-      ownership.confirmLost(id)
+      expect(next.commands.settle(id, confirmedSession())).toBe('storage')
       expect(ownership.request(id, 'owner')).toEqual({ reason: 'session-busy' })
     }
     check(book)
@@ -334,7 +334,8 @@ it('ein nativer Chat mit unlesbarer Zeile lässt sich weder fortsetzen noch beau
   const found = chats.find(place.environment, id)
   if ('reason' in found) throw new Error(found.reason)
   expect(chats.overview.list(place.environment).sessions).toMatchObject([{ id, unclear: true }])
-  for (const confirmLost of [false, true]) expect(await found.value.resume(confirmLost)).toHaveProperty('reason')
+  for (const window of [undefined, confirmedSession()])
+    expect(await found.value.resume(window)).toHaveProperty('reason')
   const options = { profile: 'read-only', effort: null, model: 'm' } as const
   const command = { commandId: 'eins', sessionId: id, prompt: 'Hallo', references: [], options }
   expect(await found.value.start(command)).toHaveProperty('reason')

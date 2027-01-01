@@ -206,3 +206,28 @@ it('behandelt eine späte Speicherstörung nicht als sichere Ablehnung', () => {
   expect(start.confirm(sid('erkannt'))).toBe(true)
   expect(book.get(sid('erkannt'))?.id).toBe(id)
 })
+
+it('behält beim parallelen Abgleich und erneutem Stopp den letzten Prozessbeleg', () => {
+  const { file } = setup()
+  const turnProcess = {
+    pid: 12,
+    startedAt: 150,
+    exited: vi.fn(() => false),
+    startOf: vi.fn((): string | undefined => 'eins')
+  }
+  const saved = { ...file, turnProcess }
+  const book = testSessionRegister(saved, { error: vi.fn() })
+  book.reports.background(id, root, root)
+  book.process(id, 51)
+  expect(book.reports.stopping(id)?.()).toBe(false)
+  vi.spyOn(saved, 'read').mockReturnValueOnce({ ok: false, reason: 'io' })
+  book.reports.unlisted(id)
+  expect(book.read.get(id)?.lifecycle).toBe('unclear')
+  turnProcess.startOf.mockReturnValue(undefined)
+  expect(book.reports.stopping(id)?.()).toBe(false)
+  book.reports.unlisted(id)
+  expect(book.read.get(id)?.lifecycle).toBe('unclear')
+  turnProcess.exited.mockReturnValue(true)
+  book.reports.unlisted(id)
+  expect(book.read.get(id)?.lifecycle).toBe('ended')
+})

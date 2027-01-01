@@ -166,7 +166,7 @@ export function lifecyclePerformers(
     kill({ pty, mode }) {
       const own = runtime(pty)
       own?.timings?.killing()
-      own?.pty.kill(mode)
+      own?.pty.kill(mode, own.kind === 'direct' || undefined)
     },
     'set-timer': ({ pty, timer, ms }) => runtime(pty)?.timers.set(timer, ms),
     'clear-timer': ({ pty, timer }) => runtime(pty)?.timers.clear(timer),
