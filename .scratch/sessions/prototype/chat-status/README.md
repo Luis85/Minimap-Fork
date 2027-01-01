@@ -4,7 +4,7 @@
 
 ## Durchklicken
 
-- [`#karten`](dist/clickdummy.html#karten): Übersicht. Ein Klick auf einen Chat mit „bereit“ öffnet ihn; nach knapp einer Sekunde gilt er als gelesen, und Kopf und Baum wechseln auf „wartet“. Zurück in der Übersicht steht er bei den gelesenen.
+- `#karten`: Übersicht. Ein Klick auf einen Chat mit „bereit“ öffnet ihn; nach knapp einer Sekunde gilt er als gelesen, und Kopf und Baum wechseln auf „wartet“. Zurück in der Übersicht steht er bei den gelesenen.
 - `#tabelle`: dieselbe Übersicht als Tabelle.
 - `#gelesen`: Zwei Antworten werden nach kurzer Zeit am Handy gelesen. Keine Karte wechselt dabei ihren Platz.
 - `#chat-bereit`, `#chat-unklar`: geöffnete Chats.
@@ -40,6 +40,7 @@ Dazu die **Reihenfolge:** Die Übersicht ordnet sich beim Betreten und bleibt da
 ## Aufgefallen, nicht Teil des Entwurfs
 
 - Hinter jedem nativen Chat steht im Baum „Agenten-Session“ und nimmt dem Titel den Platz. Der Entwurf lässt es weg; mit „Chat“ als Regelfall braucht nur das Terminal einen Zusatz.
+- Im Baum mit 252 px kürzt das Wort den Titel: Neben „braucht dich“ bleiben etwa sieben Zeichen („Anmeldu…“). Das ist heute schon so und gehört zu sessions/136, das den Platz in der Zeile festlegt.
 - Die Kachel eines nativen Chats zeigt seine letzte Nachricht zweimal: als Zeile und noch einmal in der Fläche darunter.
 
 ## Geprüft
