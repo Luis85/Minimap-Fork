@@ -21,7 +21,7 @@ process.stdin.on('data', (data) => {
   if (key !== 'j') return
   const agents = JSON.parse(readFileSync(agentsFile, 'utf8'))
   agents.push({
-    sessionId: '00000000-0000-4000-8000-000000000009', id: attachId, kind: 'background',
+    sessionId: require('node:crypto').randomUUID(), id: attachId, kind: 'background',
     status: 'idle', cwd, startedAt: Date.now()
   })
   writeFileSync(agentsFile, JSON.stringify(agents))

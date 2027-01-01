@@ -1,3 +1,4 @@
+import { terminalStarts } from '../../sessions'
 import { gitFolder } from '../../../shared/git/worktrees'
 import { sameFolder } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
@@ -165,30 +166,22 @@ export async function startDirect(
     if ('reason' in reply) return reply
     if (!allowed()) return denied
     const { agentRun, ...command } = reply.value
-    let taken = false
-    if (parts.terminals.canStartSession?.() === false) return unavailable
-    parts.terminals.openShell(
-      page,
-      shellId,
-      { cols: 100, rows: 30 },
-      {
-        cwd,
-        agent,
-        command: { ...command, name: agent },
-        // Die Kennung steht vor dem Start fest: Das Token ist damit gleich gebunden (agenten-zugriff/29).
-        ...(agentRun && { agentRun: { sessionId: id, provider: agentRun } }),
-        takeFolderUse: () => {
-          taken = true
-          if (handoff) use = handoff.takeWriter(owner)
-          return {
-            dispose() {
-              use?.dispose()
-              lease.release(true)
-            }
+    const taken = terminalStarts.direct(parts.terminals, root, page, shellId, {
+      sessionId: id,
+      agent,
+      cwd,
+      command: { ...command, name: agent },
+      ...(agentRun && { agentRun: { sessionId: id, provider: agentRun } }),
+      takeFolderUse() {
+        if (handoff) use = handoff.takeWriter(owner)
+        return {
+          dispose() {
+            use?.dispose()
+            lease.release(true)
           }
         }
       }
-    )
+    })
     if (!taken) return unavailable
     started = true
     return { value: { shellId, agent, folder: cwd } }

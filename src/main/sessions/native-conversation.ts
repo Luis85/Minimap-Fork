@@ -198,8 +198,8 @@ export function createNativeConversation(
     }
     advance(event, next)
   }
-  function attach(snapshot: NativeSnapshot) {
-    if (!writer.reserve()) return false
+  function attach(snapshot: NativeSnapshot, pending?: import('../providers').WriterLease) {
+    if (!writer.reserve(pending)) return false
     attached = true
     entry.conversation.snapshot = snapshot
     events.reset()

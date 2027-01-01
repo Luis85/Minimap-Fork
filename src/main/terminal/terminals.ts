@@ -65,6 +65,7 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
+  prepareSession: import('../ports/session-turns').PrepareTerminal
   ownership: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/connection-scope.ts`). */
   scopeOf: ScopeOf
@@ -199,6 +200,10 @@ export function createTerminals({
       forget: () => attempts.delete(attempt),
       busy: detachIncomplete,
       admit(target, generation) {
+        const onDiscovered = (handle: SessionId) => {
+          ptyParts.discovered?.(sessionId, handle)
+          changed()
+        }
         const existing = attachedRuntime(sessionId)
         const effects = dispatch(
           {
@@ -211,7 +216,7 @@ export function createTerminals({
           (effect) =>
             openAttachPty(
               ptyParts,
-              target.discoverSessionId ? { ...target, onDiscovered: () => changed() } : target,
+              target.discoverSessionId ? { ...target, onDiscovered } : target,
               { ...effect, connection: steps.connection },
               asking,
               dispatchTerminal
@@ -274,6 +279,7 @@ export function createTerminals({
         ptyParts.sessionStarted?.(session.id, environment, session.launch?.cwd ?? environment)
       const keep = session && !owner.isClosed() && mayEnter(session.id)
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
+      else session?.directCommand?.abandon?.()
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)
     }
@@ -374,7 +380,7 @@ export function createTerminals({
 
   return {
     attachSession,
-    canStartSession: () => ptyParts.canStartSession?.() ?? true,
+    prepareSession: ptyParts.prepareSession,
     beginStart,
     beginResume,
     stopSession,

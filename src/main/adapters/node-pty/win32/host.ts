@@ -31,7 +31,7 @@ export type PtyMessage =
    * `spawn` kam zurück: Der Prozess ist angelegt, wie `started` im Port. Scheitert
    * das Programm danach noch, kommt das als `exit` mit `beforeOutput`.
    */
-  | { kind: 'started'; id: number }
+  | { kind: 'started'; id: number; pid?: number }
   /** Die Wurzel war nachweislich in einem Job dieses Helfers. */
   | { kind: 'contained'; id: number; pid: number }
   | { kind: 'data'; id: number; data: string }
@@ -240,7 +240,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
           })
         })
       })
-      send({ kind: 'started', id })
+      send({ kind: 'started', id, ...(terminal.pty.pid > 0 && { pid: terminal.pty.pid }) })
     } catch (error) {
       send({
         kind: 'open-failed',

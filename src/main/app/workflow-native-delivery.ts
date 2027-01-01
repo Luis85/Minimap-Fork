@@ -11,7 +11,7 @@ import { providerId, type NativeProfile } from '../../shared/sessions/native-val
 import { permittedNativeProfiles } from '../../shared/sessions/native-provider'
 import type { InstanceId } from '../../shared/sessions/provider-target'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import { ownerOptions, type NativeSessions } from '../sessions'
+import { ownerOptions, nativeStarts, type NativeSessions } from '../sessions'
 import type { PromptRequest } from '../workflows'
 
 type Conversation = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -65,7 +65,8 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
   ): Promise<Outcome> {
     const { sessionId } = item.snapshot
     let handed = false
-    const reply = await item.start(
+    const reply = await nativeStarts.submit(
+      item,
       { commandId: randomUUID(), sessionId, prompt, references: [], options },
       request.stillAllowed,
       false,
@@ -106,18 +107,12 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
     const chosen = await choose(request, instance)
     const folder = chosen && (await folderKey(request))
     if (!chosen || !folder || !(await request.stillAllowed())) return failed
-    const opened = await sessions.open(request.environment, folder.value, chosen.provider.id)
+    const opened = await nativeStarts.open(sessions, request.environment, folder.value, chosen.provider.id)
     if ('reason' in opened) return refused(opened.reason)
     const { sessionId } = opened.value.snapshot
     const found = sessions.find(request.environment, sessionId)
     if ('reason' in found) return failed
-    const result = await send(found.value, request, prompt, chosen.options, alive)
-    if ('reason' in result && result.reason !== 'unknown') {
-      // Ohne Auftrag bliebe eine leere Session in der Liste stehen.
-      await found.value.close()
-      sessions.deleteHistory(request.environment, sessionId)
-    }
-    return result
+    return nativeStarts.first(sessions, found.value, () => send(found.value, request, prompt, chosen.options, alive))
   }
 
   /** Eine bestehende Session arbeitet mit den Rechten des Besitzers weiter; der Workflow vergibt keine neuen. */

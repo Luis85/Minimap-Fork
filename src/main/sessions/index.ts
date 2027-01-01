@@ -2,13 +2,7 @@
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'
-export {
-  startNewSession,
-  provisionChatWorktree,
-  type NewSessionDependencies,
-  type RunInTerminal,
-  type StartInput
-} from './new-session'
+export { provisionChatWorktree, type NewSessionDependencies, type RunInTerminal, type StartInput } from './new-session'
 export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
 export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
@@ -16,6 +10,7 @@ export { sessionHandover } from './session-handover'
 export { endNative } from './end-native'
 export { ownerOptions } from './native-store'
 export { startNative } from './start-native'
+export { nativeStarts } from './native-starts'
 export { archiveTree, inheritedTalks, knownTalks, originsOf, type KnownTalk } from './native-branches'
 export { provisionShown, type ChatWorktreeParts } from './chat-worktree'
 export { createSessions, type Sessions } from './sessions'
@@ -41,3 +36,4 @@ export { createSessionRegister, type SessionRegister } from './session-register'
 export { commitTurns } from './harness-commit'
 export { isolatedAssistants } from './harness-review'
 export { beginTurn } from './single-run'
+export { terminalStarts } from './terminal-starts'

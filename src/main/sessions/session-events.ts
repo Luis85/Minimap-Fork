@@ -30,6 +30,7 @@ const CLI_PROVIDER = v.parse(providerId, DEFAULT_PROVIDER_ID)
 
 export interface SessionEventSource {
   /** Gilt die vor dem Abruf beobachtete Session noch? */
+  processes?: SessionService['reports']['processes']
   polling?(): (id: SessionId) => boolean
   /**
    * Eine Änderung aus dem Vergleich zweier Abfragen (`sessionChanges`). `cwd` ist der Arbeitsordner der Session aus
@@ -149,7 +150,7 @@ export function createSessionEvents({
 
   return {
     watchNative,
-    ...(sessionRegister && { polling: sessionRegister.reports.polling }),
+    ...(sessionRegister && { polling: sessionRegister.reports.polling, processes: sessionRegister.reports.processes }),
     cliChanged(change, cwd) {
       if (cliIgnores?.().includes(change.sessionId)) return
       const origin = { sessionId: change.sessionId, kind: 'cli', provider: CLI_PROVIDER } as const

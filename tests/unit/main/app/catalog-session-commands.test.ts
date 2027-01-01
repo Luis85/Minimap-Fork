@@ -46,7 +46,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     stop,
     dependencies: {
       ...base,
-      terminals: { ...base.terminals, canStartSession: book.commands.canStart },
+      terminals: { ...base.terminals, prepareSession: book.commands.prepareTerminal },
       platform: { id: 'linux' },
       files: memoryFiles({ README: 'hi' }),
       worktrees: {
@@ -137,12 +137,13 @@ it('bereitet den neuen Worktree vor und verknüpft den Chat im bestehenden PR-Wo
   expect(prepare).toHaveBeenCalledOnce()
 })
 it('übergibt den Prompt beim Hintergrundstart als Argument und verweigert direkte Starts ohne Fenster', async () => {
-  const { launch, run } = setup()
+  const { launch, run, book } = setup()
   expect(await launch(undefined, { kind: 'terminal' })).toEqual({ reason: 'no-window' })
   expect(run).not.toHaveBeenCalled()
-  expect(await launch(undefined, { kind: 'terminal', provider: 'claude' })).toMatchObject({
-    value: { session: 'background' }
-  })
+  const started = await launch(undefined, { kind: 'terminal', provider: 'claude' })
+  const row = book.get(sid('background'))!
+  expect(started).toMatchObject({ value: { session: row.id } })
+  expect(row.backend.handles).toEqual([row.id, 'background'])
   expect(run.mock.calls.flat()).toContainEqual(['--bg', '--', 'Hallo '])
 })
 
@@ -183,7 +184,9 @@ it('beendet ein über den Katalog gestartetes Hintergrundterminal über den Stop
   expect(row.origin.catalogStart).toBe(true)
   expect(row.own).toBe(true)
   expect(await commands.edit(root, row)).toHaveProperty('value')
-  expect(stop).toHaveBeenCalledWith(row.id)
+  expect(stop).toHaveBeenCalledWith(sid('background'))
+  expect(await launch(undefined, input)).toEqual(first)
+  expect(run).toHaveBeenCalledOnce()
   book.background(row.id, root, root)
   expect(book.get(row.id)?.origin.catalogStart).toBeUndefined()
   expect(await commands.edit(root, row)).toHaveProperty('reason')

@@ -10,7 +10,7 @@ import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { chatName } from '../../shared/sessions/native-name'
 import { nativeStatus, openRequests } from '../../shared/sessions/native-session'
-import { archiveTree, startNative, type NativeSessions } from '../sessions'
+import { archiveTree, nativeStarts, type NativeSessions } from '../sessions'
 import type { DeviceMessage, DeviceOrder } from '../ports/device-orders'
 import type { ContextGate } from '../work-contexts'
 import type { remoteArrivals } from './arrivals'
@@ -228,7 +228,7 @@ export function nativeAccess(
   ): Promise<RemoteReceipt> {
     const { request, prompt, attached, items } = message
     const { sessionId } = item.snapshot
-    const started = await startNative(
+    const started = await nativeStarts.send(
       item,
       { sessionId, commandId: request, expectedSequence, options, prompt, ...attachmentsOf(attached ?? {}, items) },
       {

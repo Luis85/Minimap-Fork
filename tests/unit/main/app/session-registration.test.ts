@@ -21,7 +21,8 @@ it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder G
   const command = { file: 'demo', args: [], env: {}, startMarker: null }
   const terminals = createTerminals({
     ownership,
-    trackSession: book.terminal,
+    prepareSession: book.commands.prepareTerminal,
+    trackSession: book.reports.terminal,
     sessionStarted: book.background,
     runtimeEnvironment: () => root,
     scopeOf: scopes.scopeOf,

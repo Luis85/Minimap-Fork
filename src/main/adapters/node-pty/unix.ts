@@ -206,6 +206,7 @@ export function unixPty(
         },
         {
           started: Promise.resolve(true),
+          pid: () => root,
           kill(mode) {
             if (!tree) return pty.kill(UNIX_SIGNALS[mode])
             ending.add(tree)

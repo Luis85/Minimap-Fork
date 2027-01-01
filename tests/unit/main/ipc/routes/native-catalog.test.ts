@@ -1,3 +1,5 @@
+import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
+import { sessionCommands } from '@src/main/agent-api/sessions/commands'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
@@ -27,6 +29,7 @@ it.each([1, 1024 * 1024])(
     const { forWindow: gate } = createAgentApiGate({
       streamBufferBytes,
       operations: [
+        sessionsStart,
         pre.nativeDiscover,
         pre.nativeFolderFiles,
         pre.nativeFolderSkills,
@@ -44,7 +47,12 @@ it.each([1, 1024 * 1024])(
         reads.sessionsRead,
         reads.sessionsWatch
       ] as const,
-      handlers: { ...sessionHandlers(readers), ...turnHandlers(readers), ...preflightHandlers(readers) },
+      handlers: {
+        'sessions.start': sessionCommands(readers)['sessions.start'],
+        ...sessionHandlers(readers),
+        ...turnHandlers(readers),
+        ...preflightHandlers(readers)
+      },
       access: { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
     })
     const answer = vi.spyOn(gate, 'answer')
@@ -97,6 +105,7 @@ it.each([1, 1024 * 1024])(
       expect(a.send).not.toHaveBeenCalled()
       expect(await call(native.replay, { sessionId, after: 0 }, b)).toHaveProperty('value.events')
       expect(answer.mock.calls.map(([request]) => request.operation)).toEqual([
+        'sessions.start',
         'providers.connection',
         'sessions.list',
         'sessions.read',

@@ -89,9 +89,10 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
-    canStartSession: sessionRegister.commands.canStart,
+    prepareSession: sessionRegister.commands.prepareTerminal,
     trackSession: sessionRegister.reports.terminal,
     sessionStarted: sessionRegister.reports.background,
+    discovered: sessionRegister.reports.discovered,
     runtime: runtimes.terminal,
     runtimeEnvironment: (owner) => late.get('windows').registry.environmentOf(owner)?.path,
     ownership,
