@@ -58,7 +58,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     sameWriter
   )
 
-  function commit(id?: SessionId) {
+  function commit(id?: SessionId): { ok: true } | { reason: 'storage' | 'busy' } {
     const saved = book.commit(id)
     if (saved === 'busy') return { reason: 'busy' } as const
     return saved ? ({ ok: true } as const) : storage
