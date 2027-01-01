@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 370: Ein weites Ja gilt nicht für Dateien mit Zugangsdaten
 
 **What to build:** „Für diesen Chat erlauben“ und „Alles erlauben“ geben keine Änderung an einer Datei mit Zugangsdaten frei, die am Handy zurückgehalten ist.
@@ -19,10 +23,12 @@ Zugangsdaten am Handy anzeigen bleibt, wie der Nutzer es entschieden hat („So 
 
 ## Abnahmekriterien
 
-- [ ] Entschieden ist, ob ein weites Ja für Dateien mit Zugangsdaten gilt, je für „Für diesen Chat erlauben“ und „Alles erlauben“.
+- [x] Entschieden ist, ob ein weites Ja für Dateien mit Zugangsdaten gilt, je für „Für diesen Chat erlauben“ und „Alles erlauben“.
   - Prüfung: review · Entscheidung des Nutzers
-- [ ] Gilt es nicht, fragt Minimap bei jeder solchen Datei einzeln, in App und Server gleich.
+  - Beleg: Entscheidung des Nutzers vom 01.01.2027, gemeldet von der Projektleitung: immer einzeln, bei beiden
+- [x] Gilt es nicht, fragt Minimap bei jeder solchen Datei einzeln, in App und Server gleich.
   - Prüfung: critical · Vertragstest mit `.env` nach beiden Arten von Ja
+  - Beleg: `tests/unit/main/sessions/native-credential-grants.test.ts`, ohne die Regel rot; unabhängige Sicherheitsprüfung ohne P0 und P1. App und Server nutzen denselben Zusammenbau
 
 ## Comments
 
