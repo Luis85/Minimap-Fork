@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Paket 20](../../architecture/pakete/20-session-kern-zielbild.md) Schritt 2, [Session-Dienst](../../architecture/specs/session-dienst.md) · Entscheidungen 105, 395 · Gehört zu [108](108-fortsetzen-anhalten-und-klaeren-im-session-dienst.md)
 
@@ -31,3 +31,4 @@ Plan: [Paket 20](../../architecture/pakete/20-session-kern-zielbild.md) Schritt 
 ## Comments
 
 - 2027-01-01: Die Anfrage dazu ging über den Team-Kanal an Codex 1. Er hat den Nutzer um Zusage gebeten.
+- 2027-01-01 (Entscheidung des Nutzers, in der Session des Solution Architects): Codex 1 soll dieses Ticket übernehmen, vor dem Merge von Minimap-Fork #30. Den Auftrag gibt der Nutzer ihm in seiner eigenen Session. 139 ist davon nicht erfasst.
