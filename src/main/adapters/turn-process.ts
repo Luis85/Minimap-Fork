@@ -1,3 +1,6 @@
+/** Prozessbeleg für das Klären einer alten Session, mit kontrollierter Eskalation je System. */
+import { platformStart } from './process-start'
+import { previousJobs } from './node-pty/win32/previous'
 import { readFileSync } from 'node:fs'
 import type { TurnProcess } from '../ports/session-file'
 import { platform } from './platform'
@@ -14,8 +17,9 @@ export function startTick(stat: string): string | undefined {
 }
 
 /** Nur ein Startwert aus demselben Zeitmaß ist vergleichbar. Die Tickfolge beginnt bei jedem Boot neu. */
-function startOf(pid: number): string | undefined {
-  if (platform.id !== 'linux') return
+function startOf(pid: number, expected?: string): string | undefined {
+  if (!Number.isSafeInteger(pid) || pid <= 0 || pid > 0x7fffffff) return
+  if (platform.id !== 'linux') return platformStart(pid, platform.id, expected)
   try {
     const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
     const ticks = startTick(readFileSync(`/proc/${pid}/stat`, 'utf8'))
@@ -36,6 +40,16 @@ function hasOwnTerminal(rows: ProcessTable | undefined, pid: number) {
 
 export function turnProcess(): TurnProcess {
   const own = startOf(process.pid)
+  return {
+    pid: process.pid,
+    startedAt: performance.timeOrigin,
+    startOf: (pid, expected) => (pid === process.pid ? own : startOf(pid, expected)),
+    exited: processExited,
+    ...(platform.id === 'win32' ? previousJobs() : previousUnix())
+  }
+}
+
+function previousUnix(): Pick<TurnProcess, 'stopTerminal' | 'terminalPending'> {
   const pending = new Map<string, { ending: ReturnType<typeof sessionEnding>; watching: boolean }>()
   function terminalPending(pid: number, stamp: string) {
     const key = pid + ':' + stamp
@@ -49,10 +63,6 @@ export function turnProcess(): TurnProcess {
     return true
   }
   return {
-    pid: process.pid,
-    startedAt: performance.timeOrigin,
-    startOf: (pid) => (pid === process.pid ? own : startOf(pid)),
-    exited: processExited,
     terminalPending,
     async stopTerminal(pid, stamp, force) {
       const key = pid + ':' + stamp

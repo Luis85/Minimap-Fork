@@ -84,6 +84,8 @@ export type PtyProcessEnd = 'root-exited' | 'never-started'
 
 export interface PtyHandle {
   pid?(): number | undefined
+  /** Einmalige Nachmeldung, falls die Prozessnummer beim Start noch unbekannt ist. */
+  onPid?(report: (pid: number) => void): void
   /**
    * true: Der Adapter hat den Prozess angelegt; Eingabe, Größe und `force`
    * erreichen ihn. Scheitert das Programm danach noch (etwa weil es fehlt),

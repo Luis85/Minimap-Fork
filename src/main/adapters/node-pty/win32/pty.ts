@@ -18,6 +18,7 @@ import { timeOperation } from '../../../../shared/util/timing'
 import type { Logger } from '../../../ports/logger'
 import type { PtyExit, PtyPort, PtyProcess, PtyProcessEnd } from '../../../ports/pty'
 import { openFailedPty, ptyHandle, unstartedPty } from '../handle'
+import { rememberTerminal } from '../../process-start'
 import { helperRestarts } from './helper-restarts'
 import { helperExits } from './helper-exits'
 import helperPath from './process?modulePath'
@@ -27,6 +28,8 @@ import type { PtyMessage, PtyRequest } from './host'
 interface Terminal {
   exited: boolean
   containedPid?: number
+  forget?: () => void
+  report?: (pid: number) => void
   lost(): void
   data(text: string): void
   finish(exit: PtyExit, processEnd?: PtyProcessEnd): void
@@ -170,8 +173,11 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       if (message.pid) terminal.rootPid = message.pid
       terminal.started()
     } else if (message.kind === 'contained') {
-      if (Number.isSafeInteger(message.pid) && message.pid > 0 && message.pid <= 0x7fffffff)
-        terminal.containedPid ??= message.pid
+      if (!Number.isSafeInteger(message.pid) || message.pid <= 0 || message.pid > 0x7fffffff || terminal.containedPid)
+        return
+      terminal.containedPid = message.pid
+      if (message.stamp) terminal.forget = rememberTerminal(message.pid, message.stamp)
+      terminal.report?.(message.pid)
     } else if (message.kind === 'data') terminal.data(message.data)
     else if (message.kind === 'open-failed') openFailed(current, terminal, message.error, message.processEnd)
     else terminal.finish(observedExit(message))
@@ -304,6 +310,7 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
         finish(exit, processEnd) {
           if (terminal.exited) return
           terminal.exited = true
+          terminal.forget?.()
           terminals.delete(id)
           clearTimeout(starting)
           markStarted(false)
@@ -331,6 +338,9 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
         {
           started: ready,
           pid: () => terminal.rootPid ?? terminal.containedPid,
+          onPid(report) {
+            terminal.report = report
+          },
           kill(mode, manual) {
             if (!closed) {
               closed = true

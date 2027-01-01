@@ -1,3 +1,4 @@
+import type { previousTerminal } from './previous'
 import type { IPtyForkOptions } from 'node-pty'
 import type { PtyProcess } from '../../../ports/pty'
 import { outputBatcher, type OutputBatcher } from '../../../../shared/terminal/terminal-output'
@@ -33,7 +34,7 @@ export type PtyMessage =
    */
   | { kind: 'started'; id: number; pid?: number }
   /** Die Wurzel war nachweislich in einem Job dieses Helfers. */
-  | { kind: 'contained'; id: number; pid: number }
+  | { kind: 'contained'; id: number; pid: number; stamp?: string }
   | { kind: 'data'; id: number; data: string }
   /**
    * `beforeOutput`: Der Prozess endete vor seiner ersten Ausgabe (der Vorspann des
@@ -103,6 +104,7 @@ interface PtyHostDependencies {
   killProcess(pid: number): void
   /** Ein Job-Objekt je Terminal (terminal/25); fehlt das Addon, ohne. */
   jobs?: ProcessJobs
+  previousTerminal?: typeof previousTerminal
   /** Bündeln (Feinschliff 08, `outputBatcher`): so viele ms je Terminal. */
   batchMs: number
 }
@@ -134,6 +136,7 @@ interface Running {
   batch: OutputBatcher
   /** Ob die Aufnahme ins Job-Objekt schon versucht wurde; nur einmal. */
   jobTried: boolean
+  previous?: ReturnType<typeof previousTerminal>
 }
 
 /** Lässt Windows innerhalb der zugesagten Sekunde Zeit, den Job zu beenden (ADR 0018). */
@@ -228,6 +231,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
         const tree = bound.get(id)
         resolveExitCode(exit.exitCode, pty.readExitCode, (exitCode) => {
           bound.waitForChildren(id, () => {
+            terminal.previous?.dispose()
             bound.finished(id, exitCode)
             const swallowed = Object.keys(terminal.swallowed).length ? { swallowed: terminal.swallowed } : {}
             send({
@@ -270,7 +274,16 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
     const contained = jobs.contain(terminal.pty.pid)
     if ('job' in contained) {
       bound.add(id, contained.job)
-      send({ kind: 'contained', id, pid: terminal.pty.pid })
+      terminal.previous = dependencies.previousTerminal?.(terminal.pty.pid, (force) => {
+        try {
+          if (force) contained.job.signal?.()
+          else if (running.get(id) === terminal) end(id, terminal, 'kill', true)
+        } catch {
+          terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
+        }
+      })
+      const stamp = terminal.previous?.stamp
+      send({ kind: 'contained', id, pid: terminal.pty.pid, ...(stamp && { stamp }) })
     } else terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
   }
 
@@ -344,6 +357,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
     if (manual) {
       const job = bound.get(id)
       if (job) job.manual = true
+      terminal.previous?.markStopped()
       return terminal.pty.write('\x03')
     }
     if (kind === 'force' && bound.get(id)?.manual) return bound.stop(id, kind)

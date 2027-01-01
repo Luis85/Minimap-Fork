@@ -237,3 +237,41 @@ it('behält nach Strg+C einen laufenden Job auch nach dem Ende der Wurzel bis zu
     vi.useRealTimers()
   }
 })
+
+it('erreicht nach dem Kernwechsel nur dieselbe PTY und das zugehörige Job-Objekt', () => {
+  const { jobs, events } = fakeJobs()
+  const dispose = vi.fn()
+  const install = vi.fn((_pid: number, _signal: (force: boolean) => void) => ({
+    stamp: 'beleg',
+    dispose,
+    markStopped: vi.fn()
+  }))
+  const { start, ptys, sent, killProcess } = setup((index) => 42 + index, jobs, install)
+  start(1)
+  start(2)
+  expect(sent).toContainEqual({ kind: 'contained', id: 1, pid: 42, stamp: 'beleg' })
+  const signal = install.mock.calls[0]![1]
+  signal(false)
+  expect(ptys[0]!.write).toHaveBeenCalledWith('\x03')
+  expect(ptys[1]!.write).not.toHaveBeenCalled()
+  expect(events).toHaveLength(0)
+  signal(true)
+  expect(events).toEqual(['signal 42'])
+  expect(killProcess).not.toHaveBeenCalled()
+  ptys[0]!.end(1)
+  expect(dispose).toHaveBeenCalledTimes(1)
+})
+
+it('meldet schon die manuelle Stopp-Anfrage des ursprünglichen Kerns an das nächste Register', () => {
+  const { jobs } = fakeJobs()
+  const markStopped = vi.fn()
+  const { host, start, ptys } = setup(
+    () => 42,
+    jobs,
+    () => ({ stamp: 'beleg', markStopped, dispose: vi.fn() })
+  )
+  start(1)
+  host.handle({ kind: 'kill', id: 1, manual: true })
+  expect(markStopped).toHaveBeenCalledOnce()
+  expect(ptys[0]!.write).toHaveBeenCalledExactlyOnceWith('\x03')
+})

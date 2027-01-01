@@ -103,6 +103,7 @@
     "@vscode/ripgrep": "1.18.0",
     "@xmldom/xmldom": "0.8.15",
     "chokidar": "6.0.0",
+    "koffi": "3.6.0",
     "node-pty": "1.2.0-beta.19",
     "selfsigned": "5.5.0",
     "smol-toml": "1.9.1",
@@ -191,6 +192,7 @@
     }
   },
   "allowScripts": {
+    "koffi@3.6.0": false,
     "node-pty@1.2.0-beta.19": true,
     "edgedriver": false,
     "geckodriver": false
