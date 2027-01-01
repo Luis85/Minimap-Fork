@@ -11,20 +11,22 @@ export interface ProcessProof {
 }
 
 /** Für native Chats gehört die PID zum Kern. Sein Ende beweist nicht, dass der Agent den Lauf beendet hat. */
-function afterExit(row: SessionRecord) {
-  return row.kind === 'native' && row.lifecycle === 'unclear' ? 'unknown' : 'ended'
+export function processState(value: unknown, row: SessionRecord, host?: TurnProcess, local?: ProcessProof) {
+  const state = processEvidence(local ?? owner(value, row), row, host)
+  if (state === 'ended' && row.kind === 'native' && row.lifecycle === 'unclear') return 'unknown'
+  return state
 }
 
-/** Eine wiedervergebene PID belegt das Ende des alten Prozesses und ist nie ein Ziel für ein Signal. */
-export function processState(value: unknown, row: SessionRecord, host?: TurnProcess, local?: ProcessProof) {
-  const proof = local ?? owner(value, row)
+/** Eine wiedervergebene PID ist ein Beleg für das Ende, nie ein Ziel für ein Signal. */
+function processEvidence(proof: ReturnType<typeof owner>, row: SessionRecord, host?: TurnProcess) {
   if (!host || !proof?.start) return 'unknown'
   if (row.kind === 'terminal' && proof.start.stamp && host.terminalPending?.(proof.pid, proof.start.stamp))
     return 'running'
-  if (host.exited(proof.pid)) return afterExit(row)
+  if (host.exited(proof.pid)) return 'ended'
   const stamp = proof.start.stamp && host.startOf?.(proof.pid)
   if (stamp === undefined) return 'unknown'
-  if (stamp !== proof.start.stamp) return afterExit(row)
+  if (stamp !== proof.start.stamp) return 'ended'
+  // Bei nativen Chats bezeichnet der Beleg den Kern, nicht einen beendbaren Kindprozess.
   return proof.pid === host.pid && row.kind === 'native' ? 'unknown' : 'running'
 }
 export function exitedSession(value: unknown, row: SessionRecord, host?: TurnProcess) {
