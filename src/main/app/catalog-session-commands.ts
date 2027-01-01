@@ -21,6 +21,7 @@ import {
   sessionHandover,
   type SessionService,
   type Sessions,
+  nativeStarts,
   type NativeSessions,
   type NewSessionDependencies
 } from '../sessions'
@@ -142,7 +143,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     const folder = list.value.find((item) => sameFolder(item.path, cwd, platform))
     if (!folder) return missing
     if (signal.aborted) return unavailable
-    const opened = await native.open(root, folder.key, id)
+    const opened = await nativeStarts.open(native, root, folder.key, id)
     if ('reason' in opened) return failure(opened.reason)
     const sessionId = opened.value.snapshot.sessionId
     if (!prompt.trim()) {
@@ -151,7 +152,8 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     }
     const found = native.find(root, sessionId)
     if ('reason' in found) return unavailable
-    const result = await found.value.start(
+    const result = await nativeStarts.submit(
+      found.value,
       {
         sessionId,
         commandId: input.request ?? randomUUID(),
@@ -170,7 +172,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       native.overview.list(root)
       return { value: sessionId }
     }
-    if ('value' in (await found.value.close())) native.deleteHistory(root, sessionId)
+    await nativeStarts.discard(native, found.value)
     return failure(result.reason)
   }
   async function terminal(
