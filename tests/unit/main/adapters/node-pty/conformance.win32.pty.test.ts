@@ -6,11 +6,11 @@ import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, it } from 'vitest'
 import { skipAllIf } from '@tests/support/skip'
-import { checkWindowsCrash } from '@tests/pty/windows-crash'
+import { checkWindowsJob } from '@tests/pty/windows-crash'
 import { windowsCases } from '@tests/pty/windows-cases'
 
 // Ein Bau nur des Hauptprozesses mit seinem echten ?modulePath, ohne App-Fenster.
-// Die regulären Fälle teilen sich die Instanz. Der Absturzversuch läuft separat.
+// Die regulären Fälle teilen sich die Instanz. Die beiden Job-Tests laufen separat.
 const suite = describe('PtyPort-Konformität: ConPTY unter Windows', () => {
   const skipped = skipAllIf(process.platform !== 'win32', 'nur unter Windows: echtes ConPTY in Electron')
   let directory: string
@@ -44,6 +44,10 @@ const suite = describe('PtyPort-Konformität: ConPTY unter Windows', () => {
   }
 
   it('verliert nach einem harten Kernabsturz keinen laufenden Agenten aus der Kontrolle', async () => {
-    await checkWindowsCrash(String(electron), directory)
+    await checkWindowsJob(String(electron), directory, 'crash')
+  }, 80000)
+
+  it('stoppt bei laufendem Kern den Agenten aus einem zweiten Prozess über Strg+C und Eskalation', async () => {
+    await checkWindowsJob(String(electron), directory, 'helper')
   }, 80000)
 })

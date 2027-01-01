@@ -63,7 +63,7 @@ async function gitInput() {
   await fetchAsksNobody(mkdtempSync(join(import.meta.dirname, '..', 'minimap git ')), command, await adapter())
 }
 
-/** Eine eigene App für den Absturzversuch. Der Agent quittiert Strg+C,
+/** Eine eigene App je Versuch. Der Agent quittiert Strg+C,
  * bleibt aber bis zur zweiten Entscheidung am Leben. Die Fristen räumen
  * auch dann auf, wenn der Test vor seiner ersten Entscheidung abbricht. */
 async function crashProbe() {
@@ -71,11 +71,22 @@ async function crashProbe() {
     shutdown()
     app.exit(1)
   }, 35000)
-  const directory = join(import.meta.dirname, '..')
+  const directory = process.argv[5]!
   const port = await adapter()
   const helperPid = helper?.pid
   const helperStamp = helperPid && platformStart(helperPid, 'win32')
   if (!helperPid || !helperStamp) throw Error('Startzeit des ConPTY-Helfers fehlt')
+  const { pid, stamp } = await startProbe(port, directory)
+  const temp = join(directory, 'crash.tmp')
+  writeFileSync(temp, JSON.stringify({ pid, stamp, helperPid, helperStamp }))
+  renameSync(temp, join(directory, 'crash.json'))
+  clearTimeout(startup)
+  // Vitest beendet diesen Kern von außen. Kein regulärer Shutdown vor dem Absturz.
+  await new Promise<void>((done) => setTimeout(done, 60000))
+  shutdown()
+}
+
+async function startProbe(port: PtyPort, directory: string) {
   const agent = [
     "const ack = () => require('node:fs').writeFileSync('soft', 'ok')",
     "process.on('SIGINT', ack)",
@@ -105,17 +116,15 @@ async function crashProbe() {
   const pid = pty.pid?.()
   const stamp = pid && platformStart(pid, 'win32')
   if (!pid || !stamp || !(await pty.tree())) throw Error('Startbeleg oder Job der Test-PTY fehlt')
-  const temp = join(directory, 'crash.tmp')
-  writeFileSync(temp, JSON.stringify({ pid, stamp, helperPid, helperStamp }))
-  renameSync(temp, join(directory, 'crash.json'))
-  clearTimeout(startup)
-  // Vitest beendet diesen Kern von außen. Kein regulärer Shutdown vor dem Absturz.
-  await new Promise<void>((done) => setTimeout(done, 60000))
-  shutdown()
+  return { pid, stamp }
 }
 
 async function run() {
-  if (process.argv[4] === 'crash') return crashProbe()
+  if (process.argv[4] === 'crash' || process.argv[4] === 'helper') return crashProbe()
+  return conformance()
+}
+
+async function conformance() {
   // Ein unabhängiger Testdienst außerhalb aller Terminal-Jobs, ohne Claude.
   const service = spawn(node, ['-e', 'process.stdin.resume()'], {
     env: { SystemRoot: process.env['SystemRoot'] },

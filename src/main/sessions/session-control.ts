@@ -78,18 +78,20 @@ export async function stopPrevious<T extends string>(
   signal: (force: boolean) => Promise<boolean>,
   check: () => T
 ) {
+  const valid = () => current() && decision.current()
   for (const force of [false, true]) {
-    if (!current() || !decision.current() || !(await decision.confirm(force ? 'force' : 'stop'))) return check()
+    if (!valid() || !(await decision.confirm(force ? 'force' : 'stop'))) return check()
     const before = check()
-    if (!current() || !decision.current() || before !== 'running') return before
-    if (!(await signal(force))) {
-      const after = check()
-      return after === 'running' ? ('not-sent' as const) : after
-    }
+    if (!valid() || before !== 'running') return before
+    if (!(await signal(force))) return unsent(check())
     const state = await waitForStop(check)
     if (state !== 'running') return state
   }
   return 'unresponsive' as const
+}
+
+function unsent<T extends string>(state: T) {
+  return state === 'running' ? ('not-sent' as const) : state
 }
 
 async function waitForStop<T extends string>(check: () => T) {

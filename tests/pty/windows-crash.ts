@@ -3,7 +3,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { mkdtemp, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import * as v from 'valibot'
@@ -54,6 +54,7 @@ function watch(pid: number, stamp: string) {
 async function verify(directory: string, report: v.InferOutput<typeof proof>) {
   const { pid, stamp } = report
   const jobs = previousJobs()
+  expect(jobs.terminalPending(pid, stamp)).toBe(false)
   expect(await jobs.stopTerminal(pid, stamp, true)).toBe(false)
   expect(await jobs.stopTerminal(pid, stamp, false)).toBe(true)
   await vi.waitFor(async () => expect(await readFile(join(directory, 'soft'), 'utf8')).toBe('ok'), { timeout: 5000 })
@@ -73,9 +74,10 @@ async function readProof(core: ChildProcess, directory: string) {
   return v.parse(proof, JSON.parse(await readFile(path, 'utf8')))
 }
 
-export async function checkWindowsCrash(electron: string, directory: string) {
-  const entry = join(directory, 'main', 'index.js')
-  const args = ['--user-data-dir=' + join(directory, 'profile-crash'), entry, process.execPath, 'crash']
+export async function checkWindowsJob(electron: string, build: string, mode: 'crash' | 'helper') {
+  const directory = await mkdtemp(join(build, mode + '-'))
+  const entry = join(build, 'main', 'index.js')
+  const args = ['--user-data-dir=' + join(directory, 'profile'), entry, process.execPath, mode, directory]
   const core = spawn(electron, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] })
   const processes: ReturnType<typeof watch>[] = []
   try {
@@ -85,20 +87,43 @@ export async function checkWindowsCrash(electron: string, directory: string) {
     processes.push(helper)
     const agent = watch(report.pid, report.stamp)
     processes.push(agent)
-    const exit = once(core, 'exit', { signal: AbortSignal.timeout(5000) })
-    expect(core.kill('SIGKILL')).toBe(true)
-    await exit
-    // Beim Helferende schließt Windows den Job asynchron.
-    await sleep(3000)
-    console.log('Nach SIGKILL des Kerns', { helferBeendet: helper.ended(), agentBeendet: agent.ended() })
-    if (!agent.ended()) {
+    if (mode === 'crash') {
+      const exit = once(core, 'exit', { signal: AbortSignal.timeout(5000) })
+      expect(core.kill('SIGKILL')).toBe(true)
+      await exit
+      // Beim Helferende schließt Windows den Job asynchron.
+      await sleep(3000)
+      console.log('Nach SIGKILL des Kerns', { helferBeendet: helper.ended(), agentBeendet: agent.ended() })
+      if (agent.ended()) {
+        console.log('Absturz: Agent bereits mit dem Kern beendet, keine Eskalation nötig')
+        return
+      }
+    }
+    expect(helper.ended()).toBe(false)
+    expect(agent.ended()).toBe(false)
+    await verify(directory, report)
+    await vi.waitFor(() => expect(agent.ended()).toBe(true), { timeout: 5000 })
+    if (mode === 'helper') {
+      expect(core.exitCode).toBeNull()
+      expect(core.signalCode).toBeNull()
       expect(helper.ended()).toBe(false)
-      await verify(directory, report)
-      await vi.waitFor(() => expect(agent.ended()).toBe(true), { timeout: 5000 })
-      console.log('Strg+C quittiert und Agent erst nach der zweiten Entscheidung beendet')
+      console.log('Laufender Kern: Vitest hat über den Helfer Strg+C quittieren lassen und den Agenten danach beendet')
+    } else {
+      console.log('Absturz: Überlebender Helfer hat Strg+C zugestellt und den Agenten nach Eskalation beendet')
     }
   } finally {
-    if (core.exitCode === null && core.signalCode === null) core.kill('SIGKILL')
+    await cleanUp(core, processes)
+  }
+}
+
+async function cleanUp(core: ChildProcess, processes: ReturnType<typeof watch>[]) {
+  try {
+    if (core.pid && core.exitCode === null && core.signalCode === null) {
+      const exit = once(core, 'exit', { signal: AbortSignal.timeout(5000) })
+      core.kill('SIGKILL')
+      await exit
+    }
+  } finally {
     await Promise.all(processes.map((item) => item.dispose()))
   }
 }
