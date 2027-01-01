@@ -27,6 +27,7 @@ function summary({ created, types, report, suite, git, facts }) {
     created,
     tests: suite?.totals,
     operations: facts?.operations,
+    measurements: facts?.measurements,
     flaggedRules: Object.fromEntries(
       types.filter((t) => analysis[t.id].findings.length).map((t) => [t.path + '#' + t.name, analysis[t.id].findings])
     ),

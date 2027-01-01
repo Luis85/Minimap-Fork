@@ -1524,6 +1524,23 @@
         print-color-adjust: exact;
       }
     }
+    #opsPlot svg {
+      height: auto;
+      stroke: none;
+      background: var(--panel);
+      width: 100%;
+      display: block;
+      min-width: 540px;
+    }
+    #opsPlot {
+      overflow: auto;
+    }
+    #opsTrend .tableWrap {
+      max-height: 300px;
+    }
+    #opsError {
+      color: #ffbf87;
+    }
   </style>
   <body>
     <header>
@@ -1648,17 +1665,40 @@
             <button class="jump" id="opsExport" hidden>Messwerte als JSON ↓</button>
           </div>
           <p>
-            Lokalen DeliverySnapshot als JSON öffnen. Die Auswertung bleibt im Browser. Texte, IDs und Empfänger werden
-            nicht exportiert.
+            In Minimap unter Inbox → Aufträge den Messpunkt exportieren. Hier eine oder mehrere Dateien derselben
+            Umgebung öffnen. Die Auswahl bleibt lokal und ändert das gespeicherte Briefing nicht.
           </p>
-          <input type="file" id="opsFile" accept=".json,application/json" aria-label="DeliverySnapshot öffnen" />
+          <div class="controls">
+            <input
+              type="file"
+              id="opsFile"
+              multiple
+              accept=".json,application/json"
+              aria-label="Messpunkte öffnen"
+            /><button id="opsReset" class="jump">Import zurücksetzen</button>
+          </div>
+          <p role="alert" id="opsError"></p>
+          <section id="opsTrend" hidden>
+            <div class="pagehead">
+              <h2>Entwicklung</h2>
+              <select id="opsMeasure" aria-label="Kennzahl im Verlauf">
+                <option value="completed">Abschlussquote (%)</option>
+                <option value="retry">Wiederholungsquote (%)</option>
+                <option value="p95">Dauer P95 (s)</option>
+                <option value="pending">Wartende Zustellungen</option>
+                <option value="uncertain">Unklare Ergebnisse</option>
+                <option value="stuck">Festgefahren</option>
+              </select>
+            </div>
+            <div id="opsPlot"></div>
+            <div class="tableWrap"><table id="opsTable"></table></div>
+            <p class="muted">
+              Zeitpunkt für Details auswählen. Bestände können dieselben Zustellungen enthalten. ¹ Wartend umfasst
+              Warteschlange, offene Freigaben und Blockaden.
+            </p>
+          </section>
           <p role="status" id="opsStatus"></p>
           <div id="opsValues"></div>
-          <section id="opsTrend" hidden>
-            <h2>Archivierte Messungen</h2>
-            <p>Bestände je Inspector-Stand. Dieselbe Zustellung kann in mehreren Ständen vorkommen.</p>
-            <div class="tableWrap"><table id="opsTable"></table></div>
-          </section>
           <details>
             <summary>Messbasis und Grenzen</summary>
             <p>
@@ -1667,6 +1707,7 @@
               den nächsten Rang nach oben. Fehlende oder negative Zeitspannen entfallen.
             </p>
             <p>
+              Bei Rohständen ohne Zeitstempel dient das Änderungsdatum der importierten Datei als Ersatz.
               „Abgeschlossen“ beschreibt den technischen Zustand. Fachliche Qualität, Tokenverbrauch und Kosten
               erfordern eigene Nachweise. Eine Revision ist kein Zeitstempel.
             </p>
@@ -3311,7 +3352,9 @@
               'assurance',
               'Agentenbetrieb',
               ops
-                ? ops.total +
+                ? date(ops.capturedAt) +
+                    ' · ' +
+                    ops.total +
                     ' Zustellungen · ' +
                     ops.counts.blocked +
                     ' blockiert · ' +
@@ -3565,12 +3608,16 @@
             $('opsExport').hidden = !data
             if (!data) {
               $('opsStatus').textContent =
-                'Keine Laufzeitmessung vorhanden. Für den nächsten Snapshot INSPECTOR_DELIVERY auf eine JSON-Datei setzen.'
+                'Noch keine Messung. Für einen dauerhaften Verlauf die Exporte unter Inspector/Agentenbetrieb ablegen und npm run inspector ausführen.'
               return
             }
             $('opsStatus').textContent = source + ' · Revision ' + data.revision + ' · ' + data.total + ' Zustellungen'
             $('opsExport').onclick = () =>
-              save('Agentenbetrieb.json', JSON.stringify(data, null, 2), 'application/json')
+              save(
+                'Minimap-Delivery-' + data.capturedAt.replaceAll(':', '-') + '.json',
+                JSON.stringify(data, null, 2),
+                'application/json'
+              )
             const grid = element('div', 'metrics')
             grid.id = 'opsMetrics'
             box.append(grid)
@@ -3612,38 +3659,139 @@
             ]
             for (const [value, name, advice] of signals) proof(box.id, name + ' · ' + value, value ? advice : '')
           }
-          showOperations(state.facts.operations, 'Inspector vom ' + date(created))
-          const samples = points.filter((p) => p.operations)
-          if (samples.length) {
-            $('opsTrend').hidden = false
+          const saved = mergeMeasurements([
+            ...(state.facts.measurements ?? []),
+            ...points.flatMap(
+              (p) =>
+                p.measurements ??
+                (p.operations ? [{ format: 'minimap-delivery/1', capturedAt: p.created, ...p.operations }] : [])
+            )
+          ])
+          let samples = saved
+          const stampOf = (o) => date(o.capturedAt) + ' ' + o.capturedAt.slice(11, 19) + ' UTC'
+          const series = {
+            completed: (o) => (o.counts.completed / (o.counts.completed + o.counts.failed)) * 100,
+            retry: (o) => (o.retried / o.started) * 100,
+            p95: (o) => (o.p95 == null ? NaN : o.p95 / 1000),
+            pending: (o) => o.counts.queued + o.counts.awaiting_approval + o.counts.blocked,
+            uncertain: (o) => o.counts.uncertain,
+            stuck: (o) => o.stuck
+          }
+          function drawOperations() {
+            const plot = $('opsPlot')
+            plot.replaceChildren()
+            const key = $('opsMeasure').value
+            const values = samples.map(series[key])
+            const valid = values.filter(Number.isFinite)
+            if (!valid.length) {
+              plot.textContent = 'Keine auswertbaren Werte für diese Kennzahl.'
+              return
+            }
+            const maximum = ['retry', 'completed'].includes(key) ? 100 : Math.max(1, ...valid)
+            const times = samples.map((o) => Date.parse(o.capturedAt))
+            const span = times[0] - times.at(-1)
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+            svg.setAttribute('viewBox', '0 0 960 164')
+            svg.setAttribute('aria-hidden', 'true')
+            function shape(tag, attrs, title) {
+              const el = document.createElementNS(svg.namespaceURI, tag)
+              for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v)
+              if (title) el.textContent = title
+              svg.append(el)
+              return el
+            }
+            const fmt = (v) => num(Math.round(v * 100) / 100)
+            for (const v of [0, maximum / 2, maximum]) {
+              const y = 144 - (124 * v) / maximum
+              shape('line', { x1: 80, x2: 946, y1: y, y2: y, stroke: 'var(--line)' })
+              shape('text', { x: 68, y: y + 5, 'text-anchor': 'end', fill: 'var(--muted)' }, fmt(v))
+            }
+            let previousPoint
+            values.forEach((v, i) => {
+              if (!Number.isFinite(v)) {
+                previousPoint = null
+                return
+              }
+              const x = span ? 80 + (866 * (times[i] - times.at(-1))) / span : 513
+              const y = 144 - (124 * v) / maximum
+              if (previousPoint)
+                shape('line', {
+                  x1: previousPoint.x,
+                  y1: previousPoint.y,
+                  x2: x,
+                  y2: y,
+                  stroke: 'var(--accent)',
+                  'stroke-width': 3
+                })
+              const dot = shape('circle', { cx: x, cy: y, r: 5, fill: 'var(--accent)' })
+              const tip = document.createElementNS(svg.namespaceURI, 'title')
+              tip.textContent = stampOf(samples[i]) + ' · ' + fmt(v)
+              dot.append(tip)
+              previousPoint = { x, y }
+            })
+            plot.append(svg)
+            const range = element('div', 'proof')
+            range.append(
+              element('span', '', stampOf(samples.at(-1))),
+              element('span', '', samples.length > 1 ? stampOf(samples[0]) : 'Ein Messpunkt')
+            )
+            plot.append(range)
+          }
+          function renderOperations() {
+            $('opsTrend').hidden = !samples.length
+            showOperations(samples[0], samples.length ? 'Messpunkt vom ' + stampOf(samples[0]) : '')
+            if (!samples.length) return
+            drawOperations()
             const row = table('opsTable', [
-              'Stand · UTC',
+              'Messzeit · UTC',
               'Revision',
               'Zustellungen',
               'Abschluss',
               'Wiederholung',
-              'P95 in s'
+              'P95 in s',
+              'Wartend¹',
+              'Unklar',
+              'Festgefahren'
             ])
-            for (const { created, operations: o } of samples)
+            for (const o of samples) {
+              const button = element('button', '', stampOf(o))
+              button.onclick = () => showOperations(o, 'Messpunkt vom ' + stampOf(o))
               row([
-                date(created) + ' ' + created.slice(11, 16),
+                button,
                 o.revision,
                 o.total,
-                pct(o.counts.completed / (o.counts.completed + o.counts.failed)),
-                pct(o.retried / o.started),
-                o.p95 == null ? '–' : num(o.p95 / 1000)
+                pct(series.completed(o) / 100),
+                pct(series.retry(o) / 100),
+                o.p95 == null ? '–' : num(o.p95 / 1000),
+                series.pending(o),
+                series.uncertain(o),
+                series.stuck(o)
               ])
+            }
           }
+          $('opsMeasure').onchange = drawOperations
+          $('opsReset').onclick = () => {
+            samples = saved
+            $('opsError').textContent = ''
+            renderOperations()
+          }
+          renderOperations()
           $('opsFile').onchange = async (e) => {
-            const file = e.target.files[0]
-            if (!file) return
+            const files = Array.from(e.target.files)
+            e.target.value = ''
+            if (!files.length) return
             try {
-              const data = operations(JSON.parse(await file.text()))
-              showOperations(data, 'Lokale Auswertung')
+              const added = await Promise.all(
+                files.map(async (file) =>
+                  operations(JSON.parse(await file.text()), new Date(file.lastModified).toISOString())
+                )
+              )
+              samples = mergeMeasurements([...samples, ...added])
+              $('opsError').textContent = ''
+              renderOperations()
             } catch {
-              showOperations(null)
-              $('opsStatus').textContent =
-                'Ungültiger DeliverySnapshot. Bitte Revision, eindeutige IDs, Status, Versuche und Zeitstempel prüfen.'
+              $('opsError').textContent =
+                'Import verworfen. Formate, Journal und widersprüchliche Zeitstempel prüfen. Vorhandene Messungen bleiben erhalten.'
             }
           }
           const intersections = health?.files.filter((f) => f.flagged)

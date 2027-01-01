@@ -23,7 +23,7 @@ export function e2ePlan(specs, timings) {
   return { measured: measured.length, files: specs.length, missing, groups }
 }
 
-export function entry() {
+function entry() {
   const path = 'out/renderer/.vite/entry-report-index.json'
   const input = json(path),
     budget = json('scripts/quality/entry-budget.json')

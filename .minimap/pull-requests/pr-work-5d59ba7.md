@@ -3,64 +3,97 @@ schema_version: 3
 id: "pr-work-5d59ba7"
 title: "Inspector für Systemqualität und Agentenbetrieb"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2027-01-01T16:06:21.239Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "work"
 base: "main"
 worktree: "."
 created_at: "2027-01-01T16:06:21.239Z"
-updated_at: "2027-01-01T16:06:21.239Z"
-github: null
+updated_at: "2027-01-01T16:10:59.652Z"
+github:
+  number: 38
+  url: "https://github.com/Luis85/Minimap-Fork/pull/38"
+  node_id: "PR_kwDOWhOD9c8AAAABcHafLw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "stage:in-development"
+    - "claimed"
+  milestone: null
+  head_sha: "b894ce7824e57d8add3724eac6586d3e9a40c3b3"
+  head_repository: "Luis85/Minimap-Fork"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 1
+    failing: 0
+    pending: 2
+    skipped: 30
+    failing_names: []
+  additions: 5552
+  deletions: 3
+  changed_files: 33
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2027-01-01T16:10:14Z"
+  updated_at: "2027-01-01T16:10:26Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-01T16:10:59.652Z"
 ---
 
 # Inspector für Systemqualität und Agentenbetrieb
 
-`pr-work-5d59ba7` · noch nicht auf GitHub · Stufe: in-development
+`pr-work-5d59ba7` · [#38](https://github.com/Luis85/Minimap-Fork/pull/38) · Stufe: in-development
 
-## Worum es geht
+## Ziel
 
-**Was:** Offline-Inspector für Typen, Tests, Architektur, CI und Agentenbetrieb.
+Den Systemzustand im Offline-Inspector beurteilen, Prüfaufträge auf Messwerte zurückführen und ein druckbares Stakeholder-Briefing erstellen.
 
-**Nutzen:** Prüfaufträge mit Belegen priorisieren und als Stakeholder-Briefing teilen.
+- Typgraph, Strukturregeln, Snapshots und Git-Vergleich
+- Tests, Architektur, CI und priorisierte Änderungsschwerpunkte
+- Agentenbetrieb mit lokalem Import und aggregierten Kennzahlen
+- Reporting-Skill und Erweiterung des bestehenden Solution-Architect-Profils
 
-**Outcome:** Ein reproduzierbarer Bericht pro Stand mit Quellen, Grenzwerten und Verlauf.
+## Prüfen
 
-**Vorhaben:** Zustellungsstände direkt aus Minimap ergänzen.
+`npm run inspector:briefing:refresh` ausführen und die erzeugte HTML-Datei öffnen. Die lokalen Snapshots und Messdaten sind von Git ausgenommen.
 
-## Tickets
+[Anleitung](https://github.com/Luis85/Minimap-Fork/blob/work/scripts/type-model/README.md) · [Skill](https://github.com/Luis85/Minimap-Fork/blob/work/.claude/skills/minimap-briefing/SKILL.md)
 
-## Von Hand prüfen
+## Screenshots
 
-`npm run inspector:briefing:refresh` ausführen und die erzeugte HTML-Datei öffnen. Unter Berichte die Prioritäten filtern und die Prüfaufträge exportieren.
+Lokale Auswertung vom 01.01.2027 auf Basis von main (5f8ed821fb). Die Werte hängen vom Checkout und von den verfügbaren Messungen ab.
 
-[Anleitung](../../scripts/type-model/README.md) · [Dashboard](../../docs/inspector/home.png) · [Prioritäten](../../docs/inspector/priority.png) · [Briefing](../../docs/inspector/briefing.png)
+![Dashboard](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/home.png)
 
-## Offen
+![Prioritäten](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/priority.png)
 
-## Änderungen
+![Briefing](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/briefing.png)
 
-<details>
-<summary>Für Reviewer</summary>
+## Zustellungsstände
 
-</details>
+1. In Minimap unter **Inbox → Aufträge → Messpunkt exportieren** einen Messpunkt speichern. Der Export bleibt ohne Journal gesperrt.
+2. Unter **Berichte → Agentenbetrieb** mehrere Dateien derselben Umgebung laden. Für dauerhafte Übernahme in `Inspector/Agentenbetrieb/` ablegen und `npm run inspector:briefing` ausführen.
+3. Abschlussquote, Wiederholungen, P95 und Rückstau vergleichen. Die Zustellungsbestände überlappen sich. Das Diagramm zeigt synthetische Beispiele, keine produktiven Messwerte.
 
-## Prüfung
+![Agentenbetrieb mit Beispieldaten](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/agents.png)
 
-<details>
-<summary>Checks auf dem letzten Commit</summary>
-
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
-
-</details>
+<!-- minimap-pr: pr-work-5d59ba7 -->
 
 ## Kommentare

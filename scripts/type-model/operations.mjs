@@ -1,58 +1,90 @@
-/** Aggregiert den sichtbaren DeliverySnapshot lokal ohne Texte, Empfänger oder Kennungen. */
-export function operations(data) {
-  const counts = {
-    queued: 0,
-    awaiting_approval: 0,
-    running: 0,
-    completed: 0,
-    failed: 0,
-    uncertain: 0,
-    blocked: 0,
-    canceled: 0
+/** Liest lokale Exporte und ältere Rohstände. Nur freigegebene Zahlen verlassen den Import. */
+import { deliveryMetrics } from '../../src/shared/agent-inbox/delivery-metrics.ts'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+export function operations(data, fallback = new Date().toISOString()) {
+  const integer = (v) => Number.isSafeInteger(v) && v >= 0
+  const time = (v) => integer(v) && v <= 8640000000000000
+  const keys = ['queued', 'awaiting_approval', 'running', 'completed', 'failed', 'uncertain', 'blocked', 'canceled']
+  const invalid = () => {
+    throw Error('Ungültiger Zustellungsstand')
   }
-  const rows = data?.deliveries
-  if (!Array.isArray(rows) || !Number.isSafeInteger(data.revision) || data.revision < 0)
-    throw Error('DeliverySnapshot mit revision und deliveries erwartet.')
-  const seen = new Set(),
-    durations = []
-  let started = 0,
-    retried = 0,
-    stuck = 0
-  const time = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 8640000000000000
-  for (const row of rows) {
+  if (!integer(data?.revision) || data.journalAvailable === false) invalid()
+  const capturedAt = data.capturedAt ?? (data.format ? null : fallback)
+  if (typeof capturedAt !== 'string' || new Date(capturedAt).toISOString() !== capturedAt) invalid()
+  if (data.format !== undefined) {
+    const { revision, total, started, retried, stuck, timed, median, p95 } = data
+    const counts = Object.fromEntries(keys.map((k) => [k, data.counts?.[k]]))
+    if (
+      data.format !== 'minimap-delivery/1' ||
+      ![total, started, retried, stuck, timed, ...Object.values(counts)].every(integer) ||
+      Object.values(counts).reduce((a, b) => a + b, 0) !== total ||
+      started > total ||
+      retried > started ||
+      stuck > total ||
+      timed > counts.completed ||
+      (timed === 0 ? median !== null || p95 !== null : !time(median) || !time(p95) || median > p95)
+    )
+      invalid()
+    return {
+      format: 'minimap-delivery/1',
+      capturedAt,
+      revision,
+      total,
+      counts,
+      started,
+      retried,
+      stuck,
+      timed,
+      median,
+      p95
+    }
+  }
+  if (!Array.isArray(data.deliveries)) invalid()
+  const seen = new Set()
+  for (const row of data.deliveries) {
     if (
       !row ||
       typeof row.id !== 'string' ||
       !row.id ||
       seen.has(row.id) ||
-      typeof row.status !== 'string' ||
-      !Object.hasOwn(counts, row.status) ||
-      !Number.isSafeInteger(row.attempt) ||
-      row.attempt < 0 ||
+      !keys.includes(row.status) ||
+      !integer(row.attempt) ||
       !time(row.updatedAt) ||
       (row.startedAt !== undefined && !time(row.startedAt)) ||
       (row.stuck !== undefined && typeof row.stuck !== 'boolean')
     )
-      throw Error('Ungültige oder doppelte Zustellung.')
+      invalid()
     seen.add(row.id)
-    counts[row.status]++
-    if (row.attempt > 0) started++
-    if (row.attempt > 1) retried++
-    if (row.stuck) stuck++
-    if (row.status === 'completed' && row.startedAt != null && row.updatedAt >= row.startedAt)
-      durations.push(row.updatedAt - row.startedAt)
   }
-  durations.sort((a, b) => a - b)
-  const percentile = (q) => durations[Math.ceil(durations.length * q) - 1] ?? null
-  return {
-    revision: data.revision,
-    total: rows.length,
-    counts,
-    started,
-    retried,
-    stuck,
-    timed: durations.length,
-    median: percentile(0.5),
-    p95: percentile(0.95)
+  return deliveryMetrics({ ...data, journalAvailable: true }, capturedAt)
+}
+
+export function mergeMeasurements(samples) {
+  const byTime = new Map()
+  for (const sample of samples) {
+    if (!sample) continue
+    const old = byTime.get(sample.capturedAt)
+    if (old && JSON.stringify(old) !== JSON.stringify(sample)) throw Error('Widersprüchliche Messungen zur selben Zeit')
+    byTime.set(sample.capturedAt, sample)
   }
+  return [...byTime.values()].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+}
+
+export function loadMeasurements(directory, explicit, created) {
+  const samples = []
+  if (existsSync(directory))
+    for (const file of readdirSync(directory).sort()) {
+      if (!/^Minimap-Delivery-.*\.json$/i.test(file)) continue
+      try {
+        const raw = JSON.parse(readFileSync(join(directory, file), 'utf8'))
+        if (raw?.format !== 'minimap-delivery/1') throw Error()
+        samples.push(operations(raw))
+      } catch {
+        console.warn('Ungültige Zustellungsmessung übersprungen:', file)
+      }
+    }
+  if (explicit) samples.push(operations(JSON.parse(readFileSync(explicit, 'utf8')), created))
+  return mergeMeasurements(samples)
 }

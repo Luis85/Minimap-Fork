@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { archive, history, snapshot } from './history.mjs'
 import { spawnSync } from 'node:child_process'
 import { suite } from './suite.mjs'
-import { operations } from './operations.mjs'
+import { deliveryMetrics } from '../../src/shared/agent-inbox/delivery-metrics.ts'
+import { loadMeasurements, mergeMeasurements, operations } from './operations.mjs'
 import { facts } from './facts.mjs'
 import { architecture } from './architecture.mjs'
 import { graph } from './graph.mjs'
@@ -27,15 +28,18 @@ const measurementFile = join(output, 'Messung.json')
 const evidence = existsSync(measurementFile) ? JSON.parse(readFileSync(measurementFile, 'utf8')) : null
 const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim()
 const runtime = process.env.INSPECTOR_DELIVERY
+const model = snapshot(types, report)
+const measurements = loadMeasurements(join(output, 'Agentenbetrieb'), runtime, model.created)
 const state = {
-  ...snapshot(types, report),
+  ...model,
   suite: suite(),
   architecture: architecture(),
   evidence,
   head,
   facts: {
     ...facts(output, types, analysis),
-    operations: runtime ? operations(JSON.parse(readFileSync(runtime, 'utf8'))) : null
+    measurements,
+    operations: measurements[0] ?? null
   }
 }
 const directory = join(output, 'Snapshots')
@@ -50,7 +54,9 @@ const source = readFileSync(new URL('board.mjs', import.meta.url), 'utf8').repla
   'function board'
 )
 const html = template
-  .replace('/*OPERATIONS*/', () => operations.toString())
+  .replace('/*OPERATIONS*/', () =>
+    [deliveryMetrics, operations, mergeMeasurements].map((fn) => fn.toString()).join('\n')
+  )
   .replace('/*BOARD*/', () => source)
   .replace('TYPE_MODEL_DATA', () => data)
 if (inspector) console.log(archive(directory, state))
