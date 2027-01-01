@@ -1,0 +1,53 @@
+# Wegwerf-Lauf, nie mergen: Ungespeichertes beim Schließen unter macOS, auf main und mit #472.
+name: Probe Ungespeichertes (macOS)
+on:
+  push:
+    branches: [ci/probe-macos-ungespeichertes]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: zuerst ${{ matrix.folge }}
+    runs-on: macos-15
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        folge: ['main mit472', 'mit472 main']
+    env:
+      TZ: Etc/UTC
+      MINIMAP_E2E_TRACE: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: bfd87dbfdc40243f0e101f0459430f0eb4ede1c0, path: main, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: 55f0ecc430a15d36b5149873444788058ff8fe5a, path: mit472, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: main/.nvmrc }
+      - name: Einrichten und bauen
+        timeout-minutes: 25
+        run: |
+          for d in main mit472; do
+            (cd $d && git log -1 --format="$d %H" && npm ci >/dev/null && npm run build:e2e | tail -5)
+          done
+      - name: Zehn Durchgänge je Stand, abwechselnd
+        shell: bash
+        env:
+          FOLGE: ${{ matrix.folge }}
+        run: |
+          set +e; mkdir -p probe
+          for i in $(seq 1 10); do
+            for d in $FOLGE; do
+              (cd $d && rm -rf artifacts/e2e && node tests/e2e/run.mjs --stage=fake --files=jobs/12-nichts-verlieren/ungespeichertes-beim-schliessen) 2>&1 | tee probe/$d-$i.log
+              c=${PIPESTATUS[0]}
+              echo "ERG $d $i exit=$c $(grep -aE '(✓|✘|ok|not ok).*ungespeichertes' probe/$d-$i.log | grep -oE '(✓|✘).*:[0-9]+:[0-9]+|\([0-9.]+m?s\)' | cut -c1-9,60-200 | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ $c = 0 ] || cp -R $d/artifacts/e2e probe/e2e-$d-$i
+            done
+          done
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-${{ matrix.folge == 'main mit472' && 'a' || 'b' }}
+          path: probe/
+          retention-days: 7
