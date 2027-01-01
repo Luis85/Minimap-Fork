@@ -113,6 +113,14 @@ Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/s
 3. **Austritt und Wiederverbindung.** Nach dem Austritt verschwindet Noah aus der aktuellen Liste. Vorschlag für die Wiederaufnahme ist, je Session den letzten bestätigten Stand erneut zu lesen. Doppelte oder überholte Meldungen dürfen ihn nicht zurücksetzen. Nur ein neuer bestätigter Beitritt macht Noah wieder zum Teilnehmer.
 4. **Beiträge.** Eine Antwort aus Noahs Session bleibt ihm als Urheber zugeordnet. Die Teilnahme allein löst keine Nachricht und keinen Agentenlauf aus. Sie erzeugt keinen weiteren Eintrag unter „Letzte Sessions“.
 
+## Bericht an einen Agenten
+
+**Vorschlag für [`reports_to`](datenmodell.md#hierarchie-der-agenten).** Das Öffnen eines Projekts und das Ändern der Hierarchie verschicken nichts. Ein konkreter Bericht ist eine eigene Handlung.
+
+1. **Ziel auflösen.** Für Mias Bericht an Noah liest der Rechner die direkte Beziehung im Projekt. Beim Absenden müssen Ziel und Berechtigung weiterhin stimmen. Hat die Leitung gewechselt, geht ein vorbereiteter Bericht weder ungeprüft an den bisherigen Empfänger noch automatisch an den neuen.
+2. **Zustellung prüfen.** Ein erlaubter Empfänger und gegebenenfalls das Recht zur Aktivierung bleiben erforderlich. Die Hierarchie erweitert `allowed_targets` nicht. Ist Noah nicht erreichbar oder fehlt die Berechtigung, gibt es einen Grund. Kein Ausweichen auf Lea.
+3. **Inhalt begrenzen.** Nur die für den konkreten Bericht vorgesehenen und erlaubten Inhalte gehen über die Inbox. Ein Verweis auf Mias Chat gibt keinen Zugriff auf den Verlauf. Noahs Antwort kommt aus seiner eigenen Session. Eine Teilnahme an Mias Chat setzt weiterhin den bestätigten Beitritt voraus.
+
 ## Zuordnen und fortsetzen
 
 1. **Aktion anbieten.** Der Rechner ermittelt für jede Session die [zulässige Aktion](datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) aus dem Recht zum Ordnen, dem belegten Owner und der vorhandenen Ablage. Das Handy verwendet sie im Chatmenü und bei der Mehrfachauswahl. „Bei Mia“ allein sagt nichts darüber aus, ob es eine lösbare Zuordnung gibt.

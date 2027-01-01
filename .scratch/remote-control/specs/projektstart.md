@@ -9,8 +9,9 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | Frage | Unterlage |
 | --- | --- |
 | Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
-| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 18 Gegenproben](projektstart/anwendungsfaelle.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 21 Gegenproben](projektstart/anwendungsfaelle.md) |
 | Wem gehört der Chat, wer ist beteiligt und wo erscheint er? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) |
+| An wen berichtet ein Agent? | [Hierarchie der Agenten](projektstart/datenmodell.md#hierarchie-der-agenten) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
 | Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
 
@@ -47,6 +48,7 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A9** · muss · Eingaben von Menschen über den Composer und Eingaben von Agenten über CLI und MCP beachten dieselben fachlichen Regeln und die Rechte ihres jeweiligen Aufrufers. · Quelle: Auftrag zu den Eingabewegen
 - **A10** · muss · Leere, unvollständige oder gesperrte Daten sind unterscheidbar. Projektwechsel, Rechteentzug und Verbindungsabbruch dürfen weder Daten anderer Projekte zeigen noch Aufträge doppelt auslösen. · Quelle: [Fernzugriff](../../../docs/adr/0053-fernzugriff-vom-handy-im-lokalen-netz.md) und [Session-Lebenszyklus](../../../docs/adr/0066-zielbild-der-session.md)
 - **A11** · muss · Der automatische Tagesüberblick zeigt sofort die verfügbaren, belegten Projektdaten. Der Abruf startet keinen Agentenlauf. Eine ausführliche Zusammenfassung erstellt ein Agent ausschließlich auf ausdrückliche Anfrage. · Quelle: Entscheidung zur Erzeugung des Tagesüberblicks
+- **A12** · muss · Ein Agent kann über `reports_to` einem anderen Agenten untergeordnet sein. Die Berichtslinie ändert weder den Owner eines Chats noch dessen Teilnehmer oder Ablage. · Quelle: Vorgabe zur Agentenhierarchie
 
 ## Entwurf
 
@@ -64,6 +66,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 6. Owner, Beteiligung und nachträgliche Zuordnung sind getrennte Beziehungen. Nur der Owner bestimmt, welchem Agenten der Chat gehört. Die [Abstimmung mit PR 30](projektstart/architektur.md#abgleich-mit-pr-30) beschreibt die benötigte Lesesicht. Betrifft A4, A7 und A8.
 7. [„An einen Agenten hängen“](projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) ist für neue Zuordnungen auf Minimap als Owner beschränkt. Ein Chat mit Mia erscheint schon über seinen Owner bei Mia. Löst man eine alte Ablage bei Noah, bleibt es ein Chat mit Mia. Betrifft A4 und A7.
 8. Der [bestätigte Beitritt](projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) gilt nur für die gewählte Session. Eine Einladung allein fügt niemanden zur Teilnehmerliste hinzu. Mia bleibt Owner, wenn Noah teilnimmt. Betrifft A7 und A8.
+9. Die [Hierarchie](projektstart/datenmodell.md#hierarchie-der-agenten) verbindet Agenten. Sie bleibt von der Zuordnung einer Session und vom Start einer Sub-Session getrennt. Betrifft A7, A8 und A12.
 
 ## Nachweis im Entwurf
 
@@ -76,6 +79,7 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 | A9 | F10, F14, F16 | Rechte je Eingabeweg und exklusiver Schreiber |
 | A10 | F7, F8, F9, F10, F11, F12, F15, F23 | Ausfälle isolieren, kein doppelter Start oder unzulässiges Anhängen |
 | A11 | F1, F2, F6, F17 | Sofort verfügbare Fakten und ausführliche Zusammenfassung auf Anfrage |
+| A12 | F25, F26, F27 | Berichtslinie, Wechsel und ungültige Verweise. Zugriff und Teilnahme bleiben getrennt. |
 
 ## Gates
 

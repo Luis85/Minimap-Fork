@@ -8,7 +8,7 @@
 
 Ein Mensch sieht einen **Chat**. Technisch ist es genau **eine Session**. Ein Agent kann beliebig viele Chats besitzen. Jeder hier startbare Chat hat von der Annahme des ersten Auftrags an genau einen festen Agenten als **Owner**. Der Owner beantwortet die Frage „Wessen Session ist das?“. Wer sie gestartet hat, wer daran teilnimmt und wer gerade schreiben darf, sind getrennte Fragen.
 
-[Owner, Teilnehmer und Zuordnung im Detail](#owner-teilnehmer-und-zuordnung) · [Anbindung an den Session-Dienst](architektur.md#abgleich-mit-pr-30)
+[Owner, Teilnehmer und Zuordnung im Detail](#owner-teilnehmer-und-zuordnung) · [Agentenhierarchie](#hierarchie-der-agenten) · [Anbindung an den Session-Dienst](architektur.md#abgleich-mit-pr-30)
 
 ```mermaid
 erDiagram
@@ -26,6 +26,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | --- | --- | --- |
 | Projekt | Stabile Projektidentität im Profil. Für das Handy ein auflösbarer Projektverweis. | Der Rechner löst die geöffnete Umgebung auf. Zugehörige Worktrees können denselben Projektbezug haben. Bei unklarer Zuordnung zwei gleichnamige Projekte getrennt halten. Siehe [ADR 0027](../../../../docs/adr/0027-arbeitsstand-und-projekt.md). |
 | Agent | Im Projekt gültige Agentenkennung, Anzeigename und Verfügbarkeit. | Eine Umbenennung ändert keine Identität. Ein deaktivierter Agent behält seine Chats. Kein stiller Ersatz beim Schreiben. |
+| Hierarchie | Optionaler Bezug `reports_to` vom untergeordneten Agenten zu seinem direkten Vorgesetzten. | Die Agentenverwaltung löst die Kennungen im Projekt auf. Die [Hierarchie](#hierarchie-der-agenten) ändert keine Session. |
 | Session | Minimap-Kennung, Projektbezug, Owner, Art, Anbieter, Herkunft und Arbeitsort. Metadaten wie Titel, Erzeugungszeit, Aktivität, Zustand und Archivstatus. | Der Session-Dienst vergibt die Kennung und bindet den Owner beim Start. Anbieterkennungen sind Referenzen. Mehrere Läufe und ein `/clear` ändern die Identität nicht. |
 | Beteiligung | Session, Akteursart und Kennung, Rolle, Beginn und gegebenenfalls Ende. | Der Owner wird aus der Session abgeleitet. Für weitere Agenten zählt der [bestätigte Beitritt](#ab-wann-zählt-ein-agent-als-teilnehmer). Teilnahme erteilt keine Schreibrechte und schafft keinen zweiten Owner. |
 | Zuordnung | Session und optionaler Agentenbezug im Projekt. | Die Ablage für Gruppierungen verwaltet den Bezug getrennt von Owner und Verlauf. |
@@ -98,6 +99,32 @@ Jede Beteiligung hat einen belegten Beginn und gegebenenfalls ein Ende. Ein erne
 **Folge fürs Datenmodell.** Ein neuer Mia-Chat braucht nur `ownerAgentId` für die Anzeige bei Mia. `assignedAgentId` bleibt leer. Für alte Ablagen genügt der bestehende Bezug. Ein Merkmal „alter Chat“ oder eine Kopie des Owners in der Ablage wäre überflüssig. Ist der Owner ungeklärt, bietet Minimap keine neue Zuordnung an. Auch der mitgelieferte Agent `assistant` ist kein Standard-Owner.
 
 Die [bisherige Funktion](../../issues/535-bestehende-session-an-einen-agenten-haengen.md) gilt auch für laufende Sessions und Terminals. Der Laufzustand entscheidet nicht über den Owner. Der [Ablauf beim Zuordnen](datenfluesse.md#zuordnen-und-fortsetzen) beschreibt die Prüfung am Rechner. Der Entwurf ändert die heutige Funktion noch nicht.
+
+## Hierarchie der Agenten
+
+**Festgelegt.** Ein Agent kann einem anderen Agenten untergeordnet sein. Im Entwurf bedeutet `reports_to: noah` in Mias Profil „Mia berichtet an Noah“. Diese Beziehung verbindet zwei Agenten. Sie gilt unabhängig davon, wie viele Chats Mia besitzt.
+
+```mermaid
+flowchart TB
+    MM(["Minimap"]) -->|Owner| CSV["CSV-Export planen"]
+    CSV -.->|abgelegt bei| M(["Mia"])
+    M -->|Owner| D["Lesbarkeit im<br/>Dunkelmodus"]
+    M -->|Owner| S["Mobile Suche"]
+    M -->|reports_to| N(["Noah"])
+    N -->|reports_to| L(["Lea"])
+    N -.->|nimmt teil| S
+```
+
+Die abgerundeten Felder stehen für Agenten, die Rechtecke für Chats. Mia führt zwei Chats. Noah nimmt nach bestätigtem Beitritt nur an „Mobile Suche“ teil. Der CSV-Chat ist bei Mia abgelegt und gehört weiterhin Minimap. Wenn Mia künftig direkt an Lea berichtet, bleiben alle drei Chats und Noahs bestätigte Teilnahme unverändert.
+
+### Regeln für das Review
+
+- **Geltung.** Im Vorschlag hat jeder Agent im Projekt höchstens einen direkten Vorgesetzten. Mehrere Agenten können an Noah berichten. Noah kann selbst an Lea berichten. Ohne Angabe gibt es keine übergeordnete Stelle. Auch `minimap` wird nicht automatisch eingesetzt.
+- **Eine Quelle.** Das Agentenprofil nennt die stabile Kennung des direkten Ziels. Die Gegenrichtung „Wer berichtet an Noah?“ ergibt sich aus den Profilen. Weder am Vorgesetzten noch in jeder Session ist eine zweite Liste nötig. Gleiche Namen oder Kennungen in anderen Projekten begründen keine Beziehung.
+- **Gültigkeit.** Eine Selbstzuordnung und ein Kreis wie Mia → Noah → Lea → Mia sind ungültig. Ein fehlendes, nicht eindeutig auflösbares oder projektfremdes Ziel bleibt ungeklärt. Ein deaktivierter Agent behält seine Identität. Niemand übernimmt automatisch seine Rolle.
+- **Wirkung.** Im Vorschlag dient die Hierarchie zur Orientierung. Sie erzeugt von sich aus keine Nachricht, keine Freigabe und keinen Zugriff auf Chats. Für einen konkreten Bericht gelten die bestehenden Regeln für Empfänger und [Zustellung](datenfluesse.md#bericht-an-einen-agenten).
+
+**Abgrenzung.** Startet Noah eine [Sub-Session](../../../agents-actors-and-personas/issues/83-sub-sessions-eines-agenten.md), verknüpft dieser Auftrag zwei Sessions. `reports_to` verbindet Agenten unabhängig von einem einzelnen Auftrag. Daraus folgt kein gemeinsames Kostenlimit. Stoppt Noah einen eigenen Chat, laufen Mias unabhängige Chats weiter.
 
 ## Identitäten, die nicht austauschbar sind
 
