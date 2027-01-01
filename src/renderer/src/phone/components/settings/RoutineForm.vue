@@ -3,39 +3,75 @@ import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import FormField from '../ui/FormField.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref } from 'vue'
-import { routineTriggers, type RoutineConfig } from '../../../../../shared/remote/routines'
+import { routineTriggers, type RoutineConfig, type RoutineProvider } from '../../../../../shared/remote/routines'
 import { listAgents } from '../../api/agents'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
-const props = defineProps<{ project: string; initial?: RoutineConfig | undefined; busy: boolean }>()
-defineEmits<{ save: [config: RoutineConfig]; cancel: [] }>()
+import type { AgentGlance } from '../../../../../shared/agent-editing'
+const props = defineProps<{
+  providers: RoutineProvider[]
+  project: string
+  initial?: RoutineConfig | undefined
+  busy: boolean
+}>()
+const emit = defineEmits<{ save: [config: RoutineConfig]; cancel: [] }>()
 const t = useRemoteText()
 const { send } = useConnection()
 const config = ref<RoutineConfig>(
   props.initial
     ? { ...props.initial }
-    : { name: '', trigger: 'manual', time: '09:00', agent: '', prompt: '', input: '', enabled: true }
+    : {
+        name: '',
+        provider: props.providers[0] ?? 'claude-code',
+        trigger: 'manual',
+        time: '09:00',
+        agent: '',
+        prompt: '',
+        input: '',
+        enabled: true
+      }
 )
-const agents = ref<{ name: string; id: string }[]>([])
+const provider = computed({
+  get: () => config.value.provider ?? 'claude-code',
+  set(value: RoutineProvider) {
+    config.value.provider = value
+    config.value.agent = ''
+    delete config.value.model
+  }
+})
+const all = ref<AgentGlance[]>([])
+const agents = computed(() => all.value.filter((a) => a.provider === provider.value))
 const missing = computed(() => !!config.value.agent && !agents.value.some((item) => item.id === config.value.agent))
+const unavailable = computed(() => !props.providers.includes(provider.value))
+const ownModel = computed(() => !config.value.agent && provider.value !== 'claude-code')
+const invalid = computed(
+  () => unavailable.value || missing.value || !config.value.name.trim() || !config.value.prompt.trim()
+)
+function save() {
+  if (invalid.value || props.busy) return
+  const value = {
+    ...config.value,
+    provider: provider.value,
+    enabled: config.value.trigger === 'manual' || config.value.enabled
+  }
+  if (!ownModel.value || !value.model) delete value.model
+  emit('save', value)
+}
 const failed = ref(false)
 async function loadAgents() {
   failed.value = false
   const items = await listAgents(send)
   if (!Array.isArray(items)) failed.value = true
   else
-    agents.value =
+    all.value =
       items
         .find((item) => item.id === props.project)
-        ?.team?.agents.filter((a) => a.provider === 'claude-code' && a.activation !== 'disabled' && !a.unapproved) ?? []
+        ?.team?.agents.filter((a) => a.activation !== 'disabled' && !a.unapproved) ?? []
 }
 onMounted(loadAgents)
 </script>
 <template>
-  <form
-    class="grid min-w-0 gap-4"
-    @submit.prevent="$emit('save', { ...config, enabled: config.trigger === 'manual' || config.enabled })"
-  >
+  <form class="grid min-w-0 gap-4" @submit.prevent="save">
     <FormField :label="t.routines.name"><input v-model="config.name" required maxlength="80" /></FormField>
     <FormField :label="t.routines.trigger"
       ><select v-model="config.trigger">
@@ -46,6 +82,13 @@ onMounted(loadAgents)
       ><input v-model="config.time" type="time" required
     /></FormField>
     <p v-else-if="config.trigger !== 'manual'" class="text-sm text-muted">{{ t.routines.event }}</p>
+    <FormField :label="t.agents.provider">
+      <select v-model="provider">
+        <option v-if="unavailable" disabled :value="provider">{{ t.agents.providers[provider] }}</option>
+        <option v-for="id in providers" :key="id" :value="id">{{ t.agents.providers[id] }}</option>
+      </select>
+    </FormField>
+    <p v-if="unavailable" role="alert" class="text-sm text-error">{{ t.routines.unavailableProvider }}</p>
     <FormField :label="t.routines.agent"
       ><select v-model="config.agent">
         <option value="">{{ t.routines.defaultAgent }}</option>
@@ -57,6 +100,19 @@ onMounted(loadAgents)
       {{ t.routines.agentError }}
       <button type="button" class="min-h-11 underline" @click="loadAgents">{{ t.retry }}</button>
     </p>
+    <FormField v-if="ownModel" :label="t.agents.model">
+      <input
+        v-model.trim="config.model"
+        :required="provider === 'ollama'"
+        :placeholder="provider === 'ollama' ? t.routines.localModel : t.agents.standard"
+        maxlength="200"
+        pattern="[a-zA-Z0-9][a-zA-Z0-9._:\/\-]{0,199}"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+      />
+    </FormField>
     <FormField :label="t.routines.prompt">
       <textarea v-model="config.prompt" required maxlength="4000" rows="3" />
     </FormField>
@@ -68,14 +124,11 @@ onMounted(loadAgents)
       :label="t.routines.automatic"
       @toggle="config.enabled = !config.enabled"
     />
-    <p class="text-sm text-muted">{{ t.routines.note }}</p>
+    <p class="text-sm text-muted">
+      {{ provider === 'claude-code' ? t.routines.isolated : t.routines.readOnly }} {{ t.routines.note }}
+    </p>
     <div class="flex flex-wrap gap-2">
-      <UButton
-        type="submit"
-        class="min-h-11"
-        :disabled="busy || missing || !config.name.trim() || !config.prompt.trim()"
-        >{{ t.save }}</UButton
-      >
+      <UButton type="submit" class="min-h-11" :disabled="busy || invalid">{{ t.save }}</UButton>
       <UButton color="neutral" variant="ghost" class="min-h-11" :disabled="busy" @click="$emit('cancel')">{{
         t.cancel
       }}</UButton>

@@ -5,9 +5,9 @@ import type { TurnInput, TurnEvent } from '../../shared/agent-provider'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { AgentTurns } from './agent-provider'
 
-export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought'
+export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought' | 'routine'
 export type BeginTurn = (
-  source: TurnSource,
+  source: Exclude<TurnSource, 'routine'>,
   provider: string,
   cwd: AbsolutePath,
   environment?: AbsolutePath
@@ -28,8 +28,17 @@ function resultOf(
   if (event.kind === 'failure' || event.kind === 'permission-required') return 'failed'
   if (event.kind === 'session-bound' && wrongBinding(source, session, event.sessionId, bound)) return 'failed'
   if (event.kind !== 'result') return 'connection-lost'
+  return resultReason(event, source, bound)
+}
+
+function resultReason(
+  event: Extract<TurnEvent, { kind: 'result' }>,
+  source: TurnSource,
+  bound: boolean
+): SessionEndReason {
   if (source === 'assistant' && (!bound || event.decision.kind !== 'reply')) return 'failed'
   if (source === 'autopilot' && !bound) return 'failed'
+  if (source === 'routine' && event.decision.kind !== 'reply') return 'failed'
   if (source === 'thought' && !['reply', 'request_human'].includes(event.decision.kind)) return 'failed'
   return 'exited'
 }
@@ -45,7 +54,7 @@ export function harnessTurn(
   return tracked(binding)
 
   async function* tracked({ begin, source, provider, environment }: NonNullable<typeof binding>) {
-    const finish = begin(source, provider, input.cwd, environment)
+    const finish = begin(source === 'routine' ? 'assistant' : source, provider, input.cwd, environment)
     let bound = false
     let reason: SessionEndReason = 'connection-lost'
     try {

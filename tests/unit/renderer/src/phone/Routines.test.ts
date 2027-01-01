@@ -32,7 +32,7 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
         status: 'done',
         result: 'Alles geprüft'
       })
-    return Response.json({ rows })
+    return Response.json({ rows, providers: ['claude-code', 'codex', 'gemini', 'ollama'] })
   })
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')
@@ -42,10 +42,17 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
   await page.get('dialog input').setValue('Tagescheck')
   await page.get('dialog select').setValue('daily')
   await page.get('dialog input[type="time"]').setValue('08:15')
+  const provider = page.findAll('dialog select')[1]!
+  await provider.setValue('ollama')
+  expect(page.get('dialog input[autocapitalize]').attributes('required')).toBeDefined()
+  await page.get('dialog input[autocapitalize]').setValue('demo:1')
+  await provider.setValue('codex')
+  expect(page.get<HTMLInputElement>('dialog input[autocapitalize]').element.value).toBe('')
+  expect(page.text()).toContain('Projektdateien lesen')
   await page.get('dialog textarea').setValue('Prüfe den Text')
   await page.get('dialog form').trigger('submit')
   await settle()
-  expect(rows[0]?.config).toMatchObject({ name: 'Tagescheck', trigger: 'daily', time: '08:15' })
+  expect(rows[0]?.config).toMatchObject({ name: 'Tagescheck', provider: 'codex', trigger: 'daily', time: '08:15' })
   await page.get('dialog [data-slot=row]').trigger('click')
   await settle()
   await click(page, 'Jetzt starten')

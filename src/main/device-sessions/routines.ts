@@ -8,7 +8,7 @@ import { hasCredentials } from '../../shared/util/credentials'
 import type { EventSink } from '../ports/event-sink'
 import type { ProfileDocument } from '../ports/profile-document'
 import { routineStore, type StoredRoutine } from './routine-store'
-import { routineTurn, type TurnParts, type Outcome } from './routine-turn'
+import { availableProviders, routineTimeout, routineTurn, type TurnParts, type Outcome } from './routine-turn'
 import type { RemoteSources, WakeFeed } from './sources'
 
 interface Parts extends TurnParts {
@@ -67,7 +67,7 @@ export function createRoutines(parts: Parts) {
   async function execute(row: StoredRoutine, run: RoutineRun, data: string, control: AbortController) {
     const { root, config, id } = row
     const signal = control.signal
-    const timeout = setTimeout(() => control.abort(), 10 * 60_000)
+    const timeout = setTimeout(() => control.abort(), routineTimeout)
     let result: Outcome
     try {
       result = await routineTurn(parts, { root, config, run, data, signal, current: () => open(root) })
@@ -87,6 +87,7 @@ export function createRoutines(parts: Parts) {
       source,
       revision: row.revision,
       agent: row.config.agent,
+      provider: row.config.provider ?? 'claude-code',
       started: Date.now(),
       status: 'running'
     }
@@ -128,7 +129,7 @@ export function createRoutines(parts: Parts) {
       const run = item.runs[0]
       if (run && unsaved.has(item.id)) run.status = 'storage'
     }
-    return shown
+    return { ...shown, providers: availableProviders(parts, root) }
   }
 
   function order(root: AbsolutePath, action: Action): RoutineReply {

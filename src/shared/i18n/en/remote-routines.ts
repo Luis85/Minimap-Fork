@@ -25,7 +25,11 @@ export const routines = {
   paused: 'Paused',
   confirm: 'Remove routine and all its results?',
   edit: 'Edit',
-  note: 'The computer runs the prompt with Claude while Minimap and the project are open. Each run starts without history, files or tools. Automatic runs may incur charges.',
+  unavailableProvider: 'Provider unavailable. Check your computer settings.',
+  localModel: 'Installed model with tool support',
+  isolated: 'Claude only receives the prompt and inputs.',
+  readOnly: 'The provider can read project files. Changes are blocked.',
+  note: 'Each run starts without history. Keep Minimap and the project open. Automatic runs may incur charges.',
   event: 'The prompt also receives the feature or epic ID or the relative ticket path.',
   triggers: {
     manual: 'Manual',

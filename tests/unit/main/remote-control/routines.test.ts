@@ -1,3 +1,5 @@
+import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
+import { readRoutineReply } from '@src/main/providers'
 import { createStateSource } from '@src/main/page/state-source'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
@@ -21,7 +23,7 @@ function first(reply: RoutineReply) {
   if (!('rows' in reply) || !reply.rows[0]) throw new Error(JSON.stringify(reply))
   return reply.rows[0]
 }
-function setup(settings = config) {
+function setup(settings = config, options: Partial<Parameters<typeof createRoutines>[0]> = {}) {
   vi.useFakeTimers()
   let content: Record<string, unknown> | undefined
   let fail = false
@@ -30,6 +32,7 @@ function setup(settings = config) {
   const publish = vi.fn()
   const stop = vi.fn()
   const service = createRoutines({
+    readRoutineReply,
     changes: createStateSource<[]>(),
     file: {
       read: () => ({ ok: true, value: content }),
@@ -42,6 +45,7 @@ function setup(settings = config) {
     open: () => [root],
     closed: async () => false,
     agents: () => undefined,
+    turnsFor: () => undefined,
     accounts: { of: () => v.parse(instanceId, 'claude'), hold: async () => undefined, stopIn: () => undefined },
     assistants: () => ({
       current: () => true,
@@ -58,7 +62,8 @@ function setup(settings = config) {
         hear = handler
         return stop
       }
-    }
+    },
+    ...options
   })
   const { id, revision } = first(service.order(root, { kind: 'save', config: settings }))
   const target = { id, revision }
@@ -160,6 +165,119 @@ it('behält beim Bearbeiten das Protokoll und entfernt es mit der Routine', asyn
   const edited = first(service.order(root, { kind: 'save', previous: next, config }))
   expect(edited.runs).toHaveLength(10)
   expect(edited.runs[0]?.revision).toBe(next.revision)
-  expect(service.order(root, { kind: 'remove', id: edited.id, revision: edited.revision })).toEqual({ rows: [] })
+  expect(service.order(root, { kind: 'remove', id: edited.id, revision: edited.revision })).toEqual({
+    rows: [],
+    providers: ['claude-code']
+  })
+  service.dispose()
+})
+
+it.each(['codex', 'gemini', 'ollama'] as const)(
+  'führt %s ohne Claude-Konto mit neuen, nur lesenden Sessions aus',
+  async (provider) => {
+    const started = vi.fn()
+    const { service, target, ticket, latest, publish, prompts } = setup(
+      { ...config, provider, model: 'demo:1' },
+      {
+        accounts: { of: () => undefined, hold: async () => ({ reason: 'account-missing' }), stopIn: () => undefined },
+        turnsFor: (id) =>
+          id !== provider
+            ? undefined
+            : {
+                current: () => true,
+                turns: {
+                  async *startTurn(input, signal) {
+                    started(input, signal.aborted)
+                    yield { kind: 'session-bound', sessionId: input.session.id }
+                    yield { kind: 'result', decision: { kind: 'reply', body: 'Summary' } }
+                  }
+                }
+              }
+      }
+    )
+    expect(service.order(root, { kind: 'list' })).toMatchObject({ providers: [provider] })
+    ticket(root)
+    await vi.advanceTimersByTimeAsync(1)
+    const firstId = latest()!.id
+    expect(latest()).toMatchObject({ status: 'done', result: 'Summary', provider })
+    expect(started).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cwd: root,
+        capabilityProfile: 'read-only',
+        model: 'demo:1',
+        prompt: expect.stringContaining('notes.md'),
+        session: { kind: 'new', id: firstId }
+      }),
+      false
+    )
+    service.order(root, { kind: 'run', ...target })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(latest()?.id).not.toBe(firstId)
+    expect(publish).toHaveBeenCalledTimes(2)
+    expect(prompts).toEqual([])
+    service.dispose()
+  }
+)
+it('wechselt bei einem fehlenden Anbieter nicht zu Claude', async () => {
+  const { service, target, latest, prompts, publish } = setup({ ...config, provider: 'codex' })
+  service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(latest()?.status).toBe('blocked')
+  expect(prompts).toEqual([])
+  expect(publish).not.toHaveBeenCalled()
+  service.dispose()
+})
+it('übernimmt nach einer verweigerten Freigabe keine Antwort', async () => {
+  const { service, target, latest, publish } = setup(
+    { ...config, provider: 'gemini' },
+    {
+      turnsFor: () => ({
+        current: () => true,
+        turns: {
+          async *startTurn() {
+            yield { kind: 'permission-required' }
+            yield { kind: 'result', decision: { kind: 'reply', body: 'Ignored' } }
+          }
+        }
+      })
+    }
+  )
+  service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(latest()?.status).toBe('failed')
+  expect(publish).not.toHaveBeenCalled()
+  service.dispose()
+})
+
+it('nimmt das Modell aus dem freigegebenen Profil und sperrt einen späteren Anbieterwechsel', async () => {
+  const fields = editableProfile()
+  Object.assign(fields, { provider: 'ollama', model: 'local:1', body: 'Review the text' })
+  const start = vi.fn()
+  const { service, target, latest, publish } = setup(
+    { ...config, provider: 'ollama', agent: 'reviewer' },
+    {
+      agents: () => ({ read: async () => ({ value: { version: '1', fields } }) }),
+      turnsFor: () => ({
+        current: () => true,
+        turns: {
+          async *startTurn(input) {
+            start(input)
+            yield { kind: 'result', decision: { kind: 'reply', body: 'Done' } }
+          }
+        }
+      })
+    }
+  )
+  service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(start).toHaveBeenCalledWith(
+    expect.objectContaining({ agentId: 'reviewer', model: 'local:1', prompt: expect.stringContaining(fields.body) })
+  )
+  fields.provider = 'codex'
+  service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(latest()?.status).toBe('blocked')
+  expect(start).toHaveBeenCalledOnce()
+  expect(publish).toHaveBeenCalledOnce()
   service.dispose()
 })

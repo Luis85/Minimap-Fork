@@ -25,7 +25,11 @@ export const routines = {
   paused: 'Pausiert',
   confirm: 'Routine mit allen Ergebnissen entfernen?',
   edit: 'Bearbeiten',
-  note: 'Der Rechner führt den Auftrag mit Claude aus, solange Minimap und das Projekt offen sind. Jeder Lauf beginnt ohne Verlauf, Dateien oder Werkzeuge. Automatische Starts können Kosten verursachen.',
+  unavailableProvider: 'Anbieter nicht verfügbar. Prüfe die Einstellungen am Rechner.',
+  localModel: 'Installiertes Modell mit Werkzeugen',
+  isolated: 'Claude erhält nur den Auftrag und die Eingaben.',
+  readOnly: 'Der Anbieter kann Projektdateien lesen. Änderungen sind gesperrt.',
+  note: 'Jeder Lauf beginnt ohne Verlauf. Minimap und das Projekt müssen offen sein. Automatische Starts können Kosten verursachen.',
   event: 'Der Auftrag erhält zusätzlich die Kennung des Features oder Epics bzw. den relativen Ticketpfad.',
   triggers: {
     manual: 'Manuell',
