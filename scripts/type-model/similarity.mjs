@@ -79,33 +79,3 @@ export function similarity(contracts) {
   pairs.sort((a, b) => b.score - a.score || b.common.length - a.common.length || a.left - b.left || a.right - b.right)
   return { minimum, threshold, eligible, pairs }
 }
-
-export function advice(pair, types) {
-  const a = types[pair.left],
-    b = types[pair.right]
-  const sameArea = a.path.split('/')[1] === b.path.split('/')[1]
-  if (!sameArea)
-    return (
-      'Prüfe zuerst die Grenze zwischen ' +
-      a.path.split('/')[1] +
-      ' und ' +
-      b.path.split('/')[1] +
-      '. Wenn ein Typ eine externe Darstellung abbildet, die Übersetzung testen. Einen gemeinsamen Vertrag nur bei gleichem Änderungsgrund und erlaubter Abhängigkeitsrichtung einführen.'
-    )
-  if (pair.score === 1)
-    return (
-      'Prüfe, ob die Verbraucher von ' +
-      b.name +
-      ' mit ' +
-      a.name +
-      ' auskommen. Vergleiche Feldbedeutung und Lebenszyklus. Bei gleicher Verantwortung eine Deklaration verwenden und beide Verbraucher testen.'
-    )
-  const extra = pair.leftOnly.length ? pair.leftOnly : pair.rightOnly
-  return (
-    'Prüfe, ob die ' +
-    pair.common.length +
-    ' gemeinsamen Mitglieder eine eigenständige Aufgabe beschreiben. Die Abweichung „' +
-    extra[0] +
-    '“ am jeweiligen Verbraucher testen, bevor ein gemeinsamer Kern extrahiert wird.'
-  )
-}

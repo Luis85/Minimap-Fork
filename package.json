@@ -25,6 +25,7 @@
     "inspector:history": "node scripts/type-model/backfill.mjs && npm run inspector",
     "inspector:measure": "node scripts/type-model/evidence.mjs && npm run inspector",
     "inspector:reports": "node scripts/type-model/collect.mjs && npm run inspector",
+    "inspector:advice": "node scripts/type-model/advice.mjs",
     "inspector:jobs": "node scripts/type-model/jobs.mjs && npm run inspector",
     "inspector": "node scripts/type-model/generate.mjs --inspector",
     "metriken": "node scripts/measure/metriken.mjs",

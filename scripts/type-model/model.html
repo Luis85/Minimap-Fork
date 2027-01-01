@@ -1579,6 +1579,17 @@
     #network {
       margin: 20px 0;
     }
+    #pairFilters:not([hidden]) {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 12px 0;
+    }
+    #pairFilters select,
+    #dupDecision {
+      max-width: 100%;
+    }
     #netLayout {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 248px;
@@ -2109,6 +2120,11 @@
               ><button id="netIn" aria-label="Vergrößern">+</button> <button id="netDownload">Graph ↓</button>
             </div>
           </div>
+          <div id="pairFilters" hidden>
+            <select id="netDecision" aria-label="Empfehlung im Graphen"></select>
+            <select id="netFamily" aria-label="Typfamilie"></select>
+            <span id="familyCount" class="muted"></span>
+          </div>
           <div id="netCrumbs"></div>
           <div id="netLayout">
             <div id="netScene">
@@ -2128,9 +2144,13 @@
           <summary id="duplicateTitle"></summary>
           <p>
             Mindestens drei gleiche Signaturen und 65 % Übereinstimmung. Der Anteil entspricht der Schnittmenge geteilt
-            durch die Vereinigungsmenge. Mindestens ein Typ muss zur aktuellen Suche passen.
+            durch die Vereinigungsmenge. Mindestens ein Typ muss zur aktuellen Suche passen. P1 setzt gleiche Signaturen
+            und eine fachliche Empfehlung voraus. P2 prüft gemeinsame Teile oder neue Treffer. P3 bewahrt eigenständige
+            Verträge. Grundlage ist die Architekturprüfung der jeweiligen Signaturen. Innerhalb der Priorität zählen
+            zuerst gemeinsame Mitglieder, dann der Anteil.
           </p>
           <div class="dupControls">
+            <select id="dupDecision" aria-label="Empfehlung in der Liste"></select>
             <select id="dupMode" aria-label="Ähnlichkeit">
               <option value="">Alle Paare</option>
               <option value="same">Gleiche Signaturen</option>
@@ -2446,17 +2466,61 @@
       const trail = []
       let rootIds = []
       const help = $('netHelp').textContent
-      $('netMode').onchange = () => {
-        trail.length = 0
-        explore()
+      function decisionFilter(select, all) {
+        const previous = select.value
+        select.replaceChildren(new Option('Alle Empfehlungen · ' + all.length, ''))
+        for (const decision of ['merge', 'core', 'review', 'keep']) {
+          const subset = all.filter((p) => p.decision === decision)
+          if (subset.length)
+            select.add(new Option(subset[0].priority + ' · ' + subset[0].label + ' · ' + subset.length, decision))
+        }
+        select.value = previous
+        if (select.selectedIndex < 0) select.selectedIndex = 0
+        return all.filter((p) => !select.value || p.decision === select.value)
       }
+      function familyPairs(matched) {
+        const all = report.similarity.pairs.filter((p) => matched.has(p.left) || matched.has(p.right))
+        const filtered = decisionFilter($('netDecision'), all)
+        const families = Map.groupBy(filtered, (p) => p.group)
+        const select = $('netFamily')
+        const previous = select.value
+        select.replaceChildren()
+        for (const [id, rows] of families)
+          select.add(new Option(rows[0].priority + ' · ' + rows[0].family + ' · ' + rows.length, id))
+        select.add(new Option('Alle Familien', 'all'))
+        select.value = previous
+        if (select.selectedIndex < 0) select.selectedIndex = 0
+        $('familyCount').textContent = families.size + ' Familien · ' + filtered.length + ' Paare'
+        return families.get(select.value) ?? filtered
+      }
+      function recommendation(p) {
+        return (
+          p.priority +
+          ' · ' +
+          p.label +
+          ' · ' +
+          p.family +
+          ' · Eingehende Typbezüge ' +
+          p.incoming.join(' / ') +
+          ' · ' +
+          p.action
+        )
+      }
+      $('netFamily').onchange =
+        $('netDecision').onchange =
+        $('netMode').onchange =
+          () => {
+            trail.length = 0
+            explore()
+          }
       function explore() {
         const similar = $('netMode').value === 'pairs'
         const direction = similar ? ' ↔ ' : ' → '
         const matched = new Set(hits.map((t) => t.id))
-        const pairs = similar
-          ? report.similarity.pairs.filter((p) => matched.has(p.left) || matched.has(p.right))
-          : null
+        $('pairFilters').hidden = !similar
+        const pairs = similar ? familyPairs(matched) : null
+        const colorOf = { P1: '#75dfc1', P2: '#e6af81', P3: '#80baff' }
+        const pairOf = (edge) => pairs.find((p) => p.left === edge.links[0].from && p.right === edge.links[0].to)
         const neighbors = new Set(matched)
         if (!similar && hits.length === 1) {
           const t = hits[0]
@@ -2464,7 +2528,7 @@
         }
         const ids = similar ? [...new Set(pairs.flatMap((p) => [p.left, p.right]))] : [...neighbors]
         $('netHelp').textContent = similar
-          ? 'Linien verbinden ähnliche Verträge. Öffne eine Verbindung für Signaturen und Unterschiede. Mindestens ein Typ pro Paar passt zum Filter.'
+          ? 'Grün P1 · Orange P2 · Blau P3. Bei Bündeln zählt die höchste Priorität. Familien verbinden direkte und indirekte Treffer, nur Linien belegen Paare. Mindestens ein Typ passt zur Suche.'
           : (neighbors.size > matched.size ? 'Ein Treffer mit direkten Nachbarn. ' : '') + help
         $('netSVG').setAttribute('aria-label', similar ? 'Ähnliche Typen' : 'Gerichtete Typbeziehungen')
         if (ids.length !== rootIds.length || ids.some((v, i) => rootIds[i] !== v)) trail.length = 0
@@ -2537,10 +2601,21 @@
               b = nodes[edge.target]
             link(
               panel,
-              (a === b ? a.name + ' · intern' : a.name + direction + b.name) + ' · ' + num(edge.links.length),
+              (similar ? pairOf(edge).priority + ' · ' : '') +
+                (a === b ? a.name + ' · intern' : a.name + direction + b.name) +
+                ' · ' +
+                num(edge.links.length),
               () => showEdge(edge)
             )
           }
+          if (similar && pairs.length && pairs.every((p) => p.action === pairs[0].action))
+            panel.append(
+              element(
+                'p',
+                '',
+                pairs[0].priority + ' · ' + pairs[0].label + ' · ' + pairs[0].family + ' · ' + pairs[0].action
+              )
+            )
           panel.append(element('p', '', 'Knoten'))
           for (const group of nodes) link(panel, group.name + ' · ' + num(group.ids.length), () => descend(group))
           $('netPanel').scrollTop = 0
@@ -2566,7 +2641,7 @@
                   panel.replaceChildren()
                   link(panel, '← Paare', () => showEdge(edge))
                   for (const t of [a, b]) link(panel, t.name + ' · ' + t.path + ' →', () => review(t))
-                  panel.append(element('p', '', p.action))
+                  panel.append(element('p', '', recommendation(p)))
                   for (const [name, items] of [
                     ['Gemeinsam', p.common],
                     [a.name, p.leftOnly],
@@ -2637,6 +2712,7 @@
                 mode: $('netMode').value,
                 nodes,
                 edges,
+                pairs: pairs?.filter((p) => currentGroup.ids.includes(p.left) && currentGroup.ids.includes(p.right)),
                 types: currentGroup.ids.map((i) => ({
                   id: i,
                   name: types[i].name,
@@ -2673,6 +2749,10 @@
         const size = nodes.length
         const positions = nodes.map((n, i) => {
           if (size === 1) return [410, 280]
+          if (similar && size === 8) {
+            const angle = ((2 * i + 1) * Math.PI) / 8
+            return [410 + 310 * Math.cos(angle), 280 + 224 * Math.sin(angle)]
+          }
           if (size > 7) {
             const cols = Math.ceil(size / 3)
             return [110 + ((i % cols) * 600) / (cols - 1), 85 + Math.floor(i / cols) * 195]
@@ -2695,8 +2775,8 @@
           const g = shape(svg, 'g', { class: 'netEdge' })
           shape(g, 'path', {
             d,
-            stroke: '#6f8eae',
-            'stroke-width': 1 + Math.log2(1 + e.links.length) * 0.52,
+            stroke: similar ? colorOf[pairOf(e).priority] : '#6f8eae',
+            'stroke-width': similar && pairOf(e).priority === 'P1' ? 4 : 1 + Math.log2(1 + e.links.length) * 0.52,
             'marker-end': similar ? 'none' : 'url(#netTip)',
             class: 'netVisible'
           })
@@ -2707,11 +2787,17 @@
         }
         nodes.forEach((n, i) => {
           const [x, y] = positions[i],
-            color = palette[i % palette.length]
+            color = similar
+              ? (colorOf[pairs.find((p) => n.ids.includes(p.left) || n.ids.includes(p.right))?.priority] ?? palette[0])
+              : palette[i % palette.length]
           const g = shape(svg, 'g', { class: 'netNode', transform: 'translate(' + x + ' ' + y + ')' })
           const internal = edges.find((e) => e.source === i && e.target === i)?.links.length ?? 0
           const summary =
-            n.ids.length === 1 ? types[n.ids[0]].kind : num(n.ids.length) + ' Typen · ' + num(internal) + ' intern'
+            n.ids.length === 1
+              ? similar
+                ? types[n.ids[0]].path.split('/').at(-1).slice(0, 22)
+                : types[n.ids[0]].kind
+              : num(n.ids.length) + ' Typen · ' + num(internal) + ' intern'
           shape(g, 'rect', {
             x: -93,
             y: -34,
@@ -2750,7 +2836,7 @@
           ' vergleichbare Interfaces und Objekt-Typaliase im System. Optionalität, readonly, Parameternamen und deklarierte Typen zählen. Reihenfolge der Mitglieder und Kommentare entfallen. Keine generischen oder erweiterten Typen, Klassen oder Überladungen. Gleiche Signaturen garantieren keine fachliche Gleichheit.'
         const mode = $('dupMode').value,
           scope = $('dupScope').value
-        const matches = all.filter(
+        const matches = decisionFilter($('dupDecision'), all).filter(
           (p) =>
             (!mode || (mode === 'same') === (p.score === 1)) &&
             (!scope ||
@@ -2790,7 +2876,13 @@
               element(
                 'summary',
                 '',
-                Math.round(p.score * 1000) / 10 +
+                p.priority +
+                  ' · ' +
+                  p.label +
+                  ' · ' +
+                  p.family +
+                  ' · ' +
+                  Math.round(p.score * 1000) / 10 +
                   ' % · ' +
                   a.name +
                   ' ↔ ' +
@@ -2806,7 +2898,18 @@
               btn.onclick = () => review(t)
               panel.append(btn)
             }
-            panel.append(element('p', 'dupAdvice', p.action))
+            panel.append(element('p', 'dupAdvice', recommendation(p)))
+            const open = element('button', '', 'Familie im Graphen →')
+            open.onclick = () => {
+              $('netMode').value = 'pairs'
+              $('netDecision').value = ''
+              trail.length = 0
+              familyPairs(selected)
+              $('netFamily').value = p.group
+              explore()
+              $('network').scrollIntoView()
+            }
+            panel.append(open)
             for (const [label, items] of [
               ['Gemeinsam', p.common],
               ['Nur links', p.leftOnly],
@@ -2823,7 +2926,7 @@
         $('dupMore').onclick = more
         more()
       }
-      $('dupMode').onchange = $('dupScope').onchange = duplicateView
+      $('dupDecision').onchange = $('dupMode').onchange = $('dupScope').onchange = duplicateView
       function overview() {
         explore()
         duplicateView()
@@ -2939,7 +3042,12 @@
           btn.onclick = () => {
             $('reset').click()
             $('query').value = t.path + ' ' + t.name
-            $('dupMode').value = $('dupScope').value = ''
+            $('netDecision').value =
+              $('netFamily').value =
+              $('dupDecision').value =
+              $('dupMode').value =
+              $('dupScope').value =
+                ''
             filter()
             changeView(true)
             $('duplicates').open = true

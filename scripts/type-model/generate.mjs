@@ -9,7 +9,8 @@ import { loadMeasurements, mergeMeasurements, operations } from './operations.mj
 import { facts } from './facts.mjs'
 import { architecture } from './architecture.mjs'
 import { journalPath, replayJournal } from './journal.mjs'
-import { similarity, advice } from './similarity.mjs'
+import { evaluatePairs } from './decisions.mjs'
+import { similarity } from './similarity.mjs'
 import { network } from './network.mjs'
 import { graph } from './graph.mjs'
 import { analyze, rules } from './analysis.mjs'
@@ -36,7 +37,7 @@ const report = {
   version: 1,
   rules,
   analysis,
-  similarity: { ...comparison, pairs: comparison.pairs.map((p) => ({ ...p, action: advice(p, types) })) }
+  similarity: evaluatePairs(comparison, types, analysis)
 }
 console.log(analysis.filter((a) => a.findings.length).length, 'Typen mit Hinweisen')
 for (const rule of rules) console.log(rule.name, analysis.filter((a) => a.findings.includes(rule.key)).length)

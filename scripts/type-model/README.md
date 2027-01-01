@@ -126,3 +126,37 @@ Auf dem Rechner mit dem Minimap-Profil im Projektordner `npm run inspector:journ
 Minimaps Leser prüft abgeschlossene Zeilen und die Migration. Eine unvollständige letzte Zeile bleibt unberührt. Bei ungültigen abgeschlossenen Zeilen wird der Import verworfen. Je Zustellungs-ID ersetzt der letzte Eintrag den vorherigen. Eine Sammelzeile zählt zum spätesten Änderungszeitpunkt ihrer Zustellungen. Die Reihenfolge im Journal bleibt maßgeblich, auch bei rückläufiger Uhr. Je UTC-Tag mit Änderungen wird der letzte bekannte Bestand archiviert. Tage ohne Änderungen erhalten keinen künstlichen Messpunkt. Die Dauer verwendet firstStartedAt wie die Live-Ansicht. Die Zahl festgefahrener Aufträge und die Live-Revision fehlen im Journal. Temporäre Freigabeanzeigen können vom protokollierten Status abweichen. Die Rekonstruktion erfasst nur den erhaltenen Teil der Historie.
 
 Unter **Berichte → Agentenbetrieb** kennzeichnet „Journal“ die rekonstruierten Werte. Bei mehreren Rekonstruktionen zählt der späteste Änderungszeitpunkt je UTC-Tag. Live-Messungen bleiben erhalten und haben bei genau gleichem Zeitstempel Vorrang. Alte Snapshot-Dateien bleiben unverändert.
+
+### Typfamilien und Entscheidungen
+
+Unter **Typnetz → Ähnlichkeit** die Empfehlung und die Familie wählen. Beim ersten Öffnen erscheint die höchstpriorisierte Familie der Auswahl. **Alle Familien** zeigt wieder die Ordnerübersicht. Eine Familie ist eine Zusammenhangskomponente vor der Filterung. A ↔ B und B ↔ C bedeuten keine Übereinstimmung von A und C. Eine gebündelte Linie zeigt die höchste Priorität. Die Paarliste hat eigene Filter und öffnet die Familie im Graphen. Eingehende Bezüge zählen andere Deklarationen im Typnetz, keine Aufrufe im Programm.
+
+Die Messung verwendet die gemeinsamen Signaturen geteilt durch ihre Vereinigung. Die fachliche Einschätzung stammt aus `reviews.json`. Beide Pfade, Namen und Fingerabdrücke müssen zum selben Eintrag passen. Der Fingerabdruck sind die ersten 16 Hexzeichen von SHA-256 über die JSON-Liste der sortierten gedruckten Signaturen. Er erkennt keine Bedeutungsänderung bei gleicher Schreibweise. Bei Änderungen der Verantwortlichkeit die Bewertung erneut prüfen. Keine Dateien werden automatisch zusammengeführt.
+
+| Rang | Regel | Auftrag |
+| --- | --- | --- |
+| P1 | Identisch und ausdrücklich als merge bewertet | Verantwortlichen Vertrag benennen, beide Verbraucher testen |
+| P2 | core oder unbewertet (review) | Gemeinsamen Kern eingrenzen oder neue Kombination fachlich bewerten |
+| P3 | keep oder abweichende Signaturen einer merge-Familie | Trennung erhalten und Übergang testen |
+
+Innerhalb eines Rangs zählen zuerst gemeinsame Signaturen, dann der Anteil und schließlich die Fundstellen. Maßgeblich ist das Paar. Die Gruppennummer ist nur bei gleicher Mitgliedschaft stabil.
+
+```sh
+npm run --silent inspector:advice -- --priority P1
+npm run --silent inspector:advice -- --decision core --query Git --json
+npm run --silent inspector:advice -- --file neu.json --compare alt.json --json
+```
+
+Ohne Pfad wird der jüngste lokale Typen-Snapshot gelesen. Mit `--file` und `--compare` vollständige Typen-JSON mit Regelstand 1 verwenden. Filter sind kombinierbar, auch `--group` mit der ausgegebenen Gruppenkennung. Der Vergleich ordnet Paare über Pfad und Typname zu. Geändert meint Empfehlung oder Ähnlichkeitswert. Eine Umbenennung kann als Abgang und Zugang erscheinen. Vorherige Stände ohne Entscheidungsdaten bleiben im allgemeinen Verlauf nutzbar.
+
+### CI-Bericht
+
+Der Workflow [System-Inspector](../../.github/workflows/inspector.yml) startet beim Einbringen der Workflow-Datei in main von MichaelKayos/Minimap und montags 06:41 UTC. Auf main ist ein manueller Lauf auch im Fork möglich. Das Artefakt `system-inspector` enthält Offline-HTML, PDF, Messungen, Snapshot und Typentscheidungen für bis zu 90 Tage. Jeder Lauf misst seinen Checkout. Für Vergleiche zwei Läufe getrennt herunterladen. Die CI liest kein persönliches Zustellungsjournal. Fehlende Messungen gelten als unbekannt.
+
+```sh
+gh run list -R MichaelKayos/Minimap --workflow inspector.yml --branch main --status success --limit 2 --json databaseId,headSha,createdAt,url
+gh run download "$RUN_ID" -R MichaelKayos/Minimap -n system-inspector -D "Inspector/CI/$RUN_ID"
+npm run --silent inspector:advice -- --file Inspector/CI/"$RUN_ID"/Snapshots/Typen-*.json --priority P1
+```
+
+RUN_ID ist die databaseId des gewählten Laufs. Zum Vergleich den zweiten Lauf in ein eigenes Verzeichnis laden und dessen Snapshot per `--compare` angeben.
