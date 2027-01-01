@@ -30,7 +30,10 @@ const PROBES = {
     import type { SessionRegister } from '../sessions'
     export const probe = (book: SessionRegister) => [book.name, book.snapshot(), book.subscribe]`,
   'app/probe-einstieg.ts': `
-    import { startNewSession } from '../sessions'
+    import {resumeSession} from '../sessions'
+    export const probe=(...args:Parameters<typeof resumeSession>)=>resumeSession(...args)`,
+  'app/probe-terminal.ts': `
+    import { startNewSession } from '../sessions/new-session'
     export const probe = (...all: Parameters<typeof startNewSession>) => startNewSession(...all)`,
   'app/probe-umbenannt.ts': `
     import { startNative as los } from '../sessions/start-native'
@@ -112,7 +115,8 @@ describe('Kein neuer Weg am Session-Dienst vorbei (sessions/103)', () => {
   })
 
   it.each<[string, Probe, string[]]>([
-    ['Aufruf über den Einstieg', 'app/probe-einstieg.ts', ['start: startNewSession']],
+    ['Aufruf über den Einstieg', 'app/probe-einstieg.ts', ['start: resumeSession']],
+    ['Terminalstart im Kern', 'app/probe-terminal.ts', ['start: startNewSession']],
     ['umbenannter Import', 'app/probe-umbenannt.ts', ['start: startNative']],
     ['ganzes Modul', 'app/probe-modul.ts', ['start: resumeSession']],
     ['weitergereichtes Register', 'app/probe-weitergereicht.ts', ['register: SessionRegister.terminal']],

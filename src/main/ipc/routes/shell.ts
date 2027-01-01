@@ -18,7 +18,7 @@ import { startDirect, type DirectParts } from './start-direct'
 export interface ShellDependencies {
   direct?: DirectParts
   platform: Pick<HostPlatform, 'shellTerminal'>
-  terminals: Partial<Pick<Terminals, 'prepareSession'>> &
+  terminals: Pick<Terminals, 'prepareSession'> &
     Pick<Terminals, 'openShell' | 'close' | 'shellPrograms' | 'shellsOf' | 'numberShell' | 'renameShell'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   files: Pick<EnvironmentFiles, 'resolve' | 'kind'>

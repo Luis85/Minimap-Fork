@@ -1,3 +1,4 @@
+import type { PrepareTerminal } from '../ports/session-turns'
 /** Ein Dienst je Profil. Nur er übersetzt Beobachtungen in Änderungen am Register (sessions/105). */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionStatus } from '../../shared/session'
@@ -75,12 +76,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     }
     return { id: row.id, ...observe(row.id) }
   }
-  function prepareTerminal(
-    input: Pick<SessionStart, 'provider' | 'place' | 'account' | 'handle'> & {
-      direct: boolean
-      request?: string | undefined
-    }
-  ) {
+  const prepareTerminal: PrepareTerminal = (input) => {
     const { direct, request, ...entry } = input
     const start = begin({
       ...entry,

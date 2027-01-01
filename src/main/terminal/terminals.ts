@@ -65,6 +65,7 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
+  prepareSession: import('../ports/session-turns').PrepareTerminal
   ownership: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/connection-scope.ts`). */
   scopeOf: ScopeOf

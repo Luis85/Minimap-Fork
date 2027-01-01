@@ -1,11 +1,9 @@
-import type { SessionService } from '../sessions'
 import type { RuntimeParts } from './terminal-runtime'
 import type { AbsolutePath, TerminalId, SessionId } from '../../shared/brands'
 import type { WindowConnection } from '../ports/connection'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 
 export interface TerminalObserver {
-  prepareSession?: SessionService['commands']['prepareTerminal'] | undefined
   trackSession?(entry: {
     terminalId: TerminalId
     environment: AbsolutePath

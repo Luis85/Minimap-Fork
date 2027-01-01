@@ -2,7 +2,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Terminals } from '../terminal'
 import { startNewSession } from './new-session'
 
-type Shell = Pick<Terminals, 'openShell'> & Partial<Pick<Terminals, 'prepareSession'>>
+type Shell = Pick<Terminals, 'openShell' | 'prepareSession'>
 type Opening = Parameters<Terminals['openShell']>[3] & { sessionId: SessionId; agent: string; cwd: AbsolutePath }
 /** Direkte Agenten-Shells haben bereits einen geprüften Befehl. Die Reservierung
  * geht genau dann an den Beobachter über, wenn die PTY den Ordner übernimmt. */
@@ -13,13 +13,13 @@ function direct(
   shellId: string,
   opening: Opening
 ) {
-  const ticket = terminals.prepareSession?.({
+  const ticket = terminals.prepareSession({
     direct: true,
     handle: opening.sessionId,
     place: { environment, cwd: opening.cwd },
     provider: opening.agent
   })
-  if (ticket && 'reason' in ticket) return false
+  if ('reason' in ticket) return false
   let taken = false
   try {
     terminals.openShell(
@@ -37,7 +37,7 @@ function direct(
     )
     return taken
   } finally {
-    if (!taken) ticket?.failed()
+    if (!taken) ticket.failed()
   }
 }
 export const terminalStarts = {

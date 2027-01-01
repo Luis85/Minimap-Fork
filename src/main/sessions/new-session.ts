@@ -70,7 +70,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
    * reserviert, mit der kurzen ID aus dem Start (`claude agents` nennt eine
    * frische Session oft noch nicht).
    */
-  terminals: Pick<Terminals, 'beginStart'> & Partial<Pick<Terminals, 'prepareSession'>>
+  terminals: Pick<Terminals, 'beginStart' | 'prepareSession'>
   /**
    * Die Worktrees der Umgebung (worktree-management/04): `create` legt einen
    * neuen an, `rootsOf` nennt die vorhandenen.
@@ -364,7 +364,7 @@ async function start(
       if (late) return late
     }
     const handle = direct ? dependencies.createSessionId?.() : undefined
-    const ticket = dependencies.terminals.prepareSession?.({
+    const ticket = dependencies.terminals.prepareSession({
       direct,
       place: { environment: environmentPath, cwd, ...(worktree && { worktree: root }) },
       provider: filled.providerId ?? DEFAULT_PROVIDER_ID,
@@ -372,33 +372,32 @@ async function start(
       request: dependencies.request,
       ...(handle && { handle })
     })
-    if (ticket && 'reason' in ticket)
+    if ('reason' in ticket)
       return ticket.reason === 'busy'
         ? { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
         : { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
-    const prepared =
-      direct && (ticket || handle) ? { ...dependencies, createSessionId: () => ticket?.id ?? handle! } : dependencies
+    const prepared = direct ? { ...dependencies, createSessionId: () => ticket.id } : dependencies
     const started = await launchPrepared(prepared, filled, cwd, env, {
       configs: tools.configs,
       progress,
       viaTerminal,
       accepted(id) {
-        ticket?.accepted(id)
+        ticket.accepted(id)
         return reservation?.accepted(id)
       }
     }).catch((error: unknown) => {
-      ticket?.failed(!direct)
+      ticket.failed(!direct)
       throw error
     })
     if ('failure' in started) {
-      ticket?.failed()
+      ticket.failed()
       return started
     }
-    if (ticket && !ticket.confirm(started.sessionId))
+    if (!ticket.confirm(started.sessionId))
       return { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
     tools.bind(started.sessionId)
     bound = true
-    if (ticket && 'directCommand' in started)
+    if ('directCommand' in started)
       return { ...started, directCommand: { ...started.directCommand, abandon: () => ticket.failed() } }
     return started
   } finally {
