@@ -6,13 +6,15 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
 import type { Ticket } from '../../shared/workflow/model'
+import { TICKET_ORDER_PATH } from '../../shared/workflow/ticket-order'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
 import type { BoardConfig } from '../ports/board-config'
 import type { BoardTickets } from '../ports/board-tickets'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { WindowRegistry } from '../ports/window-registry'
-import type { Board, BoardWrite } from './board'
+import { queueKey, type Board, type BoardWrite } from './board'
 import { workflowConfigOf } from './follow'
+import { readTicketOrder, saveTicketOrder } from './ticket-order'
 import { createTicket, updateTicket } from './write-ticket'
 
 export interface BoardWriteParts {
@@ -63,12 +65,23 @@ export async function lookedFolder(
 export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
   const { board } = parts
   const looked = (environment: AbsolutePath) => lookedFolder(parts, environment)
+  async function read(environment: AbsolutePath) {
+    const folder = await looked(environment)
+    const config = await workflowConfigOf(parts, folder)
+    const snapshot = await board.read(folder, config.root)
+    return { config, snapshot, worktreesKnown: board.state.worktreesKnown?.(folder) ?? false }
+  }
   return {
-    async read(environment) {
-      const folder = await looked(environment)
-      const config = await workflowConfigOf(parts, folder)
-      const snapshot = await board.read(folder, config.root)
-      return { config, snapshot, worktreesKnown: board.state.worktreesKnown?.(folder) ?? false }
+    read,
+    order: (environment) => readTicketOrder(parts.files, knownFolder(parts, environment)),
+    async saveOrder(environment, tickets, revision) {
+      const folder = knownFolder(parts, environment)
+      const result = await board.state.serially(queueKey(folder, TICKET_ORDER_PATH), () =>
+        saveTicketOrder({ files: parts.files, read }, folder, tickets, revision)
+      )
+      // Auch ohne Schreiben: Wer dem Board folgt, sieht dann den Stand, an dem es lag.
+      board.watch.refresh(folder)
+      return result
     },
     config: (environment) => workflowConfigOf(parts, knownFolder(parts, environment)),
     async create(environment, input) {

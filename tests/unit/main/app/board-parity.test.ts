@@ -23,6 +23,7 @@ const FILES = {
   '.scratch/alpha/specs/plan.md': '# Plan\n\n## Anforderungen\n\n- **A1** · muss · Findet\n',
   [TICKET]: '# 01: A\n\n**Type:** task\n\n**Status:** ready-for-agent\n',
   '.scratch/alpha/issues/assets/01-a-1.png': PNG,
+  '.minimap/ticket-order.json': '{ "version": 1, "tickets": ["alpha/01"] }',
   '.minimap/templates/eigen.md': '---\nname: Eigen\nentries: [ticket]\n---\n\nText\n'
 }
 
@@ -45,6 +46,7 @@ const CASES: [string, object, unknown][] = [
   ['board.feature-plans', { feature: 'alpha' }, { plans: [{ title: 'Plan' }] }],
   ['board.review-history', {}, { enabled: false }],
   ['board.ticket-copy', { ticket: TICKET }, { worktree: null, file: `${U}/${TICKET}` }],
+  ['board.ticket-order', {}, { tickets: ['alpha/01'], problem: null }],
   ['board.point-evidence', OF_REVIEWED, { entries: [{ text: 'Geprüft', files: [{ name: 'bild.png' }, {}] }] }],
   [
     'board.point-asset',

@@ -45,6 +45,24 @@ export async function readEntry(
 }
 
 /**
+ * Liest eine Datei, die es geben kann: `none` ohne sie, `unreadable`, wenn dort etwas liegt, das sich nicht als Text lesen
+ * lässt. Ein Verweis an ihrer Stelle zählt als Datei, auch einer nach draußen; ein Ordner des Pfads, der hinausführt, nicht.
+ */
+export async function readIfThere(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  entry: EntryPath
+): Promise<({ kind: 'text' } & TextVersion) | { kind: 'none' } | { kind: 'unreadable' }> {
+  const first = await files.readText(environmentPath, entry)
+  const isThere = 'reason' in first && typeof (await files.kind(environmentPath, entry, { follow: false })) === 'string'
+  // Fehlte sie eben und ist jetzt da, entstand sie gerade: noch einmal lesen. Ein Verweis ins Leere bleibt dabei unlesbar.
+  const isNew = isThere && first.reason === 'missing'
+  const read = isNew ? await files.readText(environmentPath, entry) : first
+  if ('reason' in read) return isThere ? { kind: 'unreadable' } : { kind: 'none' }
+  return { kind: 'text', text: read.text, version: read.version }
+}
+
+/**
  * Prüft eine Referenz: ein relativer Pfad, der auch nach dem Auflösen von
  * Verweisen in der Umgebung liegt. Fehlen darf die Datei. Siehe
  * `EnvironmentFiles.checkReference`.

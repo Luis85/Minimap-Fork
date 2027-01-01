@@ -21,8 +21,10 @@ import { createBoardWatch } from './watch'
 import { workflowConfigOf } from './follow'
 import type { createAssignments } from './assignment'
 import { linkedOnly } from './linked-only'
+import { readTicketOrder } from './ticket-order'
 import { readBoard } from './worktree-board'
 import { createWorktreeCopies } from './worktree-copies'
+import { NO_TICKET_ORDER } from '../../shared/workflow/ticket-order'
 import { createOneAtATime } from '../../shared/util/one-at-a-time'
 import { createSerially, type Serially } from '../../shared/util/serially'
 
@@ -208,8 +210,13 @@ export function createBoard({
       root: string,
       seen: EnvironmentFiles = files,
       options: { follows?: boolean } = {}
-    ): Promise<WorkflowSnapshot> =>
-      withBoardSessions(await inFiles(environmentPath, root, seen, options), sessions?.of(environmentPath) ?? [])
+    ): Promise<WorkflowSnapshot> => {
+      const snapshot = await inFiles(environmentPath, root, seen, options)
+      // Allein aus dem Hauptordner: Die Fassung in einem Worktree ordnet nichts (ADR 0074).
+      const ticketOrder = await readTicketOrder(seen, environmentPath)
+      const ordered = ticketOrder === NO_TICKET_ORDER ? snapshot : { ...snapshot, ticketOrder }
+      return withBoardSessions(ordered, sessions?.of(environmentPath) ?? [])
+    }
   }
 }
 

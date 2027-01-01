@@ -133,6 +133,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.ticket-order',
+      'board.order-tickets',
       'board.undo-quick-acceptance',
       'board.report-bug',
       'board.write-point-text',

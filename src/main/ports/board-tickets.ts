@@ -4,11 +4,13 @@
  * Es ist derselbe Weg, den die Fensterroute, die API v1 der Erweiterungen und die Operationen `board.*` gehen.
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import type { FileProblem } from '../../shared/file-problem'
 import type { NewTicket } from '../../shared/workflow/apply-change'
 import type {
   BoardTicketChange,
   CreateResult,
   Ticket,
+  TicketOrder,
   TicketWriteResult,
   WorkflowConfig,
   WorkflowSnapshot
@@ -45,7 +47,23 @@ export interface BoardTickets {
     change: BoardTicketChange,
     allowed?: (ticket: Ticket) => boolean
   ): Promise<TicketWriteResult>
+  /** Die Folge einzelner Tickets (ADR 0074), allein aus dem Hauptordner der Umgebung. Lesen ändert nie etwas. */
+  order(environment: AbsolutePath): Promise<TicketOrder>
+  /**
+   * Ordnet die Tickets neu, wenn die Folge noch den Stand `revision` hat. Erledigte, archivierte und fehlende kommen nicht
+   * in die Datei und stehen in `dropped`.
+   */
+  saveOrder(environment: AbsolutePath, tickets: readonly string[], revision: string): Promise<OrderSave>
 }
+
+export type OrderSave =
+  | { kind: 'saved'; order: TicketOrder; dropped: string[] }
+  /**
+   * `changed`: Jemand ordnete inzwischen, auch außerhalb von Minimap. `unreadable`: Die Datei lässt sich nicht lesen oder
+   * ist neuer. `refused`: Der Weg zu ihr führt aus der Umgebung hinaus. Geschrieben ist jedes Mal nichts.
+   */
+  | { kind: 'changed' | 'unreadable' | 'refused' }
+  | ({ kind: 'failed' } & FileProblem)
 
 /**
  * Das Board, wie ein Aufrufer der Agenten-API es sieht: Ein Ticket in Minimaps Datenordner gibt es für ihn nicht

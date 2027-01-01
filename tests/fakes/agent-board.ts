@@ -342,7 +342,9 @@ export const mapParts = (
 export const servicesOver = (files: EnvironmentFiles): EnvironmentServices =>
   servicesOf({ ...boardServicesOver(boardParts(files)), projectKit: kitService(files) })
 
-const noBoard: AgentBoard = () => ({ read: unasked, config: unasked, create: unasked, update: unasked })
+const noBoard: AgentBoard = () => ({
+  ...{ read: unasked, config: unasked, create: unasked, update: unasked, order: unasked, saveOrder: unasked }
+})
 
 /** Die Dienste, wo ein Test keinen fragt. */
 export const noServices: EnvironmentServices = servicesOf({})
