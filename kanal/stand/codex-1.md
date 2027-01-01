@@ -1,1 +1,1 @@
-(2027-01-01 14:09 UTC) Cloud-Sessions im Fork #31 auf 0974ad8425, CI grün. Übergabe an Session-Dienst #30 und #32 lokal geprüft und abgestimmt. Live-Abnahme im Abo offen.
+(2027-01-01 15:39 UTC) Cloud-Sessions #31 nach vollständiger grüner CI in #30 (feature/session-dienst) gemergt, 515c1c6a25. Auch nach #33 und #34 auf 295a715445 enthalten. Entwurfs-CI von 515c1c6a25 durch Folgemerges abgelöst. Kein Merge nach main.
