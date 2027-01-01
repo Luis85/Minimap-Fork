@@ -42,7 +42,8 @@ export const teamLaunch = v.strictObject({
     v.strictObject({ query: changeQuery, keys: v.pipe(v.array(key), v.nonEmpty(), v.maxLength(30)) })
   )
 })
-const member = v.strictObject({
+export const member = v.strictObject({
+  unstarted: v.optional(v.literal(true)),
   id: identifier,
   sessionId,
   providerId,
