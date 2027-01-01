@@ -37,3 +37,4 @@ Zugänge richtet der Nutzer je Konto selbst ein. Hier entsteht nur die Liste, we
   - `gh pr` geht nicht, nur REST. Dem flachen Klon fehlt Historie.
   - Ein Unteragent verliert seine Shell, wenn die startende Session den Worktree wechselt. Er braucht einen eigenen.
   - Freigaben gibt der Nutzer je Session einzeln.
+- 2027-01-01 · Beim Anlegen des Durchlaufs gefunden: `product-team` legt seinen Kanal fest unter `koordination/<thema>` an. Gibt es im Repository schon einen Branch `koordination`, lehnt Git das ab. Der Skill muss dann einen anderen Namen vorschlagen; heute scheitert er mit der Meldung von Git.
