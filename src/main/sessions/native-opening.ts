@@ -11,7 +11,7 @@ import type { SessionService } from './session-service'
 
 import type { SessionOwnership, WriterLease } from '../providers'
 type Reply = NativeReply<NativeEntry['conversation']>
-export type BoundStart = (
+type BoundStart = (
   ticket: Reservation,
   root: AbsolutePath,
   cwd: AbsolutePath,

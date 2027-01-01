@@ -17,20 +17,14 @@ async function discard(store: Store, item: Item) {
 }
 
 /** Der erste Auftrag benutzt dasselbe Startprotokoll wie ein Folgeauftrag. */
-async function submit(item: Item, ...args: Parameters<Item['start']>) {
-  const [draft] = args
+async function deliver<T extends object>(item: Item, commandId: string, send: () => Promise<T>) {
+  const recorded = () => item.entry.conversation.history.some((turn) => turn.commandId === commandId)
   try {
-    const reply = await item.start(...args)
-    if (
-      'reason' in reply &&
-      reply.reason === 'storage' &&
-      item.entry.conversation.history.some((turn) => turn.commandId === draft.commandId)
-    )
-      return { reason: 'unclear' } as const
+    const reply = await send()
+    if ('reason' in reply && reply.reason === 'storage' && recorded()) return { reason: 'unclear' } as const
     return reply
   } catch (error) {
-    if (item.entry.conversation.history.some((turn) => turn.commandId === draft.commandId))
-      return { reason: 'unclear' } as const
+    if (recorded()) return { reason: 'unclear' } as const
     throw error
   }
 }
@@ -45,17 +39,11 @@ export const nativeStarts = {
   fork(store: Pick<NativeSessions, 'fork'>, ...args: Parameters<NativeSessions['fork']>) {
     return store.fork(...args)
   },
-  submit,
+  submit(item: Item, ...args: Parameters<Item['start']>) {
+    return deliver(item, args[0].commandId, () => item.start(...args))
+  },
   discard,
-  async send(...args: Parameters<typeof startNative>) {
-    const [item, draft] = args
-    const reply = await startNative(...args)
-    if (
-      'reason' in reply &&
-      reply.reason === 'storage' &&
-      item.entry.conversation.history.some((turn) => turn.commandId === draft.commandId)
-    )
-      return { reason: 'unclear' } as const
-    return reply
+  send(...args: Parameters<typeof startNative>) {
+    return deliver(args[0], args[1].commandId, () => startNative(...args))
   }
 }

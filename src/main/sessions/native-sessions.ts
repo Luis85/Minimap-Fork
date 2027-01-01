@@ -20,7 +20,7 @@ import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { availableDecisions } from './native-recovery'
 import { fileContent } from './native-context'
-import { startNative } from './start-native'
+import { nativeStarts } from './native-starts'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
@@ -354,11 +354,11 @@ export function createNativeSessions(
     fileContent,
     async sendTurn(
       root: AbsolutePath,
-      draft: Parameters<typeof startNative>[1],
-      options: Parameters<typeof startNative>[2]
+      draft: Parameters<typeof nativeStarts.send>[1],
+      options: Parameters<typeof nativeStarts.send>[2]
     ) {
       const found = find(root, draft.sessionId)
-      return 'reason' in found ? found : startNative(found.value, draft, options)
+      return 'reason' in found ? found : nativeStarts.send(found.value, draft, options)
     },
     observe: observers.observe,
     review: independentReview(providerFor, files, allowed, promptText, sessionRegister),
