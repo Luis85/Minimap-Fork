@@ -4,7 +4,7 @@ import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/b
 import { routineProviders, type RoutineConfig, type RoutineRun } from '../../shared/remote/routines'
 import { hasCredentials } from '../../shared/util/credentials'
 import { efforts, type TurnInput } from '../../shared/agent-provider'
-import type { AgentTurns } from '../ports/agent-provider'
+import type { AgentTurns, TurnGuard } from '../ports/agent-provider'
 import { offeredCapabilities } from '../../shared/agent-inbox/profile-fields'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
@@ -16,7 +16,12 @@ export const routineTimeout = 10 * 60_000
 export interface TurnParts {
   agents: () => Pick<AgentProfiles, 'read'> | undefined
   accounts: UnattendedAccount
-  readRoutineReply(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<string | undefined>
+  readRoutineReply(
+    turns: AgentTurns,
+    input: TurnInput,
+    signal: AbortSignal,
+    mayStart?: TurnGuard
+  ): Promise<string | undefined>
   turnsFor(id: string, root: AbsolutePath): { turns: AgentTurns; current(): boolean } | undefined
   policy: { allows(root: string, use: ProviderUse): boolean }
   lease: Terminals['withBackgroundLease']
@@ -108,13 +113,18 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
     deadline: run.started + routineTimeout
   }
   if (!allowed()) return blocked
+  // Kontoprüfung, Startplatz und die Vorbereitung beim Anbieter können jeweils warten.
+  let revoked = false
+  const mayStart = async () => {
+    const current = !config.agent || isDeepStrictEqual(role, await roleOf(parts, request))
+    revoked ||= !current || !allowed()
+    return !revoked
+  }
   const reply = await parts.lease(sessionId, async () => {
-    // Während der Konto- oder Platzprüfung kann das Profil seine Freigabe verlieren.
-    if (config.agent && !isDeepStrictEqual(role, await roleOf(parts, request))) return null
-    if (!allowed()) return null
-    return parts.readRoutineReply(provider.turns, input, signal)
+    if (!(await mayStart())) return
+    return parts.readRoutineReply(provider.turns, input, signal, mayStart)
   })
-  if (reply === null || !allowed()) return blocked
+  if (revoked || !allowed()) return blocked
   return reply && valid(reply) ? { status: 'done', result: reply } : failed
 }
 

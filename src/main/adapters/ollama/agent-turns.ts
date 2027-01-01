@@ -21,7 +21,7 @@ import type { Refused } from '../../../shared/file-problem'
 import { FORBIDDEN_REASONS } from '../../../shared/local-agent/tools'
 import { composeTurnPrompt, DECISION_SCHEMA, turnRefusal } from '../../../shared/prompts/compose'
 import { catalogueTexts, fillPlaceholders, type PromptTextOf } from '../../../shared/prompts/text-of'
-import type { AgentTurns } from '../../ports/agent-provider'
+import type { AgentTurns, TurnGuard } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ToolRegistry, ToolResult, TurnToolSource } from '../../ports/local-tools'
 import type { OllamaApi, OllamaCapability, OllamaMessage } from '../../ports/ollama-api'
@@ -75,6 +75,7 @@ const NOTE_CHARS = 300
 const THINKS: readonly string[] = ['high', 'xhigh', 'max']
 
 interface Prepared {
+  mayStart?: TurnGuard | undefined
   input: TurnInput
   model: string
   capabilities: readonly OllamaCapability[]
@@ -244,6 +245,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       if (managedMcp || input.ephemeral) return Promise.resolve(true)
       return store.write(session.id, { ...context, messages: withoutImages(context.messages), origin })
     }
+    if (prepared.mayStart && !(await prepared.mayStart())) return failure('permission-required')
     context.model = model.name
     if (!(await save())) return failure('failed')
     events.emit({ kind: 'session-bound', sessionId: session.id })
@@ -270,6 +272,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const watched = watchedRegistry(registry, { sees, signal, budget, text: promptText, forbidden: forbid })
     const names = watched.list().map(({ name }) => name)
     const system = await systemPrompt(deps.files, { cwd, tools: names, writes: writes ? 'free' : 'none' }, promptText)
+    if (prepared.mayStart && !(await prepared.mayStart())) return failure('permission-required')
     const text = readableRuns(events, budget)
     const setup: RunSetup = {
       api,
@@ -343,7 +346,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
   }
 
   return {
-    async *startTurn(candidate, signal) {
+    async *startTurn(candidate, signal, mayStart) {
       const id = candidate.session?.id
       if (busy.has(id)) {
         yield failure('session-busy')
@@ -356,6 +359,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
           yield failure(!signal.aborted && 'reason' in prepared ? prepared.reason : 'canceled')
           return
         }
+        prepared.mayStart = mayStart
         const events = turnEvents()
         yield* events.stream((stopped) => timed(prepared, events, stopped), signal)
       } finally {

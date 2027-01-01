@@ -29,7 +29,7 @@ export function claudeTurns(
   promptText: PromptTextOf = catalogueTexts('en')
 ): AgentTurns {
   return {
-    async *startTurn(candidate, signal) {
+    async *startTurn(candidate, signal, mayStart) {
       const checked = checkedTurn(candidate, promptText)
       if (typeof checked === 'string') {
         yield { kind: 'failure', reason: checked }
@@ -63,6 +63,10 @@ export function claudeTurns(
         return
       }
       const hooks = input.capabilityProfile === 'workspace' ? await policy.hooksFolders?.(cwd) : undefined
+      if (mayStart && !(await mayStart())) {
+        yield refusal('permission-required', signal)
+        return
+      }
       // Autopilot, Inbox und Antwort nur lesend: ein Weg, verschieden nur in den Werten je Aufruf (Q6).
       const { values, profile, env } = claudeTurnCall(input, permissions, composed.schema, inbox, hooks)
       const request = { values, profile, input: { kind: composed.kind, value: composed.value }, ...(env && { env }) }

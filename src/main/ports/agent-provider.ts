@@ -150,9 +150,12 @@ export interface AgentSessions {
   metadata: SessionMetadata
 }
 
+/** Die Freigabe für einen unbeaufsichtigten Auftrag nach der Vorbereitung erneut prüfen. */
+export type TurnGuard = () => Promise<boolean>
+
 export interface AgentTurns {
   /** Genau ein abschließendes Ereignis, auch wenn der Aufrufer den Turn abbricht. */
-  startTurn(input: TurnInput, signal: AbortSignal): AsyncIterable<TurnEvent>
+  startTurn(input: TurnInput, signal: AbortSignal, mayStart?: TurnGuard): AsyncIterable<TurnEvent>
 }
 
 export interface AgentProvider {

@@ -1,6 +1,8 @@
 import { deferred } from '@tests/support/deferred'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
-import { readRoutineReply } from '@src/main/providers'
+import { jsonProviderRules } from '@src/main/adapters/app-data/provider-profile'
+import { fakeOllamaTurns } from '@tests/fakes/ollama-turns'
+import { createProviderPolicy, readRoutineReply } from '@src/main/providers'
 import { createStateSource } from '@src/main/page/state-source'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
@@ -470,6 +472,34 @@ it.each(['Konto', 'Startplatz'])('prüft das Profil nach dem Warten auf %s erneu
   expect(revoke).toHaveBeenCalledOnce()
   expect((await latest())?.status).toBe('blocked')
   expect(prompts).toEqual([])
+  expect(publish).not.toHaveBeenCalled()
+  service.dispose()
+})
+
+it('startet nach Rechteentzug bei der Ollama-Modellabfrage keine Werkzeuge', async () => {
+  const fields = editableProfile()
+  Object.assign(fields, { provider: 'ollama', capabilityProfile: 'workspace', model: 'demo' })
+  const policy = createProviderPolicy(jsonProviderRules({ read: () => ({ ok: true, value: {} }) }), 'posix', 'ollama')
+  const show = vi.fn(async () => {
+    fields.capabilityProfile = 'read-only'
+    return { value: { capabilities: ['completion', 'tools'] as ('completion' | 'tools')[] } }
+  })
+  const chat = vi.fn(async () => ({ reason: 'server-unreachable' as const }))
+  const tools = vi.fn(async () => ({ reason: 'aborted' as const }))
+  const fake = fakeOllamaTurns({ model: () => 'server-unreachable' }, { api: { show, chat }, tools })
+  const { service, target, latest, publish } = await setup(
+    { ...config, provider: 'ollama', agent: 'worker', capabilityProfile: 'workspace' },
+    {
+      agents: () => ({ read: async () => ({ value: { version: '1', fields } }) }),
+      turnsFor: () => ({ current: () => true, turns: policy.turns(fake.turns, 'ollama', 'routine', root) })
+    }
+  )
+  await service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(show).toHaveBeenCalledOnce()
+  expect(tools).not.toHaveBeenCalled()
+  expect(chat).not.toHaveBeenCalled()
+  expect((await latest())?.status).toBe('blocked')
   expect(publish).not.toHaveBeenCalled()
   service.dispose()
 })

@@ -82,7 +82,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
   const promptText = deps.promptText ?? catalogueTexts('en')
 
   return {
-    async *startTurn(candidate, signal) {
+    async *startTurn(candidate, signal, mayStart) {
       const read = v.safeParse(turnInputSchema, candidate)
       if (!read.success) {
         yield { kind: 'failure', reason: 'invalid-input' }
@@ -111,6 +111,10 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')
       if ('reason' in prompt) {
         yield refusal(turnRefusal(prompt), signal)
+        return
+      }
+      if (mayStart && !(await mayStart())) {
+        yield refusal('permission-required', signal)
         return
       }
       const values = antigravityTurnValues(input, now())
