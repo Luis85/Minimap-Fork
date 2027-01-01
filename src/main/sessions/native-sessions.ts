@@ -41,7 +41,9 @@ export function createNativeSessions(
   store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
-  files: (Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list' | 'checkReference'>>) | undefined,
+  files:
+    | (Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list' | 'checkReference' | 'dataFolder'>>)
+    | undefined,
   allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
   ownership: SessionOwnership,
   others: NativeAgentProvider[] = [],
