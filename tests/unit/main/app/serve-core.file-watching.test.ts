@@ -74,3 +74,48 @@ it('mit der Umgebung enden ihre Wächter und Beobachtungen, ohne ein Fenster', a
   })
   expect(started.order).not.toContain('fenster.start')
 }, 30_000)
+
+it('ohne Fenster beendet das Schließen auch Suchen und Index und sperrt alte Zugriffe', async () => {
+  const folder = project()
+  writeFileSync(join(folder, 'hier.md'), '# Hier')
+  const signals: AbortSignal[] = []
+  const { ask } = await serveFolders([folder], {
+    over: {
+      textSearch: {
+        search: ({ signal }) =>
+          new Promise((resolve) => {
+            signals.push(signal)
+            signal.addEventListener('abort', () => resolve({ complete: false }), { once: true })
+          })
+      }
+    }
+  })
+  expect(await ask(folder, ['core', 'status'])).toMatchObject({ ok: true })
+  if (!built.services) throw new Error('Der Zusammenbau hat keinen Auflöser gebaut.')
+  const { signal } = new AbortController()
+  const target = { caller: { kind: 'external' }, environment: absolutePath(folder) } as const
+  const files = built.services.until(signal, 'fileSearch', target)
+  const texts = built.services.until(signal, 'textSearch', target)
+  const index = built.services.until(signal, 'markdownIndex', target)
+  if ('reason' in files || 'reason' in texts || 'reason' in index) throw new Error('Die Suche fehlt.')
+  const listed = vi.fn()
+  const received = vi.fn()
+  files.start({}, 1, listed)
+  texts.start({}, { searchId: 1, query: 'Hier' }, received)
+  expect((await index.suggestions()).files).toContain('hier.md')
+  await vi.waitFor(() => {
+    expect(signals[0]?.aborted).toBe(false)
+    expect(listed).toHaveBeenCalledWith(expect.objectContaining({ done: true }))
+  })
+  rmSync(folder, { recursive: true })
+  await ask(folder, ['core', 'status'])
+  expect(signals[0]?.aborted).toBe(true)
+  listed.mockClear()
+  files.start({}, 2, listed)
+  texts.start({}, { searchId: 2, query: 'Hier' }, received)
+  expect((await index.suggestions()).files).toEqual([])
+  expect(signals).toHaveLength(1)
+  expect(received).not.toHaveBeenCalled()
+  expect(listed).not.toHaveBeenCalled()
+  expect(started.order).not.toContain('fenster.start')
+}, 30_000)

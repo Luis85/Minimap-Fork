@@ -8,6 +8,7 @@ import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createSerially } from '@src/shared/util/serially'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
+import type { TextSearch } from '@src/main/ports/text-search'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { workflowState } from '@src/main/workflow'
 import { entryPath } from '@src/shared/brands'
@@ -47,14 +48,19 @@ const orders = kinds.flatMap((kind) => [
 /** Das Board dieser Welt, mit den Pfaden dieses Systems. */
 const boardHere = () => ({ ...boardParts(world.files), pathPlatform })
 
-const watching = (files: DataFolderWorld['files']) => ({ files, watcher: fakeFileWatcher(), log: { error: () => {} } })
+const explorer = (files: DataFolderWorld['files']) => ({
+  files,
+  textSearch,
+  watcher: fakeFileWatcher(),
+  log: { error: () => {} }
+})
 
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
     {
       board: boardHere(),
-      fileWatching: watching(world.files),
+      explorer: explorer(world.files),
       projectKit: kitParts(world.files),
       projectMap: mapParts(boardHere()),
       reviewReading: { ...boardHere(), reviewSources: () => undefined },
@@ -201,7 +207,7 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
   const services = composeEnvironmentServices(
     {
       board: parts,
-      fileWatching: watching(files),
+      explorer: explorer(files),
       projectKit: kitParts(files),
       projectMap: { ...mapParts(parts), sources: () => ({ ...sources, git: { ...git, worktrees } }) as never },
       reviewReading: { ...parts, reviewSources: () => undefined },
@@ -231,3 +237,51 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
   expect((await first(kind)).location).toBe('../baeume')
   services.dispose()
 })
+
+/** Auch der Treffer, den die Suche außerhalb des Datei-Ports fand, muss durch die Sperre. */
+const textSearch: TextSearch = {
+  async search(_, found) {
+    const row = (path: string, text: string) => ({ path, text, line: 1, column: 1, ranges: [{ start: 0, end: 1 }] })
+    found([row(OPEN, '# 01: A'), row(HIDDEN, '# 02: ' + SECRET_TEXT)])
+    return { complete: true }
+  }
+}
+
+it.each(orders)(
+  'Dateiliste, Textsuche und Markdown-Index für $kind und Besitzer, zuerst $first',
+  async ({ kind, first }) => {
+    const services = resolver()
+    const ending = new AbortController()
+    try {
+      for (const one of [first, first === 'owner' ? kind : ('owner' as const), first]) {
+        const target = { caller: callerOf(one), environment: world.environment }
+        const files = services.until(ending.signal, 'fileSearch', target)
+        const texts = services.until(ending.signal, 'textSearch', target)
+        const index = services.until(ending.signal, 'markdownIndex', target)
+        if ('reason' in files || 'reason' in texts || 'reason' in index) throw new Error('Die Suche fehlt.')
+        const paths: string[] = []
+        const matches: string[] = []
+        const done = new Set<string>()
+        files.start({}, 1, (chunk) => {
+          paths.push(...chunk.files)
+          if (chunk.done) done.add('files')
+        })
+        texts.start({}, { searchId: 2, query: '# 0' }, (chunk) => {
+          matches.push(...chunk.matches.map((match) => JSON.stringify(match)))
+          if (chunk.done) done.add('texts')
+        })
+        const suggestions = await index.suggestions()
+        await vi.waitFor(() => expect(done.size).toBe(2), { timeout: 10000 })
+        for (const result of [paths, matches, suggestions]) {
+          const content = JSON.stringify(result)
+          expect(content).toContain(OPEN)
+          if (one === 'owner') expect(content).toContain(SECRET_NAME)
+          else expect(content).not.toMatch(new RegExp(`${SECRET_NAME}|${SECRET_TEXT}|${DATA_NAME}`))
+        }
+      }
+    } finally {
+      ending.abort()
+      services.dispose()
+    }
+  }
+)
