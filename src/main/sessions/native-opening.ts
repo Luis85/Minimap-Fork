@@ -9,8 +9,44 @@ import type { Registry } from './native-registry'
 import type { NativeEntry, NativeSeed } from './native-store'
 import type { SessionService } from './session-service'
 
+import type { SessionOwnership, WriterLease } from '../providers'
 type Reply = NativeReply<NativeEntry['conversation']>
+export type BoundStart = (
+  ticket: Reservation,
+  root: AbsolutePath,
+  cwd: AbsolutePath,
+  folder: string,
+  provider: NativeAgentProvider,
+  seed?: NativeSeed
+) => Promise<Reply>
+export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
+  return (root: AbsolutePath, cwd: AbsolutePath, folder: string, provider: NativeAgentProvider, seed?: NativeSeed) =>
+    reserveNative(ownership, (ticket) => open(ticket, root, cwd, folder, provider, seed))
+}
+interface Reservation {
+  id: NativeSnapshot['sessionId']
+  writer: WriterLease
+}
+
+/** Vor dem ersten Warten reservieren. Nur ein angehängter Chat übernimmt die Reservierung. */
+export async function reserveNative(
+  ownership: SessionOwnership,
+  open: (ticket: Reservation) => Promise<Reply>
+): Promise<Reply> {
+  const id = parse(nativeSessionId, randomUUID())
+  const writer = ownership.reserve(id, 'native')
+  if (!writer) return { reason: 'busy' }
+  let attached = false
+  try {
+    const result = await open({ id, writer })
+    attached = 'value' in result
+    return result
+  } finally {
+    if (!attached) writer.release(true)
+  }
+}
 interface Opening {
+  ticket: Reservation
   service: Pick<SessionService, 'commands'> | undefined
   root: AbsolutePath
   cwd: AbsolutePath
@@ -24,6 +60,7 @@ interface Opening {
 }
 
 export async function openRegistered({
+  ticket: { id, writer },
   service,
   root,
   cwd,
@@ -35,7 +72,6 @@ export async function openRegistered({
   abandon,
   register
 }: Opening): Promise<Reply> {
-  const id = parse(nativeSessionId, randomUUID())
   const start = service?.commands.begin({
     handle: id,
     provider: provider.id,
@@ -64,6 +100,7 @@ export async function openRegistered({
   try {
     result = await launch()
   } catch (error) {
+    writer.release(true)
     start?.uncertain()
     throw error
   }

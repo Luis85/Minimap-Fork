@@ -113,17 +113,14 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       occupied = !!next.occupied
       if (occupied || (claim && next.refused.some((row) => row.id === claim))) return undefined
       ;({ removed, standIns, refused } = next)
+      const fresh = (row: SessionRecord) => dirty.has(row.id) && !stored.has(row.id)
       const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
       return {
         ...value,
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
-        turnOwners: turnOwners(
-          value['turnOwners'],
-          next.groups,
-          (row) => dirty.has(row.id) && !stored.has(row.id),
-          file.turnProcess
-        ),
+        sessionOwners: turnOwners(value['sessionOwners'], next.groups, fresh, file.turnProcess, 'session'),
+        turnOwners: turnOwners(value['turnOwners'], next.groups, fresh, file.turnProcess),
         byEnvironment: next.byEnvironment
       }
     })

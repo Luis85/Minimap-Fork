@@ -10,7 +10,7 @@ import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
-import { openRegistered } from './native-opening'
+import { openRegistered, reserveNative, linkedStart } from './native-opening'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
@@ -199,13 +199,15 @@ export function createNativeSessions(
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
     if (!accessFor(provider.id)(root, root)) return refusalFor(provider.id)(root, root)
-    const claim = await folders.claim(root, key, false)
-    if ('reason' in claim) return claim
-    try {
-      return await openBound(root, claim.value.path, claim.value.key, provider)
-    } finally {
-      claim.value.dispose()
-    }
+    return reserveNative(ownership, async (ticket) => {
+      const claim = await folders.claim(root, key, false)
+      if ('reason' in claim) return claim
+      try {
+        return await openBound(ticket, root, claim.value.path, claim.value.key, provider)
+      } finally {
+        claim.value.dispose()
+      }
+    })
   }
 
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
@@ -215,6 +217,7 @@ export function createNativeSessions(
   }
 
   async function openBound(
+    ticket: Parameters<typeof openRegistered>[0]['ticket'],
     root: AbsolutePath,
     cwd: AbsolutePath,
     folder: string,
@@ -233,6 +236,7 @@ export function createNativeSessions(
     if (disposed) return { reason: 'unavailable' }
     if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
     return openRegistered({
+      ticket,
       service: sessionRegister,
       root,
       cwd,
@@ -243,11 +247,12 @@ export function createNativeSessions(
       refusal: () =>
         !allowed(root, cwd) ? refusalFor(provider.id)(root, cwd) : disposed ? { reason: 'wrong-session' } : undefined,
       abandon,
-      register: (snapshot) => register(all.value, snapshot, root, cwd, folder, provider, seed)
+      register: (snapshot) => register(ticket.writer, all.value, snapshot, root, cwd, folder, provider, seed)
     })
   }
 
   async function register(
+    writer: import('../providers').WriterLease,
     all: Registry,
     snapshot: NativeSnapshot,
     root: AbsolutePath,
@@ -272,7 +277,7 @@ export function createNativeSessions(
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
     )
-    if (!item.attach(snapshot)) {
+    if (!item.attach(snapshot, writer)) {
       await abandon(provider, snapshot)
       return { reason: 'busy' }
     }
@@ -312,20 +317,22 @@ export function createNativeSessions(
       return { reason: 'invalid-input' }
     const provider = providerFor(snapshot.providerId)
     if (!provider) return { reason: 'unsupported' }
-    const lease = await folders.claim(root, input.folder?.key ?? entry.folder, false)
-    if ('reason' in lease) return lease
-    try {
-      if (lease.value.path !== (input.folder?.path ?? entry.cwd)) return { reason: 'missing-folder' }
-      return await openBound(root, lease.value.path, lease.value.key, provider, {
-        permitted: () => !source.value.running() && source.value.snapshot.sequence === input.sequence,
-        parentLink: { kind: 'fork', id: randomUUID(), sessionId: input.sessionId },
-        accountId: snapshot.accountId,
-        text: input.text,
-        name: input.name
-      })
-    } finally {
-      lease.value.dispose()
-    }
+    return reserveNative(ownership, async (ticket) => {
+      const lease = await folders.claim(root, input.folder?.key ?? entry.folder, false)
+      if ('reason' in lease) return lease
+      try {
+        if (lease.value.path !== (input.folder?.path ?? entry.cwd)) return { reason: 'missing-folder' }
+        return await openBound(ticket, root, lease.value.path, lease.value.key, provider, {
+          permitted: () => !source.value.running() && source.value.snapshot.sequence === input.sequence,
+          parentLink: { kind: 'fork', id: randomUUID(), sessionId: input.sessionId },
+          accountId: snapshot.accountId,
+          text: input.text,
+          name: input.name
+        })
+      } finally {
+        lease.value.dispose()
+      }
+    })
   }
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
@@ -391,7 +398,7 @@ export function createNativeSessions(
     fork,
     saveDraft,
     open,
-    openLinked: openBound,
+    openLinked: linkedStart(ownership, openBound),
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
     relations,
