@@ -10,6 +10,13 @@ features:
   - "delivery-system"
 tickets:
   - ".scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md"
+  - ".scratch/delivery-system/issues/37-factory-im-work-backlog-konfigurieren.md"
+  - ".scratch/delivery-system/issues/38-orchestrator-startet-agents-und-worker.md"
+  - ".scratch/delivery-system/issues/39-entfernte-worker-nehmen-vom-stapel.md"
+  - ".scratch/delivery-system/issues/40-subfactories.md"
+  - ".scratch/delivery-system/issues/41-idee-gebuendelt-an-die-factory.md"
+  - ".scratch/delivery-system/issues/42-factory-meldet-ready-for-review.md"
+  - ".scratch/delivery-system/issues/43-vom-konto-zur-ersten-factory.md"
 claim:
   status: "claimed"
   since: "2027-01-01T17:15:48.249Z"
@@ -57,6 +64,13 @@ flowchart TD
 ## Tickets
 
 - `.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md` · [Entwurf besprechen](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md) · offen
+- `.scratch/delivery-system/issues/37-factory-im-work-backlog-konfigurieren.md` · [Factory konfigurieren](../../.scratch/delivery-system/issues/37-factory-im-work-backlog-konfigurieren.md) · offen
+- `.scratch/delivery-system/issues/38-orchestrator-startet-agents-und-worker.md` · [Orchestrator startet Agents und Worker](../../.scratch/delivery-system/issues/38-orchestrator-startet-agents-und-worker.md) · offen
+- `.scratch/delivery-system/issues/39-entfernte-worker-nehmen-vom-stapel.md` · [Entfernte Worker](../../.scratch/delivery-system/issues/39-entfernte-worker-nehmen-vom-stapel.md) · offen
+- `.scratch/delivery-system/issues/40-subfactories.md` · [Subfactories](../../.scratch/delivery-system/issues/40-subfactories.md) · offen
+- `.scratch/delivery-system/issues/41-idee-gebuendelt-an-die-factory.md` · [Idee gebündelt übergeben](../../.scratch/delivery-system/issues/41-idee-gebuendelt-an-die-factory.md) · offen
+- `.scratch/delivery-system/issues/42-factory-meldet-ready-for-review.md` · [Bereit zur Review melden](../../.scratch/delivery-system/issues/42-factory-meldet-ready-for-review.md) · offen
+- `.scratch/delivery-system/issues/43-vom-konto-zur-ersten-factory.md` · [Vom Konto zur Factory](../../.scratch/delivery-system/issues/43-vom-konto-zur-ersten-factory.md) · offen
 
 ## Von Hand prüfen
 
@@ -70,6 +84,7 @@ flowchart TD
 
 ## Offen
 
+- Der Auftrag vom 01.01.2027 geht über das erste Inkrement hinaus. [Weg, Aufgaben und drei offene Entscheidungen](../../.scratch/delivery-system/specs/work-backlog-factory-reise.md) stehen in einem eigenen Plan, die Tickets 37 bis 43 sind noch nicht umsetzbar.
 - Die Übernahme vorhandener Tickets mit gemeinsamem PR und die Rechte beim Wechsel einer Besetzung prüfen.
 - Die Änderungen bleiben im Fork `Luis85/Minimap-Fork`. Umsetzung und Merge sind nicht beauftragt.
 
