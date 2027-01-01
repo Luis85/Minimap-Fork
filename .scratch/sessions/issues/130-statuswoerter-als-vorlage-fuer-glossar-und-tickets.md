@@ -14,11 +14,15 @@ Heute widersprechen sich drei Stellen: Das Glossar nennt vier Wörter mit „fre
 
 ## Abnahmekriterien
 
-- [ ] Die Vorlage nennt je Datei den heutigen und den neuen Wortlaut, deutsch und englisch: Status, Chat, Fortsetzen und Beenden im Glossar, der Nachtrag zu ADR 0066 und die Zeile „Terminology“ in `PRODUCT.md`.
+- [x] Die Vorlage nennt je Datei den heutigen und den neuen Wortlaut, deutsch und englisch: Status, Chat, Fortsetzen und Beenden im Glossar, der Nachtrag zu ADR 0066 und die Zeile „Terminology“ in `PRODUCT.md`.
   - Prüfung: review · Diff-Vorschlag · manual
+  - Beleg: manuell · Wortlaut heute und neu je Datei in `specs/statuswoerter-vorlage.md`
 - [ ] Sie schlägt vor, welches der Tickets 116 und remote-control/346 baut und welches nur verweist, sodass nichts doppelt gebaut wird.
   - Prüfung: review · Leitung bestätigt · manual
-- [ ] Sie nennt offene Entwürfe mit alten Wörtern, mindestens den Projektstart am Handy (Pull Request 28 im Fork: „Wartet auf dich“, „Ruht“).
+- [x] Sie nennt offene Entwürfe mit alten Wörtern, mindestens den Projektstart am Handy (Pull Request 28 im Fork: „Wartet auf dich“, „Ruht“).
   - Prüfung: review · Suche in den offenen Pull Requests · manual
+  - Beleg: befehl · Diff aller offenen Pull Requests im Fork nach alten Wörtern durchsucht; betroffen ist 28
 
 ## Comments
+
+- 2027-01-01, UX Designer: [Vorlage](../specs/statuswoerter-vorlage.md) geschrieben. Offen: Die Leitung bestätigt die Aufteilung zwischen 116 und remote-control/346, und der Nutzer entscheidet „Anhalten“ oder „Beenden“.

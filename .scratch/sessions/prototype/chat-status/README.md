@@ -28,7 +28,9 @@ Echt sind Kachel, Tabelle, Zähler, Zeilen des Baums und Kopf des Chats; Wörter
 
 Gleich in Karten, Tabelle, Baum, Kopf des Chats, Zählern und am Handy. Der Baum und die Chatliste am Handy behalten ihre feste Folge; nur die Übersicht ordnet nach Platz.
 
-## Vorschläge zu den offenen Fragen
+## Antworten auf die offenen Fragen
+
+Vom Nutzer am 1. Januar 2027 angenommen.
 
 1. **Unklar** zählt unter „braucht dich“, am Chat steht „unklar“. Vergleich: `unklar-eigen`.
 2. **Terminal:** dieselbe Regel wie im Chat. „Bereit“, bis der Nutzer das Terminal nach dem Ende des Laufs in Minimap vorn hatte. Eine fremde Session, die Minimap nur liest, ist nie „bereit“: Ob der Nutzer sie anderswo gelesen hat, weiß Minimap nicht. Vergleich: `terminal-wartet`.
