@@ -1,4 +1,3 @@
-import { cloudAction } from '../sessions/cloud'
 /**
  * Vertrag für den Bereich Shell: „Neues Terminal“, ein Terminal ohne Claude im
  * Fenster (terminal/42, Plan `.scratch/terminal/specs/shell.md`). Die Nummer
@@ -14,6 +13,7 @@ import { PROGRAM_COMMAND_MAX, type ShellProgram } from '../terminal/shell-progra
 import { cleanShellName, SHELL_NAME_MAX } from '../terminal/shell-name'
 import { event, message, none, request, schemaOf } from './define'
 import { entry, filledPath, size } from './values'
+import { cloudAction } from '../sessions/cloud'
 import { instanceId } from '../sessions/provider-target'
 import { terminalIdSchema } from '../brands'
 

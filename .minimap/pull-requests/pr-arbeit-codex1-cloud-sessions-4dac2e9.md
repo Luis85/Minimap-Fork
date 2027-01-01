@@ -13,13 +13,13 @@ branch: "arbeit/codex1-cloud-sessions"
 base: "arbeit/codex1-release-gemeinsam"
 worktree: "."
 created_at: "2027-01-01T13:18:17.669Z"
-updated_at: "2027-01-01T13:19:00.556Z"
+updated_at: "2027-01-01T13:43:33.151Z"
 github:
   number: 31
   url: "https://github.com/Luis85/Minimap-Fork/pull/31"
   node_id: "PR_kwDOWhOD9c8AAAABcFdv3Q"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
@@ -27,7 +27,7 @@ github:
     - "stage:in-review"
     - "claimed"
   milestone: null
-  head_sha: "3ebabb68e832e6910465f8ba7c6ae0b35360ced9"
+  head_sha: "0da2a7fd4b6e9f82c8ed540b7a8a1ca510f20c87"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,23 +38,24 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 1
-    failing: 0
-    pending: 2
-    skipped: 0
-    failing_names: []
-  additions: 1093
-  deletions: 20
-  changed_files: 25
-  commits: 2
-  comments: 0
+    passing: 12
+    failing: 1
+    pending: 1
+    skipped: 7
+    failing_names:
+      - "Unit-Tests (Linux, 3/5)"
+  additions: 1493
+  deletions: 26
+  changed_files: 28
+  commits: 3
+  comments: 1
   closing_issues: []
   created_at: "2027-01-01T13:18:33Z"
-  updated_at: "2027-01-01T13:18:54Z"
+  updated_at: "2027-01-01T13:28:07Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T13:19:00.556Z"
+  synced_at: "2027-01-01T13:43:33.151Z"
 ---
 
 # Cloud-Aufträge über Codex und Claude Code im Desktop starten und prüfen
@@ -118,3 +119,7 @@ Die Ergebnisse der automatisierten Tests stehen in den GitHub-Checks. Die Live-A
 <!-- minimap-pr: pr-arbeit-codex1-cloud-sessions-4dac2e9 -->
 
 ## Kommentare
+
+## Kommentare auf GitHub
+
+- 2027-01-01 · Luis85 · [Abstimmung zum Session-Dienst in #30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282018154) und Ergeb ([Link](https://github.com/Luis85/Minimap-Fork/pull/31#issuecomment-8282036241))
