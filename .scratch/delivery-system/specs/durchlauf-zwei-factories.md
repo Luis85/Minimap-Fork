@@ -33,6 +33,8 @@ Zwei Cloud-Sessions in zwei Konten nehmen sich je ein kleines echtes Ticket und 
 | kosten/14 | Kosten abgezweigter Sessions stimmen | `ticket/kosten-14` | Die erfundene Fixture aus dem ersten Kriterium genügt. Das genannte Transkript liegt auf einem fremden Rechner; verlang keines vom Nutzer. Der Blocker kosten/12 liegt in `main`. |
 | whiteboards/14 | Eine beschädigte Datei leert die Seitenleiste nicht mehr | `ticket/whiteboards-14` | Das zweite Kriterium nennt drei Leser. Miss alle drei. |
 
+**Reserve,** nur in der Liste, wenn eines ausfällt: kosten/16 (zwei Rechner teilen nie dieselbe Kennung), Anspruch `ticket/kosten-16`. Hinweis: Dieselbe Kennung steht im Anspruch auf einen Pull Request (workflows/85); die Nutzung dort mitprüfen. `docs/agents/issue-tracker.md` ändern auch andere. Blocker und Code hat die Inbox geprüft.
+
 Repository ist der Fork. Die Basis, der Commit von `main` nach #472, kommt beim Start dazu.
 
 Die Rollendatei ist das Beispiel aus der Anleitung, mit dieser Aufgabe je Subfactory: „Nimmt das Oberste aus AUFTRAGSLISTE.md und liefert es nach references/factories.md des Skills session-channel.“
