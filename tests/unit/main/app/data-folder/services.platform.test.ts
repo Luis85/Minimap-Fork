@@ -5,13 +5,14 @@
 import { pathPlatform } from '@src/main/adapters/platform'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createSerially } from '@src/shared/util/serially'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { workflowState } from '@src/main/workflow'
 import { entryPath } from '@src/shared/brands'
 import { boardParts, mapParts, noWorkflowRuns } from '@tests/fakes/agent-board'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeGit } from '@tests/fakes/git'
 import { kitParts } from '@tests/fakes/project-kit'
 import { importParts } from '@tests/fakes/requirements-import'
@@ -46,11 +47,14 @@ const orders = kinds.flatMap((kind) => [
 /** Das Board dieser Welt, mit den Pfaden dieses Systems. */
 const boardHere = () => ({ ...boardParts(world.files), pathPlatform })
 
+const watching = (files: DataFolderWorld['files']) => ({ files, watcher: fakeFileWatcher(), log: { error: () => {} } })
+
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
     {
       board: boardHere(),
+      fileWatching: watching(world.files),
       projectKit: kitParts(world.files),
       projectMap: mapParts(boardHere()),
       reviewReading: { ...boardHere(), reviewSources: () => undefined },
@@ -69,6 +73,30 @@ const resolver = () =>
   )
 const callerOf = (one: (typeof kinds)[number] | 'owner'): ServiceCaller =>
   one === 'plugin' ? { kind: one, id: 'uhr' } : { kind: one }
+
+it.each(orders)(
+  '$kind folgt einem Ordner und einer Datei neben dem Besitzer, zuerst $first',
+  async ({ kind, first }) => {
+    const { environment } = world
+    const services = resolver()
+    const ending = new AbortController()
+    const heard = { listings: new Map<string, string>(), files: new Map<string, string>() }
+    for (const one of [first, first === 'owner' ? kind : ('owner' as const)]) {
+      const service = services.until(ending.signal, 'fileWatching', { caller: callerOf(one), environment })
+      if ('reason' in service) throw new Error(service.reason)
+      const keep = (into: Map<string, string>) => (value: unknown) => void into.set(one, JSON.stringify(value))
+      service.folder(entryPath('.scratch/offen/issues'), keep(heard.listings))
+      service.file(entryPath(HIDDEN), keep(heard.files))
+    }
+    await vi.waitFor(() => expect([heard.listings.size, heard.files.size]).toEqual([2, 2]), { timeout: 10_000 })
+    expect(heard.listings.get('owner')).toContain(SECRET_NAME)
+    expect(heard.listings.get(kind)).toContain('01-a.md')
+    expect(heard.listings.get(kind)).not.toContain(SECRET_NAME)
+    expect(heard.files.get(kind)).not.toContain(SECRET_TEXT)
+    ending.abort()
+    services.dispose()
+  }
+)
 
 it.each(orders)('owner und $kind nacheinander, zuerst $first', async ({ kind, first }) => {
   const { environment } = world
@@ -173,6 +201,7 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
   const services = composeEnvironmentServices(
     {
       board: parts,
+      fileWatching: watching(files),
       projectKit: kitParts(files),
       projectMap: { ...mapParts(parts), sources: () => ({ ...sources, git: { ...git, worktrees } }) as never },
       reviewReading: { ...parts, reviewSources: () => undefined },
