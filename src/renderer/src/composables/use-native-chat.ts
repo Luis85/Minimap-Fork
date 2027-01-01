@@ -39,7 +39,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const profileRefused = ref(false)
   const busy = ref(false)
   const refused = ref(false)
-  const reason = ref<NativeReason>()
+  const reason = ref<NativeReason | 'register'>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value)
   const connected = () =>
@@ -293,7 +293,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const result = await request(sessionId)
-      reason.value = 'reason' in result ? result.reason : undefined
+      reason.value = 'register' in result ? 'register' : 'reason' in result ? result.reason : undefined
       refused.value = 'reason' in result
       if ('value' in result) {
         feed.reset(result.value)
@@ -340,7 +340,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     draft,
     capabilities,
     profileRefused,
-    reason,
+    reason: computed(() => (reason.value === 'register' ? undefined : reason.value)),
+    registerFailure: computed(() => reason.value === 'register'),
     contextProblem,
     status,
     rows: feed.rows,

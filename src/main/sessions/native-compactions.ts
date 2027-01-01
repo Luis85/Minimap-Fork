@@ -12,6 +12,7 @@ import {
   openUnclear,
   refuseCompaction,
   requestCompaction,
+  restoredCompactions,
   settleUnclear,
   type CompactionBlock,
   type CompactionDone,
@@ -20,7 +21,7 @@ import {
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
-import type { NativeEntry } from './native-store'
+import { pendingCompaction, type NativeEntry } from './native-store'
 
 /** Was der Auftrag von der Session braucht. */
 interface CompactionSession {
@@ -51,7 +52,15 @@ export function nativeCompactions(
   now = Date.now
 ) {
   let requesting = false
-  const log = (): CompactionLog => entry.compactions ?? []
+  // Bis zur Wiederanbindung muss auch ein weiterer Neustart den offenen Auftrag erkennen.
+  // Nur die Anzeige sieht seinen Ausgang schon jetzt als unklar.
+  let interrupted = pendingCompaction(entry) ? restoredCompactions(entry.compactions, now()) : undefined
+  const log = (): CompactionLog => interrupted ?? entry.compactions ?? []
+  function attached() {
+    if (!interrupted) return
+    entry.compactions = interrupted
+    interrupted = undefined
+  }
 
   /** Führt das Protokoll nach einem angenommenen Ereignis; nennt einen neuen Abschluss. */
   function note(event: NativeEvent, previous: NativeSnapshot, next: NativeSnapshot): CompactionDone | undefined {
@@ -105,7 +114,7 @@ export function nativeCompactions(
   async function request(again = false): Promise<NativeReply<CompactionLog>> {
     if (!provider.compact) return { reason: 'unsupported' }
     if (again && !openUnclear(log())) return { reason: 'invalid' }
-    if (requesting || !session.idle()) return { reason: 'busy' }
+    if (interrupted || requesting || !session.idle()) return { reason: 'busy' }
     const denied = session.refusal()
     if (denied) return denied
     // Vor dem ersten `await` reserviert: Ein zweiter Klick wartet nicht, er wird abgewiesen.
@@ -121,6 +130,7 @@ export function nativeCompactions(
 
   /** Der Nutzer markiert einen unklaren Ausgang als erledigt; an den Anbieter geht nichts. */
   function done(): NativeReply<CompactionLog> {
+    if (interrupted) return { reason: 'busy' }
     const before = log()
     const next = settleUnclear(before)
     if (next === before) return { value: before }
@@ -133,5 +143,5 @@ export function nativeCompactions(
     return { value: next }
   }
 
-  return { note, request, done, list: (): NativeReply<CompactionLog> => ({ value: log() }) }
+  return { attached, note, request, done, list: (): NativeReply<CompactionLog> => ({ value: log() }) }
 }

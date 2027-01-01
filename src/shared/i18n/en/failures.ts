@@ -118,7 +118,7 @@ export const failures: FailuresMessages = {
   },
   stop: {
     register:
-      'Minimap could not save the session. Check free space and file permissions. If the problem persists, back up session-register.json and contact support. Do not delete the file.',
+      'Could not save your confirmation. Check free space and permissions, then restart Minimap. If the problem persists, back up session-register.json. Report the problem without attaching the file at github.com/MichaelKayos/Minimap/issues.',
     unresponsive: 'Chat not responding.',
     force: 'Force quit? Unsaved work may be lost.',
     unclear: 'The previous process could not be verified.',

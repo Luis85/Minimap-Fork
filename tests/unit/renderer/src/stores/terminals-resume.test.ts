@@ -111,7 +111,7 @@ describe('Fortsetzen einer nativen Session', () => {
 
   it('zeigt bei einem Speicherfehler den Hinweis zum Register', async () => {
     store.syncWithSessions([buildSession({ id: 'n', kind: 'native', location: 'nowhere', unclear: true })])
-    api.native.resume.mockResolvedValue({ reason: 'storage' })
+    api.native.resume.mockResolvedValue({ reason: 'storage', register: true })
     await store.resume(sid('n'))
     expect(useNoticesStore().notice?.text).toContain('session-register.json')
   })

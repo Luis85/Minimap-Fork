@@ -23,7 +23,7 @@ import type { SessionStatus } from '../../shared/session'
 import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
 import type { SessionService } from './session-service'
-import { unconfirmedTurn, type NativeEntry } from './native-store'
+import { pendingCompaction, unconfirmedTurn, type NativeEntry } from './native-store'
 
 /** Der Anbieter jeder CLI-Session: `claude agents` listet nur Sessions von Claude Code. */
 const CLI_PROVIDER = v.parse(providerId, DEFAULT_PROVIDER_ID)
@@ -49,7 +49,7 @@ export interface SessionEventSource {
 
 /** Was die Quelle von einer nativen Session liest; der Stand wird bei jedem Wechsel neu gelesen. */
 type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLink'> &
-  Partial<Pick<NativeEntry, 'cwd' | 'title' | 'lastActivity'>>
+  Partial<Pick<NativeEntry, 'cwd' | 'title' | 'lastActivity' | 'compactions'>>
 
 /** Beim erneuten Anhängen bleibt das alte Laufergebnis erhalten. Ein späteres bestätigtes
  * Schließen gilt für den aktuellen Prozess, auch wenn dieser keinen neuen Auftrag bekam. */
@@ -134,7 +134,7 @@ export function createSessionEvents({
           createdAt: entry.lastActivity
         },
         status,
-        status === 'ended' && unconfirmedEnd(entry.conversation),
+        status === 'ended' && (pendingCompaction(entry) || unconfirmedEnd(entry.conversation)),
         from === 'now' && status === 'free' && snapshot.phase === 'free'
       )
     }

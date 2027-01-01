@@ -1,5 +1,6 @@
 /** Der erste Eintrag einer Session im Register (`session-register.ts`), bevor der Anbieter etwas über sie sagt. */
-import type { AbsolutePath, SessionId } from '../../shared/brands'
+import * as v from 'valibot'
+import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 
 export type SessionStart = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
@@ -66,4 +67,24 @@ export type TerminalStart = {
   provider: string
   kind: 'shell' | 'terminal'
   owner: string
+}
+
+export function backgroundStart(
+  id: SessionId,
+  environment: string,
+  folder: string,
+  provider: string
+): SessionStart | undefined {
+  const root = v.safeParse(absolutePathSchema, environment)
+  const cwd = v.safeParse(absolutePathSchema, folder)
+  if (!root.success || !cwd.success) return
+  return {
+    handle: id,
+    provider,
+    kind: 'terminal',
+    place: { environment: root.output, cwd: cwd.output },
+    holder: 'external',
+    origin: { source: 'app' },
+    own: true
+  }
 }

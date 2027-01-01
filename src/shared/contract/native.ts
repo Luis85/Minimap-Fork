@@ -225,7 +225,7 @@ export const native = {
   }),
   resume: request('native.resume', {
     in: v.union([sessionId, v.strictObject({ sessionId, confirmLost: v.literal(true) })]),
-    out: current
+    out: v.union([current, v.strictObject({ reason: v.literal('storage'), register: v.literal(true) })])
   }),
   /** Setzt mit der Anmeldung fort, die das Konto jetzt hat; nur auf Klick (mehrere-konten/20, D22). */
   acceptLogin: request('native.accept-login', { in: sessionId, out: current }),

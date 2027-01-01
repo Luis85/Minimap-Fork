@@ -281,9 +281,11 @@ export const useTerminalsStore = defineStore('terminals', () => {
       .catch(() => undefined)
     if (!result || 'reason' in result)
       notices.showNotice(
-        result?.reason === 'storage' && session.unclear
+        result && 'register' in result
           ? m().failures.stop.register
-          : m().sessionDialogs.newSession.native.resumeFailed
+          : result?.reason === 'storage'
+            ? m().failures.newSession.storage
+            : m().sessionDialogs.newSession.native.resumeFailed
       )
     newFocusIntent()
     openReading(session.id)

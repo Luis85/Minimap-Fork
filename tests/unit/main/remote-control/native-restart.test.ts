@@ -28,15 +28,16 @@ it.each(['vollständig', 'weg', 'unlesbar', 'leer', 'ohne Zeile'])(
     if (state === 'ohne Zeile') saved.update(() => ({ format: 1, byEnvironment: {} }))
     const sessionRegister = register(saved, 20)
     const { send, resumed, begun } = await phone(data, sessionRegister)
-    expect(await send()).toEqual({ reason: 'busy' })
+    const blocked = state === 'unlesbar' || state === 'leer'
+    expect(await send()).toEqual({ reason: blocked ? 'register' : 'busy' })
     expect(sessionRegister.read.get(sessionId)?.lifecycle).toBe('unclear')
     expect(resumed).not.toHaveBeenCalled()
     expect(begun).not.toHaveBeenCalled()
 
     const result = await sessionRegister.commands.settle(sessionId, confirmedSession())
-    if (state === 'unlesbar' || state === 'leer') {
+    if (blocked) {
       expect(result).toBe('storage')
-      expect(await send()).toEqual({ reason: 'busy' })
+      expect(await send()).toEqual({ reason: 'register' })
       expect(resumed).not.toHaveBeenCalled()
       expect(begun).not.toHaveBeenCalled()
       return
@@ -96,4 +97,16 @@ it('hält den angebundenen Chat ohne laufenden Auftrag bis zum bestätigten Ruhe
   expect(await send()).toEqual({ value: true })
   expect(resumed).toHaveBeenCalledOnce()
   expect(begun).toHaveBeenCalledOnce()
+})
+
+it('erkennt den Lesefehler auch erst beim Freigabeversuch des Handys', async () => {
+  const { data, file } = await interrupted()
+  const read = vi.spyOn(file, 'read')
+  const next = register(file, 20)
+  const { send, resumed, begun } = await phone(data, next)
+  expect(await send()).toEqual({ reason: 'busy' })
+  read.mockReturnValue({ ok: false, reason: 'io' })
+  expect(await send()).toEqual({ reason: 'register' })
+  expect(resumed).not.toHaveBeenCalled()
+  expect(begun).not.toHaveBeenCalled()
 })

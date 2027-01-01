@@ -47,7 +47,7 @@ for (const turn of ['erste', 'zweite']) {
         const confirm = vi.spyOn(decision, 'confirm')
         const result = await found.value.resume(decision)
         if (state === 'unlesbar') {
-          expect(result).toEqual({ reason: 'storage' })
+          expect(result).toEqual({ reason: 'storage', register: true })
           expect(resume).not.toHaveBeenCalled()
         } else {
           expect(confirm).toHaveBeenCalledOnce()

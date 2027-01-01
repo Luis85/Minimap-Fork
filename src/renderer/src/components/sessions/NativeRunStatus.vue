@@ -21,7 +21,7 @@ const problem = computed(() => {
   const text = t.value
   if (props.disconnected) return text.error
   if (!props.refused) return undefined
-  if (props.reason === 'storage' && props.snapshot?.phase === 'ended') return messages.value.failures.stop.register
+  if (props.reason === 'storage') return messages.value.failures.newSession.storage
   if (props.reason === 'wrong-account') return text.loginChanged
   if (props.reason === 'signed-out') return text.accountChanged
   if (props.reason === 'missing-folder') return text.folderMissing

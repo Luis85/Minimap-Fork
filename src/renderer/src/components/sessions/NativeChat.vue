@@ -44,6 +44,7 @@ const activePane = computed(() => !props.pane || view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
 const problem = computed(() => {
   if (disconnected.value) return t.value.error
+  if (chat.registerFailure.value) return messages.value.failures.stop.register
   if (contextProblem.value) return messages.value.nativeReferences[contextProblem.value]
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })

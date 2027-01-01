@@ -88,7 +88,7 @@ export function conversationAccess({ environment, cwd }: NativeEntry, access: Na
 /** Nur das zuständige Fenster kann eine gescheiterte Freigabe beheben. Für andere bleibt der Chat belegt. */
 export async function resumeRefusal(service: SessionService, id: SessionId, decision?: SessionDecision) {
   const state = await service.commands.settle(id, decision)
-  if (state === 'storage' && decision?.current()) return { reason: 'storage' } as const
+  if (state === 'storage' && decision?.current()) return { reason: 'storage', register: true } as const
   if (state !== 'clear') return { reason: 'busy' } as const
 }
 

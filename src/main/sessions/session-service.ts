@@ -29,7 +29,11 @@ export function createSessionService(
   access?: StarterAccess
 ) {
   const { get, snapshot, subscribe } = book
-  const read = { get, snapshot, subscribe }
+  function registerBlocked(id: SessionId) {
+    const row = get(id)
+    return row?.lifecycle === 'unclear' && (!book.writable || book.processState(row) === 'unavailable')
+  }
+  const read = { get, snapshot, subscribe, registerBlocked }
   // Ein später Rückruf darf weder einen neuen Start noch ein stärkeres Ende überschreiben.
   const starts = new Map<SessionId, { generation: number; evidence: number }>()
   let generation = 0
@@ -223,7 +227,7 @@ export function createSessionService(
   }
   function native(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
     const row = book.start(input)
-    if (row.lifecycle === 'unclear' && !settled) return
+    if (row.lifecycle === 'unclear' && !(settled && book.wasIdleBinding(row))) return
     // Nach einem Absturz kennt manchmal nur der Verlauf den abgerissenen Lauf.
     // Ohne bestätigtes Ende im Register ist ein fehlender Schreiber keine Freigabe.
     if (status === 'ended' && unknown) {

@@ -93,11 +93,17 @@ export function unconfirmedTurn({ history, snapshot }: NativeEntry['conversation
   return first?.kind === 'connection-lost' && first.sequence === snapshot.sequence
 }
 
+/** Auch ohne neuen Lauf kann der Anbieter noch ins Gespräch schreiben. */
+export function pendingCompaction(entry: Pick<NativeEntry, 'compactions'>) {
+  return entry.compactions?.some((item) => item.state === 'requested') ?? false
+}
+
 // Ein gespeicherter Lauf beweist nach einem Neustart weder Erfolg noch eine aktuelle Freigabe.
 export function restored(entry: NativeEntry) {
   let { snapshot } = entry.conversation
   const last = entry.conversation.history.at(-1)
-  if (snapshot.phase !== 'active' && last?.events.length !== 0) return entry
+  const compacting = snapshot.phase === 'free' && pendingCompaction(entry)
+  if (snapshot.phase !== 'active' && last?.events.length !== 0 && !compacting) return entry
   for (const expired of expiredRequests(snapshot)) {
     const result = applyNativeEvent(snapshot, expired)
     if ('reason' in result) break
