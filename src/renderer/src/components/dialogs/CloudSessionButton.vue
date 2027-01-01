@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEnvironmentStore } from '../../stores/environment'
 import { ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import CloudSessionDialog from './CloudSessionDialog.vue'
@@ -13,6 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{ opened: [] }>()
 const t = useMessages()
 const visible = ref(false)
+const environment = useEnvironmentStore()
 
 function started() {
   visible.value = false
@@ -31,7 +33,13 @@ function started() {
   >
     {{ t.sessionDialogs.cloud.title }}
   </button>
-  <CloudSessionDialog v-if="visible" @keydown.stop @cancel="visible = false" @opened="started" />
+  <CloudSessionDialog
+    v-if="visible"
+    :key="environment.environment?.path"
+    @keydown.stop
+    @cancel="visible = false"
+    @opened="started"
+  />
 </template>
 
 <style scoped>

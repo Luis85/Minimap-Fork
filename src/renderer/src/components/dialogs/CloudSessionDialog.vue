@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { cloudTarget, cloudProblem } from '../../sessions/cloud-target'
 import { isCallRefusal } from '../../../../shared/cli-calls/types'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { isCloudRequest, type CloudAction } from '../../../../shared/sessions/cloud'
 import { useMessages } from '../../composables/use-i18n'
 import { useCloudStart } from '../../composables/use-direct-start'
+import { cloudIdentifier, useCloudTargetsStore } from '../../stores/cloud-targets'
+import CloudQuickActions from './CloudQuickActions.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -17,8 +19,9 @@ const start = useCloudStart()
 const kind = ref<CloudAction['kind']>('codex-start')
 const environment = ref('')
 const branch = ref('')
-const task = ref('')
-const url = ref('')
+const targets = useCloudTargetsStore()
+const identifiers = reactive({ codex: targets.recent.codex[0] ?? '', claude: targets.recent.claude[0] ?? '' })
+const targetField = useTemplateRef<HTMLInputElement>('targetField')
 // Beim Umschalten wartet jeder Entwurf auf seinen eigenen Anbieter.
 const drafts = reactive({ codex: '', claude: '' })
 const provider = computed(() => (kind.value.startsWith('codex-') ? 'codex' : 'claude'))
@@ -27,14 +30,15 @@ const unknown = ref(false)
 const refused = ref<string>()
 const locked = computed(() => pending.value || unknown.value)
 const starts = computed(() => kind.value === 'codex-start' || kind.value === 'claude-start')
-const attach = computed(() => kind.value === 'claude-attach')
+const fieldName = computed(() => (kind.value === 'claude-attach' ? 'url' : 'task'))
+const selected = computed(() => cloudIdentifier(provider.value, identifiers[provider.value]))
 
 const request = computed(() => ({
   cloud: cloudTarget(kind.value, {
     environment: environment.value,
     branch: branch.value,
-    url: url.value,
-    task: task.value
+    url: identifiers.claude,
+    task: identifiers.codex
   }),
   instanceId: provider.value,
   prompt: starts.value ? drafts[provider.value] : ''
@@ -48,6 +52,17 @@ const problem = computed(() => (valid.value ? undefined : cloudProblem(request.v
 watch(request, () => {
   refused.value = undefined
 })
+
+function pick(id: string) {
+  identifiers[provider.value] = id
+  targetField.value?.focus()
+}
+
+function forget(id: string) {
+  targets.forget(provider.value, id)
+  if (selected.value === id) identifiers[provider.value] = ''
+  targetField.value?.focus()
+}
 
 function field(name: string) {
   const invalid = problem.value === name
@@ -125,14 +140,26 @@ async function submit() {
         <span class="caption">{{ words.prompt }}</span>
         <textarea v-model="drafts[provider]" v-bind="field(kind)" rows="4"></textarea>
       </label>
-      <label v-else-if="attach" class="field">
-        <span class="caption">{{ words.url }}</span>
-        <input v-model="url" v-bind="field('url')" type="text" autocomplete="off" spellcheck="false" />
-      </label>
       <label v-else class="field">
-        <span class="caption">{{ words.task }}</span>
-        <input v-model="task" v-bind="field('task')" type="text" autocomplete="off" spellcheck="false" />
+        <span class="caption">{{ words[fieldName] }}</span>
+        <input
+          ref="targetField"
+          v-model="identifiers[provider]"
+          v-bind="field(fieldName)"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+        />
       </label>
+      <CloudQuickActions
+        v-if="!starts"
+        :targets="targets.recent[provider]"
+        :selected="selected"
+        :provider="provider"
+        :locked="locked"
+        @pick="pick"
+        @forget="forget"
+      />
       <p id="cloud-account" class="hint">{{ words.transfer }}</p>
       <p v-if="unknown" role="alert" class="error">{{ words.unknown }}</p>
       <p v-else-if="refused" role="alert" class="error">{{ refused }}</p>

@@ -10,6 +10,15 @@ export const sessionDialogs = {
   noAgentRole: 'Ohne vorgegebene Rolle',
   roleDetails: 'Vollständige Rollenanweisung',
   cloud: {
+    recent: {
+      codex: 'Letzte Codex-Aufträge',
+      claude: 'Letzte Claude-Sessions',
+      pick: (target: string) => `Ins Eingabefeld übernehmen: ${target}`,
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      copyFailed: 'Kopieren fehlgeschlagen. Versuche es erneut.',
+      forget: (target: string) => `${target} aus der Liste entfernen`
+    },
     'permission-required': 'Dieses Projekt erlaubt den Anbieter oder das Konto nicht.',
     'no-folder': 'Der Startordner fehlt.',
     'no-environment': 'Kein Projekt geöffnet.',
