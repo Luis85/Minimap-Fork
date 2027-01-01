@@ -1,0 +1,101 @@
+---
+schema_version: 3
+id: "pr-delivery-system-s-work-backlog-a62e594"
+title: "Delivery System S – Work Backlog Factory vom Wunsch bis zur Abnahme entwerfen"
+stage: "design"
+assignees:
+  - "Luis85"
+collaborators: []
+features:
+  - "delivery-system"
+tickets:
+  - ".scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md"
+claim:
+  status: "claimed"
+  since: "2027-01-01T17:15:48.249Z"
+blocked_by: []
+arbeitsstand: null
+branch: "delivery-system/s-work-backlog-factory"
+base: "delivery-system/v1"
+worktree: ".claude/worktrees/delivery-system-s-work-backlog-factory"
+created_at: "2027-01-01T17:15:48.249Z"
+updated_at: "2027-01-01T19:08:50.507Z"
+github: null
+---
+
+# Delivery System S – Work Backlog Factory vom Wunsch bis zur Abnahme entwerfen
+
+`pr-delivery-system-s-work-backlog-a62e594` · PR-Akte im Fork · Stufe `design`
+
+## Worum es geht
+
+**Was:** Der Entwurf zeigt, wie die Factory einen klaren Wunsch als Ticket mit lokalem Draft-PR aufnimmt und einen Worker nach dem hinterlegten Ablauf beauftragt. Der Mensch ordnet Epics und Features, der Orchestrator die Tickets darin.
+
+**Nutzen:** Wer im Work Backlog Arbeit einstellt, kann jederzeit sehen, warum gerade dieses Ticket läuft, was der Worker belegt hat und welche Entscheidung noch fehlt.
+
+**Outcome:** Annahme – am Beispiel eines CSV-Exports lässt sich der Weg vom Wunsch bis zur Abnahme ohne Suche in Agenten-Chats erklären. Während eine Antwort aussteht, kann der Worker andere Aufgaben übernehmen. Über eine Veröffentlichung auf GitHub entscheidet der Mensch je Ticket.
+
+```mermaid
+flowchart TD
+  I[Factory-Inbox] --> J[Journal und Klärung]
+  J -->|Auftrag und Feature klar| T[Ticket und lokaler Draft-PR]
+  J -->|Bezug unklar| F[Rückfrage im selben Faden]
+  F -->|geklärt| J
+  T --> K{Kriterien mit Quellen vollständig?}
+  K -->|nein| Q[Am Ticket nachfragen]
+  Q -->|Antwort einarbeiten| K
+  K -->|ja| O[Orchestrator wählt den nächsten Schritt]
+  O --> W[Worker setzt um]
+  W -->|Stand und Belege| P[Frischer Einsatz prüft nach neuer Auswahl]
+  P -->|erster Befund| O
+  P -->|erneuter Befund| B[Mensch erhält Stand und beide Befunde]
+  P -->|bestätigt| A[Mensch erhält Ergebnis und Urteil]
+```
+
+**Vorhaben:** Agenten und Mensch arbeiten über Minimap zusammen
+
+## Tickets
+
+- `.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md` · [Entwurf besprechen](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md) · offen
+
+## Von Hand prüfen
+
+- Einen konkreten Wunsch, eine unklare Nachricht und Feedback zu laufender Arbeit vergleichen.
+- Für denselben Wunsch einmal eine Regel aus dem Feature entfernen. Das Paar entsteht sofort und wartet auf Q17. Erst nach der Antwort darf der Worker umsetzen.
+- Die vorgeschlagene Besetzung vor Aktivierung ändern. Suche und Export müssen weiter denselben Ablauf verwenden.
+- Das erste Epic blockieren und während des Ersatzauftrags die Frage beantworten.
+- Eine nur lesende Worker-Vorlage auswählen und den betroffenen Schritt in der Vorschau prüfen.
+- Eine Prüfung mit Befund durchspielen. Nach einer Korrektur und einem weiteren Befund müssen Stand und beide Befunde vorliegen.
+- Den Weg vom Journal zum lokalen Draft-PR und zurück zum Ergebnis verfolgen.
+
+## Offen
+
+- Die Übernahme vorhandener Tickets mit gemeinsamem PR und die Rechte beim Wechsel einer Besetzung prüfen.
+- Die Änderungen bleiben im Fork `Luis85/Minimap-Fork`. Umsetzung und Merge sind nicht beauftragt.
+
+## Änderungen
+
+<details>
+<summary>Für Reviewer</summary>
+
+- [Work Backlog Factory](../../.scratch/delivery-system/specs/work-backlog-factory.md) beschreibt das erste Inkrement und seine Grenzen.
+- [Einrichtung und Vorschau](../../.scratch/delivery-system/specs/work-backlog-factory-konfiguration.md) zeigt die änderbaren Vorschläge für die Rollen eines gemeinsamen Ticket-Workflows. Der Orchestrator übernimmt [Kriterien mit Quellen](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md#was-im-ticket-steht).
+- [Beispieldurchlauf](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md) und [Software-Design](../../.scratch/delivery-system/specs/work-backlog-factory-architektur.md) zeigen die Auswahl, die getrennte Prüfung und den Wiederanlauf.
+- Der [gemeinsame Überblick](../../.scratch/delivery-system/spec.md) verbindet die Produktvision mit Projektchat, Session-Dienst und Factory. App, aktive Workflows und Teamkonfiguration bleiben unverändert.
+
+</details>
+
+## Prüfung
+
+<details>
+<summary>Prüfungen am Factory-Entwurf im Quellzweig</summary>
+
+- Der [Prüfplan](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md) enthält die offenen Kriterien für das Designreview.
+- Alle zehn Anforderungen sind mit dem Designticket verknüpft. Die fünf Designprüfungen und sechs Abnahmekriterien sind offen.
+- `npm run check:fast -- origin/delivery-system/v1` zur Einrichtung und Rollenzuordnung. 2.441 von 2.444 Tests bestanden, drei Zeitüberschreitungen. Beim [Nachlauf beider betroffenen Dateien](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md#comments) mit einem Worker bestanden alle 27 Tests mit unveränderten Zeitgrenzen. Die Prüfung mit `oxlint` war erfolgreich. Die Typprüfung entfiel für die reine Dokumentationsänderung.
+- `npm run quality:change -- --base origin/delivery-system/v1` hat die Änderung als Dokumentation erkannt und die Codeanalyse ausgelassen.
+- Die Angaben betreffen den Entwurf auf `delivery-system/s-work-backlog-factory`. Die [Prüfungen von PR 30](https://github.com/Luis85/Minimap-Fork/pull/30/checks) beziehen sich auf den Integrationsstand. Ein ausführbarer Factory-Workflow ist nicht Teil dieses Entwurfs.
+
+</details>
+
+## Kommentare
