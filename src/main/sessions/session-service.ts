@@ -224,9 +224,12 @@ export function createSessionService(
   function native(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
     const row = book.start(input)
     if (row.lifecycle === 'unclear' && !settled) return
-    if (status === 'ended' && unknown && row.writer)
-      book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
-    else if (status === 'ended') ended(row.id, 'harness', 'closed')
+    // Nach einem Absturz kennt manchmal nur der Verlauf den abgerissenen Lauf.
+    // Ohne bestätigtes Ende im Register ist ein fehlender Schreiber keine Freigabe.
+    if (status === 'ended' && unknown) {
+      if (row.writer || row.lifecycle !== 'ended')
+        book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+    } else if (status === 'ended') ended(row.id, 'harness', 'closed')
     else {
       if (row.lifecycle === 'ended') newStartForResume(row.id)
       book.change(row.id, { lifecycle: 'live', reason: undefined })

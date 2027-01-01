@@ -4,38 +4,71 @@ import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { confirmedSession, testSessionRegister } from '@tests/fakes/session-service'
+import { confirmedSession } from '@tests/fakes/session-service'
 import { shareable, shared } from './computer'
+import { interrupted, register } from './interrupted-native'
 
-it('lässt das Handy erst nach der Freigabe am Rechner einen abgerissenen nativen Chat fortsetzen', async () => {
-  const data = nativeAppData()
-  const file = storedFile(data, APP_FILES.sessionRegister)
-  const open = (pid: number) => {
-    const turnProcess = { pid, startedAt: pid, startOf: () => 'eins', exited: (old: number) => old !== pid }
-    return testSessionRegister({ ...file, turnProcess }, { error: vi.fn() })
-  }
-
-  const before = open(12)
-  const first = shareable({ data, sessionRegister: before })
-  const { sessionId, start } = await first.open()
-  await start()
-  expect(before.read.get(sessionId)?.activity).toBe('running')
-  // Nur die Registerdatei sichern. Weder den Lauf abschließen noch den Schreiber freigeben.
-  before.shutdown()
-
-  const sessionRegister = open(20)
+async function phone(data: ReturnType<typeof nativeAppData>, sessionRegister: ReturnType<typeof register>) {
   const provider = fakeNativeProvider('wait')
   const resumed = vi.spyOn(provider, 'resume')
   const begun = vi.spyOn(provider, 'start')
   const { chat } = await shared({ data, sessionRegister, provider })
   const { id } = (await chat.list())[0]!
   const send = async () => chat.send(id, 'Weiter', (await chat.read(id))!.sequence)
-  expect(await send()).toEqual({ reason: 'busy' })
-  expect(sessionRegister.read.get(sessionId)?.lifecycle).toBe('unclear')
-  expect(resumed).not.toHaveBeenCalled()
-  expect(begun).not.toHaveBeenCalled()
+  return { send, resumed, begun }
+}
 
-  expect(await sessionRegister.commands.settle(sessionId, confirmedSession())).toBe('clear')
+it.each(['vollständig', 'weg', 'unlesbar', 'leer', 'ohne Zeile'])(
+  'lässt das Handy erst nach der Freigabe am Rechner einen abgerissenen nativen Chat fortsetzen (Register %s)',
+  async (state) => {
+    const { data, file, sessionId } = await interrupted()
+    const saved = state === 'weg' ? storedFile(nativeAppData(), APP_FILES.sessionRegister) : file
+    if (state === 'unlesbar') vi.spyOn(saved, 'read').mockReturnValue({ ok: false, reason: 'io' })
+    if (state === 'leer') saved.update(() => ({}))
+    if (state === 'ohne Zeile') saved.update(() => ({ format: 1, byEnvironment: {} }))
+    const sessionRegister = register(saved, 20)
+    const { send, resumed, begun } = await phone(data, sessionRegister)
+    expect(await send()).toEqual({ reason: 'busy' })
+    expect(sessionRegister.read.get(sessionId)?.lifecycle).toBe('unclear')
+    expect(resumed).not.toHaveBeenCalled()
+    expect(begun).not.toHaveBeenCalled()
+
+    const result = await sessionRegister.commands.settle(sessionId, confirmedSession())
+    if (state === 'unlesbar' || state === 'leer') {
+      expect(result).toBe('storage')
+      expect(await send()).toEqual({ reason: 'busy' })
+      expect(resumed).not.toHaveBeenCalled()
+      expect(begun).not.toHaveBeenCalled()
+      return
+    }
+    expect(result).toBe('clear')
+    expect(await send()).toEqual({ value: true })
+    expect(resumed).toHaveBeenCalledOnce()
+    expect(begun).toHaveBeenCalledOnce()
+  }
+)
+
+it('behält eine gespeicherte Freigabe trotz unbekanntem Lauf im Verlauf beim nächsten Neustart', async () => {
+  const { data, file, sessionId } = await interrupted()
+  const second = register(file, 20)
+  await phone(data, second)
+  expect(await second.commands.settle(sessionId, confirmedSession())).toBe('clear')
+  second.shutdown()
+  const third = register(file, 30)
+  const { send, resumed, begun } = await phone(data, third)
+  expect(await send()).toEqual({ value: true })
+  expect(resumed).toHaveBeenCalledOnce()
+  expect(begun).toHaveBeenCalledOnce()
+})
+
+it('setzt einen ruhenden Chat auch ohne Registerdatei ohne Rückfrage fort', async () => {
+  const data = nativeAppData()
+  const first = shareable({ data, mode: 'complete' })
+  const { start } = await first.open()
+  await start()
+  await first.sessions.shutdown()
+  const sessionRegister = register(storedFile(data, APP_FILES.sessionRegister), 20)
+  const { send, resumed, begun } = await phone(data, sessionRegister)
   expect(await send()).toEqual({ value: true })
   expect(resumed).toHaveBeenCalledOnce()
   expect(begun).toHaveBeenCalledOnce()
