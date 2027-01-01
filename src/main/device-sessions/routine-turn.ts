@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { targets } from '../../shared/provider-settings'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { routineProviders, type RoutineConfig, type RoutineRun } from '../../shared/remote/routines'
@@ -73,13 +74,12 @@ const valid = (text: string) => !!text.trim() && text.length <= 16000 && !hasCre
 interface Request extends RoutineTask {
   sessionId: SessionId
   prompt: string
-  model: string | undefined
-  capabilityProfile: TurnInput['capabilityProfile']
-  effort: TurnInput['effort']
+  role: NonNullable<Awaited<ReturnType<typeof roleOf>>>
 }
 
 async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
-  const { root, config, run, prompt, model, effort, sessionId, signal } = request
+  const { root, config, run, prompt, role, sessionId, signal } = request
+  const { model, effort, capabilityProfile } = role
   const id = instance(parts, root, config.provider)
   if (!id) return blocked
   const account = id === 'gemini' || id === 'ollama' ? undefined : id
@@ -96,7 +96,7 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
   const input: TurnInput = {
     cwd: root,
     session: { kind: 'new', id: sessionId },
-    capabilityProfile: request.capabilityProfile,
+    capabilityProfile,
     ephemeral: true,
     agentId: config.agent || id,
     threadId: run.id,
@@ -109,10 +109,12 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
   }
   if (!allowed()) return blocked
   const reply = await parts.lease(sessionId, async () => {
-    if (!allowed()) return
+    // Während der Konto- oder Platzprüfung kann das Profil seine Freigabe verlieren.
+    if (config.agent && !isDeepStrictEqual(role, await roleOf(parts, request))) return null
+    if (!allowed()) return null
     return parts.readRoutineReply(provider.turns, input, signal)
   })
-  if (!allowed()) return blocked
+  if (reply === null || !allowed()) return blocked
   return reply && valid(reply) ? { status: 'done', result: reply } : failed
 }
 
@@ -129,12 +131,5 @@ export async function routineTurn(parts: TurnParts, task: RoutineTask): Promise<
   if (hasCredentials(prompt)) return blocked
   // Vor dem Wechsel vom Studio hatte Claude keinen Projektzugriff. Erst nach erneutem Speichern starten.
   if ((config.provider ?? 'claude-code') === 'claude-code' && !config.capabilityProfile) return blocked
-  return agentTurn(parts, {
-    ...task,
-    sessionId,
-    prompt,
-    model: role.model,
-    effort: role.effort,
-    capabilityProfile: role.capabilityProfile
-  })
+  return agentTurn(parts, { ...task, sessionId, prompt, role })
 }

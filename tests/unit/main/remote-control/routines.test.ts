@@ -440,3 +440,36 @@ it('erteilt alten Claude-Aufträgen keinen stillen Projektzugriff', async () => 
   expect(prompts).toEqual([])
   service.dispose()
 })
+
+it.each(['Konto', 'Startplatz'])('prüft das Profil nach dem Warten auf %s erneut', async (phase) => {
+  const fields = editableProfile()
+  fields.capabilityProfile = 'workspace'
+  const revoke = vi.fn(() => {
+    fields.capabilityProfile = 'read-only'
+  })
+  const { service, target, latest, prompts, publish } = await setup(
+    { ...config, agent: 'worker', capabilityProfile: 'workspace' },
+    {
+      agents: () => ({ read: async () => ({ value: { version: '1', fields } }) }),
+      accounts: {
+        of: () => v.parse(instanceId, 'claude'),
+        stopIn: () => undefined,
+        async hold() {
+          if (phase === 'Konto') revoke()
+          return undefined
+        }
+      },
+      lease: (_id, work) => {
+        if (phase === 'Startplatz') revoke()
+        return work()
+      }
+    }
+  )
+  await service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(revoke).toHaveBeenCalledOnce()
+  expect((await latest())?.status).toBe('blocked')
+  expect(prompts).toEqual([])
+  expect(publish).not.toHaveBeenCalled()
+  service.dispose()
+})
