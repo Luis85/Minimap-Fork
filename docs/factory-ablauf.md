@@ -71,14 +71,20 @@ Solange Minimap keine Liste über mehrere Features führt, liegt sie als gemeins
 
 Ein Umsetzer nimmt das oberste Ticket, das frei ist und das er auf seinem Rechner belegen kann. Überspringt er eines, sagt er warum. Er hat höchstens eines in Arbeit.
 
-Der Push entscheidet, wer es hat. Der Umsetzer beginnt auf dem neuesten `main`, setzt im Ticket `**Status:** claimed` und schiebt diesen eigenen Commit hoch:
+Der Push entscheidet, wer es hat. Der Umsetzer beginnt auf dem neuesten `main`, setzt im Ticket `**Status:** claimed` und schiebt diesen eigenen Commit hoch. In der Commit-Nachricht steht eine Zufallszahl, damit zwei Sessions nie denselben Commit erzeugen:
 
 ```bash
 B=ticket/<bereich>-<nn>
 git push origin HEAD:refs/heads/$B
 ```
 
-Liegt auf dem Branch schon ein anderer Commit, lehnt Git ab: vergeben, das nächste nehmen. Bricht die Verbindung ab, zeigt `git ls-remote origin refs/heads/$B`, ob dort der eigene Commit steht. Danach meldet der Umsetzer es der Inbox, die ihn in die Liste einträgt. Im Zweifel gilt der Branch, nicht die Liste. Für das nächste Ticket braucht niemand einen neuen Auftrag. Was die eigene Session darf (pushen, Entwürfe öffnen), gibt der Nutzer ihr einmal frei.
+Lehnt Git ab oder bricht die Verbindung ab, zeigt `git ls-remote origin refs/heads/$B`, was dort steht:
+
+- der eigene Commit: genommen;
+- ein anderer: vergeben, das nächste nehmen;
+- nichts: Der Push selbst ist gescheitert, etwa weil das Recht fehlt. Dann dem Nutzer melden und nicht weitergehen, sonst überspringt der Umsetzer die ganze Liste.
+
+Ein Ticket, das in einem Paket steht, ist nicht einzeln zu haben. Danach meldet der Umsetzer es der Inbox, die ihn in die Liste einträgt. Im Zweifel gilt der Branch, nicht die Liste. Für das nächste Ticket braucht niemand einen neuen Auftrag. Was die eigene Session darf (pushen, Entwürfe öffnen), gibt der Nutzer ihr einmal frei.
 
 ## 5. Liefern
 
@@ -93,7 +99,7 @@ Liegt auf dem Branch schon ein anderer Commit, lehnt Git ab: vergeben, das näch
 
 Fehlt unterwegs eine Entscheidung, stellt der Umsetzer genau eine Frage mit Empfehlung, baut alles Unabhängige fertig, sichert und nimmt das nächste Ticket. Die Inbox holt die Antwort und ordnet das Ticket wieder oben ein.
 
-Schweigt ein Umsetzer, also 24 Stunden ohne Push und Meldung, fragt die Inbox nach. Nach weiteren 24 Stunden gibt sie das Ticket frei. Der Branch bleibt; wer übernimmt, arbeitet darauf weiter und sagt es der Inbox.
+Schweigt ein Umsetzer vier Stunden, also ohne Push und Meldung, fragt die Inbox nach. Bleibt auch das vier Stunden ohne Antwort, fragt sie den Nutzer und gibt das Ticket frei, wenn er zustimmt. Der Branch bleibt; wer übernimmt, arbeitet darauf weiter und sagt es der Inbox.
 
 Wartet die Prüfung auf mehr Pull Requests, als Umsetzer arbeiten, hilft ein freier Umsetzer beim Prüfen, statt Neues zu beginnen. Sonst wächst nur der Stapel.
 
