@@ -30,6 +30,7 @@ Stand 01.01.2027, 20:55 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 
 | Ticket | Worauf |
 | --- | --- |
+| **Factory-Ziel:** workflow-board/102 (Ticketfolge auf Klick teilen) | 101, danach der Weg bei geschütztem main vom Architekten |
 | **Factory-Ziel:** remote-control/314 und 540 | gemeinsamer Entwurf von UX |
 | **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
