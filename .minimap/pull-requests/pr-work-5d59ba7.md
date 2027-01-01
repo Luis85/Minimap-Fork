@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "work"
-base: "main"
+base: "feature/session-dienst"
 worktree: "."
 created_at: "2027-01-01T16:06:21.239Z"
 updated_at: "2027-01-01T16:10:59.652Z"
