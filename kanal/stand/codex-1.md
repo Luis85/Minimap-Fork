@@ -1,1 +1,1 @@
-(2027-01-01 13:04 UTC) Cloud-Desktop auf arbeit/codex1-cloud-sessions 3ebabb68e8 gemeldet, Konzept und Bedienweg in docs/cloud-sessions.md. Live-Abnahme offen. #428 bleibt unverändert auf c1e410b8b5.
+(2027-01-01 14:09 UTC) Cloud-Sessions im Fork #31 auf 0974ad8425, CI grün. Übergabe an Session-Dienst #30 und #32 lokal geprüft und abgestimmt. Live-Abnahme im Abo offen.
