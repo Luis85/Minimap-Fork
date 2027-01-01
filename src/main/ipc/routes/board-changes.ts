@@ -76,7 +76,9 @@ function changesOf(operations: AgentOperationParts): Asks {
     restore: to(change.boardRestoreTicket, none),
     addReference: to(change.boardAddReference, ({ path }) => ({ path })),
     removeReference: to(change.boardRemoveReference, ({ path }) => ({ path })),
-    linkSession: to(change.boardLinkSession, ({ sessionId, stage }) => ({ session: sessionId, column: stage })),
+    linkSession: to(change.boardLinkSession, ({ sessionId, stage, linked }) => ({
+      ...{ session: sessionId, column: stage, linked }
+    })),
     unlinkSession: to(change.boardUnlinkSession, ({ sessionIds }) => ({ sessions: sessionIds }))
   }
 }

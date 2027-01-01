@@ -405,6 +405,12 @@
       "beside": "abouts.linked"
     },
     {
+      "way": "GET /agent-links/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "abouts.ofAgent"
+    },
+    {
       "way": "POST /publish",
       "right": "start",
       "within": "projects",

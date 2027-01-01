@@ -25,7 +25,7 @@ import {
   isLiveSession,
   isOpenWork,
   isReviewColumn,
-  linkedSessions,
+  sessionsAtWork,
   openBlockers,
   sessionLookup
 } from '../workflow/board'
@@ -242,7 +242,7 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
   const claim = ticketClaim(ticket, find)?.reason ?? (inside.some(isLiveSession) ? 'live' : undefined)
   const deciding = input.deciding ?? []
   const holds = (session: QueueSession) => isWorkingSession(session) || deciding.includes(session.id)
-  const working = inside.some(holds) || linkedSessions(ticket, find).some(holds)
+  const working = inside.some(holds) || sessionsAtWork(ticket, find).some(holds)
   return stateOf(ticket, { input, column, worktree, claim, working })
 }
 

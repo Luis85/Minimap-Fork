@@ -2,7 +2,7 @@
  * Schreibt Tickets des Boards: ändern und anlegen (mit Bildern). Die
  * Warteschlange der Nummern steht in `board.ts`, das Lesen eines Eintrags in `entries.ts`.
  */
-import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
+import { type AbsolutePath, childEntry, type EntryPath, type SessionId } from '../../shared/brands'
 import { fileProblem, type FileProblem } from '../../shared/file-problem'
 import type { Language } from '../../shared/i18n'
 import {
@@ -21,7 +21,7 @@ import { isFolderName, listedTicket } from '../../shared/workflow/board-folders'
 import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import { gitFolder } from '../../shared/git/worktrees'
-import { looseFrom, ticketId, withTicketSessions } from './board-sessions'
+import { looseFrom, namedTickets, needsBoard, rowForLink, ticketId, withTicketSessions } from './board-sessions'
 import { checkRoot, featureReader } from './read'
 import { numbersKey, type BoardWrite } from './board'
 import { checkReference, namesIn, readEntry, writeOutcome } from './entries'
@@ -136,6 +136,55 @@ export async function updateTicket(
 
 type TicketRefusal = Extract<TicketWriteResult, { kind: 'refused' }>['reason']
 
+/** Löst, was der Rechner sich zu diesen Sessions am Ticket merkt; `false`: Es ließ sich nicht speichern. */
+async function releaseRows(write: BoardWrite, ticket: Ticket, sessionIds: readonly SessionId[]): Promise<boolean> {
+  const { state, files, environmentPath, config } = write
+  if (!state.sessions) return true
+  const own = { id: ticketId(ticket), title: ticket.title }
+  const rows = state.sessions.of(environmentPath).filter(({ session }) => sessionIds.includes(session))
+  let targets = [own]
+  if (needsBoard('ticket', own, rows)) {
+    const worktrees = state.worktreesOf?.(environmentPath) ?? []
+    const log = { error: () => undefined }
+    const board = await readBoard(state.readWorkflow, files, environmentPath, config.root, worktrees, log)
+    // Ohne lesbares Board bleibt, was vielleicht einem anderen Ticket gehört.
+    const others = board.problem === undefined ? namedTickets(board.tickets) : rows
+    targets = [own, ...others.filter(({ id }) => id !== own.id)]
+  }
+  return state.sessions.unlink(environmentPath, looseFrom('ticket', own, sessionIds, targets))
+}
+
+/**
+ * Ob die Session vor dem Schreiben schon in der Datei steht, in irgendeiner Fassung, oder am Ticket arbeitet. Auch eine
+ * Fassung, die sich nicht lesen lässt, zählt: Dann hält die Session das Ticket.
+ */
+async function alreadyLinked({ state, files, environmentPath }: BoardWrite, ticket: Ticket, id: SessionId) {
+  const { sessions, onlyLinked = [] } = withTicketSessions(ticket, state.sessions?.of(environmentPath) ?? [])
+  if (ticket.sessions.includes(id) || (sessions.includes(id) && !onlyLinked.includes(id))) return true
+  const copies = (state.worktreesOf?.(environmentPath) ?? []).map(({ path }) => gitFolder(path))
+  const inFiles = await Promise.all(
+    [environmentPath, ...copies].map(async (base) => {
+      const read = await files.readText(base, ticket.path)
+      if ('reason' in read) return read.reason !== 'missing'
+      return !!readTicket(ticket.path, read.text, read.version)?.sessions.includes(id)
+    })
+  )
+  return inFiles.includes(true)
+}
+
+/**
+ * Hält auf dem Rechner fest, was die Änderung an den Verknüpfungen bedeutet (remote-control/536). `false`: Es ließ sich
+ * nicht speichern. Bei einer bloßen Verknüpfung zählt das nicht: Ohne die Zeile hält sie das Ticket, statt es für einen
+ * zweiten Schreiber offen zu lassen.
+ */
+async function rowsSaved(write: BoardWrite, ticket: Ticket, change: Change, known: boolean): Promise<boolean> {
+  if (change.kind === 'unlinkSession') return releaseRows(write, ticket, change.sessionIds)
+  const { state, environmentPath } = write
+  if (change.kind !== 'linkSession' || !state.sessions) return true
+  const row = rowForLink(ticket, { ...change, known }, state.sessions.of(environmentPath))
+  return !row || state.sessions.link(environmentPath, [row]) || row.linked === true
+}
+
 /**
  * Der Helfer für Tickets: ändert Frontmatter und Text des Tickets `path`
  * (relativ zur Umgebung, `ticketEntry`) mit `applyTicketChange`, in einem
@@ -157,6 +206,7 @@ export async function writeTicket(
   const { files, environmentPath, config, language } = write
   const { sessions } = write.state
   let refused: TicketRefusal | undefined
+  let known = false
   const base = copy ?? environmentPath
   const marked = (ticket: Ticket | undefined): Ticket | undefined =>
     ticket && copy !== undefined ? { ...ticket, worktree: copy } : ticket
@@ -172,6 +222,7 @@ export async function writeTicket(
         refused = 'outside'
         return undefined
       }
+      if (change.kind === 'linkSession') known = await alreadyLinked(write, ticket, change.sessionId)
       const facts = await gatherFacts(write, ticket, change, copy)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
       if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text, text))) {
@@ -188,10 +239,7 @@ export async function writeTicket(
   switch (outcome.kind) {
     case 'saved': {
       const ticket = readTicket(path, outcome.text, outcome.version)!
-      if (change.kind === 'unlinkSession') {
-        const gone = looseFrom('ticket', { id: ticketId(ticket), title: ticket.title }, change.sessionIds)
-        if (sessions?.unlink(environmentPath, gone) === false) return { kind: 'failed', ...fileProblem('failed', path) }
-      }
+      if (!(await rowsSaved(write, ticket, change, known))) return { kind: 'failed', ...fileProblem('failed', path) }
       return { kind: 'saved', ticket: shown(ticket)! }
     }
     case 'changed':

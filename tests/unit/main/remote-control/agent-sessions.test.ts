@@ -2,6 +2,7 @@
 import { expect, it, vi } from 'vitest'
 import { identityOf } from '@src/shared/remote/rows'
 import type { RemoteRow } from '@src/shared/remote'
+import { agentLinksPath } from '@src/shared/remote/about'
 import type { ImplOf } from '@src/shared/capabilities'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 import { computer, inTerminal, root } from './computer'
@@ -170,4 +171,32 @@ it('ändert am Lauf nichts und bleibt nach Umbenennen und Archivieren', async ()
   expect(sources.sessionAgents.of(key)).toBe(DESIGN)
   const renamed = { ...target!, title: 'Neuer Name', archived: true }
   expect(sources.sessionAgents.of(identityOf(renamed))).toBe(DESIGN)
+})
+
+it('fasst zusammen, womit die Chats eines Agenten verknüpft sind, und liest die Ziele dafür einmal (536)', async () => {
+  const { assign, own, cli, device, sources, sessions, chat } = await setUp()
+  const carrying = sessions.overview.list(root).sessions[0]!.id
+  const { links } = sources
+  const session = (await chat.list()).find(({ id }) => id === own)!
+  const project = session.projectId ?? session.home!
+  const targets = vi.spyOn(links.places, 'targets').mockResolvedValue({
+    unread: [],
+    targets: [
+      { kind: 'ticket', id: 'chat/01', title: 'Eins', sessions: [carrying] },
+      { kind: 'epic', id: 'handy', title: 'Handy', sessions: ['fremd'] }
+    ]
+  })
+  const read = async (address: string, at = project) => {
+    const { status, data } = await device.call(agentLinksPath(at, address))
+    return status === 200 ? (JSON.parse(data) as object) : status
+  }
+  expect(await read(DESIGN)).toEqual({ links: [] })
+  await assign([own, cli[0]!], DESIGN)
+  expect(await read(DESIGN)).toEqual({
+    links: [{ kind: 'ticket', id: 'chat/01', title: 'Eins', working: true, session: own }]
+  })
+  expect(targets).toHaveBeenCalledOnce()
+  expect(await read(REVIEW)).toEqual({ links: [] })
+  expect(await read(DESIGN, crypto.randomUUID())).toBe(404)
+  expect((await device.call(`/agent-links/${project}/`)).status).toBe(400)
 })

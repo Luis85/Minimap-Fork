@@ -128,10 +128,11 @@ async function aboutAfter(providerId: string, reports: readonly object[], pages:
   const abouts = remoteAbouts({
     sources: {},
     targetOf: () => target as never,
-    links: { of: async () => undefined, look: async () => undefined },
+    links: { of: async () => undefined, ofEach: async () => undefined, look: async () => undefined },
     named: async () => undefined,
     chatsOf: () => [],
     sessions: { relations: () => ({ value: [] }) },
+    agents: {} as never,
     pagesOf: async () => pages,
     workOf: async () => undefined,
     chatAt: () => ({ snapshot, entry: { conversation: { snapshot, history } } }) as never,
@@ -140,6 +141,8 @@ async function aboutAfter(providerId: string, reports: readonly object[], pages:
   })
   return abouts.readAtOnce('chat')
 }
+const none = async () => undefined
+const noAbouts = { readAtOnce: none, read: none, linked: none, ofAgent: none }
 const usageAfter = async (...given: Parameters<typeof aboutAfter>) => (await aboutAfter(...given))?.usage
 
 it('nennt, was sein Agent angelegt hat, nur solange sein Projekt offen ist (remote-control/255)', async () => {
@@ -221,7 +224,7 @@ it('liest über den Server jedes gekoppelte Gerät; dauert das Kontingent, fragt
   const slow = new Promise<void>((resolve) => (ready = resolve))
   const { call } = await pairedDevice(
     fakeRemoteChat({
-      abouts: { readAtOnce: async () => about, read: () => slow.then(() => about), linked: async () => undefined }
+      abouts: { ...noAbouts, readAtOnce: async () => about, read: () => slow.then(() => about) }
     }),
     cleanups
   )
@@ -242,13 +245,19 @@ describe('die Verknüpfungen (remote-control/238)', () => {
     const { chat, sessions, windows } = await computer({ sources: { links } })
     const path = absolutePath('/root')
     const { id: session } = sessions.overview.list(path).sessions[0]!
-    await links.places.link(path, ticket, { sessionId: session, providerId: 'fake', accountId: 'a' })
+    await links.places.link(path, [{ ...ticket, working: true }], {
+      sessionId: session,
+      providerId: 'fake',
+      accountId: 'a'
+    })
     return { chat, links, windows, row: (await chat.list())[0]! }
   }
 
   it('nennt sie im Blatt und liest nur, womit dieser Chat verknüpft ist', async () => {
     const { chat, row } = await linked()
-    expect((await chat.abouts.readAtOnce(row.id))?.links).toEqual([{ ...ticket, title: 'Eins', by: 'human' }])
+    expect((await chat.abouts.readAtOnce(row.id))?.links).toEqual([
+      { ...ticket, title: 'Eins', working: true, by: 'human' }
+    ])
     expect(await chat.abouts.linked(row.id, ticket)).toEqual({
       ...{ title: 'chat/01', text: 'Text' },
       sessions: [row.id]
@@ -279,7 +288,7 @@ describe('die Verknüpfungen (remote-control/238)', () => {
 
   it('nimmt am Server nur richtig geschriebene Adressen an', async () => {
     const look = vi.fn(async () => ({ title: 'Eins', text: 'Text' }))
-    const known = { readAtOnce: async () => undefined, read: async () => undefined, linked: look }
+    const known = { ...noAbouts, linked: look }
     const { call } = await pairedDevice(fakeRemoteChat({ abouts: known }), cleanups)
     const session = crypto.randomUUID()
     expect((await call(linkedPath(session, ticket))).status).toBe(200)

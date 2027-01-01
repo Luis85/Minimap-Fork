@@ -252,11 +252,13 @@ describe('sessionTicket', () => {
     const open = ticket('04')
     expect(sessionTicket(sid('s2'), [open], [alpha], [{ sessionId: sid('s2'), path: open.path }])).toEqual({
       kind: 'failed',
-      label: 'Alpha #04'
+      label: 'Alpha #04',
+      link: { sessionId: 's2', path: open.path }
     })
     expect(sessionTicket(sid('s2'), [], [alpha], [{ sessionId: sid('s2'), path: 'weg.md' }])).toEqual({
       kind: 'failed',
-      label: 'weg.md'
+      label: 'weg.md',
+      link: { sessionId: 's2', path: 'weg.md' }
     })
   })
 
@@ -276,8 +278,8 @@ describe('sessionTicket', () => {
 
   it('gescheitert am Feature: sein Name, oder der Ordner, wenn es fehlt (sessions/54)', () => {
     const link = { sessionId: sid('s5'), path: alpha.path, feature: true as const }
-    expect(sessionTicket(sid('s5'), [], [alpha], [link])).toEqual({ kind: 'failed', label: 'Alpha' })
-    expect(sessionTicket(sid('s5'), [], [], [link])).toEqual({ kind: 'failed', label: alpha.path })
+    expect(sessionTicket(sid('s5'), [], [alpha], [link])).toEqual({ kind: 'failed', label: 'Alpha', link })
+    expect(sessionTicket(sid('s5'), [], [], [link])).toEqual({ kind: 'failed', label: alpha.path, link })
   })
 
   it('nennt ein unbekanntes Feature bei seiner ID', () => {

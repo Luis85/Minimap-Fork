@@ -53,7 +53,7 @@ Ein Werkzeug für den eigenen Chat mit drei Aufgaben: verknüpfen, auflisten, l�
   - Prüfung: standard · Unit-Test je Art
 - [x] Das Werkzeug wirkt nur auf den eigenen Chat. Eine andere Session ist nicht wählbar.
   - Prüfung: critical · Unit-Test
-- [x] Eine Session kann an mehreren Zielen verschiedener Art hängen. Wo heute nur eines erlaubt ist (Ticket oder Feature, Schreibziel), erfährt der Agent, was ersetzt würde, und ersetzt nur ausdrücklich.
+- [x] Eine Session kann an mehreren Zielen verschiedener Art hängen. Wo heute nur eines erlaubt ist (Ticket oder Feature, Schreibziel), erfährt der Agent, was ersetzt würde, und ersetzt nur ausdrücklich. (Seit 536 stehen Tickets und Features nebeneinander; nur ein Schreibziel wird noch ersetzt.)
   - Prüfung: critical · Unit-Test
 - [x] Was der Mensch verknüpft hat, löst oder ersetzt ein Agent nicht ohne Rückfrage.
   - Prüfung: critical · Unit-Test
