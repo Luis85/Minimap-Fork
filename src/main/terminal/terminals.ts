@@ -200,6 +200,10 @@ export function createTerminals({
       forget: () => attempts.delete(attempt),
       busy: detachIncomplete,
       admit(target, generation) {
+        const onDiscovered = (handle: SessionId) => {
+          ptyParts.discovered?.(sessionId, handle)
+          changed()
+        }
         const existing = attachedRuntime(sessionId)
         const effects = dispatch(
           {
@@ -212,7 +216,7 @@ export function createTerminals({
           (effect) =>
             openAttachPty(
               ptyParts,
-              target.discoverSessionId ? { ...target, onDiscovered: () => changed() } : target,
+              target.discoverSessionId ? { ...target, onDiscovered } : target,
               { ...effect, connection: steps.connection },
               asking,
               dispatchTerminal

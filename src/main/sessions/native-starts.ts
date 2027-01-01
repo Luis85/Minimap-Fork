@@ -17,7 +17,12 @@ async function discard(store: Store, item: Item) {
 }
 
 /** Der erste Auftrag benutzt dasselbe Startprotokoll wie ein Folgeauftrag. */
-async function deliver<T extends object>(item: Item, commandId: string | undefined, send: () => Promise<T>) {
+async function deliver<T extends object>(
+  item: Item,
+  commandId: string | undefined,
+  send: () => Promise<T>,
+  onUnclear?: (error: unknown) => void
+) {
   const recorded = () =>
     commandId !== undefined && item.entry.conversation.history.some((turn) => turn.commandId === commandId)
   try {
@@ -25,7 +30,10 @@ async function deliver<T extends object>(item: Item, commandId: string | undefin
     if ('reason' in reply && reply.reason === 'storage' && recorded()) return { reason: 'unclear' } as const
     return reply
   } catch (error) {
-    if (recorded()) return { reason: 'unclear' } as const
+    if (recorded()) {
+      onUnclear?.(error)
+      return { reason: 'unclear' } as const
+    }
     throw error
   }
 }
@@ -53,6 +61,10 @@ export const nativeStarts = {
   discard,
   send: sendNative
 }
-export function sendNative(...args: Parameters<typeof startNative>) {
-  return deliver(args[0], args[1].commandId, () => startNative(...args))
+export function sendNative(
+  item: Item,
+  draft: Parameters<typeof startNative>[1],
+  options: Parameters<typeof startNative>[2] & { onUnclear?: (error: unknown) => void }
+) {
+  return deliver(item, draft.commandId, () => startNative(item, draft, options), options.onUnclear)
 }

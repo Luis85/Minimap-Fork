@@ -92,6 +92,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     prepareSession: sessionRegister.commands.prepareTerminal,
     trackSession: sessionRegister.reports.terminal,
     sessionStarted: sessionRegister.reports.background,
+    discovered: sessionRegister.reports.discovered,
     runtime: runtimes.terminal,
     runtimeEnvironment: (owner) => late.get('windows').registry.environmentOf(owner)?.path,
     ownership,

@@ -119,13 +119,18 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
       }
     }
   }
-  function bind(id: SessionId, handle: SessionId) {
-    if (get(handle)?.id !== id && !book.moved(id, handle, true)) return false
-    book.change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
+  function bind(id: SessionId, handle: SessionId, activity: Exclude<SessionStatus, 'ended'> = 'running') {
+    if (get(handle)?.id === id) return true
+    if (!book.moved(id, handle, true)) return false
+    book.change(id, { lifecycle: 'live', activity, reason: undefined })
     return true
   }
   /** Nur die kurze Startkennung verbindet eine verspätete Liste mit dem Auftrag. */
-  function processes(agents: readonly ListedAgent[], valid?: (id: SessionId) => boolean) {
+  function processes(
+    agents: readonly ListedAgent[],
+    valid?: (id: SessionId) => boolean,
+    found?: ReadonlyMap<SessionId, { status?: SessionStatus | undefined }>
+  ) {
     const pending = snapshot().records.filter(
       (row) =>
         row.kind === 'terminal' &&
@@ -141,17 +146,19 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
         valid?.(agent.sessionId) === false ||
         agent.state === 'stopped' ||
         agent.state === 'failed' ||
-        agent.state === 'done'
+        (found && !found.has(agent.sessionId))
       )
         continue
       const matches =
-        agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
+        pending.length && agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
           ? pending.filter(
               (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
             )
           : []
       const only = matches.length === 1 ? matches[0] : undefined
-      if (only && get(only.id)?.backend.handles.length === 1) bind(only.id, agent.sessionId)
+      const activity = found?.get(agent.sessionId)?.status
+      if (only && activity !== 'ended' && get(only.id)?.backend.handles.length === 1)
+        bind(only.id, agent.sessionId, activity)
       const row = get(agent.sessionId)
       if (
         row?.kind === 'terminal' &&
@@ -238,6 +245,8 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     }
   }
   function background(...args: Parameters<SessionRegister['background']>) {
+    const current = get(args[0])
+    if (current?.lifecycle === 'live' && current.id !== args[0] && current.backend.attachId) return
     book.background(...args)
     const row = get(args[0])
     if (row) observe(row.id)
@@ -263,6 +272,10 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     terminal,
     background,
     processes,
+    discovered(id: SessionId, handle: SessionId) {
+      const row = get(id)
+      if (row?.kind === 'terminal' && row.own && row.holder === 'core') book.moved(id, handle, true)
+    },
     watchNative,
     catalog,
     listing,

@@ -16,6 +16,7 @@ export interface TerminalObserver {
     live(pid?: number): void
     end(result: 'ended' | 'unknown'): void
   }
+  discovered?(id: SessionId, handle: SessionId): void
   sessionStarted?(id: SessionId, environment: string, cwd: string, provider?: string): void
   runtime?: RuntimeObserver | undefined
   runtimeEnvironment?(owner: WindowConnection): AbsolutePath | undefined

@@ -26,6 +26,7 @@ export function createDirectCommands() {
       if (!entry || entry.owner !== owner) return undefined
       entries.delete(sessionId)
       return {
+        ...(entry.abandon && { abandon: entry.abandon }),
         command: entry.command,
         cwd: entry.cwd,
         ...(entry.instanceId && { instanceId: entry.instanceId }),

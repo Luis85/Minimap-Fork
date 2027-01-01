@@ -257,7 +257,7 @@ export function watchActivity(
       const found = gaps.keep(await trackedAgents(agents, released, startedAt), notes, sessions, answered)
       const later = newer()
       if (later) return later
-      if (!disposed) sources.events?.processes?.(agents, valid)
+      if (!disposed) sources.events?.processes?.(agents, valid, found)
       return acceptSnapshot(order, found, released)
     } catch (error) {
       const current = newer()
