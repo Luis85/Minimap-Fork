@@ -49,7 +49,6 @@ export function createNativeConversation(
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
   const running = () => starting || !!expected || current().phase === 'active'
-
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
   let starting = false
@@ -281,6 +280,7 @@ export function createNativeConversation(
     const result = save()
     return 'reason' in result ? result : { value: entry.conversation }
   }
+
   const start = nativeTurns({
     harness,
     entry,
