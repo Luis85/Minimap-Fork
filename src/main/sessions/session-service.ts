@@ -1,3 +1,4 @@
+import { firstTurns } from './first-turns'
 import { starterCommands } from './starter-commands'
 import type { StarterAccess } from '../ports/starter-access'
 import { sessionControl, stopPrevious } from './session-control'
@@ -327,6 +328,8 @@ export function createSessionService(
     starterCurrent: book.starterCurrent
   })
   const commands = {
+    markFirst: book.markFirst,
+    ...firstTurns(snapshot, book.abandoned, remove),
     permits: starters.permits,
     userWritten: starters.userWritten,
     ...sessionControl,

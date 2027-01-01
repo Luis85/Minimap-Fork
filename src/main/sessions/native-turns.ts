@@ -69,6 +69,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
   resume(): Promise<NativeReply<Conversation>>
   claim(write: boolean, attended: boolean): Promise<NativeReply<Disposable>>
   release(): void
+  markFirst?: ((id: NativeDraft['sessionId']) => boolean) | undefined
   save(): NativeReply<true>
   lost(): void
   persist(): NativeReply<Conversation>
@@ -96,6 +97,7 @@ export function nativeTurns({
   claim,
   release,
   save,
+  markFirst,
   lost,
   persist,
   blocked,
@@ -218,11 +220,11 @@ export function nativeTurns({
     // `save` ist synchron: Zwischen der Prüfung oben und dem Start kommt nichts dazwischen, auch kein Beenden. Wer es
     // je warten lässt, muss danach Schreibrecht, Verbindung und Beenden noch einmal prüfen.
     const saved = save()
-    if ('reason' in saved) {
+    if ('reason' in saved || (history.length === 1 && markFirst && !markFirst(sessionId))) {
       entry.ownerOptions = previous
       withdrawPrompt(history, draft.commandId)
       release()
-      return saved
+      return 'reason' in saved ? saved : { reason: 'storage' }
     }
     // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
     handover?.()

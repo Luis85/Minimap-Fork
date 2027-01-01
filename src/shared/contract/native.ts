@@ -205,7 +205,16 @@ export const native = {
     reads: true
   }),
   open: request('native.open', {
-    in: v.union([providerId, v.strictObject({ providerId, folder: identifier })]),
+    in: v.union([
+      providerId,
+      v.strictObject({ providerId, folder: identifier }),
+      v.strictObject({
+        providerId,
+        folder: v.optional(identifier),
+        composer: identifier,
+        restore: v.optional(v.boolean())
+      })
+    ]),
     out: current
   }),
   saveTransfer: request('native.save-transfer', { in: handoffDraft, out: accepted }),
@@ -231,6 +240,15 @@ export const native = {
   acceptLogin: request('native.accept-login', { in: sessionId, out: current }),
   start: request('native.start', { in: draft, out: current }),
   steer: request('native.steer', { in: nativeSteer, out: accepted }),
+  composerDraft: request('native.composer-draft', {
+    in: v.strictObject({
+      composer: identifier,
+      cancel: v.optional(sessionId),
+      clear: v.optional(identifier),
+      change: v.optional(v.strictObject({ previous: v.nullable(identifier), draft: savedDraft }))
+    }),
+    out: reply(v.nullable(savedDraft))
+  }),
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
   saveHistory: request('native.save-history', { in: sessionId, out: accepted }),
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),

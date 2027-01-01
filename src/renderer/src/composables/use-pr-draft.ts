@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { usePrDraftsStore } from '../stores/pr-drafts'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { draftTarget } from '../sessions/sidebar-chat'
@@ -7,7 +7,13 @@ import { draftTarget } from '../sessions/sidebar-chat'
 export function usePrDraft(key: () => string) {
   const drafts = usePrDraftsStore()
   const providers = useProviderSettingsStore()
-  return computed(() =>
+  const draft = computed(() =>
     drafts.get(key(), draftTarget(providers.preferred, providers.current?.disabled ?? []).instanceId)
   )
+  watch(draft, (current) => void drafts.restorePrompt(current).catch(() => undefined), { immediate: true })
+  watch(
+    () => draft.value.prompt,
+    () => drafts.autosave(draft.value)
+  )
+  return draft
 }

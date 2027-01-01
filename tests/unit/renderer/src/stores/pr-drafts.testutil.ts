@@ -76,10 +76,12 @@ export function setup() {
     }
   }))
   api.answer(contract.native.folders, () => ({ value: [{ path: '/export', key: 'wt', busy: false }] }))
+  api.answer(contract.native.composerDraft, ({ change }) => ({ value: change?.draft ?? null }))
   api.answer(contract.native.open, () => ({ value: result }))
   api.answer(contract.native.overview, () => ({ revision: 1, sessions: [chat] }))
   api.answer(contract.native.start, () => ({ value: result }))
   const targetsOfSession: SessionLink[] = []
+  api.answer(contract.workContexts.detachSession, () => ({ value: true }))
   api.answer(contract.workContexts.sessions, () => ({ value: { links: [...targetsOfSession], uses: [] } }))
   api.answer(contract.workContexts.structure, () => ({ value: [] }))
   api.answer(contract.workContexts.access, () => ({ value: { sections: [], grants: [] } }))

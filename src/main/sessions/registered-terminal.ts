@@ -36,3 +36,16 @@ export function registeredTerminal(
     }
   }
 }
+
+/** Ein alter Prozess gehört nur mit identischer Startzeit zum Terminal. */
+export function terminalStop(
+  row: SessionRecord,
+  host: import('../ports/session-file').TurnProcess | undefined,
+  proof: ReturnType<typeof import('./session-owners').owner>
+) {
+  if (row.kind !== 'terminal' || row.holder !== 'core' || !row.own || !row.backend.terminalId || !host?.stopTerminal)
+    return
+  const stamp = proof?.start?.stamp
+  if (!proof || !stamp || proof.pid === host.pid) return
+  return (force: boolean) => host.stopTerminal!(proof.pid, stamp, force)
+}

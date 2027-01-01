@@ -74,6 +74,17 @@ export type RestOfChats = (
 
 /** Der Speicher der Chats, je Chat einer (remote-control/375). `value` heißt: Es liegt sicher auf der Platte. */
 export interface NativeHistory {
+  drafts?: {
+    read(root: NativeEntry['environment'], composer: string): NativeReply<NativeEntry['draft']>
+    write(
+      root: NativeEntry['environment'],
+      composer: string,
+      previous: string | null,
+      draft: NonNullable<NativeEntry['draft']>
+    ): NativeReply<true>
+    clear(root: NativeEntry['environment'], composer: string, previous: string): NativeReply<true>
+    save(entry: NativeEntry, previous: string | null): NativeReply<true>
+  }
   load(): NativeReply<NativeEntry[]>
   /** Sichert genau diesen Chat; die anderen bleiben unberührt. */
   save(entry: NativeEntry): NativeReply<true>

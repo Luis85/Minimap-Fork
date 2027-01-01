@@ -114,9 +114,13 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       ...(result.worktree && { detail: { worktree: result.worktree } })
     }
   }
-  async function optionsFor(root: AbsolutePath, input: SessionStartInput) {
-    if (input.kind === 'terminal')
-      return input.model || (!input.prompt.trim() && !input.source) ? denied : { value: input }
+  async function optionsFor(
+    root: AbsolutePath,
+    input: SessionStartInput
+  ): Promise<{ value: SessionStartInput } | { reason: SessionStartReason }> {
+    if (!input.prompt.trim() && !input.source)
+      return input.kind === 'native' ? { reason: 'no-history' as const } : denied
+    if (input.kind === 'terminal') return input.model ? denied : { value: input }
     const id = v.parse(providerId, input.provider)
     const provider = native.providerFor(id)
     const offered = await provider?.capabilities()
@@ -143,38 +147,31 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     const folder = list.value.find((item) => sameFolder(item.path, cwd, platform))
     if (!folder) return missing
     if (signal.aborted) return unavailable
-    const opened = await nativeStarts.open(native, root, folder.key, id, input.request)
-    if ('reason' in opened) return failure(opened.reason)
-    const sessionId = opened.value.snapshot.sessionId
-    if (!prompt.trim()) {
-      native.overview.list(root)
-      return { value: sessionId }
-    }
-    const found = native.find(root, sessionId)
-    if ('reason' in found) return unavailable
-    const result = await nativeStarts.first(native, found.value, () =>
-      nativeStarts.submit(
-        found.value,
-        {
-          sessionId,
-          commandId: input.request ?? randomUUID(),
-          prompt,
-          references: [],
-          options: { model, profile: 'read-only', effort: null }
-        },
-        async () => !signal.aborted,
-        false,
-        () => !signal.aborted,
-        undefined,
-        undefined,
-        by
-      )
+    if (!prompt.trim()) return { reason: 'no-history' }
+    const result = await nativeStarts.begin(
+      native,
+      { root, folder: folder.key, provider: id, request: input.request },
+      (item) =>
+        nativeStarts.submit(
+          item,
+          {
+            sessionId: item.snapshot.sessionId,
+            commandId: input.request ?? randomUUID(),
+            prompt,
+            references: [],
+            options: { model, profile: 'read-only', effort: null }
+          },
+          async () => !signal.aborted,
+          false,
+          () => !signal.aborted,
+          undefined,
+          undefined,
+          by
+        )
     )
-    if ('value' in result || result.reason === 'unclear') {
-      native.overview.list(root)
-      return { value: sessionId }
-    }
-    return failure(result.reason)
+    if ('reason' in result) return failure(result.reason)
+    native.overview.list(root)
+    return { value: result.value.snapshot.sessionId }
   }
   async function terminal(
     root: AbsolutePath,
@@ -207,11 +204,14 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
   }
   type Reply = Awaited<ReturnType<SessionCommands['start']>>
   function previous(root: AbsolutePath, matches: (id?: string) => boolean) {
+    const entries = native.relations(root)
     const row = book.read
       .snapshot()
-      .records.find((item) => item.place.environment === root && matches(item.origin.request))
+      .records.find(
+        (item) =>
+          item.origin.firstTurn !== 'prepared' && item.place.environment === root && matches(item.origin.request)
+      )
     if (row) return { session: row.id, command: row.origin.request }
-    const entries = native.relations(root)
     if ('reason' in entries) return
     const saved = entries.value.find(({ conversation }) => matches(conversation.history[0]?.commandId))?.conversation
     if (saved) return { session: saved.snapshot.sessionId, command: saved.history[0]?.commandId }

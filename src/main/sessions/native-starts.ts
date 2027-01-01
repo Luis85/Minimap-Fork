@@ -39,7 +39,36 @@ async function first<T extends object>(store: Store, item: Item, send: () => Pro
     removed?.()
   return result
 }
+type FirstChoice = {
+  root: Parameters<NativeSessions['open']>[0]
+  folder: string | undefined
+  provider: NonNullable<Parameters<NativeSessions['open']>[2]>
+  request?: string | undefined
+}
+/** Ein Befehl für Öffnen und Erstauftrag. Die Vorbereitung läuft unter der reservierten Kennung. */
+async function begin(
+  store: Pick<NativeSessions, 'open' | 'find' | 'deleteHistory'>,
+  { root, folder, provider, request }: FirstChoice,
+  send: (item: Item) => ReturnType<Item['start']>
+): ReturnType<Item['start']> {
+  const opened = await store.open(root, folder, provider, request, undefined, true)
+  if ('reason' in opened) return opened
+  const found = store.find(root, opened.value.snapshot.sessionId)
+  if ('reason' in found) return found
+  const item = found.value
+  const reply = await first(store, item, async () => {
+    try {
+      return await send(item)
+    } catch (error) {
+      if (item.entry.conversation.history.length) return { value: item.entry.conversation }
+      await discard(store, item)
+      throw error
+    }
+  })
+  return 'reason' in reply && item.entry.conversation.history.length ? { value: item.entry.conversation } : reply
+}
 export const nativeStarts = {
+  begin,
   first,
   open(store: Pick<NativeSessions, 'open'>, ...args: Parameters<NativeSessions['open']>) {
     return store.open(...args)

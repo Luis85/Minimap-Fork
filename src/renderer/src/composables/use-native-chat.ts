@@ -280,8 +280,36 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const free = () => available() && status.value === 'free'
   const sendText = useNativeText({ draft, free, busy, sendMessage, feed })
   const resume = async () => {
-    if (status.value === 'ended')
-      await reopen((id) => store.resume(id, sessions.sessions?.find((row) => row.id === id)?.unclear))
+    if (status.value !== 'ended') return
+    const turn = feed.unconfirmed.value
+    if (!turn) return reopen((id) => store.resume(id, sessions.sessions?.find((row) => row.id === id)?.unclear))
+    const context = sendContext()
+    pause()
+    await reopen(async (id) => {
+      const restored = await store.resume(id, true)
+      if ('reason' in restored) return restored
+      const { snapshot: state, history } = restored.value
+      if (
+        !context.active() ||
+        !context.current() ||
+        state.phase !== 'free' ||
+        state.sessionId !== id ||
+        history.length !== 1 ||
+        history[0]?.commandId !== turn.commandId ||
+        history[0].prompt !== turn.prompt
+      )
+        return { reason: 'wrong-run' }
+      const options = draft.options
+      if (!options) return { reason: 'unsupported' }
+      return store.start({
+        sessionId: id,
+        commandId: crypto.randomUUID(),
+        expectedSequence: state.sequence,
+        options: { model: options.model, effort: options.effort, profile: 'read-only' },
+        prompt: turn.prompt,
+        references: turn.references ?? []
+      })
+    })
   }
   /** Der Klick des Nutzers nach einer geänderten Anmeldung (mehrere-konten/20); der Entwurf bleibt und geht nicht mit. */
   const acceptLogin = () => {
@@ -343,6 +371,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     reason,
     contextProblem,
     status,
+    resend: computed(() => !!feed.unconfirmed.value),
     rows: feed.rows,
     usage: feed.usage,
     disconnected,

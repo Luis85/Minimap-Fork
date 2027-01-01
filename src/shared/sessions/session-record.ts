@@ -37,6 +37,9 @@ const sessionRecord = v.object({
     starterRef: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))),
     userWritten: v.optional(v.boolean()),
     singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review', 'commit', 'routine'])),
+    /** Erst nach dem dauerhaften zweiten Beleg darf die Nachricht zum Anbieter. */
+    composer: v.optional(identifier),
+    firstTurn: v.optional(v.picklist(['prepared', 'sent'])),
     catalogStart: v.optional(v.boolean()),
     request: v.optional(identifier),
     startedFrom: v.optional(sessionIdSchema),

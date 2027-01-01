@@ -53,8 +53,11 @@ interface Held {
 
 function summary(entry: NativeEntry, accountNumber: number, held: Held): Session {
   const { snapshot, history } = entry.conversation
-  const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
   const turn = history.at(-1)
+  const uncertain =
+    snapshot.phase === 'ended' &&
+    (snapshot.lastRun?.result.kind === 'unknown' ||
+      (!snapshot.lastRun && turn?.events.at(-1)?.kind === 'connection-lost'))
   const model = snapshot.phase === 'active' ? snapshot.config.model : snapshot.lastRun?.config.model
   const lastMessage = turn?.prompt.slice(0, 500)
   return {
@@ -62,6 +65,7 @@ function summary(entry: NativeEntry, accountNumber: number, held: Held): Session
     kind: 'native',
     providerId: snapshot.providerId,
     accountNumber,
+    ...(uncertain && { unclear: true as const }),
     hasNativeDraft: hasDraft(entry),
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,

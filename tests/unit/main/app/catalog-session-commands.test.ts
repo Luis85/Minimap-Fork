@@ -161,14 +161,14 @@ it('prüft Modell und Zustimmung vor dem Anlegen und nennt einen nachträglich g
   })
 })
 
-it('erkennt gleichzeitige und spätere Wiederholungen und öffnet einen leeren Chat ohne Auftrag', async () => {
+it('erkennt gleichzeitige und spätere Wiederholungen und verweigert einen leeren Chat ohne Auftrag', async () => {
   const { launch, start } = setup()
   const begin = () => launch(undefined, { request: 'eins' })
   const [first, second] = await Promise.all([begin(), begin()])
   expect(first).toHaveProperty('value.session')
   expect(second).toEqual(first)
   expect(await begin()).toEqual(first)
-  expect(await launch(undefined, { prompt: '' })).toHaveProperty('value.session')
+  expect(await launch(undefined, { prompt: '' })).toEqual({ reason: 'no-history' })
   expect(start).toHaveBeenCalledOnce()
 })
 

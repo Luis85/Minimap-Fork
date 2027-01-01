@@ -24,6 +24,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
   const store = useNativeChatStore()
   const plans = planMonitor(store.draftFor(sessionId))
   const snapshot = shallowRef<NativeSnapshot>()
+  const unconfirmed = shallowRef<Conversation['history'][number]>()
   const disconnected = ref(false)
   const observing = ref(false)
   // Nur aus dem Hauptprozess und den bestätigten Ereignissen, nie aus dem gespeicherten Verlauf (G15).
@@ -39,6 +40,16 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (disposed || value.snapshot.sessionId !== sessionId || value.snapshot.sequence < (snapshot.value?.sequence ?? 0))
       return
     if (!observing.value) plans.reset(value.history)
+    const [first] = value.history
+    unconfirmed.value =
+      value.history.length === 1 &&
+      value.snapshot.phase === 'ended' &&
+      (value.snapshot.lastRun?.result.kind === 'unknown' ||
+        (!value.snapshot.lastRun &&
+          first?.events[0]?.kind === 'connection-lost' &&
+          first.events[0].sequence === value.snapshot.sequence))
+        ? first
+        : undefined
     stream.reset(value.history)
     usage.value = lastTokens(value.history)
     snapshot.value = value.snapshot
@@ -57,6 +68,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (event.kind === 'usage') usage.value = tokensOf(event)
     stream.append(event)
     snapshot.value = next
+    if (event.kind === 'connection-lost') void sync()
     return true
   }
   async function replay(after: number) {
@@ -146,5 +158,5 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     store.unsubscribe(sessionId)
   })
   void sync()
-  return { ...stream, usage, snapshot, reset, disconnected, sync, persisted, observing, grants }
+  return { ...stream, unconfirmed, usage, snapshot, reset, disconnected, sync, persisted, observing, grants }
 }
