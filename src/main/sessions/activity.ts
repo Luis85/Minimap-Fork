@@ -225,7 +225,6 @@ export function watchActivity(
         onAccountFailure: (account, failure) => void notes.failures.set(account, failure)
       })
     )
-    sources.events?.processes?.(agents)
     deviations.noteListed(agents)
     return agents
   }
@@ -248,6 +247,7 @@ export function watchActivity(
 
   async function query(startedAt: number, notes = listingNotes()): Promise<Map<SessionId, TrackedActivity>> {
     const order = ++queryOrder
+    const valid = sources.events?.polling?.()
     const newer = () => (latest && latest.order > order ? latest.snapshot : undefined)
     try {
       const agents = await list(false, notes)
@@ -255,7 +255,10 @@ export function watchActivity(
       if (current) return current
       const released = confirmedStarts(agents)
       const found = gaps.keep(await trackedAgents(agents, released, startedAt), notes, sessions, answered)
-      return newer() ?? acceptSnapshot(order, found, released)
+      const later = newer()
+      if (later) return later
+      if (!disposed) sources.events?.processes?.(agents, valid)
+      return acceptSnapshot(order, found, released)
     } catch (error) {
       const current = newer()
       if (current) return current

@@ -112,12 +112,7 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
     const { sessionId } = opened.value.snapshot
     const found = sessions.find(request.environment, sessionId)
     if ('reason' in found) return failed
-    const result = await send(found.value, request, prompt, chosen.options, alive)
-    if ('reason' in result && result.reason !== 'unknown') {
-      // Ohne Auftrag bliebe eine leere Session in der Liste stehen.
-      await nativeStarts.discard(sessions, found.value)
-    }
-    return result
+    return nativeStarts.first(sessions, found.value, () => send(found.value, request, prompt, chosen.options, alive))
   }
 
   /** Eine bestehende Session arbeitet mit den Rechten des Besitzers weiter; der Workflow vergibt keine neuen. */

@@ -142,18 +142,27 @@ async function agent(
     await nativeStarts.discard(sessions, found.value)
     return { value: { ...run, state: 'failed', reason: refused().reason } }
   }
-  const result = await nativeStarts.submit(
+  let removed = false
+  const result = await nativeStarts.first(
+    sessions,
     found.value,
-    {
-      commandId: run.id,
-      sessionId: child,
-      prompt: config.instruction,
-      references: [],
-      options: { profile: 'read-only', model: config.model, effort: null }
-    },
-    async () => allowed()
+    () =>
+      nativeStarts.submit(
+        found.value,
+        {
+          commandId: run.id,
+          sessionId: child,
+          prompt: config.instruction,
+          references: [],
+          options: { profile: 'read-only', model: config.model, effort: null }
+        },
+        async () => allowed()
+      ),
+    () => {
+      removed = true
+    }
   )
-  if ('reason' in result && result.reason !== 'unclear' && (await nativeStarts.discard(sessions, found.value)))
+  if ('reason' in result && removed)
     return {
       value: { ...run, state: 'failed', reason: result.reason === denied.reason ? refused().reason : result.reason }
     }

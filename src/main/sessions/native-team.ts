@@ -114,9 +114,11 @@ export function createNativeTeam(sessions: NativeSessions) {
       if (child.entry.parentLink) child.entry.parentLink.failure = result.reason
       const failure = member(child.entry)
       if (failure && result.reason !== 'unclear' && !child.entry.conversation.history.length) {
-        source.entry.failedTeam = [...(source.entry.failedTeam ?? []), { ...failure, unstarted: true }]
+        const record = { ...failure, unstarted: true as const }
+        source.entry.failedTeam = [...(source.entry.failedTeam ?? []), record]
         if ('value' in sessions.saveLinks(source.entry) && (await nativeStarts.discard(sessions, child))) return result
-        source.entry.failedTeam.pop()
+        source.entry.failedTeam = source.entry.failedTeam.filter((item) => item !== record)
+        sessions.saveLinks(source.entry)
       }
       sessions.saveLinks(child.entry)
       return result

@@ -65,7 +65,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     return saved ? ({ ok: true } as const) : storage
   }
   function begin(input: SessionStart) {
-    if (!book.writable && !canStart()) return storage
+    if (!book.writable && 'reason' in commit()) return storage
     if (input.handle && get(input.handle)) return { reason: 'busy' } as const
     const row = book.start(input, true)
     const saved = commit(row.id)
@@ -109,7 +109,9 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
           commit()
           return false
         }
-        return 'ok' in commit()
+        // Der Anbieter hat übernommen. Ein später Schreibfehler darf ihm die Werkzeuge nicht entziehen.
+        if (!direct) commit()
+        return true
       },
       failed(uncertain = false) {
         if (!start.active()) return
@@ -127,7 +129,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     return true
   }
   /** Nur die kurze Startkennung verbindet eine verspätete Liste mit dem Auftrag. */
-  function processes(agents: readonly ListedAgent[]) {
+  function processes(agents: readonly ListedAgent[], valid?: (id: SessionId) => boolean) {
     const pending = snapshot().records.filter(
       (row) =>
         row.kind === 'terminal' &&
@@ -135,14 +137,23 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
         row.holder === 'external' &&
         row.lifecycle !== 'ended' &&
         row.backend.handles.length === 1 &&
-        row.backend.attachId
+        row.backend.attachId &&
+        valid?.(row.id) !== false
     )
     for (const agent of agents) {
-      const matches = agent.attachId
-        ? pending.filter(
-            (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
-          )
-        : []
+      if (
+        valid?.(agent.sessionId) === false ||
+        agent.state === 'stopped' ||
+        agent.state === 'failed' ||
+        agent.state === 'done'
+      )
+        continue
+      const matches =
+        agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
+          ? pending.filter(
+              (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
+            )
+          : []
       const only = matches.length === 1 ? matches[0] : undefined
       if (only && get(only.id)?.backend.handles.length === 1) bind(only.id, agent.sessionId)
       const row = get(agent.sessionId)
@@ -157,10 +168,6 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
       )
         book.process(row.id, agent.pid, agent.startedAt)
     }
-  }
-
-  function canStart() {
-    return 'ok' in commit()
   }
 
   function run(input: SessionStart) {

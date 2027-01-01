@@ -25,62 +25,8 @@ const REGISTER: readonly Temporary[] = [
 ]
 
 const START: readonly Temporary[] = [
-  // Native Sessions anlegen und der erste Auftrag.
-  {
-    file: 'ipc/routes/native.ts',
-    calls: [
-      'NativeSessions.fork',
-      'NativeSessions.open',
-      'createHandoffs.send',
-      'createNativeMail.command',
-      'createNativeTeam.launch',
-      'startNative'
-    ],
-    ticket: 'sessions/106'
-  },
   { file: 'ipc/routes/native.ts', calls: ['createNativeAutomations.command'], ticket: 'sessions/109' },
-  { file: 'device-sessions/session-start.ts', calls: ['NativeSessions.open', 'startNative'], ticket: 'sessions/106' },
-  { file: 'device-sessions/native-chat.ts', calls: ['startNative'], ticket: 'sessions/106' },
-  { file: 'device-sessions/waiting-start.ts', calls: ['startNative'], ticket: 'sessions/106' },
-  {
-    file: 'app/catalog-session-commands.ts',
-    calls: ['NativeConversation.start', 'NativeSessions.open'],
-    ticket: 'sessions/106'
-  },
-  {
-    file: 'app/workflow-native-delivery.ts',
-    calls: ['NativeConversation.start', 'NativeSessions.open'],
-    ticket: 'sessions/106'
-  },
-  { file: 'sessions/native-handoff.ts', calls: ['NativeSessions.openLinked'], ticket: 'sessions/106' },
-  {
-    file: 'sessions/native-team.ts',
-    calls: ['NativeConversation.start', 'NativeSessions.openLinked'],
-    ticket: 'sessions/106'
-  },
-  {
-    file: 'sessions/mail-delivery.ts',
-    calls: ['NativeConversation.start', 'NativeSessions.openLinked'],
-    ticket: 'sessions/106'
-  },
-  {
-    file: 'sessions/automation-run.ts',
-    calls: ['NativeConversation.start', 'NativeSessions.openLinked'],
-    ticket: 'sessions/106'
-  },
-  { file: 'sessions/native-sessions.ts', calls: ['startNative'], ticket: 'sessions/106' },
-  { file: 'sessions/start-native.ts', calls: ['NativeConversation.start'], ticket: 'sessions/106' },
   { file: 'sessions/native-verification.ts', calls: ['NativeConversation.start'], ticket: 'sessions/87' },
-
-  // Terminal-Sessions: Hintergrunddienst und direkte PTY.
-  { file: 'ipc/routes/shell.ts', calls: ['startDirect'], ticket: 'sessions/79' },
-  { file: 'ipc/routes/handoff-terminal.ts', calls: ['startDirect', 'startNewSession'], ticket: 'sessions/107' },
-  { file: 'ipc/routes/new-session.ts', calls: ['startNewSession'], ticket: 'sessions/107' },
-  { file: 'app/catalog-session-commands.ts', calls: ['startNewSession'], ticket: 'sessions/107' },
-  { file: 'app/workflow-interactive.ts', calls: ['startNewSession'], ticket: 'sessions/107' },
-  { file: 'autopilot/start-ticket.ts', calls: ['startNewSession'], ticket: 'sessions/107' },
-  { file: 'sessions/new-session.ts', calls: ['launchDirect'], ticket: 'sessions/107' },
-  { file: 'sessions/launch-background.ts', calls: ['AgentSessions.startInBackground'], ticket: 'sessions/107' },
 
   // Fortsetzen.
   {
@@ -120,24 +66,6 @@ const STOP: readonly Temporary[] = [
   { file: 'sessions/native-folder-work.ts', calls: ['NativeConversation.close'], ticket: 'sessions/108' },
   { file: 'sessions/native-conversation.ts', calls: ['SessionOwnership.confirmLost'], ticket: 'sessions/108' },
 
-  // Aufräumen nach einem Start, den der Anbieter nicht annahm.
-  {
-    file: 'app/catalog-session-commands.ts',
-    calls: ['NativeConversation.close', 'NativeSessions.deleteHistory'],
-    ticket: 'sessions/106'
-  },
-  {
-    file: 'app/workflow-native-delivery.ts',
-    calls: ['NativeConversation.close', 'NativeSessions.deleteHistory'],
-    ticket: 'sessions/106'
-  },
-  {
-    file: 'device-sessions/session-start.ts',
-    calls: ['NativeConversation.close', 'NativeSessions.deleteHistory'],
-    ticket: 'sessions/106'
-  },
-  { file: 'sessions/native-sessions.ts', calls: ['NativeConversation.close'], ticket: 'sessions/106' },
-
   // Archivieren und löschen.
   { file: 'ipc/routes/native.ts', calls: ['NativeSessions.deleteHistory'], ticket: 'sessions/126' },
   { file: 'ipc/routes/sessions.ts', calls: ['archiveSession'], ticket: 'sessions/126' },
@@ -161,6 +89,7 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
         'markWriter',
         'moved',
         'project',
+        'process',
         'start',
         'terminal'
       ].map((name) => 'SessionRegister.' + name),
@@ -173,6 +102,54 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     }
   ],
   start: [
+    {
+      file: 'sessions/native-starts.ts',
+      calls: [
+        'NativeSessions.open',
+        'NativeSessions.openLinked',
+        'NativeSessions.fork',
+        'startNative',
+        'NativeConversation.start'
+      ],
+      reason:
+        'Die nativen Befehle des Dienstes reservieren vor dem Öffnen und unterscheiden Ablehnung und ungewisse Übergabe.'
+    },
+    {
+      file: 'sessions/start-native.ts',
+      calls: ['NativeConversation.start'],
+      reason: 'Kontext und Rechte werden direkt vor der Übergabe im Dienst geprüft.'
+    },
+    {
+      file: 'ipc/routes/native.ts',
+      calls: ['createHandoffs.send', 'createNativeMail.command', 'createNativeTeam.launch'],
+      reason: 'Fachbefehle für Post, Team und Übergabe. Nur der Dienst öffnet ihre Chats.'
+    },
+    {
+      file: 'sessions/terminal-starts.ts',
+      calls: ['startNewSession'],
+      reason: 'Der Dienst bereitet den Arbeitsort vor und speichert den Start vor dem Aufruf.'
+    },
+    {
+      file: 'sessions/terminal-launch.ts',
+      calls: ['launchDirect'],
+      reason: 'Start des vorbereiteten Befehls innerhalb des Dienstes.'
+    },
+    {
+      file: 'sessions/launch-background.ts',
+      calls: ['AgentSessions.startInBackground'],
+      reason: 'Anbieteraufruf des Dienstes für den Hintergrundstart.'
+    },
+    {
+      file: 'ipc/routes/shell.ts',
+      calls: ['startDirect'],
+      reason: 'Prüft den Fensterkontext für terminalStarts.direct.'
+    },
+    {
+      file: 'ipc/routes/handoff-terminal.ts',
+      calls: ['startDirect'],
+      reason: 'Prüft die Freigabe zur Übergabe vor terminalStarts.direct.'
+    },
+
     {
       file: 'agent-api/sessions/turns.ts',
       calls: ['NativeSessions.sendTurn'],
@@ -209,5 +186,16 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
       reason: 'Ein Gedanke eines Agenten ist ein Lauf mit Nur-Lesen; die Freigabe trägt ihn ein.'
     }
   ],
-  stop: []
+  stop: [
+    {
+      file: 'sessions/native-starts.ts',
+      calls: ['NativeConversation.close', 'NativeSessions.deleteHistory'],
+      reason: 'Nur der Dienst räumt eine abgelehnte erste Nachricht auf.'
+    },
+    {
+      file: 'sessions/native-sessions.ts',
+      calls: ['NativeConversation.close'],
+      reason: 'Öffnen im Dienst scheiterte vor der Registrierung.'
+    }
+  ]
 }

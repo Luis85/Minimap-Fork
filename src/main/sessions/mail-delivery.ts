@@ -114,16 +114,12 @@ export function mailDelivery(sessions: NativeSessions, texts?: PromptTextOf) {
     const reply = await resolve(delivery)
     if ('reason' in reply) return reply
     const item = reply.value
-    const sent = await deliver(item, delivery)
-    if (
-      fresh &&
-      'reason' in sent &&
-      sent.reason !== 'unclear' &&
-      (await nativeStarts.discard(sessions, item)) &&
-      'messageId' in part
-    )
-      delete part.sessionId
-    return sent
+    const sendPart = () => deliver(item, delivery)
+    return fresh
+      ? nativeStarts.first(sessions, item, sendPart, () => {
+          delete part.sessionId
+        })
+      : sendPart()
   }
   async function deliver(
     item: NativeConversation,

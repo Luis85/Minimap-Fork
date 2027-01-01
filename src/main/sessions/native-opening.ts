@@ -1,3 +1,4 @@
+import type { NativeFolders } from '../ports/native-folders'
 /** Ein neues Gespräch erst öffnen, wenn der Kern den Start festgehalten hat. */
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
@@ -5,6 +6,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import { nativeSessionId } from '../../shared/sessions/native-values'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import { uncertainStart } from './native-commands'
 import type { Registry } from './native-registry'
 import type { NativeEntry, NativeSeed } from './native-store'
 import type { SessionService } from './session-service'
@@ -25,20 +27,22 @@ export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
 }
 interface Reservation {
   id: NativeSnapshot['sessionId']
+  request?: string | undefined
   writer: WriterLease
 }
 
 /** Vor dem ersten Warten reservieren. Nur ein angehängter Chat übernimmt die Reservierung. */
 export async function reserveNative(
   ownership: SessionOwnership,
-  open: (ticket: Reservation) => Promise<Reply>
+  open: (ticket: Reservation) => Promise<Reply>,
+  request?: string
 ): Promise<Reply> {
   const id = parse(nativeSessionId, randomUUID())
   const writer = ownership.reserve(id, 'native')
   if (!writer) return { reason: 'busy' }
   let attached = false
   try {
-    const result = await open({ id, writer })
+    const result = await open({ id, writer, request })
     attached = 'value' in result
     return result
   } finally {
@@ -60,7 +64,7 @@ interface Opening {
 }
 
 export async function openRegistered({
-  ticket: { id, writer },
+  ticket: { id, writer, request },
   service,
   root,
   cwd,
@@ -80,7 +84,7 @@ export async function openRegistered({
     holder: 'core',
     own: true,
     place: { environment: root, cwd },
-    origin: { source: 'app', ...(parent && { parent: parent.sessionId }) }
+    origin: { source: 'app', ...(request && { request }), ...(parent && { parent: parent.sessionId }) }
   })
   if (start && !('id' in start)) return start
   async function launch(): Promise<Reply> {
@@ -104,6 +108,35 @@ export async function openRegistered({
     start?.uncertain()
     throw error
   }
-  if ('reason' in result) service?.commands.remove(id)
+  if ('reason' in result) {
+    if (uncertainStart(result.reason)) {
+      writer.release(true)
+      start?.uncertain()
+    } else service?.commands.remove(id)
+  }
   return result
+}
+
+export function openInFolder(
+  ownership: SessionOwnership,
+  folders: NativeFolders,
+  open: BoundStart,
+  root: AbsolutePath,
+  provider: NativeAgentProvider,
+  key?: string,
+  request?: string
+) {
+  return reserveNative(
+    ownership,
+    async (ticket) => {
+      const claim = await folders.claim(root, key, false)
+      if ('reason' in claim) return claim
+      try {
+        return await open(ticket, root, claim.value.path, claim.value.key, provider)
+      } finally {
+        claim.value.dispose()
+      }
+    },
+    request
+  )
 }

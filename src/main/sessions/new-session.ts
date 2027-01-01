@@ -398,6 +398,8 @@ async function start(
       return { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
     tools.bind(started.sessionId)
     bound = true
+    if (ticket && 'directCommand' in started)
+      return { ...started, directCommand: { ...started.directCommand, abandon: () => ticket.failed() } }
     return started
   } finally {
     reservation?.dispose()

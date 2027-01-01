@@ -10,7 +10,7 @@ import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
-import { openRegistered, reserveNative, linkedStart } from './native-opening'
+import { openInFolder, openRegistered, reserveNative, linkedStart } from './native-opening'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
@@ -20,7 +20,7 @@ import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { availableDecisions } from './native-recovery'
 import { fileContent } from './native-context'
-import { nativeStarts } from './native-starts'
+import { sendNative } from './native-starts'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
@@ -195,19 +195,16 @@ export function createNativeSessions(
       .filter((item) => isClaudeInstance(item.snapshot.providerId))
       .map(({ snapshot }) => localId(snapshot.providerId, snapshot.sessionId))
   }
-  async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
+  async function open(
+    root: AbsolutePath,
+    key?: string,
+    providerId = primary.id,
+    request?: string
+  ): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
     if (!accessFor(provider.id)(root, root)) return refusalFor(provider.id)(root, root)
-    return reserveNative(ownership, async (ticket) => {
-      const claim = await folders.claim(root, key, false)
-      if ('reason' in claim) return claim
-      try {
-        return await openBound(ticket, root, claim.value.path, claim.value.key, provider)
-      } finally {
-        claim.value.dispose()
-      }
-    })
+    return openInFolder(ownership, folders, openBound, root, provider, key, request)
   }
 
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
@@ -354,11 +351,11 @@ export function createNativeSessions(
     fileContent,
     async sendTurn(
       root: AbsolutePath,
-      draft: Parameters<typeof nativeStarts.send>[1],
-      options: Parameters<typeof nativeStarts.send>[2]
+      draft: Parameters<typeof sendNative>[1],
+      options: Parameters<typeof sendNative>[2]
     ) {
       const found = find(root, draft.sessionId)
-      return 'reason' in found ? found : nativeStarts.send(found.value, draft, options)
+      return 'reason' in found ? found : sendNative(found.value, draft, options)
     },
     observe: observers.observe,
     review: independentReview(providerFor, files, allowed, promptText, sessionRegister),

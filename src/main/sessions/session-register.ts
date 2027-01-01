@@ -218,6 +218,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     return true
   }
   function finish(id: SessionId, reason: SessionEndReason) {
+    processes.delete(get(id)?.id ?? id)
     return change(id, {
       lifecycle: 'ended',
       reason,

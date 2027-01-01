@@ -1,3 +1,4 @@
+import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { expect, it, vi } from 'vitest'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
@@ -116,4 +117,61 @@ it('aktualisiert den Titel nach dem Ende ohne einen Neustart vorzutäuschen', ()
   book.reports.stopping(id)?.()
   book.reports.listing()(root, { id, cwd: root, lastActivity: 1, archived: false, status: 'running', title: 'Aktuell' })
   expect(book.read.get(id)).toMatchObject({ title: 'Aktuell', lifecycle: 'ended', reason: 'stopped' })
+})
+
+const terminal = { place: input.place, provider: 'claude', direct: false, request: 'anfrage' }
+function prepare(book: ReturnType<typeof setup>['book'], handle = id, direct = false) {
+  const result = book.commands.prepareTerminal({ ...terminal, handle, direct })
+  if ('reason' in result) throw Error(result.reason)
+  return result
+}
+it('hält den Start vor dem Aufruf fest und bewahrt die Anfrage ohne Anbieterkennung', () => {
+  const { book, open } = setup()
+  const start = prepare(book)
+  expect(book.get(id)?.lifecycle).toBe('starting')
+  const next = open()
+  expect(next.get(id)).toMatchObject({ lifecycle: 'unclear', origin: { request: 'anfrage' } })
+  expect(next.commands.prepareTerminal({ ...terminal, handle: id })).toEqual({ reason: 'busy' })
+  start.accepted()
+  start.failed()
+  expect(open().get(id)?.lifecycle).toBe('unclear')
+})
+it('entfernt nur sicher verworfene Befehle', () => {
+  const { book, open } = setup()
+  prepare(book, id, true).failed()
+  expect(open().get(id)).toBeUndefined()
+})
+it('führt zwei Starts im selben Ordner auch bei früher Liste über ihre Startkennung zusammen', () => {
+  const { book, open } = setup()
+  const stale = book.reports.polling()
+  const first = prepare(book)
+  const second = prepare(book, sid('zwei'))
+  const handle = sid('anbieter')
+  first.accepted('kurz')
+  second.accepted('anders')
+  const agent = { sessionId: handle, attachId: attachIdFrom('kurz'), cwd: root, pid: 44, startedAt: 111 }
+  book.reports.processes([agent], stale)
+  expect(book.get(handle)).toBeUndefined()
+  book.reports.processes([agent, { ...agent, sessionId: sid('fremd') }])
+  expect(book.get(handle)).toBeUndefined()
+  book.reports.listed(root, { id: handle, cwd: root, lastActivity: 1, archived: false, status: 'running' })
+  book.reports.processes([agent])
+  expect(first.confirm(handle)).toBe(true)
+  expect(open().get(handle)?.id).toBe(id)
+  expect(open().snapshot().records).toHaveLength(2)
+  expect(book.get(second.id)?.lifecycle).toBe('starting')
+})
+it('unterscheidet eine wiedervergebene Prozessnummer vom gestarteten Prozess', () => {
+  const { file } = setup()
+  const turnProcess = { pid: 12, startedAt: 100, exited: () => false, startOf: vi.fn(() => 'alt') }
+  const open = () => testSessionRegister({ ...file, turnProcess }, { error: vi.fn() })
+  const book = open()
+  prepare(book, id, true)
+  book.reports.terminal(entry).live(55)
+  expect(file.read()).toMatchObject({
+    value: { format: 1, sessionOwners: { [root]: { [id]: 55, starts: { [id]: { stamp: 'alt' } } } } }
+  })
+  expect(open().get(id)?.lifecycle).toBe('unclear')
+  turnProcess.startOf.mockReturnValue('neu')
+  expect(open().get(id)?.lifecycle).toBe('ended')
 })

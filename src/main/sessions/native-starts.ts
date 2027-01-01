@@ -30,7 +30,14 @@ async function deliver<T extends object>(item: Item, commandId: string | undefin
   }
 }
 
+async function first<T extends object>(store: Store, item: Item, send: () => Promise<T>, removed?: () => void) {
+  const result = await send()
+  if ('reason' in result && result.reason !== 'unclear' && result.reason !== 'unknown' && (await discard(store, item)))
+    removed?.()
+  return result
+}
 export const nativeStarts = {
+  first,
   open(store: Pick<NativeSessions, 'open'>, ...args: Parameters<NativeSessions['open']>) {
     return store.open(...args)
   },
@@ -44,7 +51,8 @@ export const nativeStarts = {
     return deliver(item, args[0].commandId, () => item.start(...args))
   },
   discard,
-  send(...args: Parameters<typeof startNative>) {
-    return deliver(args[0], args[1].commandId, () => startNative(...args))
-  }
+  send: sendNative
+}
+export function sendNative(...args: Parameters<typeof startNative>) {
+  return deliver(args[0], args[1].commandId, () => startNative(...args))
 }
