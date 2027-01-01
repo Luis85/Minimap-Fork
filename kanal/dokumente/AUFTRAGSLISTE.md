@@ -22,7 +22,7 @@ Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 | Cloud Factory, unabhängige Prüfung läuft |
+| agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 auf 47b26b5260, gebaut, unabhängig geprüft, Befunde behoben; CI läuft, main nach #472 fehlt | Cloud Factory |
 | dateien/95 | Fork #44, gebaut und von leitung geprüft (frei); main nach #472 und CI fehlen | umsetzung |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
 | remote-control/346 (Statuswörter) | Hauptprojekt; baubare Fassung in Fork #49 | Umsetzung von remote-control |
