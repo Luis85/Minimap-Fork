@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-kit-pruefung-2f22c9e"
 title: "check:push prüft, ob die Vorlage des Projekt-Kits aktuell ist"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2027-01-01T21:56:24.540Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/kit-pruefung"
 base: "main"
 worktree: ".claude/worktrees/feature-kit-pruefung"
 created_at: "2027-01-01T21:56:24.540Z"
-updated_at: "2027-01-01T21:56:24.540Z"
-github: null
+updated_at: "2027-01-01T21:56:48.866Z"
+github:
+  number: 475
+  url: "https://github.com/MichaelKayos/Minimap/pull/475"
+  node_id: "PR_kwDOWAAyNc8AAAABcLb8mA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "cad0f4533c10202cb81999593fbad275412eb2fa"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 6
+    failing_names: []
+  additions: 112
+  deletions: 6
+  changed_files: 8
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2027-01-01T21:56:45Z"
+  updated_at: "2027-01-01T21:56:47Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-01T21:56:48.866Z"
 ---
 
 # check:push prüft, ob die Vorlage des Projekt-Kits aktuell ist
 
-`pr-feature-kit-pruefung-2f22c9e` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-kit-pruefung-2f22c9e` · [#475](https://github.com/MichaelKayos/Minimap/pull/475) · Stufe: in-development
 
 ## Worum es geht
 
@@ -35,7 +73,7 @@ github: null
 
 ## Tickets
 
-- [infrastructure/48](../../.scratch/infrastructure/issues/48-projekt-kit-vor-dem-push-pruefen.md): `check:push` meldet eine veraltete Vorlage des Projekt-Kits
+- [infrastructure/48](https://github.com/MichaelKayos/Minimap/blob/feature/kit-pruefung/.scratch/infrastructure/issues/48-projekt-kit-vor-dem-push-pruefen.md): `check:push` meldet eine veraltete Vorlage des Projekt-Kits
 
 ## Von Hand prüfen
 
@@ -67,5 +105,9 @@ Nichts.
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-kit-pruefung-2f22c9e -->
 
 ## Kommentare
