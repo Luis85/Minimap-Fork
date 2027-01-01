@@ -74,7 +74,7 @@ import { chatRename } from './operations/name-your-own-chat'
 import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
 import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
 import { eventsSubscribe } from './operations/follow-what-happens'
-import { eventsDescribe, eventsList } from './operations/look-up-events'
+import { EVENT_CATALOG } from './operations/look-up-events'
 import { coreRecording, coreStartRecording, coreStopRecording } from './operations/record-performance'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
@@ -400,8 +400,7 @@ export const KERNEL_OPERATIONS = [
   devicesAcceptCertificate,
   devicesActivity,
   eventsSubscribe,
-  eventsList,
-  eventsDescribe,
+  ...EVENT_CATALOG,
   projectKitStatus,
   projectKitPreview,
   projectKitWrite,

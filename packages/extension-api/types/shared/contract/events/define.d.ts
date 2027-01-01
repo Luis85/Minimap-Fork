@@ -39,7 +39,7 @@ export interface PullStanding {
  * Nutzer-Erweiterungen; die des Kerns und der Kern-Erweiterungen stehen in den anderen.
  */
 export declare const EVENT_GROUPS: readonly ["sessions", "work", "code", "workflows", "pages", "app", "extensions"];
-export type EventGroup = (typeof EVENT_GROUPS)[number];
+type EventGroup = (typeof EVENT_GROUPS)[number];
 /** Ein Ereignis, wie `coreEvent` es baut: noch ohne Gruppe und darum noch nicht im Katalog. */
 export interface UngroupedEvent<Name extends string = string, Payload = unknown> extends EventEntry<CoreEvent<Name, Payload>> {
     readonly name: Name;

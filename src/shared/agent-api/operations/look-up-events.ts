@@ -93,3 +93,6 @@ export const eventsDescribe = defineOperation({
     'known gap. not-found: no such event exists right now.',
   example: { name: 'ticket.moved' }
 })
+
+/** In dieser Folge stehen sie in `KERNEL_OPERATIONS`. */
+export const EVENT_CATALOG = [eventsList, eventsDescribe] as const

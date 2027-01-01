@@ -50,7 +50,7 @@ const NEVER_SENT =
   'chat.subscribe and autopilots hear it, from every project.'
 
 /** Die Folge des Katalogs: Gruppe, Bereich, Name. */
-export function inCatalogOrder<E extends Pick<CoreEventEntry, 'name' | 'group'>>(events: readonly E[]): E[] {
+function inCatalogOrder<E extends Pick<CoreEventEntry, 'name' | 'group'>>(events: readonly E[]): E[] {
   const compare = (one: string, other: string) => (one < other ? -1 : one > other ? 1 : 0)
   return events.toSorted(
     (one, other) =>
