@@ -1,26 +1,31 @@
 /** Jede Deklaration gehört genau einem sichtbaren Knoten. Die Verdichtung verliert keine Binnenkante. */
 /** @param {{left:number,right:number,score:number,common:string[],union:number}[] | null} [pairs] */
 export function network(types, ids, depth = 1, limit = 12, pairs = null) {
-  const groups = new Map()
-  for (const id of ids) {
-    const t = types[id]
-    const path = t.path.split('/')
-    const key = ids.length <= limit || depth >= path.length ? '#' + id : path[depth]
-    const group = groups.get(key) ?? { name: key.startsWith('#') ? t.name : key, ids: [], depth: depth + 1 }
-    group.ids.push(id)
-    groups.set(key, group)
+  function groupNodes() {
+    const groups = new Map()
+    for (const id of ids) {
+      const t = types[id]
+      const path = t.path.split('/')
+      const key = ids.length <= limit || depth >= path.length ? '#' + id : path[depth]
+      const group = groups.get(key) ?? { name: key.startsWith('#') ? t.name : key, ids: [], depth: depth + 1 }
+      group.ids.push(id)
+      groups.set(key, group)
+    }
+    return groups
   }
+  const groups = groupNodes()
   if (groups.size === 1 && ids.length > 1) return network(types, ids, depth + 1, limit, pairs)
   let nodes = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'de') || a.ids[0] - b.ids[0])
-  if (nodes.length > limit) {
+  function batches() {
     const chunks = []
     const size = Math.ceil(nodes.length / Math.min(limit, 7))
     for (let i = 0; i < nodes.length; i += size) {
       const batch = nodes.slice(i, i + size)
       chunks.push({ name: batch[0].name + ' … ' + batch.at(-1).name, ids: batch.flatMap((n) => n.ids), depth })
     }
-    nodes = chunks
+    return chunks
   }
+  if (nodes.length > limit) nodes = batches()
   const owner = new Map(),
     edges = new Map()
   nodes.forEach((node, i) => node.ids.forEach((id) => owner.set(id, i)))

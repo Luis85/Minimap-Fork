@@ -1,6 +1,6 @@
 /** Prüft die Rangbildung und die Bezugsgrößen der Zustellungsmessung. */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { priorities } from '../../scripts/type-model/priorities.mjs'
 import { operations } from '../../scripts/type-model/operations.mjs'
 import { analyze } from '../../scripts/type-model/analysis.mjs'
@@ -55,4 +55,20 @@ test('Zustellungen werden ohne Inhaltsdaten und nur mit gültigen Zeitspannen ve
   assert.throws(() => operations({ revision: 1, deliveries: [...deliveries, deliveries[0]] }))
   assert.throws(() => operations({ revision: 1, deliveries: [{ ...deliveries[0], status: 'unknown' }] }))
   assert.equal(operations({ revision: 0, deliveries: [] }).p95, null)
+})
+
+test('Bei gleichem Risiko und gleicher Änderungshäufigkeit entscheidet der Pfad', () => {
+  const types = ['b', 'a', 'c'].map((name, id) => ({
+    id,
+    name,
+    path: 'src/' + name + '.ts',
+    members: Array(20).fill('x'),
+    links: []
+  }))
+  const files = types.map(({ path }) => ({ path, commits: 12 }))
+  const ordered = priorities(files, types, analyze(types))
+  assert.deepEqual(
+    ordered.items.map((i) => i.path),
+    ['src/a.ts', 'src/b.ts', 'src/c.ts']
+  )
 })

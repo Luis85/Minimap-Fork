@@ -106,7 +106,7 @@ function recommendation(t, findings, targets, sources, cycle) {
   )
 }
 
-export function priorities(files, types, analysis) {
+function checksByFile(types, analysis) {
   const byFile = new Map()
   const incoming = types.map(() => new Set())
   for (const t of types) for (const { to } of t.links) if (to !== t.id) incoming[to].add(t.id)
@@ -133,6 +133,10 @@ export function priorities(files, types, analysis) {
     })
     byFile.set(t.path, checks)
   }
+  return byFile
+}
+export function priorities(files, types, analysis) {
+  const byFile = checksByFile(types, analysis)
   const items = []
   for (const { path, commits, fan_in } of files) {
     const checks = byFile.get(path)

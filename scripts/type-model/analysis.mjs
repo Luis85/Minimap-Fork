@@ -43,7 +43,7 @@ export const rules = [
 ]
 
 /** Kosaraju mit explizitem Stapel, damit lange Abhängigkeitsketten den Aufrufstapel nicht füllen. */
-function components(edges, back) {
+function finishOrder(edges) {
   const seen = new Set(),
     order = []
   for (const start of edges.keys()) {
@@ -58,11 +58,14 @@ function components(edges, back) {
       if (seen.has(v)) continue
       seen.add(v)
       stack.push(~v)
-      for (const target of edges[v]) if (!seen.has(target)) stack.push(target)
+      for (const target of edges[v]) stack.push(target)
     }
   }
+  return order.reverse()
+}
+function components(edges, back) {
   const groups = Array(edges.length)
-  for (const start of order.reverse()) {
+  for (const start of finishOrder(edges)) {
     if (groups[start]) continue
     const group = [start]
     groups[start] = group
@@ -79,16 +82,17 @@ function components(edges, back) {
 /** Kürzester gerichteter Rückweg ab dem gewählten Typ innerhalb seiner Komponente. */
 function witness(start, edges, groups) {
   if (groups[start].length < 2) return []
+  function closeCycle(v) {
+    const path = [start]
+    for (let step = v; step !== start; step = parent.get(step)) path.push(step)
+    return [...path, start].reverse()
+  }
   const queue = [start],
     parent = new Map([[start, start]])
   for (const v of queue)
     for (const next of edges[v]) {
       if (groups[next] !== groups[start]) continue
-      if (next === start) {
-        const path = [start]
-        for (let step = v; step !== start; step = parent.get(step)) path.push(step)
-        return [...path, start].reverse()
-      }
+      if (next === start) return closeCycle(v)
       if (!parent.has(next)) {
         parent.set(next, v)
         queue.push(next)

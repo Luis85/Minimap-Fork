@@ -62,8 +62,10 @@ function relation(node, ref) {
   if (ts.isHeritageClause(part) && ref.parent === part)
     return part.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements'
   if ((ts.isPropertySignature(part) || ts.isPropertyDeclaration(part)) && part.type) return fieldLabel(part, ref)
-  if (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type) && ts.isPropertySignature(ref.parent))
-    return fieldLabel(ref.parent, ref)
+  if (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type)) {
+    const member = node.type.members.find((m) => m.pos <= ref.pos && m.end >= ref.end)
+    if (member && ts.isPropertySignature(member)) return fieldLabel(member, ref)
+  }
   if (ts.isConstructorDeclaration(part)) return 'Konstruktor'
   if (part.name) return part.name.getText() + '()'
   return 'Typbezug'
@@ -90,8 +92,7 @@ function references(node, checker, index) {
   return [...links.values()]
 }
 
-/** @param {ReturnType<typeof contract>[]} [contracts] */
-export function graph(contracts) {
+function project() {
   const config = ts.readConfigFile(
     ts.sys.fileExists('tsconfig.base.json') ? 'tsconfig.base.json' : 'tsconfig.node.json',
     ts.sys.readFile
@@ -101,7 +102,11 @@ export function graph(contracts) {
     ts.sys,
     process.cwd()
   )
-  const program = ts.createProgram(parsed.fileNames, parsed.options)
+  return ts.createProgram(parsed.fileNames, parsed.options)
+}
+
+/** @param {ReturnType<typeof contract>[]} [contracts] */
+export function graph(contracts, program = project()) {
   const checker = program.getTypeChecker()
   const index = declarations(program)
   const types = [...index.values()].sort(

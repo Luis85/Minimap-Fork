@@ -19,6 +19,12 @@ export function operations(data, fallback = new Date().toISOString()) {
   const capturedAt = data.capturedAt ?? (data.format ? null : fallback)
   if (typeof capturedAt !== 'string' || new Date(capturedAt).toISOString() !== capturedAt) invalid()
   if (data.format !== undefined) {
+    return aggregate()
+  }
+  function validTimes(timed, median, p95) {
+    return timed === 0 ? median === null && p95 === null : time(median) && time(p95) && median <= p95
+  }
+  function aggregate() {
     const { revision, total, started, retried, stuck, timed, median, p95 } = data
     const counts = Object.fromEntries(keys.map((k) => [k, data.counts?.[k]]))
     if (
@@ -29,7 +35,7 @@ export function operations(data, fallback = new Date().toISOString()) {
       retried > started ||
       stuck > total ||
       timed > counts.completed ||
-      (timed === 0 ? median !== null || p95 !== null : !time(median) || !time(p95) || median > p95)
+      !validTimes(timed, median, p95)
     )
       invalid()
     return {
@@ -50,6 +56,10 @@ export function operations(data, fallback = new Date().toISOString()) {
   if (!Array.isArray(data.deliveries)) invalid()
   const seen = new Set()
   for (const row of data.deliveries) {
+    validateRow(row)
+    seen.add(row.id)
+  }
+  function validateRow(row) {
     if (
       !row ||
       typeof row.id !== 'string' ||
@@ -62,7 +72,6 @@ export function operations(data, fallback = new Date().toISOString()) {
       (row.stuck !== undefined && typeof row.stuck !== 'boolean')
     )
       invalid()
-    seen.add(row.id)
   }
   return deliveryMetrics({ ...data, journalAvailable: true }, capturedAt)
 }

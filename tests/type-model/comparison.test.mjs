@@ -1,6 +1,6 @@
 /** Prüft Vergleichsgrenzen und die unveränderte Wiedergabe abgeschlossener Journalzeilen. */
 import { network } from '../../scripts/type-model/network.mjs'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -32,7 +32,7 @@ type G={one:number;two?:string;readonly ok:boolean; save(id:string):void; more:b
 })
 test('Journal zählt eine Zustellung je ID, überspringt inaktive Tage und lässt den Rest unverändert', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'inspector-journal-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'inbox.jsonl')
   const base = {
     id: randomUUID(),

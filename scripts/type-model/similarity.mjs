@@ -37,6 +37,16 @@ export function contract(node, checker) {
   return signatures
 }
 
+function countMatches(index, fields, id) {
+  const counts = new Map()
+  for (const { key } of fields) {
+    const earlier = index.get(key) ?? []
+    for (const other of earlier) counts.set(other, (counts.get(other) ?? 0) + 1)
+    earlier.push(id)
+    index.set(key, earlier)
+  }
+  return counts
+}
 export function similarity(contracts) {
   const index = new Map(),
     pairs = []
@@ -46,13 +56,7 @@ export function similarity(contracts) {
   for (const [id, fields] of contracts.entries()) {
     if (!fields) continue
     eligible++
-    const counts = new Map()
-    for (const { key } of fields) {
-      const earlier = index.get(key) ?? []
-      for (const other of earlier) counts.set(other, (counts.get(other) ?? 0) + 1)
-      earlier.push(id)
-      index.set(key, earlier)
-    }
+    const counts = countMatches(index, fields, id)
     for (const [other, common] of counts) {
       if (common < minimum) continue
       const left = contracts[other]

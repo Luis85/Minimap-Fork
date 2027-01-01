@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { TurnProcess } from '../ports/session-file'
 import { platform } from './platform'
 import { sessionEnding } from './node-pty/session-ending'
-import { psProcesses } from './node-pty/process-tree'
+import { psProcesses, type ProcessTable } from './node-pty/process-tree'
 import { processExited } from './process-exit'
 
 /** Feld 22 aus proc_pid_stat(5). Der Name davor darf selbst Leerzeichen und Klammern enthalten. */
@@ -23,6 +23,15 @@ function startOf(pid: number): string | undefined {
   } catch {
     // Fremde Prozesse sind auf manchen Systemen absichtlich unsichtbar.
   }
+}
+
+function sameTerminal(pid: number, stamp: string) {
+  return pid > 1 && pid !== process.pid && !!stamp && startOf(pid) === stamp
+}
+
+function hasOwnTerminal(rows: ProcessTable | undefined, pid: number) {
+  const root = rows?.find((row) => row.pid === pid)
+  return !!root && root.pgid === pid && !['?', '??', '-'].includes(root.tty)
 }
 
 export function turnProcess(): TurnProcess {
@@ -53,12 +62,11 @@ export function turnProcess(): TurnProcess {
         return true
       }
       if (force) return false
-      if (pid <= 1 || pid === process.pid || !stamp || startOf(pid) !== stamp) return false
+      if (!sameTerminal(pid, stamp)) return false
       const system = psProcesses()
       const rows = await system.snapshot()
-      const root = rows?.find((row) => row.pid === pid)
       // Nach einem Absturz muss es noch dieselbe eigene Terminalgruppe sein.
-      if (!root || root.pgid !== pid || ['?', '??', '-'].includes(root.tty) || startOf(pid) !== stamp) return false
+      if (!hasOwnTerminal(rows, pid) || startOf(pid) !== stamp) return false
       if (pending.has(key)) return false
       const valid = () => processExited(pid) || startOf(pid) === stamp
       const ending = sessionEnding(pid, system, rows, valid)

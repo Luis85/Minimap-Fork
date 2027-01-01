@@ -1,6 +1,6 @@
 /** Export und Import verwenden denselben Messpunkt. */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -29,7 +29,7 @@ test('Der Minimap-Messpunkt enthält keine Einzelwerte und kann wieder eingelese
 })
 test('Zeitfolge beachtet den Erfassungszeitpunkt, entfernt Kopien und erkennt Widersprüche', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'delivery-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   const a = deliveryMetrics(raw, first),
     b = deliveryMetrics({ ...raw, revision: 1 }, last)
   for (const [name, value] of [

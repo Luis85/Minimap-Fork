@@ -1,4 +1,5 @@
 /** Liest archivierte Typentscheidungen ohne neuen Build oder Schreibzugriff. */
+import { comparePairs } from './compare-pairs.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -42,34 +43,8 @@ function read(file) {
 }
 const current = read(args.file ?? latest())
 const previous = args.compare ? read(args.compare) : null
-const key = (p) =>
-  [p.left, p.right]
-    .map((t) => t.path + '#' + t.name)
-    .sort()
-    .join('|')
-const before = new Map(previous?.pairs.map((p) => [key(p), p]))
-const query = (args.query ?? '').toLowerCase()
-const matches = (p) =>
-  (!args.priority || p.priority === args.priority) &&
-  (!args.decision || p.decision === args.decision) &&
-  (!args.group || p.group === args.group) &&
-  (!args.query ||
-    [p.family, p.left.name, p.left.path, p.right.name, p.right.path].some((s) => s.toLowerCase().includes(query)))
-const pairs = current.pairs
-  .map((p) => {
-    const old = before.get(key(p))
-    before.delete(key(p))
-    return previous
-      ? {
-          ...p,
-          change: !old ? 'neu' : old.decision !== p.decision || old.score !== p.score ? 'geändert' : 'gleich',
-          previousDecision: old?.decision,
-          previousScore: old?.score
-        }
-      : p
-  })
-  .filter(matches)
-const removed = [...before.values()].filter(matches)
+const { pairs, removed } = comparePairs(current, previous, args)
+
 const summary = {
   created: current.created,
   head: current.head,

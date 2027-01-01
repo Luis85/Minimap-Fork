@@ -29,7 +29,7 @@ import { launchPrepared, type StartedOutcome } from './terminal-launch'
 import type { TerminalCall } from '../../shared/claude/claude-cli'
 import { startTools, type StartToolParts } from './start-tools'
 
-import { startRefusal } from './start-gate'
+import { preparationFailure, startRefusal } from './start-gate'
 import { fillStartInput } from './start-context'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
@@ -353,18 +353,9 @@ async function start(
   // Studio-Werkzeug und Arbeitsstand-Zugang nur bei diesem ersten Start (design-studio/24, Ticket 69).
   const direct = !!dependencies.directTerminalFor?.(input.providerId)
   const tools = await startTools(dependencies, { environment: environmentPath, root, cwd, direct }, input)
-  let reservation: ReturnType<typeof backgroundWriter> | undefined
-  let bound = false
-  try {
-    if (dependencies.reserveManual) {
-      const lease = await dependencies.reserveManual(cwd)
-      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
-      reservation = backgroundWriter(dependencies, cwd, lease)
-      const late = refusal()
-      if (late) return late
-    }
+  const prepareTicket = () => {
     const handle = direct ? dependencies.createSessionId?.() : undefined
-    const ticket = dependencies.terminals.prepareSession({
+    return dependencies.terminals.prepareSession({
       direct,
       place: { environment: environmentPath, cwd, ...(worktree && { worktree: root }) },
       provider: filled.providerId ?? DEFAULT_PROVIDER_ID,
@@ -372,10 +363,19 @@ async function start(
       request: dependencies.request,
       ...(handle && { handle })
     })
-    if ('reason' in ticket)
-      return ticket.reason === 'busy'
-        ? { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
-        : { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
+  }
+  let reservation: ReturnType<typeof backgroundWriter> | undefined
+  let bound = false
+  try {
+    if (dependencies.reserveManual) {
+      const lease = await dependencies.reserveManual(cwd)
+      if (!lease) return preparationFailure('busy')
+      reservation = backgroundWriter(dependencies, cwd, lease)
+      const late = refusal()
+      if (late) return late
+    }
+    const ticket = prepareTicket()
+    if ('reason' in ticket) return preparationFailure(ticket.reason)
     const prepared = direct ? { ...dependencies, createSessionId: () => ticket.id } : dependencies
     const started = await launchPrepared(prepared, filled, cwd, env, {
       configs: tools.configs,
@@ -393,8 +393,7 @@ async function start(
       ticket.failed()
       return started
     }
-    if (!ticket.confirm(started.sessionId))
-      return { failure: { kind: 'not-started', message: messages().failures.newSession.storage } }
+    if (!ticket.confirm(started.sessionId)) return preparationFailure('storage')
     tools.bind(started.sessionId)
     bound = true
     if ('directCommand' in started)

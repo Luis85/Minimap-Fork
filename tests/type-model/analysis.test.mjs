@@ -1,6 +1,6 @@
 /** Prüft die Regeln unabhängig vom wechselnden Stand des Projekts. */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { analyze } from '../../scripts/type-model/analysis.mjs'
 
 const model = (edges) =>

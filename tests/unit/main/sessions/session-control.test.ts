@@ -99,3 +99,11 @@ it.each([true, false])('fordert für jede Stufe eine Antwort zum alten Terminal 
     vi.useRealTimers()
   }
 })
+
+it('erkennt eine erneut verbundene native Session nur ohne aktiven Schreiber an', () => {
+  const { book, id } = setup('native')
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('live')
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('live')
+})

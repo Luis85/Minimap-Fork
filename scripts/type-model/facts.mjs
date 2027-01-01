@@ -96,3 +96,19 @@ export function facts(output, types, analysis) {
     plan: e2ePlan(stageSpecs('tests/e2e'), parseTimings(json('tests/e2e/timings.json')))
   }
 }
+
+/** Ausführungsargumente aus CI-Schrittnamen entfernen. */
+export function jobStep(job) {
+  return {
+    job: job.name,
+    step: job.step?.startsWith('Run ')
+      ? (job.step.match(/^Run npm run [\w:-]+/)?.[0] ?? 'Befehl')
+      : (job.step ?? 'Unbekannt')
+  }
+}
+
+/** Ein roter Testlauf oder Architekturverstoß kann trotzdem einen gültigen Bericht liefern. */
+export function reportFailed(result, proc) {
+  if (result.error || proc.error) return true
+  return proc.status !== 0 && result.kind !== 'architecture' && !result.testResults
+}

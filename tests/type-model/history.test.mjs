@@ -1,5 +1,5 @@
 /** Prüft Archivierung und zeitliche Zuordnung ohne Zugriff auf Projektstände. */
-import { test } from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,7 +9,7 @@ import { snapshot, history, archive } from '../../scripts/type-model/history.mjs
 
 function folder(t) {
   const dir = mkdtempSync(join(tmpdir(), 'inspector-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
 function stand(names, day) {

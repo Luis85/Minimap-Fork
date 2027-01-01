@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { evaluatePairs } from '../../scripts/type-model/decisions.mjs'
 const types = ['TreePress', 'KeyPress', 'Unknown'].map((name, id) => ({

@@ -1,4 +1,5 @@
 /** Ordnet rote PR-Läufe dem ersten fehlgeschlagenen Schritt je Job zu. Keine Protokolle oder Befehlsargumente speichern. */
+import { jobStep } from './facts.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -32,12 +33,7 @@ for (const id of ids.slice(0, 60)) {
     const failed = jobs.filter((job) => !['Entwurf grün', 'CI grün'].includes(job.name))
     runs.push({
       id,
-      steps: failed.map((job) => ({
-        job: job.name,
-        step: job.step?.startsWith('Run ')
-          ? (job.step.match(/^Run npm run [\w:-]+/)?.[0] ?? 'Befehl')
-          : (job.step ?? 'Unbekannt')
-      }))
+      steps: failed.map(jobStep)
     })
   } catch {
     console.warn('Kein Jobbericht für', id)

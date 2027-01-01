@@ -63,7 +63,7 @@ Die Schwellen sind gewählte Startwerte. Die Anzahl der Hinweise steuert die ers
 - Einen Typ unter „Typen zur Prüfung“ wählen. „Prüfung“ erklärt Messwert und Schwelle, zeigt bei einem Zyklus einen kürzesten geschlossenen Pfad und bietet konkrete Prüffragen. Bei Mehrfachbezügen zeigt der Pfad die erste Kantenbeschriftung.
 - JSON enthält das Regelwerk, Messwerte, ausgelöste Regelkennungen und Zykluspfade. CSV enthält die Kennzahlen und Regelkennungen. Numerische IDs sind nur innerhalb eines Stands gültig. Für Vergleiche zwischen Ständen die Quelldatei und den Typnamen heranziehen.
 
-Mit `node --test tests/type-model/analysis.test.mjs` die Grenzwerte und Graphauswertung prüfen.
+Mit `npx vitest run --project node tests/type-model/analysis.test.mjs` die Grenzwerte und Graphauswertung prüfen.
 
 ## Zeitverlauf
 
@@ -75,7 +75,7 @@ Für einen Rechnerwechsel die JSON-Dateien mitsamt ihrem Namen in den neuen Snap
 
 Der Schlüssel eines Typs besteht aus relativem Pfad und Namen. Änderungen an Zeilennummern, internen IDs und Reihenfolge allein zählen nicht. Umbenennungen oder Verschiebungen erscheinen als Entfernung und Neuzugang. Verglichen werden Typart, erfasste Mitglieder, beschriftete ausgehende Beziehungen und Kennzahlen einschließlich der Regelhinweise. Die Historie zeigt Änderungen am Modell. Der Vergleich ist kein vollständiger Quelltextvergleich.
 
-Tests für Archiv und Analyse laufen mit `node --test tests/type-model/*.test.mjs`.
+Tests für Archiv und Analyse laufen mit `npx vitest run --project node tests/type-model`.
 
 ## Berichte und Messbasis
 

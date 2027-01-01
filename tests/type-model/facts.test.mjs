@@ -1,5 +1,5 @@
 /** Prüft die Grenzen zwischen Messwert, Planwert und fehlender Evidenz. */
-import { test } from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { e2ePlan, maintenance } from '../../scripts/type-model/facts.mjs'
 

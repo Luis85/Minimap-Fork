@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { reportFailed } from './facts.mjs'
 import { testsOf } from '../lib/e2e-timings.mjs'
 
 const output = process.argv[2] ?? 'Inspector'
@@ -16,8 +17,7 @@ function run(tool, args, file = '') {
   })
   try {
     const result = JSON.parse(file ? readFileSync(file, 'utf8') : proc.stdout)
-    if (result.error || proc.error || (proc.status !== 0 && result.kind !== 'architecture' && !result.testResults))
-      throw new Error()
+    if (reportFailed(result, proc)) throw new Error()
     return result
   } catch {
     console.warn('Keine verwertbaren Daten:', tool, proc.status, proc.stderr?.slice(-350))

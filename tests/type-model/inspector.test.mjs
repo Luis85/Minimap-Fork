@@ -1,6 +1,6 @@
 /** Prüft Testzählung und Nachweise des vorhandenen Soll-Ist-Berichts. */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { declarations } from '../../scripts/type-model/suite.mjs'
 import { architecture } from '../../scripts/type-model/architecture.mjs'
 

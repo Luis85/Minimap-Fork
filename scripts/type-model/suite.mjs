@@ -17,78 +17,82 @@ export function declarations(path, text) {
   const counts = { cases: 0, skip: 0, todo: 0, only: 0, each: 0 }
   function visit(node) {
     if (ts.isCallExpression(node)) {
-      let expr = node.expression
-      const flags = []
-      while (ts.isPropertyAccessExpression(expr) || ts.isCallExpression(expr) || ts.isTaggedTemplateExpression(expr)) {
-        if (ts.isPropertyAccessExpression(expr)) {
-          flags.push(expr.name.text)
-          expr = expr.expression
-        } else expr = ts.isCallExpression(expr) ? expr.expression : expr.tag
-      }
-      if (
-        ts.isIdentifier(expr) &&
-        names.has(expr.text) &&
-        !flags.some((k) =>
-          [
-            'describe',
-            'step',
-            'beforeEach',
-            'afterEach',
-            'beforeAll',
-            'afterAll',
-            'use',
-            'setTimeout',
-            'info',
-            'extend',
-            'fail',
-            'slow',
-            'fixme',
-            'runIf',
-            'skipIf'
-          ].includes(k)
-        )
-      ) {
-        const factory =
-          ts.isPropertyAccessExpression(node.expression) && ['each', 'for'].includes(node.expression.name.text)
-        const modifier = flags.some((k) => ['skip', 'only', 'todo'].includes(k))
-        if (
-          !factory &&
-          node.arguments.length > 0 &&
-          (node.arguments.length > 1 || modifier) &&
-          !(flags.includes('skip') && node.arguments.length < 2)
-        ) {
-          counts.cases++
-          for (const k of ['skip', 'todo', 'only', 'each']) if (flags.includes(k)) counts[k]++
-        }
-      }
+      const { expr, flags } = callee(node)
+      record(node, expr, flags)
     }
     ts.forEachChild(node, visit)
+  }
+  function callee(node) {
+    let expr = node.expression
+    const flags = []
+    while (ts.isPropertyAccessExpression(expr) || ts.isCallExpression(expr) || ts.isTaggedTemplateExpression(expr)) {
+      if (ts.isPropertyAccessExpression(expr)) {
+        flags.push(expr.name.text)
+        expr = expr.expression
+      } else expr = ts.isCallExpression(expr) ? expr.expression : expr.tag
+    }
+    return { expr, flags }
+  }
+  function record(node, expr, flags) {
+    if (
+      ts.isIdentifier(expr) &&
+      names.has(expr.text) &&
+      !flags.some((k) =>
+        [
+          'describe',
+          'step',
+          'beforeEach',
+          'afterEach',
+          'beforeAll',
+          'afterAll',
+          'use',
+          'setTimeout',
+          'info',
+          'extend',
+          'fail',
+          'slow',
+          'fixme',
+          'runIf',
+          'skipIf'
+        ].includes(k)
+      )
+    ) {
+      const factory =
+        ts.isPropertyAccessExpression(node.expression) && ['each', 'for'].includes(node.expression.name.text)
+      const modifier = flags.some((k) => ['skip', 'only', 'todo'].includes(k))
+      if (
+        !factory &&
+        node.arguments.length > 0 &&
+        (node.arguments.length > 1 || modifier) &&
+        !(flags.includes('skip') && node.arguments.length < 2)
+      ) {
+        counts.cases++
+        for (const k of ['skip', 'todo', 'only', 'each']) if (flags.includes(k)) counts[k]++
+      }
+    }
   }
   visit(file)
   return counts
 }
 
-export function suite() {
+function suiteGroup(path, root) {
+  if (path.includes('.e2e.')) return 'E2E'
+  if (path.includes('.web.')) return 'Web'
+  if (path.startsWith('tests/unit/')) return 'Unit'
+  if (path.startsWith('tests/lint/')) return 'Lint'
+  return root === 'packages' ? 'Pakete' : 'Weitere'
+}
+export function suite(roots = ['tests', 'packages', 'src']) {
   const timings = existsSync('tests/e2e/timings.json')
     ? parseTimings(JSON.parse(readFileSync('tests/e2e/timings.json', 'utf8')))
     : {}
   const files = []
-  for (const root of ['tests', 'packages', 'src']) {
+  for (const root of roots) {
     if (!existsSync(root)) continue
     for (const name of readdirSync(root, { recursive: true, encoding: 'utf8' }).sort()) {
       const path = root + '/' + name.replaceAll('\\', '/')
       if (!/\.(test|spec|web|e2e)\.[cm]?[jt]sx?$/.test(path) || path.includes('/node_modules/')) continue
-      const group = path.includes('.e2e.')
-        ? 'E2E'
-        : path.includes('.web.')
-          ? 'Web'
-          : path.startsWith('tests/unit/')
-            ? 'Unit'
-            : path.startsWith('tests/lint/')
-              ? 'Lint'
-              : root === 'packages'
-                ? 'Pakete'
-                : 'Weitere'
+      const group = suiteGroup(path, root)
       const source = readFileSync(path, 'utf8')
       files.push({
         path,
