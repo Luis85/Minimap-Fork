@@ -1,0 +1,42 @@
+name: Windows-Prebuild für PR 38
+on:
+  push:
+    branches: [build/inspector-pr38-win32]
+permissions:
+  contents: read
+jobs:
+  prebuild:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Geprüfte Quellen zweifach bauen und vergleichen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:LINK = '/Brepro /PDBALTPATH:job_object.pdb'
+          $env:CL = '/Brepro'
+          node --version
+          node node_modules/node-gyp/bin/node-gyp.js --version
+          cd native/job-object
+          if ((Get-FileHash src/job_object.cc).Hash -ne '3ff645bbd5227c362a6a4cb5e5679d662cf561db589f0b06dcc48364d71089d4') { throw 'Quelle' }
+          if ((Get-FileHash binding.gyp).Hash -ne 'e03f7b0ed80bd834277e79a51379eb2d7be372cbf93f9bcb9a5beb6fa56b0cb5') { throw 'Konfiguration' }
+          1..2 | ForEach-Object {
+            node ../../node_modules/node-gyp/bin/node-gyp.js rebuild --arch=x64
+            if ($LASTEXITCODE) { throw 'Bau' }
+            $hash = (Get-FileHash build/Release/job_object.node).Hash
+            Write-Output "SHA256 $hash"
+            if ($_ -eq 1) { $first = $hash } elseif ($hash -ne $first) { throw 'Abweichung' }
+          }
+          Copy-Item build/Release/job_object.node prebuilds/win32-x64/job_object.node -Force
+          node -e "require('node:assert/strict').equal(typeof require('./prebuilds/win32-x64/job_object.node').signal,'function')"
+      - run: npm run test:pty
+      - uses: actions/upload-artifact@v7
+        with:
+          name: job-object-win32
+          path: native/job-object/prebuilds/win32-x64/job_object.node
+          if-no-files-found: error
+          retention-days: 7
