@@ -11,7 +11,7 @@ Durchspielbeispiel mit erfundenen Daten. **Nordlicht** ist ein lokales Projekt. 
 | Feld | Auswahl für Nordlicht |
 | --- | --- |
 | Factory | Nordlicht · lokaler Betrieb auf diesem Rechner |
-| Ticket-Workflow | „Vom Wunsch zur Abnahme“, freigegebene Fassung 1 |
+| Ticket-Workflow | „Vom Wunsch zur Abnahme“, Fassung 1 für beide Epics und alle ausgewählten Features |
 | Haupt-Orchestrator | Mia · fachliche Inbox, Journal, Ticketreihenfolge und Vergabe |
 | Worker-Vorlage | Produktarbeit · ein Platz, nacheinander für Umsetzung und Prüfung |
 | Priorität 1 | Epic „Finden“ · Feature „Suche“ vor „Filter“ |
@@ -26,7 +26,7 @@ Die Vorschau zeigt die gewählten Tickets und ausgeschlossene Arbeit mit Grund. 
 | Im Journal | Was die Person oder die Factory tut | Was sich ändert |
 | --- | --- | --- |
 | J01 · 09:00 | Die Suche hat Vorrang. Beim Ticket `suche/08` fehlt die Entscheidung „Auch archivierte Projekte durchsuchen?“. Mia gibt die Frage Q8 an dich weiter. | Der Worker hat den Zwischenstand gesichert und den Platz freigegeben. Das Epic „Finden“ hat aktuell keinen ausführbaren Schritt. |
-| J02 · 09:01 | Du schreibst „Bitte ergänze den CSV-Export um eine Spalte für den Status.“ Das Feature legt die Spaltenbezeichnung und das Format bereits fest. | Mia ordnet den Wunsch dem Feature CSV-Export zu. Es entstehen `export/17` und der lokale Draft `pr-status`. Du siehst beide Links im Faden. |
+| J02 · 09:01 | Du schreibst „Bitte ergänze den CSV-Export um eine Spalte für den Status.“ Das Feature beschreibt alle Fälle. | Mia ordnet den Wunsch zu und legt `export/17` mit dem lokalen Draft `pr-status` an. Sie übernimmt die Kriterien mit Quellen ins Ticket. Du siehst beide Links im Faden. |
 | J03 · 09:01 | Die Auswahl überspringt die blockierte Suche. Der Einsatz U17 bekommt Auftrag, Kriterien und Workspace für `export/17`. | Der Export läuft. Der Rang der Suche bleibt unverändert. Es gibt keinen Push. |
 | J04 · 09:03 | Du beantwortest Q8 mit „Nur aktive Projekte“. | Die Suche ist wieder ausführbar. Du siehst „Als Nächstes · Suche“. U17 läuft weiter. Ein zweites Antwortereignis hat keine weitere Wirkung. |
 | J05 · 09:06 | U17 liefert Stand E1 mit Beispieldatei und Testergebnis. | Jetzt sind die Prüfung von E1 und die Fortsetzung der Suche möglich. |
@@ -38,6 +38,30 @@ Die Vorschau zeigt die gewählten Tickets und ausgeschlossene Arbeit mit Grund. 
 | J11 · 09:15 | P17 bestätigt E1. Du öffnest „CSV-Export · bereit zur Abnahme“. | Du siehst Änderung, Nachweise und Urteil zusammen. „Lokal abnehmen“ erzeugt keine Veröffentlichung. Beide Tickets haben weiterhin ihren eigenen Draft. |
 
 Die vorgestellten Zeiten sind Beispiele. Für die tatsächliche Entscheidung gelten die dauerhaft festgehaltene Reihenfolge der Änderungen und der letzte bestätigte Stand.
+
+### Was im Ticket steht
+
+Für `export/17` stellt Mia die folgenden Kriterien zusammen. Die Quellen sind erfundene Beispiele aus Nordlicht. Ein Klick auf eine Quelle soll zur betreffenden Regel in der verwendeten Fassung führen.
+
+| Kriterium für U17 und P17 | Quelle | Nachweis am Lieferstand |
+| --- | --- | --- |
+| K1 · Nach den bisherigen Spalten folgt genau einmal „Status“, auch bei einer leeren Ergebnisliste. | Wunsch J02 und Feature CSV-Export, Fassung 4, Abschnitt „Spalten“ | Kopfzeile mit und ohne Daten vergleichen. |
+| K2 · Aktive und abgeschlossene Projekte erhalten die Werte „Aktiv“ und „Abgeschlossen“. | Dasselbe Feature, Fassung 4, Abschnitt „Statuswerte“ | Je eine Zeile pro Zustand kontrollieren. |
+| K3 · Hat ein Projekt keinen Status, bleibt sein Feld leer. | Dasselbe Feature, Fassung 4, Abschnitt „Fehlende Werte“ | Eine Zeile ohne Status enthält die letzte Spalte mit leerem Feld. |
+
+Mia hat die Regeln ins Ticket übertragen. Die Nachweise stehen noch aus. U17 bekommt beim ersten Einsatz bereits den Umsetzungsauftrag. P17 prüft später dieselben Kriterien am gelieferten Stand.
+
+### Wenn bei J02 eine Regel fehlt
+
+Im zweiten Durchlauf fehlt der Abschnitt „Fehlende Werte“. Auftrag und Feature stehen fest. Die Factory bestätigt die Aufnahme sofort im Faden.
+
+> **CSV-Export um Status ergänzen** · `export/17` · `pr-status` · lokal\
+> **Wartet auf dich** · K1 und K2 sind belegt.\
+> **Mia · Q17** · Was soll in der Spalte „Status“ stehen, wenn das Projekt keinen Status hat?
+
+Das Ticket steht auf `needs-info`. Der Draft bleibt verknüpft. Es gibt keinen Einsatz U17 und der Worker-Platz bleibt frei. Die Factory darf andere ausführbare Tickets wählen.
+
+Du antwortest „Bitte einen Gedankenstrich eintragen.“ Mia ergänzt am selben Ticket K3 mit dem erwarteten Wert „–“ und der bestätigten Antwort auf Q17 als Quelle. Jetzt darf `export/17` an der nächsten Auswahl teilnehmen. Ist Q8 inzwischen beantwortet, hat die Suche Vorrang. Ein zweites Zustellereignis zu Q17 erzeugt weder ein zweites Paar noch einen zweiten Einsatz.
 
 ### Was du bei der Abnahme siehst
 
@@ -102,7 +126,7 @@ Nach jedem Einsatz wird neu ausgewählt. Erst wenn 21 tatsächlich abgeschlossen
 | Eingang | Aktion und Antwort |
 | --- | --- |
 | „Bitte verbessere den Export.“ | Eine Journalzeile und eine gezielte Frage im selben Faden, etwa „Welche Information fehlt in der CSV?“. Kein leeres Ticket. Die Antwort konkretisiert denselben Eingang. |
-| „Ergänze die Spalte Status.“ mit eindeutigem Bezug | Auftrag und lokales Paar einmal anlegen. Bei unklarer Zielzuordnung oder mehreren ähnlich klingenden Tickets zuerst fragen. |
+| „Ergänze die Spalte Status.“ mit eindeutigem Bezug | Auftrag und lokales Paar sofort anlegen. [Fehlt eine Regel](#wenn-bei-j02-eine-regel-fehlt), fragt Mia am Ticket nach. Bei unklarer Zielzuordnung oder mehreren ähnlich klingenden Tickets zuerst den Bezug klären. |
 | „Bei leeren Werten bitte einen Gedankenstrich.“ als Antwort auf `export/17` | Feedback mit Bezug und Fassung anhängen. Vor dem Start Kriterien aktualisieren. Während eines Einsatzes am nächsten sicheren Punkt abgleichen. Ein neuer Prüfstand benötigt ein neues Urteil. |
 | „Berichte vor Finden.“ von dir in der lokalen Inbox | Die betroffenen Epics und die neue Reihenfolge anzeigen, Rang ändern, Anlass protokollieren und neu auswählen. Keine neue Aufgabe. Eine Bitte eines Workers ändert den Rang nicht. |
 | „Das hat geklappt, danke.“ | Als Rückmeldung vermerken. Keine Gegenfrage, kein Arbeitsauftrag, keine automatische Abnahme. |
@@ -113,6 +137,7 @@ Nach jedem Einsatz wird neu ausgewählt. Erst wenn 21 tatsächlich abgeschlossen
 | Fall | Erwartete Beobachtung |
 | --- | --- |
 | J02 kommt zweimal oder wird nach Neustart erneut zugestellt | Eine Aufnahme, ein Ticket, ein Draft, höchstens ein aktiver Einsatz für den Schritt. |
+| Q17 ist offen, die App startet neu und der Worker ist frei | Dasselbe Ticket und derselbe Draft bleiben in Klärung. Die Frage ist einmal sichtbar. Das Ticket nimmt erst mit einer klärenden Antwort und aktualisierten Kriterien an der Auswahl teil. |
 | Die App stoppt nach dem Erstellen des Ticketpfads | Beim Wiederanlauf dieselbe Anlage vervollständigen. Solange Ticket und Draft nicht zusammenpassen, gibt es keinen Worker-Start. |
 | Ein Ticket hat bereits einen Draft mit mehreren Tickets | Bestehende Verknüpfungen bleiben stehen. Die Factory legt keinen zweiten Draft an und fragt nach dem Umgang mit der gemeinsamen Arbeit. |
 | Der Prozess bricht zwischen Startanfrage und Bestätigung ab | Lauf und Session abgleichen. Bei unklarem Ausgang weder einen zweiten Worker starten noch den Platz freigeben. |

@@ -19,7 +19,7 @@ branch: "delivery-system/s-work-backlog-factory"
 base: "delivery-system/v1"
 worktree: ".claude/worktrees/delivery-system-s-work-backlog-factory"
 created_at: "2027-01-01T17:15:48.249Z"
-updated_at: "2027-01-01T18:29:49.021Z"
+updated_at: "2027-01-01T18:59:12.378Z"
 github: null
 ---
 
@@ -38,10 +38,13 @@ github: null
 ```mermaid
 flowchart TD
   I[Factory-Inbox] --> J[Journal und Klärung]
-  J -->|eindeutig| T[Ticket und lokaler Draft-PR]
-  J -->|unklar| F[Rückfrage im selben Faden]
-  F -->|geklärt| T
-  T --> O[Orchestrator wählt den nächsten Schritt]
+  J -->|Auftrag und Feature klar| T[Ticket und lokaler Draft-PR]
+  J -->|Bezug unklar| F[Rückfrage im selben Faden]
+  F -->|geklärt| J
+  T --> K{Kriterien mit Quellen vollständig?}
+  K -->|nein| Q[Am Ticket nachfragen]
+  Q -->|Antwort einarbeiten| K
+  K -->|ja| O[Orchestrator wählt den nächsten Schritt]
   O --> W[Worker setzt um]
   W -->|Stand und Belege| P[Frischer Einsatz prüft nach neuer Auswahl]
   P -->|erster Befund| O
@@ -58,6 +61,8 @@ flowchart TD
 ## Von Hand prüfen
 
 - Einen konkreten Wunsch, eine unklare Nachricht und Feedback zu laufender Arbeit vergleichen.
+- Für denselben Wunsch einmal eine Regel aus dem Feature entfernen. Das Paar entsteht sofort und wartet auf Q17. Erst nach der Antwort darf der Worker umsetzen.
+- Die vorgeschlagene Besetzung vor Aktivierung ändern. Suche und Export müssen weiter denselben Ablauf verwenden.
 - Das erste Epic blockieren und während des Ersatzauftrags die Frage beantworten.
 - Eine nur lesende Worker-Vorlage auswählen und den betroffenen Schritt in der Vorschau prüfen.
 - Eine Prüfung mit Befund durchspielen. Nach einer Korrektur und einem weiteren Befund müssen Stand und beide Befunde vorliegen.
@@ -65,7 +70,7 @@ flowchart TD
 
 ## Offen
 
-- Besetzung der Rollen, Umfang des Ticket-Workflows und Übernahme bereits verknüpfter Arbeit abstimmen.
+- Die Übernahme vorhandener Tickets mit gemeinsamem PR und die Rechte beim Wechsel einer Besetzung prüfen.
 - Die Änderungen bleiben im Fork `Luis85/Minimap-Fork`. Umsetzung und Merge sind nicht beauftragt.
 
 ## Änderungen
@@ -74,7 +79,7 @@ flowchart TD
 <summary>Für Reviewer</summary>
 
 - [Work Backlog Factory](../../.scratch/delivery-system/specs/work-backlog-factory.md) beschreibt das erste Inkrement und seine Grenzen.
-- [Einrichtung und Vorschau](../../.scratch/delivery-system/specs/work-backlog-factory-konfiguration.md) zeigt an einem vorhandenen Backlog, welche Rollen und Rechte der Ticket-Workflow voraussetzt.
+- [Einrichtung und Vorschau](../../.scratch/delivery-system/specs/work-backlog-factory-konfiguration.md) zeigt die änderbaren Vorschläge für die Rollen eines gemeinsamen Ticket-Workflows. Der Orchestrator übernimmt [Kriterien mit Quellen](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md#was-im-ticket-steht).
 - [Beispieldurchlauf](../../.scratch/delivery-system/specs/work-backlog-factory-ablauf.md) und [Software-Design](../../.scratch/delivery-system/specs/work-backlog-factory-architektur.md) zeigen die Auswahl, die getrennte Prüfung und den Wiederanlauf.
 - Der Entwurf ergänzt die vorhandenen Pläne für Einrichtung und Kommunikation. App, aktive Workflows und Teamkonfiguration bleiben unverändert.
 

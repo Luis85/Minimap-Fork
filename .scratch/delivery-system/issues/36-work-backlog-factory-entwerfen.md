@@ -18,10 +18,10 @@ Plan: [Work Backlog Factory](../specs/work-backlog-factory.md)
 
 ## Abnahmekriterien
 
-- [ ] Die Einrichtung zeigt Workflow, Rollen, Worker-Vorlage, erlaubte Arbeit und die Auswirkungen der Aktivierung. Ohne Aktivierung läuft nichts.
-  - Prüfung: review · Vorschau mit einer passenden und einer nur lesenden Worker-Vorlage prüfen. Fehlende Rechte müssen beim betroffenen Schritt erscheinen · manual
-- [ ] Ein eindeutiger Wunsch erzeugt ein lokales Paar. Unklarheit, Wiederholung und Feedback erzeugen kein zweites. Eine Freigabe für GitHub gilt nur für das gewählte Ticket.
-  - Prüfung: critical · Wunsch, doppelte Zustellung, Klärung und gesonderte Veröffentlichung am selben Beispiel prüfen · manual
+- [ ] Ein Standard gilt für alle ausgewählten Epics und Features. Die Factory schlägt passende Agenten und Vorlagen für die Rollen vor. Der Mensch kann sie ändern. Ohne Aktivierung läuft nichts.
+  - Prüfung: review · Mia durch Noah ersetzen und zwei Features vergleichen. Eine nur lesende Worker-Vorlage muss das fehlende Recht beim Umsetzen zeigen · manual
+- [ ] Ein eindeutig zugeordneter Wunsch erzeugt sofort ein lokales Paar. Der Orchestrator dokumentiert belegte Kriterien mit Quellen. Bei einer offenen Regel wartet die Umsetzung am selben Paar auf die Antwort. Eine GitHub-Freigabe gilt nur für das gewählte Ticket.
+  - Prüfung: critical · J02 mit und ohne Regel für leere Werte durchspielen. Bis zur Antwort auf Q17 wartet das Ticket. Antwort und Eingang doppelt zustellen, Kriterien und Quelle prüfen. Ein Paar, kein vorbereitender Worker. Veröffentlichung nur am gewählten Ticket · manual
 - [ ] Im Fall mit zwei Epics ist die nächste Auswahl vor, während und nach einer Blockade nachvollziehbar. Im selben Feature haben das Auflösen von Blockaden, begonnene Arbeit und der älteste Auftrag in dieser Reihenfolge Vorrang.
   - Prüfung: review · Die Reihenfolge vorhersagen und mit der Begründung im Journal vergleichen · manual
 - [ ] Die Beteiligten finden Auftrag, Workspace, Ergebnis und Prüfung über Ticket und Draft-PR. Ein getrennter Prüfeinsatz aus derselben Worker-Vorlage liefert sein Urteil zum vorgelegten Stand. Der Mensch sieht beides zusammen und entscheidet.

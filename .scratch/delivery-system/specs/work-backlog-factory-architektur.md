@@ -10,35 +10,37 @@ Entwurf für das erste Inkrement. Die folgenden Verantwortlichkeiten und Schlüs
 
 1. **Einrichten.** Ein wiederholbarer [Einrichtungsworkflow](../issues/15-workflow-factory-einrichten.md) prüft Projekt, freigegebene Workflow-Fassung, Rollenbindungen, Rechte, Kapazität und konkurrierende Arbeit. Er pausiert für fehlende Freigaben. Gleiche Konfiguration ergibt dieselben Bindungen. Vor dem ersten Auftrag ist kein Modell nötig.
 2. **Auswählen.** Der Factory-Orchestrator führt die fachliche Inbox, entscheidet über die Ticketreihenfolge und begründet die Auswahl. Sein Mini-Brain prüft die [festen Vorrangregeln](work-backlog-factory-ablauf.md#welcher-einsatz-startet) als Behavior Tree. Die Prioritäten des Menschen begrenzen seine Wahl. Die Factory hält genau eine Vergabe je freiem Platz fest.
-3. **Ausführen.** Jedes aufgenommene Ticket bindet eine Fassung des Ticket-Workflows. Diese legt erlaubte Übergänge, Eingangsdaten, Rolle oder Agent, verwendbare Worker-Vorlage, Nachweise, Rechte und Rückwege fest. Das System stellt den Workspace bereit. Der beauftragte Worker erledigt die Arbeit und hält das Ergebnis im Ticket fest. Der Orchestrator schreibt keinen Produktcode.
+3. **Ausführen.** Jeder neue Auftrag bindet die für alle ausgewählten Epics und Features aktive Fassung des Ticket-Workflows. Sie legt erlaubte Übergänge, Eingaben, benötigte Rollen und Fähigkeiten, Nachweise, Rechte und Rückwege fest. Die bestätigte Factory-Konfiguration besetzt die Rollen. Das System stellt den Workspace bereit. Der Worker erledigt die Arbeit und hält das Ergebnis im Ticket fest.
 
 Die Einrichtung ist beendet, wenn die Factory betriebsbereit ist. Anschließend kann sie viele Tickets mit eigenen Läufen führen. Ein wartender Lauf blockiert keine anderen Tickets, sobald der bisherige Einsatz sicher ruht.
 
 ### Was der Workflow konfiguriert
 
-Im Beispiel wählt der Mensch die Fassung „Vom Wunsch zur Abnahme · 1“. Sie verlangt eine Orchestratorrolle und die Vorlage „Produktarbeit“. Die Factory bindet Mia und genau eine freigegebene Vorlagenrevision. Zwei Schritte dürfen auf dieselbe Vorlage zeigen. Beide teilen sich die Kapazität, haben aber unterschiedliche Rechte.
+„Vom Wunsch zur Abnahme · 1“ verlangt die Rollen Orchestrator, Worker und menschliche Abnahme. Für Nordlicht schlägt die Factory Mia und die Worker-Vorlage „Produktarbeit“ vor. Beides kann der Mensch bei der Einrichtung ändern. Die gewählte Vorlage muss Umsetzung, Nacharbeit und getrennte Prüfung abdecken. Diese Schritte teilen sich die Kapazität und haben unterschiedliche Rechte.
 
 | Workflow-Schritt | Empfänger | Eingabe | Erlaubte Wirkung und erwartete Rückgabe |
 | --- | --- | --- | --- |
-| Aufnehmen und einordnen | Benannter Agent · Mia | Berechtigter Eingang, Prioritäten und Bezug | Aufnahme, begründete Reihenfolge, Feedback oder offene Frage. Keine Produktänderung. |
+| Aufnehmen und einordnen | Orchestrator · hier Mia | Berechtigter Eingang, Prioritäten, Feature-Regeln und Bezug | Auftrag zuordnen, Kriterien mit Quellen festhalten, fehlende Entscheidung anfordern und Auswahl begründen. Keine Produktänderung. |
 | Umsetzen oder nachbessern | Einsatz der Vorlage „Produktarbeit“ | Ticket, Kriterien, Basisstand, bei Nacharbeit der Befund | Nur im zugeteilten Workspace schreiben, Stand und Belege am Ticket melden. Keine eigenen Worktrees, keine Weitervergabe und kein Push. |
 | Prüfen | Neuer Einsatz derselben Vorlage | Eingefrorene Lieferung und Kriterienfassung | Produkt nur lesen, freigegebene Prüfungen in isolierter Kopie ausführen, Urteil und Belege zum Stand melden. |
 | Abnehmen oder zurückgeben | Mensch | Zusammengeführtes Ergebnis und Urteil | Lokal entscheiden oder begründete Änderung am selben Auftrag anfordern. |
 
-Ein späterer Workflow kann einen Schritt fest an einen anderen zugelassenen Agenten binden. Fehlt diese Rolle oder die passende Vorlage, nennt die Vorschau den ungedeckten Schritt. Eine spontane Auswahl mit weitergehenden Rechten ist ausgeschlossen.
+Die Factory prüft die Anforderungen aller Schritte einer Rolle gemeinsam. Eine Vorlage, die nur für die Umsetzung passt, scheidet als Vorschlag aus. Eine ungeeignete eigene Wahl zeigt den konkreten Hinderungsgrund. Die Aktivierung wartet auf eine passende Besetzung und die benötigten lokalen Rechte.
 
 ### Vom Workflow zur ausführbaren Konfiguration
 
 | Ebene | Bestehende Grundlage | Vorschlag für die Factory |
 | --- | --- | --- |
 | Prozess | [Veröffentlichte Workflow-Fassung](../../../docs/workflows.md), [Knoten und Bahnen](../../../src/shared/workflows/model.ts) | Pro Arbeitsschritt eine stabile Knoten-ID mit Rolle, erlaubter Spalte, geforderten Eingaben, Abschluss und Rückweg. Der Ablauf bleibt im Workflow. Die Factory hält Verweise. |
-| Besetzung | `agentId` eines Agentenknotens, `suggestedAgentId` einer Bahn und [Agentenprofile](../../../.minimap/agents/) | Ein Vorschlag für die Besetzung wird erst mit der bestätigten Zuordnung verbindlich. Ein unpassendes festes Ziel blockiert die Aktivierung. |
+| Besetzung | `agentId` eines Agentenknotens, `suggestedAgentId` einer Bahn und [Agentenprofile](../../../.minimap/agents/) | Die Rolle verbindet die Schritte mit einer bestätigten Zuordnung zu Agent oder Vorlage. Ein Vorschlag ist austauschbar. Die menschliche Abnahme ist geschützt. |
 | Ausführungsplan | [Ziele](../../../src/shared/workflows/effects.ts) und [lokale Rechte](../../../src/main/workflows/policy/plan.ts) je Aufgabe | Workflow-ID und Fassung, Knoten-ID, Rollenbindung, Profil- und Vorlagenrevision, Anbieter, Rechte je Schritt und Projektumfang zusammen prüfen. Das Ergebnis hat eine eigene Konfigurationsrevision. |
 | Ticket-Lauf | [Laufjournal und Ereignisse](../../../docs/workflows.md#ereignisse-der-läufe) | Der Auftrag bindet diese Revision. Je Ausführung entstehen eigene Einsatz-ID, Session und Workspace. Die Priorität und laufende Sperren liest der Koordinator vor jeder Vergabe neu. |
 
-Der Einrichtungsworkflow erstellt den Plan aus den bestätigten Angaben. Eingaben aus der [Teamdatei](../issues/13-teamdatei-mit-ort-und-rechten.md) können Vorschläge liefern. Die [Board-Konfiguration](../../../.minimap/workflow.json) liefert die Spalten. Sie enthält keinen ausführbaren Ticket-Prozess. Ein übereinstimmender Titel von Spalte und Knoten ist kein stabiler Verweis.
+**Anschluss an heutige Workflows.** Die [Modellprüfung](../../../src/shared/workflows/validation.ts) verlangt an einem Agentenknoten eine konkrete `agentId`. Die [Ermittlung der Rechte](../../../src/shared/workflows/effects.ts) liest diese Adresse. Der Vorschlag einer Bahn ersetzt sie nicht. Für die Factory soll die Einrichtung vor der Rechteprüfung jede Rollenkennung in ein konkretes Ziel je Schritt auflösen. Der lokale Ausführungsplan bindet die bestätigte Zuordnung an die Fassung. Eine Änderung der Auswahl erfordert eine neue Prüfung. Ein fest adressierter Fremdworkflow darf dabei weder heimlich umgeschrieben noch unter anderer Identität ausgeführt werden.
 
-**Beispiel für einen gespeicherten Bezug.** Auftrag `export/17` verwendet die Konfigurationsrevision 4. Diese wählt die Fassung 1 des Ticket-Workflows. Der Knoten „Prüfen“ benötigt die Worker-Vorlage „Produktarbeit“ in Revision 3, eine neue Session und Leserechte an der Lieferung. U17 liefert E1. Erst bei der Vergabe entsteht der Prüfeinsatz P17 für E1. Eine neue Epic-Reihenfolge ändert, wann P17 starten darf. Auftrag und gewählte Fassungen bleiben erhalten.
+Eingaben aus der [Teamdatei](../issues/13-teamdatei-mit-ort-und-rechten.md) können Vorschläge liefern. Die [Board-Konfiguration](../../../.minimap/workflow.json) liefert die Spalten. Sie enthält keinen ausführbaren Ticket-Prozess. Ein übereinstimmender Titel von Spalte und Knoten ist kein stabiler Verweis.
+
+**Beispiel für einen gespeicherten Bezug.** Auftrag `export/17` verwendet die Konfigurationsrevision 4. Diese wählt die Fassung 1 des Ticket-Workflows und ordnet der Rolle „Worker“ die Vorlage „Produktarbeit“ in Revision 3 zu. Der Schritt „Prüfen“ verlangt eine neue Session und Leserechte an der Lieferung. U17 liefert E1. Erst bei der Vergabe entsteht der Prüfeinsatz P17 für E1. Eine neue Epic-Reihenfolge ändert, wann P17 starten darf. Auftrag und gewählte Fassungen bleiben erhalten.
 
 **Vor der Aktivierung.** Der Kern prüft dieselben Regeln für Vorschau und Ausführung, wie in [ADR 0041](../../../docs/adr/0041-deklarative-entscheidungen.md) beschrieben. Jede ausführbare Verzweigung braucht ein Ziel, zulässige Rechte und einen Abschluss. Zu jedem Rückweg gehört eine Grenze oder eine konkrete Entscheidung. Profil, Vorlageninhalt und Anbieter müssen zur lokalen Freigabe passen. Für Fassung 1 muss dieselbe Vorlage mit eingeschränkten Rechten in einer frischen Session prüfen können. Andernfalls nennt der Plan den betroffenen Schritt und startet keinen Auftrag.
 
@@ -53,6 +55,7 @@ Der Einrichtungsworkflow erstellt den Plan aus den bestätigten Angaben. Eingabe
 | Prioritäten | Eine vom Menschen gepflegte Rangfolge der Epic-IDs und je Epic der Feature-Schlüssel, mit Revision. `spec.md` des Features liefert seine Epic-Zuordnung. Die Reihenfolge für die Factory wird ausdrücklich übernommen, eine Sortierung auf einem Gerät hat keine Wirkung. |
 | Eingang und Auftrag | Factory, Quelle, dauerhafte Nachrichten-ID, Faden, Absender, Art, Bezug, Auftrags-ID, Anforderungsrevision. Ein neuer Wunsch kann erst eine Klärung haben. Mehrere Eingänge können danach denselben Auftrag ergänzen. |
 | Ticket und Draft | Das Ticket im Feature führt Kriterien, Spalte, Blockaden und Belege. Die lokale PR-Akte im eigenen Branch führt ID, Basis, Arbeitskopie und den Ticketpfad. Die Factory bindet pro Auftrag genau einen primären Ticketpfad an genau eine lokale PR-ID. Eine externe Nummer ist optional. |
+| Kriterium und Quelle | Kriterium mit lokaler Kennung, erwartetem Verhalten und prüfbarem Beispiel. Herkunft über Dokument, Abschnitt und Fassung oder die bestätigte Antwort auf eine Frage. Die Kriterienfassung gilt gemeinsam für Umsetzung, Prüfung und Abnahme. |
 | Lauf und Einsatz | Auftrag, Workflow-Fassung, Lauf-ID, Schritt, Versuch, Agentenprofil mit Revision, Session-ID, Workspace, erwarteter Arbeitsstand, zulässige Aktionen und Schreibgeneration. Ein Lauf hat viele Einsätze, ein Platz höchstens einen aktiven Einsatz. |
 | Prüfauftrag | Auftrags-ID, Lieferstand, zugrunde liegende Basis, Kriterienfassung, Umsetzungseinsatz und separater Prüfeinsatz. Die Zahl der begonnenen Korrekturen und die Grenze aus der Workflow-Fassung gelten über alle Sessions dieses Auftrags hinweg. |
 | Lieferung und Urteil | Stand der produktrelevanten Dateien, Kriterienfassung, Belegverweise, Umsetzungs- und Prüfeinsatz, Urteil und Grund. Reine Journal- und Prüfvermerke dürfen den geprüften Stand nicht selbst entwerten. |
@@ -77,13 +80,20 @@ sequenceDiagram
   M->>I: Wunsch im Factory-Faden
   I-->>F: Eingang mit Nachrichten-ID
   F->>F: Absender, Bezug und Umfang prüfen
-  opt Klärung erforderlich
-    F->>I: Eine Frage zum Eingang
+  opt Auftrag oder Feature noch unklar
+    F->>I: Bezug im Faden klären
     I-->>F: Antwort auf dieselbe Frage
   end
   F->>B: Lokales Paar unter Auftrags-ID sichern
   B-->>F: Ticketpfad, PR-ID und Arbeitsstand
-  F->>W: Zulässigen Schritt reservieren
+  F->>I: Ticket und Draft verlinken
+  F->>B: Kriterien mit Quellen erfassen
+  opt Fachliche Regel fehlt
+    F->>I: Frage Q17 am vorhandenen Ticket
+    I-->>F: Klärende Antwort auf Q17
+    F->>B: Kriterien am selben Ticket ergänzen
+  end
+  F->>W: Nach Prüfung und Auswahl Umsetzung reservieren
   W->>S: Umsetzung mit zugeteiltem Workspace
   S-->>B: Ergebnis und Belege zu Stand E1
   B-->>F: Änderung am Ticket
@@ -106,14 +116,26 @@ Der Ablauf zeigt den Erfolgsfall in verkürzter Form. Jede erneute Vergabe durch
 - **Bestand übernehmen.** Bei einem ausdrücklich einbezogenen Ticket ohne Draft legt die Factory nur den fehlenden Draft an. Für ein bereits passendes lokales Paar übernimmt sie die vorhandene Identität. Gemeinsame Alt-PRs mit mehreren Tickets, doppelte Bindungen oder eine laufende fremde Bearbeitung bleiben zur Klärung stehen. Es gibt keine automatische Aufteilung oder Migration.
 - **Lokal bleiben.** Es gibt beim Anlegen keinen Push, keinen GitHub-Anspruch und keinen öffentlichen Kanalbeitrag. Bei fehlender lokaler Git-Basis zeigt die Einrichtung die fehlende Voraussetzung. Ohne KI bleiben manuelle Zuordnung, Ticketführung und Übernahme möglich.
 
+### Wann ein Auftrag ausführbar wird
+
+**Aufnahme.** Sind neuer Auftrag und Feature eindeutig und im aktiven Umfang, sichert die Factory das lokale Paar. Beide Links erscheinen unmittelbar im Faden. Die Anlage allein belegt keinen Worker-Platz. Ist der Bezug selbst unklar, bleibt der Eingang zunächst im Faden.
+
+**Kriterien.** Der Orchestrator stellt aus den zugänglichen Quellen prüfbare Kriterien zusammen. Im [Beispiel mit Q17](work-backlog-factory-ablauf.md#wenn-bei-j02-eine-regel-fehlt) fehlt eine fachliche Regel. Eine Frage mit Bezug zu Auftrag und offenem Punkt hält das Ticket in Klärung. Der Entwurf enthält die belegten Kriterien. Geschützte Inhalte aus einem Chat dürfen dabei nicht ins Repository gelangen. Das Ticket enthält nur die für diesen Empfängerkreis freigegebene Regel und einen berechtigungsgeprüften Verweis.
+
+**Auswahl.** Ein Auftrag darf erst mit vollständigem Paar, belegten Kriterien und ohne offene Pflichtfrage zur Umsetzung antreten. Die Antwort aktualisiert die Kriterienfassung und schließt die passende Frage einmal ab. Der Koordinator prüft den aktuellen Stand erneut. Nach einem Neustart zwischen Antwort und Ticketänderung wird die fehlende Aktualisierung nachgeholt. Meldungen über eine Antwort allein reichen für den Start nicht aus.
+
+**Anschluss ans Board.** Ein neues Ticket beginnt laut [Ticketformat](../../../docs/agents/issue-tracker.md#fields-the-board-manages) mit `needs-triage`. Der Vorschlag für die Factory nutzt `needs-info` bei fehlenden Regeln und `ready-for-agent` für einen vollständigen Auftrag. Die [Spaltenzuordnung](../../../.minimap/workflow.json) liefert hier `clarify` und `ready`. `needs-info` hat in der [Spaltenauswahl](../../../src/shared/workflow/board.ts) Vorrang vor einem alten `stage`-Wert. Beim Übergang zur Umsetzung muss ein alter Spaltenwert mit abgeglichen werden. Die Auswahl prüft stets auch den Auftrag.
+
 ## Ticket-Workflow der ersten Fassung
 
 Die Spalte `stage` eines Tickets, sein Triage-Status, die Stufe des PRs und der ausführbare Workflow-Schritt sind verschiedene Größen. Die [Board-Konfiguration](../../../.minimap/workflow.json) liefert die Spalten. Der Workflow validiert ihre Zuordnung bei der Einrichtung. Eine Bewegung der Karte allein ist kein Startrecht.
 
 | Situation | Schritt und zuständige Rolle | Erlaubter Übergang |
 | --- | --- | --- |
-| Eingang noch unklar | Orchestrator fragt im vorhandenen Faden | Kein Ticket bis zur Klärung. Bei einem vorhandenen Ticket bleibt die Frage an diesem Ticket. |
-| `ready` · Paar vollständig | Orchestrator prüft Kriterien, Rang, Blockaden und Platz | Umsetzung reservieren. PR in der passenden lokalen Stufe, in diesem Beispiel `in-development`. |
+| Auftrag oder Feature unklar | Orchestrator klärt den Bezug im Faden | Kein neues Paar bis zur Zuordnung. Feedback bleibt am bestehenden Auftrag. |
+| Neuer Auftrag eindeutig zugeordnet | Orchestrator legt das lokale Paar an und dokumentiert Kriterien mit Quellen | Bei offener Regel nach `clarify`, sonst nach `ready`. Kein vorbereitender Worker. |
+| `clarify` · Regel fehlt | Orchestrator stellt die Frage am Ticket | Das Paar bleibt erhalten. Erst wenn die Antwort die Lücke schließt, Kriterien aktualisieren und erneut bewerten. |
+| `ready` · Paar und Kriterien vollständig | Orchestrator prüft Rang, Blockaden, Rechte und Platz | Umsetzung reservieren. PR in der passenden lokalen Stufe, in diesem Beispiel `in-development`. |
 | `build` · Umsetzung | Worker erhält eigenen Einsatz mit begrenztem Schreibrecht und zugeteiltem Workspace | Belege und Lieferstand sichern, Schreibrecht abgeben, dann `verify`. |
 | Fachliche Rückfrage | Direkt beauftragender Orchestrator entscheidet im eigenen Rahmen oder reicht dieselbe Frage weiter | Schritt, Einsatzbezug und Rückkehrpunkt erhalten. Nach Antwort erneut einplanen, nicht sofort losschreiben. |
 | `verify` · Prüfung offen | Frischer Einsatz aus derselben Vorlage, getrennte Session und frische Arbeitskopie des Lieferstands | Urteil mit Kriterienbezug. Der Prüfer darf weder Produktänderungen vornehmen noch seine eigene Freigabe erteilen. |

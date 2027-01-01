@@ -38,8 +38,10 @@ flowchart TD
   I[Wunsch oder Feedback] --> J[Inbox und Journal]
   J --> O
   O -->|eindeutiger neuer Auftrag| P[Ticket und lokaler Draft-PR]
-  P --> Q[Ausführbare Schritte nach Priorität]
-  O -->|ordnet Tickets| Q
+  P --> K{Kriterien belegt?}
+  K -->|nein| F[Frage am Ticket]
+  F -->|deine Antwort| K
+  K -->|ja| Q[Ausführbare Schritte nach Priorität]
   Q --> B[Worker setzt um]
   B -->|Stand und Belege| Q
   Q --> R[Frischer Einsatz prüft]
@@ -54,9 +56,9 @@ flowchart TD
 
 | Stelle im Work Backlog | Was du siehst und steuerst |
 | --- | --- |
-| **Factory einrichten** | Du wählst Workflow-Fassung, Orchestrator, Worker-Vorlage und die priorisierten Epics mit ihren Features. Die Vorschau zeigt zulässige Schritte, Rechte, Kapazität, schon verknüpfte Arbeit, den ersten Kandidaten und den Grund für jeden Ausschluss. |
+| **Factory einrichten** | Du wählst die Epics und Features und einen gemeinsamen Ticket-Workflow. Die Factory schlägt passende Agenten und Worker-Vorlagen für seine Rollen vor. Du kannst sie ändern. Die Vorschau zeigt Schritte, Rechte, Kapazität, verknüpfte Arbeit und die erste mögliche Vergabe samt Begründung. |
 | **Aktivieren** | Der Einrichtungsworkflow prüft die Angaben. Ein laufender Autopilot beendet seinen Auftrag und ruht anschließend. Erst dann darf die Factory Arbeit abrufen. Eine Vorschau startet keinen Agenten. |
-| **Inbox** | Du schreibst Wünsche und Feedback, beantwortest eine konkrete Frage oder änderst die Reihenfolge. In der Bestätigung stehen der betroffene Auftrag und die Wirkung. Unklare Anweisungen bleiben als Frage im selben Faden. |
+| **Inbox** | Du schreibst Wünsche und Feedback, beantwortest eine Frage oder änderst die Reihenfolge. Ist das Ziel unklar, klärt die Factory den Bezug im Faden. Fehlt bei einem klaren Auftrag eine Regel, siehst du die Frage neben den Links zu Ticket und Draft. |
 | **Läuft / Als Nächstes** | Pro Einsatz siehst du Ticket, lokale PR-Akte, Schritt, Rolle, Stand und Auswahlgrund. „Als Nächstes“ ist eine aktuelle Vorschau. Vor jedem Start prüft die Factory erneut. |
 | **Braucht dich** | Eine Frage, eine geschützte Entscheidung oder ein Ergebnis zur Abnahme erscheint genau einmal. Eine Rückfrage, die der direkte Orchestrator selbst beantworten kann, bleibt bei ihm. |
 | **Journal** | Vom Eingang zur Entscheidung, von dort zu Ticket, Draft-PR, Einsatz und Prüfbeleg. Du kannst einen Eintrag lesen, ohne dadurch einen neuen Agentenlauf auszulösen. |
@@ -67,8 +69,11 @@ flowchart TD
 
 **Vom Nutzer festgelegt am 01.01.2027**
 
+- Im ersten Inkrement gilt ein gemeinsamer Ticket-Workflow für alle ausgewählten Epics und Features. Die fachlichen Kriterien stammen aus dem jeweiligen Auftrag und Feature.
+- Der Workflow verlangt Rollen. Die Factory schlägt passende Agenten und Worker-Vorlagen vor. Der Mensch kann die Besetzung ändern. [Einrichtung am Beispiel Nordlicht](work-backlog-factory-konfiguration.md#wie-aus-einer-rolle-ein-einsatz-wird)
 - Der Mensch setzt die Reihenfolge der Epics und der Features. Der Factory-Orchestrator entscheidet über die Tickets innerhalb dieser Ordnung und delegiert die Arbeit gemäß Workflow und Ticketspalte.
-- Ein eindeutiger Wunsch im priorisierten Umfang führt automatisch zu Ticket und lokalem Draft-PR. Bei Unklarheit fragt die Factory nach. Vor dem ersten Worker-Start ist keine weitere Einzelbestätigung nötig.
+- Stehen Auftrag und Feature fest, entstehen Ticket und lokaler Draft-PR sofort. Fehlt eine fachliche Regel, siehst du beide mit der offenen Frage. Erst wenn deine Antwort die Lücke schließt, darf die Umsetzung an der Auswahl teilnehmen. Ist schon der Auftrag unklar, fragt die Factory zuerst im Faden nach.
+- Der Orchestrator überträgt belegte Regeln mit ihren Quellen als prüfbare Kriterien ins Ticket. Sind die Regeln vollständig, kann der erste Worker direkt umsetzen. [Beispiel für die Übergabe](work-backlog-factory-ablauf.md#was-im-ticket-steht)
 - Ist das wichtigste Epic blockiert, zählt das nächste ausführbare Ticket. Sobald das höhere Epic wieder frei ist, erhält es beim nächsten Start Vorrang. Ein laufender Einsatz wird dafür nicht abgebrochen.
 - Innerhalb desselben Features zuerst Blockaden lösen, danach begonnene Arbeit abschließen und bei Gleichstand den ältesten Auftrag wählen. Die [Auswahlregel](work-backlog-factory-ablauf.md#welcher-einsatz-startet) gilt vor jedem Start.
 - Jeder Draft entsteht lokal. Ob er auf GitHub erscheint, entscheidet der Mensch je Ticket.
@@ -77,15 +82,14 @@ flowchart TD
 
 **Vorschläge für das Designreview**
 
-- Ein gemeinsamer Workflow im ausgewählten Umfang. Die Factory schlägt zu den Rollen des Workflows passende Agenten und Vorlagen vor. [Einrichtung am Beispiel Nordlicht](work-backlog-factory-konfiguration.md#wie-aus-einer-rolle-ein-einsatz-wird)
 - Die Factory arbeitet nur im ausdrücklich aktivierten Umfang. Bestehende Tickets können bei der Einrichtung einbezogen werden. Ein klarer Wunsch außerhalb der Prioritäten bleibt sichtbar, bis der Mensch ihn zuordnet. Die Factory vergibt selbst keinen Epic- oder Feature-Rang.
 - Das erste Inkrement endet an der lokalen Abnahme. Merge und Schließen bleiben eigene, geschützte Schritte. Die späteren Optionen aus [F1 und F2](../issues/19-mergen-und-schliessen-durch-das-team.md) sind beide aus.
 
 ## Anforderungen
 
-- **A1** · muss · Die Einrichtung bindet die Workflow-Fassung, Rollen, Worker-Vorlage, Kapazität und den erlaubten Umfang. Die Vorschau zeigt fehlende Rollen und Rechte je Schritt und hat keine Außenwirkung. · Quelle: Nutzerauftrag, [Einrichtung](../issues/15-workflow-factory-einrichten.md)
+- **A1** · muss · Ein gemeinsamer Ticket-Workflow gilt für alle ausgewählten Epics und Features. Für seine Rollen schlägt die Factory passende Agenten und Vorlagen vor. Vor der Aktivierung kann der Mensch die Besetzung ändern und Umfang, Kapazität sowie fehlende Rechte je Schritt ohne Außenwirkung prüfen. · Quelle: Nutzerentscheidungen zu Standard und Besetzung, [Einrichtung](../issues/15-workflow-factory-einrichten.md)
 - **A2** · muss · Wünsche, Feedback und Priorisierungen kommen über die Inbox an und bleiben mit Entscheidung und Wirkung im Journal nachvollziehbar. · Quelle: Nutzerauftrag
-- **A3** · muss · Aus einem eindeutigen neuen Wunsch entsteht genau ein lokales Paar. Klärung, Wiederholung, Korrektur und erneutes Prüfen behalten die Identität des Auftrags. · Quelle: Nutzerentscheidung zur Aufnahme
+- **A3** · muss · Bei eindeutigem Auftrag und Feature entsteht sofort genau ein lokales Paar. Der Orchestrator hält prüfbare Kriterien mit Quellen im Ticket fest. Eine offene fachliche Regel sperrt die Umsetzung bis zur klärenden Antwort am selben Paar. Bei vollständigen Kriterien entfällt ein vorbereitender Worker-Einsatz. Rückfragen, Wiederholungen und Nacharbeit behalten die Identität des Auftrags. · Quelle: Nutzerentscheidungen zu Aufnahme und Kriterien
 - **A4** · muss · Menschliche Epic- und Feature-Ränge haben Vorrang. Innerhalb des ersten ausführbaren Features zählt in dieser Reihenfolge, ob ein Ticket andere freigibt, ob es begonnen wurde und wie alt es ist. Die Auswahl gilt für den nächsten Start. · Quelle: Nutzerentscheidungen zur Auswahl
 - **A5** · muss · Workflow-Schritt und Ticketspalte bestimmen den zulässigen Einsatz. Worker erhalten Workspace und Rechte zugeteilt und dokumentieren ihren Stand am Ticket. · Quelle: Nutzerauftrag und [Orchestrator-Entwurf im Fork](https://github.com/Luis85/Minimap-Fork/pull/28)
 - **A6** · muss · Ein eigener Prüfeinsatz derselben Vorlage bewertet den gelieferten Stand. Bei Erfolg kommen Ergebnis und Urteil zusammen. Auf einen Befund folgt eine automatische Korrektur mit erneuter Prüfung. Bei erneutem Befund erhält der Mensch Stand und beide Befunde. · Quelle: Nutzerentscheidungen zur Prüfung und Nacharbeit

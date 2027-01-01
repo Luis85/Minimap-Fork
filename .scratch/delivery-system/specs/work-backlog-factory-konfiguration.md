@@ -13,7 +13,7 @@ Du öffnest **Work Backlog → Factory → Einrichten**. Bei einer aktiven Facto
 | Einstellung | Nordlicht | Wirkung |
 | --- | --- | --- |
 | Arbeit | Finden vor Berichte. Im ersten Epic Suche vor Filter, im zweiten CSV-Export vor Druckansicht. | Die Factory zeigt den aktiven Ausschnitt des Backlogs und übernimmt die von dir bestätigte Reihenfolge. |
-| Ticket-Workflow | „Vom Wunsch zur Abnahme“ · Fassung 1 | Legt die zulässigen Schritte, Rollen, Nachweise und Rückwege fest. |
+| Ticket-Workflow | „Vom Wunsch zur Abnahme“ · Fassung 1 | Legt für alle ausgewählten Epics und Features die Schritte, Rollen, Nachweise und Rückwege fest. |
 | Orchestrator | Mia | Nimmt Eingänge entgegen, führt das Journal und entscheidet über den nächsten zulässigen Auftrag. |
 | Worker-Vorlage | Produktarbeit · Revision 3 | Liefert getrennte Einsätze für Umsetzung, Korrektur und Prüfung. Die Vorlage ist keine laufende Session. |
 | Gleichzeitige Arbeit | Ein Platz | Eine Prüfung belegt denselben Platz wie eine Umsetzung. Die Inbox bleibt dabei erreichbar. |
@@ -24,19 +24,21 @@ Du öffnest **Work Backlog → Factory → Einrichten**. Bei einer aktiven Facto
 
 ## Wie aus einer Rolle ein Einsatz wird
 
-**Vorschlag für das erste Inkrement.** Ein gemeinsamer Ticket-Workflow gilt für den aktivierten Umfang. Der Workflow nennt die benötigten Rollen. Die Factory schlägt passende Besetzungen vor, die du vor der Aktivierung ändern kannst. Die Beispielvorlage „Produktarbeit“ ist eine wiederverwendbare Konfiguration eines einzigen Worker-Agenten.
+**Für das erste Inkrement entschieden.** Es gibt einen gemeinsamen Standard für alle ausgewählten Epics und Features. Der Workflow verlangt Rollen. Die Factory schlägt passende Agenten und Worker-Vorlagen vor und zeigt, welche Schritte sie abdecken. Du kannst jeden Vorschlag vor der Aktivierung ändern. Die Abnahme bleibt bei einem Menschen.
 
 | Rolle im Ablauf | Auswahl in Nordlicht | Bei `export/17` |
 | --- | --- | --- |
-| Orchestrieren | Agent Mia | Verantwortet den Auftrag und die Rückfragen. Minimap kann vom Projektchat auf denselben Faden verweisen. |
-| Produktarbeit | Worker-Vorlage „Produktarbeit“ · Revision 3 | U17 darf im zugeteilten Workspace schreiben. P17 prüft in einer eigenen Session mit weniger Rechten. U17.2 und P17.2 entstehen nur bei Bedarf. |
-| Abnehmen | Mensch | Erhält genau den geprüften Stand und seine Nachweise. |
+| Orchestrator | Agent Mia | Erfasst die Kriterien mit Quellen, klärt Lücken und vergibt die Arbeit. Minimap kann vom Projektchat auf denselben Faden verweisen. |
+| Worker | Worker-Vorlage „Produktarbeit“ · Revision 3 | U17 darf im zugeteilten Workspace schreiben. P17 prüft in einer eigenen Session mit weniger Rechten. U17.2 und P17.2 entstehen nur bei Bedarf. |
+| Abnahme | Mensch | Erhält genau den geprüften Stand und seine Nachweise. |
 
 Die Vorlage benennt das Worker-Profil, die Arbeitsanweisungen und die unterstützten Einsatzarten. Der Schritt legt fest, welche davon zum Einsatz kommt. Ein Wechsel der Vorlage für zukünftige Arbeit ändert niemals den Owner eines vorhandenen Chats.
 
+**Ein Standard, zwei Aufträge.** Bei der Suche prüft P08 anhand deiner Antwort auf Q8, ob archivierte Projekte ausgeschlossen sind. Beim Export prüft P17 die Spalte „Status“ anhand der [Regeln des Features](work-backlog-factory-ablauf.md#was-im-ticket-steht). Beide verwenden den Schritt „Prüfen“ aus Fassung 1. Jedes Ticket hat seinen eigenen Lauf, seine Kriterien und seine Belege. Ein Featurewechsel erfordert keine zweite Einrichtung.
+
 **Mia oder Noah.** Dass Mia an Noah berichtet, macht Noah weder zum Stellvertreter noch zum Mitleser. Du kannst einen berechtigten Noah bei der Einrichtung als Orchestrator wählen. Diese Wahl gilt für die Factory. Minimap bleibt der projektweite Ansprechpartner. Eine in der Factory weitergegebene Frage erscheint im Projektchat mit derselben Kennung.
 
-**Gegenprobe beim Einrichten.** Du wählst für Produktarbeit eine Vorlage, die nur lesen darf. Unter „Umsetzen“ erscheint „Schreibrecht für den zugeteilten Workspace fehlt“. Die Prüfung wäre möglich. Die Factory zeigt den gesamten Ablauf und bleibt im Entwurf. Die Auswahl der passenden Vorlage behebt den Konflikt. Es gibt keinen Wechsel auf ein stärkeres Profil im Hintergrund.
+**Gegenprobe beim Einrichten.** Du wählst für die Rolle „Worker“ eine Vorlage, die nur lesen darf. Unter „Umsetzen“ erscheint „Schreibrecht für den zugeteilten Workspace fehlt“. Die Prüfung wäre möglich. Die Factory zeigt den gesamten Ablauf und bleibt im Entwurf. Die Auswahl der passenden Vorlage behebt den Konflikt. Es gibt keinen Wechsel auf ein stärkeres Profil im Hintergrund.
 
 ## Vorschau mit bestehenden Tickets
 
@@ -61,7 +63,8 @@ Die Workflow-Fassung beschreibt den erlaubten Weg. Das Ticket zeigt die fachlich
 
 | Schritt | Voraussetzung | Wer handelt | Ergebnis und Übergang |
 | --- | --- | --- | --- |
-| Aufnehmen | Neuer, berechtigter Eingang mit Projektbezug | Orchestrator | Bei Rückfrage bleibt der Eingang im Faden. Sonst ein verknüpftes lokales Paar oder Feedback zum bisherigen Auftrag. |
+| Zuordnen | Neuer, berechtigter Eingang mit Projektbezug | Orchestrator | Ist der Auftrag unklar, im Faden nachfragen. Bei eindeutigem neuen Auftrag im gewählten Feature sofort Ticket und lokalen Draft anlegen. Feedback gehört an den bestehenden Auftrag. |
+| Kriterien festhalten | Lokales Paar vorhanden | Orchestrator | Belegte Regeln mit Quellen ins Ticket schreiben. Fehlt eine Regel, wartet das Paar in der Klärung. Erst mit vollständigen Kriterien wird es auswählbar. |
 | Bereitstellen | `ready`, vollständiger Auftrag, kein fremder Schreiber, Auswahl gewonnen | Minimap im Auftrag des Orchestrators | Arbeitskopie und Einsatz reservieren. Bestätigter Start führt nach `build`. |
 | Umsetzen | `build` mit aktivem Schreibrecht | Worker U17 | Änderung, Kriterienbezug und Belege zu E1 liefern. Nach sicherer Übergabe nach `verify` und den Platz freigeben. |
 | Prüfen | `verify`, E1 gesichert, neuer Platz zugeteilt | Worker P17 | Getrennte Session und isolierte Kopie. Urteil zu genau E1. Erfolg führt zur Abnahme, ein fachlicher Befund zur Korrektur, technische Fehler zur Klärung. |
@@ -78,6 +81,7 @@ Der Orchestrator bestellt beim System einen passenden Workspace, weist ihn zu un
 | --- | --- | --- | --- | --- |
 | Epic- und Feature-Ränge festlegen | bestätigten Auftrag ausführen | nein | nein | ja |
 | Ticket und lokalen Draft anfordern, Arbeit verteilen | im aktivierten Umfang | nein | nein | ja |
+| Kriterien aus belegten Regeln erfassen | mit Quellen | Lücke melden | Abweichung belegen | fachlich entscheiden |
 | Produktdateien ändern | nein | nur im zugeteilten Workspace | nein | nach Übernahme |
 | Stand, Belege und Befund melden | zusammenführen | eigene Lieferung | eigenes Urteil | einsehen und entscheiden |
 | Rechte erweitern, abnehmen oder veröffentlichen | zur Entscheidung vorlegen | nein | nein | je Vorgang |
@@ -98,6 +102,8 @@ Eine Änderung an der Factory zeigt den Unterschied vor dem Bestätigen. Neue Re
 
 ## Szenarien für das Designreview
 
+- Du ersetzt Mia vor dem Aktivieren durch Noah. Gilt die Auswahl für beide Epics, ohne die Workflow-Fassung oder die Abnahmerolle zu ändern?
+- Das Verhalten bei fehlendem Status ist offen. Siehst du den lokalen Draft und das Ticket mit genau einer Rückfrage, während der Worker für andere Arbeit frei bleibt?
 - Die Vorlagenrevision könnte umsetzen, erlaubt aber keine isolierte Prüfung. Zeigt die Vorschau „Prüfen“ als Hindernis, bevor U17 startet?
 - Ein anderes Fenster ändert die Zuordnung nach der Vorschau. Wird vor der Aktivierung der Unterschied sichtbar, ohne eine zweite Factory zu starten?
 - Zwei Geräte antworten auf Q8. Wird nur die erste gültige Antwort wirksam und die andere als bereits beantwortet kenntlich?
