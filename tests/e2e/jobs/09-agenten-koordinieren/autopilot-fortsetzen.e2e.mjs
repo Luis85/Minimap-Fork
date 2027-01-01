@@ -6,6 +6,7 @@
 // hält ein Archiveintrag sie aus dem Raster, damit sich kein Terminal an sie hängt.
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { registerAutopilotRun } from '../../support/autopilot-session.mjs'
 import { host } from '../../support/driver.mjs'
 import { folderKey } from '../../support/folders.mjs'
 import { byRole, e2eRoot, expect, inPage, test, waitUntil } from '../../support/harness.mjs'
@@ -68,6 +69,7 @@ async function workingOrchestrator(cwd, archived) {
 /** Der Lauf im Verlauf des Autopiloten, wie ihn ein früherer Start hinterließ. */
 async function knownRun(runsFile, cwd) {
   const run = { ticket, title, sessionId, worktree: cwd, start: Date.now() - 20_000, result: 'running' }
+  await registerAutopilotRun(runsFile, cwd, run, attachId)
   await writeFile(runsFile, JSON.stringify({ [folderKey(cwd)]: [run] }))
 }
 

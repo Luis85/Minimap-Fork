@@ -2,14 +2,24 @@
  * Die Eingabe einer Session (aus `terminals.ts` gelöst): das Terminal für die automatisierte Eingabe und ob der
  * Nutzer selbst darin tippt (`typed-input.ts`).
  */
-import type { SessionId } from '../../shared/brands'
+import type { SessionId, TerminalId } from '../../shared/brands'
 import { showsEmptyInput } from '../../shared/rename/prompt-screen'
 import type { AccessEffect, AccessEvent } from '../../shared/sessions/session-access'
 import type { LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
 import type { RenameTerminal } from '../rename'
 import type { createScreenRequests } from './screen-requests'
-import type { TerminalAttachment } from './terminal-runtime'
+import type { WindowConnection } from '../ports/connection'
 import { createTypedInput } from './typed-input'
+
+/** Zuordnung der Eingabe zum aktuell angezeigten Terminal. */
+export interface TerminalAttachment {
+  /** Die Kennung, unter der das Fenster das Terminal anspricht (terminal/77), aus der Nummer der PTY. */
+  terminalId: TerminalId
+  /** Das Fenster, das dieses Terminal zeigt. Verglichen wird seine `id`. */
+  owner: WindowConnection
+  /** Die Verbindung des Renderers, der dieses Attach oder diese Shell geöffnet hat. */
+  connection?: string | undefined
+}
 
 interface Parts {
   attachedRuntime(sessionId: SessionId): TerminalAttachment | undefined
