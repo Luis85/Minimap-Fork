@@ -5,7 +5,7 @@
  */
 import { byAttention } from '../../../shared/workflow/backlog'
 import { countTickets, matchesFeature, type AttentionCounts } from '../../../shared/workflow/board'
-import type { Feature, RootProblem, Ticket, WorkflowSnapshot } from '../../../shared/workflow/model'
+import type { Feature, RootProblem, Ticket, TicketOrder, WorkflowSnapshot } from '../../../shared/workflow/model'
 
 /** Eingestellte nur mit „Eingestellte zeigen“. */
 export function visibleFeatures(features: readonly Feature[], showSunset: boolean): Feature[] {
@@ -71,7 +71,7 @@ const UNREADABLE_SHOWN = 3
 
 /**
  * Hinweise zum Basisordner. Fehler stehen gerahmt in Rot; ein fehlender Ordner
- * ruhig, und ohne Features nur im leeren Zustand (`missingInEmpty`).
+ * ruhig, und ohne Features nur im leeren Zustand (`missingInEmpty`). `order`: warum die Folge einzelner Tickets nicht gilt.
  */
 export function rootNotices(
   snapshot: WorkflowSnapshot | undefined,
@@ -81,6 +81,7 @@ export function rootNotices(
   missingInEmpty: boolean
   unreadable: string[]
   unreadableMore: number
+  order: TicketOrder['problem']
 } {
   const problem = snapshot?.problem
   const unreadable = snapshot?.unreadable ?? []
@@ -88,6 +89,7 @@ export function rootNotices(
     problem,
     missingInEmpty: problem === 'missing' && !featureCount,
     unreadable: unreadable.slice(0, UNREADABLE_SHOWN),
-    unreadableMore: Math.max(0, unreadable.length - UNREADABLE_SHOWN)
+    unreadableMore: Math.max(0, unreadable.length - UNREADABLE_SHOWN),
+    order: snapshot?.ticketOrder?.problem
   }
 }

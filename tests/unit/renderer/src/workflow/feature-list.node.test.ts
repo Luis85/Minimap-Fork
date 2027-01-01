@@ -66,7 +66,8 @@ describe('rootNotices', () => {
       problem: undefined,
       missingInEmpty: false,
       unreadable: [],
-      unreadableMore: 0
+      unreadableMore: 0,
+      order: undefined
     })
   })
 
@@ -77,6 +78,12 @@ describe('rootNotices', () => {
       problem: 'unreadable',
       missingInEmpty: false
     })
+  })
+
+  it('nennt, warum die Folge der Tickets nicht gilt; eine lesbare braucht keinen Hinweis', () => {
+    const order = { tickets: [], revision: 'a' }
+    expect(rootNotices(snapshot({ ticketOrder: { ...order, problem: 'version' } }), 1).order).toBe('version')
+    expect(rootNotices(snapshot({ ticketOrder: order }), 1).order).toBeUndefined()
   })
 
   it('nennt drei unlesbare Dateien und zählt den Rest', () => {
