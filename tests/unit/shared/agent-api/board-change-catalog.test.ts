@@ -25,7 +25,7 @@ it('hat genau diese Operationen mit diesen Eingaben und eigenen Gründen', () =>
     ['board.restore-ticket', [], []],
     ['board.add-reference', ['path'], ['unsupported', 'too-many-references']],
     ['board.remove-reference', ['path'], []],
-    ['board.link-session', ['session', 'column'], []],
+    ['board.link-session', ['session', 'column', 'linked'], []],
     ['board.unlink-session', ['sessions'], []],
     ['board.set-status', ['status'], ['ticket-closed', 'feature-sunset']]
   ])

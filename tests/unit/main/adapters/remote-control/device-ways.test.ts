@@ -14,6 +14,7 @@ const tails: Record<string, string> = {
   [remoteItems.pageTicket]: id + '/shop/12',
   [remoteItems.pullTicket]: id + '/a.md',
   [remoteItems.linked]: id + '/ticket/a',
+  [remoteItems.agentLinks]: id + '/agent%3Adesign',
   [remoteItems.image]: imagePath(id, request, 0).slice(remoteItems.image.length),
   [remoteItems.find]: findPath({ session: id }, 'a').slice(remoteItems.find.length)
 }

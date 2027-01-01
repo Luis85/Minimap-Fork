@@ -1,12 +1,12 @@
 /**
  * Wer hält das Ticket (always-on-agents Q2, workflows/28): die eine Regel für Autopilot, Workflow-Auslöser und
- * Oberfläche, aus den verknüpften Sessions. Reine Funktion. Was gerade erst startet, sieht sie nicht; dafür
- * reserviert der Hauptprozess das Ticket (`TicketClaims` in `src/main/ports/ticket-claims.ts`).
+ * Oberfläche, aus den Sessions, die an ihm arbeiten; bloß verknüpfte halten es nicht (remote-control/536). Reine
+ * Funktion. Was gerade erst startet, sieht sie nicht; dafür reserviert der Hauptprozess das Ticket (`TicketClaims` in
+ * `src/main/ports/ticket-claims.ts`).
  */
 import { folderKey, type PathPlatform } from '../path-containment'
 import type { Session } from '../session'
-import { isLiveSession, linkedSessions } from './board'
-import type { Ticket } from './model'
+import { isLiveSession, sessionsAtWork, workingIds, type TicketSessions } from './board'
 import { relativePath } from './paths'
 
 /**
@@ -43,14 +43,15 @@ export const goesOnIn = ({ id, replaces = [] }: Pick<ClaimSession, 'id' | 'repla
  * (remote-control/543).
  */
 export function ticketClaim<T extends ClaimSession>(
-  ticket: Pick<Ticket, 'sessions'>,
+  ticket: TicketSessions,
   find: (id: string) => T | undefined,
   awaited: readonly string[] = []
 ): { reason: 'live' | 'unknown'; session?: T } | undefined {
-  const sessions = linkedSessions(ticket, find)
+  const sessions = sessionsAtWork(ticket, find)
   const session = sessions.find(holdsTicket)
-  if (!session && sessions.some((one) => goesOnIn(one, awaited))) return { reason: 'live' }
+  const later = session ? undefined : sessions.find((one) => goesOnIn(one, awaited))
+  if (later) return { reason: 'live', session: later }
   if (session) return { reason: isLiveSession(session) && session.status ? 'live' : 'unknown', session }
-  if (ticket.sessions.some((id) => !find(id))) return { reason: 'unknown' }
+  if (workingIds(ticket).some((id) => !find(id))) return { reason: 'unknown' }
   return undefined
 }

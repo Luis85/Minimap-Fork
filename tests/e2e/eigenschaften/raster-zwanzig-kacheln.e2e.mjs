@@ -166,7 +166,7 @@ nordlicht(({ openProject }) => {
             timeoutMsg: 'Nicht jede Kachel zeigt ihr Terminal.'
           })
           const measured = await host.measure.eventLoopDelay.stop()
-          expect(measured.mainMaxDelayMs).toBeLessThan(500)
+          expect(measured.mainMaxDelayMs, measured.pause.text).toBeLessThan(500)
           return measured
         })
 
