@@ -1,3 +1,4 @@
+import { turnProcess } from '@src/main/adapters/turn-process'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -20,10 +21,13 @@ it('behält nach Ausfall des Kerns die Sperre eines lebenden Prozesses bis zum b
   })
   const open = () =>
     testSessionRegister(
-      storedFile(
-        createAppData((name) => join(environment, name)),
-        APP_FILES.sessionRegister
-      ),
+      {
+        ...storedFile(
+          createAppData((name) => join(environment, name)),
+          APP_FILES.sessionRegister
+        ),
+        turnProcess: turnProcess()
+      },
       { error: vi.fn() }
     )
   const handle = sid('survivor')
@@ -31,7 +35,7 @@ it('behält nach Ausfall des Kerns die Sperre eines lebenden Prozesses bis zum b
   try {
     expect((await once(child, 'message'))[0]).toBe('ready')
     const original = open()
-    original
+    original.reports
       .terminal({
         environment,
         cwd: environment,
@@ -41,7 +45,7 @@ it('behält nach Ausfall des Kerns die Sperre eines lebenden Prozesses bis zum b
         terminalId: String(child.pid),
         owner: 'window'
       })
-      .live()
+      .live(child.pid)
     original.ownership.reserve(handle, 'terminal')
     await Promise.resolve()
     // Kein shutdown, dispose oder Ende. Der neue Kern liest nur das gespeicherte Profil.
@@ -57,6 +61,8 @@ it('behält nach Ausfall des Kerns die Sperre eines lebenden Prozesses bis zum b
     expect((await exit)[0]).toBe(0)
     expect(ownership.reserve(handle, 'new-window')).toBeUndefined()
     book.project(environment, { ...row, status: 'ended' })
+    expect(ownership.reserve(handle, 'new-window')).toBeUndefined()
+    expect(book.commands.settle(handle)).toBe('clear')
     expect(ownership.reserve(handle, 'new-window')?.fence).toBe(2)
     book.shutdown()
   } finally {
