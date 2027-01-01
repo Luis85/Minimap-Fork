@@ -17,7 +17,7 @@ Für 0.1.0 gilt der [Ablauf im Release-Plan](../../releases/plan/0.1.0.md#010-au
 - [ ] Die Pakete für macOS (Apple silicon) und Windows x64 entstehen reproduzierbar aus dem Release-SHA, mit SHA256-Prüfsummen. Für 0.1.0 gelten laut Release-Plan Windows x64 und Linux x64. macOS folgt später.
 - [ ] Ein GitHub Release trägt Pakete, Prüfsummen und Changelog.
 - [ ] Für 0.1.0 lässt sich der gesamte Ablauf vom Festlegen des Release-Stands über den Paketbau bis zur bestätigten Veröffentlichung auf GitHub in Minimap bedienen.
-  - Prüfung: critical · Im Testrepository erscheint das Release genau einmal am geprüften Commit. Abbruch, fehlende Rechte und eine ausbleibende Antwort führen zu keiner falschen Erfolgsmeldung. Der echte Plan bleibt unverändert. · manual
+  - Prüfung: critical · Im Testrepository erscheint das Release genau einmal am geprüften Commit. Bei Abbruch vor der Freigabe, fehlenden Rechten oder roter Pflichtprüfung bleibt es unveröffentlicht. Bei ausbleibender Antwort wird der tatsächliche Stand geprüft. Der echte Plan bleibt unverändert. · manual
 - [ ] Eine Anleitung beschreibt Installieren, Aktualisieren und Deinstallieren je Plattform, auch was beim Deinstallieren bleibt (Benutzerdatenordner).
 - [ ] Ist ein Paket unsigniert oder nicht notarisiert, nennt die Anleitung die Warnung des Systems und den Weg daran vorbei, ohne sie kleinzureden.
 
