@@ -43,4 +43,4 @@ Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | dateien/96 | Merge von Fork #44 |
 | remote-control/366 (Server als Dienst) | 510 |
 | always-on-agents/32, 34 | Entscheidung F1 des Nutzers (Fork #43) |
-| Der ganze Weg am Handy, nach dem Factory-Ziel: remote-control/561, 562, 563, 322, 564 (Reviews und Mergen, Fork #52) | Clickdummy von UX und das Ja des Nutzers zum eigenen Recht je Gerät |
+| Der ganze Weg am Handy, nach dem Factory-Ziel: remote-control/561, 562, 563, 322, 564 (Reviews und Mergen, Fork #52) | Clickdummy von UX |
