@@ -218,7 +218,7 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     {
       file: 'providers/read-only-reply.ts',
       calls: ['harnessTurn'],
-      reason: 'Eine Antwort der Assistenten ohne Werkzeuge: ein einzelner Lauf, kein Chat.'
+      reason: 'Einzelner Lauf für Assistenten oder Routinen mit den Rechten des geprüften Profils.'
     },
     {
       file: 'agents/thought.ts',

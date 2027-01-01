@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f16be9e9f3be6d5ea5e4582069ce9e59c29a255e7518f5d43624afad466495e8
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 673a9ac53a4ea7b1f28c0b42a7a7c5b12c3d8de8d28b03ae4cef6e3d6220c3b7
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2428,6 +2428,7 @@ const turnSessionSchema = strictObject({
 	id: sessionIdSchema
 });
 const turnInputSchema = strictObject({
+	ephemeral: optional(literal(true)),
 	managedMcp: optional(managedMcp),
 	cwd: custom((value) => typeof value === "string" && /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(value)),
 	threadId: nonEmptyText,
