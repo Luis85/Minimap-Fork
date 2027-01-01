@@ -45,6 +45,8 @@ export function afterRestart(record: SessionRecord): SessionRecord {
   const empty = { ...record, observers: [], writer: null }
   if (record.lifecycle === 'ended') return { ...empty, origin: endedOrigin(record) }
   // Kein Gespräch und kein Prozess, an den sich der neue Kern wieder anschließen kann.
+  if (record.origin.singleTurn === 'autopilot' && record.origin.starter === 'autopilot')
+    return { ...empty, lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' }
   if (record.origin.singleTurn)
     return { ...empty, origin: endedOrigin(record), lifecycle: 'ended', activity: 'free', reason: 'connection-lost' }
   if (record.lifecycle === 'lost' || record.lifecycle === 'unclear') return empty

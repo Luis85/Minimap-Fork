@@ -37,9 +37,13 @@ export function stopRunning(
 }
 
 function detach(deps: StopDependencies, sessionId: SessionId, progress: (phase: StopPhase) => void) {
+  if (deps.mayStop && !deps.mayStop(sessionId))
+    return { kind: 'busy', message: messages().failures.rename.changing } as const
   progress('disconnecting')
   return timeOperation('sessions:stop.detach', async () => {
     await deps.pushNow()
+    if (deps.mayStop && !deps.mayStop(sessionId))
+      return { kind: 'busy', message: messages().failures.rename.changing } as const
     return deps.confirmForce
       ? deps.terminals.closeTerminal(sessionId, deps.confirmForce)
       : deps.terminals.closeTerminal(sessionId)
@@ -80,6 +84,8 @@ async function stopBackground(
   sessionId: SessionId,
   attachId: AttachId
 ): Promise<StopSessionResult> {
+  if (deps.mayStop && !deps.mayStop(sessionId))
+    return { ok: false, failure: { kind: 'busy', message: messages().failures.rename.changing } }
   const ended = deps.stopping?.(sessionId)
   const result = await cliStop(deps, attachId)
   if (!result.ok || !ended) return result

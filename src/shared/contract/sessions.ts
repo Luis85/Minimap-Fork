@@ -1,3 +1,4 @@
+import { starterIds } from '../agent-api/caller'
 /** Vertrag für den Bereich Sessions. */
 import { sessionMenuCommandIds } from '../commands'
 import * as v from 'valibot'
@@ -57,6 +58,7 @@ const session = schemaOf<Session>()(
       status: v.optional(status),
       location: v.optional(v.picklist(['app', 'terminal', 'background', 'nowhere'])),
       origin: v.optional(v.picklist(['app', 'vscode', 'cli'])),
+      starter: v.optional(v.picklist(starterIds)),
       automatic: v.optional(v.literal(true)),
       hostApp: v.optional(v.picklist(['desktop', 'vscode'])),
       waitingFor: v.optional(v.string()),

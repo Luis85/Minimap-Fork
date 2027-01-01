@@ -72,6 +72,7 @@ export async function startNative(
   try {
     const handover = () => {
       handedOver = true
+      if (attended || profileSource === 'device') item.userWritten?.()
       onHandover?.()
     }
     reply = await item.start(

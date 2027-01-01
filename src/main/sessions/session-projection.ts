@@ -58,7 +58,8 @@ export function sessionProjection({
       title: row.title,
       createdAt: row.lastActivity
     })
-    return reconcile(before, environment, kind, row, keepEnd)
+    const result = reconcile(before, environment, kind, row, keepEnd)
+    return before.origin.starter ? { ...result, starter: before.origin.starter } : result
   }
   function reconcile(
     before: SessionRecord,

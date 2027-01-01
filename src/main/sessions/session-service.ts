@@ -1,3 +1,5 @@
+import { starterCommands } from './starter-commands'
+import type { StarterAccess } from '../ports/starter-access'
 import { sessionControl, stopPrevious } from './session-control'
 import type { WindowConnection } from '../ports/connection'
 import type { PrepareTerminal } from '../ports/session-turns'
@@ -21,7 +23,11 @@ type Evidence = 'user' | 'provider' | 'harness' | 'process'
 const rank = { user: 1, provider: 2, harness: 3, process: 4 }
 const storage = { reason: 'storage' } as const
 
-export function createSessionService(book: SessionRegister, sameWriter?: Parameters<typeof createSessionOwnership>[1]) {
+export function createSessionService(
+  book: SessionRegister,
+  sameWriter?: Parameters<typeof createSessionOwnership>[1],
+  access?: StarterAccess
+) {
   const { get, snapshot, subscribe } = book
   const read = { get, snapshot, subscribe }
   // Ein später Rückruf darf weder einen neuen Start noch ein stärkeres Ende überschreiben.
@@ -73,6 +79,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
   }
   function begin(input: SessionStart) {
     if (!book.writable && 'reason' in commit()) return storage
+    if (input.origin?.starter && !starters.mayStart(input)) return { reason: 'busy' } as const
     if (input.handle && get(input.handle)) return { reason: 'busy' } as const
     const row = book.start(input, true)
     const saved = commit(row.id)
@@ -83,13 +90,13 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     return { id: row.id, ...observe(row.id) }
   }
   const prepareTerminal: PrepareTerminal = (input) => {
-    const { direct, request, ...entry } = input
+    const { direct, request, starter, ...entry } = input
     const start = begin({
       ...entry,
       kind: 'terminal',
       own: true,
       holder: direct ? 'core' : 'external',
-      origin: { source: 'app', ...(request && { request, catalogStart: true }) }
+      origin: { source: 'app', ...starter, ...(request && { request, catalogStart: true }) }
     })
     if (!('id' in start)) return start
     const { id } = start
@@ -231,7 +238,12 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     const start = row && starts.get(row.id)
     if (row && (row.seq > sequence || (start && start.generation > before))) {
       const status = row.lifecycle === 'ended' ? 'ended' : row.activity === 'unknown' ? undefined : row.activity
-      return { ...item, status, ...(row.lifecycle === 'unclear' && { unclear: true }) }
+      return {
+        ...item,
+        status,
+        ...(row.origin.starter && { starter: row.origin.starter }),
+        ...(row.lifecycle === 'unclear' && { unclear: true })
+      }
     }
     return book.project(root, item, !!(start?.evidence && row?.own && row.lifecycle === 'ended'))
   }
@@ -297,7 +309,19 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
       () => resolve(false)
     )
   }
+  const starters = starterCommands({
+    get,
+    snapshot,
+    access,
+    settle,
+    commit,
+    markUnclear: (id) => book.change(id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' }),
+    markWritten: (row) => book.change(row.id, { origin: { ...row.origin, userWritten: true } }),
+    starterCurrent: book.starterCurrent
+  })
   const commands = {
+    permits: starters.permits,
+    userWritten: starters.userWritten,
     ...sessionControl,
     settle,
     begin,

@@ -21,6 +21,7 @@ type Conversation = InferOutput<typeof conversation>
 type Provider = NativeSnapshot['providerId']
 /** Der Dienst bestätigt den Start, bevor die Terminalverwaltung einen Prozess übernimmt. */
 export type PrepareTerminal = (input: {
+  starter?: import('./starter-access').StarterOrigin | undefined
   direct: boolean
   place: import('../../shared/sessions/session-record').SessionRecord['place']
   provider: string

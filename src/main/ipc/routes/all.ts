@@ -105,6 +105,7 @@ export function routeAll(
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  const recovery = { service: list?.sessionRegister, scopeOf, ask: parts.quit.askStop }
   /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
   const operations = { gate: parts.agentGate, registry, scopeOf }
   const setupAllowed = setupPolicy(parts)
@@ -400,7 +401,7 @@ export function routeAll(
       routeRecent(router, parts.recentItems, files, registry, log),
       routeReleases(router, parts),
       ...routeWorkContextAreas(router, parts),
-      routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
+      routeAutopilot(router, parts.autopilot, registry, prAutomation(parts), recovery),
       routeTerminal(router, {
         ...{ data, sessions: list, registry, terminals, scopes, log, pty },
         terminalAllowed: parts.policy?.attach,

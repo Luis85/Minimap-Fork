@@ -62,6 +62,8 @@ export function createWorkflowInteractive(parts: Parts) {
     permitted: (root, cwd, use) => permits(parts.allows, root, cwd, use),
     accepts: (request, target) => parts.agents.accepts(target, request),
     autoHidden: parts.autoHidden,
+    maySend: (root, id) =>
+      !!parts.resume.service && parts.resume.service.commands.permits('workflow', 'sessions.send', id, root, true),
     native: nativePrompts(parts.native, platform),
     list: parts.list,
     dialog: parts.dialog,
@@ -70,9 +72,14 @@ export function createWorkflowInteractive(parts: Parts) {
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
     accounts: parts.accounts && workflowAccounts(parts.accounts, parts.resume.cli),
-    start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
+    start: ({ environment, page, signal, cwd, stillAllowed, takeWriter, workflowRun }, input) =>
       terminalStarts.start(
-        { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
+        {
+          ...parts.start,
+          ...(workflowRun && { starter: { starter: 'workflow', starterRef: workflowRun } }),
+          canLaunch: stillAllowed,
+          ...(takeWriter && { reserveManual: takeWriter })
+        },
         environment,
         input,
         page,

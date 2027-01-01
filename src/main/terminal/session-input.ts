@@ -17,14 +17,20 @@ interface Parts {
   dispatchTerminal(event: LifecycleEvent): readonly AccessEffect[]
 }
 
-export function createSessionInput({ attachedRuntime, screens, dispatchTerminal }: Parts) {
+export function createSessionInput(
+  { attachedRuntime, screens, dispatchTerminal }: Parts,
+  userWritten?: (id: SessionId) => void
+) {
   const typed = createTypedInput()
 
   /**
    * Das `attach` der Session für die automatisierte Eingabe. Lesen und Tippen gelten nur diesem:
    * Ist es durch ein anderes ersetzt, geschieht nichts mehr.
    */
-  function terminalForInput(sessionId: SessionId): (RenameTerminal & { identity?: string }) | undefined {
+  function terminalForInput(
+    sessionId: SessionId,
+    source?: 'device'
+  ): (RenameTerminal & { identity?: string }) | undefined {
     const attachment = attachedRuntime(sessionId)
     if (!attachment) return undefined
     const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment
@@ -35,7 +41,9 @@ export function createSessionInput({ attachedRuntime, screens, dispatchTerminal 
       write(data) {
         if (!isCurrent()) return false
         const event = { type: 'write', sessionId, owner: attachment.owner.id, data, automated: true } as const
-        return dispatchTerminal(event).some((effect) => effect.kind === 'write')
+        const written = dispatchTerminal(event).some((effect) => effect.kind === 'write')
+        if (written && data && source === 'device') userWritten?.(sessionId)
+        return written
       }
     }
   }
@@ -45,7 +53,9 @@ export function createSessionInput({ attachedRuntime, screens, dispatchTerminal 
     note(event: AccessEvent, effects: readonly AccessEffect[]): void {
       if (event.type === 'stop-done' && event.stopped) typed.forget(event.sessionId)
       if (event.type !== 'terminal' || event.event.type !== 'write' || event.event.automated) return
-      if (effects.some(({ kind }) => kind === 'write')) typed.note(event.event.sessionId, event.event.data)
+      if (effects.some(({ kind }) => kind === 'write')) {
+        if (typed.note(event.event.sessionId, event.event.data)) userWritten?.(event.event.sessionId)
+      }
     },
     access: {
       terminalForInput,

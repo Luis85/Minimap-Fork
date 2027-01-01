@@ -381,6 +381,7 @@ export function createNativeConversation(
   }
   return {
     entry,
+    userWritten: () => service?.commands.userWritten(current().sessionId),
     unconfirmed: () => writer.retiring() || service?.read.get(current().sessionId)?.lifecycle === 'unclear',
     writer: writer.holder,
     permits: allowed,

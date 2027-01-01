@@ -39,9 +39,11 @@ function resultOf(failure: Failure): WakeOutcome {
   return kind === 'elsewhere' ? 'session-in-use' : 'resume-failed'
 }
 
-export function workflowSessionHalt(parts: Parts): HaltSessions {
+export function workflowSessionHalt(parts: Parts, starter: 'autopilot' | 'workflow' = 'workflow'): HaltSessions {
   const { stop, terminals } = parts
-  const inUse = (id: SessionId) => terminals.isDirectTerminal(id) || terminals.isTyping(id)
+  const mayStop = (id: SessionId) =>
+    !!parts.resume.service && parts.resume.service.commands.permits(starter, 'sessions.end', id)
+  const inUse = (id: SessionId) => !mayStop(id) || terminals.isDirectTerminal(id) || terminals.isTyping(id)
 
   /** Mit einer frischen Abfrage: Nach `/bg` oder `/clear` läuft sie unter neuer ID, das tut nur der Nutzer. */
   async function standing(id: SessionId): Promise<SessionStanding> {
@@ -71,7 +73,7 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
         return { kind: 'busy', message: messages().failures.rename.changing }
       }
     }
-    const stopped = await sessionControl.stop('terminal', { ...stop, terminals: guarded }, id)
+    const stopped = await sessionControl.stop('terminal', { ...stop, terminals: guarded, mayStop }, id)
     if (stopped.ok) return 'ended'
     return typing || stopped.failure.kind === 'elsewhere' ? 'taken-over' : 'failed'
   }
@@ -79,6 +81,9 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
   const end: HaltSessions['end'] = (id) => endNow(id).catch(() => 'unknown')
 
   const wake: HaltSessions['wake'] = async ({ environment, runId, sessionId, begin }) => {
+    const mayWake = () =>
+      !!parts.resume.service && parts.resume.service.commands.permits(starter, 'sessions.start', sessionId, environment)
+    if (!mayWake()) return 'session-in-use'
     const account = parts.resume.cli.accountOf?.(sessionId) as InstanceId | undefined
     let launched = false
     try {
@@ -91,7 +96,7 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
           onLaunch: () => {
             launched = true
           },
-          canLaunch: async () => begin(),
+          canLaunch: async () => mayWake() && (await begin()) && mayWake(),
           async reserveManual(cwd) {
             const owner = { kind: 'workflow', label: runId, reuse: sessionId } as const
             const claim = await parts.claimWriter(environment, cwd, owner)

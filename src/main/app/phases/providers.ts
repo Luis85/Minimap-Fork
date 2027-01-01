@@ -46,7 +46,11 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     { parts, appFiles, endpoint: endpointParts, profile, log, sessions: () => late.get('sessions') },
     () => settings.get('mcpServerMinimap')
   )
-  const sessionRegister = createSessionService(own(createSessionRegister(profile.sessionRegister, log)))
+  const sessionRegister = createSessionService(
+    own(createSessionRegister(profile.sessionRegister, log)),
+    undefined,
+    (...args) => late.get('agentApi').gate.forStarter(...args)
+  )
   const { session: ofProvider, ...provided } = composeProviders(
     parts,
     loggedParts,
@@ -90,6 +94,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     prepareSession: sessionRegister.commands.prepareTerminal,
+    userWritten: sessionRegister.commands.userWritten,
     trackSession: sessionRegister.reports.terminal,
     sessionStarted: sessionRegister.reports.background,
     discovered: sessionRegister.reports.discovered,

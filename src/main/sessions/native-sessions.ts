@@ -201,12 +201,13 @@ export function createNativeSessions(
     root: AbsolutePath,
     key?: string,
     providerId = primary.id,
-    request?: string
+    request?: string,
+    starter?: import('../ports/starter-access').StarterOrigin
   ): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
     if (!accessFor(provider.id)(root, root)) return refusalFor(provider.id)(root, root)
-    return openInFolder(ownership, folders, openBound, root, provider, key, request)
+    return openInFolder(ownership, folders, openBound, root, provider, key, request, starter)
   }
 
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */

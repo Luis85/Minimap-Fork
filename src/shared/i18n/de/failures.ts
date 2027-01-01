@@ -139,6 +139,9 @@ export const failures = {
     force: 'Beenden erzwingen? Nicht gespeicherte Arbeit kann verloren gehen.',
     unclear: 'Der vorherige Prozess lässt sich nicht prüfen.',
     verify: 'Nur fortsetzen, wenn die alte Session wirklich beendet ist.',
+    verifyTicket:
+      'Nur freigeben, wenn der frühere Lauf beendet ist. Der Autopilot darf das Ticket dann erneut starten.',
+    releaseTicket: 'Ticket freigeben',
     resumeAction: 'Fortsetzen',
     forceAction: 'Beenden erzwingen',
     running: 'Der Chat läuft noch. Beende ihn zuerst im ursprünglichen Fenster.',

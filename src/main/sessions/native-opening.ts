@@ -27,6 +27,7 @@ export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
 }
 interface Reservation {
   id: NativeSnapshot['sessionId']
+  starter?: import('../ports/starter-access').StarterOrigin | undefined
   request?: string | undefined
   writer: WriterLease
 }
@@ -64,7 +65,7 @@ interface Opening {
 }
 
 export async function openRegistered({
-  ticket: { id, writer, request },
+  ticket: { id, writer, request, starter },
   service,
   root,
   cwd,
@@ -84,7 +85,13 @@ export async function openRegistered({
     holder: 'core',
     own: true,
     place: { environment: root, cwd },
-    origin: { source: 'app', ...(request && { request }), ...(parent && { parent: parent.sessionId }) }
+    origin: {
+      source: 'app',
+      ...starter,
+      ...(parent?.kind === 'automation' && { starter: 'automation', starterRef: parent.id }),
+      ...(request && { request }),
+      ...(parent && { parent: parent.sessionId })
+    }
   })
   if (start && !('id' in start)) return start
   async function launch(): Promise<Reply> {
@@ -124,7 +131,8 @@ export function openInFolder(
   root: AbsolutePath,
   provider: NativeAgentProvider,
   key?: string,
-  request?: string
+  request?: string,
+  starter?: import('../ports/starter-access').StarterOrigin
 ) {
   return reserveNative(
     ownership,
@@ -132,7 +140,7 @@ export function openInFolder(
       const claim = await folders.claim(root, key, false)
       if ('reason' in claim) return claim
       try {
-        return await open(ticket, root, claim.value.path, claim.value.key, provider)
+        return await open({ ...ticket, starter }, root, claim.value.path, claim.value.key, provider)
       } finally {
         claim.value.dispose()
       }
