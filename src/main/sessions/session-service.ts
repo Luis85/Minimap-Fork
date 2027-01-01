@@ -29,7 +29,11 @@ export function createSessionService(
   access?: StarterAccess
 ) {
   const { get, snapshot, subscribe } = book
-  const read = { get, snapshot, subscribe }
+  function registerBlocked(id: SessionId) {
+    const row = get(id)
+    return row?.lifecycle === 'unclear' && (!book.writable || book.processState(row) === 'unavailable')
+  }
+  const read = { get, snapshot, subscribe, registerBlocked }
   // Ein später Rückruf darf weder einen neuen Start noch ein stärkeres Ende überschreiben.
   const starts = new Map<SessionId, { generation: number; evidence: number }>()
   let generation = 0
@@ -81,7 +85,7 @@ export function createSessionService(
     if (!book.writable && 'reason' in commit()) return storage
     if (input.origin?.starter && !starters.mayStart(input)) return { reason: 'busy' } as const
     if (input.handle && get(input.handle)) return { reason: 'busy' } as const
-    const row = book.start(input, true)
+    const row = book.start(input, { defer: true })
     const saved = commit(row.id)
     if ('reason' in saved) {
       book.discardStart(row.id)
@@ -222,11 +226,14 @@ export function createSessionService(
     }
   }
   function native(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
-    const row = book.start(input)
-    if (row.lifecycle === 'unclear' && !settled) return
-    if (status === 'ended' && unknown && row.writer)
-      book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
-    else if (status === 'ended') ended(row.id, 'harness', 'closed')
+    const row = book.start(input, { confirmIdle: settled && status === 'free' })
+    if (row.lifecycle === 'unclear') return
+    // Nach einem Absturz kennt manchmal nur der Verlauf den abgerissenen Lauf.
+    // Ohne bestätigtes Ende im Register ist ein fehlender Schreiber keine Freigabe.
+    if (status === 'ended' && unknown) {
+      if (row.writer || row.lifecycle !== 'ended')
+        book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+    } else if (status === 'ended') ended(row.id, 'harness', 'closed')
     else {
       if (row.lifecycle === 'ended') newStartForResume(row.id)
       book.change(row.id, { lifecycle: 'live', reason: undefined })

@@ -14,14 +14,14 @@ import type { NativeIndex } from '../ports/native-index'
 import { expiredRequests, type NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
-import { nativeEvents } from './native-events'
+import { nativeEvents, strays } from './native-events'
 import { nativeFirstMessage } from './native-first-message'
 import type { SessionEventSource } from './session-events'
 import { bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
 import { heldEvents } from './native-held-events'
 import { nativeAnswers } from './native-answers'
 import { observeGitActions, type NativeObserver } from './native-observer'
-import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
+import { acceptChangedLogin, conversationAccess, resumeRefusal, type NativeAccess } from './native-access'
 import { nativeAllowances } from './native-allowance'
 import { nativeCompactions } from './native-compactions'
 import type { SaveEntry } from './native-persistence'
@@ -48,6 +48,7 @@ export function createNativeConversation(
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
+  const running = () => starting || !!expected || current().phase === 'active'
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
   let starting = false
@@ -175,17 +176,11 @@ export function createNativeConversation(
     attached = true
     void reconnect(interrupted, true)
   }
-  /** Gehört nicht zum erwarteten oder laufenden Auftrag, oder der verbindet sich gerade neu. */
-  function strays(event: NativeEvent, state: NativeSnapshot): boolean {
-    if (event.kind === 'started' && event.runId !== expected) return true
-    if (state.phase !== 'active') return false
-    return ('runId' in event && event.runId !== state.runId) || state.control === 'reconnecting'
-  }
   function receive(raw: NativeEvent, source = 0): void {
     if (!attached || source !== generation) return
     const event = answers.arriving(raw)
     const state = current()
-    if (strays(event, state)) return
+    if (strays(event, state, expected)) return
     if (event.kind === 'completed') answers.withdraw()
     const next = applyNativeEvent(current(), event)
     if ('reason' in next) {
@@ -203,6 +198,7 @@ export function createNativeConversation(
     if (!writer.reserve(pending)) return false
     attached = true
     entry.conversation.snapshot = snapshot
+    compactions.attached()
     events.reset()
     return true
   }
@@ -256,7 +252,8 @@ export function createNativeConversation(
       const id = current().sessionId
       await Promise.all([detaching, first.settled()])
       if (!allowed()) return denied()
-      if (service && (await service.commands.settle(id, decision)) !== 'clear') return { reason: 'busy' }
+      const refusal = service && (await resumeRefusal(service, id, decision))
+      if (refusal) return refusal
       if (!allowed() || (decision && !decision.current())) return denied()
       return await writer.bind(bindThread)
     } finally {
@@ -278,9 +275,6 @@ export function createNativeConversation(
   function persist(): NativeReply<Conversation> {
     const result = save()
     return 'reason' in result ? result : { value: entry.conversation }
-  }
-  function running() {
-    return starting || !!expected || current().phase === 'active'
   }
 
   const start = nativeTurns({
@@ -382,6 +376,7 @@ export function createNativeConversation(
   return {
     entry,
     userWritten: () => service?.commands.userWritten(current().sessionId),
+    registerBlocked: () => service?.read.registerBlocked(current().sessionId) === true,
     unconfirmed: () => writer.retiring() || service?.read.get(current().sessionId)?.lifecycle === 'unclear',
     writer: writer.holder,
     permits: allowed,

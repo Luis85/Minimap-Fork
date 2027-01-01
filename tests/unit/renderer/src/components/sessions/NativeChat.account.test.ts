@@ -112,3 +112,26 @@ it('nennt den Grund auch, wenn eine wartende Nachricht am geänderten Konto sche
   expect(wrapper.text()).toContain('jetzt anders angemeldet')
   expect(wrapper.text()).toContain('Mit neuer Anmeldung fortsetzen')
 })
+
+it('erklärt nach gescheiterter Freigabe, wie das Register erhalten bleibt', async () => {
+  const ended = v.parse(conversation, { ...initial, snapshot: { ...base, phase: 'ended' } })
+  const { wrapper, api } = await open(ended)
+  useSessionsStore().sessions = [{ id: ended.snapshot.sessionId, unclear: true } as never]
+  api.native.resume.mockResolvedValue({ reason: 'storage', register: true })
+  await wrapper.get('footer button').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('session-register.json')
+  expect(wrapper.text()).toContain('Minimap danach neu')
+  expect(wrapper.text()).toContain('github.com/MichaelKayos/Minimap/issues')
+  expect(api.native.start).not.toHaveBeenCalled()
+})
+
+it('nennt bei einem Speicherfehler des Verlaufs kein Register', async () => {
+  const ended = v.parse(conversation, { ...initial, snapshot: { ...base, phase: 'ended' } })
+  const { wrapper, api } = await open(ended)
+  api.native.resume.mockResolvedValue({ reason: 'storage' })
+  await wrapper.get('footer button').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('session-register.json')
+  expect(wrapper.text()).toContain('Session nicht gespeichert')
+})

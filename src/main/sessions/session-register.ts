@@ -10,12 +10,11 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { type ProcessProof, owner, processState, exitedSession, runningElsewhere, turnOwners } from './session-owners'
-import { startedRecord, type SessionChange, type SessionStart } from './session-start'
+import { backgroundStart, startedRecord, type SessionChange, type SessionStart } from './session-start'
 import { registeredTerminal } from './registered-terminal'
 import { starterCurrent, mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import { sessionProjection } from './session-projection'
-import { absolutePathSchema } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
@@ -81,12 +80,17 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     for (const { backend } of [...known, standIn]) for (const handle of backend.handles) handles.set(handle, row.id)
     if (!known.includes(row)) changes.emit(row)
   }
+  // Nach dem Neustart ist auch die reine Bindung zunächst unklar. Nur für genau diesen Stand
+  // darf ein ebenfalls freier Verlauf sie bestätigen. Ein Auftrag hätte ein eigenes Schreibrecht.
+  const idleBindings = new WeakSet<SessionRecord>()
   function restore(row: SessionRecord) {
     if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) return
     stored.add(row.id)
     if (runningElsewhere(data?.['turnOwners'], row, file.turnProcess)) return index(row)
     if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
     const restored = afterRestart(file.decorate?.(row) ?? row)
+    if (row.kind === 'native' && row.lifecycle === 'live' && row.activity === 'free' && row.writer?.by === 'native')
+      idleBindings.add(restored)
     if (exitedSession(data?.['sessionOwners'], row, file.turnProcess)) {
       index({ ...restored, lifecycle: 'ended', reason: 'exited', activity: 'free', origin: endedOrigin(row) })
       dirty.add(row.id)
@@ -212,17 +216,19 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       return publish(refreshed, true)
     return found
   }
-  function start(input: SessionStart, defer = false) {
+  function start(input: SessionStart, options: { defer?: boolean; confirmIdle?: boolean } = {}) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
     if (found) {
       if (unread.has(found.id)) return found
+      if (options.confirmIdle && input.own && idleBindings.has(found))
+        return change(id, { own: true, lifecycle: 'live', activity: 'free', reason: undefined }) ?? found
       // Die Liste des Anbieters war schneller als der Start, oder die Zeile ist älter als das Feld.
       return decorated((input.own && change(id, { own: true })) || found)
     }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    return publish(startedRecord(input, { id, writer, at: now() }), true, defer)
+    return publish(startedRecord(input, { id, writer, at: now() }), true, options.defer)
   }
   function moved(id: SessionId, handle: SessionId, bind = false) {
     const row = get(id)
@@ -294,18 +300,9 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     keep: (id, time) => time > oldest || pendingWriters.has(id)
   })
   function background(id: SessionId, environment: string, folder: string, provider: string = DEFAULT_PROVIDER_ID) {
-    const root = v.safeParse(absolutePathSchema, environment)
-    const cwd = v.safeParse(absolutePathSchema, folder)
-    if (!root.success || !cwd.success) return
-    start({
-      handle: id,
-      provider,
-      kind: 'terminal',
-      place: { environment: root.output, cwd: cwd.output },
-      holder: 'external',
-      origin: { source: 'app' },
-      own: true
-    })
+    const input = backgroundStart(id, environment, folder, provider)
+    if (!input) return
+    start(input)
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
   return {

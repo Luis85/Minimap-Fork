@@ -135,10 +135,13 @@ export const failures = {
     couldNotRun: (command: string) => `Minimap konnte „${command}“ nicht ausführen.`
   },
   stop: {
+    register:
+      'Freigabe nicht gespeichert. Prüfe Speicherplatz und Zugriffsrechte und starte Minimap danach neu. Bleibt der Fehler, sichere session-register.json. Melde das Problem ohne die Datei unter github.com/MichaelKayos/Minimap/issues.',
     unresponsive: 'Der Chat reagiert nicht.',
     force: 'Beenden erzwingen? Nicht gespeicherte Arbeit kann verloren gehen.',
     unclear: 'Der vorherige Prozess lässt sich nicht prüfen.',
-    verify: 'Nur fortsetzen, wenn die alte Session wirklich beendet ist.',
+    verify:
+      'Setze nur fort, wenn der vorige Lauf beendet ist. Sonst könnten zwei Agenten gleichzeitig in diesen Chat schreiben.',
     verifyTicket:
       'Nur freigeben, wenn der frühere Lauf beendet ist. Der Autopilot darf das Ticket dann erneut starten.',
     releaseTicket: 'Ticket freigeben',

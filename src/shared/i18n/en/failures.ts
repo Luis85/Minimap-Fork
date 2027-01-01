@@ -117,10 +117,13 @@ export const failures: FailuresMessages = {
     couldNotRun: (command) => `Minimap could not run "${command}".`
   },
   stop: {
+    register:
+      'Could not save your confirmation. Check free space and permissions, then restart Minimap. If the problem persists, back up session-register.json. Report the problem without attaching the file at github.com/MichaelKayos/Minimap/issues.',
     unresponsive: 'Chat not responding.',
     force: 'Force quit? Unsaved work may be lost.',
     unclear: 'The previous process could not be verified.',
-    verify: 'Only resume if the previous session has ended.',
+    verify:
+      'Only resume if the previous run has ended. Otherwise, two agents could write to this chat at the same time.',
     verifyTicket: 'Release only if the previous run has ended. Autopilot can then start the ticket again.',
     releaseTicket: 'Release ticket',
     resumeAction: 'Resume',

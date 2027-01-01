@@ -215,7 +215,10 @@ export function nativeAccess(
     if (!valid()) return enqueue(message)
     if (!resting()) return startWith(message, options, sequence, valid)
     const resumed = await sessionControl.resume('native', item)
-    if ('reason' in resumed) return receipt(resumed)
+    if ('reason' in resumed) {
+      if (resumed.reason === 'busy' && item.registerBlocked()) return { reason: 'register' }
+      return receipt(resumed)
+    }
     const version = messageVersion(item)
     const still = () =>
       current() && mayStart() && mayOrder(item, approves) && messageVersion(item) === version && writable()
