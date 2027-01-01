@@ -45,3 +45,4 @@ Fund der Umsetzung am 01.01.2027 beim Bau von 540.
   - **Andere Auslöser, bestätigt:** `ticketHeld` antwortet `free`.
   - **Beendeter Chat mit Weckzeit, bestätigt:** `ticketClaim` zählt ihn nicht als Halter, und zur Uhrzeit beginnt er von selbst wieder. Für Abos und Wiedervorlagen nicht eigens nachgestellt; **vermutet** gleich, weil sie denselben Weg nehmen.
   - **Wie es dazu kommt:** Das Ticket verlässt beim Start die Auslöserspalte. Den Autopiloten trifft es also nur, wenn es danach zurückkommt, etwa von Hand oder durch einen Agenten. Andere Auslöser fragen `ticketHeld` unabhängig davon.
+- 01.01.2027, Projektleitung: Der Nutzer hat zugestimmt: Bestätigt sich der Fall, wird er vor 0.1.0 behoben.

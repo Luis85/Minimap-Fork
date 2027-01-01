@@ -24,9 +24,11 @@ import {
   ownedWorktrees,
   createAutopilot,
   askedQuestions,
+  awaitedSessions,
   decidingSessions,
   noteLimit,
   resumedSessions,
+  waitsOf,
   unsentDecisions,
   withoutHalted,
   type UnattendedStart
@@ -57,6 +59,8 @@ import type { TicketClaims } from '../ports/ticket-claims'
 import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureMark, workflowConfigOf, type Board } from '../workflow'
 import { handedPullsWith } from './handed-pull-parts'
+import type { ChatWakes } from '../ports/chat-wakes'
+import { wakingChats } from '../device-sessions'
 import { createTicketClaims } from './ticket-claims'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
@@ -88,6 +92,7 @@ interface AutopilotParts {
   questionAsks?: Pick<PluginContributions, 'askAutopilotQuestion' | 'asksAutopilotQuestions'> | undefined
   platform: Pick<HostPlatform, 'id'>
   pilotProfile: AutopilotProfile
+  chatWakes: Pick<ChatWakes, 'of' | 'sessions'>
   boardConfig: BoardConfig
   files: EnvironmentFiles
   start: UnattendedStart
@@ -99,6 +104,7 @@ interface AutopilotParts {
   sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions'>
   actions: { stop: StopDependencies }
   activity: ReturnType<typeof autopilotSessions>
+  waits: ReturnType<typeof runWaits>
   scopeOf: ScopeOf
   registry: UnattendedStartParts['registry']
   log: Pick<Logger, 'error'>
@@ -131,6 +137,7 @@ function autopilotOf({
   sessions,
   actions,
   activity,
+  waits,
   scopeOf,
   registry,
   log,
@@ -201,15 +208,7 @@ function autopilotOf({
     chatsOf: activity.chatsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
-    // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
-    // Ohne Fenster zählen offene Rückfragen immer: Ob die App sie gerade stellt, weiß die Kommandozeile nicht.
-    decidingSessions: (root) =>
-      decidingSessions(
-        pilotProfile.decisions,
-        root,
-        headless || (questionAsks?.asksAutopilotQuestions() ?? true) ? pilotProfile.questions : undefined
-      ),
-    resumedSessions: (root) => resumedSessions(pilotProfile.decisions, root, pilotProfile.questions, Date.now()),
+    ...waits,
     unsentDecisions: (root) => unsentDecisions(pilotProfile.decisions, root, pilotProfile.questions),
     askedQuestions: (root) => askedQuestions(pilotProfile.questions, root),
     // Ohne Fenster könnte niemand antworten: Der Lauf endet wie bisher mit *Frage offen* (agent-inbox/13).
@@ -265,7 +264,7 @@ type SharedParts = { nativeFolders: NativeFolders; workflows: WorkflowProfile } 
   UnattendedStartParts,
   'sessionIdOf' | 'markAutomatic' | 'board' | 'worktrees'
 > &
-  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'actions' | 'activity' | 'ticketClaims'>
+  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'actions' | 'activity' | 'waits' | 'ticketClaims'>
 
 /** Nur die aktuelle, erneut geprüfte Arbeitskopie darf einen weiteren Schreiber bekommen. */
 export async function reserveAutomaticFolder(
@@ -294,10 +293,32 @@ interface AutopilotOwners {
   worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
 }
 
+/** Wer noch weitermacht, für die Wächter und für die letzte Prüfung vor jedem Start ohne Klick. */
+function runWaits({
+  pilotProfile: { decisions, questions },
+  chatWakes,
+  headless,
+  questionAsks
+}: Pick<AutopilotParts, 'pilotProfile' | 'chatWakes' | 'headless' | 'questionAsks'>) {
+  return {
+    // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
+    // Ohne Fenster zählen offene Rückfragen immer: Ob die App sie gerade stellt, weiß die Kommandozeile nicht.
+    decidingSessions: (root: AbsolutePath) =>
+      decidingSessions(
+        decisions,
+        root,
+        headless || (questionAsks?.asksAutopilotQuestions() ?? true) ? questions : undefined
+      ),
+    resumedSessions: (root: AbsolutePath) => resumedSessions(decisions, root, questions, Date.now()),
+    wakingSessions: () => wakingChats(chatWakes, Date.now())
+  }
+}
+
 /** Keine eigene Sessionliste. Nach der Terminalabfrage gilt jeweils der aktuelle Stand der nativen Chats. */
 export function autopilotSessions(
   terminal: Pick<Sessions, 'environmentSessions' | 'statusKnown' | 'onListed'>,
-  native: Pick<NativeSessions['overview'], 'list' | 'onChanged'>
+  native: Pick<NativeSessions['overview'], 'list' | 'onChanged'>,
+  waits?: Partial<ReturnType<typeof runWaits>>
 ) {
   async function sessionsOf(root: AbsolutePath, fresh = false, verify?: () => Promise<boolean>) {
     if (!terminal.statusKnown()) return undefined
@@ -328,8 +349,15 @@ export function autopilotSessions(
   async function ticketAvailable(root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) {
     if (!ticket.sessions.length) return verify?.() ?? true
     // Nach der langsamen Terminalabfrage die Dateien prüfen und zuletzt synchron die Chats lesen.
-    const sessions = await sessionsOf(root, true, verify)
-    return !!sessions && !ticketClaim(ticket, sessionLookup(sessions))
+    // Wer wartet, kommt nach der Terminalliste: Was sie beendet nennt, kann sich kurz davor angemeldet haben.
+    let awaited: string[] = []
+    const sessions = await sessionsOf(root, true, async () => {
+      const { deciding, resumed } = await waitsOf({ ...waits }, root)
+      awaited = awaitedSessions({ deciding, resumed })
+      return verify?.() ?? true
+    })
+    const all = [...awaited, ...(waits?.wakingSessions?.() ?? [])]
+    return !!sessions && !ticketClaim(ticket, sessionLookup(sessions), all)
   }
   return { sessionsOf, chatsOf, onListed, ticketAvailable }
 }
@@ -347,7 +375,8 @@ export function autopilotWiring(
   const pathPlatform = pathPlatformFor(parts.platform.id)
   // Eine Reservierung je Ticket für Autopilot und Workflow-Auslöser (workflows/28).
   const ticketClaims = createTicketClaims(workflows, pathPlatform)
-  const activity = autopilotSessions(sessions, nativeSessions.overview)
+  const waits = runWaits(parts)
+  const activity = autopilotSessions(sessions, nativeSessions.overview, waits)
   const sessionStart = {
     ...shared,
     worktrees,
@@ -366,7 +395,7 @@ export function autopilotWiring(
   })
   expose?.(start)
   return {
-    ...autopilotOf({ ...shared, start, board, worktrees, sessions, actions, activity, ticketClaims }),
+    ...autopilotOf({ ...shared, start, board, worktrees, sessions, actions, activity, waits, ticketClaims }),
     sessionStart,
     ticketClaims
   }

@@ -1,11 +1,19 @@
 /** Welche Chats auf dem Handy nach ihrem Ende stehen bleiben (remote-control/20, 67). */
 import { originsOf } from '../sessions'
-import type { ChatWake } from '../ports/chat-wakes'
+import type { ChatWake, ChatWakes } from '../ports/chat-wakes'
 import type { NativeItem, RemoteSources } from './sources'
 
 /** Ob Minimap für diesen Chat auf etwas hört oder er noch etwas erfahren soll; eine Erlaubnis allein zählt nicht. */
 export const listens = (wake: ChatWake | undefined): boolean =>
   !!wake?.file || !!wake?.daily || !!wake?.events?.items.length || !!wake?.events?.news.length || !!wake?.events?.again
+
+/** Die Chats, die Minimap noch weckt; ein abgelaufenes Abo weckt nicht mehr (remote-control/543). */
+export const wakingChats = (wakes: Pick<ChatWakes, 'of' | 'sessions'>, now: number): string[] =>
+  wakes.sessions().filter((session) => {
+    const wake = wakes.of(session)
+    const events = wake?.events && { ...wake.events, items: wake.events.items.filter(({ until }) => until > now) }
+    return listens(wake && { ...wake, events })
+  })
 
 /**
  * Ob ein beendeter Chat mit der nächsten Nachricht weitergeht: jeder im Gesprächsbaum, der einer Idee, jeder, den Minimap

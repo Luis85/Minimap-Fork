@@ -33,12 +33,23 @@ function holdsTicket(session: ClaimSession) {
   return session.status !== 'ended' || session.location !== 'nowhere'
 }
 
-/** Dieselbe Zuordnung für Auswahl, letzte Startprüfung, erneuten Versuch und Einstieg im Dialog. */
+/** Ob diese Session zu denen gehört, die noch weitermachen, auch unter einer früheren Kennung. */
+export const goesOnIn = ({ id, replaces = [] }: Pick<ClaimSession, 'id' | 'replaces'>, awaited: readonly string[]) =>
+  [id, ...replaces].some((one) => awaited.includes(one))
+
+/**
+ * Dieselbe Zuordnung für Auswahl, letzte Startprüfung, erneuten Versuch und Einstieg im Dialog. `awaited`: Sessions, die
+ * noch weitermachen, weil ihr Lauf auf den Nutzer wartet oder Minimap sie weckt. Sie halten das Ticket auch beendet
+ * (remote-control/543).
+ */
 export function ticketClaim<T extends ClaimSession>(
   ticket: Pick<Ticket, 'sessions'>,
-  find: (id: string) => T | undefined
+  find: (id: string) => T | undefined,
+  awaited: readonly string[] = []
 ): { reason: 'live' | 'unknown'; session?: T } | undefined {
-  const session = linkedSessions(ticket, find).find(holdsTicket)
+  const sessions = linkedSessions(ticket, find)
+  const session = sessions.find(holdsTicket)
+  if (!session && sessions.some((one) => goesOnIn(one, awaited))) return { reason: 'live' }
   if (session) return { reason: isLiveSession(session) && session.status ? 'live' : 'unknown', session }
   if (ticket.sessions.some((id) => !find(id))) return { reason: 'unknown' }
   return undefined

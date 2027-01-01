@@ -122,6 +122,7 @@ export function composeWorkPhase(
         terminals,
         boardConfig,
         pilotProfile: profile.autopilot,
+        chatWakes: profile.chatWakes,
         appFiles,
         registry,
         scopeOf,
