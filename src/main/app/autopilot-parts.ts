@@ -41,7 +41,7 @@ import { startNeed } from './autopilot-account'
 import type { ClaudeCli } from '../ports/claude-cli'
 import type { Accounts } from '../ipc/routes/accounts'
 import { ticketClaim } from '../../shared/workflow/ticket-claim'
-import { sessionLookup } from '../../shared/workflow/board'
+import { sessionLookup, workingIds } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
 import { autopilot as contract } from '../../shared/contract/autopilot'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
@@ -326,7 +326,7 @@ export function autopilotSessions(
     }
   }
   async function ticketAvailable(root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) {
-    if (!ticket.sessions.length) return verify?.() ?? true
+    if (!workingIds(ticket).length) return verify?.() ?? true
     // Nach der langsamen Terminalabfrage die Dateien prüfen und zuletzt synchron die Chats lesen.
     const sessions = await sessionsOf(root, true, verify)
     return !!sessions && !ticketClaim(ticket, sessionLookup(sessions))

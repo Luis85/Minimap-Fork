@@ -81,7 +81,7 @@ const canLink = computed(() => state.value?.kind === 'offer')
     @click.stop
   >
     <span class="failed-word">{{ t.workflow.links.failed(failed.label) }}</span>
-    <button type="button" class="link-action" @click="writes.retryLink(sessionId)">
+    <button type="button" class="link-action" @click="writes.retryLink(failed.link)">
       {{ t.workflow.ticket.retryLink }}
     </button>
     <button
@@ -89,7 +89,7 @@ const canLink = computed(() => state.value?.kind === 'offer')
       class="link-action icon"
       :title="t.workflow.links.discard"
       :aria-label="t.workflow.links.discard"
-      @click="writes.discardLink(sessionId)"
+      @click="writes.discardLink(failed.link)"
     >
       <AppIcon name="close" />
     </button>

@@ -18,7 +18,7 @@ import {
 import type { RemoteGrantRefusal } from '@src/shared/remote/grants'
 import { remoteHeaders } from '@src/shared/remote/headers'
 import type { AssignRefusal } from '@src/shared/remote/agent-sessions'
-import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
+import type { RemoteAbout, RemoteAgentLinks, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
@@ -77,7 +77,7 @@ export function fakeComputer() {
   /** Angaben zu einem Chat: was er schon weiß, und was er nach dem Lesen weiß (`fresh`; ohne ihn 404). */
   const abouts = new Map<string, { known: RemoteAbout; fresh?: RemoteAbout }>()
   /** Texte des Verknüpften, je Session, Art und Kennung wie in der Adresse. */
-  const linked = new Map<string, RemoteLinked>()
+  const [linked, agentLinks] = [new Map<string, RemoteLinked>(), new Map<string, RemoteAgentLinks>()]
   /** Gesendete Bilder, je Session, Auftrag und Nummer wie in der Adresse. */
   const pictures = new Map<string, RemoteImage>()
   const sent: Sent[] = []
@@ -378,6 +378,7 @@ export function fakeComputer() {
     [remoteItems.work, (id) => found(state.start && (works.get(id) ?? { reason: 'empty' }), 403)],
     [remoteItems.aboutAtOnce, (id) => found(abouts.get(id)?.known, 404)],
     [remoteItems.linked, (id) => found(linked.get(id), 404)],
+    [remoteItems.agentLinks, (id) => found(agentLinks.get(decodeURIComponent(id)), 404)],
     [remoteItems.image, (id) => found(pictures.get(id), 404)],
     [remoteItems.about, (id) => found(abouts.get(id)?.fresh, 404)],
     [remoteItems.chat, readChat]
@@ -422,7 +423,7 @@ export function fakeComputer() {
     rows,
     groups,
     views,
-    ...{ histories, abouts, linked, pictures, marks, arrived, waits },
+    ...{ histories, abouts, linked, agentLinks, pictures, marks, arrived, waits },
     sent,
     ...{ sights, seen, answered: questions.answered },
     state,
