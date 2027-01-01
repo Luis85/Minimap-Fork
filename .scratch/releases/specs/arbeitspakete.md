@@ -22,7 +22,7 @@ Der Nutzer hat entschieden: Codex arbeitet unabhängig weiter. Diese Pakete sind
 
 | Nr. | Paket | Für | Tickets, in dieser Folge | Kann beginnen |
 | --- | --- | --- | --- | --- |
-| 1 | Chat am Handy fertig machen | 0.1.0 | siehe unten | nach #462 und #463 |
+| 1 | Chat am Handy fertig machen | 0.1.0 | siehe unten | 370, 436 und 465 sofort, der Rest nach #462 und #463 |
 | 2 | Veröffentlichen aus Minimap | 0.1.0 | release-workflow/04 → releases/13 → release/02 | sobald die Zuständigkeit mit Codex 2 geklärt ist |
 | 3 | Server dauerhaft betreiben | 0.1.0 | remote-control/510 → 366 → 511, danach 512 → 513 | sofort, mit Absprache zu `src/main/app/` |
 | 4 | Nächtliche Prüfungen grün | 0.1.0 | testarchitektur/90, dann die Pakete 2, 6 und 7 aus #443 | sofort, nach Absprache in #443 |
@@ -38,17 +38,18 @@ Höchstens drei Pakete gleichzeitig. Die Pakete für 0.1.0 gehen vor; fehlt dort
 
 ### 1. Chat am Handy fertig machen
 
-Phase E aus dem Release-Plan. Drei Pull Requests, einer nach dem anderen, weil sich die ersten zwei die Chatansicht teilen:
+Phase E aus dem Release-Plan. Vier Pull Requests. Die ersten zwei nacheinander, weil sie sich die Chatansicht teilen:
 
 1. **Eingabefeld und Kopf:** remote-control/356, 351, 353, 384. Worktree und Pull Request in Zeile 1 gehören nicht dazu (352, nach 0.1.0).
 2. **Laden, Wiederöffnen, Senden:** remote-control/339, 357, 358.
 3. **Listen:** remote-control/436, 465. Unabhängig, darf neben 1 oder 2 laufen.
+4. **Zugangsdaten:** remote-control/370. Unabhängig und sofort möglich. Minimap fragt bei solchen Dateien immer einzeln, auch bei „Alles erlauben“ (Nutzer, 01.01.2027). Braucht eine unabhängige Sicherheitsprüfung.
 
 **Überschneidung:** #463 (`SessionView.vue`, `ComposerDock.vue`), #428 (`ChatMessage.vue`, `HistoryRow.vue`).
 
 **Fertig, wenn:** Bilder bei 320 und 390 Pixel vorliegen und der Nutzer es am iPhone bedient hat.
 
-**Nicht in diesem Paket, aber in Phase E:** remote-control/370 wartet auf eine Entscheidung des Nutzers, 398 ändert Dateien, an denen Codex arbeitet, und der Rest von 430 (Quiz, zusammengesetzte Fragen) ist noch nicht in Tickets geschnitten.
+**Nicht in diesem Paket, aber in Phase E:** remote-control/398 ändert Dateien, an denen Codex arbeitet, und der Rest von 430 (Quiz, zusammengesetzte Fragen) ist noch nicht in Tickets geschnitten.
 
 ### 2. Veröffentlichen aus Minimap
 
