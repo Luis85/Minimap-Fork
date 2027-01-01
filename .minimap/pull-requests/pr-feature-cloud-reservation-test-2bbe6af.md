@@ -65,7 +65,7 @@ github:
 
 ## Worum es geht
 
-**Was** – Die Cloud-Terminaltests verwenden die gemeinsame Startreservierung aus #32. Der PR behebt außerdem die neun Befunde aus der ersten [vollständigen Qualitätsprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53172057371/job/164663210739) der zusammengeführten Session-Änderungen.
+**Was** – Der PR ergänzt die gemeinsame Startreservierung um Tests für alle fünf Cloud-Aktionen und für die Session-Steuerung. Die Korrekturen am Session-Dienst und der geprüfte Windows-Build sind mit #38 bereits in #30 enthalten.
 
 **Nutzen** – Die Tests auf #30 prüfen die CLI-Argumente auch nach der Zusammenführung von #31, #32, #35 und #37. Die Tests für den Session-Dienst decken Wiederanbindung, Freigabe und Prozessende ab.
 
@@ -88,12 +88,12 @@ Die Unix-Tests ersetzen die Prozessumgebung durch Testobjekte. Windows-spezifisc
 ## Änderungen
 
 - Die Cloud-Testumgebung nutzt `testPreparation()` wie die benachbarten Terminaltests.
-- Getrennte Funktionen für Startreservierung, Zuordnung von Prozessmeldungen, Herkunft des Terminals und das Senden von Unix-Signalen. Die Regeln für Freigaben und manuelles Beenden bleiben erhalten.
+- Ablehnungen der Startreservierung für Codex-Aufträge, Status, Diff, Claude-Übergabe und Attach prüfen.
 - Zusätzliche Tests für den Session-Dienst und die Prozessadapter. Keine Änderung der Qualitätsgrenzen.
 
 ## Prüfung
 
-Gezielte Tests mit Coverage, Typprüfung der geänderten Dateien und `check:push`. Die vollständige CI läuft auf dem PR.
+112 Tests in acht Dateien auf der gemeinsamen Basis mit #38 und `check:push`. Die vollständige CI läuft auf dem PR.
 
 <!-- minimap-pr: pr-feature-cloud-reservation-test-2bbe6af -->
 

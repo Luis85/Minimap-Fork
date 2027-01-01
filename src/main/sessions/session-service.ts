@@ -4,7 +4,7 @@ import type { PrepareTerminal } from '../ports/session-turns'
 /** Ein Dienst je Profil. Nur er übersetzt Beobachtungen in Änderungen am Register (sessions/105). */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionStatus } from '../../shared/session'
-import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
+import type { SessionEndReason } from '../../shared/sessions/session-record'
 import { createSessionOwnership } from '../providers'
 import type { ListedAgent } from '../ports/claude-cli'
 import type { SessionRegister } from './session-register'
@@ -20,20 +20,6 @@ export type RunService = { commands: Pick<SessionService['commands'], 'run'> }
 type Evidence = 'user' | 'provider' | 'harness' | 'process'
 const rank = { user: 1, provider: 2, harness: 3, process: 4 }
 const storage = { reason: 'storage' } as const
-
-function externalTerminal(row: SessionRecord) {
-  return row.kind === 'terminal' && row.own && row.holder === 'external' && row.lifecycle !== 'ended'
-}
-
-/** Die kurze Startkennung muss auf beiden Seiten eindeutig sein, auch unter den verworfenen Agenten. */
-function matchingStart(agent: ListedAgent, agents: readonly ListedAgent[], pending: readonly SessionRecord[]) {
-  if (!pending.length || !agent.attachId) return
-  if (agents.filter((item) => item.attachId === agent.attachId).length !== 1) return
-  const matches = pending.filter(
-    (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
-  )
-  return matches.length === 1 ? matches[0] : undefined
-}
 
 export function createSessionService(book: SessionRegister, sameWriter?: Parameters<typeof createSessionOwnership>[1]) {
   const { get, snapshot, subscribe } = book
@@ -145,12 +131,6 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     book.change(id, { lifecycle: 'live', activity, reason: undefined })
     return true
   }
-  function recordProcess(agent: ListedAgent) {
-    const row = get(agent.sessionId)
-    if (!row || !externalTerminal(row) || row.backend.handles.at(-1) !== agent.sessionId) return
-    if (typeof agent.pid === 'number' && typeof agent.startedAt === 'number')
-      book.process(row.id, agent.pid, agent.startedAt)
-  }
   /** Nur die kurze Startkennung verbindet eine verspätete Liste mit dem Auftrag. */
   function processes(
     agents: readonly ListedAgent[],
@@ -159,8 +139,23 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
   ) {
     const pending = snapshot().records.filter(
       (row) =>
-        externalTerminal(row) && row.backend.handles.length === 1 && row.backend.attachId && valid?.(row.id) !== false
+        row.kind === 'terminal' &&
+        row.own &&
+        row.holder === 'external' &&
+        row.lifecycle !== 'ended' &&
+        row.backend.handles.length === 1 &&
+        row.backend.attachId &&
+        valid?.(row.id) !== false
     )
+    function uniquePending(agent: ListedAgent) {
+      const matches =
+        pending.length && agent.attachId && agents.filter((item) => item.attachId === agent.attachId).length === 1
+          ? pending.filter(
+              (row) => row.backend.attachId === agent.attachId && (!agent.cwd || row.place.cwd === agent.cwd)
+            )
+          : []
+      return matches.length === 1 ? matches[0] : undefined
+    }
     for (const agent of agents) {
       if (
         valid?.(agent.sessionId) === false ||
@@ -169,12 +164,26 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
         (found && !found.has(agent.sessionId))
       )
         continue
-      const only = matchingStart(agent, agents, pending)
+      const only = uniquePending(agent)
       const activity = found?.get(agent.sessionId)?.status
       if (only && activity !== 'ended' && get(only.id)?.backend.handles.length === 1)
         bind(only.id, agent.sessionId, activity)
       recordProcess(agent)
     }
+  }
+
+  function recordProcess(agent: ListedAgent) {
+    const row = get(agent.sessionId)
+    if (
+      row?.kind === 'terminal' &&
+      row.own &&
+      row.holder === 'external' &&
+      row.lifecycle !== 'ended' &&
+      row.backend.handles.at(-1) === agent.sessionId &&
+      typeof agent.pid === 'number' &&
+      typeof agent.startedAt === 'number'
+    )
+      book.process(row.id, agent.pid, agent.startedAt)
   }
 
   function run(input: SessionStart) {

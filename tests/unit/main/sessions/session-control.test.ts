@@ -175,3 +175,11 @@ it('prüft das Fenster nach Freigabe erneut und reserviert nur für den neuen Ve
   expect(await resume('terminal', deps, root, id, next.window, next)).toEqual({ outcome: 'resumed' })
   expect(terminals.beginResume).toHaveBeenCalledExactlyOnceWith(id, next.window, expect.any(Function))
 })
+
+it('erkennt eine erneut verbundene native Session nur ohne aktiven Schreiber an', () => {
+  const { book, id } = setup('native')
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('live')
+  book.reports.recovered(id)
+  expect(book.get(id)?.lifecycle).toBe('live')
+})

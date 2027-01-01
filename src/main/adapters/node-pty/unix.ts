@@ -185,23 +185,20 @@ export function unixPty(
       let manualEnd: ReturnType<typeof sessionEnding> | undefined
       const tree =
         root === undefined ? undefined : treeEnding(root, request.tree, system, signal, (self) => ending.delete(self))
-      let forward: (text: string) => void = () => {}
-      // Wie der Windows-Helfer (Feinschliff 08): viel Ausgabe auf einmal kommt als wenige Ereignisse.
-      const batch = outputBatcher((text) => forward(text), OUTPUT_BATCH_MS)
-      const signalTree = (mode: KillMode): void => {
-        if (manualEnd && mode === 'force') return void manualEnd.force()
-        if (!tree) return pty.kill(UNIX_SIGNALS[mode])
-        ending.add(tree)
-        tree.kill(mode)
-      }
-      function stopPty(mode: KillMode, manual?: boolean) {
+      function endTerminal(mode: KillMode, manual?: boolean) {
         // Der Timer des Baums wäre schon eine automatische Eskalation.
         if (manual && mode !== 'force' && root) {
           manualEnd ??= sessionEnding(root, system)
           return
         }
-        signalTree(mode)
+        if (manualEnd && mode === 'force') return void manualEnd.force()
+        if (!tree) return pty.kill(UNIX_SIGNALS[mode])
+        ending.add(tree)
+        tree.kill(mode)
       }
+      let forward: (text: string) => void = () => {}
+      // Wie der Windows-Helfer (Feinschliff 08): viel Ausgabe auf einmal kommt als wenige Ereignisse.
+      const batch = outputBatcher((text) => forward(text), OUTPUT_BATCH_MS)
       const { handle, end } = ptyHandle(
         {
           write: (data) => pty.write(data),
@@ -224,7 +221,7 @@ export function unixPty(
         {
           started: Promise.resolve(true),
           pid: () => root,
-          kill: stopPty,
+          kill: endTerminal,
           async tree(age) {
             if (!root) return undefined
             const rows = await processList(age)
