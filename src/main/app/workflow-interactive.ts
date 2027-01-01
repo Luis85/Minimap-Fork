@@ -7,7 +7,7 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { ScopeOf } from '../page/connection-scope'
 import type { WindowRegistry } from '../ports/window-registry'
 import {
-  startNewSession,
+  terminalStarts,
   resumeSession,
   type Sessions,
   type NewSessionDependencies,
@@ -71,7 +71,7 @@ export function createWorkflowInteractive(parts: Parts) {
     project: (page) => parts.registry.environmentOf(page)?.path,
     accounts: parts.accounts && workflowAccounts(parts.accounts, parts.resume.cli),
     start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
-      startNewSession(
+      terminalStarts.start(
         { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
         environment,
         input,
