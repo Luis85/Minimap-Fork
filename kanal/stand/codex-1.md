@@ -1,1 +1,1 @@
-(2027-01-01 10:16 UTC) Geliefert und im Fork bestätigt auf arbeit/codex1-release-gemeinsam c1e410b8b5 für #428 mit main 5f8ed821fb. 884 Tests, 160 Regeltests und check:push grün. Health mit Teilabdeckung rot, vollständige Messung in CI offen. Warte auf Rückmeldung.
+(2027-01-01 13:04 UTC) Cloud-Desktop auf arbeit/codex1-cloud-sessions 3ebabb68e8 gemeldet, Konzept und Bedienweg in docs/cloud-sessions.md. Live-Abnahme offen. #428 bleibt unverändert auf c1e410b8b5.
