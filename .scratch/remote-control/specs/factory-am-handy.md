@@ -33,12 +33,12 @@ Quelle aller Anforderungen: der Nutzer, 1. Januar 2027. Stand gelesen auf `main`
 
 | Nr. | Frage | Empfehlung | Hält auf |
 | --- | --- | --- | --- |
-| F1 | Darf der Nutzer am Handy, was heute nur das Fenster am Rechner darf: Autopilot schalten, mergen, Konto wählen? | Ja, je Recht einzeln am Rechner freizugeben (ADR 0053), das Mergen zuletzt, weil es sich schlecht zurücknehmen lässt. Agenten weiterhin nie. Anmelden eines Kontos bleibt am Rechner, bis mehrere-konten/28 geklärt ist | A1, A6, A7 |
+| F1 | Darf der Nutzer am Handy auch den Autopiloten schalten und ein Konto wählen? Das Mergen ist entschieden, siehe unten | Ja, je Recht einzeln am Rechner freizugeben, anfangs aus (ADR 0053). Agenten weiterhin nie. Anmelden eines Kontos bleibt am Rechner, bis mehrere-konten/28 geklärt ist | A1, A6 |
 | F2 | Bleibt Git Pflicht für Agentenaufträge (ADR 0024)? | Nein für Ordner ohne Git. Dort arbeitet höchstens ein schreibender Umsetzer zugleich, bis es getrennte Kopien gibt | A8 |
 | F3 | Was ersetzt ohne Git den Pull Request? | Die lokale Akte unter `.minimap/pull-requests/` ohne Branch, wie im Plan [Backlog](backlog.md) | A7, A8 |
 | F4 | Delegiert der Hauptchat (#28) oder zieht der Umsetzer selbst? | Der Umsetzer zieht. Der Hauptchat ist die Inbox: Er nimmt an, schreibt Tickets und berichtet | A6, A10 |
 
-Entschieden am 1. Januar 2027: Die Folge der Tickets liegt in einer eigenen Datei (workflow-board/101). „Ordnen“ teilt sie auf Klick, mit Commit und Push nur dieser Datei, nie von selbst (workflow-board/102).
+Entschieden am 1. Januar 2027: Freigeben und Mergen am Handy braucht ein eigenes Recht je Gerät, anfangs aus und nur am Rechner einzuschalten (remote-control/563, 322; Fork #52). GitHub ist ein Zusatz: Alles, was im Ablauf entsteht, liegt zuerst lokal. Die Folge der Tickets liegt in einer eigenen Datei (workflow-board/101). „Ordnen“ teilt sie auf Klick, mit Commit und Push nur dieser Datei, nie von selbst (workflow-board/102).
 
 ## Reihenfolge
 
