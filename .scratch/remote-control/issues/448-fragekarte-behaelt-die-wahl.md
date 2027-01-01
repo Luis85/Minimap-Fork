@@ -24,4 +24,4 @@ Fassung: 0.1.2 · Verwandt: 431 (Fragen am Handy), 433 (Entwurf wandert mit)
 ## Comments
 
 - 30.12.2026, Umsetzung: Angelegt aus der Prüfung der Cloud zu `656efc34da` (Bedienung, „Als Ticket für 0.1.2“), auf Wunsch der Projektleitung als ein Ticket. Nicht für #372.
-- 01.01.2027, Product Manager: Zum Bau frei, keine Entscheidung offen. Paket in `.scratch/releases/specs/arbeitspakete.md`.
+- 01.01.2027, Product Manager: Zum Bau frei, keine Entscheidung offen.
