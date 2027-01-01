@@ -9,7 +9,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeSessions } from '../../sessions'
 type ProviderId = NativeSnapshot['providerId']
-export function nativeLogin(scopeOf: ScopeOf) {
+function nativeLogin(scopeOf: ScopeOf) {
   let owner: ReturnType<ScopeOf> | undefined
   return (
     page: Connection,

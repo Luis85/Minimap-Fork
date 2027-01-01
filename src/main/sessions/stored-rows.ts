@@ -16,10 +16,18 @@ export interface StoredRows {
   unread: { raw: unknown; standIn: SessionRecord | undefined }[]
 }
 
-export function storedSession(value: Record<string, unknown>, row: SessionRecord) {
+function storedSession(value: Record<string, unknown>, row: SessionRecord) {
   const rows = asObject(value['byEnvironment'])[row.place.environment]
   if (!Array.isArray(rows)) return
   return readSessionRecord(rows.find((item) => asObject(item)['id'] === row.id))
+}
+
+export function maySettle(next: ReturnType<typeof mergeRows>, row: SessionRecord, sequence?: number) {
+  const saved = next.groups.get(row.place.environment)?.known.get(row.id)
+  if (!saved || saved.row.seq !== sequence || saved.row.lifecycle !== 'ended') return false
+  if (next.refused.some((r) => r.id === row.id)) return false
+  const old = asObject(saved.raw)['seq']
+  return typeof old !== 'number' || old <= row.seq
 }
 
 /** Unter der Profilsperre: Der gespeicherte Auftrag muss noch auf genau diese Übergabe warten. */

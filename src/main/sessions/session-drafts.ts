@@ -16,13 +16,24 @@ export function sessionDrafts(
   disposed: () => boolean
 ) {
   // Erst ein bestätigter Start löst die Kopie des Entwurfs vor der Session ab.
+  function composerOf(id: SessionId, phase: 'prepared' | 'sent') {
+    const origin = sessionRegister?.read.get(id)?.origin
+    return origin?.firstTurn === phase ? origin.composer : undefined
+  }
   const started: NativeObserver = ({ environment }, event) => {
     if (event.kind !== 'started' || !store.drafts) return
-    const origin = sessionRegister?.read.get(event.sessionId)?.origin
-    if (!origin?.composer || origin.firstTurn !== 'sent') return
+    const composer = composerOf(event.sessionId, 'sent')
+    if (!composer) return
     const item = find(environment, event.sessionId)
     if ('value' in item && item.value.entry.draft && item.value.entry.conversation.history.length === 1)
-      store.drafts.clear(environment, origin.composer, item.value.entry.draft.revision)
+      store.drafts.clear(environment, composer, item.value.entry.draft.revision)
+  }
+  function write(entry: NativeEntry, input: NativeDraftWrite) {
+    const composer = composerOf(input.sessionId, 'prepared')
+    return
+    composer && store.drafts
+      ? store.drafts.write(entry.environment, composer, input.previous, input.draft)
+      : (store.drafts?.save(entry, input.previous) ?? save(entry))
   }
   function saveDraft(root: AbsolutePath, input: NativeDraftWrite): NativeReply<true> {
     const found = find(root, input.sessionId)
@@ -31,11 +42,7 @@ export function sessionDrafts(
     if ((entry.draft?.revision ?? null) !== input.previous) return { reason: 'busy' }
     const previous = entry.draft
     entry.draft = input.draft
-    const origin = sessionRegister?.read.get(input.sessionId)?.origin
-    const result =
-      origin?.firstTurn === 'prepared' && origin.composer && store.drafts
-        ? store.drafts.write(root, origin.composer, input.previous, input.draft)
-        : (store.drafts?.save(entry, input.previous) ?? save(entry))
+    const result = write(entry, input)
     if ('reason' in result) entry.draft = previous
     else changed(root)
     return result

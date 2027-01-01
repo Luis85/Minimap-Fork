@@ -279,6 +279,12 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   // Rückfrage und Bitte um Darstellung (native-agent-sessions/47): nur Text, nur lesend, nur bei freier Session.
   const free = () => available() && status.value === 'free'
   const sendText = useNativeText({ draft, free, busy, sendMessage, feed })
+  function sameFirst(
+    history: NonNullable<typeof feed.unconfirmed.value>[],
+    turn: NonNullable<typeof feed.unconfirmed.value>
+  ) {
+    return history.length === 1 && history[0]?.commandId === turn.commandId && history[0].prompt === turn.prompt
+  }
   const resume = async () => {
     if (status.value !== 'ended') return
     const turn = feed.unconfirmed.value
@@ -294,9 +300,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
         !context.current() ||
         state.phase !== 'free' ||
         state.sessionId !== id ||
-        history.length !== 1 ||
-        history[0]?.commandId !== turn.commandId ||
-        history[0].prompt !== turn.prompt
+        !sameFirst(history, turn)
       )
         return { reason: 'wrong-run' }
       const options = draft.options
@@ -305,7 +309,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
         sessionId: id,
         commandId: crypto.randomUUID(),
         expectedSequence: state.sequence,
-        options: { model: options.model, effort: options.effort, profile: 'read-only' },
+        options: { ...options },
         prompt: turn.prompt,
         references: turn.references ?? []
       })

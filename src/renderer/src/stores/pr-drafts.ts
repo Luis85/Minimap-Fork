@@ -331,6 +331,11 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (!pr?.contextId || !pr.worktree || pr.closed || pr.merged) return
     return { id: pr.contextId, path: pr.worktree, pr }
   }
+  function finish(key: string, draft: PrDraft) {
+    if (draft.revision)
+      void api.native.composerDraft({ composer: draft.composer, clear: draft.revision }).catch(() => undefined)
+    drafts.delete(key)
+  }
   async function submit(key: string, input: Submission) {
     const draft = get(key)
     if (!canSubmit(draft, input)) return
@@ -353,9 +358,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
         return
       }
       if (pr) selected.set(id, pr.id)
-      if (draft.revision)
-        void api.native.composerDraft({ composer: draft.composer, clear: draft.revision }).catch(() => undefined)
-      drafts.delete(key)
+      finish(key, draft)
       return { id, pr }
     } catch {
       draft.error = draft.submitted ? 'unknown' : 'session'

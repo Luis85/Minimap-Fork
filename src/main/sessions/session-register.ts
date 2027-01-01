@@ -13,7 +13,7 @@ import { asObject } from '../../shared/util/as-object'
 import { type ProcessProof, owner, processState, exitedSession, runningElsewhere, turnOwners } from './session-owners'
 import { startedRecord, type SessionChange, type SessionStart } from './session-start'
 import { registeredTerminal } from './registered-terminal'
-import { abandoned, mayHandOver, starterCurrent, mergeRows, savedIds, restoreAll } from './stored-rows'
+import { abandoned, mayHandOver, maySettle, starterCurrent, mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import { sessionProjection } from './session-projection'
 import { absolutePathSchema } from '../../shared/brands'
@@ -148,16 +148,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover }, claim)
       if (handover && !mayHandOver(next.groups, handover)) return undefined
       if (settling) {
-        const { id, place } = settling
-        const saved = next.groups.get(place.environment)?.known.get(id)
-        if (
-          saved?.row.seq !== records.get(id)?.seq ||
-          saved?.row.lifecycle !== 'ended' ||
-          next.refused.some((r) => r.id === id)
-        )
-          return undefined
-        const old = asObject(saved.raw)
-        if (typeof old['seq'] === 'number' && old['seq'] > settling.seq) return undefined
+        const id = settling.id
+        if (!maySettle(next, settling, records.get(id)?.seq)) return undefined
         if (processState(value['sessionOwners'], settling, file.turnProcess, processes.get(id)) === 'running')
           return undefined
       }

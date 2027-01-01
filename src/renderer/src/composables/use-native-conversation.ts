@@ -18,6 +18,14 @@ import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
 
+function unclearFirst({ history, snapshot }: Conversation) {
+  if (history.length !== 1 || snapshot.phase !== 'ended') return
+  const [first] = history
+  if (snapshot.lastRun) return snapshot.lastRun.result.kind === 'unknown' ? first : undefined
+  const event = first?.events[0]
+  return event?.kind === 'connection-lost' && event.sequence === snapshot.sequence ? first : undefined
+}
+
 export function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void, pane?: PaneId) {
   const persisted = useNativeDraft(sessionId, pane)
   const stream = useNativeStream()
@@ -40,16 +48,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (disposed || value.snapshot.sessionId !== sessionId || value.snapshot.sequence < (snapshot.value?.sequence ?? 0))
       return
     if (!observing.value) plans.reset(value.history)
-    const [first] = value.history
-    unconfirmed.value =
-      value.history.length === 1 &&
-      value.snapshot.phase === 'ended' &&
-      (value.snapshot.lastRun?.result.kind === 'unknown' ||
-        (!value.snapshot.lastRun &&
-          first?.events[0]?.kind === 'connection-lost' &&
-          first.events[0].sequence === value.snapshot.sequence))
-        ? first
-        : undefined
+    unconfirmed.value = unclearFirst(value)
     stream.reset(value.history)
     usage.value = lastTokens(value.history)
     snapshot.value = value.snapshot

@@ -184,6 +184,12 @@ export function nativeTurns({
       starting(false)
     }
   }
+  function saveBeforeStart(sessionId: NativeDraft['sessionId']): NativeReply<true> {
+    const saved = save()
+    if ('reason' in saved) return saved
+    if (entry.conversation.history.length === 1 && markFirst && !markFirst(sessionId)) return { reason: 'storage' }
+    return saved
+  }
   async function send(
     draft: FramedDraft,
     { fence, owner }: Turn,
@@ -219,12 +225,12 @@ export function nativeTurns({
     entry.ownerOptions = owner
     // `save` ist synchron: Zwischen der Prüfung oben und dem Start kommt nichts dazwischen, auch kein Beenden. Wer es
     // je warten lässt, muss danach Schreibrecht, Verbindung und Beenden noch einmal prüfen.
-    const saved = save()
-    if ('reason' in saved || (history.length === 1 && markFirst && !markFirst(sessionId))) {
+    const saved = saveBeforeStart(sessionId)
+    if ('reason' in saved) {
       entry.ownerOptions = previous
       withdrawPrompt(history, draft.commandId)
       release()
-      return 'reason' in saved ? saved : { reason: 'storage' }
+      return saved
     }
     // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
     handover?.()
