@@ -70,7 +70,7 @@ Der Kern behält die Wörter aus ADR 0066, weil „wartet“ in der Oberfläche 
 
 ### `DESIGN.md`
 
-Drei Zeilen nennen die vier alten Zustände: „The Colour Is State Rule“, „The Word Beside the Colour Rule“ und „Do keep colour for state“. Neu überall: amber *needs you* and *unclear*, blue *running*, green *ready* (an answer you have not read), gray *waiting*. Dieselbe Stelle steht in `.impeccable/design-full.md`, falls dort geführt.
+Drei Zeilen nennen die vier alten Zustände: „The Colour Is State Rule“, „The Word Beside the Colour Rule“ und „Do keep colour for state“. Neu überall: amber *needs you* and *unclear*, blue *running*, green *ready* (an answer you have not read), gray *waiting*. Dieselben Regeln stehen in `.impeccable/design-full.md`.
 
 ### `docs/adr/0066-zielbild-der-session.md`, Nachtrag
 
