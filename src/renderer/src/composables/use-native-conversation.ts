@@ -21,7 +21,8 @@ type Conversation = InferOutput<typeof conversation>
 function unclearFirst({ history, snapshot }: Conversation) {
   if (history.length !== 1 || snapshot.phase !== 'ended') return
   const [first] = history
-  if (snapshot.lastRun) return snapshot.lastRun.result.kind === 'unknown' ? first : undefined
+  // Nach einem bestätigten Start wird die Session fortgesetzt, ohne den Auftrag zu wiederholen.
+  if (snapshot.lastRun) return
   const event = first?.events[0]
   return event?.kind === 'connection-lost' && event.sequence === snapshot.sequence ? first : undefined
 }

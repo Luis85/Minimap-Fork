@@ -60,6 +60,20 @@ it('bestätigt den Verlust nur beim ausdrücklichen Fortsetzen einer unklaren Se
   expect(api.native.start).not.toHaveBeenCalled()
 })
 
+it('setzt nach bestätigtem Start den Chat fort, ohne den laufenden Auftrag zu wiederholen', async () => {
+  const ended = v.parse(conversation, {
+    history: running.history,
+    snapshot: { ...base, phase: 'ended', sequence: 3, lastRun: { runId: 'run', config, result: { kind: 'unknown' } } }
+  })
+  const { wrapper, api, start } = await open(ended)
+  api.native.resume.mockResolvedValue({ value: initial })
+  const button = wrapper.get('footer .resume')
+  expect(button.text()).toBe('Fortsetzen')
+  await button.trigger('click')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+})
+
 it.each([
   ['de', 'Unklar', 'Erneut senden'],
   ['en', 'Unclear', 'Send again']
