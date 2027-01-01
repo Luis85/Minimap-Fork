@@ -19,6 +19,8 @@ Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehö
 
 ## Spezifikationen
 
+- [EnvironmentService](specs/environment-service.md) verbindet die Lebensdauer einer Umgebung mit den bestehenden Tickets.
+
 - [PluginService je Profil](specs/plugin-service.md) ordnet die Aktivierung und den Zustand der Erweiterungen.
 
 - [App, Kern und Erweiterungen integrieren](specs/plugin-app-core.md) ordnet die Korrekturen und die gemeinsamen Prüfungen aus dem [Review](research/plugin-app-core/README.md) vor der produktiven Studio-Anbindung ein.

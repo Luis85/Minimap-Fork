@@ -121,6 +121,8 @@ it('zählt Vorschläge als laufende Arbeit und verwirft die Antwort beim Abschal
   const { request, turns, review, register } = setup()
   review.mockImplementationOnce(async ({ signal }) => {
     expect(turns.count()).toBe(1)
+    expect(turns.count(root)).toBe(1)
+    expect(turns.count(absolutePath('/anders'))).toBe(0)
     turns.dispose()
     expect(signal.aborted).toBe(true)
     return { value: JSON.stringify([entry, entry]) }

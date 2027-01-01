@@ -12,7 +12,7 @@ import { windowAction } from './window-action'
  *    dann, ob die Operation für ihn gedacht ist (`callers`), gleich mit welcher Stufe und ohne Anfrage: eine nur für
  *    eigene Läufe (`no-access`) oder eine nur für den Menschen am Fenster (`human-only`, agenten-zugriff/44),
  *    dann öffnet ein Kern ohne Fenster die Umgebung eines Client-Tokens (`environmentOpen`, agenten-zugriff/47); geht das
- *    nicht, antworten nur Operationen für das ganze Profil (sonst `environment-not-open`),
+ *    nicht, antworten nur Operationen für das ganze Profil (sonst `environment-not-open`). Ein Widerruf sperrt beide,
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
  *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
  * 3. Eingabe nach dem Schema (`invalid-input`),
@@ -104,8 +104,8 @@ export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
 import { callerScope } from './caller-scope'
 export { callerScope } from './caller-scope'
-/** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
-export type OpensEnvironment = (caller: Caller) => Promise<boolean>
+/** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist. Ein fehlender Ordner (`false`) lässt Profilabfragen zu, ein Widerruf sperrt sie. */
+export type OpensEnvironment = (caller: Caller) => Promise<boolean | 'access-revoked'>
 
 interface GateParts<C extends OperationCatalog> extends DeviceParts {
   operations: C
@@ -230,7 +230,7 @@ type Go<Op extends AgentOperation, Answer> = (
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
-  const { contributed } = parts
+  const { contributed, environmentOpen = async () => true } = parts
   const timed = timedWork(parts.during)
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   const views = deviceCatalog(operations, kernel)
@@ -246,13 +246,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
    * gibt, und erfährt nicht, ob es eins gibt. Erst mit der Stufe kommt `no-window` oder `outside-scope`, und erst
    * dann die Einzelheit dazu.
    */
-  async function unreachable(
-    operation: AgentOperation,
-    caller: Caller,
-    refused: Refused,
-    ask: AskAccess
-  ): Promise<Refused> {
-    const reason = denied(ask, operation, caller, await callerScope({ caller }))
+  async function unreachable(op: AgentOperation, caller: Caller, refused: Refused, ask: AskAccess): Promise<Refused> {
+    const reason = denied(ask, op, caller, await callerScope({ caller }))
     return reason ? { reason } : refusalFields(refused)
   }
 
@@ -391,7 +386,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const closed = closedTo(operation, caller)
     if (closed) return closed
     if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
-    const opened = caller.environment !== undefined && ((await parts.environmentOpen?.(caller)) ?? true)
+    const opened = caller.environment !== undefined && (await environmentOpen(caller))
+    if (opened === 'access-revoked') return revoked
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 

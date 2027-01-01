@@ -111,7 +111,13 @@ interface AgentApiSources {
    * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
    * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
    */
-  openWithoutWindow?: EnvironmentOpener['openWithoutWindow']
+  openWithoutWindow?(
+    path: AbsolutePath,
+    stillWanted: () => boolean,
+    clientId: string
+  ): ReturnType<EnvironmentOpener['openWithoutWindow']>
+  /** Gibt nur die Öffnung dieses Clients frei, sobald sein Token ungültig ist (ADR 0073). */
+  clientRevoked?(clientId: string): void
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: Parameters<typeof composeAgentApi>[0]['services']
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
@@ -205,7 +211,11 @@ export function composeAgentApiWiring(
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
     file: api.clientTokenFile,
-    endAllOf: (holder) => composed.access.endAllOf(holder),
+    endAllOf(holder) {
+      // Der Widerruf gilt vor dem Speichern und auch bei einem Schreibfehler.
+      composed.access.endAllOf(holder)
+      if (holder.kind === 'client') api.clientRevoked?.(holder.clientId)
+    },
     now,
     journal,
     log: api.log
@@ -269,7 +279,9 @@ export function composeAgentApiWiring(
     (async (caller) => {
       if (caller.kind !== 'external') return true
       const valid = () => clients.list().some(({ clientId }) => clientId === caller.client)
-      return !('reason' in (await openWithoutWindow(caller.environment, valid)))
+      const opened = await openWithoutWindow(caller.environment, valid, caller.client)
+      // Auch eine profilweite Operation darf nach einem Widerruf keine neue Anfrage anlegen.
+      return valid() ? !('reason' in opened) : 'access-revoked'
     })
   const { gate } = sources.own(
     composeAgentApi({

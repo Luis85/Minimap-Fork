@@ -100,6 +100,16 @@ flowchart TB
 
 - Wie wir Code schneiden und abwägen, steht in den [Coding-Guidelines](coding-guidelines.md); was davon prüfbar ist, prüft ein Werkzeug ([Richtung → Werkzeug](#richtung--werkzeug)) (Nutzer, 29.12.2026; prüft: `tests/lint/coding-guidelines.test.ts` nur Links, Namen und Länge der Seite).
 
+**Umgebungen mit und ohne Fenster**
+
+Der Kern hält den Zustand je Profil. Ein Fenster ist einer seiner Clients ([ADR 0071](adr/0071-der-server-ist-die-engine.md)). Im Serverbetrieb öffnet eine ausdrückliche Ordnerwahl oder ein gültiger Client-Aufruf bei Bedarf die Umgebung. Ein Session-Token bleibt auf die eigene Umgebung begrenzt (E80, E320). Die interne Menge offener Ordner und die menschliche Auswahl für Geräte und Wiederherstellung sind getrennt. Das Tor prüft den Zugriff unabhängig davon.
+
+**Lebensdauer nach [ADR 0073](adr/0073-environmentservice-je-profil.md).** Ein EnvironmentService je Profil führt Öffnungen und Sichtbarkeit. Der Auflöser `EnvironmentServices` verwaltet die Fachdienste. Nach dem letzten Fenster halten ausdrückliche Öffnungen ohne Fenster und laufende umgebungsgebundene Arbeit die Umgebung offen. Reine Lesezugriffe bleiben kurzlebig. Beim Widerruf sperrt das Tor den Zugriff sofort. Nur der Öffnungsgrund dieses Clients entfällt. Andere Öffnungsgründe und laufende Arbeit bleiben geschützt. Allein durch Clients oder Arbeit gehaltene Ordner bleiben für Geräte und Wiederherstellung unsichtbar.
+
+Der [Öffner](../src/main/environment/open-environment.ts) prüft den realen Pfad. Der [EnvironmentService](../src/main/environment/environment-service.ts) unterscheidet Fenster, ausdrückliche Auswahl und Client-Kennungen. Nach der letzten Freigabe fragt er [laufende Arbeit](../src/main/quit/folder-work.ts) für den Ordner ab. Solange die Antwort positiv oder unklar ist, prüft er nach zwei Sekunden erneut. Eine neue Öffnung während der Prüfung bricht diese ab. Der [Auflöser](../src/main/environment/environment-services.ts) beendet Dienste und Quellen erst bei bestätigtem Stillstand. [Vertrag und Abnahme](../.scratch/architecture/specs/environment-service.md) beschreiben die Übergänge.
+
+Der Session-Dienst prüft gespeicherte Starts je Projekt auch ohne Fenster. Eine Rückfrage an den Besitzer bleibt an das berechtigte Fenster gebunden. Nach der Antwort prüft das Tor die Berechtigung erneut. Ein Öffnungsgrund allein ersetzt keine Freigabe (sessions/108 und 109).
+
 **Erweiterungen und Ereignisse**
 
 ```mermaid
@@ -239,6 +249,7 @@ flowchart LR
 
 | Ziel | Heute | Stand | Ticket |
 | --- | --- | --- | --- |
+| Gemeinsame Lebensdauer einer Umgebung | Der [EnvironmentService](../.scratch/architecture/specs/environment-service.md) führt Öffnungsgründe und Sichtbarkeit je Profil. | steht | [architecture/168](../.scratch/architecture/issues/168-environment-service.md), agenten-zugriff/47 und 54 |
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` reicht nur noch weiter; zwei Einmal-Freigaben lesen die Uhr selbst (`extension-flow.ts`, `terminal-focus.ts`) | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 30 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 35 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
@@ -281,6 +292,8 @@ flowchart LR
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
+
+- 2027-01-01: E418 bis E420 legen Öffnungsgründe, Sichtbarkeit und Widerruf fest. Damit beendet das letzte Fenster keine laufende Arbeit. Umgesetzt in architecture/168 ([ADR 0073](adr/0073-environmentservice-je-profil.md), [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34)).
 
 - 2027-01-01: Ein PluginService je Profil trennt Instanzen nach Geltungsbereich. Ein verspäteter Start oder ein Fehler darf keine andere Instanz treffen. Host und Renderer behalten ihre Laufzeitaufgaben (Nutzerentscheidungen E414 bis E417, ADR 0072, erweiterungen/48 und 49).
 
