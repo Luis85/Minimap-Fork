@@ -42,10 +42,10 @@ const routineAction = v.variant('kind', [
   v.strictObject({ kind: v.literal('save'), previous: v.optional(v.object(target)), config: routineConfig }),
   v.strictObject({ kind: v.picklist(['remove', 'run', 'toggle']), ...target })
 ])
-export const routineOrder = v.strictObject({ project: uuid, action: routineAction })
+export const routineOrder = v.strictObject({ project: uuid, request: v.optional(uuid), action: routineAction })
 export type RoutineOrder = v.InferOutput<typeof routineOrder>
 export const routineReply = v.union([
   v.object({ rows: v.array(routineRow), providers: v.optional(v.array(provider)) }),
-  v.object({ reason: v.picklist(['unavailable', 'conflict', 'invalid', 'storage', 'limit']) })
+  v.object({ reason: v.picklist(['unavailable', 'model', 'conflict', 'invalid', 'storage', 'limit']) })
 ])
 export type RoutineReply = v.InferOutput<typeof routineReply>

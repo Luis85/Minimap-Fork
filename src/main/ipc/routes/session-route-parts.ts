@@ -20,11 +20,11 @@ export function sessionRouteParts(
 
 export function routineParts(parts: RouteDependencies, feed: Parameters<typeof createRoutines>[0]['feed']) {
   return (
-    parts.routineFile &&
+    parts.routines &&
     createRoutines({
       readRoutineReply,
       changes: createStateSource<[]>(),
-      file: parts.routineFile,
+      ...parts.routines,
       events: parts.events,
       feed,
       open: parts.opener.chosenEnvironments,

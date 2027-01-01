@@ -14,8 +14,9 @@ export interface DeviceTargets {
   routines?:
     | ((
         root: AbsolutePath,
-        action: import('../../shared/remote/routines').RoutineOrder['action']
-      ) => import('../../shared/remote/routines').RoutineReply)
+        action: import('../../shared/remote/routines').RoutineOrder['action'],
+        authorized: () => boolean
+      ) => Promise<import('../../shared/remote/routines').RoutineReply>)
     | undefined
   starts?: DeviceStarts
   pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect' | 'arrange' | 'rank' | 'recordOf' | 'renew'>

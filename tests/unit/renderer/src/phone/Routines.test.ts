@@ -1,3 +1,4 @@
+import { routineOrders } from '@src/renderer/src/phone/api/routines'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { RoutineOrder, RoutineRow } from '@src/shared/remote/routines'
@@ -32,6 +33,7 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
         status: 'done',
         result: 'Alles geprüft'
       })
+    if (action.kind !== 'list') return new Response(null, { status: 204 })
     return Response.json({ rows, providers: ['claude-code', 'codex', 'gemini', 'ollama'] })
   })
   const page = await pairedPage()
@@ -95,6 +97,7 @@ it('zeigt den laufenden Auftrag und stoppt genau diesen Lauf', async () => {
       actions.push(action)
       row.runs = [{ ...run, status: 'interrupted', ended: 10 }]
     }
+    if (action.kind !== 'list') return new Response(null, { status: 204 })
     return Response.json({ rows: [row] })
   })
   const page = await pairedPage()
@@ -106,4 +109,24 @@ it('zeigt den laufenden Auftrag und stoppt genau diesen Lauf', async () => {
   await click(page, 'Lauf stoppen')
   expect(actions).toEqual([{ kind: 'stop', revision: 2, id: row.id, run: run.id }])
   expect(page.get('dialog [role=status]').text()).toContain('Unterbrochen')
+})
+
+it('fragt nach einem Abbruch nach und behält die Kennung bis zur Quittung', async () => {
+  const calls: unknown[] = []
+  const send = routineOrders(async (path, body) => {
+    calls.push([path, body])
+    if (calls.length <= 2) return { reason: 'offline' }
+    if (calls.length === 3) return { status: 204, text: '' }
+    return { status: 200, text: JSON.stringify({ rows: [] }) }
+  })
+  const order = { project: crypto.randomUUID(), action: { kind: 'run', id: crypto.randomUUID(), revision: 1 } } as const
+  expect(await send(order)).toEqual({ reason: 'uncertain' })
+  expect(await send(order)).toEqual({ rows: [] })
+  const request = (calls[0] as [string, { request: string }])[1].request
+  expect(calls).toEqual([
+    ['/routines', { ...order, request }],
+    ['/outcome', { request }],
+    ['/routines', { ...order, request }],
+    ['/routines', { project: order.project, action: { kind: 'list' } }]
+  ])
 })

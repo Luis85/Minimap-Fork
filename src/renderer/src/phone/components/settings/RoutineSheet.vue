@@ -3,7 +3,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import RoutineList from './RoutineList.vue'
 import { computed, watch, ref } from 'vue'
 import type { RoutineOrder, RoutineRow, RoutineConfig, RoutineProvider } from '../../../../../shared/remote/routines'
-import { changeRoutines } from '../../api/routines'
+import { routineOrders } from '../../api/routines'
 import { usePhone } from '../../composables/use-phone'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -17,6 +17,7 @@ defineEmits<{ close: [] }>()
 const t = useRemoteText()
 const words = computed(() => t.value.routines)
 const { send } = useConnection()
+const changeRoutines = routineOrders(send)
 const providers = ref<RoutineProvider[]>([])
 const rows = ref<RoutineRow[]>([])
 const busy = ref(false)
@@ -46,7 +47,7 @@ async function update(action: RoutineOrder['action']) {
   }
   refreshPending = false
   busy.value = true
-  const reply = await changeRoutines(send, { project: props.project, action })
+  const reply = await changeRoutines({ project: props.project, action })
   busy.value = false
   if ('reason' in reply) {
     stopping.value = ''

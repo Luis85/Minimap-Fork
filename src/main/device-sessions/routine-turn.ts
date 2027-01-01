@@ -1,5 +1,6 @@
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { routineProviders, type RoutineConfig, type RoutineRun } from '../../shared/remote/routines'
+import { targets } from '../../shared/provider-settings'
 import { hasCredentials } from '../../shared/util/credentials'
 import { efforts, type TurnInput } from '../../shared/agent-provider'
 import type { AgentTurns } from '../ports/agent-provider'
@@ -30,8 +31,9 @@ export function availableProviders(parts: TurnParts, root: AbsolutePath) {
   })
 }
 
-async function roleOf(parts: TurnParts, { root, config }: RoutineTask) {
-  if (!config.agent) return { body: '', model: config.model, effort: undefined }
+export async function roleOf(parts: TurnParts, { root, config }: Pick<RoutineTask, 'root' | 'config'>) {
+  if (!config.agent)
+    return { body: '', model: config.model === 'default' ? undefined : config.model, effort: undefined }
   const profile = await parts.agents()?.read({ root, id: config.agent })
   if (!profile || !('value' in profile) || profile.value.review) return
   const { body, provider, model, activation, effort } = profile.value.fields
@@ -84,6 +86,7 @@ async function isolated(parts: TurnParts, request: Request): Promise<Outcome> {
 
 async function agentTurn(parts: TurnParts, request: Request, id: string): Promise<Outcome> {
   const { root, config, run, prompt, model, effort, sessionId, signal } = request
+  if (id === targets.chat.instanceId && (await parts.accounts.hold(targets.chat.instanceId, root))) return blocked
   const provider = parts.turnsFor(id, root)
   if (!provider || (id === 'ollama' && !model)) return blocked
   const target = { instanceId: id, kind: 'turn', model, profile: 'read-only', autonomous: true } as const
@@ -92,6 +95,7 @@ async function agentTurn(parts: TurnParts, request: Request, id: string): Promis
     cwd: root,
     session: { kind: 'new', id: sessionId },
     capabilityProfile: 'read-only',
+    ephemeral: true,
     agentId: config.agent || id,
     threadId: run.id,
     deliveryId: run.id,

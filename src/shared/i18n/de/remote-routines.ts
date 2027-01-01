@@ -48,6 +48,9 @@ export const routines = {
     interrupted: 'Unterbrochen'
   },
   problem: {
+    uncertain: 'Antwort ausstehend. Wiederhole denselben Auftrag, um den Stand zu prüfen.',
+    model:
+      'Wähle ein installiertes Ollama-Modell mit Werkzeugunterstützung. Bei einem Agenten trägst du es im Profil ein.',
     unavailable: 'Projekt oder Verbindung nicht verfügbar.',
     conflict: 'Routine geändert oder noch aktiv. Bitte neu laden.',
     invalid: 'Sensible Angaben entfernen und erneut versuchen.',

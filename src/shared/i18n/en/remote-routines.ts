@@ -48,6 +48,8 @@ export const routines = {
     interrupted: 'Interrupted'
   },
   problem: {
+    uncertain: 'No response yet. Retry the same action to check its status.',
+    model: 'Choose an installed Ollama model with tool support. For an agent, set it in the profile.',
     unavailable: 'Project or connection unavailable.',
     conflict: 'Routine changed or still active. Please reload.',
     invalid: 'Remove sensitive information and try again.',
