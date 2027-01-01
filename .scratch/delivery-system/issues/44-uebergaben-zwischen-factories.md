@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
@@ -16,17 +16,25 @@ Zu klären ist, ob der Stapel aus Pull Requests oder aus Tickets besteht. Vorsch
 
 ## Abnahmekriterien
 
-- [ ] Eine Session ohne Minimap kann alle vier Schritte allein mit Git und dem Befehl des Delivery Systems ausführen.
+- [x] Eine Session ohne Minimap kann alle vier Schritte allein mit Git und dem Befehl des Delivery Systems ausführen.
   - Prüfung: critical · Durchlauf von Hand mit zwei Klonen
-- [ ] Jede Frage nennt Arbeit, Empfehlung und was bis zur Antwort wartet. Dieselbe Antwort wirkt genau einmal.
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „geht von der Übergabe bis zur Meldung“ und „bekommt genau eine von zwei Factories“, echtes Git mit je einem Klon
+- [x] Jede Frage nennt Arbeit, Empfehlung und was bis zur Antwort wartet. Dieselbe Antwort wirkt genau einmal.
   - Prüfung: critical · Test
-- [ ] Das Journal einer Factory ist für die anderen lesbar und wird nur von ihr geschrieben.
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „nennt Arbeit, Empfehlung und was wartet“ und „jede Antwort kommt einmal an“
+- [x] Das Journal einer Factory ist für die anderen lesbar und wird nur von ihr geschrieben.
   - Prüfung: standard · Test
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „schreibt nur die eigene Factory, lesen können es alle“
 - [ ] Zugangsdaten, Kontonamen und private Pfade gelangen nicht in den Austausch.
   - Prüfung: critical · Test mit erkennbaren Platzhaltern
-- [ ] Eine ältere Fassung des Vertrags wird erkannt und benannt, statt still falsch gelesen.
+- [x] Eine ältere Fassung des Vertrags wird erkannt und benannt, statt still falsch gelesen.
   - Prüfung: critical · Test
+  - Beleg: test · Die Übergaben nutzen das Format des Kanals und seine Nummer, `tests/unit/scripts/session-channel-format.platform.test.ts`, „unbekannt“
 
 ## Comments
 
 - 2027-01-01 · Aus dem zweiten Auftrag des Nutzers angelegt.
+- 2027-01-01 · Der Stapel besteht aus Pull Requests, einzelne Tickets sind erlaubt. Vorschlag des Product Owners, Zustimmung des Orchestrators; die Sicht des Architekten fehlt noch.
+- Offen bleibt das Kriterium zu privaten Angaben: Zugangsdaten, E-Mail-Adressen und Pfade lehnt der Befehl ab, auch unter Linux (neu, mit Test). Namen von Konten erkennt er nicht; das steht als Regel in der Anleitung. Ob das genügt, entscheidet der Nutzer.
+- Gibt jemand eine zweite, andere Antwort, gilt nach der Anleitung die erste. Der Befehl verhindert die zweite nicht.
+- Der Ablauf ist mit drei Klonen auf einem Rechner belegt, nicht mit echten Sessions in zwei Cloud-Konten (Ticket 45).

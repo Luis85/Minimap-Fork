@@ -1,0 +1,98 @@
+# Übergaben zwischen Factories
+
+Eine **Main-Factory** entwirft und ordnet die Arbeit. **Subfactories** setzen sie um, jede in einem eigenen Konto. Wie eine Factory innen arbeitet, mit welchen Agents oder Modellen, geht die anderen nichts an. Zwischen ihnen gibt es nur vier Dinge: Übergabe, Anspruch, Frage und Meldung. Dazu führt jede ihr eigenes Journal.
+
+Alles läuft über Git und den Kanal im [Format 1](format.md). Ein zweites Format gibt es nicht, und Minimap braucht dafür niemand.
+
+## Einrichten
+
+Je Factory eine Rolle im Kanal und je Factory ein Journal:
+
+```json
+{
+  "vorhaben": "Kasse",
+  "rollen": [
+    { "id": "main-factory", "name": "Main-Factory", "aufgabe": "Entwirft, ordnet, nimmt ab.", "leitung": true, "anlaufstelle": true },
+    { "id": "factory-a", "name": "Factory A", "aufgabe": "Setzt um.", "factory": true },
+    { "id": "factory-b", "name": "Factory B", "aufgabe": "Setzt um.", "factory": true }
+  ],
+  "dokumente": [
+    { "name": "AUFTRAGSLISTE.md", "besitzer": "main-factory", "zweck": "Was als Nächstes dran ist, das Oberste zuerst." },
+    { "name": "JOURNAL-FACTORY-A.md", "besitzer": "factory-a", "zweck": "Verlauf der Factory A." },
+    { "name": "JOURNAL-FACTORY-B.md", "besitzer": "factory-b", "zweck": "Verlauf der Factory B." }
+  ]
+}
+```
+
+Rollen heißen nach ihrer Aufgabe, nie nach einem Konto oder einer Person. Der Kanal kann öffentlich sein.
+
+## 1. Übergabe
+
+Übergeben wird ein Pull Request, der alles enthält, was zu einer Idee entstanden ist: Plan, Tickets, Entwürfe. Die Tickets darin teilt sich die Subfactory selbst ein. Ein einzelnes Ticket ohne Pull Request ist auch erlaubt.
+
+Die Main-Factory ordnet die Arbeit in `AUFTRAGSLISTE.md` ein. Jede Zeile nennt:
+
+| Spalte | Inhalt |
+| --- | --- |
+| Arbeit | Pull Request oder Ticket |
+| Nutzen | ein Satz |
+| Basis | der Commit, auf dem die Umsetzung beginnt, mit 40 Zeichen |
+| Anspruch | der Branch, mit dem man sie belegt, `anspruch/pr-<nr>` oder `ticket/<bereich>-<nn>` |
+| Braucht | was nicht jede Factory hat, etwa ein Betriebssystem |
+
+Danach schickt sie eine `info` an alle Subfactories. Wer nichts zu tun hat, wartet mit `warten --alles`, denn eine Info weckt sonst niemanden.
+
+## 2. Anspruch
+
+Eine Subfactory nimmt die oberste freie Arbeit, die sie belegen kann, und hat höchstens eine in Umsetzung. Der erste Push des genannten Branches entscheidet:
+
+```sh
+B=anspruch/pr-12; BASIS=<commit aus der Liste>; ICH=factory-a
+git fetch origin "$BASIS"
+C=$(git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH")
+git push origin "$C:refs/heads/$B"
+```
+
+- **Der eigene Commit ist nötig.** Pushen zwei Factories nur die gemeinsame Basis, meldet Git beiden Erfolg.
+- **Angenommen:** Die Arbeit gehört dir. Auf diesem Branch wird nicht gebaut, er ist nur die Marke; bei `ticket/…` ist er zugleich der Arbeitsbranch.
+- **Abgelehnt:** Sie ist vergeben. Nimm die nächste.
+- **Verbindung abgerissen:** Sieh mit `git ls-remote origin "$B"` nach. Steht dort dein Commit, gehört sie dir.
+
+Ob Arbeit frei ist, sagen allein die Branches, nicht die Liste. Wem sie gehört, steht im obersten Commit `Anspruch: …`.
+
+Gibt eine Factory etwa vier Stunden kein Zeichen, fragt die Main-Factory einmal nach. Kommt nichts, entscheidet der Nutzer, ob die Arbeit frei wird. Niemand überschreibt einen Anspruch. Freigegeben bekommt die Arbeit in der Liste einen neuen Branch, `anspruch/pr-12-2`. Was die erste Factory später noch liefert, wird angesehen, nicht verworfen.
+
+## 3. Frage
+
+Fehlt eine Entscheidung, schickt die Subfactory genau eine `frage` an die Anlaufstelle:
+
+```
+Arbeit: Pull Request 12, Ticket kasse/07
+Empfehlung: Bons auf 80 mm Breite drucken, weil die vorhandenen Drucker das können.
+Wartet: nur der Druck; Lager und Suche baue ich weiter.
+```
+
+Diese drei Zeilen verlangt der Befehl von jeder Rolle mit `"factory": true`. Danach darf freier Text folgen.
+
+Die Anlaufstelle antwortet mit `antwort --zu <id>`. **Es gilt die erste Antwort auf eine Frage,** nach der Reihenfolge der Commits. Eine zweite ändert nichts; will der Nutzer es anders, ist das ein neuer Auftrag. Eine Antwort ist nie die Erlaubnis zu mergen, Geld auszugeben oder Rechte zu ändern. Die gibt der Nutzer in der Session, die handelt.
+
+## 4. Meldung
+
+Ist die Arbeit fertig gebaut und geprüft, schickt die Subfactory eine `lieferung` an die Main-Factory. Kam die Arbeit als `auftrag`, nennt sie ihn mit `--zu`.
+
+```
+Arbeit: Pull Request 12
+Commit: <40 Zeichen>
+Geprüft: CI grün auf diesem Commit; von jemandem gegengelesen, der nicht gebaut hat.
+Nicht geprüft: Druck unter Windows.
+```
+
+Die Main-Factory streicht die Zeile aus der Liste und legt dem Nutzer die Lieferung zur Abnahme vor. Befunde gehen als `auftrag` zurück und haben Vorrang vor neuer Arbeit.
+
+## 5. Journal
+
+Jede Factory hängt an ihr Journal an, was sie begonnen, entschieden, geliefert oder abgebrochen hat, mit Datum und einem Satz. Alle können es lesen, schreiben kann mit dem Befehl nur sie. Was die anderen brauchen, steht in Frage oder Meldung; das Journal muss niemand lesen, um weiterzuarbeiten.
+
+## Nicht in den Austausch
+
+Zugangsdaten, Namen von Konten und Personen, Pfade vom eigenen Rechner. Zugangsdaten, E-Mail-Adressen und solche Pfade lehnt der Befehl ab. Kontonamen erkennt er nicht, darauf achtet der Absender.

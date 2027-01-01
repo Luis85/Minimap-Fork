@@ -1,5 +1,5 @@
 ---
-version: "1.4"
+version: "1.5"
 ---
 
 # Delivery System
@@ -38,6 +38,15 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
 ## Verlauf
+
+### 1.5 · noch nicht im Einsatz
+
+- **Format des Kanals als Vertrag:** Es ist beschrieben, trägt eine Nummer und hat Beispiele, an denen sich jedes Programm prüfen kann. Ein Befehl, der das Format eines Kanals nicht kennt, sagt das und schreibt nichts.
+- **Mehrere Factories:** Eine Anleitung regelt, wie eine Main-Factory und ihre Subfactories Arbeit übergeben, belegen, nachfragen und melden. Jede führt ihr eigenes Journal. Rollen mit `"factory": true` nennen in jeder Frage Arbeit, Empfehlung und was wartet.
+- **Behoben:** Eine Nachricht konnte sich im Kopf für eine andere ausgeben. Jetzt zählt nur ihr Dateiname.
+- **Privates:** Der Kanal lehnt auch Pfade vom eigenen Rechner unter Linux ab.
+
+**Umstieg:** Ein Projekt muss nichts tun, ein laufendes Team arbeitet unverändert weiter. `erweitern` trägt die Nummer nach. Wer mit mehreren Factories arbeitet, ergänzt dabei Rollen und Journale nach der Anleitung und gibt jeder Session den neuen Startprompt.
 
 ### 1.4 · noch nicht im Einsatz
 

@@ -90,7 +90,7 @@ Vom Solution Architekten gegengelesen am 28.12.2026, an `9053edfdfc`. Seine Punk
 | 5 | [29](../issues/29-kanal-je-factory-einstellen.md) Kanal je Factory einstellen | Mehrere Factories nebeneinander, jede nach Bedarf | App |
 | 6 | [30](../issues/30-lokale-session-nimmt-teil.md) Lokale Session nimmt teil | Rollen in Minimap brauchen den Befehl nicht mehr | App |
 
-25 kann nach dem ersten Release beginnen. 26 bis 29 warten auf #372 und den Clickdummy, nicht auf den Session-Kern; der Product Manager kann sie vorziehen. Nur 30 braucht den Session-Kern. 27 kommt vor der [Factory-Ansicht](../issues/16-factory-ansicht-lesen.md), sie nutzt dann dieselbe Verbindung.
+25 ist gebaut, der Nutzer hat es am 01.01.2027 vorgezogen. 26 bis 29 warten auf #372 und den Clickdummy, nicht auf den Session-Kern; der Product Manager kann sie vorziehen. Nur 30 braucht den Session-Kern. 27 kommt vor der [Factory-Ansicht](../issues/16-factory-ansicht-lesen.md), sie nutzt dann dieselbe Verbindung.
 
 ## Risiken
 

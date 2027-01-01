@@ -55,7 +55,7 @@ Wer Minimap neu einrichtet, kommt ohne Anleitung von den eigenen Konten bis zur 
 | 2. Subfactory verbinden | [Kanal in der Inbox](kanal-in-der-inbox.md) | Feste Übergaben, Anmeldung und Zuständigkeit je Ticket | [44](../issues/44-uebergaben-zwischen-factories.md), [40](../issues/40-subfactories.md) |
 | 3. Subfactory ausstatten | [Kit im eigenen Repository](../issues/09-projekt-kit-im-eigenen-repo.md), [Einrichten ohne App](../issues/10-einrichten-und-aktualisieren-ohne-app.md) | Eine frische Cloud-Session kann sofort liefern | [45](../issues/45-subfactory-ausstatten.md) |
 | 4. Idee zum übergebenen PR | [Idee bis PR](../../remote-control/specs/idee-bis-pr.md), [Projektchat](https://github.com/Luis85/Minimap-Fork/pull/28) | Alles Entstandene in einem PR auf dem Stapel | [41](../issues/41-idee-gebuendelt-an-die-factory.md) |
-| 5. Ordnen | [Factories in Remote Control](https://github.com/Luis85/Minimap-Fork/pull/43) | Tickets schreiben und ordnen am Handy | dort 540, 541 |
+| 5. Ordnen | [Factories in Remote Control](https://github.com/Luis85/Minimap-Fork/pull/43) | Tickets schreiben und ordnen am Handy | remote-control/540, workflow-board/101 |
 | 6. Entscheiden und abnehmen | [Inbox schreibt in den Kanal](../issues/28-inbox-schreibt-in-den-kanal.md) | Fragen und Meldungen der Subfactories an einer Stelle | [42](../issues/42-factory-meldet-ready-for-review.md) |
 | 7. Abnahme | – | Ein echter Durchlauf an Minimap selbst | [46](../issues/46-minimap-in-minimap.md) |
 | Später | [Hauptsession](../../sessions/issues/97-hauptsession-orchestriert-weitere-sessions.md) | Worker und Agents innerhalb einer Factory, geführter Weg ab dem Konto | [38](../issues/38-orchestrator-startet-agents-und-worker.md), [39](../issues/39-entfernte-worker-nehmen-vom-stapel.md), [43](../issues/43-vom-konto-zur-ersten-factory.md) |
@@ -85,14 +85,14 @@ Die Regeln aus 36 zu Aufnahme, Kriterien mit Quellen, Reihenfolge und Abnahme ge
 1. Gleichzeitig: Übergaben festlegen (44, mit [25](../issues/25-kanalformat-als-vertrag.md)), Clickdummy der Einrichtung (37, mit 14 und [26](../issues/26-clickdummy-kanal-in-der-inbox.md)) und Ausstattung (45).
 2. Den ganzen Ablauf einmal mit den heutigen Mitteln von Hand fahren. Das zeigt, was den Übergaben fehlt, bevor die Oberfläche entsteht.
 3. Kanal in der Inbox lesen, beantworten und je Factory einstellen ([27](../issues/27-inbox-liest-den-kanal.md), [28](../issues/28-inbox-schreibt-in-den-kanal.md), [29](../issues/29-kanal-je-factory-einstellen.md)), dann Subfactories verbinden (40).
-4. Tickets am Handy schreiben und ordnen (540, 541), Übergabe (41), Meldung (42).
+4. Tickets am Handy schreiben und ordnen (remote-control/540, workflow-board/101), Übergabe (41), Meldung (42).
 5. Abnahme an Minimap selbst (46).
 
 Danach 43, 38 und 39.
 
 ## Abgrenzung
 
-- [Factories in Remote Control](https://github.com/Luis85/Minimap-Fork/pull/43) plant dieselbe Factory am Handy: Tickets schreiben, ordnen und freigeben. Dieser Plan beschreibt die Factory selbst und ihre Einrichtung im Work Backlog. Die Folge einzelner Tickets (dort 541) und die Auswahlregel im [Ablauf](work-backlog-factory-ablauf.md#welcher-einsatz-startet) müssen zusammenpassen.
+- [Factories in Remote Control](https://github.com/Luis85/Minimap-Fork/pull/43) plant dieselbe Factory am Handy: Tickets schreiben, ordnen und freigeben. Dieser Plan beschreibt die Factory selbst und ihre Einrichtung im Work Backlog. Die Folge einzelner Tickets (workflow-board/101) und die Auswahlregel im [Ablauf](work-backlog-factory-ablauf.md#welcher-einsatz-startet) müssen zusammenpassen.
 - Am Rechner und am Handy gilt dieselbe Konfiguration. Den Clickdummy am Handy führt [Ticket 14](../issues/14-clickdummy-factory.md).
 - Der 1. Release ist nach heutigem Plan Minimap 0.1.0. Mit dem neuen Abnahmekriterium gehören 46 und alles, was es braucht, zu seinem Umfang. Den Release-Plan ändert die Factory Remote Control im Hauptprojekt.
 - `src/main/sessions/`, `src/main/terminal/`, `src/main/autopilot/`, `src/main/app/` und `src/main/agents/` ändert gerade der Session-Dienst (Fork #30, #34, #39, #40). Tickets dort erst nach Absprache.

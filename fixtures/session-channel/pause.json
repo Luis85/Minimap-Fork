@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "pause": [
+    {
+      "fall": "keine Datei",
+      "datei": null,
+      "erwartet": null
+    },
+    {
+      "fall": "l\u00e4uft wieder",
+      "datei": "{\"pausiert\": false, \"seit\": \"2027-01-01T10:00:00.000Z\", \"von\": \"leitung\", \"grund\": \"Weiter.\"}",
+      "erwartet": null
+    },
+    {
+      "fall": "pausiert",
+      "datei": "{\"pausiert\": true, \"seit\": \"2027-01-01T10:00:00.000Z\", \"von\": \"leitung\", \"grund\": \"Kontingent.\"}",
+      "erwartet": {
+        "seit": "2027-01-01T10:00:00.000Z",
+        "von": "leitung",
+        "grund": "Kontingent."
+      }
+    },
+    {
+      "fall": "besch\u00e4digt gilt als Pause",
+      "datei": "{",
+      "erwartet": {
+        "seit": "",
+        "von": "unbekannt"
+      }
+    },
+    {
+      "fall": "unbekannte Rolle gilt als besch\u00e4digt",
+      "datei": "{\"pausiert\": true, \"seit\": \"2027-01-01T10:00:00.000Z\", \"von\": \"fremd\", \"grund\": \"x\"}",
+      "erwartet": {
+        "seit": "",
+        "von": "unbekannt"
+      }
+    }
+  ]
+}

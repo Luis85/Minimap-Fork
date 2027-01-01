@@ -9,6 +9,8 @@ Sessions often cannot message each other: other vendor, other machine, no truste
 
 `C` below stands for `node .claude/skills/session-channel/channel.mjs` (needs only Node and git; without arguments it prints its usage). It writes with its own index straight into the branch, so it never touches a working tree or the session's own branch.
 
+Read [references/format.md](references/format.md) before you write a program that reads or writes a channel, or change the format. Read [references/factories.md](references/factories.md) when several factories, such as cloud sessions in different accounts, take work from one list.
+
 ## Contract
 
 | | |
