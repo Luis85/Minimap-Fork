@@ -23,17 +23,17 @@ function resume(...args: Native | Login | ['terminal', ...Terminal] | ['prompt',
 
 type TerminalRequest = ['terminal', ...Terminal] | ['prompt', ...Prompt]
 
-function refused(kind: TerminalRequest[0], reason: string) {
+function refusalMessage(reason: string) {
   const text = messages().failures.stop
-  const message =
-    reason === 'running'
-      ? text.running
-      : reason === 'unresponsive'
-        ? text.unresponsive
-        : reason === 'busy'
-          ? messages().failures.rename.changing
-          : text.unclear
-  const failure = { kind: 'busy', message } as const
+  if (reason === 'running') return text.running
+  if (reason === 'unresponsive') return text.unresponsive
+  if (reason === 'not-sent') return text.notSent
+  if (reason === 'busy') return messages().failures.rename.changing
+  return text.unclear
+}
+
+function refused(kind: TerminalRequest[0], reason: string) {
+  const failure = { kind: 'busy', message: refusalMessage(reason) } as const
   return kind === 'prompt' ? { failure } : { outcome: 'failed' as const, failure }
 }
 
@@ -82,7 +82,10 @@ export async function stopPrevious<T extends string>(
     if (!current() || !decision.current() || !(await decision.confirm(force ? 'force' : 'stop'))) return check()
     const before = check()
     if (!current() || !decision.current() || before !== 'running') return before
-    if (!(await signal(force))) return check()
+    if (!(await signal(force))) {
+      const after = check()
+      return after === 'running' ? ('not-sent' as const) : after
+    }
     const state = await waitForStop(check)
     if (state !== 'running') return state
   }

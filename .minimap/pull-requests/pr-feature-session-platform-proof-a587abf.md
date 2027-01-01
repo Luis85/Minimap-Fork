@@ -73,7 +73,7 @@ github:
 
 ## Tickets
 
-[sessions/108](.scratch/sessions/issues/108-fortsetzen-anhalten-und-klaeren-im-session-dienst.md) als Nachtrag zu #30. Registerformat 1 bleibt erhalten.
+[sessions/108](.scratch/sessions/issues/108-fortsetzen-anhalten-und-klaeren-im-session-dienst.md) als Nachtrag zu #30. Registerformat 1 bleibt erhalten. #46 zuerst oder zusammen mit diesem PR integrieren.
 
 ## Von Hand prüfen
 
@@ -81,7 +81,7 @@ Auf macOS und Windows den Plattformtest mit echtem Kindprozess ausführen. Beim 
 
 ## Prüfung
 
-Regressionstest, gezielte Tests, unabhängige Gegenprüfung und `check:push`. Die CI prüft den gemeinsamen Stand.
+Regressionstest, gezielte Tests, unabhängige Gegenprüfung und `check:push`. Der Unix-Test beendet den PTY-Halter abrupt und prüft Signale an die alte Gruppe. Unter Windows prüft die CI den echten Kindprozess und den ConPTY-Helfer. Fehlt das Job-Objekt, bleibt der direkte Zugriff auf die eigene PTY möglich.
 
 <!-- minimap-pr: pr-feature-session-platform-proof-a587abf -->
 

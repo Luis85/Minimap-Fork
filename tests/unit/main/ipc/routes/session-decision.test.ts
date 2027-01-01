@@ -39,10 +39,11 @@ it('fragt das zuständige Fenster für Freigabe, Stopp und erzwungenen Stopp get
   expect(sessionDecision(page, scopeOf, () => true)).toBeUndefined()
   const decision = sessionDecision(page, scopeOf, () => true, ask)!
   for (const step of ['release', 'stop', 'force'] as const) expect(await decision.confirm(step)).toBe(false)
+  expect(text.detached).toContain('Abgetrennte Prozesse')
   expect(ask.mock.calls).toEqual([
     [page, scopeOf, { message: text.unclear, detail: text.verify, action: text.resumeAction }],
-    [page, scopeOf, { message: text.previous, detail: messages().dialogs.stop.canResume }],
-    [page, scopeOf, { message: text.unresponsive, detail: text.force, action: text.forceAction }]
+    [page, scopeOf, { message: text.previous, detail: `${messages().dialogs.stop.canResume} ${text.detached}` }],
+    [page, scopeOf, { message: text.unresponsive, detail: `${text.force} ${text.detached}`, action: text.forceAction }]
   ])
 })
 

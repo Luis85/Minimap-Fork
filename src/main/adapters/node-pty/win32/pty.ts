@@ -173,21 +173,25 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       if (message.pid) terminal.rootPid = message.pid
       terminal.started()
     } else if (message.kind === 'contained' || message.kind === 'identified') {
-      if (
-        !Number.isSafeInteger(message.pid) ||
-        message.pid <= 0 ||
-        message.pid > 0x7fffffff ||
-        terminal.containedPid ||
-        terminal.forget
-      )
-        return
-      if (message.kind === 'contained') terminal.containedPid = message.pid
-      else terminal.rootPid = message.pid
-      if (message.stamp) terminal.forget = rememberTerminal(message.pid, message.stamp)
-      terminal.report?.(message.pid)
+      identify(terminal, message)
     } else if (message.kind === 'data') terminal.data(message.data)
     else if (message.kind === 'open-failed') openFailed(current, terminal, message.error, message.processEnd)
     else terminal.finish(observedExit(message))
+  }
+
+  function identify(terminal: Terminal, message: Extract<TerminalMessage, { kind: 'contained' | 'identified' }>) {
+    if (
+      !Number.isSafeInteger(message.pid) ||
+      message.pid <= 0 ||
+      message.pid > 0x7fffffff ||
+      terminal.containedPid ||
+      terminal.forget
+    )
+      return
+    if (message.kind === 'contained') terminal.containedPid = message.pid
+    else terminal.rootPid = message.pid
+    if (message.stamp) terminal.forget = rememberTerminal(message.pid, message.stamp)
+    terminal.report?.(message.pid)
   }
 
   /** Nur ein gültiger Exit des Helfers darf am Port als Prozessende zählen. */

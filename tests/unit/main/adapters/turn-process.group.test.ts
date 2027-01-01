@@ -80,3 +80,30 @@ it('schont eine neu belegte PID bei Force und gibt die alte Session nach dem Gru
   expect(terminalPending(pid, stamp)).toBe(true)
   await vi.waitFor(() => expect(terminalPending(pid, stamp)).toBe(false))
 })
+
+it('meldet einen fehlenden Beleg unmittelbar vor SIGHUP und erlaubt einen neuen Versuch', async () => {
+  const { stopTerminal, terminalPending, kill } = setup()
+  const requested = stopTerminal(pid, stamp, false)
+  // Nach dem ersten Prozessabgleich, noch vor der letzten Prüfung beim Senden.
+  await Promise.resolve()
+  proc.ticks = NaN
+  expect(await requested).toBe(false)
+  expect(kill).not.toHaveBeenCalled()
+  expect(terminalPending(pid, stamp)).toBe(false)
+  proc.ticks = 42
+  expect(await stopTerminal(pid, stamp, false)).toBe(true)
+  expect(kill).toHaveBeenCalledOnce()
+})
+
+it('meldet eine fehlende Prozessliste oder Startzeit beim harten Stopp als nicht gesendet', async () => {
+  const { stopTerminal, snapshot, kill } = setup()
+  expect(await stopTerminal(pid, stamp, false)).toBe(true)
+  snapshot.mockResolvedValueOnce(undefined)
+  expect(await stopTerminal(pid, stamp, true)).toBe(false)
+  proc.ticks = NaN
+  expect(await stopTerminal(pid, stamp, true)).toBe(false)
+  expect(kill).toHaveBeenCalledOnce()
+  proc.ticks = 42
+  expect(await stopTerminal(pid, stamp, true)).toBe(true)
+  expect(kill).toHaveBeenCalledTimes(2)
+})

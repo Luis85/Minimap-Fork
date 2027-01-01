@@ -27,11 +27,12 @@ function setup() {
   const snapshot = vi.fn<() => Promise<ProcessTable>>().mockResolvedValue([root, child, other])
   const kill = vi.fn()
   vi.mocked(psProcesses).mockReturnValue({ self: process.pid, snapshot, snapshotNow: vi.fn(), kill })
-  const proc = { state: 'S', sid: pid, pgid: pid, child: 'S' }
+  const proc = { state: 'S', sid: pid, pgid: pid, child: 'S', threads: '1' }
   native.stat.mockImplementation((path: string) => {
     if (path.endsWith('boot_id')) return 'boot'
     const id = Number(path.split('/')[2])
-    return `${id} (agent (chat)) ${id === pid ? proc.state : proc.child} 1 ${proc.pgid} ${proc.sid} ${'0 '.repeat(15)}42`
+    // Feld 20 ist num_threads, Feld 22 die Startzeit.
+    return `${id} (agent (chat)) ${id === pid ? proc.state : proc.child} 1 ${proc.pgid} ${proc.sid} ${'0 '.repeat(13)}${proc.threads} 0 42`
   })
   const host = turnProcess()
   return { host, proc, snapshot, kill, stop: (force = false) => host.stopTerminal!(pid, stamp, force) }
@@ -117,4 +118,13 @@ it('erfordert auch vor der Eskalation den Sitzungsnachweis der abgelösten Wurze
   proc.sid++
   await stop(true)
   expect(kill).toHaveBeenCalledTimes(1)
+})
+
+it.each(['2', '0', '?'])('gibt eine Wurzel im Zustand Z mit num_threads=%s nicht frei', (threads) => {
+  const { host, proc } = setup()
+  proc.state = 'Z'
+  proc.threads = threads
+  expect(host.exited(pid)).toBe(false)
+  proc.threads = '1'
+  expect(host.exited(pid)).toBe(true)
 })

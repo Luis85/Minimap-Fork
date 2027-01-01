@@ -26,6 +26,20 @@ async function alive(pid: number) {
   return !!stat && stat.slice(stat.lastIndexOf(') ') + 2, -1)[0] !== 'Z'
 }
 
+async function terminalPid(core: ReturnType<typeof spawn>) {
+  const gone = new AbortController()
+  core.once('exit', () => gone.abort())
+  const signal = AbortSignal.any([gone.signal, AbortSignal.timeout(8000)])
+  const [ready] = await once(core, 'message', { signal })
+  if (typeof ready !== 'number' || ready <= 1) throw Error('Keine PTY-Wurzel')
+  return ready
+}
+
+async function stopFixture(core: ReturnType<typeof spawn>, pid?: number, stamp?: string) {
+  if (core.exitCode === null && core.signalCode === null) core.kill('SIGKILL')
+  if (pid && stamp && turnProcess().startOf!(pid) === stamp && (await alive(pid))) process.kill(pid, 'SIGKILL')
+}
+
 it('beendet die alte Terminalgruppe nach einem echten Absturz ihres Halters', async ({ skip }) => {
   skip(process.platform === 'win32', 'Nur Unix trennt die PTY mit SIGHUP.')
   const dir = await mkdtemp(join(tmpdir(), 'minimap-pty-'))
@@ -34,11 +48,7 @@ it('beendet die alte Terminalgruppe nach einem echten Absturz ihres Halters', as
   let pid: number | undefined
   let stamp: string | undefined
   try {
-    const gone = new AbortController()
-    core.once('exit', () => gone.abort())
-    const signal = AbortSignal.any([gone.signal, AbortSignal.timeout(8000)])
-    const [ready] = await once(core, 'message', { signal })
-    if (typeof ready !== 'number' || ready <= 1) throw Error('Keine PTY-Wurzel')
+    const ready = await terminalPid(core)
     pid = ready
     stamp = turnProcess().startOf!(pid)
     expect(stamp).toBeTruthy()
@@ -49,6 +59,7 @@ it('beendet die alte Terminalgruppe nach einem echten Absturz ihres Halters', as
     const root = (await psProcesses().snapshot())?.find((row) => row.pid === ready)
     expect(root?.pgid).toBe(pid)
     if (process.platform === 'linux') expect(root?.tty).toBe('?')
+    if (process.platform === 'darwin') console.info('macOS nach SIGKILL des PTY-Halters, tty laut ps:', root?.tty)
     expect(next.startOf!(pid)).toBe(stamp)
     const received = () => readFile(log, 'utf8').catch(() => '')
     if (process.platform === 'linux') await vi.waitFor(async () => expect(await received()).toContain('H'))
@@ -62,8 +73,7 @@ it('beendet die alte Terminalgruppe nach einem echten Absturz ihres Halters', as
     expect(next.exited(pid)).toBe(true)
     await vi.waitFor(() => expect(next.terminalPending!(ready, stamp!)).toBe(false), { timeout: 5000 })
   } finally {
-    if (core.exitCode === null && core.signalCode === null) core.kill('SIGKILL')
-    if (pid && stamp && turnProcess().startOf!(pid) === stamp && (await alive(pid))) process.kill(pid, 'SIGKILL')
+    await stopFixture(core, pid, stamp)
     await rm(dir, { recursive: true, force: true })
   }
 }, 20000)

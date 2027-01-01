@@ -11,10 +11,11 @@ export function sessionEnding(
   let remaining: ReadonlySet<number> | undefined
   let stopped = false
   const started = (initial ? Promise.resolve(initial) : system.snapshot()).then((rows) => {
-    if (!rows || stopped || !valid()) return
+    if (!rows || stopped || !valid()) return false
     const targets = killTargets(rows, root, 'session', system.self)
     remaining = new Set(targets.groups)
     system.kill(targets, 'SIGHUP')
+    return remaining.size > 0
   })
   function present(rows: ProcessTable) {
     return [...(remaining ?? [])].filter((group) => rows.some((row) => row.pgid === group))
@@ -22,10 +23,11 @@ export function sessionEnding(
   async function force() {
     await started
     const rows = await system.snapshot()
-    if (!rows || !valid()) return
+    if (!rows || !valid()) return false
     const targets = stopped ? { groups: present(rows), pids: [] } : killTargets(rows, root, 'session', system.self)
     remaining = new Set(targets.groups)
     system.kill(targets)
+    return remaining.size > 0
   }
   async function exited(done: () => void) {
     stopped = true
@@ -38,5 +40,5 @@ export function sessionEnding(
     }
     done()
   }
-  return { force, exited }
+  return { started, force, exited }
 }

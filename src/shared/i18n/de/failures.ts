@@ -136,6 +136,7 @@ export const failures = {
   },
   stop: {
     unresponsive: 'Der Chat reagiert nicht.',
+    detached: 'Abgetrennte Prozesse können weiterlaufen und Dateien ändern. Prüfe sie vor dem Fortsetzen.',
     force: 'Beenden erzwingen? Nicht gespeicherte Arbeit kann verloren gehen.',
     unclear: 'Der vorherige Prozess lässt sich nicht prüfen.',
     verify: 'Nur fortsetzen, wenn die alte Session wirklich beendet ist.',
@@ -146,6 +147,7 @@ export const failures = {
     forceAction: 'Beenden erzwingen',
     running: 'Der Chat läuft noch. Beende ihn zuerst im ursprünglichen Fenster.',
     previous: 'Der frühere Prozess läuft noch. Anhalten?',
+    notSent: 'Minimap konnte den Stopp nicht sicher anfordern. Der Chat bleibt gesperrt.',
     detachIncomplete: 'Die Terminalverbindung ließ sich nicht vollständig trennen.'
   },
   terminal: {

@@ -45,9 +45,13 @@ function linuxFields(pid: number) {
   }
 }
 
-/** Ein Zombie kann bis zum Abholen durch PID 1 sichtbar bleiben. */
+/** Ein Zombie kann bis zum Abholen durch PID 1 sichtbar bleiben. Der Hauptfaden
+ * allein kann aber bereits Z melden, während andere Fäden noch laufen. */
 function zombie(pid: number) {
-  return platform.id === 'linux' && linuxFields(pid)?.[0] === 'Z'
+  if (platform.id !== 'linux') return false
+  const fields = linuxFields(pid)
+  // linuxFields beginnt mit Feld 3 (state), Feld 20 ist num_threads.
+  return fields?.[0] === 'Z' && fields[17] === '1'
 }
 
 function exited(pid: number) {
@@ -128,8 +132,8 @@ function previousUnix(): Pick<TurnProcess, 'stopTerminal' | 'terminalPending'> {
       const key = pid + ':' + stamp
       const previous = pending.get(key)
       if (previous) {
-        if (force) await previous.ending.force()
-        return true
+        if (!(await previous.ending.started)) return false
+        return force ? previous.ending.force() : true
       }
       if (force) return false
       if (!sameTerminal(pid, stamp)) return false
@@ -141,7 +145,10 @@ function previousUnix(): Pick<TurnProcess, 'stopTerminal' | 'terminalPending'> {
       if (pending.has(key)) return false
       const ending = sessionEnding(pid, group.system, rows, group.valid)
       pending.set(key, { ending, detached: group.detached, watching: false })
-      return true
+      // Die letzte Prüfung vor SIGHUP kann den Auftrag noch verwerfen.
+      const sent = await ending.started
+      if (!sent) pending.delete(key)
+      return sent
     }
   }
 }
