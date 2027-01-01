@@ -30,7 +30,7 @@ import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { routeHarness } from '@tests/support/route-harness'
-import { realGitRepo } from '../../../git/real-git'
+import { realGitRepo } from '../git/real-git'
 
 type Decision = { kind: 'reply'; body: string } | { kind: 'delegate'; target: string; body: string }
 interface SeenTurn {
