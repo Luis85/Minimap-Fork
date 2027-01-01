@@ -121,10 +121,10 @@ describe('Zwei Geräte ordnen zugleich', () => {
         wrap: (files): EnvironmentFiles => ({
           ...files,
           // Nach der Prüfung des Stands, vor dem Schreiben.
-          async update(...args: Parameters<EnvironmentFiles['update']>) {
+          update: (async (...args: Parameters<EnvironmentFiles['update']>) => {
             if (armed) await files.writeText(args[0], args[1], theirs, 'any')
             return files.update(...args)
-          }
+          }) as EnvironmentFiles['update']
         })
       }
     )
