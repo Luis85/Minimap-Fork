@@ -1,3 +1,4 @@
+import { routines } from './remote-routines'
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
@@ -211,6 +212,7 @@ export const remote = {
   tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
+  routines,
   about: remoteAbout,
   menu: remoteMenu,
   connection: 'Connection',

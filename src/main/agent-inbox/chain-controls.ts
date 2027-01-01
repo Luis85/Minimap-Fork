@@ -95,16 +95,23 @@ function hourlyLimit(
   if (perAgent && starts(rows.filter((r) => r.recipient === recipient)) >= perAgent) return 'agent-limit'
 }
 
+interface Place {
+  /** Er läuft in einem Turn mit, der ohnehin beginnt. */
+  follows?: boolean
+  /** Wer in der Warteschlange steht; was ohne Fenster auf den Nutzer wartet, zählt nicht (`./delivery-starts.ts`). */
+  queued?: (row: DeliveryRecord) => boolean
+}
+
 function capacity(
   settings: DeliverySettings,
   rows: DeliveryRecord[],
   row: DeliveryRecord,
   now: number,
-  follows: boolean
+  { follows = false, queued = waiting }: Place
 ): DeliveryReason | undefined {
   // Wer in einem Turn mitläuft, belegt keinen weiteren Platz.
   if (!follows) {
-    if (settings.queue && rows.filter(waiting).indexOf(row) >= settings.queue) return 'queue-limit'
+    if (settings.queue && rows.filter(queued).indexOf(row) >= settings.queue) return 'queue-limit'
     if (!freeSlot(settings, rows, row)) return 'active-limit'
   }
   return hourlyLimit(settings, rows, row, now)
@@ -135,11 +142,11 @@ export function additionalLimit(
   row: DeliveryRecord,
   message: InboxMessage | undefined,
   now: number,
-  follows = false
+  place: Place = {}
 ): DeliveryReason | undefined {
   if (journal.chains.get(row.correlationId)?.ended) return 'chain-ended'
   const rows = [...journal.deliveries.values()]
-  const reason = capacity(journal.settings, rows, row, now, follows)
+  const reason = capacity(journal.settings, rows, row, now, place)
   if (reason || !message || !row.delegated || row.approved) return reason
   // Was im selben Lauf lief, ist kein früherer Auftrag.
   const together = (r: DeliveryRecord) => row.runId !== undefined && r.runId === row.runId

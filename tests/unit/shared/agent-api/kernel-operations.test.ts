@@ -233,6 +233,7 @@ describe('Kernoperationen (agenten-zugriff/14)', () => {
       'remote.mark-read',
       'remote.answer-question',
       'remote.assign-agent',
+      'remote.routines',
       'remote.checks',
       'remote.check-content',
       'remote.check-document',

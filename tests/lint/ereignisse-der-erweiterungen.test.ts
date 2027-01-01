@@ -51,6 +51,7 @@ describe('Ereignisse der Kern-Erweiterungen: Regeln für jeden Eintrag von coreP
         'feature',
         'files',
         'mcp-endpoint',
+        'routine',
         'session',
         'setting',
         'terminal',

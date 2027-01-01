@@ -48,6 +48,7 @@ export const APP_FILES = {
   nativeAllowedBy: 'native-allowed-by.json',
   /** Startbelege aus dem gemeinsamen Bestand vor dem Umzug der Chats. */
   nativeCommandReceipts: 'native-command-receipts.json',
+  routines: 'routines.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */

@@ -105,7 +105,8 @@ function setup({
   status = 'signed-in',
   held = Promise.resolve(),
   remembered,
-  inbox = true
+  inbox = true,
+  mayBegin = () => true
 }: {
   server?: SessionServerCommand | false
   allowed?: boolean
@@ -116,6 +117,8 @@ function setup({
   /** Wo die Sessions der Agenten gemerkt sind; ohne merkt sie niemand. */
   remembered?: AutomaticSessionsStore
   inbox?: boolean
+  /** Was die Inbox ohne Fenster zurückhält (remote-control/504). */
+  mayBegin?: () => boolean
 } = {}) {
   const tokens = createSessionTokens()
   const { gate, ...api } = door()
@@ -154,6 +157,7 @@ function setup({
         },
         halt: async () => undefined,
         paused: async () => () => false,
+        mayBegin,
         follow: () => ({ dispose: () => undefined })
       }
     })
@@ -188,7 +192,7 @@ function setup({
 describe('Minimap-Agenten im Zusammenbau', () => {
   it('denkt mit Claude Code: nur lesend, mit dem Server `minimap` und einem Token des Agenten für die Dauer des Turns', async () => {
     const { contributions, replies, seen, tokens } = setup()
-    const opened = contributions.windowOpened(root)
+    const opened = contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]).toMatchObject({ chat: 'c1', message, text: 'Das Board.' })
     expect(seen).toMatchObject([{ agent: { agentId: SHIPPED_AGENT_ID, environment: root } }])
@@ -210,7 +214,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     async (packaged) => {
       const server = agentApiHostParts('linux', '/app/out/main/index.js').agentApiServer!(appFilesOf(packaged))
       const { contributions, replies, seen } = setup({ server })
-      contributions.windowOpened(root)
+      contributions.environmentOpened(root)
       await vi.waitFor(() => expect(replies).toHaveLength(1))
       expect(replies[0]!.text).toBe('Das Board.')
       const { args } = seen[0]!
@@ -225,7 +229,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     const held = new Promise<void>((resolve) => (release = resolve))
     const { agents, contributions, open, replies, seen } = setup({ held })
     open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(seen).toHaveLength(2))
     expect(agents.stop(root, { agent: SHIPPED_AGENT_ID, chat: 'c1', message })).toBe(true)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
@@ -238,7 +242,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
 
   it('denkt ohne Server und Token, wenn der Schalter der Agenten-API aus ist', async () => {
     const { contributions, replies, seen } = setup({ server: false })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(seen[0]!.agent).toBeUndefined()
     expect(seen[0]!.args).not.toContain('--mcp-config')
@@ -246,7 +250,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
 
   it('ruft kein Modell, wenn die Regeln der Umgebung keinen Turn erlauben', async () => {
     const { agents, contributions, replies, seen } = setup({ allowed: false })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(seen).toEqual([])
     expect(await agents.overview(root)).toMatchObject([{ id: SHIPPED_AGENT_ID, name: 'Minimap', brain: false }])
@@ -263,7 +267,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     [{ status: 'unknown' }, undefined]
   ] as const)('gibt den Grund an Status und Antwort weiter: %j (REL-5)', async (given, brainStop) => {
     const { agents, contributions, replies } = setup(given)
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     const [agent] = await agents.overview(root)
     expect(agent?.brainStop).toBe(brainStop)
@@ -281,22 +285,29 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     expect(changed).toHaveBeenCalledTimes(1)
   })
 
-  it('ohne Fenster bleibt eine offene Nachricht liegen, auch eine neue; mit dem Fenster kommt die Antwort (workflow-board/77)', async () => {
-    const { contributions, events, replies, seen } = setup()
+  it('was die Inbox ohne Fenster zurückhält, bleibt liegen, auch wenn sie es meldet; danach kommt die Antwort (E312, remote-control/504)', async () => {
+    let allowed = false
+    const { agents, contributions, events, replies, seen } = setup({ mayBegin: () => allowed })
     contributions.environmentOpened(root)
-    events.deliver({
-      ...{ name: 'inbox.message-received', id: eventIdOf('b', 1), at: 0 },
-      payload: { environment: root, chat: 'c1', message, from: 'human' }
-    } as never)
+    const received = (number: number) =>
+      events.deliver({
+        ...{ name: 'inbox.message-received', id: eventIdOf('b', number), at: 0 },
+        payload: { environment: root, chat: 'c1', message, from: 'human' }
+      } as never)
+    received(1)
     await new Promise((done) => setTimeout(done, 50))
     expect([seen, replies]).toEqual([[], []])
-    contributions.windowOpened(root)
+    expect(await agents.overview(root)).toMatchObject([
+      { work: [{ message, state: 'queued', halted: 'awaiting-start' }] }
+    ])
+    allowed = true
+    received(2)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
   })
 
   it('hört auf Nachrichten des Menschen, nicht auf seine eigenen Antworten', async () => {
     const { contributions, events, open, replies } = setup({ allowed: false })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     open.push({ chat: 'c1', id: 'zwei', text: 'Und jetzt?' })
     const received = (from: string, number: number) =>
@@ -320,7 +331,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
   it('liest die Ansicht als `minimap-agent` mit der Kennung des Agenten, ohne Session', async () => {
     const { contributions, replies, answer, show } = setup({ allowed: false })
     show()
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text, 'not-permitted'))
     expect(answer).toHaveBeenCalledExactlyOnceWith({
@@ -333,7 +344,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
   it('gibt dem Gedanken die gelesene Ansicht mit', async () => {
     const { contributions, replies, seen, show } = setup()
     show()
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(seen[0]!.stdin).toContain('src/a.ts')
   })
@@ -341,7 +352,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
   it('bekommt keine Ansicht, wenn „Seite mitsenden“ im Fenster aus ist', async () => {
     const { contributions, replies, answer, show } = setup({ allowed: false })
     show(false)
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable('not-permitted'))
     await expect(answer.mock.results[0]!.value).resolves.toEqual({ reason: 'no-access' })
@@ -353,7 +364,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     const { access, contributions, gate, open, presented, replies, show, tokens } = setup({ held })
     show()
     open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(presented).toHaveLength(2))
     const sessions = presented.map((agentToken) =>
       callerOfTokens({ sessions: tokens, clients: { recognize: () => undefined } }, { agentToken }, 'cli')
@@ -391,13 +402,13 @@ describe('Sessions des Agenten', () => {
     let release = (): void => undefined
     const held = new Promise<void>((resolve) => (release = resolve))
     const { agents, contributions, open, replies, seen } = setup({ held, remembered: stored() })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(seen).toHaveLength(1))
     // Gestoppt und in einem anderen Chat noch laufend, als die App endet: Das Journal nennt die erste nicht mehr.
     expect(agents.stop(root, { agent: SHIPPED_AGENT_ID, chat: 'c1', message })).toBe(true)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
-    contributions.windowOpened(root)
+    contributions.environmentOpened(root)
     await vi.waitFor(() => expect(seen).toHaveLength(2))
     const used = seen.map(({ args }) => args[args.indexOf('--session-id') + 1]!)
     agents.dispose()

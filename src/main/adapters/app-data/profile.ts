@@ -45,7 +45,7 @@ import { APP_FILES, type AppData } from '../../ports/app-data'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
 import { jsonCallFiles, storedFile } from './call-files'
-import { succeedingDocument } from './profile-document'
+import { profileDocument, succeedingDocument } from './profile-document'
 
 /** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
 export function jsonProfile(
@@ -111,6 +111,7 @@ export function jsonProfile(
       turnProcess: turnProcess()
     },
     accounts: storedFile(data, APP_FILES.accounts),
+    routines: profileDocument(data, APP_FILES.routines),
     sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }
 }

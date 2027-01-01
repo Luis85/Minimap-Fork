@@ -4,6 +4,7 @@
  */
 import * as v from 'valibot'
 import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
+import { routineReply } from '../../shared/remote/routines'
 import { remoteAssigned } from '../../shared/remote/agent-sessions'
 import { remoteAnswered } from '../../shared/remote/question'
 import type { DeviceConnection, DeviceGate, DeviceTargets } from '../ports/device-gate'
@@ -77,6 +78,10 @@ export function connectedChats(shared: Shared): RemoteChat {
           // Was das Tor selbst ablehnt, etwa nach einem Entzug, ist für das Gerät weg.
           const refused = v.safeParse(remoteAnswered, reply)
           return refused.success ? refused.output : { reason: 'gone' }
+        },
+        routines: async (order) => {
+          const reply = await connection?.call('remote.routines', order)
+          return reply && !('reason' in reply) ? v.parse(routineReply, reply.value) : { reason: 'unavailable' }
         },
         assign: async (order) => {
           const reply = await connection?.call('remote.assign-agent', order)

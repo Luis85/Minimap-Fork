@@ -34,7 +34,8 @@ import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
-import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
+import { routeNewSession } from './new-session'
+import { routineParts, sessionRouteParts } from './session-route-parts'
 import { chatWorktrees, createChatReads, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
@@ -95,17 +96,6 @@ import type { CoreEvent } from '../../../shared/contract/events'
 
 export type { RouteDependencies } from './route-dependencies'
 
-function sessionRouteParts(
-  parts: RouteDependencies,
-  setupAllowed: ReturnType<typeof setupPolicy>
-): NewSessionRouteDependencies {
-  return {
-    ...parts,
-    holdBackground: parts.list?.holdBackground,
-    chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal
-  }
-}
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(
   router: AppRouter,
@@ -200,6 +190,7 @@ export function routeAll(
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
+  const routines = routineParts(parts, feed && openToAgents(feed, closedEvent))
   const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
   parts.connectWorkflowRuns(runs)
   parts.connectReview?.(reviewSourcesOf(parts, list, runs.reviewBusy))
@@ -207,6 +198,7 @@ export function routeAll(
   const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   return disposeAll(
     [
+      ...(routines ? [routines] : []),
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeProjectKit(router, operations),
@@ -300,6 +292,7 @@ export function routeAll(
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           pullHandover: () => parts.capabilities?.get('pull-request-handover'),
           inboxChats: () => parts.capabilities?.get('inbox-chats'),
+          routines,
           agentProfiles: () => parts.capabilities?.get('agent-profiles'),
           agentPages: () => parts.capabilities?.get('agent-pages'),
           agentQuestions: () => parts.capabilities?.get('agent-questions'),

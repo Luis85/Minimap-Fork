@@ -47,6 +47,7 @@ export interface Profile {
   boardConfig: BoardConfig
   autopilot: AutopilotProfile
   windows: WindowProfile
+  routines: ProfileDocument
   automations: AutomationStore
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites

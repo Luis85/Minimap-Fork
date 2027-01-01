@@ -247,14 +247,19 @@ export function deliverySnapshot(
   active: ReadonlyMap<string, { prefix: string }>,
   revision: number,
   authStatus: DeliverySnapshot['authStatus'],
-  now: number
+  now: number,
+  /** Wer ohne Fenster auf den Nutzer wartet, steht da wie eine verlangte Freigabe; das Journal hält es nicht fest. */
+  awaitsUser: (row: DeliveryRecord) => boolean = () => false
 ): DeliverySnapshot {
   return {
     revision,
-    deliveries: Array.from(journal.deliveries.values(), (row) => ({
-      ...deliveryView(row, row.managed ? undefined : active.get(row.id)?.prefix),
-      ...(isStuck(row, journal.settings, now) ? { stuck: true } : {})
-    })),
+    deliveries: Array.from(journal.deliveries.values(), (row) => {
+      if (awaitsUser(row)) return deliveryView({ ...row, status: 'awaiting_approval', reason: 'manual' })
+      return {
+        ...deliveryView(row, row.managed ? undefined : active.get(row.id)?.prefix),
+        ...(isStuck(row, journal.settings, now) ? { stuck: true } : {})
+      }
+    }),
     settings: journal.settings,
     pausedThreads: journal.pausedThreads,
     authStatus,
