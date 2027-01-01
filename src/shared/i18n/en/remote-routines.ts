@@ -40,6 +40,7 @@ export const routines = {
   },
   revision: 'Revision',
   status: {
+    'start-storage': 'Could not save the start. Check available space and write permissions, then try again.',
     storage: 'Result not saved. Recreate this routine.',
     running: 'Running …',
     done: 'Completed',

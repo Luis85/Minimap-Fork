@@ -40,6 +40,7 @@ export const routines = {
   },
   revision: 'Fassung',
   status: {
+    'start-storage': 'Start nicht gespeichert. Speicherplatz und Schreibrechte prüfen und erneut starten.',
     storage: 'Ergebnis nicht gespeichert. Routine neu anlegen.',
     running: 'Läuft …',
     done: 'Erledigt',

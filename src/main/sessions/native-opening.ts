@@ -11,7 +11,7 @@ import type { SessionService } from './session-service'
 
 type Reply = NativeReply<NativeEntry['conversation']>
 interface Opening {
-  service: SessionService | undefined
+  service: Pick<SessionService, 'commands'> | undefined
   root: AbsolutePath
   cwd: AbsolutePath
   provider: NativeAgentProvider
@@ -60,7 +60,13 @@ export async function openRegistered({
     }
     return register(snapshot)
   }
-  const result = await launch()
+  let result: Reply
+  try {
+    result = await launch()
+  } catch (error) {
+    start?.uncertain()
+    throw error
+  }
   if ('reason' in result) service?.commands.remove(id)
   return result
 }

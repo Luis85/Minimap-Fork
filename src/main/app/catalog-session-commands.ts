@@ -292,8 +292,9 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         if (await parts.terminals.closeTerminal(session)) return busy
       } else if (book.read.get(session)?.origin.catalogStart) {
         const handle = row.backend.catalogueId ?? row.backend.handles.at(-1) ?? session
-        if (!(await parts.stop(handle)).ok) return busy
-        book.reports.stopped(session)
+        const stopped = book.reports.stopping(session)
+        if (!stopped || !(await parts.stop(handle)).ok) return busy
+        stopped()
       } else return unavailable
       return { ok: true, value: { session } }
     }

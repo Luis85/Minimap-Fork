@@ -114,7 +114,7 @@ export function nativeOverview(
   entries: () => NativeReply<NativeEntry[]>,
   save: (only: NativeEntry) => NativeReply<true>,
   unsaved?: (entry: NativeEntry) => boolean,
-  sessionRegister?: import('./session-service').SessionService,
+  sessionRegister?: Pick<import('./session-service').SessionService, 'reports'>,
   noticesOf?: (root: AbsolutePath) => ChatNotice[]
 ) {
   let revision = 0

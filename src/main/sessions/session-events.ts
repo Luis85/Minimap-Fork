@@ -29,6 +29,8 @@ import type { NativeEntry } from './native-store'
 const CLI_PROVIDER = v.parse(providerId, DEFAULT_PROVIDER_ID)
 
 export interface SessionEventSource {
+  /** Gilt die vor dem Abruf beobachtete Session noch? */
+  polling?(): (id: SessionId) => boolean
   /**
    * Eine Änderung aus dem Vergleich zweier Abfragen (`sessionChanges`). `cwd` ist der Arbeitsordner der Session aus
    * der Abfrage, wenn bekannt; aus ihm folgt `environment`.
@@ -59,7 +61,7 @@ interface NativeWatch {
 }
 
 interface SessionEventSources {
-  sessionRegister?: SessionService | undefined
+  sessionRegister?: Pick<SessionService, 'reports'> | undefined
   /** Der Sink; ohne ihn meldet die Quelle nichts. */
   sink: Pick<EventSink, 'publish'> | undefined
   /**
@@ -93,12 +95,13 @@ export function createSessionEvents({
 
   function watchNative(entry: NativeOrigin, from: 'now' | 'announce' = 'now'): NativeWatch {
     const current = () => entry.conversation.snapshot
+    const observer = sessionRegister?.reports.watchNative(current().sessionId)
     let last: SessionStatus = nativeStatus(current())
     let run = current().lastRun?.runId
     let silent = from === 'announce'
     function record(status: SessionStatus) {
       const snapshot = current()
-      sessionRegister?.reports.native(
+      observer?.record(
         {
           handle: snapshot.sessionId,
           provider: snapshot.providerId,
@@ -119,6 +122,7 @@ export function createSessionEvents({
     if (!silent) record(last)
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
     function report(always: boolean) {
+      if (observer && !observer.current()) return
       const state = current()
       const now = nativeStatus(state)
       const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
@@ -145,6 +149,7 @@ export function createSessionEvents({
 
   return {
     watchNative,
+    ...(sessionRegister && { polling: sessionRegister.reports.polling }),
     cliChanged(change, cwd) {
       if (cliIgnores?.().includes(change.sessionId)) return
       const origin = { sessionId: change.sessionId, kind: 'cli', provider: CLI_PROVIDER } as const

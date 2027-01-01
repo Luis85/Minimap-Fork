@@ -62,7 +62,7 @@ export function harnessTurn(
   }: NonNullable<typeof binding>): AsyncGenerator<TurnEvent> {
     const finish = begin(source, provider, input.cwd, environment, input)
     if (typeof finish !== 'function') {
-      yield { kind: 'failure', reason: finish.reason === 'busy' ? 'session-busy' : 'failed' }
+      yield { kind: 'failure', reason: finish.reason === 'busy' ? 'session-busy' : finish.reason }
       return
     }
     let bound = false

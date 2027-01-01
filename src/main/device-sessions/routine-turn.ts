@@ -16,7 +16,11 @@ export const routineTimeout = 10 * 60_000
 export interface TurnParts {
   agents: () => Pick<AgentProfiles, 'read'> | undefined
   accounts: UnattendedAccount
-  readRoutineReply(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<string | undefined>
+  readRoutineReply(
+    turns: AgentTurns,
+    input: TurnInput,
+    signal: AbortSignal
+  ): Promise<string | { reason: 'storage' } | undefined>
   turnsFor(id: string, root: AbsolutePath): { turns: AgentTurns; current(): boolean } | undefined
   policy: { allows(root: string, use: ProviderUse): boolean }
   lease: Terminals['withBackgroundLease']
@@ -114,6 +118,7 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
     return parts.readRoutineReply(provider.turns, input, signal)
   })
   if (!allowed()) return blocked
+  if (typeof reply === 'object') return { status: 'start-storage' }
   return reply && valid(reply) ? { status: 'done', result: reply } : failed
 }
 

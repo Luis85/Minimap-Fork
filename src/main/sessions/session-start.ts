@@ -1,5 +1,5 @@
 /** Der erste Eintrag einer Session im Register (`session-register.ts`), bevor der Anbieter etwas über sie sagt. */
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 
 export type SessionStart = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
@@ -57,3 +57,13 @@ export type SessionChange = Partial<
     | 'holder'
   >
 >
+
+export type TerminalStart = {
+  terminalId: string
+  environment: AbsolutePath
+  cwd: string
+  handle?: SessionId
+  provider: string
+  kind: 'shell' | 'terminal'
+  owner: string
+}

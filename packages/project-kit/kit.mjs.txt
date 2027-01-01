@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 673a9ac53a4ea7b1f28c0b42a7a7c5b12c3d8de8d28b03ae4cef6e3d6220c3b7
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: b7b60fc7ded70508f7fcdb9721415295aadd4a58b173a5e79458deab6029938c
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2387,6 +2387,7 @@ const turnFailureReasonSchema = picklist([
 	"rate-limited",
 	"session-not-found",
 	"session-busy",
+	"storage",
 	"permission-required",
 	"invalid-result",
 	"invalid-input",

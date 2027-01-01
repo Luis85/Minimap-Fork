@@ -33,7 +33,7 @@ const routineRun = v.object({
   capabilityProfile: routineConfig.entries.capabilityProfile,
   ended: v.optional(v.number()),
   source: v.picklist(routineTriggers),
-  status: v.picklist(['running', 'done', 'failed', 'interrupted', 'blocked', 'storage']),
+  status: v.picklist(['running', 'done', 'failed', 'interrupted', 'blocked', 'storage', 'start-storage']),
   result: v.optional(v.pipe(v.string(), v.maxLength(16000)))
 })
 export type RoutineRun = v.InferOutput<typeof routineRun>

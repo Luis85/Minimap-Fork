@@ -238,3 +238,23 @@ it.each(['native', 'terminal'])('blockiert %s nur solange das Register nicht spe
   expect(run).not.toHaveBeenCalled()
   expect(await launch(undefined, args)).toHaveProperty('value')
 })
+
+it('lässt beim verspäteten Stopp den nächsten Lauf in Ruhe', async () => {
+  const { launch, stop, commands, book } = setup()
+  await launch(undefined, { kind: 'terminal', provider: 'claude' })
+  const row = book.get(sid('background'))!
+  stop.mockImplementationOnce(async () => {
+    book.reports.background(row.id, root, root)
+    return { ok: true }
+  })
+  await commands.edit(root, row)
+  expect(stop).toHaveBeenCalledOnce()
+  expect(book.read.get(row.id)?.lifecycle).toBe('live')
+})
+
+it('sperrt den Start, wenn der Anbieter keine verlässliche Antwort liefert', async () => {
+  const { launch, provider, book } = setup()
+  vi.spyOn(provider, 'open').mockRejectedValueOnce(new Error('offline'))
+  await launch().catch(() => undefined)
+  expect(book.read.snapshot().records).toMatchObject([{ lifecycle: 'unclear' }])
+})

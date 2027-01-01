@@ -3,14 +3,14 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { IsolatedAssistants } from '../ports/isolated-assistant'
-import type { SessionService } from './session-service'
+import type { RunService } from './session-service'
 import { singleRun } from './single-run'
 
 type Review = Parameters<NonNullable<NativeAgentProvider['review']>>[0]
 
 async function isolatedRun<T extends object>(
   source: 'review' | 'assistant',
-  book: SessionService | undefined,
+  book: RunService | undefined,
   root: AbsolutePath,
   provider: Pick<NativeAgentProvider, 'review'> & { id: string },
   input: Review,
@@ -44,7 +44,7 @@ async function isolatedRun<T extends object>(
 }
 
 export async function reviewRun<T>(
-  book: SessionService | undefined,
+  book: RunService | undefined,
   root: AbsolutePath,
   provider: NativeAgentProvider,
   input: Review,
@@ -56,7 +56,7 @@ export async function reviewRun<T>(
 
 /** Vor der Einwilligung an genau diesen isolierten Aufruf binden. Kein Ersatz durch einen normalen Chat. */
 export function isolatedAssistants(
-  book: SessionService | undefined,
+  book: RunService | undefined,
   resolve: (account: string) => Pick<NativeAgentProvider, 'review'> | undefined
 ): IsolatedAssistants {
   return (account) => {

@@ -7,6 +7,7 @@ import type { SessionRegister } from './session-register'
 import type { SessionStart } from './session-start'
 
 export type SessionService = ReturnType<typeof createSessionService>
+export type RunService = { commands: Pick<SessionService['commands'], 'run'> }
 type Evidence = 'user' | 'provider' | 'harness' | 'process'
 const rank = { user: 1, provider: 2, harness: 3, process: 4 }
 const storage = { reason: 'storage' } as const
@@ -29,6 +30,10 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     return {
       ended(source: Evidence, reason: SessionEndReason) {
         if (current()) ended(id, source, reason)
+      },
+      uncertain() {
+        if (current() && !start.evidence)
+          book.change(id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
       },
       active: () => current() && !start.evidence
     }
@@ -54,14 +59,18 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
   )
 
   function commit(id?: SessionId) {
-    return book.commit(id) ? ({ ok: true } as const) : storage
+    const saved = book.commit(id)
+    if (saved === 'busy') return { reason: 'busy' } as const
+    return saved ? ({ ok: true } as const) : storage
   }
   function begin(input: SessionStart) {
+    if (!book.writable && !canStart()) return storage
     if (input.handle && get(input.handle)) return { reason: 'busy' } as const
     const row = book.start(input, true)
-    if ('reason' in commit(row.id)) {
+    const saved = commit(row.id)
+    if ('reason' in saved) {
       book.discardStart(row.id)
-      return storage
+      return saved
     }
     return { id: row.id, ...observe(row.id) }
   }
@@ -81,6 +90,23 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     }
   }
 
+  function newStartForResume(id: SessionId) {
+    const token = starts.get(id)
+    if (token) {
+      token.generation = ++generation
+      token.evidence = 0
+    }
+  }
+  function watchNative(id: SessionId) {
+    const token = newStart(id)
+    return {
+      current: () => starts.get(id) === token,
+      record(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
+        if (starts.get(id) !== token || input.handle !== id) return
+        native(input, status, unknown, settled)
+      }
+    }
+  }
   function native(input: SessionStart, status: SessionStatus, unknown: boolean, settled: boolean) {
     const row = book.start(input)
     if (row.lifecycle === 'unclear' && !settled) return
@@ -88,7 +114,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
       book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
     else if (status === 'ended') ended(row.id, 'harness', 'closed')
     else {
-      if (row.lifecycle !== 'live') observe(row.id)
+      if (row.lifecycle === 'ended') newStartForResume(row.id)
       book.change(row.id, { lifecycle: 'live', reason: undefined })
       book.activity(row.id, status)
     }
@@ -97,17 +123,17 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
   /** Die Abfrage beginnt vor dem ersten await, auch wenn sie noch keine Kennungen kennt. */
   function listing() {
     const before = generation
-    const sequence = snapshot().seq
+    const sequence = book.sequence
     return (root: AbsolutePath, item: Session) => listed(root, item, sequence, before)
   }
   function listed(root: AbsolutePath, item: Session, sequence = Infinity, before = generation): Session {
     const row = get(item.id)
     const start = row && starts.get(row.id)
-    if (row && (row.seq > sequence || (start && start.generation > before) || (start?.evidence && row.own))) {
+    if (row && (row.seq > sequence || (start && start.generation > before))) {
       const status = row.lifecycle === 'ended' ? 'ended' : row.activity === 'unknown' ? undefined : row.activity
       return { ...item, status, ...(row.lifecycle === 'unclear' && { unclear: true }) }
     }
-    return book.project(root, item)
+    return book.project(root, item, !!(start?.evidence && row?.own && row.lifecycle === 'ended'))
   }
   function terminal(entry: Parameters<SessionRegister['terminal']>[0]) {
     const process = book.terminal(entry)
@@ -148,12 +174,28 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
   const reports = {
     terminal,
     background,
-    native,
+    watchNative,
     catalog,
     listing,
     moved: (id: SessionId, next: SessionId) => book.moved(id, next),
     listed,
-    stopped: (id: SessionId) => ended(id, 'process', 'stopped'),
+    stopping(id: SessionId) {
+      const row = get(id)
+      if (!row) return
+      const token = starts.get(row.id) ?? newStart(row.id)
+      const before = token.generation
+      return () => {
+        if (starts.get(row.id)?.generation === before) ended(row.id, 'process', 'stopped')
+      }
+    },
+    polling() {
+      const before = generation
+      const sequence = book.sequence
+      return (id: SessionId) => {
+        const row = get(id)
+        return !row || (row.seq <= sequence && (starts.get(row.id)?.generation ?? 0) <= before)
+      }
+    },
     unlisted(id: SessionId) {
       const row = get(id)
       if (row?.backend.handles.at(-1) === id && row.holder === 'external') ended(id, 'provider', 'exited')
