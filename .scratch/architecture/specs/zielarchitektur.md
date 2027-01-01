@@ -534,9 +534,9 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E415 | CLI und MCP lesen über `plugins.list` die Sicht des freigegebenen Projekts. Das Lesen startet keinen Code. | Nutzer, 01.01.2027, PR 33 | ADR 0072, erweiterungen/49 |
 | E416 | Hauptteile von Kern und Nutzer melden registriert, startbereit und aktiv. Erst eine erfolgreiche Aktivierung zählt. | Nutzer, 01.01.2027, PR 33 | ADR 0072, erweiterungen/48 und 49 |
 | E417 | Der PluginService prüft einzelne Schaltaufträge. Die Einstellungen speichern die Wahl, die bestehenden Rückfragen und Vertrauensregeln bleiben bestehen. | Nutzer, 01.01.2027, PR 33 | ADR 0072, erweiterungen/48, 49 und 100 |
-
-Der [EnvironmentService](environment-service.md) baut auf E80, E199, E217, E320 und E414 bis E417 auf. Der Vorschlag zur Lebensdauer und Sichtbarkeit steht unter [Offen](../../../docs/architecture.md#offen).
-
+| E418 | Ein [EnvironmentService](environment-service.md) je Profil führt Öffnungen und Sichtbarkeit. Der vorhandene Auflöser verwaltet die Fachdienste. | Nutzer, 01.01.2027, PR 34 | [ADR 0073](../../../docs/adr/0073-environmentservice-je-profil.md), architecture/168 |
+| E419 | Ausdrückliche Öffnungen ohne Fenster und laufende umgebungsgebundene Arbeit halten die Umgebung nach dem letzten Fenster offen. Reine Lesezugriffe bleiben kurzlebig. | Nutzer, 01.01.2027, PR 34 | ADR 0073, architecture/168 |
+| E420 | Bei Widerruf entfällt nur der Öffnungsgrund dieses Clients. Andere Öffnungen und laufende Arbeit bleiben geschützt. Eine reine Client-Öffnung bleibt für Geräte und Wiederherstellung unsichtbar. | Nutzer, 01.01.2027, PR 34 | ADR 0073, architecture/168 |
 
 ## Schichten
 

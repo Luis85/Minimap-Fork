@@ -104,7 +104,9 @@ flowchart TB
 
 Der Kern hält den Zustand je Profil. Ein Fenster ist einer seiner Clients ([ADR 0071](adr/0071-der-server-ist-die-engine.md)). Im Serverbetrieb öffnet eine ausdrückliche Ordnerwahl oder ein gültiger Client-Aufruf bei Bedarf die Umgebung. Ein Session-Token bleibt auf die eigene Umgebung begrenzt (E80, E320). Die interne Menge offener Ordner und die menschliche Auswahl für Geräte und Wiederherstellung sind getrennt. Das Tor prüft den Zugriff unabhängig davon.
 
-Auf `456b312106` führt der [Öffner](../src/main/environment/open-environment.ts) die Ordner mit und ohne Fenster zusammen. Der [Auflöser](../src/main/environment/environment-services.ts) teilt die Fachdienste. Der [Entwurf zum EnvironmentService](../.scratch/architecture/specs/environment-service.md) beschreibt den Übergang und die [offenen Entscheidungen](#offen). SessionService und PluginService behalten ihre Zuständigkeiten.
+**Ziel nach [ADR 0073](adr/0073-environmentservice-je-profil.md).** Ein EnvironmentService je Profil führt Öffnungen und Sichtbarkeit. Der Auflöser `EnvironmentServices` verwaltet die Fachdienste. Nach dem letzten Fenster halten ausdrückliche Öffnungen ohne Fenster und laufende umgebungsgebundene Arbeit die Umgebung offen. Reine Lesezugriffe bleiben kurzlebig. Beim Widerruf sperrt das Tor den Zugriff sofort. Nur der Öffnungsgrund dieses Clients entfällt. Andere Öffnungsgründe und laufende Arbeit bleiben geschützt. Allein durch Clients oder Arbeit gehaltene Ordner bleiben für Geräte und Wiederherstellung unsichtbar.
+
+Auf `456b312106` führt der [Öffner](../src/main/environment/open-environment.ts) die Ordner mit und ohne Fenster zusammen. Der [Auflöser](../src/main/environment/environment-services.ts) teilt die Fachdienste. Der [Entwurf zum EnvironmentService](../.scratch/architecture/specs/environment-service.md) beschreibt den Übergang und die Abnahme. SessionService und PluginService behalten ihre Zuständigkeiten.
 
 **Erweiterungen und Ereignisse**
 
@@ -245,7 +247,7 @@ flowchart LR
 
 | Ziel | Heute | Stand | Ticket |
 | --- | --- | --- | --- |
-| Gemeinsame Lebensdauer einer Umgebung | Öffner, Auflöser und Fenster melden den Bestand auf mehreren Wegen. Der [EnvironmentService](../.scratch/architecture/specs/environment-service.md) ist vorgeschlagen. | geplant | [architecture/168](../.scratch/architecture/issues/168-environment-service.md), agenten-zugriff/47 und 54 |
+| Gemeinsame Lebensdauer einer Umgebung | Öffner, Auflöser und Fenster melden den Bestand auf mehreren Wegen. Der [EnvironmentService](../.scratch/architecture/specs/environment-service.md) soll die Übergänge zentral führen. | geplant | [architecture/168](../.scratch/architecture/issues/168-environment-service.md), agenten-zugriff/47 und 54 |
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` reicht nur noch weiter; zwei Einmal-Freigaben lesen die Uhr selbst (`extension-flow.ts`, `terminal-focus.ts`) | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 30 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 35 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
@@ -276,9 +278,6 @@ flowchart LR
 
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
-| Wer führt die offenen Umgebungen? | Ein EnvironmentService je Profil verwaltet die Öffnungsgründe. Der bestehende Auflöser behält die Fachdienste. | Nutzer |
-| Was hält eine Umgebung nach dem letzten Fenster offen? | Explizite Öffnungen ohne Fenster und laufende gebundene Arbeit. Reine Lesezugriffe bleiben kurzlebig. | Nutzer |
-| Was endet beim Widerruf eines Client-Tokens? | Sofort den Zugriff und den Öffnungsgrund dieses Clients entfernen. Andere Halter und angenommene Arbeit bleiben unabhängig. | Nutzer |
 | Wie kommt ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token? | Nicht im ersten Inkrement; am Terminal erteilt `minimap token create` Token und Stufe (ADR 0059) | Nutzer |
 | Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn die Regel zu `electron` (Ebene 2) und der Lauf `kern` (`tests/node-core/run.mjs`, agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
 | Läuft das Programm der App unter Linux ohne Anzeige? | Ja, gemessen am gebauten Paket in der CI und lokal, mit `--ozone-platform=headless` (setzt die CLI) und nicht als root; der Paketjob der CI prüft es mit `scripts/package/serve-linux-package.mjs` | agenten-zugriff/36 |
@@ -292,7 +291,7 @@ flowchart LR
 
 ### Verlauf
 
-- 2027-01-01: [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34) beschreibt den Iststand und die offenen Entscheidungen zur Lebensdauer einer Umgebung auf Basis von PR #33. Die Umsetzung ist in architecture/168 abgegrenzt.
+- 2027-01-01: E418 bis E420 legen Öffnungsgründe, Sichtbarkeit und Widerruf fest. Damit beendet das letzte Fenster keine laufende Arbeit. Die Umsetzung folgt in architecture/168 ([ADR 0073](adr/0073-environmentservice-je-profil.md), [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34)).
 
 - 2027-01-01: Ein PluginService je Profil trennt Instanzen nach Geltungsbereich. Ein verspäteter Start oder ein Fehler darf keine andere Instanz treffen. Host und Renderer behalten ihre Laufzeitaufgaben (Nutzerentscheidungen E414 bis E417, ADR 0072, erweiterungen/48 und 49).
 

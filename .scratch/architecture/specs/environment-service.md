@@ -18,7 +18,9 @@ Die Zielarchitektur braucht eine eindeutige Antwort auf drei verschiedene Fragen
 | Zugriff | [Tor](../../../src/main/app/agent-api-wiring.ts) prüft den Aufrufer. Im Serverbetrieb öffnet ein gültiger Client-Aufruf bei Bedarf die Umgebung. | E80, E199, E217 und E320 im [Entscheidungsprotokoll](zielarchitektur.md). Ein Session-Token bleibt an die eigene Umgebung gebunden. |
 | Fachzustand | Der SessionService schreibt das Session-Register. Der [PluginService](plugin-service.md) führt den Zustand der Erweiterungsinstanzen. | Beide behalten ihre Zuständigkeit. Der EnvironmentService startet weder Sitzungen noch Plugins. |
 
-## Entwurf für den Kern
+## Bestätigte Verantwortung im Kern
+
+[ADR 0073](../../../docs/adr/0073-environmentservice-je-profil.md) hält E418 bis E420 fest. Die Zuständigkeiten und die Lebensdauer sind entschieden. Die internen Methodennamen sind Vorschläge für die Umsetzung.
 
 ```mermaid
 flowchart LR
@@ -48,15 +50,17 @@ Der Dienst entsteht im bestehenden Bereich `src/main/environment`. Der Öffner b
 
 **Schließen.** Vor dem letzten Freigeben gelten die bestehenden Rückfragen und die Regeln aus [ADR 0025](../../../docs/adr/0025-schliessen-legt-das-fenster-in-den-tray.md). Ein verborgenes Tray-Fenster bleibt angemeldet. Kurzlebige Aufrufe und Abos folgen dem bisherigen Auflöser. Sie können eine temporäre Dienstinstanz nutzen, ohne aus einem geschlossenen Ordner eine offene Umgebung zu machen. Ein Wächter, ein Abonnement oder ein von der Öffnung gestarteter Monitor hält seine eigene Quelle nie selbst offen. Beim Beenden des Kerns entscheidet weiterhin `quit` nach [ADR 0059](../../../docs/adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md) und [ADR 0071](../../../docs/adr/0071-der-server-ist-die-engine.md).
 
+**Widerruf.** Das Tor sperrt den Zugriff sofort und meldet das Ende der Client-Zuordnung. Der Dienst entfernt genau den zugehörigen Öffnungsgrund. Ein anderer Client und bereits angenommene Arbeit behalten ihre eigenen Gründe. Ein Widerruf während der Ordnerprüfung verhindert, dass deren Ergebnis nachträglich eine Öffnung anlegt.
+
 **Sichtbarkeit.** Der Besitz einer Öffnung verleiht keine Rechte. Für den Client zählt seine geprüfte Zuordnung, kein vom Aufrufer frei gewählter Pfad. Der Dienst benötigt weder ein Token im Klartext noch eine Liste der Rechte. Die Geräteansicht und die Wiederherstellung verwenden nur die menschliche Auswahl. Die Liste der zuletzt geöffneten Ordner bleibt ein eigener Verlauf. Ein Wechsel von „nur Client“ zu „vom Menschen gewählt“ löst keinen zweiten Start aus.
 
-## Drei Entscheidungen zur Freigabe
+## Bestätigte Entscheidungen und Alternativen
 
-| Frage | Empfehlung und Grund | Alternative und Folge |
+| Frage | Entscheidung und Grund | Alternative und Folge |
 | --- | --- | --- |
 | Wer führt den Bestand? | Ein EnvironmentService je Profil entscheidet über Öffnung und Sichtbarkeit. Der vorhandene Auflöser behält die Dienste. So kann er weiter temporäre Aufrufe bedienen. | Getrennte Listen beibehalten und Meldungen schärfen. Das spart Umbau, lässt aber die Verantwortung für das letzte Ende verteilt. Ein gemeinsamer Gesamtdienst würde auch alle Fabriken und Fachdaten koppeln. |
 | Was überlebt das letzte Fenster? | Eine ausdrückliche Öffnung ohne Fenster und laufende gebundene Arbeit halten die Umgebung. Ein Job hält nur die Laufzeit, keine Sichtbarkeit. | Nur die bisherigen fensterlosen Öffnungen erhalten. Ein laufender Auftrag kann dann beim Schließen des letzten Fensters seine Quellen verlieren. |
-| Was beendet Widerruf? | Das Tor entzieht sofort den Zugriff. Der Dienst entfernt den zugehörigen Öffnungsgrund. Andere Clients und angenommene Arbeit bleiben unabhängig. | Wie heute die Öffnung bis zum Kernende oder festgestellten Wegfall des Ordners behalten. Einfacher, aber verwaiste Dienste können weiterlaufen. |
+| Was beendet Widerruf? | Das Tor entzieht sofort den Zugriff. Der Dienst entfernt den zugehörigen Öffnungsgrund. Andere Clients und angenommene Arbeit bleiben unabhängig. | Die Öffnung wie bisher bis zum Kernende oder festgestellten Wegfall des Ordners behalten. Einfacher, aber verwaiste Dienste können weiterlaufen. |
 
 ## Umsetzung mit vorhandenen Tickets
 

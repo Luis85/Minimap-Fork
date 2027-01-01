@@ -10,7 +10,7 @@
 
 ## Umfang
 
-Vorschlag zur Entscheidung. Vor Umsetzung die drei Fragen im Plan klären. Die Öffnungswege aus agenten-zugriff/47 und den Auflöser aus agenten-zugriff/54 weiterverwenden. Einträge im Session-Register, die Laufzeit der Plugins, das Beenden des Kerns und Entscheidungen über Rechte bleiben bei ihren bisherigen Besitzern.
+Zuständigkeit, Lebensdauer und Widerruf sind in [ADR 0073](../../../docs/adr/0073-environmentservice-je-profil.md) mit E418 bis E420 bestätigt. Die Öffnungswege aus agenten-zugriff/47 und den Auflöser aus agenten-zugriff/54 weiterverwenden. Einträge im Session-Register, die Laufzeit der Plugins, das Beenden des Kerns und Entscheidungen über Rechte bleiben bei ihren bisherigen Besitzern.
 
 ## Abnahmekriterien
 
@@ -18,7 +18,7 @@ Vorschlag zur Entscheidung. Vor Umsetzung die drei Fragen im Plan klären. Die �
   - Prüfung: review · Fenster und Serverstart in beiden Reihenfolgen, zweite Freigabe desselben Halters ohne Wirkung. · manual
 - [ ] Beim Wechsel von einer reinen Client-Öffnung zu einer menschlichen Auswahl ändert sich nur die Sichtbarkeit. Ohne menschliche Auswahl erscheint der Ordner weder auf dem Gerät noch in der Wiederherstellung.
   - Prüfung: critical · Zwei Clients, ein Fenster und getrennte Profile prüfen. Ein vor Ende der Ordnerprüfung widerrufener Zugriff öffnet nichts. · manual
-- [ ] Das letzte Fenster und der Widerruf eines Clients folgen der bestätigten Halteregel. Gültige andere Öffnungsgründe bleiben erhalten. Ein einfacher Lesezugriff hält die Umgebung nicht dauerhaft offen.
+- [ ] Nach dem letzten Fenster halten eine ausdrückliche Öffnung ohne Fenster und laufende umgebungsgebundene Arbeit die Umgebung jeweils unabhängig offen. Bei Widerruf endet der Zugriff sofort und nur der Öffnungsgrund dieses Clients entfällt. Andere Clients und angenommene Arbeit bleiben geschützt. Ein einfacher Lesezugriff hält die Umgebung nicht dauerhaft offen.
   - Prüfung: critical · Während einer laufenden Aufgabe Fenster schließen, Client widerrufen, Aufgabe beenden und Anzahl der verbliebenen Quellen prüfen. · manual
 - [ ] Das letzte Ende bricht das Signal der alten Öffnung ab. Bei sofortigem Wiederöffnen bleiben neue Dienste und Beiträge von verspäteten Antworten oder Freigaben unberührt.
   - Prüfung: review · Zehn Wechsel mit laufendem Aufruf, aktiver Beobachtung und verspätetem Abbau. Danach Dienst- und Wächterbestand mit der Ausgangslage vergleichen. · manual

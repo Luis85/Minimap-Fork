@@ -81,9 +81,17 @@ github:
 
 Zwei Fenster und zwei Clients verwenden denselben Ordner. Ein Client verliert den Zugriff, die letzte Ansicht schließt und eine Aufgabe läuft weiter. Die Abnahme muss für jeden Übergang getrennt zeigen, wer den Ordner sieht und welche Dienste noch leben.
 
+## Bestätigte Entscheidungen
+
+- **E418** Ein EnvironmentService je Profil führt Öffnungen und Sichtbarkeit. Der vorhandene Auflöser verwaltet die Fachdienste.
+- **E419** Ausdrückliche Öffnungen ohne Fenster und laufende umgebungsgebundene Arbeit halten die Umgebung offen. Reine Lesezugriffe bleiben kurzlebig.
+- **E420** Widerruf entzieht den Zugriff sofort und entfernt nur den Öffnungsgrund dieses Clients. Andere Öffnungen und laufende Arbeit bleiben geschützt.
+
+[ADR 0073](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/docs/adr/0073-environmentservice-je-profil.md)
+
 ## Offen
 
-Wer besitzt die Öffnungsgründe? Welche Arbeit hält eine Umgebung nach dem Schließen des Fensters offen? Was endet beim Widerruf eines Client-Tokens? Die Empfehlungen stehen im Entwurf. Die Laufzeit bleibt unverändert.
+Die Umsetzung und Laufzeitprüfung folgen in architecture/168. Dieser Entwurf bleibt separat von #30.
 
 ## Änderungen
 
@@ -110,3 +118,5 @@ Aufbau auf #33 bei `456b312106`. Die Entscheidung über Sichtbarkeit und Lebensd
 </details>
 
 ## Kommentare
+
+#30 enthält den PluginService aus #33. [Korrektur des Umfangs](https://github.com/Luis85/Minimap-Fork/commit/d8f2df0d0aea1548f895574492f360f30b2b4035) hat den dort vorzeitig aufgenommenen EnvironmentService-Entwurf zurückgenommen. Die Architekturentscheidungen und das neue Ticket liegen nur in diesem Draft.
