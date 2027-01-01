@@ -92,7 +92,7 @@ interface EnvironmentOpenerParts {
   sandboxOf?(path: AbsolutePath): Promise<SandboxFacts | undefined>
   /** Läuft vor jedem Öffnen: Danach löscht oder verschiebt dort nichts mehr im Hintergrund (`sandbox/orphans.ts`). */
   beforeOpen?(path: AbsolutePath): Promise<void>
-  lifecycle?: EnvironmentLifecycle
+  lifecycle: EnvironmentLifecycle
 }
 
 /**
@@ -107,7 +107,7 @@ export function createEnvironmentOpener({
   mayCloseShells,
   sandboxOf = async () => undefined,
   beforeOpen = async () => {},
-  lifecycle = {}
+  lifecycle
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()

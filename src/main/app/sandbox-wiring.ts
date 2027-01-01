@@ -21,7 +21,7 @@ type Host = Omit<Parameters<typeof sandboxParts>[1], 'lock' | 'changed' | 'recen
   Pick<Parameters<typeof sandboxQuitParts>[0], 'restarting'> & {
     windows: AppWindows
     /** Was eine Umgebung ohne Fenster von den Sessions und Diensten braucht (agenten-zugriff/47). */
-    lifecycle: NonNullable<OpenerParts['lifecycle']>
+    lifecycle: OpenerParts['lifecycle']
     own: (lock: InstanceLock) => InstanceLock
   }
 

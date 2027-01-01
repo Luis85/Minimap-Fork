@@ -6,7 +6,7 @@ import { createRetainedWork } from './retained-work'
 
 /** Meldungen an den Auflöser und die Wiederherstellung sowie Abfrage der laufenden Arbeit. */
 export interface EnvironmentLifecycle {
-  pathPlatform?: PathPlatform
+  pathPlatform: PathPlatform
   opened?(): void
   closed?(root: AbsolutePath): void
   visibilityChanged?(): void
@@ -28,7 +28,7 @@ const visible = (entry: Opening): boolean => entry.windows > 0 || entry.chosen
 
 /** Ein Bestand je Profil. Nur der Öffner prüft neue Ordner über `resolve`. */
 export function createEnvironmentService(
-  { pathPlatform = 'posix', opened, closed, visibilityChanged, worksIn = async () => false }: EnvironmentLifecycle,
+  { pathPlatform, opened, closed, visibilityChanged, worksIn = async () => false }: EnvironmentLifecycle,
   resolve: (path: string) => Promise<AbsolutePath>,
   probe: (folder: AbsolutePath) => () => Promise<boolean>
 ) {

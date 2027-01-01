@@ -1,4 +1,5 @@
 /** Eine Umgebung ohne Fenster öffnen (agenten-zugriff/47): `openWithoutWindow` und `openEnvironments` auf echten Ordnern. */
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -39,7 +40,12 @@ beforeEach(() => {
     windows: { show, showRecent: vi.fn() },
     mayCloseShells: async () => true,
     beforeOpen,
-    lifecycle: { opened: openedWithoutWindow, closed: closedWithoutWindow, worksIn }
+    lifecycle: {
+      pathPlatform: pathPlatformFor(process.platform),
+      opened: openedWithoutWindow,
+      closed: closedWithoutWindow,
+      worksIn
+    }
   } as unknown as Parameters<typeof createEnvironmentOpener>[0])
   ;({ windowOpened, openWithoutWindow, openEnvironments, chosenEnvironments } = opener)
 })
