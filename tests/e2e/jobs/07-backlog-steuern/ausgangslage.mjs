@@ -25,7 +25,17 @@ export { agentsFile }
 /** Auch nach dem Zurücksetzen der Liste kennt das Profil frühere Starts. Jeder neue Auftrag
  * hat seine eigene Anbieterkennung. Genau diese muss am Ticket und im Verlauf stehen. */
 export async function startedSession(attachId) {
-  const agents = JSON.parse(await readFile(agentsFile, 'utf8')).filter((agent) => agent.id === attachId)
+  // Der Autopilot zeigt „In Arbeit“ schon während der Vorbereitung des Worktrees.
+  let agents = []
+  await expect
+    .poll(async () => {
+      const rows = await readFile(agentsFile, 'utf8')
+        .then(JSON.parse)
+        .catch(() => [])
+      agents = rows.filter((agent) => agent.id === attachId)
+      return agents.length
+    })
+    .toBeGreaterThan(0)
   expect(agents).toHaveLength(1)
   expect(agents[0].sessionId).toBeTruthy()
   return agents[0].sessionId
