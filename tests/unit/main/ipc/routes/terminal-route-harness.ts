@@ -184,6 +184,7 @@ export function world(
       const stopped = deferred<{ stdout: string; stderr: string; exitCode: number }>()
       const result = stopRunning(
         {
+          stopTerminal: stopRunning,
           platform: { id: 'linux' },
           cli: { stop: () => stopped.promise },
           listedNow: async () => undefined,
