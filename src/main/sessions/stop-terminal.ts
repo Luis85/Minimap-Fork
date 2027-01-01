@@ -15,6 +15,8 @@ import type { StopSessionResult } from '../../shared/session'
 import type { SessionId } from '../../shared/brands'
 import type { StopDependencies } from '../quit'
 
+const unconditional = () => true
+
 /**
  * Beendet die Session, die unter genau dieser ID läuft. `stopped: false`: Die
  * geprüfte ID läuft nicht mehr oder die Zustimmung ist erloschen. Scheitert das Beenden, steht der Grund im
@@ -30,7 +32,7 @@ export function stopRunning(
 ): Promise<StopSessionResult> {
   return deps.terminals.stopSession(
     sessionId,
-    (allowed = valid ?? (() => true)) =>
+    (allowed = valid ?? unconditional) =>
       halt(deps, sessionId, progress, justChecked, allowed).finally(() => {
         deps.forgetLocation(sessionId)
         deps.schedulePush()
@@ -89,18 +91,23 @@ async function halt(
     return { ok: false, failure: { kind: 'elsewhere', message: messages().failures.common.notInBackground } }
   }
   progress('stopping')
-  return valid() ? stopBackground(deps, sessionId, attachId) : skipped
+  return valid() ? stopBackground(deps, sessionId, attachId, valid) : skipped
 }
 
 async function stopBackground(
   deps: StopDependencies,
   sessionId: SessionId,
-  attachId: AttachId
+  attachId: AttachId,
+  valid: () => boolean
 ): Promise<StopSessionResult> {
   if (deps.mayStop && !deps.mayStop(sessionId)) return busy()
   const ended = deps.stopping?.(sessionId)
-  const result = await cliStop(deps, attachId)
-  if (!result.ok || !ended) return result
+  const beforeRun = (): undefined => {
+    if (!valid()) throw new Failed(withdrawn)
+    if (deps.mayStop && !deps.mayStop(sessionId)) throw new Failed('busy', messages().failures.rename.changing)
+  }
+  const result = await cliStop(deps, attachId, valid === unconditional && !deps.mayStop ? undefined : beforeRun)
+  if (!result.ok || !result.stopped || !ended) return result
   for (let count = 0; count < 12; count++) {
     if (ended()) return result
     await new Promise((resolve) => setTimeout(resolve, 250))
@@ -108,16 +115,25 @@ async function stopBackground(
   return ended() ? result : { ok: false, failure: { kind: 'busy', message: messages().failures.stop.unresponsive } }
 }
 
+// Der Kontoweg reicht die Fehlerdaten unverändert weiter. Nur dieser Widerruf ist kein Startfehler.
+const withdrawn = { kind: 'not-started', message: '' } as const
+
 /**
  * `claude stop` für die kurze ID; scheitert er, `cli-failed` mit seiner Ausgabe. Lässt sich der Aufruf nicht
  * zusammensetzen, kommt der Grund des Startdiensts mit seinem Wort (cli-aufrufe/08).
  */
-async function cliStop(deps: StopDependencies, attachId: AttachId): Promise<StopSessionResult> {
+async function cliStop(
+  deps: StopDependencies,
+  attachId: AttachId,
+  beforeRun?: () => undefined
+): Promise<StopSessionResult> {
   let ran
   try {
-    ran = await timeOperation('sessions:stop.cli', () => deps.cli.stop(attachId))
+    ran = await timeOperation('sessions:stop.cli', () =>
+      beforeRun ? deps.cli.stop(attachId, beforeRun) : deps.cli.stop(attachId)
+    )
   } catch (error) {
-    if (error instanceof Failed) return { ok: false, failure: error.failure }
+    if (error instanceof Failed) return error.failure === withdrawn ? skipped : { ok: false, failure: error.failure }
     throw error
   }
   const { stdout, stderr, exitCode } = ran

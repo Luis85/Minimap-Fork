@@ -14,6 +14,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { mayQuit, type QuitDependencies } from '@src/main/quit/quit'
 import { createStopFromWindow } from '@src/main/quit/stop-from-window'
 import { absolutePath } from '@src/shared/brands'
+import { Failed } from '@src/shared/failure'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { testTerminals } from '@tests/fakes/terminal-registry'
@@ -36,7 +37,7 @@ function setup(direct = false, cli?: QuitDependencies['cli']) {
   })
   const stopSession = vi.fn(registry.stopSession)
   const closeTerminal = vi.fn(async () => undefined)
-  const cliStop = vi.fn(async (_id: typeof attachId) => ({ stdout: '', stderr: '', exitCode: 0 }))
+  const cliStop = vi.fn<QuitDependencies['cli']['stop']>(async () => ({ stdout: '', stderr: '', exitCode: 0 }))
   const pushNow = vi.fn(async () => {})
   const listedAfresh = vi.fn(async () => background)
   const stillAllowed = vi.fn(() => true)
@@ -175,6 +176,27 @@ describe('Widerruf während eines Stopps beim Beenden', () => {
     await expect(target.stopSession.mock.results[0]!.value).resolves.toEqual({ ok: true, stopped: false })
   })
 
+  it('meldet einen tatsächlichen Startfehler auch nach dem Widerruf', async () => {
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const target = setup(false, {
+      async stop() {
+        entered.resolve()
+        await release.promise
+        throw new Failed('not-started', 'Start gescheitert')
+      }
+    })
+    const quit = target.quit()
+    await entered.promise
+    target.revoke()
+    release.resolve()
+    expect(await quit).toBe(false)
+    await expect(target.stopSession.mock.results[0]!.value).resolves.toEqual({
+      ok: false,
+      failure: { kind: 'not-started', message: 'Start gescheitert' }
+    })
+  })
+
   it.each(['Fenster', 'Beenden'])('führt einen geteilten manuellen Stopp einmal aus, zuerst %s', async (first) => {
     const target = setup()
     const blocked = hold(target, 'pushNow')
@@ -198,7 +220,7 @@ describe('Widerruf während eines Stopps beim Beenden', () => {
     expect(await quit).toBe(false)
     expect(await manual).toEqual({ ok: true, stopped: true })
     expect(target.closeTerminal).toHaveBeenCalledOnce()
-    expect(target.cliStop).toHaveBeenCalledExactlyOnceWith(attachId)
+    expect(target.cliStop).toHaveBeenCalledExactlyOnceWith(attachId, expect.any(Function))
   })
 })
 

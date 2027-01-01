@@ -129,6 +129,8 @@ export type AgentCliResult =
 
 /** Wie ein Aufruf mit der Umgebung der Plattform einmal läuft; `timing` misst die Teile des Starts. */
 export interface AgentRunOptions {
+  /** Wirft bei Widerruf, nach der Vorbereitung und synchron vor jedem Startversuch. */
+  beforeRun?: () => undefined
   cwd?: string
   timing?: string
 }

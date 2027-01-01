@@ -133,7 +133,7 @@ export interface AgentSessions {
    * das genannte (`account`), ohne Angabe das erste.
    */
   checkStart?(start: StartCheck, sessionId?: SessionId): Promise<Failure | undefined>
-  stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
+  stop(attachId: AttachId, beforeRun?: () => undefined): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>
   historyOf(

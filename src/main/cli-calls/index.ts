@@ -54,7 +54,9 @@ export function createCliCalls(
     async run(path, request, options) {
       const plan = await prepare(path, request, options?.cwd)
       if ('reason' in plan) return plan
-      return cli.run && launcher(plan) === 'run' ? cli.run(plan, options) : unsupported
+      if (!cli.run || launcher(plan) !== 'run') return unsupported
+      options?.beforeRun?.()
+      return cli.run(plan, options)
     },
     terminal: (plan) => (cli.terminal && launcher(plan) === 'terminal' ? cli.terminal(plan) : unsupported)
   }

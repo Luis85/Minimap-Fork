@@ -165,7 +165,10 @@ describe('Session stoppen', () => {
       expect(deps.listedAfresh).toHaveBeenCalledExactlyOnceWith(id)
       expect(deps.listedNow).not.toHaveBeenCalled()
       expect(progress.mock.calls.flat()).toEqual(['confirming', 'disconnecting', 'verifying', 'stopping'])
-      expect(deps.platform.runClaude).toHaveBeenCalledExactlyOnceWith(['stop', '1234abcd'], { timing: 'stop' })
+      expect(deps.platform.runClaude).toHaveBeenCalledExactlyOnceWith(['stop', '1234abcd'], {
+        timing: 'stop',
+        beforeRun: expect.any(Function)
+      })
     })
 
     it('fragt in der Sprache der App', async () => {
@@ -210,7 +213,10 @@ describe('Session stoppen', () => {
 
       await expect(stopFromWindow(deps, id, 'Entwurf', owner, vi.fn())).resolves.toEqual({ ok: true, stopped: true })
       expect(deps.listedAfresh.mock.calls.flat()).toEqual([id, 'continuation'])
-      expect(deps.platform.runClaude).toHaveBeenCalledExactlyOnceWith(['stop', '1234abcd'], { timing: 'stop' })
+      expect(deps.platform.runClaude).toHaveBeenCalledExactlyOnceWith(['stop', '1234abcd'], {
+        timing: 'stop',
+        beforeRun: expect.any(Function)
+      })
     })
   })
 })
