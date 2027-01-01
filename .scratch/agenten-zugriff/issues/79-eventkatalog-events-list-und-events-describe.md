@@ -20,7 +20,7 @@ Vorbild sind `catalog.list` und `catalog.describe` (`src/shared/agent-api/operat
 
 - [x] `events.list` nennt jedes Ereignis des Kerns, der laufenden Kern-Erweiterungen und der laufenden Nutzer-Erweiterungen genau einmal.
   - Prüfung: critical · Test gegen die Definitionen
-  - Beleg: test · `event-catalog.test.ts` vergleicht die Liste mit `coreEvents` und einem Manifest, je Name einmal; `extension-events.test.ts` (Routen) zeigt, welche Nutzer-Erweiterungen in einer Umgebung laufen: abgeschaltete, fehlgeschlagene und die anderer Projekte fehlen · 90fadb42b8
+  - Beleg: test · `event-catalog.test.ts` vergleicht die Liste mit `coreEvents` und einem Manifest, je Name einmal; `extension-events.test.ts` (Routen) zeigt, welche Nutzer-Erweiterungen in einer Umgebung laufen: abgeschaltete, fehlgeschlagene und die anderer Projekte fehlen; `serve-core.own-events.test.ts` geht mit zwei Projekten durch den echten Zusammenbau · 90fadb42b8
 - [x] Jedes Ereignis des Kerns und der Kern-Erweiterungen hat eine Gruppe; fehlt sie, scheitert der Typ. Nutzer-Erweiterungen stehen in `extensions`.
   - Prüfung: critical · Typ-Test
   - Beleg: test · `inGroup` in `src/shared/contract/events/define.ts`; `ereignisse-der-erweiterungen.test.ts` hält mit `@ts-expect-error` fest, dass ein Ereignis ohne Gruppe weder in `definePlugin` noch in den Katalog passt; `event-catalog.test.ts` prüft `extensions` · 90fadb42b8
@@ -32,7 +32,7 @@ Vorbild sind `catalog.list` und `catalog.describe` (`src/shared/agent-api/operat
   - Beleg: test · `event-catalog.test.ts` je Ereignis: Schema wie in `list_events`, Beispiel besteht das prüfende Schema, Besitzer, Filterfelder; `event-uses.test.ts`: `not-found` durch das Tor · 90fadb42b8
 - [x] Die Verwendung stimmt mit dem überein, was `events.subscribe`, `chat.subscribe` und `autopilots.propose` annehmen.
   - Prüfung: critical · Test über alle Ereignisse
-  - Beleg: test · `event-uses.test.ts` fragt zu jedem Ereignis die drei echten Prüfungen (Tor, Wecken eines Chats, Vorschlag eines Autopiloten) · 90fadb42b8
+  - Beleg: test · `event-uses.test.ts` fragt zu jedem Ereignis die drei echten Prüfungen (Tor, Wecken eines Chats, Vorschlag eines Autopiloten), mit und ohne Filter, und prüft die Verwendung für einen fremden Client und einen eigenen Lauf · 90fadb42b8
 - [x] Ein gesperrtes Ereignis steht im Katalog, und `events.subscribe` nimmt es weiterhin nicht an.
   - Prüfung: critical · Test
   - Beleg: test · `event-uses.test.ts` mit `access.granted`: beschrieben, `events.subscribe` antwortet `invalid-input` · 90fadb42b8
@@ -49,3 +49,4 @@ Vorbild sind `catalog.list` und `catalog.describe` (`src/shared/agent-api/operat
 - 2027-01-01, bekannte Lücke: `session.ended` nimmt `events.subscribe` an, liefert es aber nie, weil die Nutzlast keine Umgebung nennt. Der Katalog zeigt `subscribe` und sagt die Lücke in `note`; Ticket 84.
 - 2027-01-01, Grenze: „Läuft“ heißt für eine Nutzer-Erweiterung bereit, an und nicht fehlgeschlagen, wie beim Senden ihrer Ereignisse. In einem Ordner, den kein Fenster zeigt, hat Minimap sie noch nicht gelesen; ihre Ereignisse fehlen dort.
 - 2027-01-01, nicht geprüft: Windows und macOS. Die Häkchen stützen sich auf örtliche Läufe; der CI-Lauf des Entwurfs stand noch aus.
+- 2027-01-01, nach der unabhängigen Durchsicht: Die Verwendung nennt nur, was es für den Aufrufer gibt, denn K3 fragt, „wofür ein Agent es verwenden kann“, und `chat.subscribe` haben nur eigene Läufe. Ob ein eigener Lauf im Terminal einen Chat hat, weiß der Katalog nicht; die Beschreibung nennt diese Einschränkung. `requires` nennt Pflichtfilter je Verwendung.
