@@ -27,7 +27,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | Projekt | Stabile Projektidentität im Profil. Für das Handy ein auflösbarer Projektverweis. | Der Rechner löst die geöffnete Umgebung auf. Zugehörige Worktrees können denselben Projektbezug haben. Bei unklarer Zuordnung zwei gleichnamige Projekte getrennt halten. Siehe [ADR 0027](../../../../docs/adr/0027-arbeitsstand-und-projekt.md). |
 | Agent | Im Projekt gültige Agentenkennung, Anzeigename und Verfügbarkeit. | Eine Umbenennung ändert keine Identität. Ein deaktivierter Agent behält seine Chats. Kein stiller Ersatz beim Schreiben. |
 | Session | Minimap-Kennung, Projektbezug, Owner, Art, Anbieter, Herkunft und Arbeitsort. Metadaten wie Titel, Erzeugungszeit, Aktivität, Zustand und Archivstatus. | Der Session-Dienst vergibt die Kennung und bindet den Owner beim Start. Anbieterkennungen sind Referenzen. Mehrere Läufe und ein `/clear` ändern die Identität nicht. |
-| Beteiligung | Session, Identität des Beteiligten und Rolle. Der Owner ist als solcher erkennbar. | Der Owner wird aus der Session abgeleitet. Weitere Beteiligte ergeben sich aus dem Gespräch. Teilnahme erteilt keine Schreibrechte und schafft keinen zweiten Owner. |
+| Beteiligung | Session, Akteursart und Kennung, Rolle, Beginn und gegebenenfalls Ende. | Der Owner wird aus der Session abgeleitet. Für weitere Agenten zählt der [bestätigte Beitritt](#ab-wann-zählt-ein-agent-als-teilnehmer). Teilnahme erteilt keine Schreibrechte und schafft keinen zweiten Owner. |
 | Zuordnung | Session und optionaler Agentenbezug im Projekt. | Die Ablage für Gruppierungen verwaltet den Bezug getrennt von Owner und Verlauf. |
 | Verlauf | Geordnete Beiträge mit stabiler Position, Urheber, Zeit, Auftrag und ggf. Laufbezug. | Der Chat führt den Verlauf. Die Listenansicht braucht nur erlaubte Ausschnitte. Spätere Änderungen eines Titels schreiben keine Nachricht um. |
 | Verknüpfung | Session, Art des Bezugs, auflösbares Ziel, z. B. PR, Ticket, Arbeitsstand oder andere Session. | Der für den Bezug zuständige Dienst schreibt ihn. Ein Bezug gewährt keinen Zugriff auf sein Ziel. Ein PR kann mit mehreren Chats verbunden sein. |
@@ -41,7 +41,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | Frage | Beziehung je eigenem Chat | Wer entscheidet? | Was ändert sich? |
 | --- | --- | --- | --- |
 | Welcher Agent führt den Chat? | **Owner** · genau ein Agent | Der Session-Dienst bindet die gewählte Agentenkennung bei Annahme des ersten Auftrags. Ohne Wahl gilt `minimap`. | Die Kennung bleibt für die Lebensdauer des Chats fest. Der Agent kann viele Sessions besitzen. |
-| Wer ist am Gespräch beteiligt? | **Teilnehmer** · einer bis viele, einschließlich des Owners | Der Chat kennt den Owner und die belegte Beteiligung von Menschen und Agenten. | Die Zusammensetzung kann sich ändern. Frühere Beiträge behalten ihren Urheber. |
+| Wer ist am Gespräch beteiligt? | **Teilnehmer** · einer bis viele, einschließlich des Owners | Der Chat kennt den Owner und die [bestätigte Beteiligung](#ab-wann-zählt-ein-agent-als-teilnehmer) von Menschen und Agenten. | Die Zusammensetzung kann sich ändern. Frühere Beiträge behalten ihren Urheber. |
 | Wo finde ich den Chat zusätzlich? | **Zuordnung** · keine oder eine je Session | Eine berechtigte Person kann [Minimap-Chats zuordnen und bestehende Zuordnungen lösen](#wann-ist-eine-zuordnung-sinnvoll). Der Rechner speichert die Ablage für das Projekt. | Die Gruppierung auf den Geräten ändert sich. Allein daraus entsteht weder Beteiligung noch eine Zustellung. |
 
 ```mermaid
@@ -58,12 +58,27 @@ erDiagram
 Die Namen beschreiben das fachliche Modell. Eine physische Ablage ist damit noch nicht festgelegt. `ACTOR` steht für die stabile Identität eines Menschen oder eines Agenten.
 
 - **`ownerAgentId`** ist die Agentenidentität der Session. Im Entwurf kann ich die Wahl ändern. Erst wenn der Session-Dienst den ersten Auftrag annimmt, steht der Owner fest. Fortsetzen, Umbenennen, Archivieren und `/clear` ändern ihn nicht. Fehlt sein Profil später, bleibt die Identität erhalten. Der Chat zeigt den Grund, falls er nicht schreiben kann. Es gibt keinen stillen Ersatz. Eine freigegebene Änderung am Profil kann ab dem nächsten Lauf wirken, ohne die Identität des Agenten zu ändern. Siehe [E393](../../../architecture/specs/zielarchitektur.md).
-- **`participants`** ist die Sicht auf die beteiligten Personen und Agenten. Der Owner erscheint genau einmal, abgeleitet aus der Session. Es gibt kein zweites änderbares Owner-Feld in der Teilnehmerliste. Weitere Einträge brauchen einen belegten Bezug zum Gespräch, etwa einen Beitrag oder eine bestätigte Beteiligung. Entscheidend sind Akteursart und stabile Kennung. Ein Mensch am Rechner und auf dem iPhone bleibt dieselbe Person. Eine Erwähnung im Text und das Öffnen auf einem zweiten Gerät fügen niemanden hinzu.
+- **`participants`** ist die Sicht auf die beteiligten Personen und Agenten. Der Owner erscheint genau einmal, abgeleitet aus der Session. Es gibt kein zweites änderbares Owner-Feld in der Teilnehmerliste. Für weitere Agenten zählt der bestätigte Beitritt zu genau dieser Session. Entscheidend sind Session-Kennung, Akteursart und stabile Kennung des Akteurs. Ein Mensch am Rechner und auf dem iPhone bleibt dieselbe Person. Eine Erwähnung im Text und das Öffnen auf einem zweiten Gerät fügen niemanden hinzu.
 - **`assignedAgentId`** steht für den optionalen Bezug der Ablage. Die bisherige Agentenadresse darf erst nach eindeutiger Auflösung im richtigen Projekt als Agentenkennung gelten. Lösen entfernt ausschließlich den Bezug. Es gibt keinen Wechsel von Modell, Arbeitsordner, laufendem Prozess, Wissen oder Rechten.
 
-**Teilnahme und Zugriffsrecht.** Die Teilnehmerliste dokumentiert Beteiligung. Ob jemand lesen, antworten, einen Lauf starten oder eine Freigabe erteilen darf, prüft das Tor für jede Aktion. Wer einen früheren Beitrag verfasst hat, kann inzwischen ausgeschieden sein. Beim Verlassen bleibt der Beitrag nachvollziehbar, solange er zum Verlauf gehört.
+### Ab wann zählt ein Agent als Teilnehmer?
 
-**Ein Faden mit mehreren Agenten.** Mia und Noah sind im selben Inbox-Faden. Mias Session und Noahs Session haben je eine eigene Kennung und einen festen Owner. Die Teilnehmer des Fadens werden nicht pauschal in jede Session kopiert. Für den Chat zählen nur dort belegte Beteiligungen. Eine Antwort aus Noahs Session überschreibt Mias Verlauf nicht.
+**Entscheidung.** Ich lade Noah zu „Mobile Suche“ ein. Sobald sein Beitritt **zu diesem Chat** bestätigt ist, erscheint er als Teilnehmer, auch wenn er noch nichts geschrieben hat. Mia bleibt Owner. Ihr zweiter Chat „Lesbarkeit im Dunkelmodus“ bleibt unberührt.
+
+| Was ist belegt? | Wer steht in der Teilnehmerliste von „Mobile Suche“? |
+| --- | --- |
+| Ich erwähne Noah und lade ihn anschließend ein. Sein Beitritt ist noch offen. | Mia als Owner und ich. Eine offene, abgelehnte oder zurückgezogene Einladung ist keine Teilnahme. |
+| Noahs Beitritt zu „Mobile Suche“ ist bestätigt. | Mia, ich und Noah. Noahs erster Beitrag ist dafür keine Voraussetzung. |
+| Noah antwortet aus seiner eigenen Session. | Dieselben drei. Der Beitrag trägt Noahs Namen. Ein erneuter Empfang der Bestätigung fügt niemanden hinzu. |
+| Noah verlässt den Chat. | Mia und ich. Noahs frühere Beiträge behalten ihren Urheber. |
+
+**Vorschlag für das Datenmodell.** Die aktuelle Liste ergibt sich aus dem Owner und den aktiven Beteiligungen. Eine Beteiligung gehört zu genau einer Session und einem Akteur. Für den Menschen, der den Chat beginnt, zählt der angenommene erste Auftrag. Bei einem hinzugezogenen Agenten zählt die Bestätigung des Beitritts. Je Akteur gibt es in derselben Session höchstens eine aktive Beteiligung.
+
+Jede Beteiligung hat einen belegten Beginn und gegebenenfalls ein Ende. Ein erneuter Beitritt nach einem Austritt beginnt einen neuen Zeitraum. Eine verspätete Bestätigung des alten Beitritts darf die Teilnahme nicht wiederherstellen. Der [Ablauf](datenfluesse.md#teilnehmer-anzeigen) trennt diese Nachweise vom Nachrichtentext.
+
+**Teilnahme und Zugriffsrecht.** Die Teilnehmerliste dokumentiert Beteiligung. Ob jemand lesen, antworten, einen Lauf starten oder eine Freigabe erteilen darf, prüft das Tor für jede Aktion. Der Beitritt allein gibt Noah keinen Zugriff auf frühere Nachrichten.
+
+**Ein Faden mit mehreren Agenten.** Mia und Noah sind im selben Inbox-Faden. Mias Session und Noahs Session haben je eine eigene Kennung und einen festen Owner. Die Teilnehmer des Fadens werden nicht pauschal in jede Session kopiert. Für den Chat zählen nur dort belegte Beteiligungen. Noah antwortet aus seiner eigenen Session. Eine solche Antwort überschreibt Mias Verlauf nicht.
 
 ### Wenn ein anderer Agent übernehmen soll
 

@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T13:18:19.848Z"
+updated_at: "2027-01-01T13:32:06.930Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,7 +27,7 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "f3acc6e745f2a0d83cdade99ff299d1c3c265fe6"
+  head_sha: "cd6c548118a299623d9b4951a8df3f28ae39e6f8"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 22
     failing_names: []
-  additions: 739
+  additions: 762
   deletions: 0
   changed_files: 7
-  commits: 4
+  commits: 5
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T13:08:52Z"
+  updated_at: "2027-01-01T13:25:47Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T13:18:19.848Z"
+  synced_at: "2027-01-01T13:32:06.930Z"
 features:
   - "remote-control"
 ---
@@ -87,7 +87,13 @@ flowchart TD
 
 [Überblick](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart.md) · [Bildschirm](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md) · [Anwendungsfälle](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/anwendungsfaelle.md) · [Datenmodell](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md) · [Architektur](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md) · [Datenflüsse](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenfluesse.md)
 
-**Session-Modell im Review.** [Owner, Teilnehmer und Zuordnung](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) erklären, welcher Agent den Chat führt, wer beteiligt ist und wo der Chat erscheint. [Neue Zuordnungen](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Owner `minimap` möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar. Der [Abgleich mit dem Session-Dienst](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) bezieht sich auf die [Rückfrage in PR 30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555).
+**Session-Modell im Review**
+
+- Der [Owner](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag fest. Ohne Auswahl ist es Minimap.
+- [Teilnehmer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) wie Noah erscheinen ab bestätigtem Beitritt zu diesem Chat, auch vor ihrer ersten Nachricht.
+- [Neue Zuordnungen](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Minimap als Owner möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar.
+
+Der [Abgleich mit dem Session-Dienst](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) verknüpft die [Rückfrage zur Lesesicht](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555) und den [Hinweis zu den Starts](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282001375) in PR 30.
 
 ## Tickets
 
@@ -99,6 +105,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - Einen Auftrag schreiben, bevor der Überblick vorliegt. Der ruhende Composer hat eine Zeile.
 - Einen Minimap-Chat bei Mia öffnen und antworten. Danach die Zuordnung lösen. Der bisherige Owner und der Verlauf bleiben erhalten.
 - Im Menü eines Mia-Chats fehlt „An einen Agenten hängen“. Hat der Chat eine alte Ablage bei Noah, lässt sich nur diese lösen. Mia bleibt Owner.
+- Noah zu „Mobile Suche“ einladen. Die Teilnehmerliste vor und nach der Bestätigung vergleichen, solange er noch nichts geschrieben hat. Mias zweiten Chat zur Kontrolle öffnen.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
 
@@ -114,7 +121,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Für Reviewer</summary>
 
 - Drei Textskizzen für den ersten Aufruf, die Rückkehr und ein leeres Projekt.
-- Elf Anforderungen mit sechs Alltagssituationen und 17 Gegenproben.
+- Elf Anforderungen mit sechs Alltagssituationen und 18 Gegenproben.
 - Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
 - Session mit festem Owner nach ADR 0066 und 0067. Beteiligung und lösbare Zuordnung zur Anzeige bleiben davon getrennt.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
@@ -128,8 +135,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Checks auf dem letzten Commit</summary>
 
 - `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst elf Anforderungen. Die Zuordnung zu Umsetzungstickets und die Freigaben bleiben offen.
-- 45 bestehende Tests für Gruppierung, Zuordnung und Ablage bestanden. Sie prüfen das bisherige Verhalten. Die zusätzlichen Fälle F18 bis F23 dienen dem Designreview.
-- Die Links, sechs Diagramme und die Zuordnung aller 23 Anwendungsfälle zu den Anforderungen sind am Entwurf geprüft.
+- 45 bestehende Tests zur Zuordnung und 49 zur Inbox bestanden. Ein Test für lange Nachrichten überschritt im parallelen Lauf das Zeitlimit. Mit einem Testprozess bestanden alle 49 mit unverändertem Zeitlimit. F18 bis F24 sind Prüffälle für den Entwurf.
+- Die Links, sechs Diagramme und die Zuordnung aller 24 Anwendungsfälle zu den Anforderungen sind am Entwurf geprüft.
 - Laufende [Prüfungen des Drafts](https://github.com/Luis85/Minimap-Fork/pull/28/checks). Ein Produkttest auf dem iPhone gehört nicht zu diesem Entwurf.
 
 </details>
@@ -140,3 +147,4 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 
 - 2027-01-01 · Luis85 · Fortgesetzt in der Stufe `design`. Owner, Teilnehmer und nachträgliche Zuordnung im Datenmodell getrennt. [Abgleich zu sessions/105](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555) angefragt. Keine Übergabe an die Umsetzung.
 - 2027-01-01 · Luis85 · Neue Zuordnungen auf Chats mit Standard-Owner `minimap` begrenzt. Bestehende Ablagen bleiben sichtbar und lösbar. F21 bis F23 beschreiben die Prüfung im Entwurf.
+- 2027-01-01 · Luis85 · Teilnahme ab bestätigtem Beitritt zur konkreten Session festgelegt. F19 und F24 prüfen die Anzeige vor dem ersten Beitrag und nach einem Austritt.

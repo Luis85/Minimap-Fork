@@ -106,6 +106,13 @@ Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/s
 | Start bestätigt, PR-Verknüpfung fehlt (`unlinked`) | Bereits gestarteten Chat übernehmen. Nur den Bezug nach erneuter Prüfung reparieren. | „Chat gestartet · Verknüpfung fehlt“. Kein zweiter Start. |
 | Erfolg, aber inzwischen weitergeschrieben oder Projekt gewechselt | Nur die gesendete Revision quittieren. Kein Ansichtswechsel im neuen Projekt. | Folgeentwurf und aktuelles Ziel bleiben erhalten. |
 
+## Teilnehmer anzeigen
+
+1. **Einladung.** Der gewählte Chat hat eine eindeutige Session-Kennung. Eine Einladung, eine Erwähnung oder die Mitgliedschaft in einem Inbox-Faden fügt der Teilnehmerliste dieses Chats niemanden hinzu.
+2. **Bestätigung.** Der Rechner ordnet den [bestätigten Beitritt](datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) der richtigen Session und dem richtigen Akteur zu. Berechtigte Ansichten zeigen Noah ab diesem Stand an, auch ohne Beitrag. Die Anzeige benötigt weder einen offenen Lauf noch einen vollständigen Verlauf. Owner, Ablage und Schreibrecht bleiben unberührt.
+3. **Austritt und Wiederverbindung.** Nach dem Austritt verschwindet Noah aus der aktuellen Liste. Vorschlag für die Wiederaufnahme ist, je Session den letzten bestätigten Stand erneut zu lesen. Doppelte oder überholte Meldungen dürfen ihn nicht zurücksetzen. Nur ein neuer bestätigter Beitritt macht Noah wieder zum Teilnehmer.
+4. **Beiträge.** Eine Antwort aus Noahs Session bleibt ihm als Urheber zugeordnet. Die Teilnahme allein löst keine Nachricht und keinen Agentenlauf aus. Sie erzeugt keinen weiteren Eintrag unter „Letzte Sessions“.
+
 ## Zuordnen und fortsetzen
 
 1. **Aktion anbieten.** Der Rechner ermittelt für jede Session die [zulässige Aktion](datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) aus dem Recht zum Ordnen, dem belegten Owner und der vorhandenen Ablage. Das Handy verwendet sie im Chatmenü und bei der Mehrfachauswahl. „Bei Mia“ allein sagt nichts darüber aus, ob es eine lösbare Zuordnung gibt.
