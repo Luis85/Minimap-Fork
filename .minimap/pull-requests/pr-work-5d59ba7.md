@@ -90,6 +90,12 @@ Lokale Auswertung vom 01.01.2027 auf Basis von main (5f8ed821fb). Die Werte hän
 
 Unter **Typen → System** von Bereichen bis zu Typen navigieren. Eine Kante öffnet die zugrunde liegenden Bezüge. Auf **Ähnlichkeit** umschalten und nach `TreePress` suchen. Übereinstimmungen sind Prüfaufträge. Die Auswertung vergleicht explizite Signaturen und trifft keine Aussage über fachliche Gleichheit.
 
+Im untersuchten Stand bilden 88 identische und 78 ähnliche Paare 55 Familien. Die Architekturprüfung empfiehlt vier Zusammenführungen, 31 Prüfungen eines gemeinsamen Kerns und 131 getrennte Verträge. Neue Signaturen erhalten eine eigene Prüfung. Mit `npm run --silent inspector:advice -- --priority P1` die ersten Kandidaten am Snapshot prüfen.
+
+![Typfamilien nach Priorität](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/families.png)
+
+Der [Workflow System-Inspector](https://github.com/Luis85/Minimap-Fork/blob/work/.github/workflows/inspector.yml) läuft nach Übernahme der Workflow-Datei auf main von MichaelKayos/Minimap sowie montags um 06:41 UTC. Der Fork unterstützt manuelle Läufe auf main. Die Artefakte enthalten keine lokalen Journale.
+
 ![Gesamtgraph](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/graph.png)
 
 ![Ähnlichkeitsgraph](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/pairs.png)
