@@ -67,7 +67,7 @@ github:
 
 **Nutzen** – Ein überlebender Agent kann noch schreiben. Das zuständige Fenster warnt vor zwei gleichzeitigen Schreibern.
 
-**Outcome** – Ohne Bestätigung bleibt die Session gesperrt. Ein nachweislich ruhender Chat öffnet ohne Nachfrage.
+**Outcome** – Ohne Bestätigung bleibt die Session gesperrt. Ein ruhender Chat ohne Schreiber öffnet ohne Nachfrage. Hielt der angebundene Chat beim Absturz noch das Schreibrecht, sperrt ihn das Register zunächst. Bestätigt der Verlauf beim Laden einen abgeschlossenen Lauf und einen freien Chat, entfällt die Rückfrage.
 
 **Vorhaben** – neben der Roadmap
 
@@ -78,6 +78,12 @@ github:
 ## Von Hand prüfen
 
 Einen laufenden nativen Chat nach Kernabsturz öffnen. Erst ablehnen und den gesperrten Zustand prüfen, dann im zuständigen Fenster bestätigen. Einen ruhenden Chat zum Vergleich öffnen.
+
+## Wiederanlauf
+
+Ist der letzte Lauf im Verlauf unbekannt und fehlt ein bestätigtes Ende im Register, bleibt der Chat gesperrt. Die Entscheidung muss sich speichern lassen. Bei einer unlesbaren Registerdatei oder einem ungültigen Format bleibt die Sperre bestehen.
+
+Die Tests prüfen den Gerätezugang, die CLI, MCP über HTTP und stdio sowie die Wiederverwendung durch einen Workflow. Der Autopilot hat keinen eigenen Weg zum Fortsetzen eines nativen Chats. Seine Berechtigungsprüfung verweigert `sessions.send` auch nach der Klärung.
 
 ## Prüfung
 
