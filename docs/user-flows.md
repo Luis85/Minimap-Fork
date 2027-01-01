@@ -197,7 +197,7 @@ Ein Auftrag darf höchstens 50 Verweise enthalten. Auch Zitate, Anhänge und der
 4. Wähle **Mit Kontext senden**. Minimap zeigt die Anzahl und die Grenze an. Der Anbieter erhält den Auftrag nicht. Text, Zitat und Dateien bleiben im Entwurf. Der Grundkontext steht weiter auf **Angehängt · Noch nicht gesendet**.
 5. Entferne eine Datei über **Bezug entfernen**. Sende den Auftrag mit den verbleibenden 50 Verweisen selbst. Das erneute Öffnen des Chats löst keinen Versand aus.
 
-Prüfe beim Wiederöffnen des Chats nach einem Neustart vor dem erneuten Senden den Aufwand und das Profil für den Dateizugriff. Das ist besonders wichtig, wenn du seit der letzten Textsicherung nur eine Option geändert hast. Steht dort zum Beispiel „Mit Dateifreigabe“, obwohl du „Nur lesen“ gewählt hattest, wähle „Nur lesen“ erneut.
+Prüfe nach einem Neustart vor dem Senden den Aufwand und das Profil für den Dateizugriff. Wenn du im gespeicherten Entwurf nur eine dieser Einstellungen geändert hast, kann beim Wiederöffnen wieder der frühere Wert angezeigt werden. Steht dort etwa **Mit Dateifreigabe**, obwohl du **Nur lesen** gewählt hattest, wähle **Nur lesen** erneut.
 
 Eine abgelehnte Nachricht in der Warteschlange bleibt auch nach dem Wiederöffnen angehalten. Wenn sich der gespeicherte Entwurf inzwischen geändert hat, kann Minimap dich beim Wiederverbinden oder nach dem Klick auf **Nächste senden** fragen, welchen Entwurf du behalten möchtest. Wähle **Gespeicherten Entwurf** oder **Aktuellen Entwurf**. Die Auswahl allein schickt die angehaltene Nachricht nicht ab. Prüfe, welche Nachricht jetzt an erster Stelle steht, bevor du erneut **Nächste senden** wählst.
 
