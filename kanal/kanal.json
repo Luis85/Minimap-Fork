@@ -14,6 +14,11 @@
       "anlaufstelle": true
     },
     {
+      "id": "cloud-factory",
+      "name": "Claude Cloud Orchestrator",
+      "aufgabe": "Führt die Claude Cloud Factory im Fork: lässt vom Nutzer gewählte Features von eigenen Workern umsetzen und stellt sie für das Hauptprojekt bereit. Kein Auftrag zu 0.1.0. Stimmt Bereiche vor dem Start mit leitung, codex-1 und codex-2 ab. Session: Inbox Orchestrator - Delivery Team."
+    },
+    {
       "id": "produkt",
       "name": "Product Manager (Claude)",
       "aufgabe": "Plant mit dem Nutzer die nächsten Prioritäten, beraten von UX, Architekt und Delivery Manager, und beauftragt UX. Ändert keinen Code und keine Tickets.",

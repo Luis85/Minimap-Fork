@@ -4,6 +4,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap: erstes Release a
 
 - `leitung`: Delivery Manager (Claude). Führt die aktuelle Version des Delivery Systems aus und leitet das Delivery Team: plant die Umsetzung mit den Factory Workern, verteilt Aufträge, lässt Lieferungen prüfen und führt zusammen. Direkter Kunde des Product Owners des Delivery Systems.
 - `inbox`: Inbox – Delivery Team (Claude). Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts.
+- `cloud-factory`: Claude Cloud Orchestrator. Führt die Claude Cloud Factory im Fork: lässt vom Nutzer gewählte Features von eigenen Workern umsetzen und stellt sie für das Hauptprojekt bereit. Kein Auftrag zu 0.1.0. Stimmt Bereiche vor dem Start mit leitung, codex-1 und codex-2 ab. Session: Inbox Orchestrator - Delivery Team.
 - `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten, beraten von UX, Architekt und Delivery Manager, und beauftragt UX. Ändert keinen Code und keine Tickets.
 - `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur, liefert Konzepte und berät. Liest nur, ändert keinen Code und keine Tickets.
 - `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode. Pausiert seit dem 28.12., liest nicht mit.
