@@ -18,7 +18,7 @@ Die Wörter hat der Nutzer am 28. Dezember 2026 festgelegt (Wortlaut in remote-c
 ## Abnahmekriterien
 
 - [ ] Ein Entwurf unter `prototype/chat-status/` zeigt alle fünf Lagen in Übersicht (Karten und Tabelle), Session-Baum, Kopf des Chats und Zählern, mit Beispieldaten und der Last von 30 Chats.
-  - Prüfung: review · Bilder hell und dunkel, breit und schmal, Deutsch und Englisch · manual
+  - Prüfung: review · Bilder, breit und schmal, Deutsch und Englisch · manual
 - [ ] Jede Farbe steht neben ihrem Wort. „Wartet“ und das Ende eines Terminals sind beide grau und trotzdem ohne Farbe zu unterscheiden. Kontrast mindestens 4,5 zu 1.
   - Prüfung: review · Messung und Bild in Graustufen · manual
 - [ ] Wird eine Antwort gelesen, wechselt „bereit“ zu „wartet“, ohne dass eine Zeile springt.
@@ -29,3 +29,5 @@ Die Wörter hat der Nutzer am 28. Dezember 2026 festgelegt (Wortlaut in remote-c
   - Prüfung: review · Abgleich mit 116 und remote-control/346 · manual
 
 ## Comments
+
+- 2027-01-01, UX Designer: Der Nutzer hat den Beginn freigegeben. Erster Entwurf: [chat-status](../prototype/chat-status/README.md), mit je einem Vorschlag zu den vier offenen Fragen. Seine Antworten stehen aus, darum ist noch kein Kriterium abgehakt. Helle Bilder entfallen, die App hat nur ein dunkles Design.
