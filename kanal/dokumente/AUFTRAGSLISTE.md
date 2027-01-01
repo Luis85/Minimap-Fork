@@ -35,6 +35,7 @@ Stand 01.01.2027, 20:55 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
 | Drei kleine Befunde aus der Prüfung von #472 (Rückgängig ohne Verknüpfungen, unlesbare Belegdatei, Beispielprofil von main) | Merge von #472, danach lege ich die Tickets an |
+| Neuer Befund, Bereich performance: Beim Start der App steht der Hauptprozess einmal gut eine Sekunde (1.119 und 1.143 ms in zwei von drei Starts, Kopie eines Profils mit 33 Chatdateien, #472 auf c2cecd9669; dabei liefen chats.load, store.session-register.write, store.environments.read) | Merge von #472, dann lege ich das Ticket an; erstes Kriterium ist der Vergleich mit dem Stand davor |
 | dateien/97 | dateien/96, dazu drei neue Kriterien aus der Prüfung von #44 (Abo endet mit Signal oder Recht, Obergrenze für Wächter, Pfad zuerst prüfen), die ich nach #472 eintrage |
 | dateien/96 | Merge von Fork #44 |
 | remote-control/510, 366, 311 | Antwort von remote-control, ob eure Umsetzung sie baut |
