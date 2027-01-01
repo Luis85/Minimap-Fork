@@ -13,7 +13,7 @@ branch: "feature/produktvision"
 base: "main"
 worktree: ".claude/worktrees/feature-produktvision"
 created_at: "2027-01-01T15:46:02.741Z"
-updated_at: "2027-01-01T15:56:10.952Z"
+updated_at: "2027-01-01T16:17:21.430Z"
 github:
   number: 36
   url: "https://github.com/Luis85/Minimap-Fork/pull/36"
@@ -27,7 +27,7 @@ github:
     - "stage:ideation"
     - "claimed"
   milestone: null
-  head_sha: "c23e63c48391c4a4da3efcdf1e3aa4f69c93f07c"
+  head_sha: "cafa231cef0ae6d29d92c3bf5a2355ff11dededa"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -41,20 +41,20 @@ github:
     passing: 2
     failing: 0
     pending: 0
-    skipped: 42
+    skipped: 22
     failing_names: []
-  additions: 67
+  additions: 116
   deletions: 0
-  changed_files: 1
-  commits: 1
+  changed_files: 2
+  commits: 2
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T15:50:29Z"
-  updated_at: "2027-01-01T15:51:32Z"
+  updated_at: "2027-01-01T16:11:32Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T15:56:10.952Z"
+  synced_at: "2027-01-01T16:17:21.430Z"
 ---
 
 # Produktvision für Minimap festhalten
@@ -63,11 +63,11 @@ github:
 
 ## Worum es geht
 
-**Was:** Eine kurze Produktvision beschreibt, wie Menschen mit Minimap und ihren KI-Agenten Software entwickeln.
+**Was:** Die Vision positioniert Minimap als Orchestrator für die gesamte Produktentwicklung, von der ersten Idee bis zum fertigen Produkt. Sie richtet sich auch an alle, die ihren Arbeitsalltag mit KI-Agenten vereinfachen wollen.
 
-**Nutzen:** Wer neu ins Projekt kommt, kann die gemeinsame Richtung nachlesen, ohne sich durch einzelne Konzepte zu arbeiten.
+**Nutzen:** Wer einen Arbeitsablauf für Minimap entwirft, hat eine klare Leitlinie. KI-Agenten sollen ihn ausführen können, Menschen sollen jederzeit selbst übernehmen können.
 
-**Outcome:** Annahme – nach einmaligem Lesen lässt sich in eigenen Worten erklären, was Minimap koordiniert und was der Mensch entscheidet.
+**Outcome:** Annahme – nach einmaligem Lesen lässt sich erklären, für wen Minimap gedacht ist und wie man damit lokal, mit frei gewähltem KI-Anbieter oder ganz ohne KI arbeiten kann.
 
 **Vorhaben:** Agenten und Mensch arbeiten über Minimap zusammen
 
@@ -77,7 +77,9 @@ Keine. Der Entwurf umfasst nur Dokumentation.
 
 ## Von Hand prüfen
 
-Die Vision für sich lesen. Wird klar, wie ich eine Idee einbringe, unterwegs weiterarbeite und das Ergebnis freigebe?
+- Ist die Vision für Menschen verständlich, die ein digitales Produkt entwickeln oder alltägliche Arbeit vereinfachen möchten?
+- Wird klar, dass jeder Ablauf zuerst für KI-Agenten gedacht ist und Menschen jederzeit übernehmen können?
+- Sind lokaler Betrieb, freie Anbieterwahl und die Nutzung ohne KI jeweils erkennbar?
 
 ## Offen
 
@@ -88,7 +90,7 @@ Den Wortlaut der Vision gemeinsam abstimmen.
 <details>
 <summary>Für Reviewer</summary>
 
-- [VISION.md](https://github.com/Luis85/Minimap-Fork/blob/feature/produktvision/VISION.md) bündelt das Zielbild im Projekt-Root.
+- [VISION.md](https://github.com/Luis85/Minimap-Fork/blob/feature/produktvision/VISION.md) beschreibt das Zielbild in 60 Wörtern.
 - README, Produktbeschreibung und Anwendung bleiben unverändert.
 
 </details>
@@ -98,9 +100,8 @@ Den Wortlaut der Vision gemeinsam abstimmen.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- Die Vision steht für sich und umfasst 52 Wörter ohne Überschrift.
-- `npm run check:fast`, `npm run quality:change` und `npm run check:push` prüfen den lokalen Stand.
-- [GitHub-Prüfungen für den aktuellen Entwurf](https://github.com/Luis85/Minimap-Fork/pull/36/checks)
+- Die Vision enthält eine Überschrift, einen Leitsatz und drei kurze Absätze.
+- [GitHub-Prüfungen zum aktuellen Entwurf](https://github.com/Luis85/Minimap-Fork/pull/36/checks)
 
 </details>
 

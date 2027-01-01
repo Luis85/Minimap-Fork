@@ -1,7 +1,9 @@
 # Produktvision für Minimap
 
-**Mit Minimap entwickelst du Software im Gespräch.**
+**Minimap orchestriert die gesamte Produktentwicklung – von der ersten Idee bis zum fertigen Produkt.**
 
-Du beschreibst deine Idee im Projektchat. Minimap koordiniert deine KI-Agenten und legt dir ein geprüftes Ergebnis zur Freigabe vor.
+Minimap ist für alle, die digitale Produkte entwickeln oder ihren Arbeitsalltag mit KI-Agenten vereinfachen wollen.
 
-Was du am Rechner beginnst, setzt du am Handy fort. Im selben Gespräch siehst du sofort, was sich getan hat und wo deine Entscheidung gefragt ist.
+Wir gestalten jeden Arbeitsablauf zuerst für KI-Agenten. Du kannst jederzeit einzelne Schritte oder den gesamten Ablauf selbst übernehmen.
+
+Minimap läuft lokal. Du wählst deinen KI-Anbieter frei oder arbeitest ganz ohne KI.
