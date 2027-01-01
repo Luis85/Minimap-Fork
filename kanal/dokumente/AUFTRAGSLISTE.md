@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers.
 
-Stand 01.01.2027, 20:40 UTC. Das Hauptprojekt nimmt Lieferungen erst nach MichaelKayos/Minimap#471, #469 und #472 wieder an; bauen geht vorher.
+Stand 01.01.2027, 20:45 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428 frei ist. Seine Tickets kommen nach oben, sobald sie baubar sind; zurzeit ist es noch keines, siehe „Wartet“. Das Hauptprojekt nimmt Lieferungen erst nach MichaelKayos/Minimap#471, #469 und #472 wieder an; bauen geht vorher.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -23,16 +23,17 @@ Stand 01.01.2027, 20:40 UTC. Das Hauptprojekt nimmt Lieferungen erst nach Michae
 | agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 | Cloud Factory, unabhängige Prüfung läuft |
 | dateien/95 | Fork #44, gebaut, CI wartet | umsetzung |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
-| sessions/108, Nachträge 1 und 2 | Fork #46, der zweite folgt | codex-1 |
+| sessions/108, Nachträge 1 und 2 | Fork #46 und #48, zur Gegenprüfung | codex-1 |
 
 ## Wartet
 
 | Ticket | Worauf |
 | --- | --- |
-| workflow-board/101 (Folge einzelner Tickets, bisher remote-control/541) | Ablage vom Architekten |
-| remote-control/314 und 540 | gemeinsamer Entwurf von UX |
-| delivery-system/44, 37, 45 | Ausarbeitung durch delivery-system |
+| **Factory-Ziel:** workflow-board/101 (Folge einzelner Tickets, bisher remote-control/541) | Ablage vom Architekten, angefragt |
+| **Factory-Ziel:** remote-control/314 und 540 | gemeinsamer Entwurf von UX |
+| **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
+| Drei kleine Befunde aus der Prüfung von #472 (Rückgängig ohne Verknüpfungen, unlesbare Belegdatei, Beispielprofil von main) | Merge von #472, danach lege ich die Tickets an |
 | dateien/96 | Merge von Fork #44 |
 | remote-control/510, 366, 311 | Antwort von remote-control, ob eure Umsetzung sie baut |
 | always-on-agents/32, 34; remote-control/322 | Entscheidung F1 des Nutzers (Fork #43) |
