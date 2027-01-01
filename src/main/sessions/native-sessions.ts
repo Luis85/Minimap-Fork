@@ -80,8 +80,6 @@ export function createNativeSessions(
   const { save, saveAll, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
   observers.observe(logs.observe)
-  const drafts = sessionDrafts(store, sessionRegister, find, save, overview.changed, () => disposed)
-  observers.observe(drafts.started)
   function write(entry: NativeEntry): NativeReply<true> {
     if (drafts.pending(entry)) return { value: true }
     return held.write(entry, () => retainTimings(entry, logs.enabled()))
@@ -135,6 +133,8 @@ export function createNativeSessions(
   const changed = (root: AbsolutePath) => overview.changed(root)
   const shelf = nativeArchive(registry, ({ entry }) => save(entry), remove, changed)
 
+  const drafts = sessionDrafts(store, sessionRegister, find, save, changed, () => disposed)
+  observers.observe(drafts.started)
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
     return 'reason' in entries ? entries : { value: entries.value.map((entry) => entry.conversation.snapshot) }
