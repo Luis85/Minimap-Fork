@@ -14,7 +14,7 @@ Das ist der Teil von remote-control/314 ohne Oberfläche, damit Autopilot und Um
 
 ## Ablage
 
-Empfehlung des Solution Architekten vom 1. Januar 2027, hier übernommen: eine eigene Datei `.minimap/ticket-order.json` mit `version` und einer Liste `tickets`, je Zeile ein Eintrag `<bereich>/<nn>`. Darin steht nur, was jemand ausdrücklich geordnet hat; keine Stände, keine Umsetzer.
+**Entschieden vom Nutzer am 1. Januar 2027** („ok“ gegenüber dem Solution Architekten): Die Folge liegt in einer eigenen Datei unter `.minimap/`. Name, Form und die Regeln unten sind die Empfehlung des Architekten: `.minimap/ticket-order.json` mit `version` und einer Liste `tickets`, je Zeile ein Eintrag `<bereich>/<nn>`. Darin steht nur, was jemand ausdrücklich geordnet hat; keine Stände, keine Umsetzer.
 
 - **Nicht in `workflow.json`:** Die Folge ändert sich täglich, Spalten und Prompts selten. Eine gemeinsame Datei vermehrt Konflikte und Abweisungen wie in remote-control/327, und „ordnen“ ließe sich schlechter von „konfigurieren“ trennen.
 - **Nicht im Ticket:** Umordnen träfe Dateien, die gerade in Ticket-Branches bearbeitet werden, und jeder Branch hätte einen anderen Rang.
@@ -27,7 +27,7 @@ Regeln:
 4. Erledigte, archivierte und fehlende Tickets überspringt der Leser. Entfernt werden sie erst beim nächsten Ordnen.
 5. Ist die Datei unlesbar oder von einer neueren Fassung, gilt die heutige Ordnung, und Minimap sagt es. Überschrieben wird sie nicht.
 
-**Mit dem Bau** kommt ein kurzes ADR, denn es ist ein neues Dateiformat im Projekt. Nummer beim Anlegen prüfen, 0073 ist im Zweig von Fork #30 vergeben.
+**Mit dem Bau** kommt ein kurzes ADR, denn es ist ein neues Dateiformat im Projekt. Der Delivery Manager hat dafür die Nummer 0074 vergeben; der Architekt liest den Entwurf gegen.
 
 **Grenze:** Ordnen schreibt eine uncommittete Datei; eine Cloud-Session sieht sie erst nach Commit und Push. Bis das gelöst ist, bleibt für die Factories die Auftragsliste im Kanal maßgeblich. Ansicht und Ziehen am Handy gehören zu remote-control/314. Die reine Ordnung liegt in `src/shared/autopilot/`; den Anschluss in `src/main/autopilot/` vorher mit Codex 1 absprechen (Fork #40).
 

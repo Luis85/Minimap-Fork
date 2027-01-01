@@ -46,7 +46,7 @@ In die Liste kommt ein Ticket erst, wenn ein Umsetzer ohne Rückfrage beginnen k
 
 - Es sagt, was der Nutzer danach kann, und nennt seine Grenzen.
 - Jedes Kriterium ist prüfbar und hat eine Zeile `Prüfung:`.
-- Status `ready-for-agent`, alle Blocker sind in `main` oder in der genannten Basis.
+- Status `ready-for-agent`, alle Blocker sind in `main` oder in der genannten Basis. Die Inbox prüft das am Code und nicht an der Statuszeile: Vieles ist gebaut und nur noch nicht abgenommen. Ebenso prüft sie, ob das Ticket selbst schon gebaut ist.
 - Bei neuer Oberfläche gibt es einen abgenommenen Entwurf oder die Entscheidung, dass keiner nötig ist.
 - Kein offener Pull Request ändert dieselben Stellen, oder das Ticket sagt, wie man ihm ausweicht.
 - Es passt in einen Pull Request.
@@ -82,7 +82,7 @@ Liegt auf dem Branch schon ein anderer Commit, lehnt Git ab: vergeben, das näch
 
 ## 5. Liefern
 
-- Bauen nach `implement-ticket`, ein Pull Request je Ticket, als Entwurf gegen `main`. Hängen Tickets eng zusammen, nennt die Liste sie als ein Paket.
+- Bauen nach `implement-ticket`, ein Pull Request je Ticket, als Entwurf gegen `main`. Hängen Tickets eng zusammen, nennt die Liste sie als ein Paket. Ein Paket übernimmt genau eine Factory; es steht dort, wo sein oberstes Ticket steht, und wird mit dessen Branch belegt.
 - Jemand, der nicht gebaut hat, prüft einmal. Geht es um Rechte, Zugangsdaten, Datenverlust oder Schreiber an einer Session, prüft jemand mit genau diesem Auftrag. Die Kriterien tragen Belege, das Ticket steht in der Prüfspalte.
 - Der Pull Request nennt unter „Von Hand prüfen“ einen kurzen Weg, auf dem der Nutzer das Ergebnis selbst sieht.
 - CI ist knapp: Pushes bündeln, die volle CI erst, wenn das Ticket fertig ist.
