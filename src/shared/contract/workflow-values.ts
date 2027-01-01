@@ -40,6 +40,7 @@ export const ticket = v.object({
   ),
   references: v.array(v.string()),
   sessions: v.array(sessionId),
+  onlyLinked: v.exactOptional(v.array(sessionId)),
   archivedFrom: v.string(),
   resolvedFrom: v.string(),
   sunsetFrom: v.string(),

@@ -3,7 +3,7 @@ import {
   attentionCounts,
   columnFromStage,
   columnOf,
-  linkedSessions,
+  sessionsAtWork,
   liveSession,
   needsYouFirst,
   nextStart,
@@ -33,7 +33,7 @@ describe('Was dich braucht', () => {
     expect(ticketSessionState(ticket('01', { sessions: ['b-alt', 'a'] }), find)).toBe('needs-you')
     expect(ticketSessionState(ticket('01', { sessions: ['b-alt'] }), find)).toBe('running')
     expect(ticketSessionState(ticket('01', { sessions: ['fehlt'] }), find)).toBe('none')
-    expect(linkedSessions(ticket('01', { sessions: ['b', 'b-alt'] }), find).map(({ id }) => id)).toEqual(['b'])
+    expect(sessionsAtWork(ticket('01', { sessions: ['b', 'b-alt'] }), find).map(({ id }) => id)).toEqual(['b'])
   })
 
   it('zählt „braucht dich“ und „läuft“ getrennt und stellt wartende Karten nach vorn', () => {

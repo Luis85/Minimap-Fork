@@ -9,6 +9,7 @@ import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { provideAgentPlace } from '../../composables/use-agent-draft'
 import { useAsked } from '../../composables/use-asked'
 import { useChatMenu } from '../../composables/use-chat-menu'
 import { useBranches } from '../../composables/use-branches'
@@ -105,7 +106,8 @@ const {
 
 const tree = useBranches(props, view)
 const status = computed(() => view.value?.status ?? props.session.status)
-const locked = computed(() => busy.value || !online.value || props.starting)
+const { sending: addressing } = provideAgentPlace(props.session.id)
+const locked = computed(() => busy.value || !online.value || props.starting || addressing.value)
 const { underway, told } = answers
 const asking = useAsked(view, answers)
 const { request, requestKey, more, guard } = asking

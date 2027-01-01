@@ -17,6 +17,8 @@ import { NO_WORKTREE } from './worktree-choice'
 export interface TicketLink {
   path: string
   stage?: string | undefined
+  /** Von Hand bloß verknüpft (remote-control/536); jeder Start lässt es weg und arbeitet am Ticket. */
+  linked?: true | undefined
 }
 
 /** Das Feature, an das eine neue Session selbst kommt (sessions/54): seine ID. */

@@ -217,6 +217,14 @@ async function readLinked(rest: string, scope: RequestScope) {
   if (!session || !link.success) return scope.finish(400)
   return readSlowly(scope, () => scope.chat.abouts.linked(session, link.output))
 }
+
+/** `rest`: Projekt und Agent, wie `agentLinksPath` sie schreibt. */
+async function readAgentLinks(rest: string, scope: RequestScope) {
+  const [, project, encoded = ''] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,768})$/) ?? []
+  const address = decoded(encoded)
+  if (!project || !address || address.length > 256) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.abouts.ofAgent(project, address))
+}
 /** Leer, wenn die Adresse falsch geschrieben ist. */
 function decoded(part: string): string {
   try {
@@ -266,6 +274,7 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
   [remoteItems.pageTicket, readTicket],
   [remoteItems.linked, readLinked],
+  [remoteItems.agentLinks, readAgentLinks],
   [remoteItems.find, readFound],
   [remoteItems.image, readImage],
   [remoteItems.pastPulls, readPast],
