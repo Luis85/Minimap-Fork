@@ -1,6 +1,12 @@
 import { deferred } from '@tests/support/deferred'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
-import { readRoutineReply } from '@src/main/providers'
+import { beginTurn } from '@src/main/sessions'
+import { testSessionRegister } from '@tests/fakes/session-service'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
+import { createProviderPolicy, readRoutineReply } from '@src/main/providers'
 import { createStateSource } from '@src/main/page/state-source'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
@@ -439,4 +445,48 @@ it('erteilt alten Claude-Aufträgen keinen stillen Projektzugriff', async () => 
   expect((await latest())?.status).toBe('blocked')
   expect(prompts).toEqual([])
   service.dispose()
+})
+
+it('verbindet Ereignis, Protokoll und Agentensession über dieselbe Laufkennung', async () => {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const book = testSessionRegister(file, { error: vi.fn() })
+  const account = v.parse(instanceId, 'claude')
+  const policy = createProviderPolicy(
+    () => [],
+    'posix',
+    account,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    beginTurn(book)
+  )
+  const { service, ticket, latest, publish } = await setup(config, {
+    turnsFor: (id) => ({
+      current: () => true,
+      turns: policy.turns(
+        {
+          async *startTurn(input) {
+            yield { kind: 'session-bound', sessionId: input.session.id }
+            yield { kind: 'result', decision: { kind: 'reply', body: 'Ergebnis' } }
+          }
+        },
+        id,
+        'routine',
+        root
+      )
+    })
+  })
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  const run = await latest()
+  expect(run).toMatchObject({ status: 'done', result: 'Ergebnis' })
+  expect(publish).toHaveBeenCalledWith('routine.completed', expect.objectContaining({ run: run?.id }))
+  const rows = book.read.snapshot().records
+  expect(rows).toMatchObject([
+    { id: run?.id, origin: { agent: SESSION_AGENT_ID, singleTurn: 'routine' }, lifecycle: 'ended', reason: 'exited' }
+  ])
+  expect(JSON.stringify(rows)).not.toContain(config.prompt)
+  service.dispose()
+  book.dispose()
 })

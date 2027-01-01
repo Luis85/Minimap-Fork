@@ -1,3 +1,4 @@
+import { SESSION_AGENT_ID } from '../../shared/agent-api/caller-tokens'
 import { targets } from '../../shared/provider-settings'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { routineProviders, type RoutineConfig, type RoutineRun } from '../../shared/remote/routines'
@@ -98,7 +99,7 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
     session: { kind: 'new', id: sessionId },
     capabilityProfile: request.capabilityProfile,
     ephemeral: true,
-    agentId: config.agent || id,
+    agentId: config.agent || SESSION_AGENT_ID,
     threadId: run.id,
     deliveryId: run.id,
     runId: run.id,

@@ -66,6 +66,7 @@ export const failures = {
     renaming: 'Die Session wird gerade umbenannt.'
   },
   newSession: {
+    storage: 'Session nicht gespeichert. Prüfe freien Speicherplatz und Schreibrechte und starte erneut.',
     workspaceTrust: 'Claude Code verlangt eine Bestätigung für diesen Ordner.',
     unclear:
       'Claude Code meldete keine eindeutige Startkennung. Prüfe laufende Sessions. Die Arbeitskopie bleibt vorsorglich belegt.',

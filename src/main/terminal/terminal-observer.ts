@@ -4,6 +4,7 @@ import type { WindowConnection } from '../ports/connection'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 
 export interface TerminalObserver {
+  canStartSession?(): boolean
   trackSession?(entry: {
     terminalId: TerminalId
     environment: AbsolutePath

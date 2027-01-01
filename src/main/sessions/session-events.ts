@@ -22,7 +22,7 @@ import type { SessionChange } from '../../shared/sessions/session-changes'
 import type { SessionStatus } from '../../shared/session'
 import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
-import type { SessionRegister } from './session-register'
+import type { SessionService } from './session-service'
 import type { NativeEntry } from './native-store'
 
 /** Der Anbieter jeder CLI-Session: `claude agents` listet nur Sessions von Claude Code. */
@@ -59,7 +59,7 @@ interface NativeWatch {
 }
 
 interface SessionEventSources {
-  sessionRegister?: SessionRegister | undefined
+  sessionRegister?: SessionService | undefined
   /** Der Sink; ohne ihn meldet die Quelle nichts. */
   sink: Pick<EventSink, 'publish'> | undefined
   /**
@@ -98,28 +98,23 @@ export function createSessionEvents({
     let silent = from === 'announce'
     function record(status: SessionStatus) {
       const snapshot = current()
-      const row = sessionRegister?.start({
-        handle: snapshot.sessionId,
-        provider: snapshot.providerId,
-        account: snapshot.accountId,
-        kind: 'native',
-        holder: 'core',
-        place: { environment: entry.environment, cwd: entry.cwd ?? entry.environment },
-        own: true,
-        origin: { source: 'app', ...(entry.parentLink && { parent: entry.parentLink.sessionId }) },
-        title: entry.title,
-        createdAt: entry.lastActivity
-      })
-      if (!row) return
-      // Nur ein vollständig gespeicherter, freier Turn bestätigt das Ende eines alten Laufs.
-      if (row.lifecycle === 'unclear' && !(from === 'now' && status === 'free' && snapshot.phase === 'free')) return
-      if (status === 'ended' && snapshot.lastRun?.result.kind === 'unknown' && row.writer)
-        sessionRegister?.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
-      else if (status === 'ended') sessionRegister?.finish(row.id, 'closed')
-      else {
-        sessionRegister?.change(row.id, { lifecycle: 'live', reason: undefined })
-        sessionRegister?.activity(row.id, status)
-      }
+      sessionRegister?.reports.native(
+        {
+          handle: snapshot.sessionId,
+          provider: snapshot.providerId,
+          account: snapshot.accountId,
+          kind: 'native',
+          holder: 'core',
+          place: { environment: entry.environment, cwd: entry.cwd ?? entry.environment },
+          own: true,
+          origin: { source: 'app', ...(entry.parentLink && { parent: entry.parentLink.sessionId }) },
+          title: entry.title,
+          createdAt: entry.lastActivity
+        },
+        status,
+        snapshot.lastRun?.result.kind === 'unknown',
+        from === 'now' && status === 'free' && snapshot.phase === 'free'
+      )
     }
     if (!silent) record(last)
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
@@ -154,14 +149,12 @@ export function createSessionEvents({
       if (cliIgnores?.().includes(change.sessionId)) return
       const origin = { sessionId: change.sessionId, kind: 'cli', provider: CLI_PROVIDER } as const
       if (change.kind === 'ended') {
-        const row = sessionRegister?.get(change.sessionId)
-        if (row?.backend.handles.at(-1) === change.sessionId && row.holder === 'external')
-          sessionRegister?.finish(row.id, 'exited')
+        sessionRegister?.reports.unlisted(change.sessionId)
         return ended(origin)
       }
       const environment = cwd === undefined ? undefined : environmentOfCwd(cwd, environments())
       if (environment && cwd)
-        sessionRegister?.project(environment, {
+        sessionRegister?.reports.listed(environment, {
           id: change.sessionId,
           cwd,
           status: change.status,

@@ -1,8 +1,7 @@
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { parse } from 'valibot'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
-import { createSessionRegister } from '@src/main/sessions'
-import { createSessionOwnership } from '@src/main/providers'
+import { testSessionRegister } from '@tests/fakes/session-service'
 import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -15,10 +14,8 @@ import { sid } from '@tests/fakes/session-id'
 
 const root = absolutePath('/repo')
 function setup(mode: 'complete' | 'wait' = 'complete') {
-  const book = createSessionRegister(
-    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
-    { error: vi.fn() }
-  )
+  const update = vi.fn<Parameters<typeof testSessionRegister>[0]['update']>(() => ({ ok: true }))
+  const book = testSessionRegister({ read: () => ({ ok: true, value: undefined }), update }, { error: vi.fn() })
   const provider = fakeNativeProvider(mode)
   const folders = createNativeFolders({
     platform: 'posix',
@@ -29,16 +26,10 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     reserve: () => ({ dispose: vi.fn() })
   })
   const accountStop = vi.fn<() => 'account-off' | undefined>()
-  const native = testSessions(
-    nativeAppData(),
-    provider,
-    folders,
-    undefined,
-    undefined,
-    createSessionOwnership(book),
-    [],
-    { sessionRegister: book, accountStop }
-  )
+  const native = testSessions(nativeAppData(), provider, folders, undefined, undefined, book.ownership, [], {
+    sessionRegister: book,
+    accountStop
+  })
   onTestFinished(() => native.dispose())
   const start = vi.spyOn(provider, 'start')
   const sessionHistory = vi.fn().mockResolvedValue({ value: [] })
@@ -55,6 +46,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     stop,
     dependencies: {
       ...base,
+      terminals: { ...base.terminals, canStartSession: book.commands.canStart },
       platform: { id: 'linux' },
       files: memoryFiles({ README: 'hi' }),
       worktrees: {
@@ -90,6 +82,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
       new AbortController().signal
     )
   return {
+    update,
     provider,
     needsApproval,
     stop,
@@ -233,4 +226,15 @@ it('lässt die Wiederholung weiterlaufen, wenn der erste Aufrufer weg ist', asyn
   expect(await one).toEqual({ reason: 'unavailable' })
   expect(await two).toHaveProperty('value.session')
   expect(start).toHaveBeenCalledOnce()
+})
+
+it.each(['native', 'terminal'])('blockiert %s nur solange das Register nicht speichert', async (kind) => {
+  const { provider, update, launch, run } = setup()
+  const open = vi.spyOn(provider, 'open')
+  const args = kind === 'terminal' ? { kind, provider: 'claude' } : {}
+  update.mockReturnValueOnce({ ok: false, reason: 'io' })
+  expect(await launch(undefined, args)).toHaveProperty('reason')
+  expect(open).not.toHaveBeenCalled()
+  expect(run).not.toHaveBeenCalled()
+  expect(await launch(undefined, args)).toHaveProperty('value')
 })

@@ -55,6 +55,7 @@ export const failures: FailuresMessages = {
     renaming: 'The session is being renamed.'
   },
   newSession: {
+    storage: 'Session not saved. Check free space and write permissions, then try again.',
     workspaceTrust: 'Claude Code wants you to confirm that you trust this folder.',
     unclear:
       'Claude Code did not report a unique launch ID. Check running sessions. The working directory stays reserved as a precaution.',

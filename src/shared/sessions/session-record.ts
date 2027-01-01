@@ -31,7 +31,7 @@ const sessionRecord = v.object({
   }),
   place: v.object({ environment: cwd, cwd, worktree: v.optional(cwd) }),
   origin: v.object({
-    singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review', 'commit'])),
+    singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review', 'commit', 'routine'])),
     catalogStart: v.optional(v.boolean()),
     request: v.optional(identifier),
     startedFrom: v.optional(sessionIdSchema),

@@ -7,11 +7,12 @@ import type { AgentTurns } from './agent-provider'
 
 export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought' | 'routine'
 export type BeginTurn = (
-  source: Exclude<TurnSource, 'routine'>,
+  source: TurnSource,
   provider: string,
   cwd: AbsolutePath,
-  environment?: AbsolutePath
-) => (reason: SessionEndReason) => void
+  environment?: AbsolutePath,
+  turn?: Pick<TurnInput, 'agentId' | 'session' | 'ephemeral'>
+) => ((reason: SessionEndReason) => void) | { reason: 'storage' | 'busy' }
 
 function wrongBinding(source: TurnSource, session: TurnInput['session'], id: string, bound: boolean) {
   if ((session.kind === 'resume' || source === 'assistant') && session.id !== id) return true
@@ -53,8 +54,17 @@ export function harnessTurn(
   if (!binding) return turns.startTurn(input, signal)
   return tracked(binding)
 
-  async function* tracked({ begin, source, provider, environment }: NonNullable<typeof binding>) {
-    const finish = begin(source === 'routine' ? 'assistant' : source, provider, input.cwd, environment)
+  async function* tracked({
+    begin,
+    source,
+    provider,
+    environment
+  }: NonNullable<typeof binding>): AsyncGenerator<TurnEvent> {
+    const finish = begin(source, provider, input.cwd, environment, input)
+    if (typeof finish !== 'function') {
+      yield { kind: 'failure', reason: finish.reason === 'busy' ? 'session-busy' : 'failed' }
+      return
+    }
     let bound = false
     let reason: SessionEndReason = 'connection-lost'
     try {

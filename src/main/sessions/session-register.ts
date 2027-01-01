@@ -10,7 +10,7 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
-import { startedRecord, type SessionStart } from './session-start'
+import { startedRecord, type SessionChange, type SessionStart } from './session-start'
 import { mergeRows, savedIds, storedRows } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
@@ -18,23 +18,6 @@ import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
-type Change = Partial<
-  Pick<
-    SessionRecord,
-    | 'title'
-    | 'activity'
-    | 'lifecycle'
-    | 'reason'
-    | 'writer'
-    | 'fence'
-    | 'observers'
-    | 'backend'
-    | 'origin'
-    | 'own'
-    | 'place'
-    | 'holder'
-  >
->
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
@@ -123,9 +106,10 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     return row.origin.singleTurn && interrupted.get(row.id) === row.seq ? afterRestart(row) : row
   }
 
-  function flush() {
+  function flush(force = false) {
     scheduled = false
-    if ((!dirty.size && !compact) || !writable) return
+    if (!writable) return false
+    if (!force && !dirty.size && !compact) return true
     let removed: SessionRecord[] = []
     let standIns: SessionRecord[] = []
     let refused: ReturnType<typeof mergeRows>['refused'] = []
@@ -161,23 +145,24 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       }
       oldest = retentionFloor(records.values())
     } else log.error('sessions.register', written.reason)
+    return written.ok && !refused.length
   }
   function schedule() {
     if (scheduled) return
     scheduled = true
     queueMicrotask(flush)
   }
-  function publish(value: SessionRecord, persist: boolean) {
+  function publish(value: SessionRecord, persist: boolean, defer = false) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
     index(row)
     if (persist && writable) {
       dirty.add(row.id)
       schedule()
     }
-    changes.emit(row)
+    if (!defer) changes.emit(row)
     return row
   }
-  function change(id: SessionId, patch: Change, persist = true) {
+  function change(id: SessionId, patch: SessionChange, persist = true) {
     const before = get(id)
     if (!before || unread.has(before.id)) return before
     const row = { ...before, ...patch }
@@ -196,7 +181,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       return publish(refreshed, true)
     return found
   }
-  function start(input: SessionStart) {
+  function start(input: SessionStart, defer = false) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
     if (found) {
@@ -206,7 +191,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    return publish(startedRecord(input, { id, writer, at: now() }), true)
+    return publish(startedRecord(input, { id, writer, at: now() }), true, defer)
   }
   function moved(id: SessionId, handle: SessionId) {
     const row = get(id)
@@ -384,9 +369,6 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
-  function subscribe(listener: (row: SessionRecord) => void) {
-    return changes.on(listener)
-  }
   return {
     start,
     markWriter,
@@ -399,12 +381,29 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     finish,
     forget,
     activity,
-    subscribe,
+    subscribe: (listener: (row: SessionRecord) => void) => changes.on(listener),
     writable,
     fenceFloor: () => fenceFloor,
     snapshot: () => ({ seq, records: [...records.values()] }),
     name: 'sessions.register',
-    shutdown: flush,
+    commit(id?: SessionId) {
+      if (!flush(true)) return false
+      if (!id) return true
+      const row = get(id)
+      if (!row || !stored.has(id) || unread.has(id)) return false
+      changes.emit(row)
+      return true
+    },
+    discardStart(id: SessionId) {
+      const row = get(id)
+      if (!row || row.lifecycle !== 'starting' || stored.has(id) || unread.has(id)) return
+      dirty.delete(id)
+      if (row.writer) pendingWriters.set(id, row.writer)
+      evict(row)
+    },
+    shutdown() {
+      flush()
+    },
     dispose() {
       changes = createStateSource<[row: SessionRecord]>()
       flush()

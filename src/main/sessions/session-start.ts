@@ -39,3 +39,21 @@ export function startedRecord(
     observers: []
   }
 }
+
+export type SessionChange = Partial<
+  Pick<
+    SessionRecord,
+    | 'title'
+    | 'activity'
+    | 'lifecycle'
+    | 'reason'
+    | 'writer'
+    | 'fence'
+    | 'observers'
+    | 'backend'
+    | 'origin'
+    | 'own'
+    | 'place'
+    | 'holder'
+  >
+>

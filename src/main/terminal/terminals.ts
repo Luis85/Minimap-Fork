@@ -374,6 +374,7 @@ export function createTerminals({
 
   return {
     attachSession,
+    canStartSession: () => ptyParts.canStartSession?.() ?? true,
     beginStart,
     beginResume,
     stopSession,

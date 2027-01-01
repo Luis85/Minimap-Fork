@@ -153,7 +153,7 @@ export function composeSurface(
         served: () => {
           if (platform.id === 'darwin') {
             logout = own(
-              logoutWork(held, core.sessionRegister, () =>
+              logoutWork(held, core.sessionRegister.read, () =>
                 JSON.stringify([opener.openEnvironments(), registry.environmentPages().map(({ page }) => page.id)])
               )
             )
