@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import manifest from '../../../package.json'
-import { asarHeader, withPhonePage } from './asar-header.testutil'
+import { asarHeader } from './asar-header.testutil'
 
 describe('Paket für Apple Silicon', () => {
   let app: string
@@ -21,7 +21,7 @@ describe('Paket für Apple Silicon', () => {
   const check = () =>
     spawnSync(process.execPath, ['scripts/package/check-mac-package.mjs', app], {
       encoding: 'utf8',
-      env: { ...process.env, FORCE_COLOR: '0' }
+      env: { ...process.env, FORCE_COLOR: '0', MINIMAP_RELEASE_BUILD: '' }
     })
 
   beforeEach(() => {
@@ -29,7 +29,14 @@ describe('Paket für Apple Silicon', () => {
     add('MacOS/Minimap')
     // @electron/fuses liest im Framework die Kennung, Version 1 und acht Schalter.
     add(framework, 'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX\x01\x08' + '00001100')
-    add('Resources/app.asar', asarHeader(withPhonePage({ 'index-1.js': {}, 'index-1.css': {} })))
+    const metadata = Buffer.from('{}')
+    const empty = { size: 0, offset: '0' }
+    const assets = { files: { 'index-1.js': empty, 'index-1.css': empty } }
+    const header = asarHeader({
+      'package.json': { offset: '0', size: metadata.length },
+      out: { files: { phone: { files: { 'index.html': empty, assets } } } }
+    })
+    add('Resources/app.asar', Buffer.concat([header, metadata]))
     add('Resources/bin/minimap-inbox')
     add('Resources/bin/minimap')
     add('Resources/licenses/Node-26.15.0.txt')

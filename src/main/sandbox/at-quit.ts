@@ -9,6 +9,7 @@ import type { KeepRefusal } from '../../shared/sandbox/keeping'
 import { sandboxName } from '../../shared/sandbox/name'
 import type { QuitSandbox, QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import type { WindowConnection } from '../ports/connection'
+import type { QuitEffects } from '../ports/quit-effects'
 import type { SandboxChangesOf } from './changes'
 import type { createSandboxDeletion } from './delete'
 import { insideByPath } from './inside'
@@ -62,12 +63,15 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   /** Mit „Löschen“ beantwortet; gilt erst, wenn das Beenden beschlossen ist (`confirm`). */
   let answered: AbsolutePath[] = []
   let agreed: ReadonlySet<AbsolutePath> = new Set()
-  const ending = new AbortController()
+  let ending = new AbortController()
   /** „Abbrechen“ während des Verschiebens; für jedes Verschieben eine neue. */
   let stopping = new AbortController()
   let moving: Promise<unknown> = Promise.resolve()
 
   function withdraw(): void {
+    // Nach abgebrochenem Kernende beginnt eine neue Runde. Alte Dialoge behalten ihr abgebrochenes Signal.
+    ending.abort()
+    ending = new AbortController()
     asked = []
     unlisted = false
     kept = []
@@ -101,16 +105,26 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   /** Ob es beim Beenden um Sandboxes gehen kann; ohne Warten. */
   const isActive = (): boolean => parts.present() && !parts.restarting()
 
-  async function look() {
-    withdraw()
-    if (!isActive()) return rowsFor
+  async function look(isCurrent: () => boolean = () => true) {
+    if (isCurrent()) withdraw()
+    const { signal: round } = ending
+    const current = () => !round.aborted && isCurrent()
+    // Die übrigen Sessions können erst nach der nächsten Rückfrage eintreffen.
+    function currentRows<T extends { cwd: string }>(running: readonly T[]) {
+      return current() ? rowsFor(running) : { rows: [], outside: [...running] }
+    }
+    if (!current() || !isActive()) return currentRows
     const signal = AbortSignal.timeout(limits.lookMs)
     const listed = await untilAborted(all(), signal, undefined)
-    unlisted = listed === undefined
-    asked = (
-      await Promise.all((listed ?? []).filter(({ path }) => !parts.isOrphan(path)).map((one) => entryOf(one, signal)))
-    ).filter((entry) => entry !== undefined)
-    return rowsFor
+    if (!current()) return currentRows
+    const entries = await Promise.all(
+      (listed ?? []).filter(({ path }) => !parts.isOrphan(path)).map((one) => entryOf(one, signal))
+    )
+    if (current()) {
+      unlisted = listed === undefined
+      asked = entries.filter((entry) => entry !== undefined)
+    }
+    return currentRows
   }
 
   /** Die Zeilen, und die Sessions, über die keine entscheidet. Eine Session in einer Zeile zählt dort mit. */
@@ -125,10 +139,25 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     return { rows: asked.map(({ row }) => row), outside }
   }
 
+  async function chooseFor(entry: Entry, page: WindowConnection | null, current: () => boolean): Promise<boolean> {
+    const chosen = await keeping.choosePlace(entry.path, page, current)
+    if (!current()) return false
+    if ('place' in chosen) {
+      kept.push({ entry, place: chosen.place })
+      return true
+    }
+    if ('reason' in chosen && chosen.reason !== 'aborted') await parts.refused(entry.row.name, chosen.reason)
+    return false
+  }
+
   async function choosePlaces(
     answers: readonly QuitSandboxAnswer[] | undefined,
-    page: WindowConnection | null
+    page: WindowConnection | null,
+    valid: () => boolean = () => true
   ): Promise<boolean> {
+    const { signal } = ending
+    const current = () => !signal.aborted && valid()
+    if (!current()) return false
     answered = []
     kept = []
     for (const entry of asked) {
@@ -139,44 +168,87 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
         answered.push(entry.path)
         continue
       }
-      const chosen = await keeping.choosePlace(entry.path, page)
-      if ('place' in chosen) kept.push({ entry, place: chosen.place })
-      else {
-        if ('reason' in chosen && chosen.reason !== 'aborted') await parts.refused(entry.row.name, chosen.reason)
-        return false
-      }
+      if (!(await chooseFor(entry, page, current)) || !current()) return false
     }
     return true
   }
 
   /** Nacheinander: Kopieren auf ein anderes Laufwerk wird nebeneinander nicht schneller. */
-  async function moveAll(): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
-    const signal = AbortSignal.any([ending.signal, stopping.signal])
+  async function moveAll(
+    valid: () => boolean,
+    effects?: QuitEffects
+  ): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
+    const end = ending.signal
+    const signal = AbortSignal.any([end, stopping.signal])
+    // Noch höchstens eine Prüffrist auf die Stopp-Ergebnisse warten, beim Systemende gar nicht.
+    const stopReport = effects && {
+      outcome: effects.session,
+      afterCancel: () => AbortSignal.any([end, AbortSignal.timeout(limits.lookMs)])
+    }
+    // Alle Fenster sofort freigeben. Die bereits gestarteten Stopps liefern ihren Hinweis später.
+    const hide = () => {
+      if (signal.aborted && !end.aborted) effects?.moveCancelled?.()
+      parts.showMoving([])
+    }
+    signal.addEventListener('abort', hide, { once: true })
     try {
       for (const [index, { entry, place }] of kept.entries()) {
-        if (signal.aborted) break
+        if (signal.aborted || !valid()) return 'aborted'
         parts.showMoving(kept.slice(index).map((one) => one.entry.row.name))
-        const result = await keeping.move(entry.path, place, { signal, endOwn: true })
+        const result = await keeping.move(entry.path, place, {
+          signal,
+          endOwn: true,
+          valid,
+          ...(stopReport && { stopReport })
+        })
         if ('reason' in result) return { name: entry.row.name, reason: result.reason }
+        effects?.sandbox('moved')
         parts.moved(entry.path)
       }
       // Auch wenn das letzte beim Abbruch schon fertig wurde: Die App endet dann nicht.
       return signal.aborted ? 'aborted' : undefined
     } finally {
-      parts.showMoving([])
+      signal.removeEventListener('abort', hide)
+      if (!signal.aborted) hide()
     }
   }
 
-  async function moveKept(transition: symbol): Promise<boolean> {
+  async function moveKept(
+    transition: symbol,
+    valid: () => boolean = () => true,
+    effects?: QuitEffects
+  ): Promise<boolean> {
+    const { signal } = ending
+    const current = () => !signal.aborted && valid()
+    if (!current()) return false
     const [first] = kept
     if (!first) return true
     stopping = new AbortController()
     const closed = await parts.closeWindows((folder) => kept.some(({ entry }) => entry.inside(folder)), transition)
-    if (ending.signal.aborted) return false
-    const work = closed ? moveAll() : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
+    if (!current()) {
+      if (!closed) effects?.sandbox('failed')
+      return false
+    }
+    const work = closed
+      ? moveAll(valid, effects)
+      : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
-    const problem = await work
-    if (typeof problem === 'object' && problem.reason !== 'aborted') await parts.refused(problem.name, problem.reason)
+    return finishMove(await work, current, effects)
+  }
+
+  async function finishMove(
+    problem: Awaited<ReturnType<typeof moveAll>>,
+    current: () => boolean,
+    effects?: QuitEffects
+  ): Promise<boolean> {
+    if (typeof problem === 'object' && problem.reason !== 'aborted') {
+      effects?.sandbox('failed')
+      if (current()) await parts.refused(problem.name, problem.reason)
+      return false
+    }
+    if (!current()) return false
+    // Nur „Abbrechen“ beim Verschieben bleibt hier übrig. Ein Umzug kann bereits fertig sein.
+    if (problem) effects?.notify()
     return !problem
   }
 

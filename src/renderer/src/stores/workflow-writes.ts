@@ -7,7 +7,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { PendingLink } from '../../../shared/contract/workflow'
-import { columnOf } from '../../../shared/workflow/board'
+import { columnOf, workingIds } from '../../../shared/workflow/board'
 import type { Feature, ManualStatus, Ticket, BoardTicketChange } from '../../../shared/workflow/model'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
@@ -16,7 +16,8 @@ import { reportError } from '../errors/report-error'
 import { isFeatureLink, type BoardLink, type TicketLink } from '../sessions/dialog-preset'
 import { describeChange, statusLabel } from '../workflow/ticket-words'
 import type { PendingChange } from '../workflow/ticket-view'
-import { samePlace, sessionOwners } from '../workflow/link-ticket'
+import { samePending, withWaiting } from '../../../shared/workflow/pending-links'
+import { relinkSteps, sessionOwners } from '../workflow/link-ticket'
 import { pendingNotice } from '../workflow/workflow-notices'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useSessionsStore } from './sessions'
@@ -24,6 +25,12 @@ import { useWorkflowNavigationStore } from './workflow-navigation'
 import { useWorkflowNoticesStore, type WorkflowNotice } from './workflow-notices'
 import { useWorkflowStateStore } from './workflow-state'
 import type { SessionId } from '../../../shared/brands'
+
+/** Wo und wie ein Ort heißt. */
+interface Place {
+  path: string
+  label: string
+}
 
 export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   const state = useWorkflowStateStore()
@@ -49,11 +56,7 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   const findTicket = (path: string): Ticket | undefined => state.tickets.find((one) => one.path === path)
 
   /** Setzt den Stand eines Tickets sofort, bis der Wächter den Ordner neu gelesen hat. */
-  function replaceTicket(next: Ticket): void {
-    const current = state.snapshot
-    if (!current) return
-    state.snapshot = { ...current, tickets: current.tickets.map((one) => (one.path === next.path ? next : one)) }
-  }
+  const replaceTicket = state.replaceTicket
 
   /** Meldet eine nicht gespeicherte Änderung: in den Details, wenn das Ticket offen ist, sonst unter dem Kopf des Boards. */
   function reportPending(waiting: PendingChange): void {
@@ -209,7 +212,8 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
 
   /** Session-ID ans Ticket, auf Wunsch neue Spalte; ändert sich die Datei gleichzeitig, einmal mit dem neuen Stand. */
   async function ticketLinkWritten(link: TicketLink & { sessionId: SessionId }): Promise<boolean> {
-    const change: BoardTicketChange = { kind: 'linkSession', sessionId: link.sessionId, stage: link.stage }
+    const { sessionId, stage, linked } = link
+    const change: BoardTicketChange = { kind: 'linkSession', sessionId, stage, linked }
     const first = await ticketLinkAttempt(link.path, change)
     return first === 'again' ? (await ticketLinkAttempt(link.path, change)) === 'saved' : first === 'saved'
   }
@@ -245,7 +249,8 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   /** Was sich das Fenster über eine gescheiterte Verknüpfung merkt. */
   function pendingOf(link: BoardLink & { sessionId: SessionId }): PendingLink | undefined {
     if (!isFeatureLink(link)) {
-      return { sessionId: link.sessionId, path: link.path, ...(link.stage ? { stage: link.stage } : {}) }
+      const { sessionId, path, stage, linked } = link
+      return { sessionId, path, ...(stage && { stage }), ...(linked && { linked }) }
     }
     const feature = state.features.find(({ id }) => id === link.feature)
     return feature && { sessionId: link.sessionId, path: feature.path, feature: true }
@@ -262,17 +267,16 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
    * Wiederholen; beim Umhängen (`remember: false`) nicht, denn dort bleibt die
    * alte Verknüpfung stehen und ein späteres Wiederholen hinge sie doppelt an.
    */
-  async function writeLink(link: BoardLink & { sessionId: SessionId }, remember = true): Promise<boolean> {
+  async function writeLink(wished: BoardLink & { sessionId: SessionId }, remember = true): Promise<boolean> {
+    const link = isFeatureLink(wished) ? wished : withWaiting(wished, failedLinks.value)
     const done = isFeatureLink(link)
       ? await featureLinkWritten(link.feature, link.sessionId)
       : await ticketLinkWritten(link)
     if (done) {
-      if (failedLinks.value.some(({ sessionId }) => sessionId === link.sessionId)) {
-        failedLinks.value = failedLinks.value.filter(({ sessionId }) => sessionId !== link.sessionId)
-        api.workflow.forgetLink({ sessionId: link.sessionId })
-      }
-      // Der Hinweis auf die gescheiterte Verknüpfung stimmt nicht mehr.
-      notices.closeKind('link-failed')
+      const place = pendingOf(link)
+      if (place && failedLinks.value.some((one) => samePending(one, place))) discardLink(place)
+      // Der Hinweis auf eine gescheiterte Verknüpfung stimmt nicht mehr, wenn keine mehr wartet.
+      if (!failedLinks.value.length) notices.closeKind('link-failed')
       return true
     }
     const remembered = remember ? pendingOf(link) : undefined
@@ -280,7 +284,7 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
       if (!remember) notices.showNotice(m().workflow.links.relinkFailed)
       return false
     }
-    failedLinks.value = [...failedLinks.value.filter(({ sessionId }) => sessionId !== link.sessionId), remembered]
+    failedLinks.value = [...failedLinks.value.filter((one) => !samePending(one, remembered)), remembered]
     api.workflow.rememberLink(remembered)
     notices.show({ kind: 'link-failed', tone: 'error', text: m().workflow.ticket.linkFailed, ttl: NOTICE_TTL.window })
     return false
@@ -293,13 +297,19 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
   }
 
   /** Wo und wie ein Ort heißt: „#03“ für ein Ticket, der Name für ein Feature; `undefined`, wenn es ihn nicht gibt. */
-  function placeOf(target: BoardLink): { path: string; label: string } | undefined {
+  function placeOf(target: BoardLink): Place | undefined {
     if (!isFeatureLink(target)) {
       const found = findTicket(target.path)
       return found && { path: found.path, label: `#${found.number}` }
     }
     const found = state.features.find(({ id }) => id === target.feature)
     return found && { path: found.path, label: found.title }
+  }
+
+  /** Ob die Session unter einer dieser IDs an diesem Ort arbeitet, nicht bloß mit ihm verknüpft ist. */
+  function worksAt(place: BoardLink, ids: readonly SessionId[]): boolean {
+    const found = isFeatureLink(place) ? undefined : findTicket(place.path)
+    return !!found && workingIds(found).some((id) => ids.includes(id))
   }
 
   /** Löst die Session von einem Ort; ein Ticket über `update` (meldet selbst), ein Feature über den Hauptprozess. */
@@ -315,43 +325,51 @@ export const useWorkflowWritesStore = defineStore('workflow-writes', () => {
 
   /**
    * Verknüpft eine Session von Hand mit einem Ticket oder Feature, ohne die
-   * Spalte zu ändern, oder löst sie (`target` fehlt): aus „Verknüpfen …“, dem
-   * Kontextmenü und durch Ziehen im Baum (sessions/54, sessions/55). Hängt sie
-   * schon woanders, kommt sie erst ans neue Ziel und geht dann von allen
-   * anderen, unter jeder ihrer IDs. `true`, wenn alles geschrieben ist.
+   * Spalte zu ändern: aus „Verknüpfen …“, dem Kontextmenü und durch Ziehen im
+   * Baum (sessions/54, sessions/55). Ihre anderen Verknüpfungen bleiben
+   * (remote-control/536); nur die an `from` geht, unter jeder ihrer IDs und
+   * erst, wenn die neue steht. Ohne `target` löst es allein `from`. An einem
+   * Ticket ist sie dann bloß verknüpft; kommt sie von einem, an dem sie
+   * arbeitet, arbeitet sie am neuen weiter. `true`, wenn alles geschrieben ist.
    */
-  async function relinkSession(sessionId: SessionId, target?: BoardLink): Promise<boolean> {
+  async function relinkSession(sessionId: SessionId, target?: BoardLink, from?: BoardLink): Promise<boolean> {
     const place = target && placeOf(target)
     if (target && !place) return false
     const ids = linkIdsOf(sessionId)
-    const owners = sessionOwners(ids, state.tickets, state.features)
-    const already = !!target && owners.some((owner) => samePlace(owner, target))
-    // Schon dort und nirgends sonst: nichts zu tun.
-    if (already && owners.length === 1) return true
-    if (target && !already && !(await writeLink({ ...target, sessionId }, !owners.length))) return false
-    const results = await Promise.all(
-      owners.filter((owner) => !target || !samePlace(owner, target)).map((owner) => unlinkFrom(owner, ids))
-    )
-    const done = results.every(Boolean)
+    const { add, drop } = relinkSteps(sessionOwners(ids, state.tickets, state.features), target, from)
+    const works = !!drop && worksAt(drop, ids)
+    // Dort bloß verknüpft: Sonst arbeitete sie nach dem Umzug an keinem von beiden.
+    const onto = add ?? (works && target && !isFeatureLink(target) && !worksAt(target, ids) ? target : undefined)
+    const linked = works ? undefined : (true as const)
+    if (onto && !(await writeLink({ ...onto, ...('path' in onto && { linked }), sessionId }, !drop))) return false
     const links = m().workflow.links
-    if (!done) notices.showNotice(links.unlinkFailed)
-    else if (place) boardNotices.reportFor(place.path, links.linked(place.label), false)
-    else if (owners.length) notices.showNotice(links.unlinked)
-    return done
+    if (drop && !(await unlinkFrom(drop, ids))) {
+      notices.showNotice(links.unlinkFailed)
+      return false
+    }
+    reportRelinked(place, !!add || !!drop, drop && placeOf(drop))
+    return true
+  }
+
+  /** Sagt nach dem Umhängen, wo die Session jetzt hängt, oder ohne neuen Ort, wovon sie gelöst ist. */
+  function reportRelinked(place: Place | undefined, changed: boolean, left: Place | undefined): void {
+    const links = m().workflow.links
+    if (place && changed) boardNotices.reportFor(place.path, links.linked(place.label), false)
+    else if (!place && left) notices.showNotice(links.unlinked(left.label))
   }
 
   /** Eine gescheiterte Verknüpfung nicht mehr versuchen. */
-  function discardLink(sessionId: SessionId): void {
-    failedLinks.value = failedLinks.value.filter((link) => link.sessionId !== sessionId)
-    api.workflow.forgetLink({ sessionId })
+  function discardLink({ sessionId, path }: Pick<PendingLink, 'sessionId' | 'path'>): void {
+    failedLinks.value = failedLinks.value.filter((link) => !samePending(link, { sessionId, path }))
+    api.workflow.forgetLink({ sessionId, path })
   }
 
-  function retryLink(sessionId: SessionId): void {
-    const waiting = failedLinks.value.find((link) => link.sessionId === sessionId)
+  function retryLink(link: Pick<PendingLink, 'sessionId' | 'path'>): void {
+    const waiting = failedLinks.value.find((one) => samePending(one, link))
     if (!waiting) return
     if (!waiting.feature) return void writeLink(waiting)
     const feature = state.features.find(({ path }) => path === waiting.path)
-    if (feature) void writeLink({ feature: feature.id, sessionId })
+    if (feature) void writeLink({ feature: feature.id, sessionId: waiting.sessionId })
   }
 
   function archiveTicket(path: string): Promise<boolean> {

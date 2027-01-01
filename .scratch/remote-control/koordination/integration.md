@@ -140,6 +140,35 @@ Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s R
 
 **An alle:** `oxlint` und `check:fast` auf diesem Rechner nur unter `flock ~/.cache/minimap-schwerer-lauf.lock`. Die Sperre verhindert zwei schwere Läufe zugleich, senkt aber nicht den Bedarf eines einzelnen Laufs.
 
+**30.12.2026, 16:59 Uhr: #372 ist in `main`,** `c80d8ae56e4250b73377e1331a76bacce0a47cda`, „CI grün“ auf `36aff7d3e7` (38 Prüfungen grün, auch Windows und macOS), mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt**, sein Inhalt ist gleich `36aff7d3e7`. Der Branch `feature/idee-bis-backlog` ist auf GitHub gelöscht, bitte nicht wieder pushen. Um 16:51 Uhr gab es auf dem Server (`2fd2f5a883`) zwei Halte von je 1,2 s mit voller Rechenzeit, während das Handy Pull Requests und die Sessionliste abrief. Vor 0.1.0 auf dem neuen Stand noch einmal messen.
+
+**30.12.2026, 17:28 Uhr: #414 ist in `main`,** `de4b079da339e19be8dfb3b434c3ef5e3d1f9c78`, „CI grün“ auf `072e44d2ab`, gemergt von der Session zu #414 mit dem Ja des Nutzers dort. **Das ist der neue Bezugspunkt.** „CI grün“ auch auf `c80d8ae56e` (#372 in `main`), auf `de4b079da3` läuft sie. #417 (`bb7bdd6bff`) hat damit keinen Konflikt, braucht aber `main`: Sein Windows-Lauf endet am Limit von 10 Minuten, die Aufteilung der Windows-Tests fehlt dort noch.
+
+**30.12.2026, 17:50 Uhr, an Projektleitung und Umsetzung: zwei lange Halte mit voller Rechenzeit, Ursache offen.** Der Server (`2fd2f5a883`, seit 29.12. 19:48 Uhr) stand bis 17:35:49 Uhr 8,9 s und bis 17:36:00 Uhr 11,4 s still, Rechenzeit 8,1 und 11,6 s. Seit 17:20 Uhr hat der Kernel keinen Prozess wegen Speichermangels beendet. Das ist also ein anderer Fall als um 15:36 Uhr. Beim ersten Halt nennt das Protokoll keinen Vorgang, beim zweiten `chats.save` und vier Lesezugriffe auf die Ablage.
+
+Verdacht, nicht belegt: Der Verlauf des Chats „Remote Control Ausbau mit Clickdummy“ ist 853 MB groß, der nächstgrößere 68 MB. Sein Zug endete um 17:35:25 Uhr, kurz vor dem ersten Halt. Zu prüfen: Liest oder kopiert der Server diesen Verlauf am Stück, und tut `main` das noch? Bitte vor 0.1.0 klären und auf dem neuen Stand messen, mit einem Verlauf dieser Größe.
+
+**30.12.2026, 18:08 Uhr: Messung auf `de4b079da3`** (Server neu gestartet um 17:52:28 Uhr, nicht von der Integration), 600 s ab 17:53 Uhr. Hauptthread 59,4 s Rechenzeit, also 10 % (am 29.12. auf `2fd2f5a883` 15 %). Sechs Halte: einer mit 3,8 s beim Start der Aufzeichnung selbst, die übrigen höchstens 0,18 s. Pull Request am Handy öffnen: 4 Aufrufe, längster 0,2 s (vorher 14 Aufrufe, längster 4,9 s). Liste der Pull Requests: 5 Aufrufe, längster 1,7 s. Beim Serverstart ein Halt von 1,3 s.
+Grenze: kurze Messung direkt nach dem Neustart mit wenigen Aufrufen. Die langen Halte von 17:35 Uhr kamen nach fast 22 Stunden Laufzeit, ihre Ursache ist weiter offen. `CI grün` auf `de4b079da3` in `main` ist erfolgreich.
+
+**30.12.2026, 18:33 Uhr: #417 ist in `main`,** `5ee4a82db267c86824a7c0e898edd2459fca2750`, „CI grün“ auf `eb2a4d8924` (23 Prüfungen grün), gemergt von der Session zu #417 mit dem Ja des Nutzers dort. **Das ist der neue Bezugspunkt.** Er ändert keinen Code der App. Den Neustart des Servers um 17:52 Uhr auf `de4b079da3` hat der Nutzer dort beauftragt. Von 17:54 bis 18:33 Uhr kein Halt ab 1 s.
+
+**30.12.2026, 19:05 Uhr: #425 und #423 sind in `main`,** `3067d0e078dba4cdd8335615ddd46864e0e34a41`, gemergt von ihrer Session mit dem Ja des Nutzers dort („merge sobald grün“). Nur Dokumente und Tickets, kein Code. **Das ist der neue Bezugspunkt.** „CI grün“ auf `5ee4a82db2` erfolgreich, auf `3067d0e078` läuft sie.
+
+Auf dem neuen Server-Stand (`de4b079da3`) gab es von 18:41 bis 18:43 Uhr zwölf Halte von 1,0 bis 5,5 s, je höchstens 0,44 s Rechenzeit, also Warten statt Rechnen. Um 18:44:19 Uhr beendete der Kernel wieder `tsgolint` wegen Speichermangels (5,2 GB belegt), heute das dritte Mal. **Vorschlag:** die typbewusste Prüfung von `oxlint` auf diesem Rechner gar nicht mehr starten und der CI überlassen. Die gemeinsame Sperre hilft dagegen nicht, weil ein einzelner Lauf schon zu groß ist. Entscheiden muss der Nutzer.
+
+**30.12.2026, 19:30 Uhr: #426 ist in `main`,** `b70f72b5eb3b532f064121c8aceed35e32b99bb6`, gemergt von seiner Session mit dem Ja des Nutzers dort. Nur Dokumente und Tickets, kein Code. **Das ist der neue Bezugspunkt.** „CI grün“ auf `3067d0e078` erfolgreich. Seit 18:44 Uhr kein Halt ab 1 s auf dem Server.
+
+**30.12.2026, 19:35 Uhr: #427 ist in `main`,** `d90aa9bf8b60ef92e8e2adffac9a5692a65b40f1`, gemergt von seiner Session mit dem Ja des Nutzers dort. Nur Plan, Tickets und Clickdummy, kein Code der App, der Bau ist zurückgestellt. **Das ist der neue Bezugspunkt.** Die CI läuft auf `b70f72b5eb` und `d90aa9bf8b`, nichts rot.
+
+**30.12.2026, 19:43 Uhr: #429 ist in `main`,** `df1a253412a67854160c0433a0843fc2ab35ba63`, „CI grün“ auf `a7a90b744c`, mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt.** Auf Rechnern mit höchstens 12 GB lassen `check:push` und `check:fast` oxlint aus, die CI prüft es weiter. Das gilt in einem Worktree erst, wenn er `main` enthält. Davor kam um 19:39 Uhr #424 (`55341631e8`, Checks an einem Pull Request, 114 Dateien mit Code), gemergt von seiner Session, „CI grün“ auf `6830b37704`.
+
+**30.12.2026, 20:06 Uhr: `main` auf `df1a253412`,** „CI grün“ auf `55341631e8` (#424) erfolgreich, auf `df1a253412` läuft nur noch „Coverage und fallow (Linux)“. #430 (`95b29f2a7f`) ist grün, #431 (`c271f1cbc3`, remote-control/461) wartet auf die CI. Beide haben laut GitHub keinen Konflikt mit `main` und untereinander keinen Textkonflikt. Server (`de4b079da3`): von 19:43 bis 19:50 Uhr drei Halte von 1,1 bis 1,3 s mit je höchstens 0,35 s Rechenzeit, danach keiner.
+
+**30.12.2026, 20:16 Uhr: #431 ist in `main`,** `f8e507fa6546c3bf16b0c42d1ac8d48c620816bb`, „CI grün“ auf `c271f1cbc3`, mit dem Ja des Nutzers (remote-control/461, Phase B). **Das ist der neue Bezugspunkt.** Davor kam um 20:11 Uhr #430 (`1bf3079f27`, eigene Checks am Handy, 50 Dateien), gemergt von seiner Session mit dem Ja des Nutzers dort. Beide haben keine gemeinsamen Dateien. „CI grün“ auf `df1a253412` erfolgreich. Der Server (`de4b079da3`) hat #431 noch nicht.
+
+**30.12.2026, 20:26 Uhr, an die Projektleitung: #428 (`40769c6355`) hat einen Konflikt mit `main` auf `f8e507fa65`,** ausgelöst durch #431. Betroffen ist eine Datei, `.scratch/remote-control/issues/461-unbekanntes-ereignis-beendet-den-lauf.md`, an einer Stelle: `main` hat dort drei Zeilen mehr (Freigabe, Gegenlesen). Lösung: diese Zeilen aus `main` behalten, der Zweig hat an der Stelle nichts Eigenes. Die Integration fasst den Zweig nicht an.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

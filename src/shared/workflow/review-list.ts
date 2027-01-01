@@ -1,6 +1,10 @@
 import { columnOf, isReviewColumn, isArchived, isClosed } from './board'
-import type { WorkflowSnapshot, WorkflowConfig } from './model'
+import type { Ticket, WorkflowSnapshot, WorkflowConfig } from './model'
 import { compareText } from '../util/compare'
+
+/** Das Ticket ist offen und steht in der Prüfspalte. */
+export const inReview = (ticket: Ticket, config: WorkflowConfig) =>
+  !isClosed(ticket) && !isArchived(ticket) && isReviewColumn(columnOf(ticket, config), config)
 
 /** Eine Auswahl für Backlog, Seitenleiste und Prüfserie. Die Statuszuordnung gilt auch ohne stage. */
 export function reviewTickets(snapshot: WorkflowSnapshot | undefined, config: WorkflowConfig | undefined) {

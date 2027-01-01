@@ -17,7 +17,8 @@ export interface StopDependencies {
     deps: StopDependencies,
     id: SessionId,
     progress?: (phase: import('../../shared/session-progress').StopPhase) => void,
-    listed?: ListedNow
+    listed?: ListedNow,
+    valid?: () => boolean
   ): Promise<import('../../shared/session').StopSessionResult>
   stopping?: ((id: SessionId) => (() => boolean) | undefined) | undefined
   mayStop?: (id: SessionId) => boolean

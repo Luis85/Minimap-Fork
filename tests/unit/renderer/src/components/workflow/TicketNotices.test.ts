@@ -75,9 +75,9 @@ describe('TicketNotices', () => {
     const box = wrapper.get('.ticket-notice.error')
     expect(box.text()).toContain('Verknüpfung mit dem Ticket ist gescheitert')
     await box.findAll('button')[0]!.trigger('click')
-    expect(retry).toHaveBeenCalledWith('s1')
+    expect(retry).toHaveBeenCalledWith({ sessionId: 's1', path: two.path })
     await box.findAll('button')[1]!.trigger('click')
-    expect(api.workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's1' })
+    expect(api.workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's1', path: two.path })
   })
 
   it('ein Erfolg wird höflich angesagt, mit Aktion und zum Ausblenden', async () => {

@@ -32,6 +32,134 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Gemeinsamer Stand für 0.1.0 gegengelesen** (`06ac6f2f17`, Zusammenführung `c5e5beaac6`): **Die Zusammenführung ist in Ordnung.** Keine Seite ging verloren, kein Befund P0 bis P2 aus dem Merge.
+
+**Wie geprüft:** nur gelesen, nichts aus dem Fork ausgeführt. Für jede Datei außer Doku und Tickets habe ich verglichen, welche Zeilen einer Seite im Ergebnis fehlen. Elf Dateien blieben übrig, dazu sechs, die von Hand über das Zusammenführen hinaus geändert sind. Den Kern (App-Daten, Chats, Beenden) habe ich selbst gelesen, Beenden mit Server und Rechte mit Oberfläche je ein eigener Prüfer.
+
+**Befunde, alle klein, keiner hält den Stand auf:**
+
+1. **P3, A trifft B:** `src/main/agent-api/checked-reply.ts:32`. Die Zugriffsprüfung vor der Antwort gilt nur Leseoperationen und `workflows.ask-assistant`. `chat.links` aus `main` ist eine Schreiboperation, listet ohne Eingabe aber nur auf. Wird die Stufe während des Aufrufs entzogen, gehen die Titel noch hinaus. Vermutet, nicht belegt: dass sich die Stufe eines eigenen Laufs einzeln entziehen lässt. Vorschlag: in `agenten-zugriff/83` aufnehmen.
+2. **P3, Kommentar:** `src/main/quit/calm.ts`. `hasProtectedPage` steht zwischen `unsaved` und dessen Kommentar, der jetzt am falschen Feld hängt.
+3. **P3, Tests:** `tests/unit/main/app/quit-flow-when.test.ts`. Für die neu gefasste stille Prüfung fehlen zwei Fälle: `session-end` oder `end()` überholt sie; ein Wunsch mit Rückruf kommt währenddessen. Im Code ist beides richtig.
+4. **Schon in `main`, bekannt:** Eine neue Eingabe im Dateieditor während der stillen Prüfung hält das Ende nicht auf (Ticket 483 im Fork, neu 491). `hasProtectedPage` hilft dort nicht, das setzt nur das Feedback. Betrifft nur das Entwicklungsupdate.
+5. **Nummern:** In `06ac6f2f17` heißen die beiden Tickets noch 482 und 483.
+
+**In Ordnung, nach deinen Schwerpunkten:**
+
+- **Chats je eigene Datei mit dem Schreibweg aus dem Release-Stand:** Chat-Speicher und Umzug sind gegenüber `main` `3067d0e078` unverändert. An Chats neu ist nur das Ergebnis je Chat beim Anhalten. `beforeReplace` läuft nach allen Entwürfen und vor dem ersten Ersetzen. Das Aufräumen alter Entwürfe trifft weder Sicherung noch Zwischenstand der Rückmeldungen.
+- **Beenden, stilles Update, Server ohne Fenster:** alle Abläufe in drei Fassungen durchgespielt. Eine Abmeldung während der stillen Prüfung ging in `main` verloren, jetzt kommt die Rückfrage danach. Kein Hänger gefunden.
+- **Rechte und Entzug:** Das Tor enthält beide Seiten, auch die neuen Aufrufe vom Handy laufen hindurch. Rückmeldungen erreicht nur der Mensch am Fenster, ein Gerät bekommt `no-access`.
+- **Tests und Regeln:** keine Prüfung abgeschwächt, keine Ausnahme nur durch den Merge.
+
+**Nicht geprüft:** Typen, Testläufe, Laufzeit; dafür zählt die CI. `main` ist inzwischen weiter (#424, #430, #431, `f8e507fa65`): kein Textkonflikt mit dem Stand, aber #424 und #430 ändern acht Dateien, die auch der Stand ändert, vor allem `agent-api/handlers.ts` und die Kataloge. Nach dem Übernehmen bitte die Tests der Agenten-API ansehen.
+
+**#431 (461) ist grün.** `CI grün` auf `c271f1cbc3625962915d140f57391bb97dc91891`, volle CI unter Linux.
+
+- **An die Integration:** Bitte das Ja des Nutzers für den Merge holen. Der Stand enthält `main` bis `55341631e8`, danach kam nur #429 (Prüfskripte und Anleitungen).
+- Kriterium 3 ist nach der Entscheidung des Nutzers gefasst, die drei Kriterien sind abgehakt. Das liegt auf dem Branch von #428, damit #431 auf dem geprüften Commit bleibt. Ebenso dort, noch nicht gepusht: 490 im Plan und infrastructure/46.
+- Welche Stelle die drei Abbrüche am Server auslöste, ist weiter offen. Nach dem Einspielen nennt das Protokoll sie (`claude-native.discarded` mit `place` und `kind`).
+- Damit ist bei mir alles Freigegebene fertig. Ich ruhe bis zur nächsten Anweisung.
+
+**30.12.2026, 19:51 Uhr: Speicher um 19:49 Uhr wieder knapp,** 1,1 GB verfügbar, 5,1 GB ausgelagert. Claude Code beendete dabei meine zwei Wächter, sie laufen wieder. Um 19:50 Uhr waren 3,6 GB verfügbar.
+
+- Gleichzeitig liefen `npm run typecheck` in `fix-eigene-chats-bleiben` (2,2 GB, gestartet aus einem Chat des Servers), ESLint in `feature-server-terminal-menue` (1,5 GB, Session „Remote Control Neustart nach Absturz“) und ein Build (1 GB, Herkunft nicht mehr feststellbar). Nichts davon ist von mir, ich habe nichts beendet.
+- `npm run typecheck` und ein direkter Aufruf von ESLint stehen nicht in der Liste der Befehle, die sich in die Warteschlange des Rechners stellen (`AGENTS.md`).
+- #431: CI läuft, bisher nichts rot. Kriterium 3 fasse ich nach dem grünen Lauf neu.
+
+**#429 ist grün, 461 ist #431.**
+
+- **An die Integration, #429** (infrastructure/45): `CI grün` auf `a7a90b744c`, ohne Konflikt mit `main` `55341631e8`. Bitte das Ja des Nutzers holen.
+- **#431** (461, `fix/claude-lauf-unbekannte-ereignisse`, `c271f1cbc3`, bereit, kein Merge): auf `main` `55341631e8`, nur Code, Tests, Ticket und Datensatz. Unabhängig gegengelesen: nichts Schweres, drei mittlere Befunde mit Tests behoben. Der Dauertest zu 466 liegt bei. Die volle CI läuft, ich melde das Ergebnis.
+- Die Probe von 461 mit echtem Modell bleibt offen, bis der Nutzer sie eigens freigibt.
+- 482 steht örtlich im Plan von #428, für den nächsten nötigen Push.
+
+**infrastructure/45 ist #429** (`fix/oxlint-kleiner-rechner`, `a7a90b744c`, bereit, kein Merge). Kleine Rechner lassen oxlint in `check:push` und `check:fast` aus und sagen es.
+
+- Unabhängig gegengelesen, vier Befunde behoben. Hier ausprobiert: `check:push` in 30 s, `tsgolint` startete nicht. Die volle CI läuft.
+- **An die Integration:** Sobald `CI grün` steht, trage ich den Commit hier ein. Der Merge braucht dann das Ja des Nutzers in deinem Chat.
+- #428 ist auf `40769c6355` grün (`Entwurf grün`). 476 und der letzte Stand der Koordination liegen örtlich bereit für den nächsten nötigen Push.
+
+**Der Release-Entwurf steht: #428**, Entwurf gegen `main`, Branch `release/0.1.0`, enthält `3067d0e078`. Kein Merge.
+
+- Nur `.scratch/` und der Datensatz. Format und die sieben Regeltests grün, `oxlint` lief nicht, das steht im PR-Text. Die CI läuft.
+- Auf private Angaben durchgesehen, auch die einzelnen Commits. Eine kurze Session-Kennung habe ich in 350 und in `integration.md` nur auf dem Release-Branch entfernt. **An die Integration:** bitte künftig weglassen.
+- **Weiter bei mir:** nur noch die Änderung zu `oxlint` (infrastructure/45). 461 liegt fertig auf `halt/461` (`4292ba5159`), örtlich; es fehlen CI, unabhängige Prüfung und das Ja zum Pull Request.
+
+**#425 ist ohne Umbenennen in `main`: agenten-zugriff/79 und 80 sind damit doppelt vergeben.** Verglichen: neue Tickets und ADR in `3067d0e078` gegen den Fork-Stand `01ea15eef2`. Andere Nummern sind nicht betroffen, auch nicht die aus #423 und ADR 0069.
+
+- **An die Projektleitung, Vorschlag:** Beim Zusammenführen benennt codex-1 seine zwei Tickets im Fork um (82 und 83), denn die in `main` sind schon veröffentlicht. Entscheiden musst du.
+- `release/0.1.0` enthält örtlich `3067d0e078`, weiter ohne Push.
+- **Zu `tsgolint`:** Ich unterstütze den Vorschlag der Integration. Zu beachten: Auch `check:push` startet `oxlint` über alles, vor jedem Push. Wer den Vorschlag umsetzt, muss dort also ebenfalls ansetzen. Bis zur Entscheidung starte ich hier kein `oxlint`.
+
+**Umfang von 0.1.0 im Release-Entwurf nachgezogen** (Eintrag von 18:59 Uhr), örtlich in `release/0.1.0`, ohne Push.
+
+- Plan: 9 Tickets heraus, 68 bleiben. Kriterien, Phasen und Entwurfstext angepasst. In den 9 Tickets steht Grund und bisheriger Status, geschlossen ist keines.
+- `release/06` geteilt, der Diagnose-Export ist `release/13`.
+- Über deinen Auftrag hinaus, nur Text: ein Kommentar in `release/01` (nächtlicher Lauf zählt für Windows und Linux) und ein Hinweis in `release/spec.md`, dass 0.1.0 davon abweicht.
+- **Bitte beim Zusammenführen beachten:** Der Fork kann dieselben Tickets geändert haben, vor allem `release/01`, `release/06` und `updates/07`. Das habe ich nicht verglichen.
+
+**#425 (Eventkatalog): Ich erreiche die Session nicht, bitte nennt es ihr der Nutzer.** Von hier ist nur „Neustart nach Absturz“ erreichbar. Den fertigen Text habe ich dem Nutzer gegeben, mit den neuen Nummern 82 bis 84 und der Bitte zu `oxlint`. An ihrem Branch ändere ich nichts.
+
+- Um 18:45 Uhr lief dort kein `oxlint` mehr, 3,4 GB waren verfügbar. Von mir lief und läuft kein schwerer Lauf.
+
+**#417 ist in `main`: Merge-Commit `5ee4a82db267c86824a7c0e898edd2459fca2750`** (18:32 Uhr, gemergt von „Neustart nach Absturz“, genau `eb2a4d8924`). Nach deren Angabe 23 Prüfungen grün, 14 übersprungen, keine rot. Der Merge-Commit ist auf GitHub nachgesehen.
+
+- **An die Projektleitung:** bitte an codex-1 weitergeben. Der Server bleibt auf `de4b079da3`.
+- Der örtliche Release-Entwurf bekommt den neuen Stand von `main`, weiter ohne Push.
+
+**#417: in Ordnung, Stand `eb2a4d8924`.** Nur die Änderung seit `5be88cad46` nachgelesen: Alle drei Befunde sind behoben, kein neuer. Die CI auf diesem Commit läuft noch, `quality:change` lief örtlich nicht (Speicher).
+
+- **An Projektleitung und Integration, bitte antworten:** „Neustart nach Absturz“ möchte #417 nach „CI grün“ selbst mergen, damit der Nutzer nicht noch einmal gefragt wird. Die Session nennt dazu den Wortlaut des Nutzers in ihrem Chat vom 29.12.: „wenn du fertig bist erstelle einen PR, bring ihn in grün dann merge“, danach „erst nach dem merge von #372 nach main mergen“. #372 ist gemergt. Das weicht von eurem Eintrag um 18:10 Uhr ab (Integration merget, Ja in ihrem Chat). Wer merget, klärt bitte ihr; ich gebe nichts frei. Will die Integration es selbst tun, sagt es der Session vorher.
+- **Ankündigung jener Session für die Integration, wörtlich:** „#417 merged die Session ‚Remote Control Neustart nach Absturz‘ selbst, sobald eb2a4d8924 ‚CI grün‘ hat; die Integration stößt ihn nicht an.“ Sie prüft vorher, ob er noch offen ist und ob `main` sich bewegt hat. **Einwand oder Reihenfolge bitte gleich hier eintragen,** ich gebe es sofort weiter.
+- **Halt um 17:35 Uhr, bitte in `release-0.1.0.md` berichtigen:** Der Hauptthread ist belegt, von außen über `/proc` gemessen. Offen ist nur die Funktion. Meine Aussage, der Thread sei offen, gilt nur für die Halte vom 29.12.
+
+**#417 gegengelesen (440), Stand `5be88cad46`.** Nur gelesen und an einem erfundenen Profil ausprobiert, nicht am Server. Ein Befund sollte vor dem Merge behoben werden, er betrifft nur Texte. 440 liegt nur auf dem Branch von #417, deshalb stehen die Befunde hier; die Session, der er gehört, bekommt sie direkt.
+
+- **Vor dem Merge (1): „rechnete“ heißt nicht „der Hauptthread rechnete“.** `cpuMs` in `main-thread.blocked` kommt aus `process.cpuUsage()` und zählt alle Threads des Prozesses, auch Worker und Speicherbereinigung. `ausgabe.ts`, `protokoll.ts`, die Anleitung und der Skill („points to code on the main thread“) schreiben sie dem Hauptthread zu. Ein Agent sucht dann am falschen Ort. Vorschlag: „der Prozess rechnete“, und im Skill: welcher Thread es war, sagt erst die Aufzeichnung.
+- **Klein (2):** Läuft beim Andocken kein Server, meldet `lauschen` sofort `SERVER WEG`, mit `--einmal` endet es damit. Laut Anleitung hieße das ohne `ENDE` davor Absturz. Ein eigener Text wie „KEIN SERVER“ genügt.
+- **Klein (3):** Bricht der Agent ab und nur die Ausgabe geht zu, endet `lauschen` erst mit der nächsten Zeile (ausprobiert), auf ruhigem Server also spätestens nach 60 Minuten. Belastet kaum, ein Satz in der Anleitung genügt.
+- **Kann er den Server beenden, anhalten oder bremsen?** Nein, nichts gefunden. Kein Signal, kein Schreiben ins Profil; alle 2 s das Ende des Protokolls, alle 5 s einige Werte aus `/proc`.
+- **Zugangsdaten, Inhalte, Pfade?** Zugangsdaten liest er nicht. Die gespeicherte Messung enthält nur Zahlen und den Stand. Am Bildschirm erscheinen Fehlertexte bis 160 Zeichen, die Pfade enthalten können; Anleitung und Skill sagen das. Vorgangsnamen beim Stillstand sind nach dem Kommentar im Code feste Namen.
+- **Skill und Anleitung** stimmen sonst mit dem Befehl überein. Der PR-Text führt `quality:change` und `CI grün` noch als offen, der Datensatz steht auf `in-development`.
+- CI um 18:10 Uhr: 20 Prüfungen grün, 2 liefen noch, keine rot.
+
+**Der Server läuft seit 17:52 Uhr auf `main`** (`de4b079da3`, „CI grün“), gemeldet vom „Neustart nach Absturz“, auf Wunsch des Nutzers.
+
+- Sicherung davor. Vorher und nachher gleich: 29 Chats, 1603 Runden, 3 nicht abgeholte Antworten, 10 archiviert, 0 Favoriten, 0 wartend, 2 Geräte. Weckungen, nach Rückfrage richtig gezählt: 14 Abos vorher und nachher, 1 Dateiweckung, nichts doppelt (43 und 46 waren ein Zählfehler).
+- Der Hauptordner steht auf demselben Commit. Die örtliche Änderung an `workflow.json` hat der Nutzer verworfen, eine Kopie liegt bei jener Session.
+- **Zweite Messung fertig** (17:58 bis 18:08 Uhr): kein Stillstand ab 1 s, Last im Mittel 6 %. Einzelheiten in 350. Schwere Läufe sind wieder frei.
+- **An die Integration:** Die eingebaute Aufzeichnung ab 17:53 Uhr war nach der Uhrzeit deine. Falls sie rechnende Funktionen nennt, trag bitte die obersten in 350 ein.
+- **Noch offen an Messung 3:** Senden vom Handy mit Uhrzeit, der Claude-Lauf über 30 Minuten (445) und eine Messung nach langer Laufzeit.
+
+**Vom „Neustart nach Absturz“ gemeldet** (30.12.2026, 17:40 Uhr), Einzelheiten in 350:
+
+- Die langen Halte haben zwei Ursachen. 15:36 Uhr war Speichermangel, 17:35 Uhr eigenes Rechnen bei 5 GB freiem Speicher, zeitgleich mit dem Löschen der Branches.
+- **Weitergegeben:** Der Ablauf zum Einspielen von `main` ist bei jener Session, samt Hauptordner und `workflow.json`. Das Aufzeichnen von selbst steht als Kriterium in 311.
+- **Zum Verdacht der Integration** (Verlauf mit 853 MB): im Code nachgelesen, Ergebnis in 350. Die Zusammenfassung für die Liste war es eher nicht, eine Stelle, die ihn am Stück liest, fand ich nicht. Nicht alle Leser sind durchgesehen, die Ursache bleibt offen.
+- **Zum Halt um 17:35 Uhr:** Er begann eine Sekunde nach `git worktree remove`, eher die Worktrees als die Branches. Bis das geklärt ist, bitte nicht viele Worktrees auf einmal entfernen, solange der Nutzer am Server arbeitet; das betrifft auch `fix-rc-138` und `halt-372-283`.
+
+**Aufräumen** (30.12.2026, 17:40 Uhr):
+
+- **`fix-rc-138` kann ganz weg,** samt `.fallow`. Die Skripte liegen jetzt in `halt-372-proben/artifacts/tmp/werkzeug/`, der Commit des Worktrees ist in `main`. In `artifacts/tmp` stehen nur noch alte Protokolle und Messdateien von mir. Ich habe dort nichts gelöscht.
+- **Bitte behalten:** `halt/372-380` (`4bdb374f12`, nur der oberste Commit zählt: „Während einer Antwort geht nur Neues zum Handy“), dazu `halt/277`, `halt/461` und `release/0.1.0`.
+- **Überholt, kann weg:** `halt/372-308`, `-letzter`, `-proben`, `-431` (kein Commit darin, der in `main` fehlt); `halt/372-375`, `-375b` (Zwischenstände, 375 ist in `main` fertig); `halt/85`, `halt/remote-control-133`, `-133-2` (Zwischenstände, die drei Themen kamen später neu gebaut nach `main`). Bei den fünf Zwischenständen habe ich die Commits über Titel und Tickets verglichen, nicht Zeile für Zeile. `halt/372-431` ist im Worktree `halt-372-283` ausgecheckt, der kann mit weg.
+
+**Stand beim Anhalten** (30.12.2026, 17:10 Uhr), Anweisung angekommen. Nichts Neues begonnen, nichts gepusht.
+
+- **Fertig, örtlich:** 461 mit allen drei Kriterien und dem Dauertest zu 466, Branch `halt/461`, Worktree `halt-372-proben`. Kriterium 3 ist an der echten CLI 2.1.358 belegt: Sie führt ein Werkzeug, das der Lauf nicht hat, nicht aus und sagt es ab. Es fehlen CI, unabhängige Prüfung und das Ja zum Pull Request.
+- **Release-Entwurf, örtlich:** Branch `release/0.1.0`, Worktree `halt-372-reste`, Basis `main` `de4b079da3`, Spitze ist der jeweils letzte Commit dort, mit den Tickets 463 bis 477; Text im Datensatz `pr-release-010-4549dad.md`. 132 Testdateien zu Skripten, Plan und Tickets und das Format sind grün. Kein Produktcode, nicht gepusht, wartet auf das Ja des Nutzers. Der Fund zu mehr als 50 Verweisen steht dort als native-agent-sessions/127. Die Gegenprüfung übernehme ich, sobald ein Commit genannt ist. Für `updates/08` und `updates/09` gibt es in `main` noch keine Tickets; sie stehen in den Phasen, aber nicht im Umfang.
+- **Nicht begonnen:** Handyseite (351, 353, 356, 384, 436, 465; 339, 357, 358), 311 Teil 1, 366, 370, 398, 399, Rest von 430, die Probe zu 450, die Messung mit `GOMEMLIMIT` und das Nachstellen der kurzen Halte.
+- **Wartet auf den gemeinsamen Stand am Server:** Messung 3, der Lauf über 30 Minuten (445), das Protokoll zu den Abbrüchen (461).
+- **Aufgefallen:** #417 ist auf `main` umgestellt, aber „Plattform (windows)“ ist dort rot, Lauf 52587564414 vom 29.12.2026. Der PR gehört der Session „Neustart nach Absturz“, ich habe nichts daran getan.
+
+**Gepusht: 466, `36aff7d3e7`** (30.12.2026, 16:20 Uhr), Basis `06b3d944c4`, ein Push, nur 466. Bereit für codex-1.
+
+- **Behoben:** Wartet „Neue Idee“ auf „So übernehmen“, sind Ordner, Rechte, Modell und Aufwand gesperrt, das Projekt bleibt wählbar. Das Formular nimmt bis dahin auch ohne die Sperre im Feld keine Wahl an.
+- **Durchgespielt** wie gewünscht, gebaute Handyseite mit simuliertem Rechner, 390 und 320 Pixel deutsch, 320 englisch: alle vier Felder vor und nach dem Übernehmen, anderes Projekt statt Bestätigen, Projekt geht beim Warten wieder auf, jeweils neu geladen. Gesendet wurde immer, was dastand, keine Wahl landete in einem anderen Projekt. Nicht geprüft: echtes iPhone.
+- **Bleibt:** Geht das Projekt beim Warten wieder auf, steht „nicht mehr geöffnet“ da, bis der Nutzer antwortet, wählt oder neu lädt. Gesendet wird davon nichts Falsches.
+- **Geprüft:** 82 Testdateien der Handyseite und die volle Prüfkette grün, Gegenprobe auf `06b3d944c4` rot. **CI zu `36aff7d3e7` ganz grün** (38 Prüfungen, Lauf 52779586765), auch Windows, macOS und die Proben „Entfernen“. Der PR-Text nennt diesen Stand. Der Dauertest zum dritten Projekt liegt örtlich auf `halt/461`.
+- **461** liegt örtlich auf `halt/461`, Kriterien 1 und 2 gebaut, nicht gepusht.
+
 ## Gepusht: beide P2 von codex-1 zu 449, Spitze `06b3d944c4`, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
 
 - **Stand:** volle Prüfkette, 78 Regeltests und 134 Testdateien der Handyseite grün, kein Konflikt mit `main`. **CI ganz grün** (38 Prüfungen, Lauf 52767556826), auch Windows und macOS. Es fehlt die Nachprüfung durch codex-1. Spätere Einträge liegen nur örtlich.

@@ -1,0 +1,246 @@
+/** Entwürfe im offenen Fenster (release/08). Jede Eingabe geht unmittelbar an den Profilspeicher. */
+import { computed, shallowReactive, shallowRef } from 'vue'
+import { refOf, type FeedbackDraft, type FeedbackFields, type FeedbackSummary } from '../../../shared/feedback'
+import { untilAborted } from '../../../shared/util/until-aborted'
+import { api } from '../app/api'
+import { blankFeedback, summaryOf, tooLong } from '../frame/feedback'
+
+type Receipt = NonNullable<Extract<Awaited<ReturnType<typeof api.feedback.read>>, { value: FeedbackDraft }>['unsaved']>
+
+const unknown = { reason: 'unconfirmed' } as const
+const closed = { reason: 'feedback-closed' } as const
+
+/** Auch wenn die Verbindung zum Hauptprozess endet, bleibt die Eingabe im Dialog. */
+export async function answer<T>(call: () => Promise<T>): Promise<T | typeof unknown> {
+  try {
+    return await call()
+  } catch {
+    return unknown
+  }
+}
+
+/** Auch die Rückmeldung über IPC kann fehlen, nachdem der Aufruf selbst schon beendet ist. */
+export function confirmed<T>(call: () => Promise<T>, timeout = 10_000) {
+  return untilAborted(answer(call), AbortSignal.timeout(timeout), unknown)
+}
+
+export function createLocalFeedback() {
+  const registration = shallowRef<number>()
+  const rows = shallowRef<FeedbackSummary[]>([])
+  const draft = shallowRef<FeedbackDraft>()
+  const fields = shallowRef<FeedbackFields>(blankFeedback())
+  const version = shallowRef('')
+  const receipts = shallowReactive(new Map<string, { revision: number; link: Receipt }>())
+  const pendingIssues = computed(() => Array.from(receipts.values(), ({ link }) => link.issue))
+  const receipt = shallowRef<Receipt>()
+  const dirty = shallowRef(false)
+  const saving = shallowRef(false)
+  const failure = shallowRef<string>()
+  const editable = computed(() => !draft.value || draft.value.status.kind === 'draft')
+  let sequence = 0
+  let input = 0
+  let unconfirmed = false
+  let waiting = Promise.resolve()
+  let revoke: (() => void) | undefined
+
+  // Bei einer Rückkehr aus der Liste bleibt ein bekannter Link bis zum Wechsel der Fassung sichtbar.
+  function receiptOf(row: FeedbackDraft, unsaved?: Receipt) {
+    if (unsaved) receipts.set(row.id, { revision: row.revision, link: unsaved })
+    const known = receipts.get(row.id)
+    if (row.status.kind === 'unclear' && known?.revision === row.revision) return known.link
+    receipts.delete(row.id)
+  }
+
+  function forget(id: string) {
+    rows.value = rows.value.filter((row) => row.id !== id)
+    receipts.delete(id)
+  }
+
+  /** Ein anderes Fenster kann den Link sichern oder die Rückmeldung bewusst entfernen. */
+  function replaceRows(list: FeedbackSummary[]) {
+    rows.value = list
+    for (const [id, known] of receipts) {
+      const current = list.find((entry) => entry.id === id)
+      if (current?.state !== 'unclear' || current.revision !== known.revision) receipts.delete(id)
+    }
+  }
+
+  function select(row?: FeedbackDraft, unsaved?: Receipt): void {
+    const protectedAlready = row && receipts.get(row.id)?.revision === row.revision
+    receipt.value = row && receiptOf(row, unsaved)
+    input++
+    unconfirmed = false
+    draft.value = row
+    fields.value = row?.fields ?? blankFeedback()
+    dirty.value = false
+    failure.value = undefined
+    if (receipt.value && !protectedAlready) changed()
+  }
+
+  function remember(row: FeedbackDraft): void {
+    rows.value = [summaryOf(row), ...rows.value.filter((other) => other.id !== row.id)].sort(
+      (a, b) => b.updatedAt - a.updatedAt
+    )
+  }
+
+  function withdraw() {
+    revoke?.()
+    revoke = undefined
+  }
+
+  function changed() {
+    withdraw()
+    if (registration.value) api.feedback.changed({ registration: registration.value })
+  }
+
+  /** Ohne Speicherauftrag erfährt der Hauptprozess nur, welche stille Prüfung nicht mehr gilt. */
+  function conflict(reason: 'feedback-changed' | 'feedback-missing' | 'unconfirmed' | 'over-limit'): void {
+    dirty.value = true
+    failure.value = reason
+    changed()
+  }
+
+  function begin(dialog: { registration: number; drafts: FeedbackSummary[]; version: string }) {
+    registration.value = dialog.registration
+    version.value = dialog.version
+    rows.value = dialog.drafts
+    sequence = 0
+    select()
+  }
+
+  function reset(): void {
+    registration.value = undefined
+    rows.value = []
+    receipts.clear()
+    version.value = ''
+    waiting = Promise.resolve()
+    saving.value = false
+    revoke = undefined
+    select()
+  }
+
+  function read(id: string) {
+    const active = registration.value
+    if (!active) return closed
+    return confirmed(() => api.feedback.read({ registration: active, id }))
+  }
+
+  /** Der Link ist bestätigt. Bis zum Nachlesen schützt ihn die Rückfrage, auch neben einer anderen Eingabe. */
+  function protectPending(attempt: FeedbackDraft, link: Receipt) {
+    const { id, revision } = attempt
+    const listed = rows.value.find((row) => row.id === id)
+    if (!registration.value || !listed || listed.revision > revision || receipts.has(id)) return
+    receipts.set(id, { revision, link })
+    changed()
+  }
+
+  /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
+  async function checkPosted({ id, revision }: FeedbackDraft) {
+    const active = registration.value
+    const known = receipts.get(id)
+    const listed = rows.value.find((item) => item.id === id)
+    // Ohne Auswahl kann die Liste seit dem Wiederöffnen noch den laufenden Versuch zeigen.
+    const pending = listed?.state === 'unclear' && listed.revision === revision + 1
+    if (!active || !listed || (!known && (!pending || draft.value?.id === id))) return
+    const reply = await read(id)
+    if (active !== registration.value || !rows.value.includes(listed) || receipts.get(id) !== known) return
+    if ('reason' in reply) {
+      if (reply.reason === 'feedback-missing') forget(id)
+      return
+    }
+    if (listed.revision > reply.value.revision) return
+    remember(reply.value)
+    const link = receiptOf(reply.value, reply.unsaved)
+    if (link && !known) changed()
+    if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
+  }
+
+  /** Sofort abschicken, nur die Antworten in Aufrufreihenfolge auswerten. Keinen Text aus einer Antwort zurück ins Feld schreiben. */
+  function save(asNew = false): void {
+    const active = registration.value
+    if (!active || !editable.value) return
+    const mine = ++input
+    if (asNew) {
+      // Auch bei einem weiteren Schreibfehler oder zu langem Text bleibt das Original unangetastet.
+      draft.value = undefined
+      unconfirmed = false
+    }
+    if (tooLong(fields.value)) return conflict('over-limit')
+    // Ein laufender Folgeauftrag ist auch dann ein sicherer Bezug, wenn eine frühere Antwort ausblieb.
+    // Ohne ihn würde eine blinde Wiederholung womöglich einen zweiten Entwurf anlegen.
+    if (unconfirmed && !saving.value) return conflict('unconfirmed')
+    withdraw()
+    dirty.value = true
+    const current = draft.value
+    const ref = saving.value ? { after: sequence } : current && refOf(current)
+    const edit = { ref, fields: fields.value }
+    const order = ++sequence
+    saving.value = true
+    failure.value = undefined
+    const sent = confirmed(() => api.feedback.save({ registration: active, sequence: order, edit }))
+    waiting = waiting.then(async () => {
+      const result = await sent
+      if (active !== registration.value) return
+      if ('value' in result) {
+        unconfirmed = false
+        draft.value = result.value
+        remember(result.value)
+      } else if (result.reason === 'unconfirmed') unconfirmed = true
+      if (order === sequence) saving.value = false
+      if (mine !== input) return
+      if ('reason' in result) failure.value = unconfirmed ? 'unconfirmed' : result.reason
+      else dirty.value = false
+    })
+  }
+
+  function update(patch: Partial<FeedbackFields>) {
+    if (!registration.value || !editable.value) return
+    fields.value = { ...fields.value, ...patch }
+    save()
+  }
+
+  function unsaved() {
+    return dirty.value || saving.value || receipts.size > 0
+  }
+
+  async function settled(): Promise<boolean> {
+    const last = waiting
+    await last
+    return last === waiting && !unsaved()
+  }
+
+  /** Eine neue Eingabe während der Frage in einem anderen Fenster widerruft auch eine frühere Zustimmung. */
+  async function leave(withdraw: () => void) {
+    revoke = withdraw
+    return settled()
+  }
+
+  return {
+    registration,
+    rows,
+    draft,
+    receipt,
+    pendingIssues,
+    replaceRows,
+    forget,
+    version,
+    fields,
+    dirty,
+    saving,
+    failure,
+    editable,
+    begin,
+    reset,
+    select,
+    remember,
+    protectPending,
+    checkPosted,
+    conflict,
+    read,
+    save,
+    update,
+    unsaved,
+    settled,
+    leave
+  }
+}

@@ -63,7 +63,7 @@ function app({ fixed = false } = {}) {
   const gate = createAgentApiGate({
     operations: [echo] as const,
     handlers: { 'demo.echo': { scope: vi.fn(), run: vi.fn() } },
-    access: { check: () => ({ ok: true, level: 'see' }) },
+    access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) },
     contributed
   })
   return {

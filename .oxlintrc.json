@@ -210,7 +210,19 @@
     "vue/valid-define-emits": "error",
     "vue/valid-define-options": "error",
     "vue/valid-define-props": "error",
-    "vue/valid-next-tick": "error"
+    "vue/valid-next-tick": "error",
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "no-caller": "error",
+    "no-eval": "error",
+    "no-extend-native": "error",
+    "no-new-wrappers": "error",
+    "no-self-compare": "error"
   },
   "overrides": [
     {
@@ -230,7 +242,19 @@
       "rules": {
         "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": "error",
-        "typescript/switch-exhaustiveness-check": "error"
+        "typescript/switch-exhaustiveness-check": "error",
+        "typescript/no-array-delete": "error",
+        "typescript/no-for-in-array": "error",
+        "typescript/no-mixed-enums": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.ts"],
+      "rules": {
+        "typescript/no-implied-eval": "error",
+        "typescript/only-throw-error": "error",
+        "no-constructor-return": "error",
+        "no-new-func": "error"
       }
     }
   ]

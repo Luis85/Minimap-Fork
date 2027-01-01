@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { columnOf, isArchived, isClosed, isReviewColumn } from '../../../shared/workflow/board'
+import { inReview } from '../../../shared/workflow/review-list'
 import type { Ticket } from '../../../shared/workflow/model'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 
@@ -9,12 +9,6 @@ export function useDecisionAvailable(ticket: () => Ticket) {
   return computed(() => {
     const config = state.config
     const current = ticket()
-    return (
-      !!config &&
-      !state.isSunset(current.feature) &&
-      !isClosed(current) &&
-      !isArchived(current) &&
-      isReviewColumn(columnOf(current, config), config)
-    )
+    return !!config && !state.isSunset(current.feature) && inReview(current, config)
   })
 }

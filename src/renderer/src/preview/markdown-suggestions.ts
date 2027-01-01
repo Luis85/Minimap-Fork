@@ -1,5 +1,5 @@
 import type { Completion, CompletionSource } from '@codemirror/autocomplete'
-import { syntaxTree } from '@codemirror/language'
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import type { OutputOf } from '../../../shared/contract/define'
 import type { search } from '../../../shared/contract/search'
@@ -62,10 +62,14 @@ function headingOptions(titles: string[]): Completion[] {
   })
 }
 
-/** Die Überschriften des noch ungespeicherten Entwurfs liefert der vorhandene Editorbaum. */
+/** So lange liest ein Vorschlag den Rest eines langen Entwurfs nach; danach gilt, was gelesen ist. */
+const READ_MS = 200
+
+/** Die Überschriften des noch ungespeicherten Entwurfs liefert der Editorbaum, nachgelesen bis zum Ende. */
 function localTitles(state: EditorState) {
   const titles: string[] = []
-  syntaxTree(state).iterate({
+  const tree = ensureSyntaxTree(state, state.doc.length, READ_MS) ?? syntaxTree(state)
+  tree.iterate({
     enter(node) {
       if (!/^(?:ATX|Setext)Heading[1-6]$/.test(node.name)) return
       const first = state.doc.lineAt(node.from)

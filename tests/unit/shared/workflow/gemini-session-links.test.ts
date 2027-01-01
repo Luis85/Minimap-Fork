@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
-import { linkedSessions, sessionLookup } from '@src/shared/workflow/board'
+import { sessionsAtWork, sessionLookup } from '@src/shared/workflow/board'
 import { sessionIdsIn } from '@src/shared/workflow/model'
 import { featureInfo, readTicket, setField } from '@src/shared/workflow/markdown'
 import { sid } from '@tests/fakes/session-id'
@@ -40,7 +40,7 @@ describe('Verknüpfung von Gemini-Sessions mit Tickets und Features', () => {
       { id: claudeId, status: 'ended' as const },
       { id: geminiId, status: 'running' as const }
     ]
-    const linked = linkedSessions(ticket({ sessions: [claudeId, geminiId] }), sessionLookup(list))
+    const linked = sessionsAtWork(ticket({ sessions: [claudeId, geminiId] }), sessionLookup(list))
     expect(linked.map(({ id, status }) => ({ id, status }))).toEqual([
       { id: geminiId, status: 'running' },
       { id: claudeId, status: 'ended' }

@@ -70,7 +70,7 @@ function setup() {
         run: async ({ caller }) => ({ ok: true, value: { said: caller.environment } })
       }
     },
-    access: { check: () => ({ ok: true, level: 'view' }) }
+    access: { check: () => ({ ok: true, level: 'view' }), peek: () => ({ ok: true, level: 'view' }) }
   })
   /** Startet eine Session in `cwd` und ergibt ihr Token. */
   function start(cwd: string): string | undefined {

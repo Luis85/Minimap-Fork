@@ -11,3 +11,9 @@ export declare function nothingLeft(left: Leftovers): boolean
 export declare function uninstallProblems(found: Leftovers & { userDataKept: boolean }): string[]
 export declare function nsisGuid(builderYaml: string): { guid: string } | { problem: string }
 export declare function uninstallKeyProblems(entry: UninstallEntry | undefined, guid: string): string[]
+export declare function queriedMinimap(result: {
+  error?: Error | undefined
+  status: number | null
+  stdout: string
+  stderr: string
+}): UninstallEntry | undefined

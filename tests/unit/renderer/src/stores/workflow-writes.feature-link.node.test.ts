@@ -32,11 +32,11 @@ describe('Session ans Feature (sessions/54)', () => {
     expect(fakeApi().workflow.rememberLink).toHaveBeenCalledWith(remembered)
 
     fakeApi().workflow.linkFeatureSession.mockResolvedValue({ kind: 'saved' })
-    writes.retryLink(sid('s-2'))
+    writes.retryLink({ sessionId: sid('s-2'), path: '.scratch/alpha' })
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(fakeApi().workflow.linkFeatureSession).toHaveBeenLastCalledWith({ feature: 'alpha', sessionId: 's-2' })
     expect(writes.failedLinks).toEqual([])
-    expect(fakeApi().workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's-2' })
+    expect(fakeApi().workflow.forgetLink).toHaveBeenCalledWith({ sessionId: 's-2', path: '.scratch/alpha' })
   })
 
   it('ein unbekanntes Feature: nichts geschrieben, nichts gemerkt', async () => {

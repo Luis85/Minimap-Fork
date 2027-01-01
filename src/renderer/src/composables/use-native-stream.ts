@@ -43,7 +43,14 @@ export function useNativeStream() {
       timeline.reset()
       const start = turn.events.find((event) => event.kind === 'started')
       const id = 'u' + turn.commandId
-      rows.push({ id, kind: 'user', text: turn.prompt, references: turn.references ?? [], cwd: start?.config.cwd })
+      rows.push({
+        id,
+        kind: 'user',
+        text: turn.prompt,
+        references: turn.references ?? [],
+        cwd: start?.config.cwd,
+        contextOmitted: turn.contextOmitted
+      })
       for (const event of turn.events) {
         timeline.activity(event)
         if (event.kind === 'text-delta') answers.write('a' + event.sequence, event.text)

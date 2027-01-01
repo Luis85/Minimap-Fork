@@ -1,4 +1,4 @@
-/** Die Zwischenablage für die Terminals. */
+/** Die Zwischenablage für das aktive Fenster. */
 import { clipboard } from '../../../shared/contract/clipboard'
 import type { WindowConnection } from '../../ports/connection'
 import type { ClipboardHost } from '../../ports/host-clipboard'
@@ -21,8 +21,9 @@ export function routeClipboard(
     try {
       await save()
       return { ok: true }
-    } catch (error) {
-      log.error('In die Zwischenablage schreiben', error)
+    } catch {
+      // Der Systemfehler kann den kopierten Inhalt in der Meldung und im Stack enthalten.
+      log.error('In die Zwischenablage schreiben', new Error())
       return { ok: false }
     }
   }

@@ -92,6 +92,7 @@ describe('platformScope: Windows und macOS im bereiten Pull Request (testarchite
       'package-lock.json',
       '.nvmrc',
       'electron-builder.yml',
+      'electron-builder.local.yml',
       'native/job-object/src/job_object.cc',
       'scripts/native/build-job-object.mjs',
       'scripts/package/smoke-win-package.mjs',

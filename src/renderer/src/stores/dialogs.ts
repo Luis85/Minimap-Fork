@@ -73,6 +73,8 @@ type OpenDialog =
   | { kind: 'autopilot' }
   /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
   | { kind: 'key-overview' }
+  /** Rückmeldung an Minimap, unabhängig vom geöffneten Ordner (release/08). */
+  | { kind: 'feedback' }
   | { kind: 'cost-prices'; model?: string }
   | { kind: 'cost-machine' }
 

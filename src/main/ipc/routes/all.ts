@@ -22,6 +22,7 @@ import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeProjectMap } from './board-look-ups'
 import { routeProjectKit } from './project-kit'
+import { routeFeedback } from './feedback'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -44,6 +45,7 @@ import { routeImports } from './outside-import'
 import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
 import { routeReleases } from './releases'
+import { routeUpdates } from './updates'
 import { setTimeout as delay } from 'node:timers/promises'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
@@ -108,6 +110,7 @@ export function routeAll(
   const recovery = { service: list?.sessionRegister, scopeOf, ask: parts.quit.askStop }
   /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
   const operations = { gate: parts.agentGate, registry, scopeOf }
+  const reload = createPageReload({ leave: parts.leave, dialog: system.dialog, scopeOf, registry })
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts = sessionRouteParts(parts, setupAllowed)
@@ -206,6 +209,7 @@ export function routeAll(
         ...pluginControls(parts, plugins)
       }),
       routeProjectKit(router, operations),
+      routeFeedback(router, parts, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),
@@ -219,13 +223,7 @@ export function routeAll(
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
-      routeUserExtensions(
-        router,
-        parts.userExtensions,
-        registry,
-        parts.extensionHost,
-        createPageReload({ leave: parts.leave, dialog: system.dialog, scopeOf, registry })
-      ),
+      routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost, reload),
       // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
       routePrompts(router, parts.prompts, registry),
       routeCliCalls(router, parts.callOverrides, registry, {
@@ -400,6 +398,7 @@ export function routeAll(
       routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
       routeReleases(router, parts),
+      routeUpdates(router, parts),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts), recovery),
       routeTerminal(router, {

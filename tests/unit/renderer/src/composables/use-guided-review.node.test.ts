@@ -10,14 +10,22 @@ function guide(points: Partial<GuidePoint>[]): GuidedReview {
   return { points, mark: () => 'confirmed' } as unknown as GuidedReview
 }
 
+/** So beginnt die Bestätigung eines Punkts: mit dem Commit, für den sie gilt (`manualKey`). */
+const confirmed = (head: string) => JSON.stringify([head, 0])
+
 describe('withConfirmations', () => {
   it('ergänzt eine bestätigte manuelle Prüfung als Beleg für das Kriterium', () => {
-    const result = withConfirmations({}, guide([{ index: 0, confirmation: 'ok' }]), ticket, 'abc')
+    const result = withConfirmations({}, guide([{ index: 0, confirmation: confirmed('abc') }]), ticket, 'abc')
     expect(result.checks.get(criterion)).toEqual([expect.objectContaining({ source: 'human', commit: 'abc' })])
   })
 
   it('überspringt einen Prüfpunkt, dessen Kriterium nicht mehr existiert', () => {
-    const result = withConfirmations({}, guide([{ index: 3, confirmation: 'ok' }]), ticket, 'abc')
+    const result = withConfirmations({}, guide([{ index: 3, confirmation: confirmed('abc') }]), ticket, 'abc')
+    expect([...result.checks.keys()]).toEqual([])
+  })
+
+  it.each(['neu', 'ab', null])('übernimmt die Bestätigung eines anderen Commits nicht (%s)', (head) => {
+    const result = withConfirmations({}, guide([{ index: 0, confirmation: confirmed('abc') }]), ticket, head)
     expect([...result.checks.keys()]).toEqual([])
   })
 })

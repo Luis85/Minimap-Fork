@@ -56,6 +56,7 @@ import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
+import { feedback } from './feedback'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
@@ -64,6 +65,7 @@ import { coreMessages } from '../../plugins/messages'
 import { messagesOf } from '../../plugins/registry'
 
 export const en: Messages = {
+  feedback,
   nativeChanges,
   nativeTeam,
   nativeMail,
@@ -101,6 +103,7 @@ export const en: Messages = {
     session: 'Allow for this session',
     all: 'Allow everything',
     more: 'More approvals',
+    further: (count: number) => `${count} more`,
     askAgain: 'Ask again',
     granted: {
       all: 'Everything allowed',
