@@ -1,8 +1,8 @@
 ---
 schema_version: 3
 id: "pr-feature-environment-service-f67d058"
-title: "EnvironmentService für Umgebungen mit und ohne Fenster konzipieren"
-stage: "design"
+title: "EnvironmentService je Profil für Fenster, Clients und laufende Arbeit einführen"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2027-01-01T15:26:23.542Z"
@@ -24,7 +24,7 @@ github:
   assignees:
     - "Luis85"
   labels:
-    - "stage:design"
+    - "stage:in-development"
     - "claimed"
   milestone: null
   head_sha: "0e36e199844c47c8db06ee5daf4f9bfe34d6fed9"
@@ -57,23 +57,23 @@ github:
   synced_at: "2027-01-01T15:27:40.535Z"
 ---
 
-# EnvironmentService für Umgebungen mit und ohne Fenster konzipieren
+# EnvironmentService je Profil für Fenster, Clients und laufende Arbeit einführen
 
-`pr-feature-environment-service-f67d058` · [#34](https://github.com/Luis85/Minimap-Fork/pull/34) · Stufe: design
+`pr-feature-environment-service-f67d058` · [#34](https://github.com/Luis85/Minimap-Fork/pull/34) · Stufe: in-development
 
 ## Worum es geht
 
-**Was:** Den EnvironmentService auf Basis von #33 in die Zielarchitektur einarbeiten.
+**Was:** Der EnvironmentService führt pro Profil alle Öffnungsgründe zusammen. Auf Basis von #33 bleiben Auflöser, SessionService und PluginService für ihre Fachdienste zuständig.
 
 **Nutzen:** Fenster, CLI und Hintergrundarbeit erhalten eine gemeinsame Definition einer offenen Umgebung.
 
-**Outcome:** Annahme — Identität, Lebensdauer und Abnahme sind pro bestehendem Ticket nachvollziehbar.
+**Outcome:** Widerruf trennt genau einen Client. Die Dienste enden nach dem letzten Halter und bestätigtem Ende laufender Arbeit.
 
 **Vorhaben:** Minimap rund machen
 
 ## Tickets
 
-- [architecture/168](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/.scratch/architecture/issues/168-environment-service.md) bündelt den noch fehlenden Lebenszyklus.
+- [architecture/168](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/.scratch/architecture/issues/168-environment-service.md) bündelt die Implementierung und ihre Abnahme.
 - agenten-zugriff/47 und 54 sowie workflow-board/68, 75 und 77 liefern bestehende Nachweise.
 - dateien/95 und 96 behalten ihre Voraussetzungen. sessions/105, erweiterungen/48 und 49, remote-control/369 und prozesse-und-zusammenbau/22 behalten ihre Zuständigkeiten.
 
@@ -91,16 +91,18 @@ Zwei Fenster und zwei Clients verwenden denselben Ordner. Ein Client verliert de
 
 ## Offen
 
-Die Umsetzung und Laufzeitprüfung folgen in architecture/168. Dieser Entwurf bleibt separat von #30.
+Abnahme und CI laufen. Dieser Entwurf bleibt separat von #30. Die fachlichen Arbeiten an Dateiwächtern und Index bleiben in dateien/95 und 96.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
-[Zielarchitektur](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/docs/architecture.md#zielarchitektur) · [Entwurf mit Diagramm, Alternativen und Ticketfolge](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/.scratch/architecture/specs/environment-service.md)
+[Zielarchitektur](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/docs/architecture.md#zielarchitektur) · [Vertrag mit Diagramm, Alternativen und Ticketfolge](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/.scratch/architecture/specs/environment-service.md)
 
-Aufbau auf #33 bei `456b312106`. Die Entscheidung über Sichtbarkeit und Lebensdauer wird vom bestehenden Auflöser der Fachdienste getrennt.
+[EnvironmentService](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/src/main/environment/environment-service.ts) · [Lebensdauertests](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/tests/unit/main/environment/environment-service.test.ts) · [CLI mit zwei Clients](https://github.com/Luis85/Minimap-Fork/blob/feature/environment-service/tests/unit/main/app/serve-core.tokens.test.ts)
+
+Nach Ende des letzten Halters prüft der Dienst sofort, ob Arbeit läuft. Bei einer positiven oder unklaren Antwort prüft er nach zwei Sekunden erneut. Eine neue Übernahme bricht die alte Prüfung ab. Reine Lesezugriffe bleiben kurzlebig.
 
 </details>
 

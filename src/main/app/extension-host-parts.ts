@@ -124,6 +124,7 @@ interface Options {
    * deren Ordner zählen am MCP-Endpunkt (mcp-server/04, Q18).
    */
   registry: Pick<WindowRegistry, 'environmentPages'>
+  openEnvironments(): readonly AbsolutePath[]
   /**
    * Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`.
    * `isQuitting`: ob sie gerade endet (für die Erweiterungs-Entwicklung, erweiterungen/32).
@@ -177,7 +178,7 @@ export function extensionHostParts(options: Options): Disposable &
     start(): void
     /** Ein Neustart ist vorgemerkt: Das Beenden gilt dann nur ihm (sandbox-projekt/09). */
     restarting(): boolean
-    /** Das letzte Fenster der Umgebung `root` ist zu. */
+    /** Die letzte Öffnung der Umgebung `root` ist beendet. */
     closed(root: AbsolutePath): void
   } {
   const { parts, router, settings, userExtensions, core } = options
@@ -231,9 +232,9 @@ export function extensionHostParts(options: Options): Disposable &
     environmentOf: userExtensions.environmentOf,
     mayIntercept: appliesIn,
     environmentOpen(key) {
-      const pages = options.registry.environmentPages()
+      const open = options.openEnvironments()
       const root = userExtensions.environmentOf(key)
-      return root ? pages.some((page) => page.environment.path === root) : pages.length > 0
+      return root ? open.some((folder) => folder === root) : open.length > 0
     },
     // Die Fenster hören auf `extension.disabled` (architecture/135); kein eigener Kanal daneben. Das Menü baut neu.
     notify: (key, reason) => {

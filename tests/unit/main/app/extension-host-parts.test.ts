@@ -91,6 +91,7 @@ function built(
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
     registry: { environmentPages: () => pages as never },
+    openEnvironments: () => pages.map(({ environment }) => absolutePath(environment.path)),
     userExtensions,
     settings: {
       get: ((key: string) => (key === 'pluginSwitches' ? switchesOff(switchList.off) : [])) as never,

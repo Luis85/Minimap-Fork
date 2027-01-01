@@ -38,7 +38,12 @@ export interface LateParts {
   /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern, und ein Aufruf öffnet den seinen; das Öffnen braucht die Anbieter. */
   opener: Pick<
     ReturnType<typeof composeSandboxes>['opener'],
-    'recentEnvironments' | 'openEnvironments' | 'chosenEnvironments' | 'openWithoutWindow'
+    | 'recentEnvironments'
+    | 'openEnvironments'
+    | 'chosenEnvironments'
+    | 'openWithoutWindow'
+    | 'windowOpened'
+    | 'clientRevoked'
   >
   /** Die Anbieter melden ihre Turns; die Übersicht der Läufe braucht die Anbieter. */
   runtimes: Pick<ReturnType<typeof studioRuntimes>, 'turn'>

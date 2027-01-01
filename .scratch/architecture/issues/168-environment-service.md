@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 **Plan:** [EnvironmentService](../specs/environment-service.md) · [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) · [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34)
 
@@ -28,3 +28,6 @@ Zuständigkeit, Lebensdauer und Widerruf sind in [ADR 0073](../../../docs/adr/00
 ## Comments
 
 01.01.2027 · Entwurf auf `456b312106`. Die Tests unter `tests/unit/main/environment/` und `tests/unit/main/app/serve-core.*` bilden den Ausgangspunkt. Abnahmen für Wächter und Index bleiben in dateien/95 und 96. Rücknahme und Monitor bleiben in workflow-board/75 und 77. Die bisherigen Blocker gelten unverändert.
+
+
+01.01.2027 · Umsetzung in [#34](https://github.com/Luis85/Minimap-Fork/pull/34). [Öffnungsgründe und Dienstlebenszeiten](../../../tests/unit/main/environment/environment-service.test.ts), [Abbruch der Arbeitsprüfung](../../../tests/unit/main/environment/retained-work.test.ts), [Ordnergrenzen](../../../tests/unit/main/quit/folder-work.test.ts) und [Widerruf über die CLI](../../../tests/unit/main/app/serve-core.tokens.test.ts) ergänzen die bisherigen Proben. Der erste lokale Lauf meldete `Test timed out in 5000ms` und `live: 1` vor Ende der neuen Arbeitsprüfung in `app/environment-services.test.ts`. Die Tests für den letzten Halter warten jetzt auf das Ende der Öffnung. Abnahme nach lokalem Prüflauf und grüner Entwurfs-CI.

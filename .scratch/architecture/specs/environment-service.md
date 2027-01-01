@@ -1,6 +1,6 @@
 # EnvironmentService je Profil
 
-Entwurf für [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34) auf [PR #33](https://github.com/Luis85/Minimap-Fork/pull/33) · [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) · geprüfter Code `456b312106`
+Umsetzung in [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34) auf [PR #33](https://github.com/Luis85/Minimap-Fork/pull/33) · [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) · Ausgangsstand `456b312106`
 
 ## Welches Problem lösen wir?
 
@@ -10,7 +10,7 @@ Die Zielarchitektur braucht eine eindeutige Antwort auf drei verschiedene Fragen
 
 ## Bestand und Grenze
 
-| Verantwortung | Heute | Bleibt erhalten |
+| Verantwortung | Vor #34 | Bleibt erhalten |
 | --- | --- | --- |
 | Ordner und Fenster | [Öffner](../../../src/main/environment/open-environment.ts) prüft den realen Pfad, führt Öffnungen ohne Fenster und ergänzt die Fenster aus dem Register. | Pfadprüfung, Rückfragen, Fensterwechsel und Verlauf |
 | Dienste | [Auflöser](../../../src/main/environment/environment-services.ts) teilt Instanzen, startet `fromOpening`, hält temporäre Aufrufe und beendet Dienste mit dem Signal der Öffnung. | [Port EnvironmentServices](../../../src/main/ports/environment-services.ts) und seine fachlichen Fabriken |
@@ -20,31 +20,33 @@ Die Zielarchitektur braucht eine eindeutige Antwort auf drei verschiedene Fragen
 
 ## Bestätigte Verantwortung im Kern
 
-[ADR 0073](../../../docs/adr/0073-environmentservice-je-profil.md) hält E418 bis E420 fest. Die Zuständigkeiten und die Lebensdauer sind entschieden. Die internen Methodennamen sind Vorschläge für die Umsetzung.
+[ADR 0073](../../../docs/adr/0073-environmentservice-je-profil.md) hält E418 bis E420 fest. Die Zuständigkeiten und die Lebensdauer sind entschieden.
 
 ```mermaid
 flowchart LR
   W["Fensterregister"] -->|Anmelden und abmelden| E["EnvironmentService je Profil"]
   T["Tor und Serverstart"] -->|Geprüfte Öffnung| E
-  A["SessionService und Aufträge"] -->|Beginn und Ende der Arbeit| E
+  E -->|Prüft laufende Arbeit| A["Sessions, Terminals, Erweiterungen und Workflow-Aufträge"]
   E -->|Erste Öffnung und letztes Ende| R["EnvironmentServices"]
   R --> D["Fachdienste und Quellen"]
   E -->|Offene Ordner| P["PluginService und Aufsicht"]
   E -->|Vom Menschen gewählt| G["Geräte und Wiederherstellung"]
 ```
 
-Der Dienst entsteht im bestehenden Bereich `src/main/environment`. Der Öffner bleibt der Eingang für die Ordnerprüfung. Das Fensterregister verwaltet Fenster. Der Dienst übernimmt die bisher dort und im Öffner verteilte Entscheidung über die Lebensdauer. Die Umstellung ersetzt die bisherigen Bestandslisten und Rückrufe schrittweise. Nach der Umstellung gibt es genau einen schreibenden Bestand.
+Der [Öffner](../../../src/main/environment/open-environment.ts) erzeugt im Zusammenbau je Profil einen [EnvironmentService](../../../src/main/environment/environment-service.ts). Er reicht die Ordnerprüfung hinein und die Methoden des Dienstes weiter. Das Fensterregister verwaltet die Fenster. Der Dienst allein führt die Öffnungsgründe.
 
-### Vorgeschlagener interner Vertrag
+### Interner Vertrag
 
 | Aufruf | Wirkung |
 | --- | --- |
-| `acquire(root, source)` | Ein geprüfter, aufgelöster Ordner und ein konkreter Halter ergeben einen Verweis mit einmalig wirksamer Freigabe. Wiederholte Meldungen desselben Halters zählen einmal. |
-| `retainWork(opening, job)` | Bereits angenommene, umgebungsgebundene Arbeit hält genau diese Öffnung bis zum Endzustand. Die Anmeldung erfolgt vor Rückgabe der Startbestätigung. |
-| `openEnvironments()` | Interne Momentaufnahme aller offenen Ordner, je Ordner einmal. Keine Prüfung wird durch das Lesen ausgelöst. |
+| `windowOpened(root)` | Liefert je Fenster eine einmalig wirksame Freigabe über `dispose()`. |
+| `openWithoutWindow(path, stillWanted, by)` | Prüft den Ordner und vor der Übernahme nochmals die Gültigkeit. Ein expliziter Start und jede Client-Kennung zählen je Ordner einmal. |
+| `clientRevoked(clientId)` | Entfernt die Zuordnung auch dann, wenn das Speichern des Widerrufs scheitert. |
+| `openEnvironments()` | Alle offenen Ordner, je Ordner einmal, Fenster zuerst. Das Lesen löst keine Prüfung aus. |
 | `chosenEnvironments()` | Nur Ordner mit einem Fenster oder einer ausdrücklichen menschlichen Wahl ohne Fenster. Gerätezugriff bleibt zusätzlich an die Rechte des Geräts gebunden. |
-| `observe(listener)` | Liefert Anfangsstand und folgende Änderungen ohne Lücke. Ein Wechsel der Sichtbarkeit aktualisiert nur betroffene Leser. |
-| `release()` | Entfernt nur den eigenen Halter. Die letzte Freigabe beendet das Signal der Öffnung und den zugehörigen Bestand im Auflöser genau einmal. |
+| `opened`, `closed`, `visibilityChanged` | Der Zusammenbau verbindet die ersten beiden Meldungen mit dem Auflöser. Die dritte aktualisiert die Wiederherstellung unabhängig von den Fachdiensten. |
+
+**Laufende Arbeit.** Für alle Anbieter zusammen gibt es kein gemeinsames Endereignis. Nach dem letzten Halter fragt der Dienst deshalb [die vorhandenen Zähler und Sessions](../../../src/main/quit/folder-work.ts) für diesen Ordner ab. Bei laufender Arbeit oder unklarem Status folgt [zwei Sekunden nach der Antwort](../../../src/main/environment/retained-work.ts) eine neue Prüfung. Bleibt die Antwort unklar, bleiben die Dienste erhalten. Bei einer erneuten Übernahme endet die Prüfung. Wer neue Arten von Arbeit hinzufügt, muss sie ab der Annahme bis zum Ende in der Abfrage berücksichtigen.
 
 **Identität.** Innerhalb eines Profils gilt der geprüfte reale Ordner mit dem Plattformvergleich des Datei-Ports. Zwei Namen für denselben Ordner ergeben eine Umgebung. Ein eigener Worktree mit eigenem realen Pfad bleibt getrennt. Jede erneute Öffnung nach dem letzten Ende erhält eine neue interne Kennung. Eine späte Freigabe, ein verspätetes Prüfergebnis und ein altes Signal betreffen nie die neue Öffnung. Es gibt keine persistente zweite Projekt-ID.
 
@@ -65,8 +67,8 @@ Der Dienst entsteht im bestehenden Bereich `src/main/environment`. Der Öffner b
 ## Umsetzung mit vorhandenen Tickets
 
 1. **Bestehende Garantien sichern.** [agenten-zugriff/47](../../agenten-zugriff/issues/47-umgebungen-ohne-fenster-serve-folder-und-ordner-aus-tokens.md) und [54](../../agenten-zugriff/issues/54-ein-aufloeser-vom-aufrufer-zu-den-diensten-seiner-umgebung-m.md) stehen bereits in der Prüfspalte. Ihre Tests für Serverstart, Aufrufer, gemeinsame Dienste und Abbau sind die Ausgangsbasis. [workflow-board/68](../../workflow-board/issues/68-e2e-die-folge-der-hypothese-gegen-einen-kern-ohne-fenster.md) bleibt die durchgehende Probe.
-2. **Bestand umstellen.** [architecture/168](../issues/168-environment-service.md) deckt nur die bisher fehlende Verantwortung für Öffnungsgründe, Sichtbarkeit und das letzte Ende ab. Erst neue Lesesichten gegen die bisherigen Ergebnisse prüfen, dann Schreiber und Verbraucher gemeinsam umstellen und die alten Listen entfernen. Bei Abweichungen vor der Umstellung bleibt der bisherige Öffner maßgeblich.
+2. **Bestand umstellen.** [architecture/168](../issues/168-environment-service.md) deckt nur die bisher fehlende Verantwortung für Öffnungsgründe, Sichtbarkeit und das letzte Ende ab. [Diensttests](../../../tests/unit/main/environment/environment-service.test.ts) prüfen beide Öffnungsreihenfolgen, getrennte Profile, doppelte Freigaben und zehn Wiederöffnungen. Die [CLI-Probe](../../../tests/unit/main/app/serve-core.tokens.test.ts) zählt die tatsächlich verbliebenen Wächter bei zwei Clients.
 3. **Fachdienste anbinden.** [dateien/95](../../dateien/issues/95-dateien-ohne-fenster-ordnerwaechter-und-vorschau-haengen-an.md) und [96](../../dateien/issues/96-dateien-ohne-fenster-dateiliste-textsuche-und-markdown-index.md) bleiben eigenständige Arbeitspakete mit ihren bisherigen Voraussetzungen. [workflow-board/75](../../workflow-board/issues/75-die-ruecknahme-der-schnellen-abnahme-haengt-an-der-umgebung.md) und [77](../../workflow-board/issues/77-der-monitor-der-workflow-laeufe-lebt-mit-der-umgebung-nicht.md) liefern Gegenproben für Rücknahme und Monitor. Die beiden schon zur Prüfung stehenden Tickets werden nicht erneut implementiert.
 4. **Übergänge prüfen.** [sessions/105](../../sessions/issues/105-nur-der-session-dienst-schreibt-ins-register.md) bleibt für den einzigen Schreiber zuständig. [erweiterungen/48](../../erweiterungen/issues/48-host-lebenszyklus.md) und [49](../../erweiterungen/issues/49-renderer-und-anbieter.md) prüfen Instanzwechsel. [remote-control/369](../../remote-control/issues/369-ein-weg-fuer-app-und-server.md) prüft die Geräteansicht. [prozesse-und-zusammenbau/22](../../prozesse-und-zusammenbau/issues/22-beenden-und-schliessen.md) behält die Regeln zum Beenden.
 
-Kein bestehendes Ticket erhält allein durch diesen Entwurf einen neuen Blocker, Status oder Haken. Ein zusätzlicher öffentlicher CLI-, MCP- oder IPC-Befehl ist für diese Umstellung nicht erforderlich.
+Kein bestehendes Ticket erhält durch die Umstellung einen neuen Blocker, Status oder Haken. Ein zusätzlicher öffentlicher CLI-, MCP- oder IPC-Befehl ist für diese Umstellung nicht erforderlich.

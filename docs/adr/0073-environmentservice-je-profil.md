@@ -20,4 +20,4 @@ Mit getrennten Bestandslisten müssten Öffner, Fenster und Auflöser weiterhin 
 
 Beispiel mit zwei Clients und einer Aufgabe im selben Ordner. Nach dem Widerruf von A kann B weiterarbeiten. Wird auch B widerrufen, bleibt die Umgebung bis zum Ende der Aufgabe offen. Danach endet sie, sofern kein weiterer Grund hinzugekommen ist. Ein späterer Lesezugriff darf sie nicht dauerhaft zurückbringen.
 
-[Umsetzung und Abnahme](../../.scratch/architecture/specs/environment-service.md) liegen in [architecture/168](../../.scratch/architecture/issues/168-environment-service.md). Der Entwurf ändert noch kein Laufzeitverhalten.
+[Umsetzung und Abnahme](../../.scratch/architecture/specs/environment-service.md) liegen in [architecture/168](../../.scratch/architecture/issues/168-environment-service.md). Der [Dienst](../../src/main/environment/environment-service.ts) meldet Öffnung, Ende und Sichtbarkeitswechsel getrennt.
