@@ -172,10 +172,17 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       current.failedOpens = 0
       if (message.pid) terminal.rootPid = message.pid
       terminal.started()
-    } else if (message.kind === 'contained') {
-      if (!Number.isSafeInteger(message.pid) || message.pid <= 0 || message.pid > 0x7fffffff || terminal.containedPid)
+    } else if (message.kind === 'contained' || message.kind === 'identified') {
+      if (
+        !Number.isSafeInteger(message.pid) ||
+        message.pid <= 0 ||
+        message.pid > 0x7fffffff ||
+        terminal.containedPid ||
+        terminal.forget
+      )
         return
-      terminal.containedPid = message.pid
+      if (message.kind === 'contained') terminal.containedPid = message.pid
+      else terminal.rootPid = message.pid
       if (message.stamp) terminal.forget = rememberTerminal(message.pid, message.stamp)
       terminal.report?.(message.pid)
     } else if (message.kind === 'data') terminal.data(message.data)

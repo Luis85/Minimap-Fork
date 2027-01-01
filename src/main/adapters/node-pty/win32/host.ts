@@ -3,7 +3,7 @@ import type { IPtyForkOptions } from 'node-pty'
 import type { PtyProcess } from '../../../ports/pty'
 import { outputBatcher, type OutputBatcher } from '../../../../shared/terminal/terminal-output'
 import { conptyPrologue, DA1_ANSWER } from './da1'
-import type { JobProcess, JobsUnavailable, ProcessJobs } from './job-object'
+import type { ContainedJob, JobProcess, JobsUnavailable, ProcessJobs } from './job-object'
 import { terminalJobs, resolveExitCode } from './process-end'
 
 /** Nachrichten an den Helfer. `id` ist die Nummer des Terminals. */
@@ -33,6 +33,8 @@ export type PtyMessage =
    * das Programm danach noch, kommt das als `exit` mit `beforeOutput`.
    */
   | { kind: 'started'; id: number; pid?: number }
+  /** Ohne Job bleibt nur die Rückleitung zur eigenen Pseudokonsole. */
+  | { kind: 'identified'; id: number; pid: number; stamp: string }
   /** Die Wurzel war nachweislich in einem Job dieses Helfers. */
   | { kind: 'contained'; id: number; pid: number; stamp?: string }
   | { kind: 'data'; id: number; data: string }
@@ -119,6 +121,7 @@ interface Running {
   pty: FakeablePty
   /** Der Hauptprozess hat das Ende verlangt. */
   killed: boolean
+  manualWithoutJob?: true
   /** Das eine `kill` der PTY ist verlangt, vom Hauptprozess oder nach einem Fehler an der Leitung. */
   closed: boolean
   /**
@@ -268,23 +271,29 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
    * der Baum ohne Job (die Ausnahme der ersten Millisekunden, ADR 0018).
    */
   function contain(id: number, terminal: Running): void {
-    const { jobs } = dependencies
-    if (!jobs || terminal.jobTried || terminal.killed || terminal.closed || terminal.pty.pid <= 0) return
+    const pid = terminal.pty.pid
+    if (terminal.jobTried || terminal.killed || terminal.closed || pid <= 0) return
     terminal.jobTried = true
-    const contained = jobs.contain(terminal.pty.pid)
-    if ('job' in contained) {
-      bound.add(id, contained.job)
-      terminal.previous = dependencies.previousTerminal?.(terminal.pty.pid, (force) => {
-        try {
-          if (force) contained.job.signal?.()
-          else if (running.get(id) === terminal) end(id, terminal, 'kill', true)
-        } catch {
-          terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
-        }
-      })
-      const stamp = terminal.previous?.stamp
-      send({ kind: 'contained', id, pid: terminal.pty.pid, ...(stamp && { stamp }) })
-    } else terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
+    const contained = dependencies.jobs?.contain(pid)
+    const job = contained && 'job' in contained ? contained.job : undefined
+    if (job) bound.add(id, job)
+    else if (contained) terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
+    terminal.previous = dependencies.previousTerminal?.(pid, (force) => stopPrevious(id, terminal, job, force))
+    const stamp = terminal.previous?.stamp
+    if (job) send({ kind: 'contained', id, pid, ...(stamp && { stamp }) })
+    else if (stamp) send({ kind: 'identified', id, pid, stamp })
+  }
+
+  /** Ohne Job-Objekt nur die noch gebundene PTY schließen, nie über ihre Prozessnummer. */
+  function stopPrevious(id: number, terminal: Running, job: ContainedJob | undefined, force: boolean) {
+    try {
+      if (force && job) return job.signal?.()
+      if (running.get(id) !== terminal) return
+      if (force) killOnce(id, terminal)
+      else end(id, terminal, 'kill', true)
+    } catch {
+      terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
+    }
   }
 
   /**
@@ -357,9 +366,11 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
     if (manual) {
       const job = bound.get(id)
       if (job) job.manual = true
+      else terminal.manualWithoutJob = true
       terminal.previous?.markStopped()
       return terminal.pty.write('\x03')
     }
+    if (kind === 'force' && terminal.manualWithoutJob) return killOnce(id, terminal)
     if (kind === 'force' && bound.get(id)?.manual) return bound.stop(id, kind)
     bound.stop(id, kind)
     if (kind === 'kill') killOnce(id, terminal)

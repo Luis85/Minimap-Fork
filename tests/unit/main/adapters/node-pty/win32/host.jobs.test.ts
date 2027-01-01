@@ -275,3 +275,42 @@ it('meldet schon die manuelle Stopp-Anfrage des ursprünglichen Kerns an das nä
   expect(markStopped).toHaveBeenCalledOnce()
   expect(ptys[0]!.write).toHaveBeenCalledExactlyOnceWith('\x03')
 })
+
+it.each(['fehlt', 'abgelehnt'])('erreicht die PTY auch wenn das Job-Objekt %s, ohne eine PID zu beenden', (reason) => {
+  const dispose = vi.fn()
+  const listen = vi.fn((_pid: number, _signal: (force: boolean) => void) => ({
+    stamp: 'beleg',
+    markStopped: vi.fn(),
+    dispose
+  }))
+  const jobs = reason === 'fehlt' ? undefined : { contain: () => ({ error: 5 }) }
+  const { start, ptys, sent, killProcess } = setup(() => 0, jobs, listen)
+  start(1)
+  const pty = ptys[0]!
+  pty.pid = 42
+  pty.output('bereit')
+  expect(sent).toContainEqual({ kind: 'identified', id: 1, pid: 42, stamp: 'beleg' })
+  expect(sent.some((msg) => msg.kind === 'contained')).toBe(false)
+  const signal = listen.mock.calls[0]![1]
+  signal(false)
+  expect(pty.write).toHaveBeenCalledWith('\x03')
+  expect(pty.kill).not.toHaveBeenCalled()
+  signal(true)
+  expect(pty.kill).toHaveBeenCalledOnce()
+  pty.end(1)
+  signal(true)
+  expect(pty.kill).toHaveBeenCalledOnce()
+  expect(dispose).toHaveBeenCalledOnce()
+  expect(killProcess).not.toHaveBeenCalled()
+})
+
+it('eskaliert nach lokalem Strg+C ohne Job nur über die ursprüngliche PTY', () => {
+  const { host, ptys, start, killProcess } = setup(() => 42)
+  start(1)
+  host.handle({ kind: 'kill', id: 1, manual: true })
+  expect(ptys[0]!.write).toHaveBeenCalledWith('\x03')
+  expect(ptys[0]!.kill).not.toHaveBeenCalled()
+  host.handle({ kind: 'force', id: 1 })
+  expect(ptys[0]!.kill).toHaveBeenCalledOnce()
+  expect(killProcess).not.toHaveBeenCalled()
+})

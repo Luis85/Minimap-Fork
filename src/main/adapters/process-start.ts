@@ -4,7 +4,9 @@ import { createRequire } from 'node:module'
 import type { LibraryHandle } from 'koffi'
 
 /** Erst beim ersten Zugriff laden. Ohne das passende native Modul fehlt der Nachweis. */
-export function systemLibrary(path: 'kernel32.dll' | '/usr/lib/libproc.dylib'): LibraryHandle {
+export function systemLibrary(
+  path: 'kernel32.dll' | '/usr/lib/libproc.dylib' | '/usr/lib/libSystem.B.dylib'
+): LibraryHandle {
   const { load } = createRequire(import.meta.url)('koffi') as typeof import('koffi')
   return load(path)
 }
