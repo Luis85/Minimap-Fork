@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T15:17:01.619Z"
+updated_at: "2027-01-01T19:08:01.134Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,7 +27,7 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "98bd443aab274cf9ddc44c29bd6160cf74618f05"
+  head_sha: "a6892318b02d69ed4655beaa6712dbad4544fc27"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 22
     failing_names: []
-  additions: 1304
+  additions: 1381
   deletions: 0
   changed_files: 9
-  commits: 10
+  commits: 11
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T15:14:22Z"
+  updated_at: "2027-01-01T15:29:07Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T15:17:01.619Z"
+  synced_at: "2027-01-01T19:08:01.134Z"
 features:
   - "remote-control"
 ---
@@ -85,28 +85,28 @@ flowchart TD
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
-[Überblick](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart.md) · [Bildschirm](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md) · [Anwendungsfälle](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/anwendungsfaelle.md) · [Datenmodell](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md) · [Architektur](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md) · [Datenflüsse](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenfluesse.md)
+[Überblick](../../.scratch/remote-control/specs/projektstart.md) · [Bildschirm](../../.scratch/remote-control/specs/projektstart/bildschirm.md) · [Anwendungsfälle](../../.scratch/remote-control/specs/projektstart/anwendungsfaelle.md) · [Datenmodell](../../.scratch/remote-control/specs/projektstart/datenmodell.md) · [Architektur](../../.scratch/remote-control/specs/projektstart/architektur.md) · [Datenflüsse](../../.scratch/remote-control/specs/projektstart/datenfluesse.md)
 
 **Aufträge und Kommunikation im Review**
 
-- Im [Default-Composer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md#der-composer-als-eingang) laufen CSV-Export und mobile Suche im selben Projektchat. Die Antwort auf eine Frage bleibt am richtigen Auftrag.
-- [Minimap als Hauptorchestrator](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/orchestrator.md) beauftragt Noah. Er führt zwei getrennte Einsätze des Workers „Frontend“. Integration und Prüfung übernimmt ein Worker im dritten Workspace.
-- [Als Reporting Root](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/orchestrator.md#was-minimap-als-reporting-root-erhält) erhält Minimap je Kommunikation einen Verweis mit Absender, Ziel und Status. Inhalte erfordern Leserecht. Ergebnisse eigener Aufträge kommen vollständig zurück.
-- [Ereignisse und asynchrone Inbox](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md) verbinden offene Fragen mit dem wartenden Einsatz. Statuswechsel und wiederholte Zustellungen lösen keine Kette von Prompts aus.
+- Im [Default-Composer](../../.scratch/remote-control/specs/projektstart/bildschirm.md#der-composer-als-eingang) laufen CSV-Export und mobile Suche im selben Projektchat. Die Antwort auf eine Frage bleibt am richtigen Auftrag.
+- [Minimap als Hauptorchestrator](../../.scratch/remote-control/specs/projektstart/orchestrator.md) beauftragt Noah. Er führt zwei getrennte Einsätze des Workers „Frontend“. Integration und Prüfung übernimmt ein Worker im dritten Workspace.
+- [Als Reporting Root](../../.scratch/remote-control/specs/projektstart/orchestrator.md#was-minimap-als-reporting-root-erhält) erhält Minimap je Kommunikation einen Verweis mit Absender, Ziel und Status. Inhalte erfordern Leserecht. Ergebnisse eigener Aufträge kommen vollständig zurück.
+- [Ereignisse und asynchrone Inbox](../../.scratch/remote-control/specs/projektstart/ereignisse.md) verbinden offene Fragen mit dem wartenden Einsatz. Statuswechsel und wiederholte Zustellungen lösen keine Kette von Prompts aus.
 
 **Aktuelle Entscheidung zur Rückfrage**
 
-Bei der [Escape-Frage](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) ist Noah als direkter Auftraggeber zuerst zuständig. Er kann antworten oder [dieselbe offene Frage an den Menschen geben](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md#eine-frage-von-noah). Es bleibt bei [einem wartenden Schritt](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wer-gerade-antworten-darf) und einer verbindlichen Antwort. Persönliche Freigaben bleiben beim Menschen.
+Bei der [Escape-Frage](../../.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) ist Noah als direkter Auftraggeber zuerst zuständig. Er kann antworten oder [dieselbe offene Frage an den Menschen geben](../../.scratch/remote-control/specs/projektstart/bildschirm.md#eine-frage-von-noah). Es bleibt bei [einem wartenden Schritt](../../.scratch/remote-control/specs/projektstart/datenmodell.md#wer-gerade-antworten-darf) und einer verbindlichen Antwort. Persönliche Freigaben bleiben beim Menschen.
 
 **Session-Modell im Review**
 
-- Der [Owner](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag einer Session fest. Der fortlaufende Projektchat gehört Minimap.
-- [Teilnehmer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) wie Noah erscheinen ab bestätigtem Beitritt zu diesem Chat, auch vor ihrer ersten Nachricht.
-- [Neue Zuordnungen](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Minimap als Owner möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar.
-- Die [Hierarchie](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#hierarchie-der-agenten) erlaubt mehrere direkte Leitungen über `reports_to`. Mia berichtet fachlich an Noah und organisatorisch an Lea. Beide erhalten dadurch weder Nachrichten noch Zugriff auf Mias Chats.
-- [Mia fragt Noah](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenfluesse.md#bericht-an-einen-agenten) aus „Mobile Suche“. Fehlt ein Zielchat, schlägt Minimap [„Rückfrage zu Mobile Suche“](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md#eine-rückfrage-an-noah) vor und startet ihn erst nach Freigabe mit Mias Bericht. Noahs [Antwort](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#rückweg-einer-antwort) erscheint bei der Frage, auch wenn am iPhone inzwischen ein anderer Chat offen ist.
+- Der [Owner](../../.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag einer Session fest. Der fortlaufende Projektchat gehört Minimap.
+- [Teilnehmer](../../.scratch/remote-control/specs/projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) wie Noah erscheinen ab bestätigtem Beitritt zu diesem Chat, auch vor ihrer ersten Nachricht.
+- [Neue Zuordnungen](../../.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Minimap als Owner möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar.
+- Die [Hierarchie](../../.scratch/remote-control/specs/projektstart/datenmodell.md#hierarchie-der-agenten) erlaubt mehrere direkte Leitungen über `reports_to`. Mia berichtet fachlich an Noah und organisatorisch an Lea. Beide erhalten dadurch weder Nachrichten noch Zugriff auf Mias Chats.
+- [Mia fragt Noah](../../.scratch/remote-control/specs/projektstart/datenfluesse.md#bericht-an-einen-agenten) aus „Mobile Suche“. Fehlt ein Zielchat, schlägt Minimap [„Rückfrage zu Mobile Suche“](../../.scratch/remote-control/specs/projektstart/bildschirm.md#eine-rückfrage-an-noah) vor und startet ihn erst nach Freigabe mit Mias Bericht. Noahs [Antwort](../../.scratch/remote-control/specs/projektstart/datenmodell.md#rückweg-einer-antwort) erscheint bei der Frage, auch wenn am iPhone inzwischen ein anderer Chat offen ist.
 
-Der [Abgleich mit dem Session-Dienst](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) enthält die [Rückfrage zur Lesesicht](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555), unseren [Hinweis zum Startweg](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282001375) und die [Bestätigung aus PR 30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510) zu [PR 32](https://github.com/Luis85/Minimap-Fork/pull/32).
+Der [Abgleich mit dem Session-Dienst](../../.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) enthält die [Rückfrage zur Lesesicht](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555), unseren [Hinweis zum Startweg](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282001375) und die [Bestätigung aus PR 30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510) zu [PR 32](https://github.com/Luis85/Minimap-Fork/pull/32).
 
 ## Tickets
 
@@ -122,15 +122,15 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - Nur Mias fachliche Leitung von Noah auf Sam ändern. Lea bleibt organisatorisch zuständig. Noah bleibt Teilnehmer seines bisherigen Chats. Sam erhält keinen Zugriff.
 - Eine Blockade und danach einen erlaubten Bericht an Noah durchspielen. Ausschließlich der gezielte Bericht wird zugestellt. Lea erhält keine Kopie.
 - Noah hat schon zwei andere Chats. Den Vorschlag für die Rückfrage erst abbrechen, dann freigeben. Vor dem Eintreffen der Antwort zum CSV-Chat wechseln und die Verbindung trennen. Die Antwort muss einmal bei Mias Bericht stehen und der CSV-Entwurf erhalten bleiben.
-- In der [Rückfrage über Nacht](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) beide Wege durchspielen. Erst Noah selbst entscheiden lassen. Beim zweiten Durchgang gibt er die Frage weiter, dann antworten iPhone und Rechner fast gleichzeitig. Entscheidend ist, dass nur eine Antwort gilt und nur der fragende Einsatz fortsetzt.
+- In der [Rückfrage über Nacht](../../.scratch/remote-control/specs/projektstart/ereignisse.md#eine-frage-über-nacht) beide Wege durchspielen. Erst Noah selbst entscheiden lassen. Beim zweiten Durchgang gibt er die Frage weiter, dann antworten iPhone und Rechner fast gleichzeitig. Entscheidend ist, dass nur eine Antwort gilt und nur der fragende Einsatz fortsetzt.
 - Den Integrationsstand nach einer neuen Lieferung prüfen. Die alte Prüfung reicht für die neue Kombination nicht aus.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
 
 ## Offen
 
-- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk, der Arbeitsort bei PR-Bezug und die Bindung der Freigabe an den neu gestarteten Noah-Chat zu klären.
-- Zu prüfen bleiben die Grenzen der Anbieter, die Befugnisse über mehrere Ebenen und der [Zuständigkeitswechsel in der Inbox](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#weitergabe-einer-fachlichen-frage).
+- Im [Designreview](../../.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk, der Arbeitsort bei PR-Bezug und die Bindung der Freigabe an den neu gestarteten Noah-Chat zu klären.
+- Zu prüfen bleiben die Grenzen der Anbieter, die Befugnisse über mehrere Ebenen und der [Zuständigkeitswechsel in der Inbox](../../.scratch/remote-control/specs/projektstart/architektur.md#weitergabe-einer-fachlichen-frage).
 - Die Ausgestaltung des aktiven Composers wird getrennt bearbeitet.
 - Die Freigaben für Konzept und Software-Design stehen aus. Keine Umsetzung und keine Übergabe an den Autopiloten.
 
@@ -151,7 +151,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 ## Prüfung
 
 <details>
-<summary>Checks auf dem letzten Commit</summary>
+<summary>Prüfungen des ursprünglichen Entwurfs in PR 28</summary>
 
 - [Prüfungen zum Entwurf](https://github.com/Luis85/Minimap-Fork/pull/28/checks) und lokaler Nachweis in der PR-Beschreibung.
 - F41, F42 und F45 bis F48 prüfen die Zuständigkeit des direkten Orchestrators, konkurrierende Antworten, die Fortsetzung des richtigen Einsatzes und die Abgrenzung zu persönlichen Freigaben. Keine Produktabnahme.

@@ -13,7 +13,7 @@ branch: "feature/produktvision"
 base: "main"
 worktree: ".claude/worktrees/feature-produktvision"
 created_at: "2027-01-01T15:46:02.741Z"
-updated_at: "2027-01-01T16:17:21.430Z"
+updated_at: "2027-01-01T19:08:03.173Z"
 github:
   number: 36
   url: "https://github.com/Luis85/Minimap-Fork/pull/36"
@@ -27,7 +27,7 @@ github:
     - "stage:ideation"
     - "claimed"
   milestone: null
-  head_sha: "cafa231cef0ae6d29d92c3bf5a2355ff11dededa"
+  head_sha: "36979a68294a0464e580af497786ff09458865d9"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 22
     failing_names: []
-  additions: 116
+  additions: 121
   deletions: 0
   changed_files: 2
-  commits: 2
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T15:50:29Z"
-  updated_at: "2027-01-01T16:11:32Z"
+  updated_at: "2027-01-01T16:26:47Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T16:17:21.430Z"
+  synced_at: "2027-01-01T19:08:03.173Z"
 ---
 
 # Produktvision für Minimap festhalten
@@ -90,7 +90,7 @@ Den Wortlaut der Vision gemeinsam abstimmen.
 <details>
 <summary>Für Reviewer</summary>
 
-- [VISION.md](https://github.com/Luis85/Minimap-Fork/blob/feature/produktvision/VISION.md) beschreibt das Zielbild in 60 Wörtern.
+- [VISION.md](../../VISION.md) beschreibt Zielgruppe, Arbeitsweise und lokalen Betrieb.
 - README, Produktbeschreibung und Anwendung bleiben unverändert.
 
 </details>
@@ -101,7 +101,7 @@ Den Wortlaut der Vision gemeinsam abstimmen.
 <summary>Checks auf dem letzten Commit</summary>
 
 - Die Vision enthält eine Überschrift, einen Leitsatz und drei kurze Absätze.
-- [GitHub-Prüfungen zum aktuellen Entwurf](https://github.com/Luis85/Minimap-Fork/pull/36/checks)
+- [GitHub-Prüfungen des ursprünglichen Entwurfs in PR 36](https://github.com/Luis85/Minimap-Fork/pull/36/checks)
 
 </details>
 

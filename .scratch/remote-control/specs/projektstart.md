@@ -14,6 +14,7 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | An wen berichtet ein Agent? | [Hierarchie der Agenten](projektstart/datenmodell.md#hierarchie-der-agenten) |
 | Wie kommt Noahs Antwort in Mias Chat zurück? | [Bericht aus „Mobile Suche“](projektstart/datenfluesse.md#bericht-an-einen-agenten) |
 | Wie führt Minimap mehrere Aufträge in einem Projektchat? | [Orchestrator, Worker und Reporting Root](projektstart/orchestrator.md) |
+| Wie wird mein Wunsch zum Ticket mit lokalem Draft? | [Vom Projektchat in die Factory](../../delivery-system/specs/work-backlog-factory-architektur.md#vom-projektchat-in-die-factory) |
 | Was muss auf einen Agenten warten und was läuft ohne Prompt? | [Ereignisse und asynchrone Inbox](projektstart/ereignisse.md) |
 | Wer beantwortet eine Rückfrage des Workers? | [Noah entscheidet oder gibt die Frage an mich weiter](projektstart/ereignisse.md#eine-frage-über-nacht) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |

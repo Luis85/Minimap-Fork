@@ -4,6 +4,12 @@
 
 **Ziel für das Design.** Ein Ereignis sagt, was passiert ist. Die Inbox bewahrt auf, wer wem noch eine Antwort oder Entscheidung schuldet. Der Auftrag bestimmt, wer anschließend weiterarbeiten darf. Der Projektchat kann so den gesamten Stand zeigen, ohne dass Agenten einander Statusmeldungen als Prompts schicken.
 
+## Eine Frage, zwei Ansichten
+
+Die [Factory fragt nach dem fehlenden Statuswert](../../../delivery-system/specs/work-backlog-factory-ablauf.md#wenn-bei-j02-eine-regel-fehlt), bevor ein Worker beginnt. Q17 kann in der Factory-Inbox und im Projektchat sichtbar sein. Beide Ansichten lesen dieselbe offene Frage. Nach deiner Antwort aktualisiert der Orchestrator das vorhandene Ticket. Ein zweites Gerät zeigt die bereits eingegangene Antwort, sofern es sie lesen darf.
+
+Bei einer Frage aus einem laufenden Einsatz ist zuerst dessen direkter Auftraggeber zuständig. Der folgende Fall zeigt, wie er sie selbst beantworten oder an dich weitergeben kann.
+
 ## Eine Frage über Nacht
 
 **Entschieden.** Eine fachliche Rückfrage geht zuerst an den Orchestrator, der den Einsatz direkt beauftragt hat. Er kann sie selbst beantworten oder dieselbe Frage an mich weitergeben. Minimap erhält als [Reporting Root](orchestrator.md#was-minimap-als-reporting-root-erhält) den Verweis. Eine geschützte Freigabe bleibt dem Menschen vorbehalten.
