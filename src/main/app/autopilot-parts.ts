@@ -1,4 +1,4 @@
-import { sessionControl } from '../sessions'
+import { sessionControl, pendingTickets } from '../sessions'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { GitHubClient } from '../ports/github-client'
 import type { HandedPulls } from '../ports/handed-pulls'
@@ -97,7 +97,7 @@ interface AutopilotParts {
     GitWorktrees,
     'create' | 'cleanUpAutomatic' | 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'
   >
-  sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions'>
+  sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions' | 'sessionRegister'>
   actions: { stop: StopDependencies }
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
@@ -190,7 +190,15 @@ function autopilotOf({
     locks: headless ? undefined : locks,
     start: start.start,
     claimTicket: ticketClaims.claim,
-    stopSession: (sessionId) => sessionControl.stop('terminal', actions.stop, sessionId),
+    stopSession: (sessionId) =>
+      sessionControl.stop(
+        'terminal',
+        {
+          ...actions.stop,
+          mayStop: (id) => sessions.sessionRegister?.commands.permits('autopilot', 'sessions.end', id) ?? false
+        },
+        sessionId
+      ),
     noteLimit: (worktree, ticket, minutes) => noteLimit(files, worktree, ticket, minutes),
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,
@@ -198,6 +206,7 @@ function autopilotOf({
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
+    pendingStarts: (root) => pendingTickets(sessions.sessionRegister?.read.snapshot().records ?? [], root),
     sessionsOf: activity.sessionsOf,
     chatsOf: activity.chatsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),

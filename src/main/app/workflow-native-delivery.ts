@@ -108,7 +108,14 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
     const chosen = await choose(request, instance)
     const folder = chosen && (await folderKey(request))
     if (!chosen || !folder || !(await request.stillAllowed())) return failed
-    const opened = await nativeStarts.open(sessions, request.environment, folder.value, chosen.provider.id)
+    const opened = await nativeStarts.open(
+      sessions,
+      request.environment,
+      folder.value,
+      chosen.provider.id,
+      undefined,
+      request.workflowRun ? { starter: 'workflow', starterRef: request.workflowRun } : undefined
+    )
     if ('reason' in opened) return refused(opened.reason)
     const { sessionId } = opened.value.snapshot
     const found = sessions.find(request.environment, sessionId)

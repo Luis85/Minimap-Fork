@@ -34,7 +34,7 @@ export interface LateParts {
   /** Der Endpunkt meldet ein neues Token; das Journal des Sinks endet beim Abbau vor dem Endpunkt. */
   events: Pick<EventSink, 'publish'>
   /** Eine PTY bekommt die Adresse der lokalen Tür; die Agenten-API braucht Endpunkt und Fenster. */
-  agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables' | 'operationsIn'>
+  agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables' | 'operationsIn' | 'gate'>
   /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern, und ein Aufruf öffnet den seinen; das Öffnen braucht die Anbieter. */
   opener: Pick<
     ReturnType<typeof composeSandboxes>['opener'],

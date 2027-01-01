@@ -44,6 +44,7 @@ export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies extends ManualWriter, StartToolParts {
+  starter?: import('../ports/starter-access').StarterOrigin | undefined
   request?: string | undefined
   literalPrompt?: boolean
   /** Liest `{{branch}}` und `{{base}}` außerhalb eines Worktrees (cli-aufrufe/36); ohne ihn bleiben sie dort leer. */
@@ -361,6 +362,7 @@ async function start(
       provider: filled.providerId ?? DEFAULT_PROVIDER_ID,
       account: filled.account,
       request: dependencies.request,
+      starter: dependencies.starter,
       ...(handle && { handle })
     })
   }

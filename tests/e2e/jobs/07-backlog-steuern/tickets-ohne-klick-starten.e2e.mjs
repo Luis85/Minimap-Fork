@@ -84,9 +84,9 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await expect(byRole('button', 'Autopilot aus')).toBeVisible()
       })
 
-      await test.step('Die Kachel „#02 Zwei“ nennt den Worktree und „automatisch“', async () => {
+      await test.step('Die Kachel „#02 Zwei“ nennt den Worktree und „Autopilot“', async () => {
         await expect(tile()).toContainText(/Worktree\s*alpha-02/)
-        await expect(tile()).toContainText('automatisch')
+        await expect(tile()).toContainText('Autopilot')
       })
     })
 
@@ -128,9 +128,9 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         reason: 'Anhängen an eine eben beendete Session'
       })
       await test.step('Der Lauf für „Zwei“ arbeitet seit drei Stunden, Minimap neu starten und Nordlicht öffnen', async () => {
-        await autopilotRunOverLimit()
+        const whileClosed = await autopilotRunOverLimit()
         await autopilotOn()
-        await restartAndOpenProject()
+        await restartAndOpenProject({ whileClosed })
         await expect(byRole('button', /^Autopilot ·/)).toBeVisible()
       })
 

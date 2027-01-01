@@ -78,6 +78,7 @@ export function watcherRead(
     if ('planMissing' in plan && !without) return
     return {
       ...plan,
+      pendingStarts: deps.pendingStarts?.(environmentPath),
       owned: await pendingReviews(
         worktrees,
         deps.store.config(environmentPath).reviewLimit ?? DEFAULT_REVIEW_LIMIT,

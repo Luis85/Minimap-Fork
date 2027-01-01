@@ -1,3 +1,4 @@
+import { starterEntrance, privateCaller } from './starter-entrance'
 import { windowAction } from './window-action'
 /**
  * Das Tor der Agenten-API (agenten-zugriff/14, ADR 0034, Spec Grundsatz 6): Jeder Aufruf, ob über MCP oder später
@@ -146,7 +147,6 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
 /** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
 type Refused = CallRefusal<string>
 
-const isDevice = (caller: Caller) => caller.kind === 'device'
 const isRefused = (answer: object): answer is Refused => 'reason' in answer
 
 const failed = { reason: 'operation-failed' } as const
@@ -176,6 +176,7 @@ type AnyCall = GateCall<RecognizedCaller | NoCaller | Owner>
  * nicht erkannter ist weder ein eigener Lauf noch der Mensch.
  */
 function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refused | undefined {
+  if ('kind' in caller && caller.kind === 'starter') return notYours
   if (callers === undefined) return undefined
   const known = 'kind' in caller ? caller : undefined
   if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
@@ -433,7 +434,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const operation = findOperation(operations, call.operation)
     if (!operation || !ofKind(operation)) return { reason: 'unknown-operation' }
     if ('reason' in call.caller) return { reason: call.caller.reason }
-    if (isDevice(call.caller)) return notYours
+    if (privateCaller(call.caller)) return notYours
     const ended = endOf(call.caller)
     const asked = call.signal ?? new AbortController().signal
     const signal = ended ? AbortSignal.any([asked, ended]) : asked
@@ -529,6 +530,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   return {
+    forStarter: starterEntrance(operations),
     forDevice: deviceEntrance(parts.devices, {
       journal: parts.deviceJournal,
       operations: views.operations,

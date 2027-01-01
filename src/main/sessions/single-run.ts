@@ -11,7 +11,8 @@ export function singleRun(
   cwd: AbsolutePath,
   handle?: SessionId,
   environment = cwd,
-  agent?: string
+  agent?: string,
+  ref?: string
 ): ((reason: SessionEndReason) => void) | { reason: 'storage' | 'busy' } {
   if (!book) return () => {}
   return book.commands.run({
@@ -20,13 +21,27 @@ export function singleRun(
     holder: 'core',
     place: { environment, cwd, ...(source === 'autopilot' && environment !== cwd && { worktree: cwd }) },
     provider,
-    origin: { automatic: true, singleTurn: source, ...(agent && { agent }) }
+    origin: {
+      automatic: true,
+      singleTurn: source,
+      ...(ref && (source === 'autopilot' || source === 'inbox') && { starter: source, starterRef: ref }),
+      ...(agent && { agent })
+    }
   })
 }
 
 export function beginTurn(book: RunService | undefined): BeginTurn {
   return (source, provider, cwd, environment, turn) => {
     const run = turn?.ephemeral ? turn : undefined
-    return singleRun(book, source, provider, cwd, run?.session.id, environment, run?.agentId)
+    return singleRun(
+      book,
+      source,
+      provider,
+      cwd,
+      run?.session.id,
+      environment,
+      run?.agentId,
+      source === 'autopilot' ? turn?.threadId : turn?.deliveryId
+    )
   }
 }

@@ -1,4 +1,4 @@
-import { sessionControl, type NativeSessions } from '../../sessions'
+import { sessionControl, type NativeSessions, type SessionService } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 /** Eine Entscheidung darf nur die noch zuständige Seite beantworten. */
 import { messages } from '../../../shared/i18n/current'
@@ -26,6 +26,37 @@ export function sessionDecision(
       }
       return ask!(window, scopeOf, prompts[action])
     }
+  }
+}
+
+// Einzelturns haben keinen wieder zu öffnenden Chat. Die gleiche Rückfrage wie im
+// Chat steht dafür im Autopilot-Dialog des Projekts, nie im Hintergrund.
+export async function verifyInterruptedTurns(
+  service: SessionService,
+  root: AbsolutePath,
+  page: WindowConnection,
+  scopeOf: ScopeOf,
+  current: () => boolean,
+  ask: Quit['askStop']
+) {
+  for (const row of service.read.snapshot().records) {
+    if (
+      row.place.environment !== root ||
+      row.lifecycle !== 'unclear' ||
+      row.origin.singleTurn !== 'autopilot' ||
+      row.origin.starter !== 'autopilot' ||
+      !row.origin.starterRef
+    )
+      continue
+    const decision = sessionDecision(page, scopeOf, current, (owner, scope, question) =>
+      ask(owner, scope, {
+        ...question,
+        detail: row.origin.starterRef + '\n' + messages().failures.stop.verifyTicket,
+        action: messages().failures.stop.releaseTicket
+      })
+    )
+    if (!decision?.current()) return
+    if ((await service.commands.settle(row.id, decision)) !== 'clear') return
   }
 }
 

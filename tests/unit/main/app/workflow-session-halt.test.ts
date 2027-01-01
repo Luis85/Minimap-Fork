@@ -61,6 +61,7 @@ function setup() {
       }
     },
     resume: {
+      service: { commands: { permits: () => true }, read: { get: () => undefined } },
       cli,
       files: environmentFiles,
       whereabouts: async () => world.place,

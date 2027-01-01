@@ -49,6 +49,7 @@ export interface AutopilotDependencies extends SyncHooks {
   /** Die Worktrees der Umgebung; `undefined`, solange sie kein Fenster gemeldet hat. */
   worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
   /** Die Sessions der Umgebung, `fresh` neu gelesen; `undefined`, solange ihr Status nicht bekannt ist. */
+  pendingStarts?(root: AbsolutePath): import('../../shared/autopilot/slots').PendingStart[]
   sessionsOf(environmentPath: AbsolutePath, fresh?: boolean): Promise<readonly Session[] | undefined>
   /** Nur die Chats der App, für einen Rechner ohne Claude (`ticketHeld`); `undefined`, solange sie nicht lesbar sind. */
   chatsOf(environmentPath: AbsolutePath): readonly Session[] | undefined

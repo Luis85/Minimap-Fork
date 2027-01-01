@@ -15,6 +15,7 @@ import {
   test,
   waitUntil
 } from '../../support/harness.mjs'
+import { registerAutopilotRun } from '../../support/autopilot-session.mjs'
 import { host } from '../../support/driver.mjs'
 import { environmentReady, project, sidebarTab, pick, withDialogs, switchToNewWindow } from '../../support/shared.mjs'
 import { folderKey, gitPath } from '../../support/folders.mjs'
@@ -300,7 +301,10 @@ export async function autopilotRunOverLimit() {
     // Seine Uhr läuft seit dem Start; ohne sie bliebe ihm nach der ersten Lesung die halbe Grenze.
     clock: { worked: 0, at: start, working: true }
   }
-  await writeFile((await autopilotFiles()).runs, JSON.stringify({ [await projectKey()]: [run] }))
+  const { runs } = await autopilotFiles()
+  const root = await realpath(project)
+  await writeFile(runs, JSON.stringify({ [await projectKey()]: [run] }))
+  return () => registerAutopilotRun(runs, root, run, 'demo0030')
 }
 
 /**

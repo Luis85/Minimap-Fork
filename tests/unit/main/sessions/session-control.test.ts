@@ -41,6 +41,16 @@ function setup(kind: 'native' | 'terminal', previous = false) {
   const consent = confirmedSession()
   return { root, book: next, id, turnProcess, consent, update, stopTerminal }
 }
+it('übernimmt nur eine nachweislich wieder verbundene native Session', () => {
+  const { book, id } = setup('native')
+  book.reports.recovered(id)
+  expect(book.read.get(id)?.lifecycle).toBe('live')
+  book.shutdown()
+  const other = setup('terminal')
+  other.book.reports.recovered(other.id)
+  expect(other.book.read.get(other.id)?.lifecycle).toBe('unclear')
+  other.book.shutdown()
+})
 for (const kind of ['native', 'terminal'] as const) {
   it.each(['weg', 'neu'])('prüft vor der Freigabe den alten Prozess (' + kind + ', %s)', (change) => {
     const { book, id, turnProcess, consent } = setup(kind)

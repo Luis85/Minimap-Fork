@@ -25,13 +25,8 @@ const REGISTER: readonly Temporary[] = [
 ]
 
 const START: readonly Temporary[] = [
-  { file: 'ipc/routes/native.ts', calls: ['createNativeAutomations.command'], ticket: 'sessions/109' },
   { file: 'sessions/native-verification.ts', calls: ['NativeConversation.start'], ticket: 'sessions/87' },
 
-  // Minimaps eigene Starter ohne Aufrufer.
-  { file: 'autopilot/ticket-turn.ts', calls: ['harnessTurn'], ticket: 'sessions/109' },
-  { file: 'ipc/plugins/inbox/autopilot.ts', calls: ['BackgroundTurnControl.resume'], ticket: 'sessions/109' },
-  { file: 'ipc/plugins/inbox/resume.ts', calls: ['BackgroundTurnControl.resume'], ticket: 'sessions/109' },
   // Der Lauf hinter `agent-inbox/delivery-turn.ts`: Zustellungen bleiben Läufe, bis das Ticket sie umstellt.
   { file: 'agent-inbox/turn-outcome.ts', calls: ['harnessTurn'], ticket: 'agent-inbox/72' }
 ]
@@ -62,6 +57,7 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
         'process',
         'providerEnded',
         'settle',
+        'starterCurrent',
         'previousTerminal',
         'start',
         'terminal'
@@ -75,6 +71,16 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     }
   ],
   start: [
+    {
+      file: 'sessions/ticket-turn.ts',
+      calls: ['harnessTurn'],
+      reason: 'Der gebundene Anbieter eröffnet den Ticketlauf über beginTurn und das Startertor.'
+    },
+    {
+      file: 'sessions/autopilot-reply.ts',
+      calls: ['BackgroundTurnControl.resume'],
+      reason: 'Das Startertor prüft auch nach dem Erneuern des Session-Tokens die Herkunft.'
+    },
     {
       file: 'sessions/session-control.ts',
       calls: ['resumeSession', 'resumeWithPrompt', 'NativeConversation.resume', 'NativeConversation.acceptLogin'],
@@ -104,7 +110,12 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     },
     {
       file: 'ipc/routes/native.ts',
-      calls: ['createHandoffs.send', 'createNativeMail.command', 'createNativeTeam.launch'],
+      calls: [
+        'createNativeAutomations.command',
+        'createHandoffs.send',
+        'createNativeMail.command',
+        'createNativeTeam.launch'
+      ],
       reason: 'Fachbefehle für Post, Team und Übergabe. Nur der Dienst öffnet ihre Chats.'
     },
     {

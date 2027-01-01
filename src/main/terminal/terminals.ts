@@ -66,6 +66,7 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
+  userWritten?: (id: SessionId) => void
   prepareSession: import('../ports/session-turns').PrepareTerminal
   ownership: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/connection-scope.ts`). */
@@ -164,7 +165,7 @@ export function createTerminals({
     return open && runtimes.get(open.pty)
   }
 
-  const input = createSessionInput({ attachedRuntime, screens, dispatchTerminal })
+  const input = createSessionInput({ attachedRuntime, screens, dispatchTerminal }, ptyParts.userWritten)
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
   const isDirectTerminal = (sessionId: SessionId): boolean =>

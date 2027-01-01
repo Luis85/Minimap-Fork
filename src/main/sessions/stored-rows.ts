@@ -2,6 +2,7 @@
  * Die Zeilen des Session-Registers in seiner Datei (sessions/102): lesen und eigene Änderungen eintragen, ohne etwas zu
  * verlieren, das diese Fassung nicht kennt.
  */
+import { occupiesStart } from './starter-claim'
 import type { SessionId } from '../../shared/brands'
 import { readSessionRecord, withUnknown, type SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
@@ -13,6 +14,23 @@ import { standInOf } from './unread-records'
 export interface StoredRows {
   known: Map<SessionId, { raw: unknown; row: SessionRecord }>
   unread: { raw: unknown; standIn: SessionRecord | undefined }[]
+}
+
+export function starterCurrent(file: import('../ports/session-file').SessionFile, row: SessionRecord, format: number) {
+  const saved = file.read()
+  if (!saved.ok || saved.value?.['format'] !== format) return false
+  const root = row.place.environment
+  const rows = asObject(saved.value['byEnvironment'])[root]
+  if (!Array.isArray(rows)) return false
+  const raw = rows.find((item) => asObject(item)['id'] === row.id)
+  const other = readSessionRecord(raw)
+  return (
+    !!other &&
+    other.fence <= row.fence &&
+    !other.origin.userWritten &&
+    other.origin.starter === row.origin.starter &&
+    other.origin.starterRef === row.origin.starterRef
+  )
 }
 
 function storedRows(root: string, items: readonly unknown[]): StoredRows {
@@ -105,12 +123,14 @@ export function mergeRows(previous: unknown, own: Own, claim?: SessionId) {
   const { groups, other } = readGroups(previous, own)
   const standIns = Array.from(groups.values()).flatMap(({ unread }) => unread.flatMap(({ standIn }) => standIn ?? []))
   // Erst unter der Profilsperre entscheidet sich, wer den neuen Lauf startet.
+  const input = claim ? own.records.get(claim) : undefined
   const occupied =
     claim &&
     (standIns.some((row) => row.backend.handles.includes(claim)) ||
       [...groups.values()].some(
         (group) =>
-          group.known.has(claim) || [...group.known.values()].some(({ row }) => row.backend.handles.includes(claim))
+          group.known.has(claim) ||
+          [...group.known.values()].some(({ row }) => row.backend.handles.includes(claim) || occupiesStart(row, input))
       ))
   const refused = enterOwn(groups, new Set(standIns.flatMap(({ backend }) => backend.handles)), own)
   const removed = excessSessions(

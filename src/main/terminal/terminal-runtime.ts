@@ -29,22 +29,17 @@ import { namedTimers, ptyEnvironment } from './terminal-pty'
 import { terminalTimings, type TerminalTimings } from './terminal-timings'
 import { terminalReplay, type TerminalReplay } from './terminal-replay'
 import { observeTerminal, type TerminalObserver } from './terminal-observer'
-import type { SessionId, TerminalId } from '../../shared/brands'
+import type { TerminalAttachment } from './session-input'
+import type { SessionId } from '../../shared/brands'
 import { terminalIdOf } from './terminal-ids'
 
 /** Was zu einer PTY gehört, solange der Lebenszyklus sie kennt. */
-export interface Runtime {
+export interface Runtime extends TerminalAttachment {
   pty: PtyHandle
   /** Vor dem Echo im Bildschirm ist eine Eingabe bereits geschrieben. */
   inputRevision?: number
-  /** Die Kennung, unter der das Fenster das Terminal anspricht (terminal/77), aus der Nummer der PTY. */
-  terminalId: TerminalId
   /** Die Art des Terminals (ADR 0026 Q37). */
   kind: TerminalKind
-  /** Das Fenster, das dieses Terminal zeigt. Verglichen wird seine `id`. */
-  owner: WindowConnection
-  /** Die Verbindung des Renderers, der dieses Attach oder diese Shell geöffnet hat. */
-  connection?: string | undefined
   /** Nur beim Anhängen: Die Aufzeichnung misst `claude attach`. */
   timings?: TerminalTimings
   /** Claude läuft direkt als Wurzel der PTY, ohne Shell-Wrapper. */

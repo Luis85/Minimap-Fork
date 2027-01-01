@@ -12,7 +12,7 @@ import { asObject } from '../../shared/util/as-object'
 import { type ProcessProof, owner, processState, exitedSession, runningElsewhere, turnOwners } from './session-owners'
 import { startedRecord, type SessionChange, type SessionStart } from './session-start'
 import { registeredTerminal } from './registered-terminal'
-import { mergeRows, savedIds, restoreAll } from './stored-rows'
+import { starterCurrent, mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import { sessionProjection } from './session-projection'
 import { absolutePathSchema } from '../../shared/brands'
@@ -311,6 +311,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   return {
     start,
     markWriter,
+    starterCurrent: (row: SessionRecord) => starterCurrent(file, row, FORMAT),
     /** Das Ende erst nach der gesicherten Freigabe zeigen. Beim Schreibfehler bleibt auch der Beleg. */
     settle(row: SessionRecord, reason: SessionEndReason) {
       if (get(row.id) !== row || row.writer || unread.has(row.id)) return false

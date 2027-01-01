@@ -11,7 +11,7 @@ export type BeginTurn = (
   provider: string,
   cwd: AbsolutePath,
   environment?: AbsolutePath,
-  turn?: Pick<TurnInput, 'agentId' | 'session' | 'ephemeral'>
+  turn?: Pick<TurnInput, 'agentId' | 'session' | 'ephemeral'> & Partial<Pick<TurnInput, 'threadId' | 'deliveryId'>>
 ) => ((reason: SessionEndReason) => void) | { reason: 'storage' | 'busy' }
 
 function wrongBinding(source: TurnSource, session: TurnInput['session'], id: string, bound: boolean) {

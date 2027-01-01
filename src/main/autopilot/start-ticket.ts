@@ -55,7 +55,7 @@ import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { linkStarted } from './link-started'
 import type { BoardWrite } from '../workflow'
 
-import { ticketTurn, type TicketTurns } from './ticket-turn'
+import { ticketTurn, type TicketTurns } from '../sessions'
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
@@ -501,7 +501,7 @@ async function launchSession(
   // Das Profil des Autopiloten über seinen Weg (Q45); `auto` fällt weg, wenn Claude es ausblendet.
   const unattended = { autoHidden: await autoHidden(deps, place.path, settings.account) }
   const started = await terminalStarts.start(
-    { ...deps, canLaunch },
+    { ...deps, canLaunch, starter: { starter: 'autopilot', starterRef: plan.entry } },
     environmentPath,
     { ...plan.input, profile: autopilotProfile(settings.profile), account: settings.account, unattended },
     plan.owner,

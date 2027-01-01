@@ -20,6 +20,7 @@ export interface StopDependencies {
     listed?: ListedNow
   ): Promise<import('../../shared/session').StopSessionResult>
   stopping?: ((id: SessionId) => (() => boolean) | undefined) | undefined
+  mayStop?: (id: SessionId) => boolean
   confirmForce?: () => Promise<boolean>
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'stop'>

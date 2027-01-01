@@ -113,7 +113,7 @@ export function turnOwners(
 
 /** Eine höhere lokale Folge kann bloß einen neuen Titel bezeichnen. Ein Einzelturn
  * kann im Gegensatz zum Gespräch nie wieder aufgenommen werden. */
-export function recordedState(existing: SessionRecord | undefined, row: SessionRecord) {
+function latest(existing: SessionRecord | undefined, row: SessionRecord) {
   if (!existing) return row
   if (existing.fence > row.fence) return existing
   if (existing.origin.singleTurn && row.origin.singleTurn) {
@@ -122,4 +122,12 @@ export function recordedState(existing: SessionRecord | undefined, row: SessionR
       return { ...row, seq: existing.seq, title: existing.title }
   }
   return existing.seq > row.seq ? existing : row
+}
+
+/** Eine Übernahme durch den Nutzer geht auch bei einem neueren Schreiber nie verloren. */
+export function recordedState(existing: SessionRecord | undefined, row: SessionRecord) {
+  const current = latest(existing, row)
+  if (existing?.origin.userWritten || row.origin.userWritten)
+    return { ...current, origin: { ...current.origin, userWritten: true } }
+  return current
 }
