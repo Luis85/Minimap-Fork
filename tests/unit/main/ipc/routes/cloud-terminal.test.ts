@@ -1,3 +1,4 @@
+import { testPreparation } from '@tests/fakes/terminal-registry'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { shell } from '@src/shared/contract/shell'
@@ -41,7 +42,7 @@ function setup() {
     files,
     registry: { environmentOf: () => environment },
     scopeOf: () => ({ alive: true }),
-    terminals: { openShell, shellsOf: () => [] },
+    terminals: { prepareSession: testPreparation(), openShell, shellsOf: () => [] },
     direct: {
       providers: { resolve: () => provider },
       cloud: commands(),
