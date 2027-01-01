@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T13:32:06.930Z"
+updated_at: "2027-01-01T13:54:32.837Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,7 +27,7 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "cd6c548118a299623d9b4951a8df3f28ae39e6f8"
+  head_sha: "7b8e25362d2e7099b71f37b7d5ea28a249a72095"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 22
     failing_names: []
-  additions: 762
+  additions: 856
   deletions: 0
   changed_files: 7
-  commits: 5
+  commits: 7
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T13:25:47Z"
+  updated_at: "2027-01-01T13:52:29Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T13:32:06.930Z"
+  synced_at: "2027-01-01T13:54:32.837Z"
 features:
   - "remote-control"
 ---
@@ -92,7 +92,7 @@ flowchart TD
 - Der [Owner](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) steht beim ersten angenommenen Auftrag fest. Ohne Auswahl ist es Minimap.
 - [Teilnehmer](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#ab-wann-zählt-ein-agent-als-teilnehmer) wie Noah erscheinen ab bestätigtem Beitritt zu diesem Chat, auch vor ihrer ersten Nachricht.
 - [Neue Zuordnungen](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) sind nur bei Minimap als Owner möglich. Bisherige Zuordnungen bleiben sichtbar und lösbar.
-- Die [Hierarchie](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#hierarchie-der-agenten) verbindet Agenten über `reports_to`. Mia kann an Noah berichten und Owner mehrerer eigener Chats sein.
+- Die [Hierarchie](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#hierarchie-der-agenten) erlaubt mehrere direkte Leitungen über `reports_to`. Mia berichtet fachlich an Noah und organisatorisch an Lea. Beide erhalten dadurch weder Nachrichten noch Zugriff auf Mias Chats.
 
 Der [Abgleich mit dem Session-Dienst](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) enthält die [Rückfrage zur Lesesicht](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555), unseren [Hinweis zum Startweg](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282001375) und die [Bestätigung aus PR 30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510) zu [PR 32](https://github.com/Luis85/Minimap-Fork/pull/32).
 
@@ -107,7 +107,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - Einen Minimap-Chat bei Mia öffnen und antworten. Danach die Zuordnung lösen. Der bisherige Owner und der Verlauf bleiben erhalten.
 - Im Menü eines Mia-Chats fehlt „An einen Agenten hängen“. Hat der Chat eine alte Ablage bei Noah, lässt sich nur diese lösen. Mia bleibt Owner.
 - Noah zu „Mobile Suche“ einladen. Die Teilnehmerliste vor und nach der Bestätigung vergleichen, solange er noch nichts geschrieben hat. Mias zweiten Chat zur Kontrolle öffnen.
-- Mia berichtet erst an Noah, später an Lea. Was ändert sich in den beiden Chats, wenn nur Noah einem davon beigetreten ist?
+- Nur Mias fachliche Leitung von Noah auf Sam ändern. Lea bleibt organisatorisch zuständig. Noah bleibt Teilnehmer seines bisherigen Chats. Sam erhält keinen Zugriff.
+- Eine Blockade und danach einen erlaubten Bericht an Noah durchspielen. Ausschließlich der gezielte Bericht wird zugestellt. Lea erhält keine Kopie.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
 
@@ -123,7 +124,7 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Für Reviewer</summary>
 
 - Drei Textskizzen für den ersten Aufruf, die Rückkehr und ein leeres Projekt.
-- Zwölf Anforderungen mit sechs Alltagssituationen und 21 Gegenproben.
+- Zwölf Anforderungen mit sechs Alltagssituationen und 23 Gegenproben.
 - Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
 - Session mit festem Owner nach ADR 0066 und 0067. Beteiligung und lösbare Zuordnung zur Anzeige bleiben davon getrennt.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
@@ -137,8 +138,8 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Checks auf dem letzten Commit</summary>
 
 - `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst zwölf Anforderungen. Die Zuordnung zu Umsetzungstickets und die Freigaben bleiben offen.
-- 45 bestehende Tests zur Zuordnung, 49 zur Inbox und 33 zu Profilen und Zustellung bestanden. Ein Test für lange Nachrichten überschritt im parallelen Lauf das Zeitlimit. Mit einem Testprozess bestanden alle 49 Inbox-Tests mit unverändertem Zeitlimit. F18 bis F27 sind Prüffälle für den Entwurf.
-- Die Links, sieben Diagramme und die Zuordnung aller 27 Anwendungsfälle zu den Anforderungen sind am Entwurf geprüft.
+- 127 bestehende Tests für Zuordnung, Inbox, Agentenprofile und Zustellung in 13 Dateien bestanden. Die neue Regel zu `reports_to` ist im Entwurf mit F25 bis F29 beschrieben.
+- Die Links, sieben Diagramme und die Zuordnung aller 29 Anwendungsfälle zu den Anforderungen sind am Entwurf geprüft.
 - Laufende [Prüfungen des Drafts](https://github.com/Luis85/Minimap-Fork/pull/28/checks). Ein Produkttest auf dem iPhone gehört nicht zu diesem Entwurf.
 
 </details>
@@ -151,3 +152,4 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 - 2027-01-01 · Luis85 · Neue Zuordnungen auf Chats mit Standard-Owner `minimap` begrenzt. Bestehende Ablagen bleiben sichtbar und lösbar. F21 bis F23 beschreiben die Prüfung im Entwurf.
 - 2027-01-01 · Luis85 · Teilnahme ab bestätigtem Beitritt zur konkreten Session festgelegt. F19 und F24 prüfen die Anzeige vor dem ersten Beitrag und nach einem Austritt.
 - 2027-01-01 · Luis85 · `reports_to` als Beziehung zwischen Agenten ergänzt. Die Auswirkungen auf bestehende Chats und die Grenzen der Hierarchie stehen in F25 bis F27. [Gerätestart über das Tor bestätigt](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8282154510).
+- 2027-01-01 · Luis85 · Mehrere gleichzeitige direkte Berichtslinien je Agent festgelegt. Die Hierarchie dient der Orientierung und löst keine Nachricht oder Rechtevergabe aus. F25 bis F29 decken die Entscheidung ab.

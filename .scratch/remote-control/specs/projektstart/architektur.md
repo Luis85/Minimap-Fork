@@ -84,9 +84,13 @@ Die Bestandteile der Lesesicht können getrennt eintreffen. Jeder Teil untersche
 
 ### Wo die Hierarchie anschließt
 
-**Vorschlag.** Die Agentenverwaltung liest die Beziehung aus den [Projektprofilen](../../../../docs/adr/0064-eigene-agenten-dateien-fuer-minimap-agenten.md) und prüft das Zusammenspiel der Profile im Projekt. Die [Agentenkennung](../../../agents-actors-and-personas/issues/76-eigene-kennung-je-agent-am-tor.md) ist der Bezug. Für die Session reichen die Kennung ihres Owners und die bestätigten Teilnehmer. Das Session-Register bekommt keine Kopie der Hierarchie.
+**Entschieden.** Mehrere direkte Berichtslinien je Agent sind möglich. Eine Berichtslinie zeigt die Zuständigkeit an. Die Inbox versendet dadurch keine Nachrichten und das Tor erteilt keine Rechte. Für den mobilen Projektstart bleiben die sichtbaren Sessions und die erlaubten Aktionen maßgeblich.
 
-Die Projektsicht kann erlaubte Informationen zur Führung eines Agenten bei Bedarf auflösen. Das Handy braucht für „Letzte Sessions“ weder die gesamte Hierarchie noch einen zusätzlichen Abruf vor der Eingabe. Wenn sich eine Berichtslinie ändert, aktualisiert sich die Agentenansicht. Die bisherigen Chats und ihre Verknüpfungen bleiben unberührt. Für eine [Nachricht zwischen Agenten](../../../agents-actors-and-personas/issues/84-direkte-session-zwischen-zwei-agenten-als-faden-in-der-inbox.md) gelten weiterhin die Inbox und die getrennten Sessions der Beteiligten.
+**Vorschlag für die Integration.** Die Agentenverwaltung liest pro Agent die Menge seiner direkten Beziehungen aus den [Projektprofilen](../../../../docs/adr/0064-eigene-agenten-dateien-fuer-minimap-agenten.md). Eine Beziehung enthält die stabile [Agentenkennung](../../../agents-actors-and-personas/issues/76-eigene-kennung-je-agent-am-tor.md) der Leitung und ihre Zuständigkeit für den berichtenden Agenten. Der Rechner prüft die Verweise und mögliche Kreise über alle Profile desselben Projekts. Eine fehlende Angabe ergibt keine Berichtslinien. Für die Gegenrichtung liest er dieselben Beziehungen. Im Session-Register ist keine Kopie nötig.
+
+Eine Änderung betrifft nur die gewählte direkte Beziehung. Die Agentenansicht kann die freigegebenen Leitungen neu laden. „Letzte Sessions“ zählt jeden Chat anhand seiner Session-Kennung einmal und sortiert nach inhaltlicher Aktivität. Das Handy braucht die Hierarchie nicht abzurufen, bevor der Mensch tippen kann.
+
+Für eine [Nachricht zwischen Agenten](../../../agents-actors-and-personas/issues/84-direkte-session-zwischen-zwei-agenten-als-faden-in-der-inbox.md) gelten die Inbox und die getrennten Sessions der Beteiligten. Ein [ausdrücklicher Bericht](datenfluesse.md#bericht-an-einen-agenten) braucht ein gewähltes Ziel und eine eigene Rechteprüfung.
 
 ## Abgleich mit PR 30
 
@@ -125,6 +129,6 @@ Eine ausführliche Zusammenfassung ist ein eigenständiger, ausdrücklich gesend
 | 4 · PR als Bezug | Das Besprechen eines PRs als bewusste Auswahl behandeln. Der heutige Start mit `folder.pull` nimmt auch den Worktree des PRs. | Entscheiden, ob ein reiner Verweis ohne Wechsel des Arbeitsorts angeboten wird. Vor dem Senden muss der wirksame Ort erkennbar sein. |
 | 5 · Wiederaufnahme | Offene Anfragen nach Neustart wiedererkennen. Bei fehlendem Beleg keine automatische Neuzustellung. | Festlegen, wie lange eine Anfrage nachweisbar bleibt und wie sich Safari mit entzogenem oder flüchtigem Speicher verhält. |
 | 6 · Kompatibilität | Erweiterte Aktionen nur bei beidseitig bekanntem Vertrag anzeigen. Andernfalls vorhandene Ansichten verwenden. | Beide Versionsrichtungen bei fehlender Agentenwahl und unvollständiger Projektauflösung prüfen. Für F21 bis F23 klären, wie ältere Geräte eine geänderte Ablage erkennen. Der [heutige Auftrag](../../../../src/shared/remote/agent-sessions.ts) nennt beim Lösen keinen vorherigen Agenten. |
-| 7 · Hierarchie | `reports_to` dem Projektprofil zuordnen und die Gegenrichtung berechnen. | Für F25 bis F27 Umfang der Hierarchie, zulässige Ziele und Wirkung eines Wechsels prüfen. Vor einer Umsetzung das Profilformat, die Aktivierung und den Umgang mit älteren Versionen abstimmen. |
+| 7 · Hierarchie | `reports_to` als Menge direkter Berichtslinien mit Zuständigkeit im Projektprofil abbilden. | Für F25 bis F29 festlegen, wie Zuständigkeiten benannt, doppelte Einträge erkannt und Änderungen mit älteren Profilversionen abgeglichen werden. |
 
 **Abgrenzung.** Das sind Vorschläge für diesen Bildschirm. Änderungen an übergreifenden Architekturentscheidungen, Verträgen und bestehenden Tickets brauchen ein eigenes Review. Die Freigabe von Konzept und Software-Design steht aus.

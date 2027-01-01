@@ -115,11 +115,14 @@ Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/s
 
 ## Bericht an einen Agenten
 
-**Vorschlag für [`reports_to`](datenmodell.md#hierarchie-der-agenten).** Das Öffnen eines Projekts und das Ändern der Hierarchie verschicken nichts. Ein konkreter Bericht ist eine eigene Handlung.
+**Entschieden.** [`reports_to`](datenmodell.md#hierarchie-der-agenten) zeigt mögliche Ansprechpartner. Beim Öffnen des Projekts, bei einer Blockade und beim Wechsel der Leitung gehen weder Nachrichten noch Statusdaten an die Leitungen. Sie erhalten darüber keinen Lesezugriff.
 
-1. **Ziel auflösen.** Für Mias Bericht an Noah liest der Rechner die direkte Beziehung im Projekt. Beim Absenden müssen Ziel und Berechtigung weiterhin stimmen. Hat die Leitung gewechselt, geht ein vorbereiteter Bericht weder ungeprüft an den bisherigen Empfänger noch automatisch an den neuen.
-2. **Zustellung prüfen.** Ein erlaubter Empfänger und gegebenenfalls das Recht zur Aktivierung bleiben erforderlich. Die Hierarchie erweitert `allowed_targets` nicht. Ist Noah nicht erreichbar oder fehlt die Berechtigung, gibt es einen Grund. Kein Ausweichen auf Lea.
-3. **Inhalt begrenzen.** Nur die für den konkreten Bericht vorgesehenen und erlaubten Inhalte gehen über die Inbox. Ein Verweis auf Mias Chat gibt keinen Zugriff auf den Verlauf. Noahs Antwort kommt aus seiner eigenen Session. Eine Teilnahme an Mias Chat setzt weiterhin den bestätigten Beitritt voraus.
+**Vorschlag für einen ausdrücklich veranlassten Bericht**
+
+1. **Ziel wählen.** Mia sieht im erlaubten Umfang Noah für fachliche und Lea für organisatorische Fragen. Für einen konkreten Bericht wählt sie Noah. Die Reihenfolge der Liste, die Bezeichnung der Aufgabe und ein früherer Bericht bestimmen keinen Empfänger.
+2. **Beziehung prüfen.** Der Rechner löst die gewählte direkte Beziehung im Projekt vor der Zustellung erneut auf. Wechselt Mias fachliche Leitung zu Sam, ist eine neue Wahl nötig. Eine Änderung nur der organisatorischen Linie lässt Mias Wahl von Noah bestehen.
+3. **Zustellung prüfen.** Für Noah als Empfänger und gegebenenfalls für die Aktivierung müssen die nötigen Rechte vorliegen. Die Hierarchie erweitert `allowed_targets` nicht. Ist die Zustellung an Noah unzulässig oder sein Ziel nicht erreichbar, erhält Mia einen Grund. Der Rechner weicht weder auf Lea noch auf eine höhere Ebene aus.
+4. **Inhalt begrenzen.** Nur die für diesen Bericht vorgesehenen und erlaubten Inhalte gehen über die Inbox an den gewählten Empfänger. Ein Verweis auf Mias Chat gibt keinen Zugriff auf den Verlauf. Noah antwortet aus seiner eigenen Session. Für eine Teilnahme an Mias Chat gilt weiter der bestätigte Beitritt.
 
 ## Zuordnen und fortsetzen
 

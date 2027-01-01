@@ -26,7 +26,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | --- | --- | --- |
 | Projekt | Stabile Projektidentität im Profil. Für das Handy ein auflösbarer Projektverweis. | Der Rechner löst die geöffnete Umgebung auf. Zugehörige Worktrees können denselben Projektbezug haben. Bei unklarer Zuordnung zwei gleichnamige Projekte getrennt halten. Siehe [ADR 0027](../../../../docs/adr/0027-arbeitsstand-und-projekt.md). |
 | Agent | Im Projekt gültige Agentenkennung, Anzeigename und Verfügbarkeit. | Eine Umbenennung ändert keine Identität. Ein deaktivierter Agent behält seine Chats. Kein stiller Ersatz beim Schreiben. |
-| Hierarchie | Optionaler Bezug `reports_to` vom untergeordneten Agenten zu seinem direkten Vorgesetzten. | Die Agentenverwaltung löst die Kennungen im Projekt auf. Die [Hierarchie](#hierarchie-der-agenten) ändert keine Session. |
+| Hierarchie | Je Agent 0 bis n direkte Beziehungen `reports_to` zu anderen Agenten im Projekt, jeweils mit Zuständigkeit. | Die Agentenverwaltung löst die Kennungen im Projekt auf. Die [Hierarchie](#hierarchie-der-agenten) ändert keine Session. |
 | Session | Minimap-Kennung, Projektbezug, Owner, Art, Anbieter, Herkunft und Arbeitsort. Metadaten wie Titel, Erzeugungszeit, Aktivität, Zustand und Archivstatus. | Der Session-Dienst vergibt die Kennung und bindet den Owner beim Start. Anbieterkennungen sind Referenzen. Mehrere Läufe und ein `/clear` ändern die Identität nicht. |
 | Beteiligung | Session, Akteursart und Kennung, Rolle, Beginn und gegebenenfalls Ende. | Der Owner wird aus der Session abgeleitet. Für weitere Agenten zählt der [bestätigte Beitritt](#ab-wann-zählt-ein-agent-als-teilnehmer). Teilnahme erteilt keine Schreibrechte und schafft keinen zweiten Owner. |
 | Zuordnung | Session und optionaler Agentenbezug im Projekt. | Die Ablage für Gruppierungen verwaltet den Bezug getrennt von Owner und Verlauf. |
@@ -102,7 +102,7 @@ Die [bisherige Funktion](../../issues/535-bestehende-session-an-einen-agenten-ha
 
 ## Hierarchie der Agenten
 
-**Festgelegt.** Ein Agent kann einem anderen Agenten untergeordnet sein. Im Entwurf bedeutet `reports_to: noah` in Mias Profil „Mia berichtet an Noah“. Diese Beziehung verbindet zwei Agenten. Sie gilt unabhängig davon, wie viele Chats Mia besitzt.
+**Entschieden.** Ein Agent kann im selben Projekt mehreren Agenten gleichzeitig direkt unterstellt sein. Mia berichtet fachlich an Noah und organisatorisch an Lea. `reports_to` zeigt, an wen Mia sich wenden kann. Weder Noah noch Lea erhalten dadurch automatisch Nachrichten, Statusmeldungen oder Zugriff auf Mias Chats. Das gilt auch, wenn Mia blockiert ist.
 
 ```mermaid
 flowchart TB
@@ -110,21 +110,33 @@ flowchart TB
     CSV -.->|abgelegt bei| M(["Mia"])
     M -->|Owner| D["Lesbarkeit im<br/>Dunkelmodus"]
     M -->|Owner| S["Mobile Suche"]
-    M -->|reports_to| N(["Noah"])
-    N -->|reports_to| L(["Lea"])
+    M -->|reports_to<br/>fachlich| N(["Noah"])
+    M -->|reports_to<br/>organisatorisch| L(["Lea"])
     N -.->|nimmt teil| S
 ```
 
-Die abgerundeten Felder stehen für Agenten, die Rechtecke für Chats. Mia führt zwei Chats. Noah nimmt nach bestätigtem Beitritt nur an „Mobile Suche“ teil. Der CSV-Chat ist bei Mia abgelegt und gehört weiterhin Minimap. Wenn Mia künftig direkt an Lea berichtet, bleiben alle drei Chats und Noahs bestätigte Teilnahme unverändert.
+Die abgerundeten Felder stehen für Agenten, die Rechtecke für Chats. Mia führt beide eigenen Chats. Noah nimmt nur an „Mobile Suche“ teil, weil sein Beitritt dort bestätigt wurde. Lea nimmt an keinem der Chats teil. Der CSV-Chat ist bei Mia abgelegt und gehört weiterhin Minimap.
+
+### Wie eine Berichtslinie beschrieben wird
+
+`reports_to` ist eine gerichtete **Viele-zu-viele-Beziehung** zwischen Agenten. Ein Agent kann ohne Leitung arbeiten oder direkt an einen oder mehrere Agenten berichten. Umgekehrt können mehrere Agenten an dieselbe Leitung berichten. Jede Zeile beschreibt eine eigenständige Beziehung im Projekt.
+
+| Projekt | Agent | Berichtet direkt an | Zuständigkeit |
+| --- | --- | --- | --- |
+| Nordlicht | Mia | Noah | fachlich |
+| Nordlicht | Mia | Lea | organisatorisch |
+
+**Vorschlag für das Datenmodell.** Die Zuständigkeit gehört zur Beziehung. Noah kann für Mia fachlich und für einen anderen Agenten organisatorisch zuständig sein. Die Begriffe sind Beispiele. Für die Identität einer Berichtslinie zählen Projekt, Kennung des berichtenden Agenten, Kennung der Leitung und Art der Zuständigkeit. Dieselbe Kombination zählt einmal. Die Namen in der Tabelle dienen der Anzeige. Die Reihenfolge der Einträge bestimmt keine bevorzugte Leitung.
+
+**Beispiel für eine Änderung.** Die fachliche Leitung wechselt von Noah zu Sam. Nur die erste Zeile ändert sich. Lea bleibt organisatorisch zuständig. Noah bleibt Teilnehmer von „Mobile Suche“, bis seine Teilnahme endet. Sam tritt keinem Chat bei. Entfernt man die fachliche Linie ganz, bleibt die organisatorische bestehen. Ohne Berichtslinie erhält Mia keine Leitung als Vorgabe.
 
 ### Regeln für das Review
 
-- **Geltung.** Im Vorschlag hat jeder Agent im Projekt höchstens einen direkten Vorgesetzten. Mehrere Agenten können an Noah berichten. Noah kann selbst an Lea berichten. Ohne Angabe gibt es keine übergeordnete Stelle. Auch `minimap` wird nicht automatisch eingesetzt.
-- **Eine Quelle.** Das Agentenprofil nennt die stabile Kennung des direkten Ziels. Die Gegenrichtung „Wer berichtet an Noah?“ ergibt sich aus den Profilen. Weder am Vorgesetzten noch in jeder Session ist eine zweite Liste nötig. Gleiche Namen oder Kennungen in anderen Projekten begründen keine Beziehung.
-- **Gültigkeit.** Eine Selbstzuordnung und ein Kreis wie Mia → Noah → Lea → Mia sind ungültig. Ein fehlendes, nicht eindeutig auflösbares oder projektfremdes Ziel bleibt ungeklärt. Ein deaktivierter Agent behält seine Identität. Niemand übernimmt automatisch seine Rolle.
-- **Wirkung.** Im Vorschlag dient die Hierarchie zur Orientierung. Sie erzeugt von sich aus keine Nachricht, keine Freigabe und keinen Zugriff auf Chats. Für einen konkreten Bericht gelten die bestehenden Regeln für Empfänger und [Zustellung](datenfluesse.md#bericht-an-einen-agenten).
+- **Eine Quelle.** Die [Agentenverwaltung](architektur.md#wo-die-hierarchie-anschließt) kann aus denselben Beziehungen auch ablesen, wer an Noah berichtet. Das Session-Register braucht dafür keine Kopie.
+- **Gültigkeit.** Im Vorschlag sind Selbstbezüge und Kreise über alle Zuständigkeiten hinweg unzulässig. Mehrere Wege zur selben Leitung sind zulässig, solange kein Weg zum Ausgangspunkt zurückführt. Fehlende, mehrdeutige oder projektfremde Ziele bleiben ungeklärt. Eine gültige zweite Linie bleibt davon unabhängig.
+- **Gezielt berichten.** Ein [Bericht](datenfluesse.md#bericht-an-einen-agenten) erfordert eine eigene Handlung und einen erlaubten Empfänger. Die Hierarchie allein startet keinen Agentenlauf. Teilnahme, Ablage und Zugriffsrechte bleiben unverändert.
 
-**Abgrenzung.** Startet Noah eine [Sub-Session](../../../agents-actors-and-personas/issues/83-sub-sessions-eines-agenten.md), verknüpft dieser Auftrag zwei Sessions. `reports_to` verbindet Agenten unabhängig von einem einzelnen Auftrag. Daraus folgt kein gemeinsames Kostenlimit. Stoppt Noah einen eigenen Chat, laufen Mias unabhängige Chats weiter.
+**Sub-Sessions.** Startet Noah eine [Sub-Session](../../../agents-actors-and-personas/issues/83-sub-sessions-eines-agenten.md), verknüpft dieser Auftrag zwei Sessions. `reports_to` verbindet Agenten unabhängig von einem einzelnen Auftrag. Daraus folgt kein gemeinsames Kostenlimit. Stoppt Noah einen eigenen Chat, laufen Mias unabhängige Chats weiter.
 
 ## Identitäten, die nicht austauschbar sind
 
