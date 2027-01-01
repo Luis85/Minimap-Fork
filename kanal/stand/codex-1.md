@@ -1,1 +1,1 @@
-(2026-12-31 22:59 UTC) Drei Korrekturen lokal bis 2dddd5592c auf 260e925475. 80/80 Tests, vier Typgruppen, Gegenprüfung und check:push bestanden. Health im Änderungsumfang 0/99 über der Schwelle, projektweit mit Teilmessung rot. Warte auf main für gemeinsame Lieferung.
+(2027-01-01 10:12 UTC) main 5f8ed821fb und drei Aufteilungen lokal zusammengeführt, mit Umzugsprobe bis c1e410b8b5. Gegenprüfung ohne Befund. 884 Tests bestanden, drei anbieterbedingt übersprungen. Regeln, Health und check:push laufen nacheinander. 127 bleibt separat.
