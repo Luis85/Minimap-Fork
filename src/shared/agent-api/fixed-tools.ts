@@ -5,7 +5,8 @@
  * und `answerTool`. Rein: kein Node, kein Electron.
  *
  * - **`search-catalog`** liest nur, was der Aufrufer sieht (`gate.available`). Es ruft keine Operation und fragt nie
- *   nach dem Zugriff. Treffer nennt es knapp, ohne Schemas (`./catalog-search.ts`). Sagt Minimap nicht, was er sieht, antwortet es mit dem Grund, nie mit einer leeren Liste.
+ *   nach dem Zugriff. Treffer nennt es knapp, ohne Schemas (`./catalog-search.ts`). Sagt Minimap nicht, was er sieht,
+ *   antwortet es mit dem Grund, nie mit einer leeren Liste.
  * - **`call-operation`** geht mit Kennung und Eingabe durch dasselbe Tor wie das eigene Werkzeug der Operation; hier
  *   zählt nur die Form seiner zwei Felder. Einen Strom gibt es auf diesem Weg nicht (`unknown-operation`).
  *
@@ -94,8 +95,8 @@ const FIXED_TOOLS: readonly AgentApiTool[] = [
     name: CALL,
     description:
       `Runs any operation of Minimap by its id, as found with \`${SEARCH}\`; \`catalog.describe\` gives its input ` +
-      'schema. Access, input checks, reasons and result ' +
-      'are those of the operation itself. If an operation has a tool of its own, prefer that tool.',
+      'schema. Access, input checks, reasons and result are those of the operation itself. If an operation has a tool of ' +
+      'its own, prefer that tool.',
     inputSchema: jsonSchema(callInput),
     // Gründe als Text: Welche es gibt, hängt an der gerufenen Operation.
     outputSchema: { type: 'object', ...jsonSchema(envelopeWith(v.unknown(), v.string())) },
