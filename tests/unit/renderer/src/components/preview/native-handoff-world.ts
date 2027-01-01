@@ -2,6 +2,10 @@ import { flushPromises } from '@vue/test-utils'
 import { vi } from 'vitest'
 import * as v from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
+import { contract } from '@src/shared/contract'
+import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
+import type { SectionRight } from '@src/shared/work-contexts/access'
+import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { conversation } from '@src/shared/contract/native'
 
 import { createPromptSnapshot } from '@src/renderer/src/preview/review-prompt'
@@ -9,7 +13,7 @@ import ReviewHandoff from '@src/renderer/src/components/preview/ReviewHandoff.vu
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
+import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
 
 const path = 'Plan.md'
 const prompt = 'Bitte prüfen'
@@ -43,7 +47,7 @@ const session = {
 async function setup(question = false) {
   const snapshot = await createPromptSnapshot(path, source, question ? [] : [item])
   const { wrapper, pinia, api } = mountWithApp(ReviewHandoff, { props: { snapshot, prompt, stale: false } })
-  const show = vi.spyOn(useTerminalsStore(pinia), 'openSession').mockResolvedValue()
+  const show = vi.spyOn(useSessionPanesStore(pinia), 'openSession').mockResolvedValue()
   const draft = useNativeChatStore(pinia).draftFor(sessionId)
   useSessionsStore(pinia).sessions = [session]
   api.native.overview.mockResolvedValue({ revision: 1, sessions: [session] })
@@ -91,6 +95,52 @@ async function setup(question = false) {
     return { view: view.wrapper, send }
   }
   return { wrapper, pinia, api, draft, show, history, prepare, chat }
+}
+
+/** Ein Chat mit bestätigtem Anhang, den eine neue Sessionliste wieder lösen kann. */
+export async function setupWithContext() {
+  const world = await setup()
+  const { api, pinia } = world
+  const contextId = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
+  const goal = { id, section: 'goal', text: 'Plan erarbeiten' }
+  const structure = [{ section: 'goal', kind: 'goal' as const, name: 'Ziel', hidden: false, base: true }]
+  const sections: SectionRight[] = [{ section: 'goal', role: 'read', confirm: false, export: true }]
+  const attached = { revision: 1, digest: baseDigest(baseContext([goal], structure, sections)) }
+  api.answer(contract.workContexts.read, () => ({
+    value: {
+      id: contextId,
+      projectId: id,
+      title: 'Plan',
+      revision: 1,
+      created: 1,
+      updated: 1,
+      entries: [goal],
+      conflicts: []
+    }
+  }))
+  api.answer(contract.workContexts.structure, () => ({ value: structure }))
+  api.answer(contract.workContexts.access, () => ({ value: { sections, grants: [] } }))
+  const link = {
+    session: sessionId,
+    contextId,
+    role: 'target' as const,
+    origin: true,
+    attached,
+    instance: 'codex',
+    account: 'local',
+    created: 1,
+    updated: 1
+  }
+  api.answer(contract.workContexts.sessions, () => ({ value: { links: [link], uses: [] } }))
+  const contexts = useWorkContextSessionsStore(pinia)
+  await contexts.load()
+  async function detach() {
+    api.answer(contract.workContexts.sessions, () => ({
+      value: { links: [{ ...link, role: 'none', attached: undefined, updated: 2 }], uses: [] }
+    }))
+    await contexts.load()
+  }
+  return { ...world, contextId, attached, contexts, detach, sections }
 }
 
 export { path, prompt, source, id, base, initial, sessionId, config, session, setup }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { queryPieces } from '@src/renderer/src/explorer/fuzzy'
+import { queryPieces } from '@src/shared/search/fuzzy'
 import {
   activeHitId,
   countNote,
@@ -14,8 +14,8 @@ import {
   steppedChoice,
   type SearchKeyPress
 } from '@src/renderer/src/search/file-search-logic'
-import type { FileHit } from '@src/renderer/src/search/file-index'
-import { nameParts } from '@src/renderer/src/search/name-parts'
+import type { FileHit } from '@src/shared/search/file-index'
+import { nameParts } from '@src/shared/search/name-parts'
 import type { SearchState } from '@src/renderer/src/search/search-messages'
 
 const hit = (path: string): FileHit => ({ path, name: path.split('/').at(-1)! })

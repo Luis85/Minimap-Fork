@@ -1,13 +1,17 @@
+import type { AbsolutePath } from '../brands'
 import * as v from 'valibot'
 import { basisPair } from '../workflow/evidence-basis'
 import { isFullHash } from '../git/history'
 import { repeatSchema, backgroundStatus } from '../workflow/repeat-check'
 import { event, none, request } from './define'
+import { coreEventNames } from './events'
 import { name } from './values'
 import { wholeRecord } from '../util/whole-record'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
+import { runSummarySchema } from '../workflows/run-report'
 import { workflowDefinitionSchema } from '../workflows/model'
+import { decidedRequest, grantRequestSchema } from '../workflows/grant-requests'
 import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
 import { MOST_PARALLEL, MOST_STARTS_PER_DAY } from '../workflows/autopilots/limits'
@@ -168,6 +172,8 @@ export const activation = v.object({
   startsPerDay: v.optional(dailyStarts),
   /** Die schon passenden Pull Requests kommen noch in den Stapel, sobald GitHub gelesen ist (workflows/86). */
   existing: v.optional(v.literal(true)),
+  /** Bei welchen Ereignissen sie den Commit eines Pull Requests prüft (checks/05). */
+  events: v.optional(v.array(v.string())),
   /** Wie viele Ereignisse oder Termine auf ihren Start warten (workflows/74). */
   queued: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
@@ -176,13 +182,16 @@ export const activation = v.object({
   next: v.number(),
   missed: v.number()
 })
+/** Ereignisse von Pull Requests, die ein Mensch statt derer in der Datei wählt (`shared/workflows/pull-events.ts`). */
+export const pullEvents = v.pipe(v.array(v.picklist(coreEventNames)), v.minLength(1), v.maxLength(10))
 export const runActivation = v.pipe(
   v.object({
     ...startFields,
     parallel: v.optional(parallelRuns),
     startsPerDay: v.optional(dailyStarts),
     /** „Vorhandene aufnehmen“ (workflows/86). */
-    existing: v.optional(v.boolean())
+    existing: v.optional(v.boolean()),
+    events: v.optional(pullEvents)
   }),
   v.check((value) => bounded(value))
 )
@@ -201,6 +210,8 @@ export type RunStart = v.InferOutput<typeof start>
 export interface VersionStart {
   plan: Pick<RunStart['plan'], 'id' | 'version' | 'file'>
   values: RunStart['values']
+  /** Ein Worktree der Umgebung, in dem der Lauf arbeitet (checks/13). */
+  worktree?: AbsolutePath | undefined
 }
 export type RunActivation = v.InferOutput<typeof runActivation>
 export type MonitoredRun = v.InferOutput<typeof monitoredRun>
@@ -219,11 +230,31 @@ export const workflowRuns = {
     ]),
     reads: true
   }),
+  /** Läufe in Kurzform, die auf `after` folgen; nach denen des Journals die abgelegten der letzten 90 Tage (checks/07). */
+  older: request('workflow-runs.older', {
+    in: v.object({ after: v.optional(key) }),
+    out: v.union([v.object({ runs: v.array(runSummarySchema), more: v.boolean() }), issue]),
+    reads: true
+  }),
+  /** Ein Lauf mit seinem ganzen Ablauf, auch ein abgelegter; ohne `item` gibt es ihn nicht. */
+  one: request('workflow-runs.one', {
+    in: v.object({ runId: key }),
+    out: v.union([v.object({ item: v.optional(monitoredRun) }), issue]),
+    reads: true
+  }),
   /** Womit ein Auftrag gerade starten kann (workflows/82). */
   agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {
     in: v.object(versionFields),
-    out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
+    out: v.union([
+      v.object({
+        plan: effectPlanSchema,
+        calls: v.optional(v.array(calledWorkflow)),
+        /** Ob der Mensch genau diese Fassung auf diesem Rechner freigab. */
+        granted: v.optional(v.boolean())
+      }),
+      issue
+    ]),
     reads: true
   }),
   testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),
@@ -234,6 +265,14 @@ export const workflowRuns = {
     /** `runId`: die Kennung, unter der der erlaubte Probelauf startet. */
     out: v.union([v.object({ ok: v.literal(true), runId: v.optional(key) }), issue])
   }),
+  /** Die offenen Bitten der Agenten um eine Freigabe (checks/11). */
+  requests: request('workflow-runs.requests', {
+    in: none,
+    out: v.union([v.object({ requests: v.array(grantRequestSchema) }), issue]),
+    reads: true
+  }),
+  /** `missing`: Die Bitte ist nicht mehr offen; `changed`: Der Mensch sah etwas anderes, als jetzt gälte. */
+  decide: request('workflow-runs.decide', { in: v.strictObject(decidedRequest), out: ok }),
   revoke: request('workflow-runs.revoke', { in: v.object({ file: key }), out: ok }),
   saveSecret: request('workflow-runs.save-secret', {
     in: secretToSave,
@@ -245,13 +284,16 @@ export const workflowRuns = {
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
   /**
    * Die Revision eines Teils der Ansicht dieser Umgebung (architecture/135): `runs` die Liste der Läufe mit ihren
-   * Prüfpunkten und Prüfläufen, `triggers` die Aktivierungen. Die Ansicht liest den Teil neu, dessen Revision kam. Die
+   * Prüfpunkten und Prüfläufen, `triggers` die Aktivierungen, `requests` die Bitten um eine Freigabe. Die Ansicht liest den Teil neu, dessen Revision kam. Die
    * Tatsachen der Läufe stehen im Katalog (`workflow.*`); sie decken nicht jeden Prüfpunkt, keine Testläufe und keine
    * Prüfläufe im Hintergrund, darum bleibt dieser Zustand.
    */
   changed: event(
     'workflow-runs.changed',
-    v.object({ part: v.picklist(['runs', 'triggers']), revision: v.pipe(v.number(), v.integer(), v.minValue(1)) }),
+    v.object({
+      part: v.picklist(['runs', 'triggers', 'requests']),
+      revision: v.pipe(v.number(), v.integer(), v.minValue(1))
+    }),
     { role: 'state' }
   )
 }

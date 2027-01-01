@@ -4,6 +4,8 @@ import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { InlineConfig } from 'vitest/node'
+import { takeTurn } from './scripts/lib/machine-queue.mjs'
+import { phoneUi } from './scripts/phone/nuxt-ui.ts'
 
 // Tests importieren src, tests und fixtures über Aliase statt über ../../../../ (quality/35); gilt für jedes
 // Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json. `@clickdummy` ist die
@@ -53,6 +55,7 @@ const ioSuites = [
   'scripts/pr-image',
   'scripts/typecheck-parts',
   'scripts/typecheck-vue',
+  'scripts/worktree-modules.platform',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
   'adapters/agent-api-door/door.platform',
@@ -77,6 +80,7 @@ const ioSuites = [
   'agent-inbox/delivery-control',
   'adapters/app-data/folder-data',
   'agent-inbox/delivery-crash',
+  'adapters/app-data/chat-history-crash',
   'agent-inbox/publication',
   'agent-inbox/thread-writer',
   'app/sandbox-deletion-parts',
@@ -150,7 +154,22 @@ const platformSuite = {
   }
 }
 
+/**
+ * Auch ein direktes `npx vitest run …` wartet, bis auf dem Rechner Platz ist (infrastructure/46). Nur ein einmaliger Lauf:
+ * Die Beobachtung (`test:watch`) und ein Editor hielten den Platz sonst, solange sie offen sind.
+ */
+function queued(argv: readonly string[]): Plugin {
+  return {
+    name: 'minimap-warteschlange',
+    async configResolved() {
+      if (argv.includes('run') || argv.includes('--run'))
+        await takeTurn(argv.includes('--coverage') ? 'test' : 'vitest')
+    }
+  }
+}
+
 export default defineConfig({
+  plugins: [queued(process.argv)],
   // Die PTY-Suite importiert nur resolveAlias und liest das Worker-Limit darum nicht.
   get test(): InlineConfig {
     const maxWorkers = testWorkerLimit(process.env['MINIMAP_TEST_WORKERS'])
@@ -218,8 +237,9 @@ export default defineConfig({
           }
         },
         {
-          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010).
-          plugins: [vue(), fakeApiModule()],
+          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010). Die Handyseite benutzt
+          // Nuxt UI, dessen Komponenten erst sein Plugin vollständig macht (remote-control/132).
+          plugins: [vue(), phoneUi(), fakeApiModule()],
           resolve: resolveAlias,
           define: { __MINIMAP_E2E__: 'false' },
           test: {

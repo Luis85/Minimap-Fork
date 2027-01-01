@@ -11,6 +11,7 @@ import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { follow, U } from '@tests/support/agent-api-example'
@@ -25,6 +26,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,
     core: windowlessCore(),
+    chats: noChats,
     words: () => ({ page: de.sidebar.pageContext, status: de.status })
   })
   const contributed = createContributedOperations()
@@ -37,13 +39,16 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
   })
   const project = crypto.randomUUID()
   const id = crypto.randomUUID()
-  const list = vi.fn(async () => ({ rows: [], projects: [{ name: 'Repo' }] }))
+  const list = vi.fn(async () => ({ rows: [], branches: [], projects: [{ name: 'Repo' }] }))
   const inspect = vi.fn(async () => ({ sessions: { sessions: ['eine'], startIn: project } }))
   const phone = gate.forDevice('A', {
     session: () => undefined,
     project: (key) => (key === project ? U : undefined),
     hasWindow: () => true,
-    pulls: { list, inspect }
+    pulls: {
+      ...{ list, inspect, recordOf: async () => undefined, renew: () => {} },
+      ...{ arrange: async () => ({ reason: 'gone' }), rank: async () => ({ reason: 'gone' }) }
+    }
   })
   const read = () => phone.call('pull-requests.list', { project })
   let enabled = false
@@ -64,17 +69,17 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
   const real = register('pull-requests')
   expect(await read()).toEqual({ reason: 'no-access' })
   enabled = true
-  expect(await read()).toEqual({ ok: true, value: { rows: [], projects: [{ name: 'Repo' }] } })
+  expect(await read()).toEqual({ ok: true, value: { rows: [], branches: [], projects: [{ name: 'Repo' }] } })
   expect(await phone.call('pull-requests.inspect', { project, id })).toEqual({
     ok: true,
     value: { sessions: { sessions: ['eine'] } }
   })
-  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal))
+  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal), undefined)
   real.dispose()
   expect(await read()).toEqual({ reason: 'no-access' })
   register('fremd')
   expect(await read()).toEqual({ reason: 'no-access' })
-  expect(list).toHaveBeenCalledExactlyOnceWith(project)
+  expect(list).toHaveBeenCalledExactlyOnceWith(project, { project })
   expect(make).not.toHaveBeenCalled()
 })
 

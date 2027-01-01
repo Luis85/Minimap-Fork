@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -131,6 +131,18 @@ describe('V2-Migration der Inbox', () => {
     expect(await engine.migrate(fixture(), { action: 'confirm', token })).toEqual({ reason: 'backup-failed' })
     expect(await readFile(file, 'utf8')).toBe('Fremder Inhalt')
     expect(journal.empty).toBe(true)
+  })
+
+  it('nimmt mit der nächsten Sicherung Entwürfe mit, auch die älterer Fassungen, und sonst nichts', async () => {
+    const token = await preview()
+    const folder = join(dir, 'agent-inbox', 'backups')
+    await mkdir(folder)
+    const long = new Date(Date.now() - 2 * 60 * 60_000)
+    const [old, named, foreign, young] = [`${uid(1)}.tmp`, `${token}.json.${uid(2)}`, 'notiz.tmp', `${uid(3)}.tmp`]
+    for (const name of [old, named, foreign, young]) await writeFile(join(folder, name), question)
+    for (const name of [old, named, foreign]) await utimes(join(folder, name), long, long)
+    expect(await journal.backup(token, [{ entry: first, text: question }])).toBe(true)
+    expect((await readdir(folder)).toSorted()).toEqual([foreign, young, `${token}.json`].toSorted())
   })
 
   it('verwendet nach unterbrochener Bestätigung die passende Sicherung genau einmal', async () => {

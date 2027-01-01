@@ -5,12 +5,13 @@ import NativeWorkContext from '@src/renderer/src/components/sessions/NativeWorkC
 import WorkContextSessions from '@src/renderer/src/components/work-contexts/WorkContextSessions.vue'
 import type { SectionRight } from '@src/shared/work-contexts/access'
 import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
-import type { SessionLink } from '@src/shared/work-contexts/session-links'
+import type { SessionLink, SessionLinks } from '@src/shared/work-contexts/session-links'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
+import { deferred } from '@tests/support/deferred'
 import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -147,6 +148,63 @@ describe('Anhang am Eingabefeld (Ticket 58)', () => {
       expect.objectContaining({ contextId: other, session: 's1', origin: false })
     )
     expect(api.native.start).not.toHaveBeenCalled()
+  })
+
+  it('nach ausstehender Listenbestätigung lässt sich der Arbeitsstand erneut auswählen (122)', async () => {
+    const links = [link('s1')]
+    const { wrapper, api, store } = mountWith(NativeWorkContext, { sessionId: 's1', fresh: false }, links)
+    await store.load()
+    await flushPromises()
+
+    const readList = vi.mocked(api.workContexts.sessions)
+    const unread = deferred<{ value: SessionLinks }>()
+    readList.mockImplementation(() => unread.promise)
+    vi.mocked(api.workContexts.read).mockImplementation(async ({ id: contextId }) => ({
+      value: contextId === other ? { ...context, id: other, title: 'Release', revision: 1 } : context
+    }))
+    vi.mocked(api.workContexts.attachSession).mockImplementation(async ({ contextId, origin, attached }) => {
+      links.splice(0, links.length, link('s1', { role: 'none' }), link('s1', { contextId, origin, attached }))
+      return { value: true }
+    })
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const toggle = wrapper.get('.retarget > button')
+      expect(toggle.text()).toBe('Schreibziel wechseln')
+      await toggle.trigger('click')
+      const release = wrapper.get('.retarget .choice button')
+      expect(release.text()).toBe('Release')
+      await release.trigger('click')
+      await flushPromises()
+
+      const request = expect.objectContaining({ session: 's1', contextId: other, origin: false })
+      expect(api.workContexts.attachSession).toHaveBeenCalledExactlyOnceWith(request)
+      expect(readList).toHaveBeenCalledTimes(2)
+      expect(store.blocks('s1')).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(store.blocks('s1')).toBe(false)
+      expect(wrapper.find('.attachment').exists()).toBe(false)
+      expect(api.native.start).not.toHaveBeenCalled()
+      const retry = wrapper.find('.retarget > button')
+      expect(retry.exists()).toBe(true)
+      expect(retry.text()).toBe('Arbeitsstand auswählen')
+      await retry.trigger('click')
+      const choices = wrapper.findAll('.retarget .choice button')
+      expect(choices.map((button) => button.text())).toEqual(['Git-Leiste', 'Release'])
+
+      readList.mockResolvedValue({ value: { links, uses: [] } })
+      await choices[1]!.trigger('click')
+      await flushPromises()
+      expect(api.workContexts.attachSession).toHaveBeenCalledTimes(2)
+      expect(api.workContexts.attachSession).toHaveBeenLastCalledWith(request)
+      expect(wrapper.get('.attachment b').text()).toBe('Release · V1')
+      expect(api.native.start).not.toHaveBeenCalled()
+    } finally {
+      unread.resolve({ value: { links, uses: [] } })
+      vi.useRealTimers()
+      await flushPromises()
+    }
   })
 
   it('nach „Ohne Kontext“ lässt sich wieder ein Stand wählen, ohne neuen Startort (S-30)', async () => {

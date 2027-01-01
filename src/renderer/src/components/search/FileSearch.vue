@@ -2,11 +2,11 @@
 import { measureAfterPaint } from '../../util/performance'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { MAX_SEARCH_FILES } from '../../../../shared/explorer'
-import { queryPieces } from '../../explorer/fuzzy'
+import { queryPieces } from '../../../../shared/search/fuzzy'
 import { useFileFeed } from '../../composables/use-file-feed'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { visibleName } from '../../terminal/mention'
-import { SHOWN_FILE_HITS, type FileHit } from '../../search/file-index'
+import { visibleName } from '../../../../shared/search/visible-name'
+import { SHOWN_FILE_HITS, type FileHit } from '../../../../shared/search/file-index'
 import {
   activeHitId,
   countNote,
@@ -20,7 +20,7 @@ import {
   searchKey,
   steppedChoice
 } from '../../search/file-search-logic'
-import { nameParts } from '../../search/name-parts'
+import { nameParts } from '../../../../shared/search/name-parts'
 import type { SearchState } from '../../search/search-messages'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'

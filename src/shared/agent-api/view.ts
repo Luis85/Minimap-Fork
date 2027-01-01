@@ -36,6 +36,13 @@ const countsSchema = v.strictObject({
   unknown: v.optional(count)
 })
 
+const sessionSubject = v.strictObject({
+  kind: v.literal('session'),
+  sessionId: sessionIdSchema,
+  title,
+  status: v.picklist(sessionStatusWords)
+})
+
 const viewSubjectSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('grid'), counts: countsSchema }),
   v.strictObject({
@@ -46,12 +53,7 @@ const viewSubjectSchema = v.variant('kind', [
     selection: v.optional(v.strictObject({ from: line, to: line }))
   }),
   v.strictObject({ kind: v.literal('diff'), entry: path, base: v.picklist(DIFF_BASES) }),
-  v.strictObject({
-    kind: v.literal('session'),
-    sessionId: sessionIdSchema,
-    title,
-    status: v.picklist(sessionStatusWords)
-  }),
+  sessionSubject,
   v.strictObject({ kind: v.literal('shell'), terminalId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)), title }),
   /** Ein Workflow-Lauf im Feld; der Spec kennt ihn noch nicht, der Composer schon. */
   v.strictObject({ kind: v.literal('run'), title }),
@@ -135,6 +137,22 @@ export function viewPath(text: string): string | undefined {
 export const MAX_VIEW_TEXT = 4096
 
 /**
+ * Was ein gekoppeltes Handy gerade zeigt (remote-control/252): eine Session des eigenen Projekts, sonst nur, dass es etwas
+ * anderes ist. `since`: seit wann, `observedAt`: wann es sich zuletzt meldete.
+ */
+const phoneViewSchema = v.strictObject({
+  place: v.literal('phone'),
+  since: v.pipe(v.string(), v.isoTimestamp()),
+  observedAt: v.pipe(v.string(), v.isoTimestamp()),
+  subject: v.variant('kind', [
+    sessionSubject,
+    v.strictObject({ kind: v.literal('other-page') }),
+    v.strictObject({ kind: v.literal('other-project') })
+  ])
+})
+export type PhoneView = v.InferOutput<typeof phoneViewSchema>
+
+/**
  * Was `view.show` antwortet (agenten-zugriff/08): die Ansicht eines Fensters, strukturiert und als Text. Nur Verweise,
  * kein Feld für Dateiinhalte, Terminalausgaben oder Verläufe.
  */
@@ -146,7 +164,13 @@ export const viewSnapshotSchema = v.strictObject({
   observedAt: v.pipe(v.string(), v.isoTimestamp()),
   subject: shownSubjectSchema,
   panes: v.optional(v.pipe(v.array(shownSubjectSchema), v.maxLength(MAX_VIEW_PANES))),
-  /** Dieselbe Fassung wie das Zitat im Composer. */
+  /** Die Handys, die gerade etwas zeigen, das zuletzt gewechselte zuerst; ohne eines fehlt das Feld. */
+  phones: v.optional(v.array(phoneViewSchema)),
+  /** Nur mit `phones`: wo zuletzt etwas geschah. */
+  latest: v.optional(v.picklist(['window', 'phone'])),
+  /** Fenster und Handy sind beide vor dem Nutzer: Welches er meint, sagt das nicht. */
+  ambiguous: v.optional(v.literal(true)),
+  /** Dieselbe Fassung wie das Zitat im Composer; mit `phones` steht das zuletzt Benutzte zuerst. */
   text: v.pipe(v.string(), v.maxLength(MAX_VIEW_TEXT))
 })
 export type ViewSnapshot = v.InferOutput<typeof viewSnapshotSchema>

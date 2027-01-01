@@ -51,7 +51,7 @@ const lines = computed(() =>
     )?.title
     return {
       row,
-      trigger: triggerLine(row.trigger, project.value, t.value.workflows.monitor.triggers),
+      trigger: triggerLine(row.hears, project.value, t.value.workflows.monitor.triggers),
       details: detailsOf(row, { title, until: until.value }, now.value, t.value.workflows.monitor)
     }
   })

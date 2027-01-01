@@ -51,7 +51,7 @@
     {
       "id": "cross-cutting-concerns",
       "title": "Cross Cutting Concerns",
-      "description": "Querschnitt jedes Features: Sicherheit, Compliance, Performance, Oberfläche, Robustheit. Architektur, Qualität, Tests und Infrastruktur stehen in Software Design."
+      "description": "Querschnitt jedes Features: Sicherheit, Compliance, Performance, Robustheit. Architektur, Qualität, Tests und Infrastruktur stehen in Software Design."
     },
     {
       "id": "agentic-development",
@@ -59,9 +59,19 @@
       "description": "watching agents, managing worktrees, session live scrolling"
     },
     {
+      "id": "minimap-studio",
+      "title": "Minimap Studio",
+      "description": "Von der Idee zum prüfbaren Auftrag: Prototypen, Designsysteme, Methoden, Produktmodelle, Research und Personas an einem Ort entwerfen und prüfen."
+    },
+    {
       "id": "autopilot",
       "title": "Autopilot",
       "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."
+    },
+    {
+      "id": "minimap-agenten",
+      "title": "Minimap Agenten",
+      "description": "Eigene Agenten im Projekt anlegen, beauftragen und zusammenarbeiten lassen: Identität, Verhalten, Läufe, Backlog und Rechte an einem Ort."
     },
     {
       "id": "pruefen-und-abnehmen",
@@ -97,6 +107,11 @@
       "id": "software-design",
       "title": "Software Design",
       "description": "Architektur von Minimap: je Baustein eine Karte mit Grenzen, Schulden und Tickets für gezielte Sessions, dazu Architektur, Qualität, Tests und Infrastruktur."
+    },
+    {
+      "id": "user-interface",
+      "title": "User Interface",
+      "description": "Die Oberfläche als Ganzes: gemeinsame Bausteine, Overlays, Navigation und der Composer, mit dem man Agenten Aufträge gibt und ihre Antworten liest."
     },
     {
       "id": "minimap-multiplayer",

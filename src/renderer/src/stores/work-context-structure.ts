@@ -97,8 +97,9 @@ export const useWorkContextStructureStore = defineStore('work-context-structure'
   async function apply(id: string, changes: EntryChange[]) {
     const open = contexts.current?.id === id ? contexts.current : undefined
     if (!open) return false
+    const valid = contexts.stillPresent(id)
     const reply = await api.workContexts.update({ id, operationId: crypto.randomUUID(), base: open.revision, changes })
-    return !!contexts.show(contexts.settle(reply))
+    return valid() && !!contexts.show(contexts.settle(reply))
   }
 
   const follow = followOnce(() => [

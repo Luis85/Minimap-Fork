@@ -35,4 +35,4 @@ Für Terminals ändert sich nichts: Der Bildschirm und die Tasten gehören einem
 
 ## Comments
 
-- 2026-12-28: Vom Architekten zu bestätigen: Die Warteschlange im Entwurf (`items`) zieht hier in den Session-Dienst, weil E381 ihm das Einreihen gibt. Bis dahin bleibt sie beim Entwurf.
+- 2026-12-28 (Entwurf des Session-Dienstes): Architekt: bestätigt, die Warteschlange zieht in den Dienst. Nach einem Absturz sendet er nichts daraus von selbst.

@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 05: Werkzeuge im Verlauf aufklappen
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 10
 
@@ -38,3 +39,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 10
 
 - Gebaut in Welle 2 (0fc689397, f4bee5778, aa2f9efb2), Prüfung am Ende.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847).
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

@@ -95,6 +95,8 @@ function setup() {
     data: jsonWorkflows(data),
     create,
     remove,
+    discard: async () => false,
+    furnish: async () => undefined,
     automatic: () => false,
     occupy: async () => ({ dispose: () => undefined }),
     real: async (path: string) => path,

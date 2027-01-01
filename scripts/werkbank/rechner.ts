@@ -3,8 +3,6 @@
  * Einschränkung nennt, welche Prüfungen hier nichts beweisen, damit niemand ihre Ursache im eigenen Code sucht. Rein,
  * ohne Zugriff auf das System.
  */
-import { isSmallMachine } from '../lib/machine-queue.mjs'
-
 const GB = 1024 ** 3
 /** Ein Schreiber mit seinen schnellen Prüfungen braucht so viel (AGENTS.md, „Resource budget“). */
 const SCHREIBER = { gb: 2, kerne: 2 }
@@ -22,6 +20,8 @@ export interface Rechner {
   root: boolean
   speicher: number
   speicherFrei: number
+  /** Lassen die Prüfungen hier etwas aus (`isSmallMachine`)? `MINIMAP_KLEINER_RECHNER` geht vor. */
+  klein: boolean
   kerne: number
   abhaengigkeiten: boolean
   hauptordner: boolean
@@ -83,12 +83,17 @@ const zuDenTests = ({ system, git, sshKeygen, root }: Rechner): Vielleicht => [
     }
 ]
 
-const zumSpeicher = ({ speicher, speicherFrei }: Rechner): Vielleicht => [
-  speicherFrei < OXLINT_GB * GB && {
+const zumSpeicher = ({ speicher, speicherFrei, klein }: Rechner): Vielleicht => [
+  klein && {
     art: 'einschraenkung',
-    text: `Nur ${Math.round(speicherFrei / GB)} GB frei: \`check:push\` braucht für oxlint bis ${OXLINT_GB} GB. Bricht es mit SIGKILL ab, allein wiederholen.`
+    text: 'Kleiner Rechner: `check:push` und `check:fast` lassen oxlint aus, die CI prüft es. `npx oxlint` und `npm run lint` hier nicht von Hand über alles starten, sie füllen den Speicher.'
   },
-  !isSmallMachine({}, speicher) &&
+  !klein &&
+    speicherFrei < OXLINT_GB * GB && {
+      art: 'einschraenkung',
+      text: `Nur ${Math.round(speicherFrei / GB)} GB frei: \`check:push\` braucht für oxlint bis ${OXLINT_GB} GB. Bricht es mit SIGKILL ab, allein wiederholen.`
+    },
+  !klein &&
     speicher < 17 * GB && {
       art: 'hinweis',
       text: '`MINIMAP_KLEINER_RECHNER=1` setzen, sobald mehr als einer hier arbeitet; die Schritte laufen dann nacheinander.'

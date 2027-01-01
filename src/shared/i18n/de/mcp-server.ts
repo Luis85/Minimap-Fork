@@ -163,8 +163,7 @@ export const mcpServer = {
       invalid_input: 'Eingabe ungültig',
       unsupported_version: 'Version nicht unterstützt',
       unauthorized: 'Verbindung nicht freigegeben',
-      limit_reached: 'Grenze erreicht',
-      uncertain: 'unsicher'
+      limit_reached: 'Grenze erreicht'
     } satisfies Record<Exclude<McpServerOutcome, keyof typeof agentReasons>, string>
   }
 }

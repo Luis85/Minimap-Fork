@@ -13,7 +13,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
 const SCRIPT = join(process.cwd(), '.claude', 'skills', 'session-channel', 'channel.mjs')
 const BRANCH = 'koordination'
-const env = {
+const env: NodeJS.ProcessEnv = {
   ...process.env,
   ...{ GIT_CONFIG_GLOBAL: join(tmpdir(), 'gibt-es-nicht'), GIT_CONFIG_NOSYSTEM: '1' },
   ...{ GIT_AUTHOR_NAME: 'Kim', GIT_AUTHOR_EMAIL: 'kim@example.com' },
@@ -61,6 +61,19 @@ async function enter(role: string) {
   const send = (an: string, art: string, betreff: string, ...more: string[]) =>
     call('senden', '--an', an, '--art', art, '--betreff', betreff, '--text', `Text zu ${betreff}`, ...more)
   return { cwd, first, call, send }
+}
+/** Ein `git` davor, bei dem der Aufruf `call` (Muster der Shell) mit `message` scheitert, bis die Datei `fertig` liegt; beim ersten Mal legt es sie an, wenn `once`. */
+function failingGit(call: string, message: string, once: boolean) {
+  const folder = join(root, 'bin')
+  mkdirSync(folder)
+  const done = join(root, 'fertig')
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+  const script = `#!/bin/sh
+case " $* " in ${call}) if [ ! -e '${done}' ]; then ${once ? `: > '${done}'` : `echo x >> '${done}s'`}; echo '${message}' >&2; exit 128; fi;; esac
+exec '${real}' "$@"
+`
+  writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+  return `${folder}:${process.env['PATH']}`
 }
 const idOf = (out: string) => /Gesendet: (\S+)/.exec(out)?.[1] ?? ''
 
@@ -154,6 +167,34 @@ describe('reden', () => {
     expect(both.map(({ cwd }) => git(cwd, 'rev-parse', 'HEAD'))).toEqual(before)
     expect(both.map(({ cwd }) => git(cwd, 'status', '--porcelain'))).toEqual(['', ''])
   })
+
+  // Gestellt mit einem Shell-Skript. Unter Windows fällt der echte Fall beim gleichzeitigen Senden oben an.
+  it.skipIf(process.platform === 'win32')(
+    'ist ein Objekt gerade gesperrt, holt es noch einmal; ein anderer Fehler gilt sofort',
+    async () => {
+      await setUp()
+      const lead = await enter('leitung')
+      const one = await enter('codex-1')
+      await one.send('leitung', 'info', 'Regal')
+      const path = env['PATH']
+      try {
+        env['PATH'] = failingGit(
+          '*" fetch "*',
+          'error: unable to write file .git/objects/21/5e: Permission denied',
+          true
+        )
+        expect(await lead.call('lesen')).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Regal') })
+        await one.send('leitung', 'info', 'Kasse')
+        rmSync(join(root, 'bin'), { recursive: true })
+        rmSync(join(root, 'fertig'))
+        env['PATH'] = failingGit('*" fetch "*', 'fatal: Could not read from remote repository.', false)
+        expect(await lead.call('lesen')).toMatchObject({ code: 2, err: expect.stringContaining('Could not read') })
+        expect(readFileSync(join(root, 'fertigs'), 'utf8')).toBe('x\n')
+      } finally {
+        env['PATH'] = path
+      }
+    }
+  )
 
   it('drei gleiche Nachrichten in derselben Sekunde kommen alle an, und Text täuscht keine Nachricht vor', async () => {
     await setUp()
@@ -267,10 +308,31 @@ describe('gemeinsame Dokumente', () => {
     expect((await one.call('dokument', '--name', 'IDEEN.md', '--text', 'Weg')).err).toContain('--anhaengen')
   })
 
+  it.skipIf(process.platform === 'win32')(
+    'hält ein Dokument nie für leer, weil es sich kurz nicht lesen ließ',
+    async () => {
+      await setUpWithFiles()
+      const one = await enter('codex-1')
+      const path = env['PATH']
+      try {
+        env['PATH'] = failingGit('*" show "*IDEEN.md*', 'error: unable to open object: Permission denied', true)
+        expect(await one.call('dokument', '--name', 'IDEEN.md', '--anhaengen', '--text', 'Erste')).toMatchObject({
+          code: 0
+        })
+      } finally {
+        env['PATH'] = path
+      }
+      git(one.cwd, 'fetch', '-q', repo, BRANCH)
+      expect(git(one.cwd, 'show', 'FETCH_HEAD:kanal/dokumente/IDEEN.md')).toContain('# Ideen')
+    }
+  )
+
   it('hält ein Dokument mit Besitzer beim Anhängen in seiner Grenze', async () => {
     await setUpWithFiles()
     const lead = await enter('leitung')
-    await lead.call('dokument', '--name', 'PLAN.md', '--text', 'x'.repeat(39_000))
+    const long = join(root, 'lang.md')
+    writeFileSync(long, 'x'.repeat(39_000))
+    expect((await lead.call('dokument', '--name', 'PLAN.md', '--datei', long)).code).toBe(0)
     const more = await lead.call('dokument', '--name', 'PLAN.md', '--anhaengen', '--text', 'y'.repeat(2000))
     expect(more).toMatchObject({ code: 2, err: expect.stringContaining('voll') })
   })

@@ -14,6 +14,7 @@ import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId, owner } from '@tests/support/agent-api-example'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -55,6 +56,7 @@ function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
     services: noServices,
     catalog: noCatalog,
     autopilots: noProposals,
+    chats: noChats,
     views: windows.views,
     capture: fakeWindowCapture().capture,
     words: () => words,

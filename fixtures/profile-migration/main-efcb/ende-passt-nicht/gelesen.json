@@ -1,0 +1,195 @@
+{
+  "chats": {
+    "00000000-0000-4000-8000-000000000011": {
+      "title": "Übersicht planen",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 12,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-11"
+      ],
+      "profile": "workspace",
+      "draft": "Entwurf im Chat: übrig",
+      "queue": [
+        "wartender Auftrag"
+      ],
+      "allowsAll": true,
+      "allowedBy": "00000000-0000-4000-8000-000000001201",
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "full"
+      },
+      "contextUsed": 100,
+      "turns": [
+        {
+          "prompt": "Frage 0 zu Übersicht planen",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        },
+        {
+          "prompt": "Frage 1 zu Übersicht planen",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000012": {
+      "title": "Werkzeug prüfen",
+      "cwd": "{{ordner:werkzeug}}",
+      "phase": "ended",
+      "sequence": 6,
+      "provider": [
+        "claude",
+        "konto-claude",
+        "faden-12"
+      ],
+      "profile": "workspace",
+      "parent": "00000000-0000-4000-8000-000000000011",
+      "contextUsed": 100,
+      "turns": [
+        {
+          "prompt": "Frage 0 zu Werkzeug prüfen",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000013": {
+      "title": "Im Worktree",
+      "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+      "phase": "free",
+      "sequence": 6,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-13"
+      ],
+      "profile": "workspace",
+      "refusals": 1,
+      "contextUsed": 100,
+      "turns": [
+        {
+          "prompt": "Frage 0 zu Im Worktree",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000014": {
+      "title": "Leer",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 5,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-14"
+      ],
+      "profile": "full",
+      "branch": {
+        "from": [
+          {
+            "sessionId": "00000000-0000-4000-8000-000000000011",
+            "turn": "auftrag-11-0"
+          }
+        ],
+        "agent": true
+      },
+      "contextUsed": 500,
+      "turns": [
+        {
+          "prompt": "Weiter mit ä 0",
+          "text": "Aus dem Zweig",
+          "tools": []
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000015": {
+      "title": "Alles erlaubt",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 5,
+      "provider": [
+        "claude:00000000-0000-4000-8000-000000001001",
+        "arbeit",
+        "faden-15"
+      ],
+      "profile": "full",
+      "archived": true,
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "approval"
+      },
+      "turns": [
+        {
+          "prompt": "Baue es",
+          "text": "Angefangen",
+          "tools": []
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000016": {
+      "title": "Lief beim Beenden",
+      "cwd": "{{ordner:werkzeug}}",
+      "phase": "active",
+      "sequence": 3,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-16"
+      ],
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "workspace"
+      },
+      "turns": [
+        {
+          "prompt": "Prüfe",
+          "text": "Ich prüfe",
+          "tools": []
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000017": {
+      "title": "Idee, umbenannt",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 3,
+      "provider": [
+        "claude",
+        "konto-claude",
+        "faden-17"
+      ],
+      "profile": "full",
+      "allowsAll": true,
+      "idea": {
+        "area": "idee-vom-handy"
+      },
+      "contextUsed": 500,
+      "turns": [
+        {
+          "prompt": "Weiter mit ä 0",
+          "text": "Plan",
+          "tools": []
+        }
+      ]
+    }
+  }
+}

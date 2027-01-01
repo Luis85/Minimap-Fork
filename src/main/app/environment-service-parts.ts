@@ -4,6 +4,7 @@
  */
 import { createEnvironmentServices } from '../environment'
 import type { AbsolutePath } from '../../shared/brands'
+import type { ContributedWorkflows } from '../ports/contributed-workflows'
 import type { KernelServices, ServiceDefinitions, ServiceViewer, SharedService } from '../ports/environment-services'
 import { createProjectMaps, type ProjectMapParts } from '../project-map'
 import { createProjectKits, type ProjectKitParts } from '../setup'
@@ -48,6 +49,8 @@ interface ServiceSources {
   assistant: WorkflowAssistantParts['runtime']
   /** Die Warteschlange je Projekt für Bibliothek, Skills und Einrichtung. */
   projectWrites: WorkflowWritingParts['projectWrites']
+  /** Die Workflows aus Erweiterungen (ADR 0068). */
+  contributedWorkflows: ContributedWorkflows
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
   workflowRuns: EnvironmentRuns['create']
 }
@@ -61,6 +64,7 @@ const hasAgent: WorkflowAssistantParts['hasAgent'] = async (files, environment, 
 function kernelServices({
   assistant,
   board,
+  contributedWorkflows,
   projectKit,
   projectMap,
   projectWrites,
@@ -134,7 +138,7 @@ function kernelServices({
     // Hält nichts: Jede Frage ist ein eigener Lauf, der mit ihrem Aufrufer endet.
     workflowAssistant: { create: createWorkflowAssistants({ files: board.files, runtime: assistant, hasAgent }) },
     // Hält nichts: Jede Frage liest die Bibliothek neu.
-    workflowReading: { create: createWorkflowReadings(board) },
+    workflowReading: { create: createWorkflowReadings({ files: board.files, contributed: contributedWorkflows }) },
     // Hält nichts; geschrieben wird in der Warteschlange des Projekts.
     workflowWriting: { create: createWorkflowWritings({ files: board.files, projectWrites, hasAgent }) },
     // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.

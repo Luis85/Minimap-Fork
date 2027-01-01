@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Im ersten Inkrement bleibt `minimap autopilot`, wie er ist (E14, agenten-zugriff/32). Die Sperre je Ordner wirkt nach Pull Request #333 auch in `src/main/workflows/triggers/`; dieses Ticket baut auf dessen Stand.
 
-**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143)
+**Baut auf:** Pull Request #333 (Autopiloten), seit dem 25. Dezember in `main` und im Umbau (E143)
 
 ## Abnahmekriterien
 

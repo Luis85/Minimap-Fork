@@ -18,7 +18,15 @@ import { type Rechner, befundeAus, schreiber } from '../../../scripts/werkbank/r
 const GB = 1024 ** 3
 const rechner = (mehr: Partial<Rechner> = {}): Rechner => ({
   ...{ system: 'linux', node: '24.20.0', nodeErlaubt: [24, 26], git: '2.51.0', sshKeygen: true, root: false },
-  ...{ speicher: 64 * GB, speicherFrei: 40 * GB, kerne: 16, abhaengigkeiten: true, hauptordner: false, github: 'ja' },
+  ...{
+    speicher: 64 * GB,
+    speicherFrei: 40 * GB,
+    klein: false,
+    kerne: 16,
+    abhaengigkeiten: true,
+    hauptordner: false,
+    github: 'ja'
+  },
   ...mehr
 })
 const texte = (mehr: Partial<Rechner>): string =>
@@ -37,9 +45,13 @@ describe('Rechner', () => {
     [{ sshKeygen: false }, 'einschraenkung: `ssh-keygen` fehlt'],
     [{ root: true }, 'einschraenkung: Läuft als root'],
     [{ speicherFrei: 3 * GB }, 'einschraenkung: Nur 3 GB frei'],
+    [{ klein: true }, 'einschraenkung: Kleiner Rechner: `check:push` und `check:fast` lassen oxlint aus'],
     [{ github: 'rest' }, 'hinweis: `gh pr` und `gh run` gehen hier nicht']
   ] satisfies [Partial<Rechner>, string][])('nennt zu %j die Folge', (mehr, erwartet) => {
     expect(texte(mehr)).toContain(erwartet)
+  })
+  it('rät auf einem kleinen Rechner nicht, oxlint allein zu wiederholen (infrastructure/45)', () => {
+    expect(texte({ klein: true, speicherFrei: 3 * GB })).not.toContain('allein wiederholen')
   })
   it('fehlt Git, steht kein Urteil über seine Version da', () => {
     const { git: _git, ...ohne } = rechner()
@@ -63,7 +75,8 @@ describe('Auftrag', () => {
     const pfade = pfadeIn('Siehe `src/main/sessions/start.ts` und src/renderer/src/App.vue, nicht docs/x.md.')
     expect(pfade).toEqual(['src/main/sessions/start.ts', 'src/renderer/src/App.vue'])
     expect(lektuereZu(pfade)).toEqual([
-      'docs/architecture.md',
+      'docs/coding-guidelines.md',
+      'docs/howto/architektur-einstieg.md',
       'src/main/sessions/CLAUDE.md',
       'src/main/terminal/CLAUDE.md',
       'DESIGN.md',

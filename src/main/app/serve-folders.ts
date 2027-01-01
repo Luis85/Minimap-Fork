@@ -13,18 +13,52 @@ import type { AgentDoorClient } from '../ports/agent-api-door'
 const FLAG = '--folder'
 const GIVEN = `${FLAG}=`
 
-/** Die Ordner hinter `serve`, wie der Nutzer sie nennt; `undefined`, wenn dort etwas anderes oder kein Wert steht. */
-export function readFolders(argv: readonly string[]): readonly string[] | undefined {
+/** `--remote` und `--pair` für den Kern (remote-control/85). */
+const REMOTE_ARGUMENT = '--serve-remote'
+const PAIR_ARGUMENT = '--serve-pair'
+
+/** Die Freigabe am Terminal; `pair`: gleich eine Einladung öffnen. */
+export interface RemoteChoice {
+  pair: boolean
+  /** Der Kern gibt trotzdem nichts frei: Eine Session von Minimap hat ihn gestartet (ADR 0063). */
+  refused?: 'session-token' | undefined
+}
+
+export interface ServeChoice {
+  /** Wie der Nutzer sie nennt. */
+  folders: readonly string[]
+  remote?: RemoteChoice | undefined
+}
+
+/** Der Ordner, den `argument` nennt, bei `--folder` steht er in `next`. */
+function folderIn(argument: string, next: string | undefined): string | undefined {
+  if (argument.startsWith(GIVEN)) return argument.slice(GIVEN.length)
+  // Wie bei jedem Flag der CLI: `--folder --json` nennt keinen Ordner.
+  return argument === FLAG && !next?.startsWith('--') ? next : undefined
+}
+
+/**
+ * Was hinter `serve` steht; `undefined`, wenn dort etwas anderes oder kein Wert steht. `--pair` verlangt
+ * `--remote`; ohne Ordner öffnet `--remote` die zuletzt offenen Projekte.
+ */
+export function readServeChoice(argv: readonly string[]): ServeChoice | undefined {
   const folders: string[] = []
+  const flags = new Set<string>()
   for (let at = 0; at < argv.length; at += 1) {
     const argument = argv[at] ?? ''
-    if (argument !== FLAG && !argument.startsWith(GIVEN)) return undefined
-    const folder = argument === FLAG ? argv[++at] : argument.slice(GIVEN.length)
-    // Wie bei jedem Flag der CLI: `--folder --json` nennt keinen Ordner.
-    if (!folder || (argument === FLAG && folder.startsWith('--'))) return undefined
+    if (argument === '--remote' || argument === '--pair') {
+      flags.add(argument)
+      continue
+    }
+    const folder = folderIn(argument, argv[at + 1])
+    if (!folder) return undefined
     folders.push(folder)
+    // Bei `--folder <Ordner>` ist auch das nächste gelesen.
+    if (argument === FLAG) at += 1
   }
-  return folders
+  const pair = flags.has('--pair')
+  if (!flags.has('--remote')) return pair ? undefined : { folders }
+  return { folders, remote: { pair } }
 }
 
 /**
@@ -63,9 +97,17 @@ export async function openFolders(
   return openFoldersIn(doorReplyOfAsked(asked))
 }
 
-/** Die Argumente für das Programm der App. */
-export const folderArguments = (folders: readonly string[]): string[] => folders.map((folder) => `${GIVEN}${folder}`)
+/** Die Argumente für das Programm der App; die Ordner sind schon geprüft. */
+export const serveArguments = ({ folders, remote }: ServeChoice): string[] => [
+  ...folders.map((folder) => `${GIVEN}${folder}`),
+  ...(remote ? [REMOTE_ARGUMENT] : []),
+  ...(remote?.pair ? [PAIR_ARGUMENT] : [])
+]
 
 /** Die Ordner aus den Argumenten, mit denen die CLI den Kern startete. */
 export const foldersFrom = (args: readonly string[]): string[] =>
   args.filter((argument) => argument.startsWith(GIVEN)).map((argument) => argument.slice(GIVEN.length))
+
+/** Ebenso `--remote` und `--pair`. */
+export const remoteFrom = (args: readonly string[]): RemoteChoice | undefined =>
+  args.includes(REMOTE_ARGUMENT) ? { pair: args.includes(PAIR_ARGUMENT) } : undefined

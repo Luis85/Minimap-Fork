@@ -29,9 +29,11 @@ function setup(interactions: Record<string, Interaction> = {}, fileGrants?: File
   const changed = vi.fn()
   const access = interactionAccessOf(settings, { available: true, globalDefault: () => false, changed })
   const paths: Record<string, string> = { [here.id]: '/projekt', [elsewhere.id]: '/anders' }
+  const keep = vi.fn(() => ({ reason: 'confirm' as const, count: 2 }))
   const route = routeHarness<WindowConnection>((router) =>
     routeInteractionAccess(router, {
       access,
+      retention: { choose: keep },
       registry: {
         environmentOf: (sender: Pick<WindowConnection, 'id'>) => {
           const path = paths[sender.id]
@@ -45,7 +47,7 @@ function setup(interactions: Record<string, Interaction> = {}, fileGrants?: File
       platform: { id: 'linux' }
     })
   )
-  return { route, files, changed }
+  return { route, files, changed, keep }
 }
 
 describe('Routen der Aktivierung', () => {

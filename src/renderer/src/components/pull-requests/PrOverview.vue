@@ -10,8 +10,19 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import PrDescription from './PrDescription.vue'
 import PrAssignment from './PrAssignment.vue'
 import PrClaim from './PrClaim.vue'
+import PrFacts from './PrFacts.vue'
 import PrFastlane from './PrFastlane.vue'
+import PrNextStep from './PrNextStep.vue'
+import PrSessions from './PrSessions.vue'
+import PrTickets from './PrTickets.vue'
+/**
+ * Der Überblick in derselben Folge wie am Handy (remote-control/532): Details, Sessions, Fortschritt, Beschreibung, danach
+ * alles Weitere.
+ */
 const props = defineProps<{ pr: PullRequest }>()
+const emit = defineEmits<{ prepare: [text: string] }>()
+/** `default`: was zum Stand der Plattform zu sagen ist, unter den Details. */
+defineSlots<{ default?(): unknown }>()
 const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
@@ -20,9 +31,14 @@ const stack = computed(() => dependencies(store.items, props.pr))
 </script>
 <template>
   <section>
+    <PrFacts :pr="pr" />
+    <slot />
+    <PrSessions :pr="pr">
+      <template #title><h2>{{ m.progress.sessions }}</h2></template>
+    </PrSessions>
+    <PrTickets :pr="pr" />
     <PrDescription :pr="pr" />
-    <p v-if="pr.blockers.length" class="pr-warning">{{ m.blocked }} · {{ pr.blockers.join(', ') }}</p>
-    <p v-if="stack.ambiguous" class="pr-warning">{{ m.cycle }}</p>
+    <PrNextStep :pr="pr" @prepare="emit('prepare', $event)" />
     <button class="button quiet" v-if="stack.parent" @click="store.open(stack.parent.id)">
       {{ m.parent }} · {{ nameOf(stack.parent) }}
     </button>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, onMounted } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import type { MonitoredRun } from '../../../../../shared/contract/workflow-runs'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useViewOpenStore } from '../../../stores/view-open'
 import { useMessages } from '../../../composables/use-i18n'
@@ -19,7 +20,13 @@ const l = computed(() => t.value.workflows.monitor)
 const canvas = useTemplateRef('canvas')
 const selectedId = ref<string>()
 const snapshot = ref<number>()
-const item = computed(() => store.items.find((entry) => entry.run.runId === props.runId))
+/** Ein Lauf, den die Liste nicht mehr nennt, aus den Tagesdateien (checks/07). */
+const archived = shallowRef<MonitoredRun>()
+const item = computed(
+  () =>
+    store.items.find((entry) => entry.run.runId === props.runId) ??
+    (archived.value?.run.runId === props.runId ? archived.value : undefined)
+)
 const run = computed(() => item.value?.run)
 const point = computed(() => run.value?.checkpoints.at(snapshot.value ? snapshot.value - 1 : -1))
 /** Die Frist der Frage lehnte den Schritt ab (workflow-board/94, E332). */
@@ -30,9 +37,15 @@ function openPane() {
   if (!run.value) return
   void viewOpen.open({ kind: 'workflowRun', runId: props.runId, title: run.value.definition.name })
 }
-onMounted(() => {
-  if (!item.value) void store.refresh()
-})
+watch(
+  () => props.runId,
+  async (runId) => {
+    if (item.value) return
+    await store.refresh()
+    if (!item.value) archived.value = await store.load(runId)
+  },
+  { immediate: true }
+)
 </script>
 <template>
   <section class="run-monitor" :aria-label="l.title">

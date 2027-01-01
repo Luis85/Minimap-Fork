@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile, unlink } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
+import { writePrivateFile } from '../private-file'
 import { registration, type Registration } from './access'
 
 interface Vault {
@@ -20,14 +21,9 @@ export function protectedStore(root: string, vault: Vault) {
   }
   async function write(value: Registration) {
     const encrypted = vault.encryptString(JSON.stringify(value))
-    await mkdir(root, { recursive: true, mode: 0o700 })
-    const temp = file + '.' + randomUUID()
-    try {
-      await writeFile(temp, encrypted, { flag: 'wx', mode: 0o600 })
-      await rename(temp, file)
-    } finally {
-      await unlink(temp).catch(() => undefined)
-    }
+    const written = await writePrivateFile(file, encrypted)
+    // Die Aufrufer in `access.ts` nehmen einen Fehler als gescheiterte Anmeldung.
+    if ('reason' in written) throw new Error(written.reason)
   }
   return {
     write,

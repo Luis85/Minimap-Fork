@@ -26,7 +26,7 @@ describe('Abo der Zustellung', () => {
       if (answer instanceof Error) throw answer
       return answer
     })
-    const parts = { stops: () => stops, stopped: vi.fn(), changed: vi.fn(), log: { error: vi.fn() } }
+    const parts = { stops: () => stops, stopped: vi.fn(), sent: vi.fn(), changed: vi.fn(), log: { error: vi.fn() } }
     const follows = createDeliveryFollows(parts)
     const ended = vi.fn()
     const start = vi.fn(() => ({ dispose: ended }))
@@ -54,6 +54,32 @@ describe('Abo der Zustellung', () => {
     expect(vi.getTimerCount()).toBe(0)
     watch.dispose()
     expect(ended).toHaveBeenCalledOnce()
+  })
+
+  it('merkt sich, was der Nutzer beim Öffnen schickte, bis die Zustellung beginnt, und nur in diesem Stamm', async () => {
+    const { open, answers, send, sent, start } = setup()
+    send(context, root, 'vor-dem-abo')
+    open()
+    send(context, root, 'eben')
+    send(context, absolutePath('/anderes'), 'anderer-stamm')
+    send(root, root, 'anderer-ordner')
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent).not.toHaveBeenCalled()
+    answers(found)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(sent.mock.calls).toEqual([[root, 'eben']])
+    expect(start.mock.invocationCallOrder[0]).toBeLessThan(sent.mock.invocationCallOrder[0]!)
+  })
+
+  it('vergisst es, wenn der Ordner vorher schließt', async () => {
+    const { open, answers, send, sent } = setup()
+    const watch = open()
+    send(context, root, 'eben')
+    watch.dispose()
+    answers(found)
+    open()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(sent).not.toHaveBeenCalled()
   })
 
   it('fragt bei einem Ordner ohne Stamm nicht erneut', async () => {

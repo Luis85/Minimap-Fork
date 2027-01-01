@@ -11,6 +11,7 @@ import { readAgentProfile } from '@src/main/agent-profiles'
 import { featureOf, startingTicket } from '@src/main/autopilot/start-files'
 import { reviewMaterial } from '@src/main/independent-review/review-material'
 import { recordsIn } from '@src/main/pull-requests/files'
+import { recordMemory } from '@src/main/pull-requests/record-memory'
 import { independentReview } from '@src/main/sessions/independent-review'
 import { createAssignments } from '@src/main/workflow/assignment'
 import { readTemplates } from '@src/main/workflow/templates'
@@ -119,7 +120,7 @@ const WAYS: Readonly<Record<string, ProbeEntry>> = {
   ),
   'Einträge der Pull Requests': way(
     { '.minimap/pull-requests/pr-probe-3c4d5e6.md': record },
-    ({ files, environment }) => recordsIn(files, environment)
+    ({ files, environment }) => recordsIn(recordMemory(files), environment)
   ),
   'Ticket für den Start des Autopiloten': way({ [TICKET]: TICKET_TEXT }, ({ files, environment, entry }) =>
     startingTicket(files, environment, undefined, entry(TICKET))

@@ -343,16 +343,18 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
   /**
    * Startet `minimap serve` im Terminal. `watched: false`: der Kern ohne die Ports, über die der Test in ihn sieht; zwei
    * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz. `folders`: je ein
-   * `--folder` (agenten-zugriff/47).
-   * @param {{ watched?: boolean, folders?: string[] }} [options]
+   * `--folder` (agenten-zugriff/47). Ohne `menu` kann das Terminal nur Zeilen: Dann steht jeder Satz der CLI genau einmal
+   * da und lässt sich zählen. Mit `menu` ist es eines wie beim Nutzer (remote-control/482).
+   * @param {{ watched?: boolean, folders?: string[], menu?: boolean }} [options]
    */
-  function serve({ watched = true, folders = [] } = {}) {
+  function serve({ watched = true, folders = [], menu = false } = {}) {
+    const shown = { ...env, TERM: menu ? 'xterm-256color' : 'dumb' }
     const bare = JSON.stringify({ program: { ...program, args: program.args.slice(0, 1) }, doorFile })
     const terminal = require('node-pty').spawn(
       process.execPath,
       [cli, 'serve', ...folders.flatMap((folder) => ['--folder', folder])],
       {
-        env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
+        env: watched ? shown : { ...shown, MINIMAP_E2E_SERVE: bare },
         cols: 200,
         rows: 30
       }

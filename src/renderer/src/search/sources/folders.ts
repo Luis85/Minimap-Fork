@@ -4,9 +4,9 @@
  * Klick auf der Startseite.
  */
 import type { RecentEnvironment } from '../../../../shared/environment'
-import { queryPieces } from '../../explorer/fuzzy'
+import { queryPieces } from '../../../../shared/search/fuzzy'
 import type { SearchHit, SearchSource } from '../app-search'
-import { rankByMatch } from '../match'
+import { rankByMatch } from '../../../../shared/search/match'
 
 interface FolderSourceInput {
   /** Die zuletzt geöffneten Ordner, das Neueste zuerst; erst beim Suchen gelesen. */

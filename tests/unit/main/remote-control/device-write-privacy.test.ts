@@ -29,7 +29,7 @@ async function setup(tree = root) {
     request: crypto.randomUUID(),
     provider: 'fake',
     model: 'm',
-    profile: 'approval',
+    profile: 'ask-first',
     prompt: 'Test',
     effort: null,
     folder: tree === root ? 'main' : 'worktree'

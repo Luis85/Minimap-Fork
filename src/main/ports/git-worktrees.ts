@@ -89,7 +89,7 @@ export type NewWorktreeResult = { path: string; branch: string; base: string; ti
 export type NewWorktreeRequest = Extract<WorktreeRequest, { kind: 'new' }> & {
   packageTitle?: string
   pullRequestBranch?: string
-  existingBranch?: boolean
+  existingBranch?: boolean | undefined
 }
 
 type Failed<R extends string> = { ok: false; reason: R; gitMessage?: string }
@@ -97,6 +97,13 @@ type Details = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeD
 
 /** Der Worktree eines Tickets aus einem frischen `git worktree list` (always-on-agents/03), oder warum nicht. */
 type TicketWorktree = string | { reason: 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable' } | undefined
+
+/** Wofür ein Worktree entsteht. `fromMain`: Er beginnt beim Hauptbranch statt beim Stand des Hauptordners. */
+export interface WorktreeSubject {
+  ticket?: string | undefined
+  feature?: string | undefined
+  fromMain?: boolean | undefined
+}
 
 export interface GitWorktrees {
   /** Die Ordner der Worktrees der Umgebung, solange ihr ein Fenster oder ein Dienst folgt, dazu gerade angelegte. */
@@ -109,8 +116,10 @@ export interface GitWorktrees {
   linkedFolders(root: string): Promise<string[]>
   /** Jeder Worktree; `undefined`, wenn das gerade offen ist (worktree-management/36). Dann heißt Fehlen nicht „keiner“. */
   everyLinkedFolder(root: string): Promise<string[] | undefined>
-  /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Die Beobachter sehen gleich nach. */
-  sessionsChanged(environmentPath: string): void
+  /** An den Sessions in diesen Ordnern hat sich etwas geändert (ohne Angabe: überall): Die Beobachter sehen gleich nach. */
+  sessionsChanged(environmentPath: string, folders?: readonly string[]): void
+  /** In diesem Worktree hat sich etwas getan, etwa an einem Ticket: Der nächste Blick fragt dort nach dem Status. */
+  touched(environmentPath: string, path: string): void
   noteUsed(environmentPath: string, path: string): void
   /** Die zuletzt gemeldeten Worktrees je Umgebung, für Board und Autopilot. */
   viewsOf(environmentPath: string): readonly ViewWithChanges[]
@@ -131,10 +140,7 @@ export interface GitWorktrees {
   /** Ein Worktree, den `git worktree list` nennt, gilt sofort als Ordner der Umgebung (workflows/74). */
   adopt(environmentPath: string, path: string): void
   locationFolderOf(environmentPath: string): string | undefined
-  form(
-    environmentPath: string,
-    subject: { ticket?: string | undefined; feature?: string | undefined }
-  ): Promise<WorktreeForm>
+  form(environmentPath: string, subject: WorktreeSubject): Promise<WorktreeForm>
   agentWorktreeOf(environmentPath: string, worktreePath: string): Promise<AgentWorktree>
   ticketWorktree(environmentPath: string, ticket: string): Promise<TicketWorktree>
   details(environmentPath: string, path: string | null): Promise<Details>
@@ -155,6 +161,13 @@ export interface GitWorktrees {
     path: string,
     expected: { branch: string; head: string },
     activity: WorktreeActivity
+  ): Promise<boolean>
+  /** Verwirft den Worktree eines Laufs samt Inhalt, den Branch nur auf `commit`; `false`, solange ihn etwas hält (checks/05). */
+  discardOfRun(
+    root: string,
+    tree: { path: string; branch: string },
+    commit: string,
+    activity: Omit<WorktreeActivity, 'end'>
   ): Promise<boolean>
   cleanUp(
     environmentPath: string,

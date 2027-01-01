@@ -6,10 +6,13 @@
 import { is } from 'valibot'
 import { stagedArgs, rootDelta } from './publish-status'
 import { workflowCommit } from './confirmed-commit'
+import { filePublish } from './publish-file'
 import { markdownPath } from '../../../shared/markdown-draft'
 import { reviewPath } from '../../../shared/git/review-diff'
 import { isSafeRefName } from '../../../shared/git/ref-name'
+import { isRelativeInside } from '../../../shared/path-containment'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
+import { createOneAtATime } from '../../../shared/util/one-at-a-time'
 import type { GitCli, GitRun } from '../../ports/git-cli'
 import type { HostPlatform } from '../../ports/host-platform'
 import { gitWriteOn } from './git-write'
@@ -44,6 +47,10 @@ const WORKTREE = ['-c', 'core.longpaths=true', 'worktree'] as const
 
 /** Ein voller Hash in Kleinbuchstaben, wie `worktree list` ihn nennt (SHA-1 oder SHA-256). */
 const FULL_HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
+
+/** Vor dem Lesen aus einem Commit: nichts nachladen und keinen ersetzten Commit nehmen. */
+const COMMITTED = ['--no-lazy-fetch', '--no-replace-objects', '--literal-pathspecs'] as const
+const readable = (commit: string, path: string) => FULL_HASH.test(commit) && isRelativeInside(path)
 
 /** Ein Name, den `git` als Option lesen könnte, startet kein `git` (`ref-name.ts`). */
 const REFUSED: GitRun = { reason: 'refused' }
@@ -106,6 +113,8 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       ],
       WORKTREE_WRITE_TIMEOUT_MS
     )
+  // Nie zwei `git status` zugleich im selben Ordner (remote-control/313).
+  const oneStatus = createOneAtATime<GitRun>()
   return {
     guarded: (current, validate, timedOut) =>
       gitCliOn({
@@ -161,6 +170,14 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
             [...isolated, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', commit ?? '@{upstream}'],
             WORKTREE_WRITE_TIMEOUT_MS
           ),
+    namesAt: (repo, commit, folder) =>
+      readable(commit, folder)
+        ? inRepo(repo, [...COMMITTED, 'ls-tree', '-z', '--name-only', commit, '--', folder + '/'])
+        : Promise.resolve(REFUSED),
+    textAt: (repo, commit, path) =>
+      readable(commit, path)
+        ? inRepo(repo, [...COMMITTED, 'cat-file', '--filters', commit + ':./' + path])
+        : Promise.resolve(REFUSED),
     effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
     pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
     pushConfig: (repo, remote) =>
@@ -213,12 +230,15 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
         ? inRepo(repo, ['--no-replace-objects', ...isolated, ...stagedArgs(head)])
         : Promise.resolve(REFUSED),
     workflowCommit: (repo, message, index, allowed) => workflowCommit(platform, repo, message, index, allowed),
+    ...filePublish(platform),
     workflowMerge: (repo, hash) =>
       integrate(repo, hash, ['merge', '--no-edit', '--no-autostash', '--no-overwrite-ignore', '--no-gpg-sign']),
     workflowRebase: (repo, hash) => integrate(repo, hash, ['rebase', '--no-autostash', '--no-gpg-sign']),
     version: () => platform.runGit(['--version'], { timeoutMs: GIT_TIMEOUT_MS }),
     status: (folder, purpose) =>
-      inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS),
+      oneStatus(folder, purpose ?? '', () =>
+        inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS)
+      ),
     head: (repo) => inRepo(repo, ['rev-parse', '--verify', '--quiet', 'HEAD']),
     headEntry: (repo, path) =>
       is(markdownPath, path)

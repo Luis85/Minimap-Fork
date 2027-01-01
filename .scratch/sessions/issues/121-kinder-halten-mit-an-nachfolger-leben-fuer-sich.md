@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Entwurf:** Der Entwurf kommt vom UX Designer, bevor gebaut wird.
 
-Heute gibt es zwei Angaben: `parentLink` am nativen Verlauf mit den Arten `task`, `review`, `handoff`, `fork` und `automation` (`src/shared/sessions/native-team.ts`), und `startedFrom`, das Minimap aus Transkripten liest („Gestartet aus“). Der Eintrag im Register bekommt daraus nur `origin.parent`, für alle Arten gleich. Entschieden sind: `task` und `review` sind Kinder, `fork` und der Wechsel des Anbieters Nachfolger. Alles andere behält bis zu einer Antwort seine heutige Anzeige der Herkunft und hält nicht mit an (Fragen im Kommentar).
+Heute gibt es zwei Angaben: `parentLink` am nativen Verlauf mit den Arten `task`, `review`, `handoff`, `fork` und `automation` (`src/shared/sessions/native-team.ts`), und `startedFrom`, das Minimap aus Transkripten liest („Gestartet aus“). Der Eintrag im Register bekommt daraus nur `origin.parent`, für alle Arten gleich. Künftig gilt: `task` und `review` sind Kinder. `fork`, jede Übergabe (auch an denselben Anbieter) und „In neuem Chat fortsetzen“ sind Nachfolger (E383). Der Chat einer Automation ist unabhängig und zeigt nur seine Herkunft, ebenso „Gestartet aus“.
 
 ## Abnahmekriterien
 
@@ -24,8 +24,8 @@ Heute gibt es zwei Angaben: `parentLink` am nativen Verlauf mit den Arten `task`
   - Prüfung: critical · Test mit zwei Ebenen, einem Kind im Start und einem, das nicht endet · manual
 - [ ] Endet die Arbeit der Eltern-Session von selbst, stürzt der Kern ab oder startet er neu, arbeiten die Kinder zu Ende und bleiben zugeordnet. Niemand startet sie doppelt.
   - Prüfung: critical · Test je Ursache · manual
-- [ ] Nachfolger laufen beim Anhalten weiter und zählen nicht zur Gruppe.
-  - Prüfung: critical · Test mit Abzweigung und Wechsel des Anbieters · manual
+- [ ] Nachfolger, Chats einer Automation und „Gestartet aus“ laufen beim Anhalten weiter und zählen nicht zur Gruppe. Unterbricht der Nutzer nur einen Lauf, arbeiten auch die Kinder weiter.
+  - Prüfung: critical · Test mit Abzweigung, Übergabe, Fortsetzung, Automation und „Gestartet aus“; Test: Unterbrechen gegen Anhalten · manual
 - [ ] Löscht der Nutzer einen Chat, bleiben Kinder und Nachfolger und verlieren nur die Verknüpfung.
   - Prüfung: critical · Test mit Abbruch beim Löschen · manual
 - [ ] Die Liste zeigt Kinder unter ihrem Chat und am Nachfolger die Herkunft als Wort, in Deutsch und Englisch. Vor dem Anhalten steht da, wie viele Kinder mit anhalten; das Handy verhält sich gleich.
@@ -33,6 +33,4 @@ Heute gibt es zwei Angaben: `parentLink` am nativen Verlauf mit den Arten `task`
 
 ## Comments
 
-- 2026-12-28: Offen, hält den Bau nicht auf: Zählt auch das Unterbrechen eines Laufs als Anhalten? Gebaut wird nur das Anhalten des Chats. Empfehlung: dabei bleiben.
-- 2026-12-28: Offen, hält den Bau nicht auf: Was ist der Chat einer Automation? ADR 0066 sagt „Eine Routine startet unabhängige Chats“, im Glossar läuft eine Routine aber nie von selbst; gemeint sind wohl die Automationen eines Chats. Empfehlung: unabhängig, mit Herkunft.
-- 2026-12-28: Offen, hält den Bau nicht auf: Was ist eine Übergabe an denselben Anbieter und „In neuem Chat fortsetzen“? Empfehlung: Nachfolger. Und „Gestartet aus“ (`claude --bg` aus einer anderen Session)? Empfehlung: nur Herkunft, denn Minimap hat diese Session nicht beauftragen lassen und kennt sie nur aus dem Transkript.
+- 2026-12-28 (Entwurf des Session-Dienstes): Die offenen Fragen sind beantwortet: Übergabe und Automation durch ADR 0066 (E383), Unterbrechen und „Gestartet aus“ wie empfohlen (Architekt).

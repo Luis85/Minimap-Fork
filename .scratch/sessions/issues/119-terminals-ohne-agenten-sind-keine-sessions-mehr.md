@@ -29,4 +29,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Comments
 
-- 2026-12-28: Offen, hält den Bau nicht auf: Agenten sehen Shells danach über keine Operation. Empfehlung: Dabei bleiben, bis jemand sie braucht; `sessions.processes` (95) ist nur für den Besitzer und den Systemmonitor.
+- 2026-12-28 (Entwurf des Session-Dienstes): Architekt: Dabei bleibt es, Agenten bekommen keine Operation für Shells.

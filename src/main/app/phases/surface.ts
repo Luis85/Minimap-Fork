@@ -12,12 +12,18 @@ import { logoutWork } from '../logout-work'
 import { hostOf } from '../extension-host-parts'
 import { nativeHistoryGuard, nativePreview } from '../native-lifecycle'
 import { ownQuitDrain } from '../quit-drain'
+import { quietUpdateOf } from '../quiet-update-parts'
+import { reportUpdate } from '../app-stand'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
+import { startServed } from '../serve-start'
 import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
+import type { ServeShare } from '../../ports/served-share'
+import type { AbsolutePath } from '../../../shared/brands'
+import { PERFORMANCE_SAMPLE, createPerformanceLog, folderLog, logFileIn } from '../../diagnostics'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -42,7 +48,9 @@ export function composeSurface(
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const notice = messageFailedNotice(dialog)
-  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, notice, base.requests.run)
+  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, notice, (id, run, channel) =>
+    base.mainThread.during(channel, () => base.requests.run(id, run))
+  )
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const hosted = own(
     hostOf(parts, () => late.get('quitting'), {
@@ -97,14 +105,14 @@ export function composeSurface(
         scopeOf
       )
   })
-  /** Die Ordner aus `minimap serve --folder` (E80). Die CLI hat sie geprüft; verschwindet einer seither, bleibt er zu. */
-  const openServed = (folders: readonly string[]) =>
-    Promise.all(
-      folders.map(async (folder) => {
-        const opened = await opener.openWithoutWindow(folder)
-        if ('reason' in opened) log.error('serve.folder', opened.reason)
-      })
-    )
+  // Mit eigener Stufe: Wer es am Terminal einschaltet, will es sehen, gleich wie knapp `main.log` gehalten ist.
+  const samples = folderLog(appFiles.logFolder(), { stdout: false })
+  const performanceLog = own(
+    createPerformanceLog({
+      write: (sample) => samples.info(PERFORMANCE_SAMPLE, sample),
+      chats: () => nativeSessions.runningCount()
+    })
+  )
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
   // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
@@ -116,7 +124,24 @@ export function composeSurface(
     windows.bringAppToFront()
   })
 
+  /** Am Server ohne Fenster geht ein Projekt vom Handy auch ohne auf, sonst wie beim Klick auf seine Karte. */
+  async function openProject(path: AbsolutePath): Promise<void> {
+    if (!serve || windows.hasOpenWindow()) return opener.openRecentEnvironment(path, null)
+    // Seit das Handy die Liste las, kann der Nutzer es herausgenommen haben.
+    if (opener.recentEnvironments().some((recent) => recent.path === path)) await opener.openWithoutWindow(path)
+  }
+
   const appMenu = () => late.get('menu')
+  let share: () => { messageWaits(): boolean } | undefined = () => undefined
+  const request = parts.updateRequest
+  let opened = () => {}
+  const projectsOpened = new Promise<void>((done) => (opened = done))
+  // Ohne den Dienst öffnet der Nutzer seine Projekte, und niemand fragt nach der Freigabe.
+  const aroundUpdate = request && {
+    projectsOpened,
+    shared: (current: typeof share) => void (share = current),
+    updateNews: request.news
+  }
   startWhenReady(
     shell,
     {
@@ -138,11 +163,20 @@ export function composeSurface(
           }
           if (platform.id !== 'darwin' && shell.watchSessionEnd)
             own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
-          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) => {
+          void Promise.all([
+            startServed({
+              ...{ serve, opener, own, log },
+              lastOpen: profile.openProjects.read,
+              share: parts.serveShare ?? (serve.remote && late.get('serveShare'))
+            }),
+            hosted.waitingForTrust()
+          ]).then(([{ notShared, share: served }, waiting]) => {
             void logout?.refresh()
             serve.ready({
               held,
               waiting,
+              notShared,
+              share: served,
               ...(platform.id === 'darwin' && {
                 confirmLogout: confirmLogout(base.sessionDialog, log),
                 logoutReason: () => logout?.reason()
@@ -150,7 +184,14 @@ export function composeSurface(
               sessionEnd: quitting.sessionEnd,
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
-              requests: own(window.agentApi.accessRequests())
+              sharesWithApp: settings.get('remoteControlAutoStart'),
+              requests: own(window.agentApi.accessRequests()),
+              files: {
+                log: logFileIn(appFiles.logFolder()),
+                performance: logFileIn(appFiles.logFolder(), 'performance'),
+                events: appFiles.file('events')
+              },
+              performanceLog
             })
           })
         },
@@ -161,7 +202,30 @@ export function composeSurface(
           return true
         }
       }),
-      routeRequests: () => routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu }),
+      routeRequests: () =>
+        routeRequests({
+          ...{
+            parts,
+            base,
+            core,
+            window,
+            work,
+            router,
+            preview,
+            hosted,
+            appMenu,
+            aroundUpdate,
+            openProject,
+            ...(serve?.remote && { serveShare: (serveShare: ServeShare) => late.bind({ serveShare }) })
+          },
+          agentBranches: (chatBranches) => late.bind({ chatBranches }),
+          agentWakes: (chatWakes) => late.bind({ chatWakes }),
+          askForPages: (chatPages) => late.bind({ chatPages }),
+          linkOwnChat: (chatLinks) => late.bind({ chatLinks })
+        }),
+      reportUpdate: () => reportUpdate({ info: shell.info(), git: git.workflow, last: profile.lastStand, events }),
+      followUpdate:
+        request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),
       menuParts: {
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }

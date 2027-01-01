@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import { availableParallelism, totalmem } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import { isSmallMachine } from '../lib/machine-queue.mjs'
 import { oder, systemLauf, zeilen, type SystemLauf } from '../lib/system-lauf.ts'
 import { ticketAus } from '../lieferweg/weg.ts'
 import { auftragsTicket, blockerIn, pfadeIn, testfilter, type AuftragsTicket } from './auftrag.ts'
@@ -56,6 +57,7 @@ export async function messeRechner(lauf: SystemLauf = systemLauf): Promise<Rechn
     sshKeygen,
     root: process.getuid?.() === 0,
     ...speicher(),
+    klein: isSmallMachine(),
     kerne: availableParallelism(),
     abhaengigkeiten: existsSync('node_modules'),
     hauptordner: gitDir !== undefined && gitDir === gemeinsam,
@@ -64,7 +66,7 @@ export async function messeRechner(lauf: SystemLauf = systemLauf): Promise<Rechn
 }
 
 type TicketDatei = { pfad: string; text: string } | undefined
-async function ticketDatei(root: string, id: string): Promise<TicketDatei> {
+export async function ticketDatei(root: string, id: string): Promise<TicketDatei> {
   const [bereich = '', nummer = ''] = id.split('/')
   const ordner = `.scratch/${bereich}/issues`
   const datei = (await readdir(join(root, ordner)).catch(() => [])).find((name) => name.startsWith(`${nummer}-`))

@@ -6,7 +6,7 @@
 
 **Blocked by:** einen Schalter der Codex-CLI, mit dem `codex app-server` die Anmeldung nutzt, aber Einstellungen, Regeln, `.env` und `environments.toml` auslässt (D18)
 
-**Status:** needs-info
+**Status:** wontfix
 
 **Plan:** [Entwurf](../specs/konten.md) Q6, C1, D17, D18 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md) · [openai/codex#67520](https://github.com/openai/codex/issues/67520)
 
@@ -28,3 +28,5 @@
 2026-12-24: Aus 11 herausgelöst (D18).
 
 2026-12-24: Bleibt blockiert (D28). openai/codex#67520 ist offen und ohne Antwort. Bei jeder stabilen Fassung von Codex wieder prüfen.
+
+2026-12-26: Entfällt (D33). Der Chat behält „Sign in with ChatGPT“, das OpenAI inzwischen für quelloffene und lokale Apps beschreibt. Beide Zugänge stehen als eigene Karte ([26](26-anmeldekarte-am-rechner.md)).

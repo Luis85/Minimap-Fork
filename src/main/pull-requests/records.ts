@@ -3,12 +3,15 @@
  * `src/shared/pull-request-record.ts`; dort stehen die Fassungen und die Blöcke `github` und `azure_devops`.
  */
 import { stringify } from 'yaml'
+import { featureNamesOf } from '../../shared/pull-request-features'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
-import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
+import { commitId, parseRecord, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
 import { isRecord } from '../../shared/util/as-object'
 
+/** Seine Features kommen aus den Tickets; ohne Tickets bleibt das Feld weg, denn leer hieße „bewusst keinem“. */
 export function newRecord(id: string, input: PrCreate): PullRequest {
+  const features = featureNamesOf(input.tickets)
   return {
     id,
     title: input.title,
@@ -24,6 +27,7 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     closed: false,
     blockers: [],
     tickets: input.tickets,
+    ...(features.length > 0 && { features }),
     favorite: false,
     notes: [],
     approval: null,
@@ -31,7 +35,23 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
   }
 }
 
-function withTickets(item: PullRequest) {
+/** Der Datensatz eines Pull Requests; seine Kennung steht als Marke am Ende der Beschreibung (`start-pr`). */
+export const recordPath = (description: string): string | undefined => {
+  const id = /<!-- minimap-pr: ([\w.-]+) -->/.exec(description)?.[1]
+  return id && `.minimap/pull-requests/${id}.md`
+}
+
+/** Die Tickets eines Pull Requests von GitHub, in der Reihenfolge ihrer Nummern: aus seinem Datensatz, sonst aus der Beschreibung. */
+export async function listedTickets(description: string, read: (path: string) => Promise<string | undefined>) {
+  const path = recordPath(description)
+  const record = path && parseRecord((await read(path)) ?? '')
+  const tickets = record ? record.item.tickets : ticketsIn(description)
+  return tickets.toSorted((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+}
+
+/** Die Beschreibung mit den Tickets darunter; stehen sie im Kopf (`listed`), bleibt sie, wie sie ist. */
+function withTickets(item: PullRequest, listed: true | undefined) {
+  if (listed) return item.description
   const selected = item.tickets
   if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
   const section = selected.map((t) => '- `' + t + '`').join('\n')
@@ -160,6 +180,8 @@ function headFields(item: PullRequest, original: RecordContent | undefined, now:
     branch: item.branch,
     base: item.base,
     arbeitsstand: item.contextId,
+    ...(item.features && { features: item.features }),
+    ...(original?.listed && { tickets: item.tickets }),
     ...(item.merged && !item.platform && { local_merged_at: mergeTime(item, original) ?? now }),
     github: githubFields(item, original),
     azure_devops: azure
@@ -213,7 +235,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     '',
     '`' + item.id + '`' + label + ' · Stufe: ' + (item.stage ?? '–'),
     '',
-    withTickets(item).trim(),
+    withTickets(item, original?.listed).trim(),
     '',
     original?.sections || '## Kommentare',
     ''

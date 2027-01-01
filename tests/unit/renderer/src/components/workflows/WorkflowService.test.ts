@@ -48,3 +48,20 @@ it('trägt die Entscheidung eines Gates als Tabellenzeile ein, statt eine Datei 
   expect(wrapper.emitted('patch')?.[2]?.[0]).toEqual({ action })
   wrapper.unmount()
 })
+
+it('nimmt den Exit-Code als Ergebnis samt seiner Ausgabe und wieder zurück', async () => {
+  const action = { kind: 'script', target: 'pruefen.mjs' }
+  const ok = { name: 'ok', type: 'boolean' }
+  const place = { id: 'job', kind: 'service' as const, x: 0, y: 0, width: 50, height: 50 }
+  const node = { ...place, settings: { action, completion: 'command', outputs: [ok] } }
+  const doc = { id: 'test', name: 'Test', nodes: [node], lanes: [], flows: [] }
+  const { wrapper } = mountWithApp(WorkflowService, { props: { node, doc } })
+  await wrapper.get('input[name=exit-code]').setValue(true)
+  const field = { name: 'exitCode', type: 'number', required: true }
+  const chosen = { action: { ...action, exitCode: 'output' }, outputs: [ok, field] }
+  expect(wrapper.emitted('patch')?.[0]?.[0]).toEqual(chosen)
+  await wrapper.setProps({ node: { ...node, settings: { ...node.settings, ...chosen } } })
+  await wrapper.get('input[name=exit-code]').setValue(false)
+  expect(wrapper.emitted('patch')?.[1]?.[0]).toEqual({ action, outputs: [ok] })
+  wrapper.unmount()
+})

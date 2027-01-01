@@ -2,7 +2,11 @@ import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeStart } from '../../../shared/sessions/native-provider'
 import type { OutputHooks } from './activities'
 
-/** Verbrauch, Kontext und Verdichtung verwenden dieselbe Folgenummer wie die übrigen Ausgaben der Session. */
+/**
+ * Token zählt die CLI je Lauf. `costUSD` und die Beträge im `meter` sind dagegen die Summe der Session bis dahin; was ein
+ * Lauf oder der Chat kostete, rechnet `shared/sessions/native-cost.ts` daraus (remote-control/229).
+ * Verbrauch, Kontext und Verdichtung verwenden dieselbe Folgenummer wie die übrigen Ausgaben der Session.
+ */
 export function usageEvents(
   session: { state: { sequence: number }; emit: (event: NativeEvent) => void },
   { sessionId, runId }: Pick<NativeStart, 'sessionId' | 'runId'>

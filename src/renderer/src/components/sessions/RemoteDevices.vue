@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
  * Die gekoppelten Geräte im Dialog von Remote Control: entfernen, Rechte geben und entziehen, auch während es aus ist,
- * und was im Bestand steht und nicht gilt. Gesperrt heißt `aria-disabled`, damit der Fokus bleibt; die Sperre selbst
+ * was im Bestand steht und nicht gilt, und Erlaubnisse, deren Gerät sie nicht mehr geben dürfte. Gesperrt heißt `aria-disabled`, damit der Fokus bleibt; die Sperre selbst
  * hält `RemoteControl`.
  */
 import { computed } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage, currentLocale } from '../../composables/use-i18n'
-import type { RemoteDevice, RemoteSettings, RemoteStock } from '../../../../shared/remote'
+import type { RemoteDevice, RemoteSettings, RemoteStock } from '../../../../shared/remote/settings'
 import RemoteDeviceActivity from './RemoteDeviceActivity.vue'
+import RemoteLeftAllowances from './RemoteLeftAllowances.vue'
 const t = computed(() => remoteText(currentLanguage()))
 /** `sharing`: Nur dann lässt sich ein weiteres koppeln. */
 const props = defineProps<{ stock: RemoteStock; pending: boolean; sharing: boolean; inviting?: boolean }>()
@@ -18,6 +19,7 @@ const notices = computed(() =>
     'device' in notice ? t.value.notice[notice.kind](notice.device.slice(0, 6)) : t.value.notice[notice.kind]
   )
 )
+const left = computed(() => props.stock.left ?? [])
 const emit = defineEmits<{ change: [options: Omit<RemoteSettings, 'enabled'>] }>()
 /** Das Häkchen folgt dem Stand des Rechners, nicht dem Klick: Ein Recht gilt erst, wenn es gespeichert ist. */
 function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
@@ -60,6 +62,12 @@ function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
         />{{ t.allowStart }}</label
       >
     </div>
+    <RemoteLeftAllowances
+      v-if="left.length"
+      :chats="left"
+      :pending="pending"
+      @take-back="emit('change', { takeBack: $event })"
+    />
     <small v-if="sharing && devices.length >= 16">{{ t.limit }}</small>
     <button
       v-else-if="sharing && !inviting"
@@ -68,7 +76,7 @@ function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
       :aria-disabled="pending || undefined"
       @click="emit('change', { invite: true })"
     >
-      {{ t.add }}
+      {{ devices.length ? t.add : t.addFirst }}
     </button>
   </div>
 </template>

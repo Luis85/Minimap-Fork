@@ -71,16 +71,21 @@ describe.each(OTHER_CALLERS)('Auflistung für %s', (kind) => {
   })
 })
 
+type Listed = Extract<Awaited<ReturnType<DataFolderWorld['files']['list']>>, readonly unknown[]>[number]
+
+/** Ein Ordner oder ein Verweis auf einen Ordner im selben Projekt. */
+const leadsToFolder = ({ kind, link }: Listed) =>
+  kind === 'folder' || (typeof link === 'object' && link.kind === 'folder' && link.where === 'inside')
+
 /** Alle Ordner und gewöhnlichen Dateien unter `folder`, auch hinter Verweisen auf Ordner darin. */
 async function everything(files: DataFolderWorld['files'], root: AbsolutePath, folder = ROOT_ENTRY) {
   const listed = await files.list(root, folder, { stamps: true, links: true })
   const found: { folder: EntryPath; name: string; stamped: boolean }[] = []
   if ('reason' in listed) return found
-  for (const { name, kind, stamp, link } of listed) {
+  for (const entry of listed) {
+    const { name, kind, stamp } = entry
     if (kind === 'file') found.push({ folder, name, stamped: stamp !== undefined })
-    const isFolder =
-      kind === 'folder' || (typeof link === 'object' && link.kind === 'folder' && link.where === 'inside')
-    const below = isFolder && folder.split('/').length < 6 ? childEntry(folder, name) : undefined
+    const below = leadsToFolder(entry) && folder.split('/').length < 6 ? childEntry(folder, name) : undefined
     if (below) found.push(...(await everything(files, root, below)))
   }
   return found

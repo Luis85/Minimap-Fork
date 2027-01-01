@@ -23,10 +23,15 @@ export const useWorkContextAssignmentsStore = defineStore('work-context-assignme
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
     (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
-  /** Ohne lesbaren Bestand bleibt die Liste leer; Stände und Worktrees bleiben voll nutzbar. */
+  let latest: Set<string> | undefined
+  /** Eine Antwort von vor dem Löschen darf den gelöschten Titel nicht wieder unter der Arbeitskopie zeigen (122). */
   async function load() {
+    const deleted = new Set<string>()
+    latest = deleted
     const reply = await safe(api.workContexts.assignments())
-    rows.value = 'value' in reply ? reply.value : []
+    if (latest !== deleted) return rows.value
+    latest = undefined
+    rows.value = 'value' in reply ? reply.value.filter((row) => !deleted.has(row.contextId)) : []
     return rows.value
   }
   async function settle(reply: Promise<WorkContextAccess<true>>) {
@@ -43,18 +48,21 @@ export const useWorkContextAssignmentsStore = defineStore('work-context-assignme
 
   /** Ein endgültig gelöschter Stand verschwindet sofort samt Namen, vor jedem Neulesen (Ticket 72). */
   function forget(contextId: string) {
+    latest?.add(contextId)
     rows.value = rows.value.filter((row) => row.contextId !== contextId)
-    void load()
   }
 
   /** Andere Fenster, Titel, Zustand, Wiederverknüpfung und Löschen ändern, was hier steht. */
   const follow = followOnce(() => [
-    api.workContextDeletion.onDeleted(({ id }) => forget(id)),
+    api.workContextDeletion.onDeleted(({ id }) => {
+      forget(id)
+      void load()
+    }),
     api.workContexts.onAssignmentsChanged(() => void load()),
     api.workContexts.onLifecycleChanged(() => void load()),
     api.workContexts.onChanged(() => void load()),
     api.workContexts.onRelinked(() => void load())
   ])
 
-  return { rows, problem, load, assign, unassign, at, of, follow }
+  return { rows, problem, load, assign, unassign, at, of, forget, follow }
 })

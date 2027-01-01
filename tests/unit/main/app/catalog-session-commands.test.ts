@@ -80,7 +80,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     terminals: { closeTerminal: vi.fn(), isDirectTerminal: () => false },
     rename: {} as Parameters<typeof catalogSessionCommands>[0]['rename'],
     sessions: { sessionHistory, cwdInEnvironment: async () => root },
-    pulls: () => ({ place, link }),
+    pulls: () => ({ place, places: vi.fn(), known: vi.fn(), link, unlink: vi.fn() }),
     promptText: catalogueTexts('de')
   })
   const launch = (source?: string, extra: object = {}) =>
@@ -188,6 +188,7 @@ it('beendet ein über den Katalog gestartetes Hintergrundterminal über den Stop
   expect(run).toHaveBeenCalledOnce()
   const row = book.get(sid('background'))!
   expect(row.origin.catalogStart).toBe(true)
+  expect(row.own).toBe(true)
   expect(await commands.edit(root, row)).toHaveProperty('value')
   expect(stop).toHaveBeenCalledWith(row.id)
   book.background(row.id, root, root)

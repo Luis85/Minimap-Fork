@@ -66,9 +66,27 @@ function run(args, { input, env } = {}) {
   return { ok: result.status === 0, out: result.stdout, err: result.stderr.trim() }
 }
 
+/**
+ * Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen: Dann scheitert das
+ * Schreiben, oder ein vorhandenes Objekt gilt einen Augenblick lang als nicht lesbar.
+ */
+const LOCKED = /unable to write file .*Permission denied|unable to read (?:tree|[0-9a-f]{40})|failed to unpack tree|not a tree object|bad object/
+
+/**
+ * Diese Schritte wirken nur im eigenen Klon und dürfen darum bei jedem Fehler noch einmal laufen. Git nennt dieselbe Sperre
+ * mit vielen Worten; am Wortlaut allein ist sie nicht sicher zu erkennen.
+ */
+const REPEATABLE = ['read-tree', 'ls-tree', 'hash-object', 'update-index', 'write-tree', 'commit-tree']
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
 function git(args, options) {
-  const { ok, out, err } = run(args, options)
-  return ok ? out.trim() : refuse(`git ${args[0]}: ${err}`)
+  for (let attempt = 1; ; attempt += 1) {
+    const { ok, out, err } = run(args, options)
+    if (ok) return out.trim()
+    if (!(LOCKED.test(err) || REPEATABLE.includes(args[0])) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
+    pause(100 * attempt)
+  }
 }
 
 /** `owner/name` am Ende einer Adresse; so findet sich ein Remote auch hinter einem Proxy. */
@@ -93,16 +111,33 @@ function openChannel({ repo, branch }) {
   const remote = remoteFor(repo)
   const remoteHead = () => git(['ls-remote', remote, `refs/heads/${branch}`]).split(/\s/)[0]
 
+  /**
+   * Ob der Stand ganz im Klon liegt, mit seinen Vorgängern, die der Push braucht. Der Commit allein genügt nicht: Holt ihn
+   * gerade ein zweiter Befehl, oder brach einer dabei ab, ist er vor allem anderen da.
+   */
+  const isWhole = (head) =>
+    run(['rev-list', '--objects', '--quiet', '--missing=allow-promisor', '-1', head]).ok && run(['rev-list', '--quiet', head]).ok
+
   /** Holt den Kopf ohne eine Referenz anzulegen: Zwei Befehle zugleich im selben Klon stritten sich sonst um sie. */
   function fetch() {
     const head = remoteHead() || refuse(`Den Branch ${branch} gibt es dort nicht.`)
-    if (!run(['cat-file', '-e', `${head}^{commit}`]).ok)
+    if (!isWhole(head))
       git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', remote, `refs/heads/${branch}`])
     return head
   }
+  /**
+   * `undefined` nur, wenn es die Datei dort nicht gibt. Ein Lesen, das scheitert, etwa an einer Sperre unter Windows,
+   * gilt nie als leere Datei: Das nächste Anhängen überschriebe sonst, was darin steht.
+   */
   const read = (commit, path) => {
-    const { ok, out } = run(['show', `${commit}:${FOLDER}/${path}`])
-    return ok ? out : undefined
+    const file = `${FOLDER}/${path}`
+    for (let attempt = 1; ; attempt += 1) {
+      const { ok, out, err } = run(['show', `${commit}:${file}`])
+      if (ok) return out
+      if (!git(['ls-tree', '--name-only', commit, file])) return undefined
+      if (attempt >= ATTEMPTS) refuse(`git show: ${err}`)
+      pause(100 * attempt)
+    }
   }
   const list = (commit, folder) =>
     git(['ls-tree', '--name-only', commit, `${FOLDER}/${folder}/`])
@@ -135,7 +170,7 @@ function openChannel({ repo, branch }) {
       const pushed = run(['push', '-q', remote, `${next}:refs/heads/${branch}`])
       if (pushed.ok) return next
       const moved = remoteHead() !== (parent ?? '')
-      if (!moved || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
+      if (!(moved || LOCKED.test(pushed.err)) || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
       await sleep(200 * attempt + Math.random() * 500)
     }
   }
@@ -398,7 +433,7 @@ function checkConfig(config) {
 }
 
 /** Was der Ordner aus `--dateien` mitbringt. Aufträge gelten neu, ein Dokument mit Inhalt bleibt, wie es ist. */
-function givenFiles(folder, isTaken) {
+function givenFiles({ dateien: folder, repo }, isTaken) {
   const files = {}
   for (const part of folder ? ['auftraege', 'dokumente'] : []) {
     if (!existsSync(join(folder, part))) continue
@@ -406,7 +441,8 @@ function givenFiles(folder, isTaken) {
       const path = `${part}/${name}`
       if (part === 'dokumente' && isTaken(path)) continue
       files[path] = readFileSync(join(folder, part, name), 'utf8')
-      checkPublic(files[path])
+      // Die Adresse nennt der Nutzer selbst, wie in `filesOf`.
+      checkPublic(files[path].replaceAll(repo, ''))
     }
   }
   return files
@@ -438,7 +474,7 @@ async function setUp(options) {
   const channel = openChannel(config)
   if (channel.remoteHead() && channel.read(channel.fetch(), 'kanal.json')) refuse('Auf dem Branch liegt schon ein Kanal.')
   const readme = 'Je Nachricht eine Datei. Geschrieben wird mit `kanal.mjs senden`, geändert wird nichts.\n'
-  const files = { ...filesOf(config), ...givenFiles(options.dateien, () => false), 'nachrichten/README.md': readme }
+  const files = { ...filesOf(config), ...givenFiles(options, () => false), 'nachrichten/README.md': readme }
   await channel.write(files, `Kanal: eingerichtet für ${config.vorhaben}`)
   print(`Eingerichtet auf ${config.branch}. Der Prompt für alle Sessions:\n\n${files['PROMPT.md']}`)
 }
@@ -455,7 +491,7 @@ async function extend(options) {
   const kept = (config.dokumente ?? []).map(({ name }) => name)
   const dropped = (before.dokumente ?? []).filter(({ name }) => !kept.includes(name))
   if (dropped.length) refuse(`Es fehlen Dokumente, die es schon gibt: ${dropped.map(({ name }) => name).join(', ')}`)
-  const files = { ...filesOf(config), ...givenFiles(options.dateien, (path) => channel.read(commit, path)) }
+  const files = { ...filesOf(config), ...givenFiles(options, (path) => channel.read(commit, path)) }
   await channel.write(files, `Kanal: Rollen ${ids.join(', ')}`)
   print(`Übernommen. Der Prompt für neue Sessions:\n\n${files['PROMPT.md']}`)
 }

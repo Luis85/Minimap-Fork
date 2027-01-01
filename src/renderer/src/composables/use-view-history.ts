@@ -7,7 +7,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { api } from '../app/api'
 import { directionOfButton, keyBelongsToTerminal } from '../frame/history-keys'
-import { terminalOf } from '../frame/main-view'
+import { terminalOf } from '../frame/content-queries'
 import { refresh, resolveWith, type Resolve } from '../frame/layout-memory'
 import { useDragStore } from '../stores/drag'
 import { useSessionsStore } from '../stores/sessions'
@@ -39,14 +39,14 @@ export function useViewHistory(): void {
    * (app-rahmen/43): unter der neuen ID seiner Session, als Leseansicht, wenn
    * sie hier nicht laufen kann; Archiviertes und Dateien aus `missing` fallen
    * weg, ebenso Shells, die es nicht mehr gibt (terminal/42). Solange die Liste
-   * der Sessions fehlt, bleiben alle Sessions.
+   * der Sessions fehlt oder ein Chat nicht zu lesen ist, bleiben alle Sessions.
    */
   function resolveToday(missing?: ReadonlySet<string>, workspace = false): Resolve {
     return resolveWith(
       sessions.sessions ?? [],
       (session) => isReadOnly(session) || (workspace && !terminals.openIds.includes(session.id)),
       {
-        keepUnknown: !sessions.sessions,
+        keepUnknown: !sessions.sessions || sessions.hasUnreadable,
         shells: shells.ids,
         ...(missing ? { missing } : {})
       }

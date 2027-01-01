@@ -8,7 +8,7 @@ import { sessionByAnyId, type Session } from '../../../shared/session'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { useWorkspaceSessionList } from '../composables/use-workspace-restore'
-import type { SidebarDragItem } from '../explorer/file-drag'
+import type { SidebarDragItem } from '../frame/drag-data'
 import type { Content } from '../frame/layout'
 import { followSessionList } from '../frame/sidebar-follow'
 import { restoredSidebar, toStoredSidebar, type RestoredSidebar } from '../frame/sidebar-memory'
@@ -272,7 +272,8 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     const facts = await windowFacts(stored, signal)
     if (!facts) return { stored, sure: false }
     if (!selection.value) await apply(restoredSidebar(stored, facts), signal)
-    return { stored, sure: true }
+    const isListed = stored.kind !== 'session' || !!sessionByAnyId([...facts.sessions], stored.id)
+    return { stored, sure: isListed || !sessions.hasUnreadable }
   }
 
   /** Sessions und Shells des Fensters nach der Anordnung; `undefined`, solange das unklar bleibt. */

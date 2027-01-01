@@ -106,6 +106,8 @@ export interface RecordContent {
   claim: RecordClaim | null
   /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
   faultyYaml: boolean
+  /** Der Kopf trägt das Feld `tickets` (remote-control/530): Es gilt allein, auch leer; ohne es gilt die Beschreibung. */
+  listed?: true
   /** Warum niemand die Akte überschreibt, bis die Datei repariert ist (E290); fehlt bei einer Akte ohne Fehler. */
   damage?: RecordDamage
 }
@@ -151,6 +153,20 @@ export function ticketsIn(body: string) {
   return [...new Set(Array.from(paths, (match) => match[1]!))]
 }
 
+/** Die Features im Kopf; alles außer einer Liste von Namen gilt als nicht angegeben. */
+function featuresIn({ features }: RecordContent['meta']): string[] | undefined {
+  const names = v.safeParse(words, features)
+  return names.success ? [...new Set(names.output.map((name) => name.trim()).filter(Boolean))] : undefined
+}
+
+/** Die verknüpften Tickets im Kopf, jeder Pfad einmal; `undefined`, wenn dort keine Liste von Pfaden steht. */
+function listedIn({ tickets }: RecordContent['meta']): string[] | undefined {
+  const paths = v.safeParse(words, tickets)
+  return paths.success ? [...new Set(paths.output.map((path) => path.trim()).filter(Boolean))] : undefined
+}
+/** `tickets` steht da, ist aber keine Liste: Wer sie dann nach der Beschreibung schriebe, verlöre, was gemeint war. */
+const unclearTickets = (meta: RecordContent['meta']): boolean => !!(meta['tickets'] ?? false) && !listedIn(meta)
+
 const stateOf = (meta: RecordContent['meta']) => (meta.azure_devops ?? meta.github)?.state.toLowerCase()
 
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
@@ -179,7 +195,10 @@ function losesFields(
 ): boolean {
   const assigned = assignments(meta)
   return (
-    document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name))
+    document.warnings.length > 0 ||
+    unclearTickets(meta) ||
+    omits(data, meta) ||
+    (meta.assignees ?? []).some((name) => !assigned.includes(name))
   )
 }
 
@@ -235,6 +254,9 @@ export function parseRecord(source: string): RecordContent | undefined {
   const { body, sections } = recordTexts(parts.text)
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
+  const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || '')
+  const features = featuresIn(meta)
+  const listed = listedIn(meta)
   const item: PullRequest = {
     id: meta.id,
     title: meta.title,
@@ -251,10 +273,12 @@ export function parseRecord(source: string): RecordContent | undefined {
     worktree: null,
     local: true,
     blockers: meta.blocked_by.map((b) => b.ref),
-    tickets: ticketsIn(body),
+    tickets: listed ?? ticketsIn(body),
+    ...(features && { features }),
     notes: [],
     favorite: false,
     approval: null,
+    ...(!Number.isNaN(endedAt) && { endedAt }),
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
@@ -271,6 +295,7 @@ export function parseRecord(source: string): RecordContent | undefined {
       claim: claimOf(meta),
       faultyYaml: head.faulty
     },
+    ...(listed && { listed: true as const }),
     ...(damage && { damage })
   }
 }

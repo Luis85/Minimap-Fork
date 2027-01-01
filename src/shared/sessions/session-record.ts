@@ -15,6 +15,9 @@ export const sessionKind = v.picklist(['native', 'terminal', 'shell'])
 export const sessionActivity = v.picklist(['running', 'needs-you', 'free', 'unknown'])
 export const sessionLifecycle = v.picklist(['starting', 'live', 'detached', 'ended', 'lost', 'unreconciled', 'unclear'])
 const sessionEndReason = v.picklist(['exited', 'closed', 'stopped', 'failed', 'connection-lost', 'core-ended'])
+/** Ein Zeitpunkt in ganzen Millisekunden. Die Änderungszeit einer Datei hat Nachkommastellen, auch in schon gespeicherten Zeilen. */
+const moment = v.pipe(v.number(), v.transform(Math.trunc), sequence)
+
 const writerSchema = v.object({ fence: sequence, by: identifier })
 const sessionRecord = v.object({
   id: sessionIdSchema,
@@ -38,9 +41,14 @@ const sessionRecord = v.object({
     epics: v.optional(v.array(identifier)),
     source: v.optional(v.picklist(['app', 'cli', 'vscode']))
   }),
+  /**
+   * Hat Minimap die Session gestartet (sessions/104)? Es bleibt nach dem Ende. `false`: Sie stand nur in der Liste des
+   * Anbieters. Es fehlt: Die Zeile ist älter als das Feld, niemand weiß es; dann zählt sie als eigene.
+   */
+  own: v.optional(v.boolean()),
   title: v.string(),
-  createdAt: sequence,
-  updatedAt: sequence,
+  createdAt: moment,
+  updatedAt: moment,
   seq: sequence,
   holder: v.picklist(['core', 'external']),
   lifecycle: sessionLifecycle,

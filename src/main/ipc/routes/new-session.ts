@@ -222,7 +222,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         !!dependencies.chatAllowed?.(root, path, providerId)
       const running = cancels.begin(sender, requestId)
       try {
-        return await provisionShown(dependencies, root, { worktree, page: sender, signal: running.signal, permitted })
+        return await provisionShown(dependencies, root, { worktree, owner: sender, signal: running.signal, permitted })
       } finally {
         running.end()
       }

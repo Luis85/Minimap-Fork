@@ -35,6 +35,7 @@ function setup() {
     connection: vi.fn(async () => [provider]),
     capabilities: vi.fn(async () => [provider]),
     worktree: vi.fn(async () => true),
+    shared: vi.fn(async () => false),
     start: vi.fn(async (_input: RemoteStart, authorized: () => boolean) => ({
       reason: authorized() ? ('busy' as const) : ('right' as const)
     }))
@@ -51,7 +52,7 @@ function setup() {
     operations: [remoteProjects, ...deviceStartOperations] as const,
     handlers: { ...projectHandlers(), ...deviceStartHandlers },
     devices: {
-      recognize: (id) => ({ id, control: false, start: id === 'start' }),
+      recognize: (id) => ({ id, control: id === 'both', start: id !== 'paired' }),
       onChange: () => () => {}
     },
     access: { check: vi.fn() }
@@ -101,7 +102,13 @@ it.each(['read-only', 'approval', 'workspace', 'full'] as const)(
       expect(starts.start).not.toHaveBeenCalled()
     } else {
       expect(result).toHaveProperty('ok', true)
-      expect(starts.start).toHaveBeenCalledWith({ ...order, profile }, expect.any(Function))
+      expect(starts.start).toHaveBeenCalledWith(
+        { ...order, profile },
+        expect.any(Function),
+        undefined,
+        undefined,
+        'start'
+      )
     }
   }
 )
@@ -113,9 +120,27 @@ it('übergibt Worktree, Pull Request und Vorlage mit derselben Operation und pr�
   for (const fields of [{ folder: 'worktree' as const }, { folder: { pull: crypto.randomUUID() } }, { source }]) {
     const input = { ...order, ...fields }
     expect(await client.start(input, () => true)).toEqual({ reason: 'busy' })
-    expect(starts.start).toHaveBeenCalledWith(input, expect.any(Function))
+    expect(starts.start).toHaveBeenCalledWith(input, expect.any(Function), undefined, undefined, 'start')
   }
   targets.allowed.mockImplementation(async (type) => type !== 'session')
   expect(await client.start({ ...order, source }, () => true)).toEqual({ reason: 'no-history' })
   expect(starts.start).toHaveBeenCalledTimes(3)
+})
+
+it('bietet „Alles erlauben“ nur mit beiden Rechten an und beginnt auch nur dann damit', async () => {
+  const { connect, order, project, starts } = setup()
+  const providers = await starts.capabilities()
+  starts.capabilities.mockResolvedValue([
+    { ...providers[0]!, profiles: ['ask-first', 'allow-all'] as unknown as (typeof providers)[0]['profiles'] }
+  ])
+  const all = { ...order, profile: 'allow-all' as const }
+  for (const [device, profiles, reason] of [
+    ['start', ['ask-first'], 'right'],
+    ['both', ['ask-first', 'allow-all'], 'busy']
+  ] as const) {
+    const client = startClient(connect(device))
+    expect((await client.offer(project))?.providers[0]?.profiles).toEqual(profiles)
+    expect(await client.start(all, () => true)).toEqual({ reason })
+  }
+  expect(starts.start).toHaveBeenCalledOnce()
 })

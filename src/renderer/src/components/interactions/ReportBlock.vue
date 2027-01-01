@@ -15,6 +15,7 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { EntryPath } from '../../../../shared/brands'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { api } from '../../app/api'
+import NativeBlockData from '../sessions/NativeBlockData.vue'
 import { useMessages } from '../../composables/use-i18n'
 import {
   REPORT_FILTERS,
@@ -47,6 +48,8 @@ const props = defineProps<{ item: FrameItem }>()
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.report)
 const report = computed(() => props.item.report)
+/** Übersichten zeigt dieselbe Datensicht wie im Chat, nur zum Lesen (remote-control/143). */
+const tables = computed(() => (report.value?.tables ?? []).map((table) => ({ ...table, sources: [] })))
 const filter = ref<(typeof REPORT_FILTERS)[number]>('all')
 const view = ref<'table' | 'chart'>('table')
 const selected = ref<string>()
@@ -114,7 +117,11 @@ async function select(id: string, focus = true): Promise<void> {
       </p>
       <p v-if="report.summary" dir="auto">{{ report.summary }}</p>
     </header>
+    <section v-for="table in tables" :key="table.id" :aria-label="table.title" data-test="report-overview">
+      <NativeBlockData :block="table" plain />
+    </section>
     <ReportFindings
+      v-if="rows.length"
       v-model:filter="filter"
       v-model:view="view"
       :shown="shown"
@@ -134,7 +141,8 @@ async function select(id: string, focus = true): Promise<void> {
 
 <style scoped>
 .report,
-.report-head {
+.report-head,
+.report > section {
   display: grid;
   gap: 8px;
   min-width: 0;

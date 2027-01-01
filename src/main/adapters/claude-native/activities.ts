@@ -1,6 +1,14 @@
 import type { RunMeter } from '../../../shared/sessions/native-meter'
 import * as v from 'valibot'
-import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
+import type { Fault, Faults } from './fault'
+import {
+  actionId,
+  requestSubject,
+  subject,
+  type NativeProfile,
+  type NativeRefusal,
+  type tool
+} from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isInteractionsTool, SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
 import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
@@ -11,6 +19,30 @@ import { textValue } from '../../../shared/cli-calls/values'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
+/**
+ * Warum der Leser einen Lauf verwirft. `line`: Zeile unlesbar. `limit`: zu lang (`output.ts`). `init`, `session`, `control`: Bindung
+ * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
+ * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
+ * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ * `silent`: Der Lauf rührte sich zu lange nicht (`quiet.ts`).
+ */
+export type Discard =
+  | 'line'
+  | 'limit'
+  | 'init'
+  | 'session'
+  | 'control'
+  | 'order'
+  | 'message'
+  | 'stream'
+  | 'result'
+  | 'open-tool'
+  | 'process'
+  | 'no-result'
+  | 'exit'
+  | 'empty'
+  | 'waiting'
+  | 'silent'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -35,8 +67,12 @@ export interface OutputHooks {
   compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
+  /** Der Grund, wenn Minimap selbst ablehnte und nicht der Nutzer (remote-control/200). */
+  refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
+  /** Der Ausgang bleibt offen, aus diesem Grund und an dieser Stelle; ohne Inhalte, für das Protokoll (remote-control/223, 461). */
+  discarded?(reason: Discard, at?: Fault): void
 }
 const initialization = v.object({
   tools: v.array(v.string()),
@@ -67,9 +103,9 @@ function reportServer({ mcp_servers, tools }: v.InferOutput<typeof initializatio
   const seen = connected && tools.some((name) => isInteractionsTool(name.slice(SESSION_SERVER_PREFIX.length)))
   hooks.interactionsSeen?.(seen ? 'connected' : 'missing')
 }
-const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
+const call = v.object({ id: actionId, name: v.pipe(v.string(), v.nonEmpty()), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
-const bash = v.object({ command: subject })
+const bash = v.object({ command: requestSubject })
 const search = v.object({ pattern: subject })
 const questions = v.object({ questions: v.array(v.object({ question: subject })) })
 const answer = v.object({
@@ -89,6 +125,7 @@ const commandOutput = v.object({
   exitCode: v.optional(v.unknown()),
   exit_code: v.optional(v.unknown())
 })
+const inBackground = v.object({ backgroundTaskId: v.pipe(v.string(), v.nonEmpty()) })
 type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
@@ -123,12 +160,14 @@ function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) 
   return mode === expected
 }
 
-type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined
+type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'>
 
 /**
  * Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI.
  * Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief: der Name, denn Inhalte einer
- * Interaktion gehören nicht in den Verlauf der Werkzeuge. Beim festen Werkzeug steht die gerufene Operation.
+ * Interaktion gehören nicht in den Verlauf der Werkzeuge. Beim festen Werkzeug steht die gerufene Operation. Eine Eingabe,
+ * die Minimap nicht liest, steht mit dem Namen des Werkzeugs da: Die Freigabe lehnt sie ab (`decisions`), der Lauf geht
+ * weiter (remote-control/55).
  */
 function describeTool(name: string, input: unknown): Described {
   return isSessionServerTool(name) ? { action: 'other', target: shownToolName(name, input) } : describe(name, input)
@@ -136,8 +175,7 @@ function describeTool(name: string, input: unknown): Described {
 function describe(name: string, input: unknown): Described {
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
-    if (parsed.success) return { action: 'command', target: parsed.output.command }
-    return
+    return { action: 'command', target: parsed.success ? parsed.output.command : name }
   }
   if (name === 'AskUserQuestion') {
     const parsed = v.safeParse(questions, input)
@@ -146,17 +184,33 @@ function describe(name: string, input: unknown): Described {
   if (name === 'Glob' || name === 'Grep') {
     const parsed = v.safeParse(search, input)
     if (parsed.success) return { action: 'read', exploration: 'search', target: parsed.output.pattern }
-    return
+    return { action: 'read', exploration: 'search', target: name }
   }
   const parsed = v.safeParse(file, input)
-  if (!parsed.success) return
+  if (!parsed.success) return { action: name === 'Read' ? 'read' : 'file', target: name }
   const target = parsed.output.file_path
   return name === 'Read'
     ? { action: 'read', exploration: 'read', target, previewPath: target }
     : { action: 'file', target }
 }
 
-type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean }
+/** `foreign`: Der Lauf hat dieses Werkzeug nicht; erwartet wird nur die Absage der CLI. */
+type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean; foreign?: boolean }
+
+/** Diese gibt es mit einem anderen Profil. */
+const byProfile = ['Bash', 'Edit', 'Write']
+/** Diese ändern etwas oder starten einen Unteragenten. Kündigt Claude eines an, das der Lauf nicht hat, endet er sofort. */
+const changing = [...byProfile, 'MultiEdit', 'NotebookEdit', 'PowerShell', 'Agent', 'Task']
+/**
+ * Belegt an der echten CLI 2.1.358 (remote-control/461): Ein Werkzeug, das der Lauf nicht hat, führt sie nicht aus und
+ * antwortet so. Jede andere Antwort hieße, dass doch etwas lief.
+ */
+const refusedByCli = /^(?:<tool_use_error>)?Error: No such tool available: /
+function isRefusedByCli({ is_error, content }: v.InferOutput<typeof answer>, name: string) {
+  if (!is_error || typeof content !== 'string' || !refusedByCli.test(content)) return false
+  const refused = content.replace(refusedByCli, '')
+  return refused.startsWith(name) && !/^[\w-]/.test(refused.slice(name.length))
+}
 
 function commandText(output: ShellOutput, content: unknown) {
   if (output.isImage) return ''
@@ -185,11 +239,13 @@ function commandStatus(output: ShellOutput, failed: boolean): Tool['status'] {
 }
 
 /** Der angefangene Stream-Block kündigt nur die ID an. Erst der vollständige Aufruf enthält das Ziel. */
-export function activities(hooks: OutputHooks | undefined) {
+export function activities(hooks: OutputHooks | undefined, fault: Faults) {
   const names = new Set<string>()
   const entries = new Map<string, Entry>()
   let blocked = false
   let lastResult: Tool['status'] | undefined
+  /** Ein Befehl ging in den Hintergrund; wann er endet, meldet die CLI nicht. */
+  let isBackground = false
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
@@ -204,21 +260,23 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   function use(data: unknown, partial: boolean) {
     const parsed = v.safeParse(call, data)
-    if (!parsed.success) return false
+    if (!parsed.success) return fault.tool('form')
     const { id, name, input } = parsed.output
     // Geht eine Erweiterung im Lauf an, kommen Werkzeuge von `minimap` dazu, die das init noch nicht nannte.
-    if (!names.has(name) && !ownTool(name, hooks)) {
+    const foreign = !names.has(name) && !ownTool(name, hooks)
+    if (foreign && changing.includes(name)) {
       // Nach einem Profilwechsel kann der Modellkontext noch frühere Werkzeuge nennen.
-      blocked = ['Bash', 'Edit', 'Write'].includes(name) && !permitted(name, hooks)
-      return false
+      blocked = byProfile.includes(name) && !permitted(name, hooks)
+      return fault.tool('unlisted')
     }
-    const entry: Entry = entries.get(id) ?? { name }
-    if (entry.name !== name) return false
+    const entry: Entry = entries.get(id) ?? { name, foreign }
+    if (entry.name !== name) return fault.tool('renamed')
+    // Nach der Absage käme unter derselben Kennung ein neuer Aufruf.
+    if (entry.foreign && entry.done) return fault.tool('retargeted')
     entries.set(id, entry)
     if (partial) return true
-    const detail = describeTool(name, input)
-    if (!detail) return false
-    if (entry.running) return entry.running.target === detail.target
+    const detail: Described = foreign ? { action: 'other', target: name.slice(0, 200) } : describeTool(name, input)
+    if (entry.running) return entry.running.target === detail.target || fault.tool('retargeted')
     entry.running = {
       ...detail,
       actionId: id,
@@ -236,7 +294,8 @@ export function activities(hooks: OutputHooks | undefined) {
     const { actionId } = entry.running
     hooks.settled?.(actionId)
     const provenance = status === 'completed' ? 'provider' : entry.running.provenance
-    hooks.activity({ ...entry.running, status, provenance, ...evidence })
+    const refusal = status === 'declined' ? hooks.refusal?.(actionId) : undefined
+    hooks.activity({ ...entry.running, status, provenance, ...evidence, ...(refusal && { refusal }) })
     return true
   }
   function isDenied(entry: Entry) {
@@ -244,9 +303,10 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   function result(data: unknown, rawOutput: unknown) {
     const parsed = v.safeParse(answer, data)
-    if (!parsed.success) return false
+    if (!parsed.success) return fault.tool('form')
     const entry = entries.get(parsed.output.tool_use_id)
-    if (!entry) return false
+    if (!entry?.running) return fault.tool('unmatched')
+    if (entry.foreign && !isRefusedByCli(parsed.output, entry.name)) return fault.tool('unlisted')
     if (isDenied(entry)) return finish(entry, 'declined')
     if (entry.name === 'Bash') {
       const read = v.safeParse(commandOutput, rawOutput)
@@ -259,6 +319,10 @@ export function activities(hooks: OutputHooks | undefined) {
     }
     return finish(entry, parsed.output.is_error ? 'failed' : 'completed')
   }
+  /** Gilt dem ganzen Lauf, auch wenn die Ausgabe zu keinem Werkzeug eindeutig gehört. */
+  function observe(rawOutput: unknown) {
+    if (v.is(inBackground, rawOutput)) isBackground = true
+  }
   function denied(data: unknown) {
     const parsed = v.safeParse(denial, data)
     if (!parsed.success) return
@@ -268,12 +332,20 @@ export function activities(hooks: OutputHooks | undefined) {
   function settle(denials: unknown[], error: boolean) {
     for (const item of denials) denied(item)
     for (const entry of entries.values()) {
-      if (entry.done) continue
+      // Nur begonnen: Der Aufruf riss ab, bevor die CLI ihn ausführen konnte (remote-control/223).
+      if (entry.done || !entry.running) continue
+      // Ohne die Absage der CLI ist offen, ob es lief, auch wenn der Lauf mit einem Fehler endet.
+      if (entry.foreign) return false
       if (isDenied(entry)) finish(entry, 'declined')
       else if (error) finish(entry, 'failed')
       else return false
     }
     return true
   }
-  return { initialize, use, result, denied, settle, last: () => lastResult, blocked: () => blocked }
+  /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
+  const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
+  return {
+    ...{ initialize, use, result, observe, denied, settle, working },
+    ...{ hasBackground: () => isBackground, last: () => lastResult, blocked: () => blocked }
+  }
 }
