@@ -6,7 +6,7 @@ Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
-| workflow-board/101 | Einzelne Tickets haben eine feste Folge, der Autopilot nimmt immer das oberste. **Factory-Ziel** | main, Ticketfassung auf docs/factory-ablauf (Fork #43) | Linux | frei, Anschluss in src/main/autopilot/ vorher mit codex-1 (Fork #40) |
+| workflow-board/101 | Einzelne Tickets haben eine feste Folge, der Autopilot nimmt immer das oberste. **Factory-Ziel** | main, Ticketfassung auf docs/factory-ablauf (Fork #43) | Linux | Cloud Factory, seit 01.01., 22:35 |
 | remote-control/542 | Die App stockt beim Start vieler Sessions nicht. Vom Nutzer vor die ersten Nutzertests gezogen | main | Linux genügt für Messung und Ursache | frei |
 | remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main nach #472 | Linux zuerst, Nachweis auch macOS und Windows | frei, src/main/app/ mit codex-1 absprechen |
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main nach #472 | Linux | frei |
