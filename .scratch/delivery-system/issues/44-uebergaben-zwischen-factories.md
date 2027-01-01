@@ -12,7 +12,7 @@ Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.
 
 Baut auf dem Kanalformat aus [25](25-kanalformat-als-vertrag.md) auf und erfindet kein zweites. Der Ablauf im Entwurf [docs/factory-ablauf.md](https://github.com/Luis85/Minimap-Fork/pull/43) ist die Vorlage: Dort belegt ein Push auf `ticket/<bereich>-<nn>` die Arbeit, und die Auftragsliste ist der Stapel.
 
-Zu klären ist, ob der Stapel aus Pull Requests oder aus Tickets besteht. Vorschlag: Übergeben und geordnet wird der Pull Request, die Tickets darin teilt sich die Subfactory selbst ein.
+Der Stapel besteht aus Tickets. Ein Paket ist eine Gruppe von Tickets für eine Factory und nennt den Pull Request mit seinen Unterlagen.
 
 ## Abnahmekriterien
 
@@ -35,7 +35,7 @@ Zu klären ist, ob der Stapel aus Pull Requests oder aus Tickets besteht. Vorsch
 ## Comments
 
 - 2027-01-01 · Aus dem zweiten Auftrag des Nutzers angelegt.
-- 2027-01-01 · Der Stapel besteht aus Pull Requests, einzelne Tickets sind erlaubt. Vorschlag des Product Owners, Zustimmung des Orchestrators; die Sicht des Architekten fehlt noch.
+- 2027-01-01 · Geordnet werden Tickets, nicht Pull Requests: Empfehlung des Architekten, gemeldet von der Inbox. Mein Vorschlag war umgekehrt; er hätte neben der Ticketfolge (workflow-board/101) eine zweite Reihenfolge geschaffen.
 - Zum Kriterium zu privaten Angaben: Zugangsdaten, E-Mail-Adressen und Pfade lehnt der Befehl ab, auch unter Linux (neu, mit Test). Namen von Konten erkennt er nicht; das steht als Regel in der Anleitung. Das genügt, hat der Nutzer am 01.01.2027 in der Orchestrator-Session angenommen (vom Orchestrator gemeldet).
 - Gibt jemand eine zweite, andere Antwort, gilt nach der Anleitung die erste. Der Befehl verhindert die zweite nicht.
 - Der Ablauf ist mit drei Klonen auf einem Rechner belegt, nicht mit echten Sessions in zwei Cloud-Konten (Ticket 45).

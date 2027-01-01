@@ -23,7 +23,7 @@ const dokumente = team.dokumente.map((one) => ({
   ...('name' in one && one.name === 'AUFTRAGSLISTE.md' && { besitzer: 'leitung' })
 }))
 
-const question = 'Arbeit: Pull Request 12\nEmpfehlung: 80 mm.\nWartet: nur der Druck.'
+const question = 'Arbeit: kasse/07\nEmpfehlung: 80 mm.\nWartet: nur der Druck.'
 
 async function openTeam() {
   expect(await setUp(rollen, { dokumente })).toMatchObject({ code: 0, err: '' })
@@ -35,7 +35,7 @@ describe('Anspruch', () => {
   function claim(cwd: string, role: string, base: string) {
     const own = git(cwd, 'commit-tree', `${base}^{tree}`, '-p', base, '-m', `Anspruch: ${role}`)
     try {
-      git(cwd, 'push', 'origin', `${own}:refs/heads/anspruch/pr-12`)
+      git(cwd, 'push', 'origin', `${own}:refs/heads/ticket/kasse-07`)
       return true
     } catch {
       return false
@@ -47,7 +47,7 @@ describe('Anspruch', () => {
     const base = git(a.cwd, 'rev-parse', 'origin/main')
     expect(text).toContain('git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH"')
     expect([claim(a.cwd, 'factory-a', base), claim(b.cwd, 'factory-b', base)]).toEqual([true, false])
-    git(b.cwd, 'fetch', '-q', 'origin', 'anspruch/pr-12')
+    git(b.cwd, 'fetch', '-q', 'origin', 'ticket/kasse-07')
     expect(git(b.cwd, 'show', '-s', '--format=%s', 'FETCH_HEAD')).toBe('Anspruch: factory-a')
   })
 })
@@ -56,7 +56,7 @@ describe('Ablauf', () => {
   it('geht von der Übergabe bis zur Meldung, und jede Antwort kommt einmal an', async () => {
     const { main, a, b } = await openTeam()
     const list = ['--name', 'AUFTRAGSLISTE.md']
-    expect(await main.call('dokument', ...list, '--text', '| Pull Request 12 |')).toMatchObject({ code: 0 })
+    expect(await main.call('dokument', ...list, '--text', '| kasse/07 |')).toMatchObject({ code: 0 })
     await main.send('alle', 'info', 'Neu auf dem Stapel')
     const woken = await a.call('warten', '--alles', '--minuten', '1', '--takt', '0')
     expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Neu auf dem Stapel') })
@@ -70,8 +70,8 @@ describe('Ablauf', () => {
     expect((await main.call('lesen')).out).toContain('Wartet auf deine Antwort: 0')
     expect((await b.call('lesen')).out).not.toContain('Breite')
 
-    expect(await a.send('leitung', 'lieferung', 'PR 12 fertig')).toMatchObject({ code: 0 })
-    expect((await main.call('lesen')).out).toContain('PR 12 fertig')
+    expect(await a.send('leitung', 'lieferung', 'kasse/07 fertig')).toMatchObject({ code: 0 })
+    expect((await main.call('lesen')).out).toContain('kasse/07 fertig')
   })
 })
 
@@ -94,7 +94,7 @@ describe('Journal und Privates', () => {
   it('schreibt nur die eigene Factory, lesen können es alle', async () => {
     const { a, b } = await openTeam()
     const journal = ['--name', 'JOURNAL-FACTORY-A.md']
-    const entry = ['--anhaengen', '--text', '01.01.: PR 12 begonnen.']
+    const entry = ['--anhaengen', '--text', '01.01.: kasse/07 begonnen.']
     expect(await a.call('dokument', ...journal, ...entry)).toMatchObject({ code: 0, err: '' })
     expect(await b.call('dokument', ...journal, ...entry)).toMatchObject({ code: 2, out: '' })
     const shown = await run(
@@ -103,7 +103,7 @@ describe('Journal und Privates', () => {
       'dokument',
       ...journal
     )
-    expect(shown).toMatchObject({ code: 0, out: expect.stringContaining('│ 01.01.: PR 12 begonnen.') })
+    expect(shown).toMatchObject({ code: 0, out: expect.stringContaining('│ 01.01.: kasse/07 begonnen.') })
   })
 
   it.each([

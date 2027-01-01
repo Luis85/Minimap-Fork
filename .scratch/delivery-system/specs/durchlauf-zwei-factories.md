@@ -24,7 +24,7 @@ Zwei Cloud-Sessions in zwei Konten nehmen sich je ein kleines echtes Ticket und 
 
 - **Kanal:** ein eigener Branch `koordination/factory-durchlauf` im Fork, damit der laufende Kanal unberührt bleibt. Der Nutzer erlaubt diesen Branch; angelegt ist er noch nicht.
 - **Repository:** Anspruch und Lieferung gehen in den Fork. Ins Hauptprojekt überträgt die Main-Factory zusammen mit dem Integration Manager. Wer überträgt, hat nicht selbst gebaut. Vorher prüft der Delivery Manager jede der beiden Lieferungen unabhängig.
-- **Liste:** zwei Tickets, dazu ein drittes als Reserve. Die Auswahl trifft die Inbox: klein, ohne gemeinsame Datei, außerhalb der Bereiche von Codex, ohne neue Oberfläche, unter Linux vollständig prüfbar.
+- **Liste:** kosten/14 (Abzweigung erkennt Kopien am Zeitstempel) und whiteboards/14 (sehr tief verschachtelte Gruppen leeren die Seitenleiste), vorgeschlagen von der Inbox und dort vorgemerkt. Bedingungen waren: klein, ohne gemeinsame Datei, außerhalb der Bereiche von Codex, ohne neue Oberfläche, unter Linux vollständig prüfbar.
 
 Die Rollendatei ist das Beispiel aus der Anleitung, mit dieser Aufgabe je Subfactory: „Nimmt das Oberste aus AUFTRAGSLISTE.md und liefert es nach references/factories.md des Skills session-channel.“
 

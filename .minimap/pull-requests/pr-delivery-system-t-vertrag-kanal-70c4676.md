@@ -46,7 +46,6 @@ github: null
 
 ## Offen
 
-- Der Stapel aus Pull Requests ist mit dem Orchestrator abgestimmt, der Architekt hat noch nicht geantwortet.
 - Nicht mit echten Sessions in zwei Cloud-Konten erprobt.
 - Baut auf #42 auf und wird danach gemergt. Dessen CI ist rot, weil `src/main/device-sessions/directory.ts` auf `main` eine Zeile zu lang ist.
 

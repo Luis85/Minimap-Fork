@@ -28,17 +28,19 @@ Rollen heißen nach ihrer Aufgabe, nie nach einem Konto oder einer Person. Der K
 
 ## 1. Übergabe
 
-Übergeben wird ein Pull Request, der alles enthält, was zu einer Idee entstanden ist: Plan, Tickets, Entwürfe. Die Tickets darin teilt sich die Subfactory selbst ein. Ein einzelnes Ticket ohne Pull Request ist auch erlaubt.
+Übergeben wird ein Ticket oder ein **Paket**, das ist eine Gruppe von Tickets für genau eine Factory. Was sonst zu der Idee entstanden ist, Plan, Entwürfe und Dokumente, liegt mit den Tickets in einem Pull Request, den das Paket nennt. Wie sie die Tickets darin einteilt, entscheidet die Subfactory.
+
+Geordnet werden nur Tickets, nie zusätzlich Pull Requests, sonst gäbe es zwei Reihenfolgen. Ein Paket steht dort, wo sein oberstes Ticket steht.
 
 Die Main-Factory ordnet die Arbeit in `AUFTRAGSLISTE.md` ein. Jede Zeile nennt:
 
 | Spalte | Inhalt |
 | --- | --- |
-| Arbeit | Pull Request oder Ticket |
+| Arbeit | Ticket oder Paket mit seinen Tickets, dazu der Pull Request mit den Unterlagen, wenn es einen gibt |
 | Nutzen | ein Satz |
 | Repository | wohin Anspruch und Lieferung gepusht werden; jede Subfactory braucht dort Schreibrecht |
-| Basis | der Commit, auf dem die Umsetzung beginnt, mit 40 Zeichen |
-| Anspruch | der Branch, mit dem man sie belegt, `anspruch/pr-<nr>` oder `ticket/<bereich>-<nn>` |
+| Basis | der Commit, auf dem die Umsetzung beginnt, mit 40 Zeichen; bei einem Paket der Kopf seines Pull Requests |
+| Anspruch | der Branch, mit dem man sie belegt, `ticket/<bereich>-<nn>`, beim Paket nach seinem obersten Ticket |
 | Braucht | was nicht jede Factory hat, etwa ein Betriebssystem |
 
 Dürfen die Subfactories nicht in das Hauptprojekt schreiben, steht hier der Fork. Dann überträgt die Main-Factory die abgenommene Lieferung ins Hauptprojekt, mit dem Integration Manager, wenn es einen gibt; die Subfactory ist mit ihrer Meldung fertig.
@@ -50,27 +52,27 @@ Danach schickt sie eine `info` an alle Subfactories. Wer nichts zu tun hat, wart
 Eine Subfactory nimmt die oberste freie Arbeit, die sie belegen kann, und hat höchstens eine in Umsetzung. Der erste Push des genannten Branches entscheidet:
 
 ```sh
-B=anspruch/pr-12; BASIS=<commit aus der Liste>; ICH=factory-a
+B=ticket/kasse-07; BASIS=<commit aus der Liste>; ICH=factory-a
 git fetch origin "$BASIS"   # origin ist das Repository aus der Liste
 C=$(git commit-tree "$BASIS^{tree}" -p "$BASIS" -m "Anspruch: $ICH")
 git push origin "$C:refs/heads/$B"
 ```
 
 - **Der eigene Commit ist nötig.** Pushen zwei Factories nur die gemeinsame Basis, meldet Git beiden Erfolg.
-- **Angenommen:** Die Arbeit gehört dir. Auf diesem Branch wird nicht gebaut, er ist nur die Marke; bei `ticket/…` ist er zugleich der Arbeitsbranch.
+- **Angenommen:** Die Arbeit gehört dir. Der Branch ist zugleich dein Arbeitsbranch.
 - **Abgelehnt:** Sie ist vergeben. Nimm die nächste.
 - **Verbindung abgerissen:** Sieh mit `git ls-remote origin "$B"` nach. Steht dort dein Commit, gehört sie dir.
 
-Ob Arbeit frei ist, sagen allein die Branches, nicht die Liste. Wem sie gehört, steht im obersten Commit `Anspruch: …`.
+Ob Arbeit frei ist, sagen allein die Branches, nicht die Liste. Wem sie gehört, steht im Commit `Anspruch: …`, dem ersten nach der Basis.
 
-Gibt eine Factory etwa vier Stunden kein Zeichen, fragt die Main-Factory einmal nach. Kommt nichts, entscheidet der Nutzer, ob die Arbeit frei wird. Niemand überschreibt einen Anspruch. Freigegeben bekommt die Arbeit in der Liste einen neuen Branch, `anspruch/pr-12-2`. Was die erste Factory später noch liefert, wird angesehen, nicht verworfen.
+Gibt eine Factory etwa vier Stunden kein Zeichen, fragt die Main-Factory einmal nach. Kommt nichts, entscheidet der Nutzer, ob die Arbeit frei wird. Niemand überschreibt einen Anspruch. Freigegeben bekommt die Arbeit in der Liste einen neuen Branch, `ticket/kasse-07-2`. Was die erste Factory später noch liefert, wird angesehen, nicht verworfen.
 
 ## 3. Frage
 
 Fehlt eine Entscheidung, schickt die Subfactory genau eine `frage` an die Anlaufstelle:
 
 ```
-Arbeit: Pull Request 12, Ticket kasse/07
+Arbeit: kasse/07, Bon drucken
 Empfehlung: Bons auf 80 mm Breite drucken, weil die vorhandenen Drucker das können.
 Wartet: nur der Druck; Lager und Suche baue ich weiter.
 ```
@@ -81,10 +83,10 @@ Die Anlaufstelle antwortet mit `antwort --zu <id>`. **Es gilt die erste Antwort 
 
 ## 4. Meldung
 
-Ist die Arbeit fertig gebaut und geprüft, schickt die Subfactory eine `lieferung` an die Main-Factory. Kam die Arbeit als `auftrag`, nennt sie ihn mit `--zu`.
+Geliefert wird ein Pull Request aus dem Arbeitsbranch. Ist er fertig gebaut und geprüft, schickt die Subfactory eine `lieferung` an die Main-Factory. Kam die Arbeit als `auftrag`, nennt sie ihn mit `--zu`.
 
 ```
-Arbeit: Pull Request 12
+Arbeit: kasse/07, Pull Request 15
 Commit: <40 Zeichen>
 Geprüft: CI grün auf diesem Commit; von jemandem gegengelesen, der nicht gebaut hat.
 Nicht geprüft: Druck unter Windows.

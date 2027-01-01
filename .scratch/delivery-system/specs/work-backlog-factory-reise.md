@@ -21,7 +21,7 @@ Zweiter Auftrag vom selben Abend. Wo er vom ersten abweicht, gilt er.
 ```mermaid
 flowchart TD
   N[Nutzer am Handy oder Tablet] <--> M[Main-Factory auf dem Tablet<br/>Produkt-Design, Backlog, Priorität, ohne Worker]
-  M -->|priorisierte Pull Requests| S[(Stapel in Git)]
+  M -->|geordnete Tickets und Pakete| S[(Stapel in Git)]
   S -->|nimmt das Oberste| A[Subfactory A<br/>eigenes Cloud-Konto]
   S -->|nimmt das Oberste| B[Subfactory B<br/>eigenes Cloud-Konto]
   A -->|Frage oder bereit zur Review| M
@@ -54,7 +54,7 @@ Wer Minimap neu einrichtet, kommt ohne Anleitung von den eigenen Konten bis zur 
 | 1. Main-Factory einrichten | [Einrichtung](work-backlog-factory-konfiguration.md) | Eine Factory ohne Worker mit zwei Subfactories | [37](../issues/37-factory-im-work-backlog-konfigurieren.md) |
 | 2. Subfactory verbinden | [Kanal in der Inbox](kanal-in-der-inbox.md) | Feste Übergaben, Anmeldung und Zuständigkeit je Ticket | [44](../issues/44-uebergaben-zwischen-factories.md), [40](../issues/40-subfactories.md) |
 | 3. Subfactory ausstatten | [Kit im eigenen Repository](../issues/09-projekt-kit-im-eigenen-repo.md), [Einrichten ohne App](../issues/10-einrichten-und-aktualisieren-ohne-app.md) | Eine frische Cloud-Session kann sofort liefern | [45](../issues/45-subfactory-ausstatten.md) |
-| 4. Idee zum übergebenen PR | [Idee bis PR](../../remote-control/specs/idee-bis-pr.md), [Projektchat](https://github.com/Luis85/Minimap-Fork/pull/28) | Alles Entstandene in einem PR auf dem Stapel | [41](../issues/41-idee-gebuendelt-an-die-factory.md) |
+| 4. Idee zum übergebenen PR | [Idee bis PR](../../remote-control/specs/idee-bis-pr.md), [Projektchat](https://github.com/Luis85/Minimap-Fork/pull/28) | Alles Entstandene in einem PR, dessen Tickets als Paket auf dem Stapel stehen | [41](../issues/41-idee-gebuendelt-an-die-factory.md) |
 | 5. Ordnen | [Factories in Remote Control](https://github.com/Luis85/Minimap-Fork/pull/43) | Tickets schreiben und ordnen am Handy | remote-control/540, workflow-board/101 |
 | 6. Entscheiden und abnehmen | [Inbox schreibt in den Kanal](../issues/28-inbox-schreibt-in-den-kanal.md) | Fragen und Meldungen der Subfactories an einer Stelle | [42](../issues/42-factory-meldet-ready-for-review.md) |
 | 7. Abnahme | – | Ein echter Durchlauf an Minimap selbst | [46](../issues/46-minimap-in-minimap.md) |
