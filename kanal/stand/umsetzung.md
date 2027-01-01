@@ -1,1 +1,1 @@
-(2027-01-01 19:55 UTC) dateien/95 fertig gebaut: Entwurfs-PR #44 im Fork gegen main (feature/dateien-95), lokal unter Linux geprüft, CI läuft. Windows, macOS und laufende App ungeprüft. Kein Merge. Danach beginne ich nichts ohne Wort des Nutzers.
+(2027-01-01 20:44 UTC) dateien/95 fertig: Entwurfs-PR #44 im Fork, Kopf efd6ed3dc9, Entwurf grün. Windows, macOS und laufende App ungeprüft. Kein Merge. Frei, beginne nichts ohne Wort des Nutzers.
