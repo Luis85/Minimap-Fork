@@ -1,3 +1,7 @@
+import type { ProviderInstance } from '../../ports/provider-instance'
+import { CLOUD_SHELL_PREFIX } from '../../../shared/terminal/shell-name'
+import { isCloudRequest } from '../../../shared/sessions/cloud'
+import type { cloudTerminal } from './cloud-terminal'
 import { gitFolder } from '../../../shared/git/worktrees'
 import { sameFolder } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
@@ -13,7 +17,8 @@ import type { ShellDependencies } from './shell'
 
 export interface DirectParts {
   providers: Pick<ProviderRegistry, 'resolve'>
-  policy: Pick<ProviderPolicy, 'allows'>
+  policy: Pick<ProviderPolicy, 'allows'> & Partial<Pick<ProviderPolicy, 'accountStop'>>
+  cloud?: ReturnType<typeof cloudTerminal>
   ownership: SessionOwnership
   nativeSessions: Pick<NativeFolders, 'claimWriter'>
 }
@@ -65,6 +70,37 @@ async function reserveDirect(
   return result
 }
 
+function launchAllowed(
+  { policy }: DirectParts,
+  root: AbsolutePath,
+  cwd: AbsolutePath,
+  input: Input,
+  handoff?: Transfer
+) {
+  if (!input.cloud) return !handoff || handoff.permitted()
+  return !!policy.accountStop && !policy.accountStop(root, input.instanceId, cwd)
+}
+
+function launcher(
+  direct: DirectParts,
+  terminal: NonNullable<ProviderInstance['terminal']>,
+  { cloud, instanceId, prompt }: Input,
+  handoff?: Transfer
+) {
+  if (cloud) {
+    const start = direct.cloud
+    if (!start || handoff || !isCloudRequest(instanceId, prompt, cloud)) return
+    return () => start(prompt, cloud)
+  }
+  if (terminal.strategy !== 'direct' || terminal.sessions) return
+  return (folder: AbsolutePath) => terminal.launch(folder, {}, prompt)
+}
+
+function directIdentity({ cloud }: Input) {
+  const id = sessionIdFrom(randomUUID())!
+  return { id, shellId: (cloud ? CLOUD_SHELL_PREFIX : 'agent-') + id }
+}
+
 /** Nur die lokale PTY bekommt eine ID. Ein späteres Öffnen bindet ausschließlich diese PTY wieder an. */
 export async function startDirect(
   parts: ShellDependencies,
@@ -77,12 +113,14 @@ export async function startDirect(
   if (!root) return { reason: 'no-environment' }
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
-  if (!scope.alive || !direct || terminal?.strategy !== 'direct' || terminal.sessions) return unavailable
+  if (!scope.alive || !direct || !terminal) return unavailable
+  const run = launcher(direct, terminal, input, handoff)
+  if (!run) return unavailable
   const choose = destination(parts, root, input, handoff)
   const cwd = await choose().catch(() => undefined)
   if (!cwd) return missing
   const allowed = () =>
-    (!handoff || handoff.permitted()) &&
+    launchAllowed(direct, root, cwd, input, handoff) &&
     scope.alive &&
     !page.isClosed() &&
     registry.environmentOf(page)?.path === root &&
@@ -91,20 +129,19 @@ export async function startDirect(
   if (!allowed()) return denied
   const launch = async () => {
     if (!allowed()) return denied
-    const reply = await terminal.launch(cwd, {}, input.prompt)
+    const reply = await run(cwd)
     if ('reason' in reply) return isCallRefusal(reply.reason) ? { reason: reply.reason } : unavailable
     if (reply.value.startMarker !== null) return unavailable
     if ((await choose()) !== cwd) return missing
     if (handoff && !(await handoff.recheck())) return denied
     return reply
   }
-  const id = sessionIdFrom(randomUUID())!
+  const { id, shellId } = directIdentity(input)
   const lease = direct.ownership.reserve(id, 'direct')
   if (!lease) return unavailable
   let started = false
   let use: Disposable | undefined
   try {
-    const shellId = 'agent-' + id
     const agent = input.instanceId
     const canShare = () => started && parts.terminals.shellsOf(page).some((s) => s.shellId === shellId && !s.ended)
     const owner: CheckoutWriter = { kind: 'direct', label: shellId, canShare }

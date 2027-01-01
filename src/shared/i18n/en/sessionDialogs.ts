@@ -7,6 +7,31 @@ export const sessionDialogs: SessionDialogsMessages = {
   agentRole: 'Agent role',
   noAgentRole: 'No preset role',
   roleDetails: 'Full role instructions',
+  cloud: {
+    'permission-required': 'This project does not allow the provider or account.',
+    'no-folder': 'The working folder is missing.',
+    'no-environment': 'No project is open.',
+    title: 'Cloud session',
+    action: 'Provider and action',
+    codexStart: 'Codex Cloud · New task',
+    codexStatus: 'Codex Cloud · Check status',
+    codexDiff: 'Codex Cloud · Show changes',
+    claudeStart: 'Claude Code on the web · New task',
+    claudeAttach: 'Claude Code on the web · Connect',
+    environment: 'Codex environment ID',
+    branch: 'Remote repository branch',
+    task: 'Codex task ID',
+    url: 'Session URL on claude.ai/code',
+    prompt: 'Cloud task',
+    transfer:
+      'The CLI sends your input to the selected provider using its default account. Check the account, plan and project permissions first.',
+    result: 'The response appears in the terminal. Check the web app to confirm that the task was received.',
+    invalid: 'Check the fields. To use an existing Claude session, select Connect.',
+    submit: 'Send task',
+    read: 'Fetch',
+    attach: 'Connect',
+    unknown: 'The handoff is uncertain. Check the web app and CLI sign-in before trying again.'
+  },
   newSession: {
     unsupportedStudio: 'Studio feedback requires a Claude Code background terminal session.',
     native: {

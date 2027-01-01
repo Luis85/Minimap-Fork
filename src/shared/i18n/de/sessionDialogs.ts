@@ -9,6 +9,31 @@ export const sessionDialogs = {
   agentRole: 'Agentenrolle',
   noAgentRole: 'Ohne vorgegebene Rolle',
   roleDetails: 'Vollständige Rollenanweisung',
+  cloud: {
+    'permission-required': 'Dieses Projekt erlaubt den Anbieter oder das Konto nicht.',
+    'no-folder': 'Der Startordner fehlt.',
+    'no-environment': 'Kein Projekt geöffnet.',
+    title: 'Cloud-Session',
+    action: 'Anbieter und Aktion',
+    codexStart: 'Codex Cloud · Neuer Auftrag',
+    codexStatus: 'Codex Cloud · Status abrufen',
+    codexDiff: 'Codex Cloud · Änderungen anzeigen',
+    claudeStart: 'Claude Code im Web · Neuer Auftrag',
+    claudeAttach: 'Claude Code im Web · Verbinden',
+    environment: 'Kennung der Codex-Umgebung',
+    branch: 'Branch im entfernten Repository',
+    task: 'Kennung des Codex-Auftrags',
+    url: 'Adresse der Session auf claude.ai/code',
+    prompt: 'Auftrag für die Cloud',
+    transfer:
+      'Die CLI überträgt deine Eingaben an den gewählten Anbieter. Es gilt das Standardkonto der CLI. Prüfe vorab Konto, Tarif und Projektfreigabe.',
+    result: 'Die Antwort erscheint im Terminal. Prüfe in der Webapp, ob der Auftrag angekommen ist.',
+    invalid: 'Prüfe die Eingaben. Verwende für eine bestehende Claude-Session die Aktion „Verbinden“.',
+    submit: 'Auftrag senden',
+    read: 'Abrufen',
+    attach: 'Verbinden',
+    unknown: 'Die Übergabe ist unklar. Prüfe vor einem erneuten Versuch die Webapp und die Anmeldung der CLI.'
+  },
   newSession: {
     unsupportedStudio: 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
     native: {

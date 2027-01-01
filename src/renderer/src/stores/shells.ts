@@ -1,3 +1,4 @@
+import type { CloudAction } from '../../../shared/sessions/cloud'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { Refused } from '../../../shared/file-problem'
@@ -5,7 +6,7 @@ import type { TerminalId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import { isCallRefusal, type CallRefusal } from '../../../shared/cli-calls/types'
 import type { PtyExit, ShellKept, ShellOpened } from '../../../shared/terminal'
-import { cleanShellName } from '../../../shared/terminal/shell-name'
+import { CLOUD_SHELL_PREFIX, cleanShellName } from '../../../shared/terminal/shell-name'
 import type { ShellProgram } from '../../../shared/terminal/shell-program'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -97,7 +98,9 @@ function keptStart(folder: string, root: string | undefined): ShellStart | undef
 }
 
 /** Der direkte Start einer CLI: Er steht, oder ein Grund mit eigenem Wort (cli-aufrufe/53), sonst `unavailable`. */
-export type DirectStart = { value: true } | Refused<CallRefusal | 'unavailable'>
+export type DirectStart =
+  | { value: true }
+  | Refused<CallRefusal | 'unavailable' | 'permission-required' | 'no-folder' | 'no-environment'>
 const notStarted = { reason: 'unavailable' } as const
 
 export const useShellsStore = defineStore('shells', () => {
@@ -236,6 +239,7 @@ export const useShellsStore = defineStore('shells', () => {
 
   async function startAgent(input: {
     instanceId: string
+    cloud?: CloudAction
     prompt: string
     folder?: string | undefined
     name?: string | undefined
@@ -245,10 +249,16 @@ export const useShellsStore = defineStore('shells', () => {
     if (choice === null) return notStarted
     const location = choice && choice.path !== environment.environment?.path ? { worktree: choice.path } : {}
     const result = await api.shell
-      .startAgent({ instanceId, prompt, ...location, ...(folder && { folder }) })
+      .startAgent({
+        instanceId,
+        prompt,
+        ...(input.cloud && { cloud: input.cloud }),
+        ...location,
+        ...(folder && { folder })
+      })
       .catch(() => undefined)
     if (!result) return notStarted
-    if ('reason' in result) return isCallRefusal(result.reason) ? { reason: result.reason } : notStarted
+    if ('reason' in result) return input.cloud || isCallRefusal(result.reason) ? { reason: result.reason } : notStarted
     return (await attachAgent(result.value, name, folder)) ? { value: true } : notStarted
   }
   async function attachAgent(
@@ -345,7 +355,8 @@ export const useShellsStore = defineStore('shells', () => {
    */
   function exited(id: string, exit: PtyExit): void {
     const end = shellEndOf(exit)
-    if (end) ended(id, end)
+    // Die CLI endet auch bei erfolgreicher Abgabe sofort. Kennung, Status und Diff bleiben lesbar.
+    if (end || id.startsWith(CLOUD_SHELL_PREFIX)) ended(id, end)
     else remove(id)
   }
 

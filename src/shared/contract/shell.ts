@@ -1,3 +1,4 @@
+import { cloudAction } from '../sessions/cloud'
 /**
  * Vertrag für den Bereich Shell: „Neues Terminal“, ein Terminal ohne Claude im
  * Fenster (terminal/42, Plan `.scratch/terminal/specs/shell.md`). Die Nummer
@@ -43,6 +44,7 @@ export const shell = {
   startAgent: request('shell.start-agent', {
     in: v.strictObject({
       instanceId,
+      cloud: v.exactOptional(cloudAction),
       prompt: v.pipe(
         v.string(),
         v.maxLength(30000),

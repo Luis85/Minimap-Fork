@@ -171,3 +171,23 @@ Grenzen für Kosten, Laufzeit, Parallelität und Wiederholungen verhindern endlo
    Danach weitere Plattformen und einen dauerhaft erreichbaren Koordinator ergänzen.
 6. **Factory betreiben.** Tickets und Abhängigkeiten aus dem Board übernehmen. Der Kanal bleibt nutzbar,
    bis Inbox, Nacharbeit und Lieferung mit Commit die bisherige Abstimmung nachweislich abdecken.
+
+## 7. Erster Desktop-Ausbau auf diesem Branch
+
+Im normalen Dialog **Neue Session** öffnet **Cloud-Session** eine eigene Eingabe. Bei vorbelegten
+Ticketaktionen bleibt der Start lokal. Minimap übernimmt weder den lokalen Entwurf noch Anhänge.
+
+- **Codex Cloud** benötigt für einen neuen Auftrag die Kennung der vom Nutzer eingerichteten Codex-Umgebung,
+  den bereits veröffentlichten Branch und den Auftrag. Die Kennung des Ergebnisses aus dem Terminal aufheben.
+  Über denselben Dialog lassen sich mit der Auftragskennung Status oder Diff abrufen.
+- **Claude Code im Web** nimmt einen neuen Auftrag oder zum Verbinden eine vorhandene Adresse der Form
+  `https://claude.ai/code/session_…` an. Das interaktive Terminal bleibt für die Bedienung der CLI zuständig.
+
+Voraussetzung ist eine installierte CLI, deren Hilfe die Cloud-Funktion anbietet. Minimap verwendet den
+geerbten Konfigurationsordner des jeweiligen CLI-Standardkontos. API-Schlüssel aus Umgebungsvariablen
+werden nicht mitgegeben. Prüfe vor dem Start in der Herstelleranwendung, mit welchem Konto und Tarif
+du arbeitest. Aus den Anmeldedaten ermittelt Minimap weder Tarif noch Restkontingent.
+
+Das Öffnen des Terminals bestätigt nur den lokalen Prozessstart. Bei unklarer Übermittlung vor einem
+erneuten Start die Webapp prüfen. Das Schließen des Terminals bestätigt keinen Abbruch beim Anbieter.
+Eine dauerhafte Liste, automatische Aktualisierung, Handy-Steuerung und eigene Worker gehören zum weiteren Ausbau.
