@@ -277,6 +277,25 @@ it('der Integration Manager kommt mit seiner Akte dazu; ohne ihn bleibt der Stap
   expect(heads()).not.toContain('arbeit/kasse/integration')
 })
 
+it('aus einem Kanal mit unbekanntem Format entsteht kein Startprompt', () => {
+  expect(team('einrichten', '--team', teamFile())).toMatchObject({ code: 0, err: '' })
+  git('fetch', '-q', repo, BRANCH)
+  git('checkout', '-q', '--detach', 'FETCH_HEAD')
+  const file = join(desk, 'kanal', 'kanal.json')
+  const config = JSON.parse(readFileSync(file, 'utf8')) as object
+  expect(config).toMatchObject({ format: 1 })
+  writeFileSync(file, JSON.stringify({ ...config, format: 2 }))
+  git('commit', '-q', '-am', 'fremd')
+  git('push', '-q', repo, `HEAD:refs/heads/${BRANCH}`)
+  const fassung = git('rev-parse', 'HEAD:kanal/kanal.json')
+  const asked = team('prompt', ...target(), '--fassung', fassung, '--rolle', 'architekt')
+  expect(asked).toMatchObject({
+    code: 2,
+    out: '',
+    err: expect.stringContaining('Format, das dieser Skill nicht kennt')
+  })
+})
+
 it('eine ältere Teamdatei mit nur lesendem Architekten gilt weiter', () => {
   const file = teamFile((one) => one.rollen.forEach((role) => role.id === 'architekt' && delete role.schreibt))
   expect(team('einrichten', '--team', file)).toMatchObject({ code: 0, err: '' })

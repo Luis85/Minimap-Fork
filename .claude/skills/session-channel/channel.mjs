@@ -44,6 +44,7 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
   rollen                                            Vorhaben, Rollen und Dokumente als JSON
   prompt                                            der Startprompt für alle Sessions, geprüft; nur aus dem Skill
   version                                           die Version des Delivery Systems, aus dem Skill gestartet
+  format                                            das Format, das dieser Befehl kennt (references/format.md)
   einrichten --repo <url> --branch <b> --rollen <json> [--dateien <ordner>]   legt den Kanal an (nur die Leitung)
   erweitern  --repo <url> --branch <b> --rollen <json> [--dateien <ordner>]   übernimmt weitere oder geänderte Rollen (nur die Leitung)
             Der Ordner bringt auftraege/<rolle>.md mit (ersetzt) und dokumente/<NAME.md> (nur, was noch fehlt).`
@@ -850,6 +851,7 @@ function showPrompt() {
 
 const COMMANDS = {
   version: () => print(systemVersion() ?? ''),
+  format: () => print(FORMAT),
   anmelden: register,
   einrichten: setUp,
   erweitern: extend,

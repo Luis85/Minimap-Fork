@@ -87,14 +87,20 @@ function checkTeam(team) {
   checkRoles(team)
 }
 
+function askChannel(command) {
+  const { ok, out, err } = run(process.execPath, [CHANNEL, command])
+  return ok ? out.trim() : refuse(err)
+}
+
+const knownFormat = () => Number(askChannel('format'))
+
 /** Die Teamdatei mit allem, was aus dem Thema folgt. Ein eigener `stand` ist erlaubt, etwa der Branch eines Pull Requests. */
 function readTeam(file) {
   const team = JSON.parse(readFileSync(file ?? refuse('Es fehlt --team.'), 'utf8'))
   checkTeam(team)
-  // Der Kanal trägt dieselbe Version ein. Ohne eine fehlt das Feld, auch wenn die Datei noch eine alte nennt.
-  const { ok, out, err } = run(process.execPath, [CHANNEL, 'version'])
-  const version = ok ? out.trim() || undefined : refuse(err)
-  return { ...team, branch: `koordination/${team.thema}`, stand: team.stand ?? `stand/${team.thema}`, version }
+  // Der Kanal trägt dieselbe Version und dasselbe Format ein. Ohne Version fehlt das Feld, auch wenn die Datei noch eine alte nennt.
+  const version = askChannel('version') || undefined
+  return { ...team, branch: `koordination/${team.thema}`, stand: team.stand ?? `stand/${team.thema}`, version, format: knownFormat() }
 }
 
 const assignersOf = ({ rollen }) =>
@@ -223,7 +229,10 @@ function runningTeam({ repo, branch }) {
   git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', repo, `refs/heads/${branch}`])
   const blobOf = (path) => run('git', ['rev-parse', '-q', '--verify', `${head}:kanal/${path}`]).out.trim()
   const version = blobOf('kanal.json')
-  return { team: version ? JSON.parse(git(['cat-file', 'blob', version])) : undefined, version, blobOf }
+  const team = version ? JSON.parse(git(['cat-file', 'blob', version])) : undefined
+  // Ohne Angabe gilt das Format von vor der Nummer. Ein fremdes liest hier niemand, sonst entstünde daraus ein Startprompt.
+  if (team?.format !== undefined && team.format !== knownFormat()) refuse('Der Kanal hat ein Format, das dieser Skill nicht kennt.')
+  return { team, version, blobOf }
 }
 
 /**
