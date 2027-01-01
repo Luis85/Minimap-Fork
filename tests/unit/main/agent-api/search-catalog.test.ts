@@ -3,6 +3,7 @@
  * ohne Erteilung oder mit widerrufenem Token. Tragbar ist das nur, solange er allein feste Texte der App sieht und beim
  * Nutzer nichts ankommt; das hält dieser Test am ausgelieferten Katalog fest.
  */
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import {
   callerScope,
@@ -13,7 +14,8 @@ import {
   type CallerOf
 } from '@src/main/agent-api'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
-import { catalogEntryOf, publishedSchemasOf } from '@src/shared/agent-api/mcp-face'
+import { firstSentence, searchResult } from '@src/shared/agent-api/catalog-search'
+import { catalogDescriptionOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
 import { asObject } from '@src/shared/util/as-object'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -57,14 +59,14 @@ describe('search-catalog ohne Stufe', () => {
     for (const query of ['a', 'ecs', 'window ticket']) {
       const reply = asObject(await search(callerOf, query))
       expect(reply['ok']).toBe(true)
-      const { operations, more } = asObject(reply['result']) as { operations: { id: string }[]; more: string[] }
+      const { operations, near } = v.parse(searchResult, reply['result'])
       expect(operations.length).toBeGreaterThan(0)
-      for (const hit of operations) {
-        const operation = AGENT_OPERATIONS.find(({ id }) => id === hit.id)!
-        expect(hit).toEqual({ ...catalogEntryOf(operation), ...publishedSchemasOf(operation) })
+      expect(near).toBeUndefined()
+      for (const { id, description, access } of operations) {
+        const operation = AGENT_OPERATIONS.find((one) => one.id === id)!
+        expect(access).toBe(operation.access)
+        expect(description).toBe(firstSentence(catalogDescriptionOf(AGENT_OPERATIONS, operation)))
       }
-      const ids: readonly string[] = AGENT_OPERATIONS.map(({ id }) => id)
-      expect(more.filter((id) => !ids.includes(id))).toEqual([])
       expect(JSON.stringify(reply)).not.toContain(SECRET)
     }
     expect(access.current()).toEqual(before)
