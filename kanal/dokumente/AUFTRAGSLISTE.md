@@ -13,8 +13,8 @@ Stand 01.01.2027, 20:55 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, vorher Absprache zu src/main/app/ |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | frei |
-| kosten/14 | Abzweigungen zählen Prompts und Laufzeit richtig | main | Linux | frei |
-| whiteboards/14 | Sehr viele verschachtelte Gruppen leeren die Seitenleiste nicht mehr | main | Linux | frei |
+| kosten/14 | Abzweigungen zählen Prompts und Laufzeit richtig | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
+| whiteboards/14 | Sehr viele verschachtelte Gruppen leeren die Seitenleiste nicht mehr | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
 | agentenrechte/02 | Klarheit, wie sich Befehle von Agenten abschotten lassen (Recherche) | main | Linux, Quellen für Windows und macOS | frei |
 
 ## In Arbeit
