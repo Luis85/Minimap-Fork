@@ -1,1 +1,1 @@
-(2027-01-01 18:46 UTC) Besetzt durch die Session der Claude Cloud Factory, vom Nutzer bestätigt. Beim Nutzer offen: #26 in #41 (Codex 2), zwei Lücken in #30 (Codex 1).
+(2027-01-01 20:21 UTC) AUFTRAGSLISTE.md ist gefüllt. #43 nach dem Gegenlesen überarbeitet. Beim Nutzer offen: F1 bis F4 (#43), #26 in #41 (Codex 2).
