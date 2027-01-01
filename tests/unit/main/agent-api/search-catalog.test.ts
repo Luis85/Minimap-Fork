@@ -95,7 +95,7 @@ describe('search-catalog ohne Stufe', () => {
       gate: createAgentApiGate({ operations, handlers, access }),
       callerOf: () => codex
     })
-    const call = async (tool: string, input: object) => {
+    const call = async (tool: string, input: Record<string, unknown>) => {
       const client = { session: 's1', server: 'minimap' as const, name: undefined, version: undefined }
       const { signal } = new AbortController()
       return asObject((await server.call({ client, folder: U, tool, arguments: input, signal })).structured)

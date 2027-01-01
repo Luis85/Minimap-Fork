@@ -139,7 +139,7 @@ describe('events.* am Tor', () => {
       operations: [chatSubscribe, autopilotPropose, eventsSubscribe],
       // Hier zählt nur, was es für wen gibt; gerufen wird keine.
       handlers: { 'chat.subscribe': {}, 'autopilots.propose': {}, 'events.subscribe': {} } as never,
-      access: { check: () => ({ reason: 'no-access' }) }
+      access: { check: () => ({ ok: true, level: 'control' }) }
     })
     const ownRun = {
       kind: 'minimap-agent',
