@@ -1,4 +1,4 @@
-# 541: Einzelne Tickets haben eine feste Folge
+# 101: Einzelne Tickets haben eine feste Folge
 
 **What to build:** Der Nutzer bringt Tickets in eine Reihenfolge über alle Features hinweg. Sie gilt auf jedem Gerät, und der Autopilot nimmt immer das oberste baubare.
 
@@ -6,11 +6,11 @@
 
 **Status:** needs-triage
 
-Plan: [Factories in Remote Control](../specs/factory-am-handy.md) · Verwandt: 314 (zeigt und ändert die Folge am Handy), 327, workflow-board/60 (Folge von Epics und Features)
+Plan: [Factories in Remote Control](../../remote-control/specs/factory-am-handy.md) · Verwandt: remote-control/314 (zeigt und ändert die Folge am Handy), remote-control/327, 60 (Folge von Epics und Features)
 
 **Anforderungen:** A6, A10
 
-Das ist der Teil von 314 ohne Oberfläche, damit Autopilot und Umsetzer ihn vor der Ansicht nutzen können. Heute ordnet `src/shared/autopilot/queue.ts` nach Epic, Feature und dann der kleinsten Ticketnummer.
+Das ist der Teil von remote-control/314 ohne Oberfläche, damit Autopilot und Umsetzer ihn vor der Ansicht nutzen können. Heute ordnet `src/shared/autopilot/queue.ts` nach Epic, Feature und dann der kleinsten Ticketnummer.
 
 Vor dem Bau klärt der Solution Architekt die Ablage: in `.minimap/workflow.json` neben der Folge der Features oder in einer eigenen Datei. Zu beachten sind Konflikte zwischen Branches und gut 3.200 Tickets. Den Anschluss an `src/main/autopilot/` mit Codex absprechen.
 

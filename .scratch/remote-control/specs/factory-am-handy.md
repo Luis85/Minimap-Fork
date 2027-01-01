@@ -22,18 +22,18 @@ Quelle aller Anforderungen: der Nutzer, 1. Januar 2027. Stand gelesen auf `main`
 | A2 | Agenten verwalten | lesen, anlegen, ändern, freigeben | agents-actors-and-personas/75, 77 |
 | A3 | mit Agenten arbeiten | Chat, Fragen, Freigaben, Inbox | 430, 518 bis 526 |
 | A4 | Agenten miteinander arbeiten lassen | Post zwischen Sessions, Ziele gibt der Rechner frei | 253, agents-actors-and-personas/84 |
-| A5 | Agenten mit Minimap arbeiten lassen | Board, Sessions, Workflows, Ereignisse als Operationen | agenten-zugriff/79 und die knappe Katalogsuche (im Bau), always-on-agents/32, 33 |
-| A6 | Aufgaben planen, ordnen, verwalten, umsetzen lassen | Epics und ihre Features ordnen, Ideen zu Tickets machen | Tickets schreiben (540), einzelne Tickets ordnen (541, 314), Autopilot schalten |
+| A5 | Agenten mit Minimap arbeiten lassen | Board, Sessions, Workflows, Ereignisse als Operationen | agenten-zugriff/79 und die knappe Katalogsuche (Fork #45), always-on-agents/32, 33 |
+| A6 | Aufgaben planen, ordnen, verwalten, umsetzen lassen | Epics und ihre Features ordnen, Ideen zu Tickets machen | Lieferstand sehen und ordnen (314, workflow-board/101), Tickets schreiben (540), Autopilot schalten |
 | A7 | Entwurf, Umsetzung und Freigabe über Pull Requests führen | lesen, Checks sehen, Entwurf anlegen, an den Autopiloten geben | Merge (322), Freigabe des Entwurfs als Schritt |
 | A8 | alles lokal und ohne Git tun | Tickets liegen in Dateien | Ersatz für den Pull Request, getrennte Arbeit (worktree-management/14), Autopilot |
 | A9 | – (die Lösung folgt [12-Factor](../../../docs/twelve-factor.md)) | architecture/119 und 120 gebaut | architecture/121, 122; Dauerbetrieb 510, 366 |
-| A10 | den Umsetzer selbst ziehen lassen, immer von oben | Der Autopilot folgt Epic, Feature, dann der kleinsten Ticketnummer | Eine Folge einzelner Tickets (541) |
+| A10 | den Umsetzer selbst ziehen lassen, immer von oben | Der Autopilot folgt Epic, Feature, dann der kleinsten Ticketnummer | Eine Folge einzelner Tickets (workflow-board/101) |
 
 ## Offene Entscheidungen
 
 | Nr. | Frage | Empfehlung | Hält auf |
 | --- | --- | --- | --- |
-| F1 | Darf der Nutzer am Handy, was heute nur das Fenster am Rechner darf: Autopilot schalten, mergen, Konto wählen? | Ja, je Recht einzeln am Rechner freizugeben (ADR 0053). Agenten weiterhin nie. Anmelden eines Kontos bleibt am Rechner, bis mehrere-konten/28 geklärt ist | A1, A6, A7 |
+| F1 | Darf der Nutzer am Handy, was heute nur das Fenster am Rechner darf: Autopilot schalten, mergen, Konto wählen? | Ja, je Recht einzeln am Rechner freizugeben (ADR 0053), das Mergen zuletzt, weil es sich schlecht zurücknehmen lässt. Agenten weiterhin nie. Anmelden eines Kontos bleibt am Rechner, bis mehrere-konten/28 geklärt ist | A1, A6, A7 |
 | F2 | Bleibt Git Pflicht für Agentenaufträge (ADR 0024)? | Nein für Ordner ohne Git. Dort arbeitet höchstens ein schreibender Umsetzer zugleich, bis es getrennte Kopien gibt | A8 |
 | F3 | Was ersetzt ohne Git den Pull Request? | Die lokale Akte unter `.minimap/pull-requests/` ohne Branch, wie im Plan [Backlog](backlog.md) | A7, A8 |
 | F4 | Delegiert der Hauptchat (#28) oder zieht der Umsetzer selbst? | Der Umsetzer zieht. Der Hauptchat ist die Inbox: Er nimmt an, schreibt Tickets und berichtet | A6, A10 |
@@ -42,17 +42,19 @@ Quelle aller Anforderungen: der Nutzer, 1. Januar 2027. Stand gelesen auf `main`
 
 Zuerst der Kern des Ablaufs, dann die Ränder. Ein Ticket kommt in die Auftragsliste, sobald es umsetzbar ist.
 
-1. **Finden:** agenten-zugriff/79 und die knappe Katalogsuche. Im Bau.
-2. **Ordnen:** 541, die Folge einzelner Tickets im Kern. Braucht die Ablage vom Solution Architekten.
-3. **Eingeben:** 540, Tickets am Handy schreiben. Braucht einen Entwurf von UX, zusammen mit 314.
-4. **Sehen und ordnen am Handy:** 314 mit „Als Nächstes“.
+1. **Finden:** agenten-zugriff/79 und die knappe Katalogsuche (remote-control/460, mit Fork #15 agent-experience/03). Gebaut in Fork #45, in Prüfung.
+2. **Ordnen:** workflow-board/101, die Folge einzelner Tickets im Kern. Braucht die Ablage vom Solution Architekten.
+3. **Sehen und ordnen am Handy:** 314 mit „Als Nächstes“. Nützt sofort, auch wenn Tickets noch am Rechner entstehen.
+4. **Eingeben:** 540, Tickets am Handy schreiben. Ein gemeinsamer Entwurf von UX mit 314, getrennt gebaut.
 5. **Ziehen und schalten:** always-on-agents/32, 34 und ihr Teil am Handy. Nach F1, in Dateien von Codex.
 6. **Freigeben:** 322 und die Freigabe des Entwurfs. Nach F1.
 7. **Ohne Git:** lokale Akte und getrennte Kopien. Nach F2 und F3.
 8. **Team:** delivery-system/14 bis 18 (Fork #14) zeigen Rollen, Fortschritt und Pause. Setzt auf 2 bis 5 auf.
 9. **Konten und Agenten:** mehrere-konten/28, dann Liste und Wahl; agents-actors-and-personas/75, 77.
 
-Dauerbetrieb (510, 366) gehört zu 0.1.0 und damit zur Integration; die Factory am Handy braucht ihn, baut ihn aber nicht.
+Den Dauerbetrieb (510, 366) braucht die Factory am Handy ebenfalls; wer ihn baut, klärt die Integration.
+
+Die Factory selbst, ihre Einrichtung, Subfactories und Übergaben plant das Delivery System (delivery-system/37 bis 46, Branch `delivery-system/s-work-backlog-factory`). Dieser Plan behält, was am Handy geschieht: Tickets sehen, ordnen, schreiben, schalten und freigeben.
 
 ## Grenzen
 
@@ -67,4 +69,4 @@ Dauerbetrieb (510, 366) gehört zu 0.1.0 und damit zur Integration; die Factory 
 | G1 | offen | Der Nutzer bestätigt „Fertig, wenn“ |
 | G3 | offen | F1 bis F4 entschieden |
 | G4 | offen | Clickdummy zu 540 und 314 |
-| G5 | offen | Ablage der Ticketfolge geklärt (541) |
+| G5 | offen | Ablage der Ticketfolge geklärt (workflow-board/101) |

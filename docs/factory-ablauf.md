@@ -55,7 +55,7 @@ Die Regeln für einen ganzen Pull Request stehen in [DEFINITION_OF_READY.md](../
 
 ## 3. Auftragsliste
 
-Eine geordnete Liste für alle Factories, oben das Nächste. Je Zeile: Ticket, Nutzen in einem Satz, Basis, nötiges Betriebssystem, Umsetzer. Nur die Inbox ordnet sie, nach dem Vorrang des Nutzers:
+Eine geordnete Liste für alle Factories, oben das Nächste. Je Zeile: Ticket, Nutzen in einem Satz, Basis, nötiges Betriebssystem, Umsetzer. Nur die Inbox schreibt sie, damit es eine Folge gibt und nicht zwei. Ziele und Pakete ordnet das Produkt mit dem Nutzer, neue Tickets ordnet die Inbox nach diesem Vorrang ein und fragt im Zweifel:
 
 1. Datenverlust, Sicherheit, Nutzer blockiert
 2. Was der Nutzer ausdrücklich vorzieht (**Fastlane**)
@@ -71,28 +71,32 @@ Solange Minimap keine Liste über mehrere Features führt, liegt sie als gemeins
 
 Ein Umsetzer nimmt das oberste Ticket, das frei ist und das er auf seinem Rechner belegen kann. Überspringt er eines, sagt er warum. Er hat höchstens eines in Arbeit.
 
-Der Push entscheidet, wer es hat. Der erste Commit setzt im Ticket `**Status:** claimed`; der Befehl scheitert, wenn es den Branch schon gibt:
+Der Push entscheidet, wer es hat. Der Umsetzer beginnt auf dem neuesten `main`, setzt im Ticket `**Status:** claimed` und schiebt diesen eigenen Commit hoch:
 
 ```bash
 B=ticket/<bereich>-<nn>
-git push --force-with-lease=refs/heads/$B: origin HEAD:refs/heads/$B
+git push origin HEAD:refs/heads/$B
 ```
 
-Abgelehnt heißt: schon vergeben, das nächste nehmen. Für das nächste Ticket braucht niemand einen neuen Auftrag. Was die eigene Session darf (pushen, Entwürfe öffnen), gibt der Nutzer ihr einmal frei.
+Liegt auf dem Branch schon ein anderer Commit, lehnt Git ab: vergeben, das nächste nehmen. Bricht die Verbindung ab, zeigt `git ls-remote origin refs/heads/$B`, ob dort der eigene Commit steht. Danach meldet der Umsetzer es der Inbox, die ihn in die Liste einträgt. Im Zweifel gilt der Branch, nicht die Liste. Für das nächste Ticket braucht niemand einen neuen Auftrag. Was die eigene Session darf (pushen, Entwürfe öffnen), gibt der Nutzer ihr einmal frei.
 
 ## 5. Liefern
 
 - Bauen nach `implement-ticket`, ein Pull Request je Ticket, als Entwurf gegen `main`. Hängen Tickets eng zusammen, nennt die Liste sie als ein Paket.
-- Jemand, der nicht gebaut hat, prüft einmal. Die Kriterien tragen Belege, das Ticket steht in der Prüfspalte.
+- Jemand, der nicht gebaut hat, prüft einmal. Geht es um Rechte, Zugangsdaten, Datenverlust oder Schreiber an einer Session, prüft jemand mit genau diesem Auftrag. Die Kriterien tragen Belege, das Ticket steht in der Prüfspalte.
+- Der Pull Request nennt unter „Von Hand prüfen“ einen kurzen Weg, auf dem der Nutzer das Ergebnis selbst sieht.
+- CI ist knapp: Pushes bündeln, die volle CI erst, wenn das Ticket fertig ist.
 - Der Umsetzer meldet Pull Request, Commit und was nicht geprüft ist, und nimmt danach das nächste. Befunde zu seiner Lieferung gehen vor.
-- Die Inbox streicht das Ticket aus der Liste und sagt dem Nutzer, was er jetzt ansehen kann.
+- Die Inbox streicht das Ticket aus der Liste und legt dem Nutzer Zusammengehöriges gebündelt zur Abnahme vor.
 
 ## 6. Stocken
 
 Fehlt unterwegs eine Entscheidung, stellt der Umsetzer genau eine Frage mit Empfehlung, baut alles Unabhängige fertig, sichert und nimmt das nächste Ticket. Die Inbox holt die Antwort und ordnet das Ticket wieder oben ein.
 
+Schweigt ein Umsetzer, also 24 Stunden ohne Push und Meldung, fragt die Inbox nach. Nach weiteren 24 Stunden gibt sie das Ticket frei. Der Branch bleibt; wer übernimmt, arbeitet darauf weiter und sagt es der Inbox.
+
 Wartet die Prüfung auf mehr Pull Requests, als Umsetzer arbeiten, hilft ein freier Umsetzer beim Prüfen, statt Neues zu beginnen. Sonst wächst nur der Stapel.
 
 ## Was gleich bleibt
 
-Freigaben gibt nur der Nutzer, in der Session, die handelt. Ein Ticket, eine Nachricht oder ein Platz in der Liste ersetzt sie nicht. Große Vorhaben in Paketen über mehrere Rechner führt weiter der Skill `factory`; die Phasen und Gates stehen im [Wertstrom](wertstrom.md).
+Hat eine laufende Session einen Startprompt, der Aufträge anders verteilt, gilt dieser, bis der Nutzer ihr den neuen Ablauf nennt. Freigaben gibt nur der Nutzer, in der Session, die handelt. Ein Ticket, eine Nachricht oder ein Platz in der Liste ersetzt sie nicht. Große Vorhaben in Paketen über mehrere Rechner führt weiter der Skill `factory`; die Phasen und Gates stehen im [Wertstrom](wertstrom.md).

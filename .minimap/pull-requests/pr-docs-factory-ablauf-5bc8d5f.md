@@ -46,7 +46,7 @@ flowchart LR
 ## Tickets
 
 - `.scratch/remote-control/issues/540-tickets-am-handy-schreiben.md` · neu, in Triage
-- `.scratch/remote-control/issues/541-folge-einzelner-tickets.md` · neu, in Triage
+- `.scratch/workflow-board/issues/101-folge-einzelner-tickets.md` · neu, in Triage
 
 ## Von Hand prüfen
 
@@ -56,8 +56,8 @@ flowchart LR
 ## Offen
 
 - Vier Entscheidungen des Nutzers, F1 bis F4 im Plan.
-- Gegenlesen durch Delivery System (Ablauf), Produkt (Reihenfolge), UX (540) und Architektur (541).
-- Die Auftragsliste liegt erst im Kanal, wenn der Delivery Manager das Dokument dort anlegt.
+- Gegengelesen von Produkt, Delivery Manager und Delivery System, Punkte eingearbeitet. UX (540 mit 314) und Architektur (Ablage der Folge) stehen aus.
+- Der Ablauf soll ins Delivery System übergehen, sobald dessen Version 1.4 in `main` ist.
 - Was heute geht, ist im Code gelesen, nicht ausprobiert.
 
 ## Änderungen
@@ -66,7 +66,7 @@ flowchart LR
 <summary>Für Reviewer</summary>
 
 - Nur Doku, Plan und Tickets; kein Code.
-- Der Befehl zum Nehmen eines Tickets ist in einem Wegwerf-Repository geprobt: Der zweite Push auf denselben Branch wird abgelehnt, auch als Nachfolger.
+- Der Befehl zum Nehmen eines Tickets ist in einem Wegwerf-Repository geprobt: Ein zweiter Push mit einem anderen Commit auf denselben Branch wird abgelehnt.
 - `AGENTS.md` verweist mit einem Absatz auf den Ablauf.
 
 </details>
