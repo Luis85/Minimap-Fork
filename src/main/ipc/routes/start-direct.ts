@@ -1,7 +1,7 @@
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { CLOUD_SHELL_PREFIX } from '../../../shared/terminal/shell-name'
 import { isCloudRequest } from '../../../shared/sessions/cloud'
-import type { cloudTerminal } from './cloud-terminal'
+import type { cloudTerminal } from '../../cli-calls'
 import { gitFolder } from '../../../shared/git/worktrees'
 import { sameFolder } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
@@ -60,11 +60,17 @@ async function reserveDirect(
   direct: DirectParts,
   root: AbsolutePath,
   cwd: AbsolutePath,
-  page: WindowConnection,
+  worktrees: ShellDependencies['worktrees'],
+  cloud: Input['cloud'],
   owner: CheckoutWriter,
   handoff?: Transfer
 ) {
   if (handoff) return { value: undefined }
+  // Status und Diff lesen nur beim Anbieter. Aufräumen muss bis zum Ende der CLI warten.
+  if (cloud?.kind === 'codex-status' || cloud?.kind === 'codex-diff') {
+    const hold = await worktrees.reserveWorktreeShell(cwd)
+    return hold ? { value: hold } : unavailable
+  }
   const result = await direct.nativeSessions.claimWriter(root, cwd, { ...owner, attended: true })
   if ('reason' in result) return result.reason === 'missing-folder' ? missing : unavailable
   return result
@@ -145,7 +151,7 @@ export async function startDirect(
     const agent = input.instanceId
     const canShare = () => started && parts.terminals.shellsOf(page).some((s) => s.shellId === shellId && !s.ended)
     const owner: CheckoutWriter = { kind: 'direct', label: shellId, canShare }
-    const reservation = await reserveDirect(direct, root, cwd, page, owner, handoff)
+    const reservation = await reserveDirect(direct, root, cwd, parts.worktrees, input.cloud, owner, handoff)
     if ('reason' in reservation) return reservation
     use = reservation.value
     const reply = await launch()

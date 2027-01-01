@@ -1,13 +1,13 @@
 import { posix, win32 } from 'node:path'
-import { cloudCall } from '../../../shared/cli-calls/cloud'
-import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import { stopReasonOf } from '../../../shared/cli-calls/types'
-import type { CloudAction } from '../../../shared/sessions/cloud'
-import { callPreparation } from '../../cli-calls'
-import type { CallPrograms } from '../../ports/agent-cli'
-import type { TerminalCommand } from '../../ports/agent-provider'
-import type { HostPlatform } from '../../ports/host-platform'
-import type { NativeReply } from '../../ports/native-agent-provider'
+import { cloudCall } from '../../shared/cli-calls/cloud'
+import { launchEnvironment } from '../../shared/cli-calls/environment'
+import { stopReasonOf } from '../../shared/cli-calls/types'
+import type { CloudAction } from '../../shared/sessions/cloud'
+import { callPreparation } from './prepare'
+import type { CallPrograms } from '../ports/agent-cli'
+import type { TerminalCommand } from '../ports/agent-provider'
+import type { HostPlatform } from '../ports/host-platform'
+import type { NativeReply } from '../ports/native-agent-provider'
 
 interface CloudParts {
   programs: CallPrograms

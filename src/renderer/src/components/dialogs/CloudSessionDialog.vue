@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { cloudTarget } from '../../sessions/cloud-target'
+import { cloudTarget, cloudProblem } from '../../sessions/cloud-target'
 import { isCallRefusal } from '../../../../shared/cli-calls/types'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { isCloudRequest, type CloudAction } from '../../../../shared/sessions/cloud'
 import { useMessages } from '../../composables/use-i18n'
 import { useCloudStart } from '../../composables/use-direct-start'
 import AppIcon from '../ui/AppIcon.vue'
+import LoadingNotice from '../ui/LoadingNotice.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 /** Eine getrennte Eingabe verhindert, dass ein lokaler Entwurf oder eine Vorlage beim Wechsel in die Cloud gelangt. */
@@ -18,13 +19,13 @@ const environment = ref('')
 const branch = ref('')
 const task = ref('')
 const url = ref('')
-const prompt = ref('')
+// Beim Umschalten wartet jeder Entwurf auf seinen eigenen Anbieter.
+const drafts = reactive({ codex: '', claude: '' })
+const provider = computed(() => (kind.value.startsWith('codex-') ? 'codex' : 'claude'))
 const pending = ref(false)
 const unknown = ref(false)
 const refused = ref<string>()
-watch(kind, () => {
-  refused.value = undefined
-})
+const locked = computed(() => pending.value || unknown.value)
 const starts = computed(() => kind.value === 'codex-start' || kind.value === 'claude-start')
 const attach = computed(() => kind.value === 'claude-attach')
 
@@ -35,28 +36,38 @@ const request = computed(() => ({
     url: url.value,
     task: task.value
   }),
-  instanceId: kind.value.startsWith('codex-') ? 'codex' : 'claude',
-  prompt: starts.value ? prompt.value : ''
+  instanceId: provider.value,
+  prompt: starts.value ? drafts[provider.value] : ''
 }))
 const valid = computed(() => {
   const { instanceId, prompt, cloud } = request.value
   return isCloudRequest(instanceId, prompt, cloud)
 })
-const filled = computed(() => {
-  if (attach.value) return !!url.value
-  if (!starts.value) return !!task.value
-  return !!prompt.value && (kind.value === 'claude-start' || (!!environment.value && !!branch.value))
+const problem = computed(() => (valid.value ? undefined : cloudProblem(request.value.cloud, request.value.prompt)))
+
+watch(request, () => {
+  refused.value = undefined
 })
 
+function field(name: string) {
+  const invalid = problem.value === name
+  return {
+    required: true,
+    readonly: locked.value,
+    'aria-invalid': invalid,
+    'aria-errormessage': invalid ? 'cloud-problem' : undefined
+  }
+}
+
 async function submit() {
-  if (pending.value || unknown.value || !valid.value) return
+  if (locked.value || !valid.value) return
   refused.value = undefined
   pending.value = true
   const reply = await start(request.value).catch(() => undefined)
   pending.value = false
   // Die Antwort bestätigt nur das lokale Terminal. Fehlende Bestätigung löst keinen zweiten Versand aus.
   if (reply && 'value' in reply) emit('opened')
-  else if (reply && reply.reason !== 'unavailable') {
+  else if (reply && reply.reason !== 'unknown') {
     refused.value = isCallRefusal(reply.reason) ? t.value.failures.refusals[reply.reason] : words.value[reply.reason]
   } else unknown.value = true
 }
@@ -66,6 +77,7 @@ async function submit() {
   <ModalDialog
     class="modal-dialog form-dialog cloud-session"
     aria-labelledby="cloud-title"
+    aria-describedby="cloud-account"
     :busy="pending"
     @close="emit('cancel')"
   >
@@ -84,7 +96,7 @@ async function submit() {
     <div class="cloud-fields">
       <label class="field">
         <span class="caption">{{ words.action }}</span>
-        <select v-model="kind" autofocus :disabled="pending">
+        <select v-model="kind" aria-describedby="cloud-instructions" autofocus :disabled="locked">
           <option value="codex-start">{{ words.codexStart }}</option>
           <option value="codex-status">{{ words.codexStatus }}</option>
           <option value="codex-diff">{{ words.codexDiff }}</option>
@@ -92,40 +104,47 @@ async function submit() {
           <option value="claude-attach">{{ words.claudeAttach }}</option>
         </select>
       </label>
+      <p id="cloud-instructions" class="hint" role="status">{{ words.instructions[kind] }}</p>
       <template v-if="kind === 'codex-start'">
         <label class="field">
           <span class="caption">{{ words.environment }}</span>
-          <input v-model="environment" type="text" autocomplete="off" :readonly="pending" />
+          <input
+            v-model="environment"
+            v-bind="field('environment')"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+          />
         </label>
         <label class="field">
           <span class="caption">{{ words.branch }}</span>
-          <input v-model="branch" type="text" autocomplete="off" :readonly="pending" />
+          <input v-model="branch" v-bind="field('branch')" type="text" autocomplete="off" spellcheck="false" />
         </label>
       </template>
       <label v-if="starts" class="field">
         <span class="caption">{{ words.prompt }}</span>
-        <textarea v-model="prompt" rows="4" :readonly="pending"></textarea>
+        <textarea v-model="drafts[provider]" v-bind="field(kind)" rows="4"></textarea>
       </label>
       <label v-else-if="attach" class="field">
         <span class="caption">{{ words.url }}</span>
-        <input v-model="url" type="url" autocomplete="off" :readonly="pending" />
+        <input v-model="url" v-bind="field('url')" type="text" autocomplete="off" spellcheck="false" />
       </label>
       <label v-else class="field">
         <span class="caption">{{ words.task }}</span>
-        <input v-model="task" type="text" autocomplete="off" :readonly="pending" />
+        <input v-model="task" v-bind="field('task')" type="text" autocomplete="off" spellcheck="false" />
       </label>
-      <p class="hint">{{ words.transfer }}</p>
-      <p v-if="starts" class="hint">{{ words.result }}</p>
+      <p id="cloud-account" class="hint">{{ words.transfer }}</p>
       <p v-if="unknown" role="alert" class="error">{{ words.unknown }}</p>
       <p v-else-if="refused" role="alert" class="error">{{ refused }}</p>
-      <p v-else-if="filled && !valid" role="status" class="error">{{ words.invalid }}</p>
+      <p v-else-if="problem" id="cloud-problem" role="alert" class="error">{{ words.invalid[problem] }}</p>
     </div>
     <div class="actions">
+      <LoadingNotice v-if="pending" class="dialog-note" :label="words.pending" />
       <button type="button" class="button quiet" :disabled="pending" @click="emit('cancel')">
-        {{ t.sessionDialogs.cancel }}
+        {{ unknown ? t.sessionDialogs.closeDialog : t.sessionDialogs.cancel }}
       </button>
-      <button type="button" class="button primary" :disabled="pending || unknown || !valid" @click="submit">
-        {{ starts ? words.submit : attach ? words.attach : words.read }}
+      <button type="button" class="button primary" :disabled="locked || !valid" @click="submit">
+        {{ words.run[kind] }}
       </button>
     </div>
   </ModalDialog>
@@ -134,9 +153,17 @@ async function submit() {
 <style scoped>
 .cloud-session {
   width: min(520px, calc(100vw - 24px));
+  overflow: hidden;
+}
+
+.cloud-session[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .cloud-fields {
+  min-height: 0;
+  overflow: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;

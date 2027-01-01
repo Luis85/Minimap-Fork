@@ -23,16 +23,39 @@ export const sessionDialogs = {
     environment: 'Kennung der Codex-Umgebung',
     branch: 'Branch im entfernten Repository',
     task: 'Kennung des Codex-Auftrags',
-    url: 'Adresse der Session auf claude.ai/code',
+    url: 'Kennung oder Webadresse der Claude-Session',
     prompt: 'Auftrag für die Cloud',
-    transfer:
-      'Die CLI überträgt deine Eingaben an den gewählten Anbieter. Es gilt das Standardkonto der CLI. Prüfe vorab Konto, Tarif und Projektfreigabe.',
-    result: 'Die Antwort erscheint im Terminal. Prüfe in der Webapp, ob der Auftrag angekommen ist.',
-    invalid: 'Prüfe die Eingaben. Verwende für eine bestehende Claude-Session die Aktion „Verbinden“.',
-    submit: 'Auftrag senden',
-    read: 'Abrufen',
-    attach: 'Verbinden',
-    unknown: 'Die Übergabe ist unklar. Prüfe vor einem erneuten Versuch die Webapp und die Anmeldung der CLI.'
+    transfer: 'Die CLI verwendet ihr Standardkonto. Prüfe vor dem Senden Konto, Tarif und Projektfreigabe.',
+    instructions: {
+      'codex-start':
+        'Codex verwendet den veröffentlichten Branch. Lokale Änderungen fehlen dort. Bewahre die Auftragskennung aus dem Terminal auf.',
+      'codex-status':
+        'Die Auftragskennung steht in der Terminalausgabe des Codex-Starts. Den Status siehst du im Terminal.',
+      'codex-diff':
+        'Gib die Kennung aus der Terminalausgabe des Codex-Starts ein. Der Vergleich ändert keine lokalen Dateien.',
+      'claude-start': 'Claude startet den Auftrag im Web. Prüfe dort, ob er angekommen ist.',
+      'claude-attach': 'Kopiere die Adresse aus Claude Code im Web oder gib die Session-Kennung ein.'
+    },
+    invalid: {
+      environment: 'Gib die Kennung der Codex-Umgebung ein. Leerzeichen sind nicht erlaubt.',
+      branch: 'Gib einen gültigen Git-Branch an, zum Beispiel main oder arbeit/123.',
+      task: 'Gib nur die Codex-Auftragskennung ein, zum Beispiel task_123.',
+      url: 'Verwende session_…, cse_… oder eine Adresse auf https://claude.ai/code/ ohne Zusätze.',
+      'codex-start': 'Prüfe den Auftrag auf Steuerzeichen und die Länge von höchstens 12.000 Zeichen.',
+      'claude-start':
+        'Gib einen Auftrag mit höchstens 12.000 Zeichen ein. Für eine Session-Kennung oder Adresse wähle „Verbinden“.'
+    },
+    run: {
+      'codex-start': 'An Codex senden',
+      'codex-status': 'Status abrufen',
+      'codex-diff': 'Änderungen anzeigen',
+      'claude-start': 'An Claude senden',
+      'claude-attach': 'Mit Claude verbinden'
+    },
+    pending: 'Terminal wird geöffnet …',
+    cancelled: 'Ordnerwahl abgebrochen. Du kannst einen anderen Ordner wählen.',
+    unavailable: 'Cloud-Aufruf nicht verfügbar. Prüfe die Installation und Anmeldung der CLI.',
+    unknown: 'Die Übergabe ist unklar. Prüfe die Webapp, bevor du den Auftrag erneut sendest.'
   },
   newSession: {
     unsupportedStudio: 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',

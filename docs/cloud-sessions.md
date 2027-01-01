@@ -180,8 +180,11 @@ Ticketaktionen bleibt der Start lokal. Minimap übernimmt weder den lokalen Entw
 - **Codex Cloud** benötigt für einen neuen Auftrag die Kennung der vom Nutzer eingerichteten Codex-Umgebung,
   den bereits veröffentlichten Branch und den Auftrag. Die Kennung des Ergebnisses aus dem Terminal aufheben.
   Über denselben Dialog lassen sich mit der Auftragskennung Status oder Diff abrufen.
-- **Claude Code im Web** nimmt einen neuen Auftrag oder zum Verbinden eine vorhandene Adresse der Form
-  `https://claude.ai/code/session_…` an. Das interaktive Terminal bleibt für die Bedienung der CLI zuständig.
+- **Claude Code im Web** nimmt einen neuen Auftrag entgegen. Zum Verbinden gib eine Sitzungskennung
+  (`session_…` oder `cse_…`) oder die zugehörige Adresse unter `https://claude.ai/code/` ein.
+
+Jede Aktion startet auf ausdrücklichen Wunsch ein CLI-Terminal. Ein gespeicherter Cloud-Verweis
+allein startet weder einen Prozess noch eine Hintergrundabfrage.
 
 Voraussetzung ist eine installierte CLI, deren Hilfe die Cloud-Funktion anbietet. Minimap verwendet den
 geerbten Konfigurationsordner des jeweiligen CLI-Standardkontos. API-Schlüssel aus Umgebungsvariablen

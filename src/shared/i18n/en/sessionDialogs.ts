@@ -21,16 +21,37 @@ export const sessionDialogs: SessionDialogsMessages = {
     environment: 'Codex environment ID',
     branch: 'Remote repository branch',
     task: 'Codex task ID',
-    url: 'Session URL on claude.ai/code',
+    url: 'Claude session ID or web address',
     prompt: 'Cloud task',
-    transfer:
-      'The CLI sends your input to the selected provider using its default account. Check the account, plan and project permissions first.',
-    result: 'The response appears in the terminal. Check the web app to confirm that the task was received.',
-    invalid: 'Check the fields. To use an existing Claude session, select Connect.',
-    submit: 'Send task',
-    read: 'Fetch',
-    attach: 'Connect',
-    unknown: 'The handoff is uncertain. Check the web app and CLI sign-in before trying again.'
+    transfer: 'The CLI uses its default account. Check the account, plan and project permissions before sending.',
+    instructions: {
+      'codex-start':
+        'Codex uses the published branch. Local changes stay on this computer. Save the task ID from the terminal.',
+      'codex-status':
+        'Find the task ID in the terminal output from the Codex launch. The status appears in the terminal.',
+      'codex-diff': 'Enter the task ID from the Codex launch output. Viewing changes leaves local files untouched.',
+      'claude-start': 'Claude starts the task on the web. Check the web app to confirm it was received.',
+      'claude-attach': 'Copy the address from Claude Code on the web or enter the session ID.'
+    },
+    invalid: {
+      environment: 'Enter the Codex environment ID without spaces.',
+      branch: 'Enter a valid Git branch such as main or work/123.',
+      task: 'Enter only the Codex task ID, such as task_123.',
+      url: 'Use session_…, cse_… or a URL on https://claude.ai/code/ without extra parameters.',
+      'codex-start': 'Check for control characters and keep the task within 12,000 characters.',
+      'claude-start': 'Enter a task of up to 12,000 characters. For a session ID or address, choose Connect.'
+    },
+    run: {
+      'codex-start': 'Send to Codex',
+      'codex-status': 'Check status',
+      'codex-diff': 'Show changes',
+      'claude-start': 'Send to Claude',
+      'claude-attach': 'Connect to Claude'
+    },
+    pending: 'Opening terminal…',
+    cancelled: 'Folder selection cancelled. You can choose a different folder.',
+    unavailable: 'Cloud action unavailable. Check that the CLI is installed and signed in.',
+    unknown: 'The handoff is uncertain. Check the web app before sending the task again.'
   },
   newSession: {
     unsupportedStudio: 'Studio feedback requires a Claude Code background terminal session.',

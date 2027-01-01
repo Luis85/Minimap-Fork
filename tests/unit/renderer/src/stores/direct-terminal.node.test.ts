@@ -1,5 +1,6 @@
+import { usePersonalTargetStore } from '@src/renderer/src/stores/personal-target'
 import { createPinia, setActivePinia } from 'pinia'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import { shell } from '@src/shared/contract/shell'
 import { targets } from '@src/shared/provider-settings'
@@ -48,4 +49,17 @@ it('behält das Ergebnis des Cloud-Terminals auch nach erfolgreichem Ende', asyn
   await shells.attachAgent({ shellId: id, folder: '/repo', agent: 'codex' })
   shells.exited(id, { kind: 'exited', code: 0, beforeOutput: false, killed: false })
   expect(shells.byId(id)?.state).toBe('ended')
+})
+
+it('unterscheidet die abgebrochene Ordnerwahl von einer fehlenden Antwort', async () => {
+  setActivePinia(createPinia())
+  const store = useShellsStore()
+  const request = { instanceId: 'claude', prompt: 'Lies', cloud: { kind: 'claude-start' } } as const
+  vi.spyOn(usePersonalTargetStore(), 'destination').mockResolvedValueOnce(null)
+  expect(await store.startAgent(request)).toEqual({ reason: 'cancelled' })
+  expect(fakeApi().shell.startAgent).not.toHaveBeenCalled()
+  fakeApi().answer(shell.startAgent, () => {
+    throw new Error('Antwort fehlt')
+  })
+  expect(await store.startAgent(request)).toEqual({ reason: 'unknown' })
 })

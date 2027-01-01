@@ -100,7 +100,9 @@ function keptStart(folder: string, root: string | undefined): ShellStart | undef
 /** Der direkte Start einer CLI: Er steht, oder ein Grund mit eigenem Wort (cli-aufrufe/53), sonst `unavailable`. */
 export type DirectStart =
   | { value: true }
-  | Refused<CallRefusal | 'unavailable' | 'permission-required' | 'no-folder' | 'no-environment'>
+  | Refused<
+      CallRefusal | 'cancelled' | 'unknown' | 'unavailable' | 'permission-required' | 'no-folder' | 'no-environment'
+    >
 const notStarted = { reason: 'unavailable' } as const
 
 export const useShellsStore = defineStore('shells', () => {
@@ -246,7 +248,7 @@ export const useShellsStore = defineStore('shells', () => {
   }): Promise<DirectStart> {
     const { name, folder, instanceId, prompt } = input
     const choice = folder ? undefined : await usePersonalTargetStore().destination()
-    if (choice === null) return notStarted
+    if (choice === null) return input.cloud ? { reason: 'cancelled' } : notStarted
     const location = choice && choice.path !== environment.environment?.path ? { worktree: choice.path } : {}
     const result = await api.shell
       .startAgent({
@@ -257,9 +259,10 @@ export const useShellsStore = defineStore('shells', () => {
         ...(folder && { folder })
       })
       .catch(() => undefined)
-    if (!result) return notStarted
+    if (!result) return input.cloud ? { reason: 'unknown' } : notStarted
     if ('reason' in result) return input.cloud || isCallRefusal(result.reason) ? { reason: result.reason } : notStarted
-    return (await attachAgent(result.value, name, folder)) ? { value: true } : notStarted
+    await attachAgent(result.value, name, folder)
+    return { value: true }
   }
   async function attachAgent(
     result: { shellId: string; folder: string; agent: string },

@@ -14,7 +14,7 @@ export const cloudAction = v.variant('kind', [
   v.strictObject({ kind: v.literal('claude-start') }),
   v.strictObject({
     kind: v.literal('claude-attach'),
-    url: v.pipe(v.string(), v.regex(/^https:\/\/claude\.ai\/code\/session_[a-zA-Z0-9_-]{1,160}$/))
+    url: v.pipe(v.string(), v.regex(/^(?:https:\/\/claude\.ai\/code\/)?(?:session|cse)_[a-zA-Z0-9_-]{1,160}$/))
   })
 ])
 export type CloudAction = v.InferOutput<typeof cloudAction>
@@ -25,5 +25,5 @@ export function isCloudRequest(instanceId: string, prompt: string, cloud: CloudA
   if (cloud.kind !== 'claude-start' && cloud.kind !== 'codex-start') return prompt === ''
   const text = prompt.trim()
   if (!text || prompt.length > 12000 || /[\p{Cc}]/u.test(prompt.replace(/[\t\r\n]/g, ''))) return false
-  return cloud.kind === 'codex-start' || !/^(?:-|session_|(?:https?:\/\/)?claude\.ai\/code\/)/i.test(text)
+  return cloud.kind === 'codex-start' || !/^(?:-|session_|cse_|(?:https?:\/\/)?claude\.ai\/code\/)/i.test(text)
 }

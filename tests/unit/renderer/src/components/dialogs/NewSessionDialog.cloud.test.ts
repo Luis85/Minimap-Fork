@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
@@ -86,12 +87,14 @@ it('verbindet eine Claude-Adresse nur nach Wahl von Verbinden', async () => {
 
 it('lässt einen unklaren Claude-Start offen und sendet nicht erneut', async () => {
   const { wrapper, cloud, send, button } = await openCloud()
-  send.mockResolvedValue({ reason: 'unavailable' })
+  send.mockResolvedValue({ reason: 'unknown' })
   await cloud.get('select').setValue('claude-start')
   await cloud.get('textarea').setValue('Lies')
   await button.trigger('click')
   await flushPromises()
   expect(cloud.get('[role=alert]').text()).toBe(de.sessionDialogs.cloud.unknown)
+  expect(cloud.get('select').element.disabled).toBe(true)
+  expect(cloud.get('textarea').element.readOnly).toBe(true)
   expect(button.attributes('disabled')).toBeDefined()
   await button.trigger('click')
   expect(send).toHaveBeenCalledExactlyOnceWith({
@@ -135,7 +138,7 @@ it('zeigt eine eindeutige Absage der CLI und lässt die andere Aktion zu', async
   wrapper.unmount()
 })
 
-it.each(['permission-required', 'no-environment', 'no-folder'] as const)(
+it.each(['permission-required', 'no-environment', 'no-folder', 'cancelled', 'unavailable'] as const)(
   'zeigt %s als eindeutige Absage',
   async (reason) => {
     const { wrapper, cloud, send, button } = await openCloud()
@@ -149,3 +152,74 @@ it.each(['permission-required', 'no-environment', 'no-folder'] as const)(
     wrapper.unmount()
   }
 )
+
+it('behält beim Wechsel die Entwürfe der Anbieter getrennt', async () => {
+  const { wrapper, cloud, send, button } = await openCloud()
+  const select = cloud.get('select')
+  await cloud.get('textarea').setValue('Nur für Codex')
+  await select.setValue('claude-start')
+  expect(cloud.get('textarea').element.value).toBe('')
+  expect(button.attributes('disabled')).toBeDefined()
+  await cloud.get('textarea').setValue('Nur für Claude')
+  await select.setValue('codex-start')
+  expect(cloud.get('textarea').element.value).toBe('Nur für Codex')
+  await select.setValue('claude-start')
+  expect(button.text()).toBe(de.sessionDialogs.cloud.run['claude-start'])
+  await button.trigger('click')
+  expect(send).toHaveBeenCalledExactlyOnceWith({
+    instanceId: 'claude',
+    prompt: 'Nur für Claude',
+    cloud: { kind: 'claude-start' }
+  })
+  wrapper.unmount()
+})
+
+it('zeigt den Eingabefehler am betroffenen Feld und entfernt ihn nach der Korrektur', async () => {
+  const { wrapper, cloud } = await openCloud()
+  const [id, branch] = cloud.findAll('input')
+  await id!.setValue('env_4')
+  await branch!.setValue('ungültig..branch')
+  expect(branch!.attributes('aria-invalid')).toBe('true')
+  expect(branch!.attributes('aria-errormessage')).toBe(cloud.get('[role=alert]').attributes('id'))
+  expect(cloud.get('[role=alert]').text()).toBe(de.sessionDialogs.cloud.invalid.branch)
+  await branch!.setValue('main')
+  expect(cloud.find('[role=alert]').exists()).toBe(false)
+  expect(branch!.attributes('aria-invalid')).toBe('false')
+  wrapper.unmount()
+})
+
+it.each(['session_abc', 'cse_abc', 'https://claude.ai/code/cse_abc'])(
+  'verwendet %s nur zum Verbinden und nie als Auftrag',
+  async (url) => {
+    const { wrapper, cloud, send, button } = await openCloud()
+    await cloud.get('select').setValue('claude-start')
+    await cloud.get('textarea').setValue(url)
+    expect(button.attributes('disabled')).toBeDefined()
+    await cloud.get('select').setValue('claude-attach')
+    await cloud.get('input').setValue(url)
+    await button.trigger('click')
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      instanceId: 'claude',
+      prompt: '',
+      cloud: { kind: 'claude-attach', url }
+    })
+    wrapper.unmount()
+  }
+)
+
+it('meldet den laufenden Terminalstart und verhindert das doppelte Absenden', async () => {
+  const { wrapper, cloud, send, button } = await openCloud()
+  const response = deferred<{ reason: 'cancelled' }>()
+  send.mockReturnValueOnce(response.promise)
+  await cloud.get('select').setValue('claude-start')
+  await cloud.get('textarea').setValue('Lies')
+  await button.trigger('click')
+  expect(cloud.get('.loading-notice').text()).toBe(de.sessionDialogs.cloud.pending)
+  await button.trigger('click')
+  expect(send).toHaveBeenCalledTimes(1)
+  response.resolve({ reason: 'cancelled' })
+  await flushPromises()
+  expect(button.attributes('disabled')).toBeUndefined()
+  expect(cloud.find('.loading-notice').exists()).toBe(false)
+  wrapper.unmount()
+})
