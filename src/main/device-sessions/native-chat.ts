@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 /**
  * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Eine
  * Antwort auf etwas Gezeigtes ist an den Stand gebunden, den das Handy zeigte. Eine Nachricht nicht (remote-control/262):
@@ -213,7 +214,7 @@ export function nativeAccess(
     const valid = () => current() && mayOrder(item, approves) && messageVersion(item) === sequence && writable()
     if (!valid()) return enqueue(message)
     if (!resting()) return startWith(message, options, sequence, valid)
-    const resumed = await item.resume()
+    const resumed = await sessionControl.resume('native', item)
     if ('reason' in resumed) return receipt(resumed)
     const version = messageVersion(item)
     const still = () =>

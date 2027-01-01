@@ -40,7 +40,8 @@ export function createNativeConversation(
   index?: NativeIndex,
   access?: NativeAccess,
   observe?: NativeObserver,
-  sessions?: Pick<SessionEventSource, 'watchNative'>
+  sessions?: Pick<SessionEventSource, 'watchNative'>,
+  service?: import('./session-service').SessionService
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const save = () => store(entry)
@@ -154,7 +155,7 @@ export function createNativeConversation(
         folder.value.dispose()
         return
       }
-      ownership.confirmLost(before.sessionId)
+      service?.reports.recovered(before.sessionId)
       if (!writer.reserve()) {
         folder.value.dispose()
         return lost()
@@ -246,14 +247,17 @@ export function createNativeConversation(
     changed(entry.environment)
     return persist()
   }
-  async function resume(confirmLost = false): Promise<NativeReply<Conversation>> {
+  async function resume(decision?: import('./session-service').SessionDecision): Promise<NativeReply<Conversation>> {
     if (current().providerId !== provider.id) return { reason: 'unsupported' }
     if (!allowed()) return denied()
     if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
     try {
+      const id = current().sessionId
       await Promise.all([detaching, first.settled()])
-      if (confirmLost) ownership.confirmLost(current().sessionId)
+      if (!allowed()) return denied()
+      if (service && (await service.commands.settle(id, decision)) !== 'clear') return { reason: 'busy' }
+      if (!allowed() || (decision && !decision.current())) return denied()
       return await writer.bind(bindThread)
     } finally {
       binding = false
@@ -377,6 +381,7 @@ export function createNativeConversation(
   }
   return {
     entry,
+    unconfirmed: () => writer.retiring() || service?.read.get(current().sessionId)?.lifecycle === 'unclear',
     writer: writer.holder,
     permits: allowed,
     get snapshot() {

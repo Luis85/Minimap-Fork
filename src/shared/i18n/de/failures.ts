@@ -135,6 +135,14 @@ export const failures = {
     couldNotRun: (command: string) => `Minimap konnte „${command}“ nicht ausführen.`
   },
   stop: {
+    unresponsive: 'Der Chat reagiert nicht.',
+    force: 'Beenden erzwingen? Nicht gespeicherte Arbeit kann verloren gehen.',
+    unclear: 'Der vorherige Prozess lässt sich nicht prüfen.',
+    verify: 'Nur fortsetzen, wenn die alte Session wirklich beendet ist.',
+    resumeAction: 'Fortsetzen',
+    forceAction: 'Beenden erzwingen',
+    running: 'Der Chat läuft noch. Beende ihn zuerst im ursprünglichen Fenster.',
+    previous: 'Der frühere Prozess läuft noch. Anhalten?',
     detachIncomplete: 'Die Terminalverbindung ließ sich nicht vollständig trennen.'
   },
   terminal: {

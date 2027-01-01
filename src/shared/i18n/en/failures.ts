@@ -117,6 +117,14 @@ export const failures: FailuresMessages = {
     couldNotRun: (command) => `Minimap could not run "${command}".`
   },
   stop: {
+    unresponsive: 'Chat not responding.',
+    force: 'Force quit? Unsaved work may be lost.',
+    unclear: 'The previous process could not be verified.',
+    verify: 'Only resume if the previous session has ended.',
+    resumeAction: 'Resume',
+    forceAction: 'Force quit',
+    running: 'The chat is still running. Stop it in the original window first.',
+    previous: 'The earlier process is still running. Stop it?',
     detachIncomplete: 'Minimap could not fully close the terminal connection.'
   },
   terminal: {

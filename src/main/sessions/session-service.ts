@@ -1,3 +1,5 @@
+import { sessionControl, stopPrevious } from './session-control'
+import type { WindowConnection } from '../ports/connection'
 import type { PrepareTerminal } from '../ports/session-turns'
 /** Ein Dienst je Profil. Nur er übersetzt Beobachtungen in Änderungen am Register (sessions/105). */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -8,6 +10,11 @@ import type { ListedAgent } from '../ports/claude-cli'
 import type { SessionRegister } from './session-register'
 import type { SessionStart } from './session-start'
 
+export interface SessionDecision {
+  window: WindowConnection
+  current(): boolean
+  confirm(action: 'release' | 'stop' | 'force'): Promise<boolean>
+}
 export type SessionService = ReturnType<typeof createSessionService>
 export type RunService = { commands: Pick<SessionService['commands'], 'run'> }
 type Evidence = 'user' | 'provider' | 'harness' | 'process'
@@ -54,8 +61,7 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     {
       get,
       fenceFloor: book.fenceFloor,
-      writerChanged: (id, patch) => book.markWriter(id, patch),
-      confirmedLost: (id) => ended(id, 'user', 'closed')
+      writerChanged: (id, patch) => book.markWriter(id, patch)
     },
     sameWriter
   )
@@ -260,7 +266,40 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     starts.delete(get(id)?.id ?? id)
     return book.forget(id)
   }
+  /** Eine Antwort gilt nur für den Stand und das Fenster, die die Frage ausgelöst haben. */
+  function settle(id: SessionId, decision?: SessionDecision) {
+    const row = get(id)
+    if (!row || !(row.lifecycle === 'unclear' || (row.lifecycle === 'unreconciled' && row.own))) return 'clear' as const
+    function resolve(confirmed: boolean) {
+      if (!row || get(id) !== row || row.writer || ownership.occupied(id)) return 'busy' as const
+      const state = book.processState(row)
+      if (state === 'unavailable') return 'storage' as const
+      if (state === 'running') return 'running' as const
+      if (state === 'unknown' && !confirmed) return 'unclear' as const
+      if (!book.settle(row, state === 'ended' ? 'exited' : 'closed')) return 'storage' as const
+      const start = starts.get(row.id) ?? newStart(row.id)
+      start.evidence = state === 'ended' ? rank.process : rank.user
+      return 'clear' as const
+    }
+    const result = resolve(false)
+    if (!decision || !decision.current() || decision.window.kind !== 'window') return result
+    if (result === 'unclear')
+      return decision
+        .confirm('release')
+        .then((yes) => resolve(yes && decision.current() && !decision.window.isClosed()))
+    if (result !== 'running') return result
+    const signal = book.previousTerminal(row)
+    if (!signal) return result
+    return stopPrevious(
+      decision,
+      () => get(id) === row && !ownership.occupied(id),
+      signal,
+      () => resolve(false)
+    )
+  }
   const commands = {
+    ...sessionControl,
+    settle,
     begin,
     run,
     remove,
@@ -269,6 +308,12 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     rename: (id: SessionId, title: string) => book.change(id, { title })
   }
   const reports = {
+    /** Der Anbieter hat denselben aktiven Thread wieder angebunden, kein neuer Start. */
+    recovered(id: SessionId) {
+      const row = get(id)
+      if (row?.kind === 'native' && row.lifecycle === 'unclear' && !row.writer && !ownership.occupied(id))
+        book.change(id, { lifecycle: 'live', reason: undefined })
+    },
     terminal,
     background,
     processes,
@@ -287,7 +332,13 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
       const token = starts.get(row.id) ?? newStart(row.id)
       const before = token.generation
       return () => {
-        if (starts.get(row.id)?.generation === before) ended(row.id, 'process', 'stopped')
+        if (starts.get(row.id)?.generation !== before) return false
+        if (row.kind === 'terminal' && row.holder === 'external' && !book.providerEnded(row)) {
+          book.change(row.id, { lifecycle: 'unclear', activity: 'unknown', reason: 'connection-lost' })
+          return false
+        }
+        ended(row.id, 'process', 'stopped')
+        return true
       }
     },
     polling() {
@@ -300,7 +351,8 @@ export function createSessionService(book: SessionRegister, sameWriter?: Paramet
     },
     unlisted(id: SessionId) {
       const row = get(id)
-      if (row?.backend.handles.at(-1) === id && row.holder === 'external') ended(id, 'provider', 'exited')
+      if (row?.backend.handles.at(-1) === id && row.holder === 'external' && book.providerEnded(row))
+        ended(id, 'provider', 'exited')
     }
   }
   return { read, commands, reports, ownership }

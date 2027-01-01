@@ -193,3 +193,47 @@ describe('Prozesse unter dem Terminal aus dem Job-Objekt (terminal/25, für Tick
     expect(without.sent.at(-1)).toEqual({ kind: 'processes', request: 8 })
   })
 })
+
+it('bei einer direkten Session bleibt der Job bis zur ausdrücklichen Bestätigung bestehen', () => {
+  vi.useFakeTimers()
+  try {
+    const { jobs, events } = fakeJobs()
+    const { host, start, ptys } = setup(() => 200, jobs)
+    start(1)
+    host.handle({ kind: 'kill', id: 1, manual: true })
+    expect(ptys[0]!.write).toHaveBeenCalledWith('\x03')
+    expect(ptys[0]!.kill).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(10000)
+    expect(events).toEqual([])
+    host.handle({ kind: 'force', id: 1 })
+    expect(events).toEqual(['signal 200'])
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('behält nach Strg+C einen laufenden Job auch nach dem Ende der Wurzel bis zur Entscheidung', () => {
+  vi.useFakeTimers()
+  try {
+    const children = [{ pid: 201, name: 'kind' }]
+    const { jobs, events } = fakeJobs(false, children)
+    const { host, start, ptys, sent, killProcess } = setup(() => 200, jobs)
+    start(1)
+    host.handle({ kind: 'kill', id: 1, manual: true })
+    ptys[0]!.end(0)
+    vi.advanceTimersByTime(6000)
+    expect(events).toEqual([])
+    expect(sent.some((item) => item.kind === 'exit')).toBe(false)
+    host.handle({ kind: 'force', id: 1 })
+    expect(events).toEqual(['signal 200'])
+    expect(killProcess).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(3000)
+    expect(sent.some((item) => item.kind === 'exit')).toBe(false)
+    children.length = 0
+    vi.advanceTimersByTime(300)
+    expect(events).toEqual(['signal 200', 'release 200'])
+    expect(sent.at(-1)).toMatchObject({ kind: 'exit', id: 1 })
+  } finally {
+    vi.useRealTimers()
+  }
+})

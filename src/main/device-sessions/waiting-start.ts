@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 /** Übergibt eine wartende Nachricht vom Handy (`waiting-messages.ts`) an ihren Chat und sagt, was aus ihr wurde. */
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
@@ -76,7 +77,7 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
     if (!current()) return 'refused'
     if (item.snapshot.phase === 'ended') {
       if (!mayReopen(item.snapshot, after) || !mayStart()) return 'refused'
-      if ('reason' in (await item.resume())) return 'refused'
+      if ('reason' in (await sessionControl.resume('native', item))) return 'refused'
     }
     return hand(commandId, after, options, found.value.items)
   }

@@ -14,7 +14,6 @@ export interface WriterLease {
 interface Book {
   fenceFloor?(): number
   get(id: SessionId): SessionRecord | undefined
-  confirmedLost(id: SessionId): void
   writerChanged(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>): void
 }
 interface Slot {
@@ -104,11 +103,7 @@ export function createSessionOwnership(
   }
   return {
     sameSession: (a: SessionId, b: SessionId) => localOf(a) === localOf(b),
-    confirmLost(id: SessionId) {
-      const row = book?.get(id)
-      if (row?.kind === 'native' && row.lifecycle === 'unclear' && !row.writer && !sessions.has(row.id))
-        book?.confirmedLost(row.id)
-    },
+    occupied: (id: SessionId) => sessions.has(localOf(id)),
     reserve,
     bind,
     request,

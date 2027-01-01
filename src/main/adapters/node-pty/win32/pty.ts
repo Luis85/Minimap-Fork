@@ -331,10 +331,10 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
         {
           started: ready,
           pid: () => terminal.rootPid ?? terminal.containedPid,
-          kill(mode) {
+          kill(mode, manual) {
             if (!closed) {
               closed = true
-              send({ kind: 'kill', id })
+              send({ kind: 'kill', id, ...(manual && { manual: true as const }) })
             }
             // Die zweite Stufe trifft den Prozess, nicht noch einmal die PTY (#983).
             if (mode === 'force') send({ kind: 'force', id })

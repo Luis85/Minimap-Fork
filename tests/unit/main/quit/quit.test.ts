@@ -27,6 +27,7 @@ const stop = vi.hoisted(() => ({
   stopRunning: vi.fn()
 }))
 vi.mock('@src/main/quit/stop', () => stop)
+vi.mock('@src/main/sessions/stop-terminal', () => stop)
 
 const { mayQuit } = await import('@src/main/quit/quit')
 

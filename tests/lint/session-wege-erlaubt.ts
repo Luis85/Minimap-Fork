@@ -28,24 +28,6 @@ const START: readonly Temporary[] = [
   { file: 'ipc/routes/native.ts', calls: ['createNativeAutomations.command'], ticket: 'sessions/109' },
   { file: 'sessions/native-verification.ts', calls: ['NativeConversation.start'], ticket: 'sessions/87' },
 
-  // Fortsetzen.
-  {
-    file: 'ipc/routes/native.ts',
-    calls: ['NativeConversation.acceptLogin', 'NativeConversation.resume'],
-    ticket: 'sessions/108'
-  },
-  { file: 'ipc/routes/sessions.ts', calls: ['resumeSession'], ticket: 'sessions/108' },
-  { file: 'device-sessions/native-chat.ts', calls: ['NativeConversation.resume'], ticket: 'sessions/108' },
-  { file: 'device-sessions/waiting-start.ts', calls: ['NativeConversation.resume'], ticket: 'sessions/108' },
-  { file: 'app/workflow-native-delivery.ts', calls: ['NativeConversation.resume'], ticket: 'sessions/108' },
-  { file: 'app/workflow-interactive.ts', calls: ['resumeSession'], ticket: 'sessions/108' },
-  {
-    file: 'app/workflow-session-halt.ts',
-    calls: ['AgentSessions.resumeInBackground', 'resumeWithPrompt'],
-    ticket: 'sessions/108'
-  },
-  { file: 'sessions/resume.ts', calls: ['AgentSessions.resumeInBackground'], ticket: 'sessions/108' },
-
   // Minimaps eigene Starter ohne Aufrufer.
   { file: 'autopilot/ticket-turn.ts', calls: ['harnessTurn'], ticket: 'sessions/109' },
   { file: 'ipc/plugins/inbox/autopilot.ts', calls: ['BackgroundTurnControl.resume'], ticket: 'sessions/109' },
@@ -55,21 +37,9 @@ const START: readonly Temporary[] = [
 ]
 
 const STOP: readonly Temporary[] = [
-  { file: 'app/autopilot-parts.ts', calls: ['stopRunning'], ticket: 'sessions/108' },
-  { file: 'app/phases/work.ts', calls: ['stopRunning'], ticket: 'sessions/108' },
-  { file: 'app/sandbox-deletion-parts.ts', calls: ['stopRunning'], ticket: 'sessions/108' },
-  { file: 'app/workflow-session-halt.ts', calls: ['stopRunning'], ticket: 'sessions/108' },
-  { file: 'quit/quit.ts', calls: ['stopRunning'], ticket: 'sessions/108' },
-  { file: 'quit/stop-from-window.ts', calls: ['stopRunning'], ticket: 'sessions/108' },
-  { file: 'ipc/routes/native.ts', calls: ['NativeConversation.close'], ticket: 'sessions/108' },
-  { file: 'sessions/end-native.ts', calls: ['NativeConversation.close'], ticket: 'sessions/108' },
-  { file: 'sessions/native-folder-work.ts', calls: ['NativeConversation.close'], ticket: 'sessions/108' },
-  { file: 'sessions/native-conversation.ts', calls: ['SessionOwnership.confirmLost'], ticket: 'sessions/108' },
-
   // Archivieren und löschen.
   { file: 'ipc/routes/native.ts', calls: ['NativeSessions.deleteHistory'], ticket: 'sessions/126' },
-  { file: 'ipc/routes/sessions.ts', calls: ['archiveSession'], ticket: 'sessions/126' },
-  { file: 'sessions/native-branches.ts', calls: ['NativeConversation.close'], ticket: 'sessions/126' }
+  { file: 'ipc/routes/sessions.ts', calls: ['archiveSession'], ticket: 'sessions/126' }
 ]
 
 export const TEMPORARY: Readonly<Record<Kind, readonly Temporary[]>> = { register: REGISTER, start: START, stop: STOP }
@@ -90,6 +60,9 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
         'moved',
         'project',
         'process',
+        'providerEnded',
+        'settle',
+        'previousTerminal',
         'start',
         'terminal'
       ].map((name) => 'SessionRegister.' + name),
@@ -102,6 +75,16 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     }
   ],
   start: [
+    {
+      file: 'sessions/session-control.ts',
+      calls: ['resumeSession', 'resumeWithPrompt', 'NativeConversation.resume', 'NativeConversation.acceptLogin'],
+      reason: 'Fortsetzen im Session-Dienst (sessions/108).'
+    },
+    {
+      file: 'sessions/resume.ts',
+      calls: ['AgentSessions.resumeInBackground'],
+      reason: 'Der Dienst übergibt die geprüfte Fortsetzung dem Anbieter.'
+    },
     {
       file: 'sessions/native-starts.ts',
       calls: [
@@ -188,14 +171,19 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
   ],
   stop: [
     {
-      file: 'sessions/native-starts.ts',
-      calls: ['NativeConversation.close', 'NativeSessions.deleteHistory'],
-      reason: 'Nur der Dienst räumt eine abgelehnte erste Nachricht auf.'
+      file: 'sessions/session-control.ts',
+      calls: ['NativeConversation.close', 'NativeConversation.stop', 'stopRunning'],
+      reason: 'Anhalten im Session-Dienst (sessions/108).'
     },
     {
-      file: 'sessions/native-sessions.ts',
+      file: 'sessions/end-native.ts',
       calls: ['NativeConversation.close'],
-      reason: 'Öffnen im Dienst scheiterte vor der Registrierung.'
+      reason: 'Der Dienst wartet vor dem Schließen auf den Abbruch.'
+    },
+    {
+      file: 'sessions/native-starts.ts',
+      calls: ['NativeSessions.deleteHistory'],
+      reason: 'Nur der Dienst räumt eine abgelehnte erste Nachricht auf.'
     }
   ]
 }

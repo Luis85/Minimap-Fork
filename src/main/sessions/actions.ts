@@ -72,6 +72,7 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
   const sessionsOf = (path: AbsolutePath) => sessions.environmentSessions(path, { fresh: true })
 
   const stop: StopDependencies = {
+    stopping: sessions.sessionRegister?.reports.stopping,
     platform,
     cli,
     listedNow: sessions.listedNow,
@@ -85,6 +86,7 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
 
   return {
     resume: {
+      service: sessions.sessionRegister,
       cli,
       files,
       whereabouts: sessions.whereabouts,

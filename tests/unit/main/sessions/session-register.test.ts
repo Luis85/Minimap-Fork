@@ -5,7 +5,7 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
 import { describe, expect, it, vi } from 'vitest'
-import { testSessionRegister } from '@tests/fakes/session-service'
+import { testSessionRegister, confirmedSession } from '@tests/fakes/session-service'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
@@ -191,7 +191,7 @@ it('lässt einen freien nativen Chat nach zwei geordneten Neustarts wieder schre
   }
 })
 
-it('gibt eine direkte PTY erst nach dem bestätigten Ende des Anbieters wieder frei', () => {
+it('eine Liste allein gibt eine unklare direkte PTY ohne Prozessbeleg nicht frei', async () => {
   const { book, open } = setup()
   const handle = sid('gemini')
   book.terminal({ ...place, handle, provider: 'gemini', kind: 'terminal', owner: 'window', terminalId: 'pty' }).live()
@@ -201,7 +201,9 @@ it('gibt eine direkte PTY erst nach dem bestätigten Ende des Anbieters wieder f
   const row = { id: handle, cwd: place.cwd, lastActivity: 1, archived: false }
   expect(next.project(place.environment, { ...row, status: undefined }).unclear).toBe(true)
   expect(ownership.reserve(handle, 'terminal')).toBeUndefined()
-  expect(next.project(place.environment, { ...row, status: 'ended' }).status).toBe('ended')
+  expect(next.project(place.environment, { ...row, status: 'ended' }).unclear).toBe(true)
+  expect(ownership.reserve(handle, 'terminal')).toBeUndefined()
+  expect(await next.commands.settle(handle, confirmedSession())).toBe('clear')
   expect(ownership.reserve(handle, 'terminal')).toBeDefined()
 })
 
@@ -304,7 +306,7 @@ it.each([true, false])(
       if ('reason' in item) throw Error(item.reason)
       expect(await item.value.resume()).toEqual({ reason: 'busy' })
       expect(again.get(id)?.lifecycle).toBe('unclear')
-      const result = await item.value.resume(true)
+      const result = await item.value.resume(confirmedSession())
       expect(result).toHaveProperty('value')
     }
   }
@@ -357,23 +359,23 @@ it('liest 501 beendete Sessions wiederholt ohne neue Änderungen und nimmt einen
   expect(book.get(rows[0]!.id)?.lifecycle).toBe('live')
 })
 
-it('bestätigt den Verlust nicht, solange ein Schreiber lebt', () => {
+it('bestätigt den Verlust nicht, solange ein Schreiber lebt', async () => {
   const { book } = setup()
   const { id } = book.start(input)
   const ownership = book.ownership
   const writer = ownership.reserve(id, 'live')!
   book.change(id, { lifecycle: 'unclear' })
-  ownership.confirmLost(id)
+  await book.commands.settle(id, confirmedSession())
   expect(book.get(id)).toMatchObject({ lifecycle: 'unclear', writer: { by: 'live' } })
   expect(ownership.accepts(id, writer.fence)).toBe(true)
-  book.ownership.confirmLost(id)
+  await book.commands.settle(id, confirmedSession())
   expect(book.get(id)?.lifecycle).toBe('unclear')
   writer.release(false)
   // Selbst wenn der letzte Stand des Registers den Schreiber nicht mehr nennt, lebt seine Belegung noch.
   book.change(id, { writer: null })
-  ownership.confirmLost(id)
+  await book.commands.settle(id, confirmedSession())
   expect(book.get(id)?.lifecycle).toBe('unclear')
   writer.release(true)
-  ownership.confirmLost(id)
+  await book.commands.settle(id, confirmedSession())
   expect(book.get(id)?.lifecycle).toBe('ended')
 })

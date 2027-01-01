@@ -1,3 +1,4 @@
+import { nativeResumption } from './session-decision'
 import { glanceFrom } from './native-glance'
 import { nativeLogin } from './native-login'
 import { followSessionList } from './session-list-stream'
@@ -18,7 +19,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { NativeSessions, NativeAutomations } from '../../sessions'
+import { sessionControl, type NativeSessions, type NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail, nativeStarts, createHandoffs, verifyPreview } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
@@ -44,6 +45,7 @@ export function routeNative(
   preview?: ChatPreview,
   extensions?: NativeExtensions,
   remote?: RemoteSources & {
+    askStop?: import('../../quit').Quit['askStop'] | undefined
     operations?: AgentOperationParts
     admin: DeviceAdminOf
     terminalAdmin?: DeviceAdmin | undefined
@@ -181,6 +183,7 @@ export function routeNative(
       controls.get(item.snapshot.sessionId) === page &&
       sessions.gitAllowed(item, writing)
   }
+  const resume = nativeResumption(sessions, scopeOf, rootOf, observing, remote?.askStop)
   const nativeRoutes = router.area(native, {
     deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
@@ -272,18 +275,10 @@ export function routeNative(
       })
     },
     resume: (input, page) =>
-      write(page, typeof input === 'string' ? input : input.sessionId, async (item) => {
-        const resumed = typeof input === 'string' ? await item.resume() : await item.resume(input.confirmLost)
-        if ('value' in resumed) sessions.revive(item)
-        return resumed
-      }),
-    // Nur dieser Klick bestätigt eine geänderte Anmeldung; kein Lauf ohne Nutzer ruft ihn (mehrere-konten/20, D22).
-    acceptLogin: (id, page) =>
-      write(page, id, async (item) => {
-        const resumed = await item.acceptLogin()
-        if ('value' in resumed) sessions.revive(item)
-        return resumed
-      }),
+      write(page, typeof input === 'string' ? input : input.sessionId, (item) =>
+        resume(page, item, typeof input !== 'string' && input.confirmLost ? 'verify' : 'resume')
+      ),
+    acceptLogin: (id, page) => write(page, id, (item) => resume(page, item, 'login')),
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
@@ -313,7 +308,7 @@ export function routeNative(
     answer: (input, page) =>
       write(page, input.sessionId, (item) => (commands ? commands.answer(input, page) : item.answer(input))),
     allowAll: ({ sessionId, on }, page) => write(page, sessionId, async (item) => item.allowAll(on)),
-    close: (id, page) => write(page, id, (item) => item.close()),
+    close: (id, page) => write(page, id, (item) => sessionControl.stop('native', item)),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
     seen({ sessionId, sequence }, page) {

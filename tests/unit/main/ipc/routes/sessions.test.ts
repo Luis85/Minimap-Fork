@@ -15,7 +15,7 @@ import type { ConnectionId } from '@src/shared/brands'
 const resumeSession = vi.hoisted(() => vi.fn())
 vi.mock('@src/main/sessions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@src/main/sessions')>()),
-  resumeSession
+  sessionControl: { resume: resumeSession }
 }))
 
 const asking = { ...fakePage(1), isClosed: () => false } as unknown as Page
@@ -66,7 +66,7 @@ describe('sessions.resume', () => {
         expect(resumeSession).not.toHaveBeenCalled()
         expect(list.schedulePush).not.toHaveBeenCalled()
       } else {
-        expect(resumeSession).toHaveBeenCalledExactlyOnceWith({}, '/a', 's1', asking)
+        expect(resumeSession).toHaveBeenCalledExactlyOnceWith('terminal', {}, '/a', 's1', asking)
         expect(list.schedulePush).toHaveBeenCalledOnce()
       }
     }
@@ -83,7 +83,7 @@ describe('sessions.resume', () => {
     resumeSession.mockResolvedValue({ outcome: 'resumed' } satisfies ResumeSessionResult)
     const { call, list, registry } = setup(undefined, undefined)
     expect(await call()).toEqual({ outcome: 'resumed' })
-    expect(resumeSession).toHaveBeenCalledWith({}, '/a', 's1', asking)
+    expect(resumeSession).toHaveBeenCalledWith('terminal', {}, '/a', 's1', asking)
     expect(list.schedulePush).toHaveBeenCalledOnce()
     expect(registry.focusPage).not.toHaveBeenCalled()
   })

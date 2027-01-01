@@ -39,7 +39,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
   const run = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
   const base = dependencies(run, async () => sid('background'))
   const needsApproval = vi.fn(async () => false)
-  const stop = vi.fn(async () => ({ ok: true }))
+  const stop = vi.fn(async (id: ReturnType<typeof sid>) => ({ ok: book.reports.stopping(id)?.() === true }))
   const create = vi.fn().mockResolvedValue({ path: '/tree' })
   const commands = catalogSessionCommands({
     needsApproval,
