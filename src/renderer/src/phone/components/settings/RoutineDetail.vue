@@ -1,11 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { RoutineRow } from '../../../../../shared/remote/routines'
+import type { RoutineRow, RoutineProvider } from '../../../../../shared/remote/routines'
 import { useRemoteText } from '../../composables/use-remote-text'
 import GroupTitle from '../ui/GroupTitle.vue'
 const t = useRemoteText()
 const words = computed(() => t.value.routines)
 
+function author({
+  provider,
+  agent,
+  model,
+  capabilityProfile
+}: {
+  provider?: RoutineProvider | undefined
+  agent: string
+  model?: string | undefined
+  capabilityProfile?: RoutineRow['config']['capabilityProfile']
+}) {
+  const name = t.value.agents.providers[provider ?? 'claude-code']
+  const label = capabilityProfile && t.value.agents.right[capabilityProfile]
+  return [name, agent || model || words.value.defaultAgent, label].filter(Boolean).join(' · ')
+}
 const props = defineProps<{ row: RoutineRow }>()
 const latest = computed(() => props.row.runs[0])
 const lost = computed(() => latest.value?.status === 'storage')
@@ -13,7 +28,7 @@ const lost = computed(() => latest.value?.status === 'storage')
 <template>
   <p class="text-sm text-muted wrap-anywhere">
     {{ words.triggers[row.config.trigger] }} {{ row.config.trigger === 'daily' ? row.config.time : '' }} ·
-    {{ row.config.agent || words.defaultAgent }}
+    {{ author(row.config) }}
   </p>
   <p v-if="!row.config.enabled && row.config.trigger !== 'manual'" class="mt-2 text-sm text-muted">
     {{ words.pauseNote }}
@@ -37,9 +52,7 @@ const lost = computed(() => latest.value?.status === 'storage')
         {{ run.ended ? '– ' + new Date(run.ended).toLocaleTimeString() : '' }}</span
       >
     </summary>
-    <p class="text-sm text-muted wrap-anywhere">
-      {{ words.revision }} {{ run.revision }} · {{ run.agent || words.defaultAgent }}
-    </p>
+    <p class="text-sm text-muted wrap-anywhere">{{ words.revision }} {{ run.revision }} · {{ author(run) }}</p>
     <p v-if="run.result" class="whitespace-pre-wrap wrap-anywhere">{{ run.result }}</p>
   </details>
 </template>

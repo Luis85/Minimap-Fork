@@ -1,3 +1,4 @@
+import { routineOrders } from '@src/renderer/src/phone/api/routines'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { RoutineOrder, RoutineRow } from '@src/shared/remote/routines'
@@ -32,7 +33,8 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
         status: 'done',
         result: 'Alles geprüft'
       })
-    return Response.json({ rows })
+    if (action.kind !== 'list') return new Response(null, { status: 204 })
+    return Response.json({ rows, providers: ['claude-code', 'codex', 'gemini', 'ollama'] })
   })
   const page = await pairedPage()
   await openTab(page, 'Einstellungen')
@@ -42,10 +44,25 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
   await page.get('dialog input').setValue('Tagescheck')
   await page.get('dialog select').setValue('daily')
   await page.get('dialog input[type="time"]').setValue('08:15')
+  const provider = page.findAll('dialog select')[1]!
+  await provider.setValue('ollama')
+  expect(page.get('dialog input[autocapitalize]').attributes('required')).toBeDefined()
+  await page.get('dialog input[autocapitalize]').setValue('demo:1')
+  await provider.setValue('codex')
+  expect(page.get<HTMLInputElement>('dialog input[autocapitalize]').element.value).toBe('')
+  expect(page.text()).toContain('Projektdateien lesen')
+  await page.findAll('dialog select')[3]!.setValue('workspace')
+  expect(page.text()).toContain('automatischen Starts ändern')
   await page.get('dialog textarea').setValue('Prüfe den Text')
   await page.get('dialog form').trigger('submit')
   await settle()
-  expect(rows[0]?.config).toMatchObject({ name: 'Tagescheck', trigger: 'daily', time: '08:15' })
+  expect(rows[0]?.config).toMatchObject({
+    name: 'Tagescheck',
+    capabilityProfile: 'workspace',
+    provider: 'codex',
+    trigger: 'daily',
+    time: '08:15'
+  })
   await page.get('dialog [data-slot=row]').trigger('click')
   await settle()
   await click(page, 'Jetzt starten')
@@ -88,6 +105,7 @@ it('zeigt den laufenden Auftrag und stoppt genau diesen Lauf', async () => {
       actions.push(action)
       row.runs = [{ ...run, status: 'interrupted', ended: 10 }]
     }
+    if (action.kind !== 'list') return new Response(null, { status: 204 })
     return Response.json({ rows: [row] })
   })
   const page = await pairedPage()
@@ -99,4 +117,24 @@ it('zeigt den laufenden Auftrag und stoppt genau diesen Lauf', async () => {
   await click(page, 'Lauf stoppen')
   expect(actions).toEqual([{ kind: 'stop', revision: 2, id: row.id, run: run.id }])
   expect(page.get('dialog [role=status]').text()).toContain('Unterbrochen')
+})
+
+it('fragt nach einem Abbruch nach und behält die Kennung bis zur Quittung', async () => {
+  const calls: unknown[] = []
+  const send = routineOrders(async (path, body) => {
+    calls.push([path, body])
+    if (calls.length <= 2) return { reason: 'offline' }
+    if (calls.length === 3) return { status: 204, text: '' }
+    return { status: 200, text: JSON.stringify({ rows: [] }) }
+  })
+  const order = { project: crypto.randomUUID(), action: { kind: 'run', id: crypto.randomUUID(), revision: 1 } } as const
+  expect(await send(order)).toEqual({ reason: 'uncertain' })
+  expect(await send(order)).toEqual({ rows: [] })
+  const request = (calls[0] as [string, { request: string }])[1].request
+  expect(calls).toEqual([
+    ['/routines', { ...order, request }],
+    ['/outcome', { request }],
+    ['/routines', { ...order, request }],
+    ['/routines', { project: order.project, action: { kind: 'list' } }]
+  ])
 })

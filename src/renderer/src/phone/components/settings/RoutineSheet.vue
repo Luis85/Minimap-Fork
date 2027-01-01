@@ -2,8 +2,8 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import RoutineList from './RoutineList.vue'
 import { computed, watch, ref } from 'vue'
-import type { RoutineOrder, RoutineRow, RoutineConfig } from '../../../../../shared/remote/routines'
-import { changeRoutines } from '../../api/routines'
+import type { RoutineOrder, RoutineRow, RoutineConfig, RoutineProvider } from '../../../../../shared/remote/routines'
+import { routineOrders } from '../../api/routines'
 import { usePhone } from '../../composables/use-phone'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -17,6 +17,8 @@ defineEmits<{ close: [] }>()
 const t = useRemoteText()
 const words = computed(() => t.value.routines)
 const { send } = useConnection()
+const changeRoutines = routineOrders(send)
+const providers = ref<RoutineProvider[]>([])
 const rows = ref<RoutineRow[]>([])
 const busy = ref(false)
 const loaded = ref(false)
@@ -45,7 +47,7 @@ async function update(action: RoutineOrder['action']) {
   }
   refreshPending = false
   busy.value = true
-  const reply = await changeRoutines(send, { project: props.project, action })
+  const reply = await changeRoutines({ project: props.project, action })
   busy.value = false
   if ('reason' in reply) {
     stopping.value = ''
@@ -54,6 +56,7 @@ async function update(action: RoutineOrder['action']) {
   }
   error.value = ''
   loaded.value = true
+  providers.value = reply.providers ?? ['claude-code']
   rows.value = reply.rows
   if (action.kind === 'save' || action.kind === 'remove') back()
   if (refreshPending && !editing.value && !removing.value) void load()
@@ -88,7 +91,15 @@ watch(
         {{ error }}<UButton v-if="!editing" variant="ghost" class="min-h-11" @click="load">{{ t.retry }}</UButton>
       </div>
       <p v-if="!loaded && busy" role="status">{{ t.loading }}</p>
-      <RoutineForm v-if="editing" :project="project" :initial="row?.config" :busy="busy" @save="save" @cancel="back" />
+      <RoutineForm
+        v-if="editing"
+        :providers="providers"
+        :project="project"
+        :initial="row?.config"
+        :busy="busy"
+        @save="save"
+        @cancel="back"
+      />
       <template v-else-if="row">
         <UButton variant="ghost" class="min-h-11" @click="back">{{ t.back }}</UButton>
         <RoutineDetail :row="row">
