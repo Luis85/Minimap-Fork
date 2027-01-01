@@ -40,4 +40,4 @@ Die Kette 47 → 48 → 49 bleibt bestehen. Ein lokaler Test ersetzt weder die m
 
 [Helle Karte](../research/plugin-app-core/PluginService-light.png) · [Dunkle Karte](../research/plugin-app-core/PluginService-dark.png) · [HTML zum Herunterladen](../research/plugin-app-core/PluginService.html)
 
-Der [Entwurf zum EnvironmentService](environment-service.md) klärt, wie lange eine Umgebung ohne Fenster lebt. Der SessionService behält den Besitz der Sitzungen gemäß ADR 0066.
+Als nächstes folgt der EnvironmentService mit der Frage, wie lange eine Umgebung ohne Fenster lebt. Der SessionService behält den Besitz der Sitzungen gemäß ADR 0066.

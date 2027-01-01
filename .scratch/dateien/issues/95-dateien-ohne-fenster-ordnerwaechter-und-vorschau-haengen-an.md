@@ -28,5 +28,3 @@ Bindung laut [Tabelle](../../architecture/research/einordnung/a-dateien.md), Abs
   - Prüfung: standard · Bestehende Unit-Tests laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments
-
-01.01.2027 · [EnvironmentService, PR #34](../../architecture/specs/environment-service.md) als gemeinsame Gegenprobe. Ein Wächter endet mit seinem letzten Abonnenten, spätestens mit der Öffnung. Die bestehenden Voraussetzungen und die Abnahme dieses Tickets bleiben erhalten.
