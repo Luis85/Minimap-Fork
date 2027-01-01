@@ -233,6 +233,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'project-kit.preview',
       'project-kit.write',
       'project-kit.remove',
+      'plugins.list',
       'sessions.list',
       'sessions.get',
       'sessions.read',

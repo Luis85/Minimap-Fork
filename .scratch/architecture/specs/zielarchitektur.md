@@ -530,6 +530,10 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E411 | Bei Ausfall oder leerem Kontingent nimmt der Model-Router vor dem Start den nächsten erlaubten Anbieter und sagt es als Satz. Im laufenden Gespräch wechselt er nicht, sondern bietet eine neue, verknüpfte Session an. Wird der Ersatz je Aufruf bezahlt, fragt er vorher; läuft niemand mit, wartet die Aufgabe. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
 | E412 | Ein Abo auf Ereignisse, das der Nutzer mit dem Agenten aktiviert hat, gilt auch, wenn der Autopilot des Agenten aus ist: Es zählt als Ansprache (minimap-agenten/01). | Nutzer, 27.12. (im Chat, Empfehlung angenommen) | ergänzt E39 |
 | E413 | Ein Agent braucht für jede Zielsession eine Freigabe des Nutzers, höchstens acht Stunden lang. Eine Nachricht bekommt höchstens eine Antwort, danach ist es ein Faden. Dazu gibt es den Hinweis: Er startet keinen Lauf, erwartet keine Antwort und geht mit dem nächsten Lauf mit (remote-control/253, sessions/86). | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | ergänzt E50 |
+| E414 | Ein [PluginService](plugin-service.md) je Profil führt den Instanzzustand je Geltungsbereich. Host und Renderer behalten ihre Laufzeitaufgaben. | Nutzer, 01.01.2027, Folgearbeit zu PR 30 | [ADR 0072](../../../docs/adr/0072-pluginservice-je-profil.md), erweiterungen/48 und 49 |
+| E415 | CLI und MCP lesen über `plugins.list` die Sicht des freigegebenen Projekts. Das Lesen startet keinen Code. | Nutzer, 01.01.2027, PR 33 | ADR 0072, erweiterungen/49 |
+| E416 | Hauptteile von Kern und Nutzer melden registriert, startbereit und aktiv. Erst eine erfolgreiche Aktivierung zählt. | Nutzer, 01.01.2027, PR 33 | ADR 0072, erweiterungen/48 und 49 |
+| E417 | Der PluginService prüft einzelne Schaltaufträge. Die Einstellungen speichern die Wahl, die bestehenden Rückfragen und Vertrauensregeln bleiben bestehen. | Nutzer, 01.01.2027, PR 33 | ADR 0072, erweiterungen/48, 49 und 100 |
 
 ## Schichten
 

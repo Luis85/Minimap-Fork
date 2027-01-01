@@ -29,7 +29,7 @@ import { disposeAll } from '../../lifecycle'
 import { mainPlugins } from '../plugins'
 import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
-import { createSwitchOff } from '../plugins/switch-off'
+import { pluginControls } from './plugin-controls'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
@@ -156,8 +156,6 @@ export function routeAll(
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
-  // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
-  const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
   // im Erweiterungs-Host.
   const { contributions, capabilities, settings, coreApi, extensionHost } = parts
@@ -169,6 +167,7 @@ export function routeAll(
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
+    onAvailable: extensionHost.coreAvailable,
     contributions,
     capabilities,
     operations: contributions?.operations,
@@ -198,7 +197,13 @@ export function routeAll(
     [
       ...(routines ? [routines] : []),
       plugins,
-      routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
+      routeApp(router, {
+        ...parts,
+        claude: claudeStatus,
+        shell: system.shell,
+        plugins,
+        ...pluginControls(parts, plugins)
+      }),
       routeProjectKit(router, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),

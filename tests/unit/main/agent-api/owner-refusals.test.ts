@@ -237,6 +237,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.request-pages': {},
   'chat.links': {},
   'core.status': {},
+  'plugins.list': {},
   'core.start-recording': {},
   'core.stop-recording': {},
   'core.recording': {},

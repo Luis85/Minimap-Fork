@@ -107,12 +107,17 @@ flowchart LR
   KE["Kern-Erweiterungen"] --> API["Erweiterungs-API v1 (im Bau)"]
   NE["Nutzer-Erweiterungen"] --> API
   API --> K["Dienste des Kerns"]
+  KE -->|"Verfügbarkeit"| PS["PluginService je Profil"]
+  EH["Erweiterungs-Host"] -->|"Instanz und Start"| PS
+  PS -->|"Abgleich"| EH
+  PS -->|"gefilterter Stand"| F["Fenster"]
   K --> EK["Ereigniskatalog und Journal"]
   KE --> EK
   EK -->|"gefilterte Lesesicht"| API
   EK --> WF["Workflows"]
 ```
 
+- Ein PluginService je Profil führt den Zustand je Geltungsbereich. Der Host führt Nutzer-Code aus, das Fenster verwaltet seine eigenen Ansichten. CLI und MCP lesen über `plugins.list` nur die Sicht des gewählten Projekts. Der Dienst prüft Schaltaufträge, die Einstellungen speichern die Wahl. Lesen aktiviert keine Erweiterung ([ADR 0072](adr/0072-pluginservice-je-profil.md), geprüft in `plugin-service.test.ts` und `extension-host-parts.test.ts`).
 - Kern und Nutzer nutzen dieselbe API. Benannte Ausnahmen für Kern-Erweiterungen sind `core` ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`) und die vier aus [ADR 0060](adr/0060-app-rahmen-als-reine-huelle.md) (prüft: niemand).
 - Jede Kern-Erweiterung lässt sich entfernen, und keine importiert eine andere (prüft: fallow, Probe „Entfernen“).
 - Alle Fachbereiche werden feste Kern-Erweiterungen wie Git, fünfzehn neue, darunter Sessions, Terminal, Board, Explorer, Vorschau und Einstellungen (ADR 0060; Nutzer, 24.12.2026; schärft Q11 der Spec `erweiterungen`; prüft: niemand).
@@ -240,7 +245,7 @@ flowchart LR
 | Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 355 Importe des Rahmens in Bereiche (30.12.2026, `3067d0e078`; am 25.12. waren es 356), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister, `ViewHost`, Fensterliste und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25, 41 |
 | Domäne kennt den Vertrag nicht | 128 Dateien importieren in Gegenrichtung (am 25.12. waren es 83), 80 davon außerhalb der Ordner für Erweiterungen (`plugins/`, `capabilities/`, `extension-api/`, `extension-tools/`). Gezählt am 30. Dezember 2026 unter `src/shared/` ohne `contract/`, je Datei einmal, auch reine Typimporte: `git grep -lE "from '\.[./]*/contract/" -- src/shared ':!src/shared/contract'` | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
-| Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
+| Erweiterungs-Host übersteht Wechsel und Neustart | [PluginService](../.scratch/architecture/specs/plugin-service.md) verbindet Kernverfügbarkeit, Instanzen und Startmeldungen. PR 33 prüft Fokus und Anbieterwechsel | im Bau | erweiterungen/48, 49 |
 | API v1 trägt auch die Kern-Erweiterungen | 158 begründete Freigaben auf `core`, die Ports der Interaktionen mitgezählt | im Bau | erweiterungen/57 bis 93, 95 |
 | Ein Server `minimap` | erreicht; Prüfung mit echtem Programm offen | im Bau | agenten-zugriff/27 |
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
@@ -276,6 +281,8 @@ flowchart LR
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
+
+- 2027-01-01: Ein PluginService je Profil trennt Instanzen nach Geltungsbereich. Ein verspäteter Start oder ein Fehler darf keine andere Instanz treffen. Host und Renderer behalten ihre Laufzeitaufgaben (Nutzerentscheidungen E414 bis E417, ADR 0072, erweiterungen/48 und 49).
 
 - 2026-12-30: Aufgefrischt nach der [Konformitätsprüfung](review/architektur-soll-ist-2026-12-30.md) auf `3067d0e078`. Übernommen sind zwei Entscheidungen des Nutzers vom selben Tag: der Server als Modul (E404) und der Model-Router (ADR 0069). Neu unter „Offen“: die Web-App. Dateinamen des Profils dürfen an einer festen Stelle im Port stehen (Nutzer).
 - 2026-12-29: Coding-Guidelines als eine Seite für Agenten (Nutzer): Grundsätze mit Grund, wenige harte Grenzen, Prüfbares bleibt bei den Werkzeugen; vor einer Änderung liest man nur noch den Abschnitt zur eigenen Schicht.
