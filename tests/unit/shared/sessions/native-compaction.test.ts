@@ -223,3 +223,16 @@ describe('Native Verdichtung: Beobachtung, Auftrag und Abschluss', () => {
     expect(result.done).toEqual([])
   })
 })
+
+it('behält den ungeklärten Auftrag auch bei vollem Protokoll bis zur Entscheidung', () => {
+  const request = requestCompaction([], 'mine', undefined, 1)
+  const log = refuseCompaction(request, 'mine', 'unclear', 2)
+  const events = Array.from({ length: COMPACTION_LOG_LIMIT + 1 }, () => ({ kind: 'compacted', outcome: 'interrupted' }))
+  const after = play(events, { log })
+  expect(after.log).toHaveLength(COMPACTION_LOG_LIMIT)
+  expect(after.log[0]?.id).toBe('mine')
+  const gate = (entries: CompactionLog) =>
+    compactionBlock({ snapshot: after.state, capabilities: proven, observing: false, log: entries })
+  expect(gate(after.log)).toBe('unclear')
+  expect(gate(settleUnclear(after.log))).toBeUndefined()
+})

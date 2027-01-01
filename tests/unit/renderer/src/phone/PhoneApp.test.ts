@@ -156,7 +156,7 @@ describe('Chat', () => {
     ['busy', 'Gerade belegt.'],
     [
       'register',
-      'Minimap kann das Session-Register nicht lesen oder speichern. Prüfe am Rechner den Speicherplatz und die Zugriffsrechte.'
+      'Minimap kann das Session-Register nicht lesen oder speichern. Prüfe Speicherplatz und Zugriffsrechte. Starte Minimap anschließend auf dem Rechner neu.'
     ],
     ['gone', 'Diese Session gibt es am Rechner nicht mehr.'],
     ['closed', 'Projekt nicht geöffnet.'],
