@@ -42,7 +42,7 @@ Das Diagramm beschreibt eigene Chats und deren Kontext. Ein Lauf kann auch allei
 | --- | --- | --- | --- |
 | Welcher Agent führt den Chat? | **Owner** · genau ein Agent | Der Session-Dienst bindet die gewählte Agentenkennung bei Annahme des ersten Auftrags. Ohne Wahl gilt `minimap`. | Die Kennung bleibt für die Lebensdauer des Chats fest. Der Agent kann viele Sessions besitzen. |
 | Wer ist am Gespräch beteiligt? | **Teilnehmer** · einer bis viele, einschließlich des Owners | Der Chat kennt den Owner und die belegte Beteiligung von Menschen und Agenten. | Die Zusammensetzung kann sich ändern. Frühere Beiträge behalten ihren Urheber. |
-| Wo finde ich den Chat zusätzlich? | **Zuordnung** · keine oder eine je Session | Eine berechtigte Person ordnet den Chat auf dem Rechner einem Agenten des Projekts zu oder löst diese Zuordnung. | Die Gruppierung auf den Geräten ändert sich. Allein daraus entsteht weder Beteiligung noch eine Zustellung. |
+| Wo finde ich den Chat zusätzlich? | **Zuordnung** · keine oder eine je Session | Eine berechtigte Person kann [Minimap-Chats zuordnen und bestehende Zuordnungen lösen](#wann-ist-eine-zuordnung-sinnvoll). Der Rechner speichert die Ablage für das Projekt. | Die Gruppierung auf den Geräten ändert sich. Allein daraus entsteht weder Beteiligung noch eine Zustellung. |
 
 ```mermaid
 erDiagram
@@ -71,7 +71,18 @@ Die Namen beschreiben das fachliche Modell. Eine physische Ablage ist damit noch
 
 ### Wann ist eine Zuordnung sinnvoll?
 
-**Vorschlag für das Review.** Die Aktion „Bei einem Agenten anzeigen“ für Chats mit Standard-Owner Minimap anbieten. Bestehende Zuordnungen bleiben sichtbar und lösbar. Einen neuen Chat mit eigenem Agenten findet man bereits über seinen Owner. Ob er sich zusätzlich bei einem anderen Agenten ablegen lassen soll, ist offen. Die bisherige [Funktion zum Anhängen](../../issues/535-bestehende-session-an-einen-agenten-haengen.md) gilt auch für laufende Sessions und Terminals. Der Entwurf ändert dieses Verhalten noch nicht.
+**Entscheidung für den Projektstart.** „An einen Agenten hängen“ gibt es für eine neue Zuordnung nur, wenn der Owner `minimap` ist. Eine bisherige Zuordnung bleibt sichtbar und lässt sich lösen, auch wenn der Chat einem anderen Agenten gehört. Maßgeblich sind der feste Owner und die vorhandene Zuordnung. Das Alter des Chats spielt keine Rolle.
+
+| Owner | Bisherige Ablage | Anzeige und erlaubte Aktion bei ausreichendem Recht |
+| --- | --- | --- |
+| Minimap (`minimap`) | keine | „An einen Agenten hängen“ anbieten. |
+| Minimap | bei Mia | „Mit Minimap · Bei Mia abgelegt“. Nur lösen. Danach ist eine neue Zuordnung möglich. |
+| Mia | keine | „Mit Mia“. Der Chat ist bei Mia zu finden. Keine Aktion zum Anhängen oder Lösen. |
+| Mia | früher bei Noah abgelegt | „Mit Mia · Bei Noah abgelegt“. Nur die alte Zuordnung lösen. Danach bleibt der Chat bei Mia. Ein erneutes Anhängen entfällt. |
+
+**Folge fürs Datenmodell.** Ein neuer Mia-Chat braucht nur `ownerAgentId` für die Anzeige bei Mia. `assignedAgentId` bleibt leer. Für alte Ablagen genügt der bestehende Bezug. Ein Merkmal „alter Chat“ oder eine Kopie des Owners in der Ablage wäre überflüssig. Ist der Owner ungeklärt, bietet Minimap keine neue Zuordnung an. Auch der mitgelieferte Agent `assistant` ist kein Standard-Owner.
+
+Die [bisherige Funktion](../../issues/535-bestehende-session-an-einen-agenten-haengen.md) gilt auch für laufende Sessions und Terminals. Der Laufzustand entscheidet nicht über den Owner. Der [Ablauf beim Zuordnen](datenfluesse.md#zuordnen-und-fortsetzen) beschreibt die Prüfung am Rechner. Der Entwurf ändert die heutige Funktion noch nicht.
 
 ## Identitäten, die nicht austauschbar sind
 
@@ -101,7 +112,7 @@ Die Namen beschreiben das fachliche Modell. Eine physische Ablage ist damit noch
 
 1. **Eingrenzen.** Der Rechner wählt zuerst das erlaubte Projekt und die dort sichtbaren, nicht archivierten Chats einschließlich ruhender Gespräche. Laufende und wartende bleiben sichtbar. Gelöschte oder ausgeblendete Einträge entfallen. Kein verborgenes Ziel fließt in Zahl, Vorschau oder Empfehlung ein.
 2. **Zusammenführen.** Session-Register und freigegebene Agenten-Chats über belegte Session-Kennungen zusammenführen. Ein Chat aus zwei Quellen zählt einmal. Zwei Chats desselben Owners bleiben getrennt. Eine ungeklärte Inbox-Zuordnung bleibt in ihrer bisherigen Ansicht lesbar, soweit erlaubt.
-3. **Ordnen.** Jüngste fachliche Aktivität zuerst. Vorschlag sind bestätigte Beiträge, Antworten und neu gestellte Rückfragen. Öffnen, Gelesen-Markieren und Umbenennen zählen nicht. Bei Gleichstand stabil nach Session-Kennung sortieren. Fehlende Zeit zuletzt und ohne erfundene Datumsangabe.
+3. **Ordnen.** Jüngste fachliche Aktivität zuerst. Vorschlag sind bestätigte Beiträge, Antworten und neu gestellte Rückfragen. Öffnen, Gelesen-Markieren, Umbenennen und Änderungen der Ablage zählen nicht. Bei Gleichstand stabil nach Session-Kennung sortieren. Fehlende Zeit zuletzt und ohne erfundene Datumsangabe.
 4. **Ausgeben.** Erst nach der Zusammenführung begrenzen. Je Eintrag genügen Ziel, Titel, sichtbarer Agent, Aktivität, Status als Wort, erlaubte Kurzbezüge und mögliche Aktionen. Details, Verlauf und Beteiligte erst beim Öffnen neu prüfen und laden.
 
 ## Änderungen und Aufbewahrung

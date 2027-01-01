@@ -108,9 +108,11 @@ Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/s
 
 ## Zuordnen und fortsetzen
 
-1. **Gruppierung ändern.** Ein berechtigtes Gerät wählt eine vorhandene Session und den Agenten für die Ablage. Der Rechner prüft die Zugehörigkeit zum Projekt, die erlaubten Ziele und die bisherige Zuordnung. Konkurrierende Zuordnungen dürfen sich nicht still überschreiben.
-2. **Anzeige aktualisieren.** Nur die [Ablage der Zuordnung](../../../../src/main/device-sessions/agent-sessions.ts) ändert sich. Die Geräte lesen die betroffene Gruppierung neu. Die letzte inhaltliche Aktivität bleibt gleich. Der Vorgang erzeugt weder eine Nachricht noch einen Agentenlauf.
-3. **Antwort senden.** Die Oberfläche übergibt die gewählte Session und die neue Nachricht. Der Dienst liest den Owner der Session. Ein Gruppenname, der letzte Absender und eine Agentenadresse aus einer früheren Ansicht sind keine Angaben für die Ausführung.
+1. **Aktion anbieten.** Der Rechner ermittelt für jede Session die [zulässige Aktion](datenmodell.md#wann-ist-eine-zuordnung-sinnvoll) aus dem Recht zum Ordnen, dem belegten Owner und der vorhandenen Ablage. Das Handy verwendet sie im Chatmenü und bei der Mehrfachauswahl. „Bei Mia“ allein sagt nichts darüber aus, ob es eine lösbare Zuordnung gibt.
+2. **Am Rechner prüfen.** Vor dem Speichern erneut Projekt, Recht und aktuelle Zuordnung prüfen. Neu anhängen geht nur bei Owner `minimap`, freier Ablage und einem zulässigen Agenten desselben Projekts. Lösen entfernt nur die gewählte bestehende Zuordnung, auch die eines Mia-Chats. Hat sich die Zuordnung zwischenzeitlich geändert, den aktuellen Stand zeigen und keine fremde Änderung überschreiben.
+3. **Mehrere Sessions prüfen.** Bei einem [gemeinsamen Auftrag](../../../../src/shared/remote/agent-sessions.ts) zählt jede Session für sich, auch jeder Zweig. Ist eine unzulässig, bleibt der ganze Auftrag ohne Änderung. Das gilt auch für Anfragen älterer Geräte. Teilt das Handy eine große Auswahl in [mehrere Aufträge](../../../../src/renderer/src/phone/composables/use-session-agents.ts), gilt diese Zusage je Auftrag. Bereits bestätigte Änderungen bleiben sichtbar.
+4. **Anzeige aktualisieren.** Nur die [Ablage der Zuordnung](../../../../src/main/device-sessions/agent-sessions.ts) ändert sich. Die Geräte lesen die betroffene Gruppierung neu. Position und Anzahl der Einträge in „Letzte Sessions“ bleiben gleich. Es entstehen weder Nachricht noch Agentenlauf.
+5. **Antwort senden.** Die Oberfläche übergibt die gewählte Session und die neue Nachricht. Der Dienst liest den Owner der Session. Ein Gruppenname, der letzte Absender und eine Agentenadresse aus einer früheren Ansicht sind keine Angaben für die Ausführung.
 
 ## Fortsetzen und Agentenzugriff
 
