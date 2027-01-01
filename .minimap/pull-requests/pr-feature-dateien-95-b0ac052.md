@@ -71,9 +71,11 @@ github: null
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+Gelaufen auf `3953a439`; danach kamen nur Ticket und PR-Datensatz dazu.
+
+- [x] `npm run check:fast -- origin/main`: 4771 und 2661 Tests grün, dazu `npm run typecheck` und oxlint
+- [x] `node tests/e2e/run.mjs --affected=origin/main` (Linux): alle 284 Fälle grün, zwei davon erst als gewöhnlicher Benutzer, weil Electron nicht als root startet
+- [x] `npm run quality:change`: kein neuer Befund; `npm run quality:static` und 1875 Regeltests grün
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
