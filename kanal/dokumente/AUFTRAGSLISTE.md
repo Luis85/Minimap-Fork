@@ -40,6 +40,7 @@ Stand 01.01.2027, 21:40 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
 | Drei kleine Befunde aus der Prüfung von #472 (Rückgängig ohne Verknüpfungen, unlesbare Belegdatei, Beispielprofil von main) | Merge von #472, danach lege ich die Tickets an |
 | Neuer Befund, Bereich performance: Beim Start der App steht der Hauptprozess einmal gut eine Sekunde (1.119 und 1.143 ms in zwei von drei Starts, Kopie eines Profils mit 33 Chatdateien, #472 auf c2cecd9669; dabei liefen chats.load, store.session-register.write, store.environments.read) | Merge von #472, dann lege ich das Ticket an; erstes Kriterium ist der Vergleich mit dem Stand davor |
+| Zwei rote Prüfungen: „Session vom Handy starten“ unter Windows (Konsolenzeile über eine gekappte Verbindung, Lauf 53196760135, Versuch 2, Job 164755321422; zehnfache Gegenprobe vor den Windows-Nutzertests Pflicht) und der Rauchtest im Browser unter macOS (acht Fälle, seit 31.12. auch auf main rot) | Merge von #472, dann lege ich die Tickets an |
 | dateien/97 | dateien/96, dazu drei neue Kriterien aus der Prüfung von #44 (Abo endet mit Signal oder Recht, Obergrenze für Wächter, Pfad zuerst prüfen), die ich nach #472 eintrage |
 | dateien/96 | Merge von Fork #44 |
 | remote-control/366 (Server als Dienst) | 510 |
