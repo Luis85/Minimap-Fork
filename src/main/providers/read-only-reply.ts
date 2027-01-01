@@ -120,13 +120,7 @@ export async function readOnlyReply(
 
 /** Eine neue Session kann ihre Kennung vom Anbieter erhalten (Codex, Gemini). Nur eine endgültige Antwort zählt. */
 export async function readRoutineReply(turns: AgentTurns, input: TurnInput, signal: AbortSignal) {
-  if (
-    input.session.kind !== 'new' ||
-    input.capabilityProfile !== 'read-only' ||
-    signal.aborted ||
-    promptRefusal(input.prompt)
-  )
-    return
+  if (input.session.kind !== 'new' || signal.aborted || promptRefusal(input.prompt)) return
   const reply = await readTurn(() => harnessTurn(turns, input, signal), input.session)
   if (signal.aborted || !('end' in reply) || !('decision' in reply.end)) return
   const { decision } = reply.end

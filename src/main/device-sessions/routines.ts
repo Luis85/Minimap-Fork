@@ -88,6 +88,7 @@ export function createRoutines(parts: Parts) {
       source,
       revision: row.revision,
       agent: row.config.agent,
+      capabilityProfile: row.config.capabilityProfile,
       provider: row.config.provider ?? 'claude-code',
       started: Date.now(),
       status: 'running'

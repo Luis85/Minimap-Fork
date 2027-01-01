@@ -51,10 +51,18 @@ it('legt im offenen Projekt eine tägliche Routine an und zeigt die gespeicherte
   await provider.setValue('codex')
   expect(page.get<HTMLInputElement>('dialog input[autocapitalize]').element.value).toBe('')
   expect(page.text()).toContain('Projektdateien lesen')
+  await page.findAll('dialog select')[3]!.setValue('workspace')
+  expect(page.text()).toContain('automatischen Starts ändern')
   await page.get('dialog textarea').setValue('Prüfe den Text')
   await page.get('dialog form').trigger('submit')
   await settle()
-  expect(rows[0]?.config).toMatchObject({ name: 'Tagescheck', provider: 'codex', trigger: 'daily', time: '08:15' })
+  expect(rows[0]?.config).toMatchObject({
+    name: 'Tagescheck',
+    capabilityProfile: 'workspace',
+    provider: 'codex',
+    trigger: 'daily',
+    time: '08:15'
+  })
   await page.get('dialog [data-slot=row]').trigger('click')
   await settle()
   await click(page, 'Jetzt starten')

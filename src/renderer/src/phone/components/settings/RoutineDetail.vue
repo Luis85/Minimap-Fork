@@ -9,14 +9,17 @@ const words = computed(() => t.value.routines)
 function author({
   provider,
   agent,
-  model
+  model,
+  capabilityProfile
 }: {
   provider?: RoutineProvider | undefined
   agent: string
   model?: string | undefined
+  capabilityProfile?: RoutineRow['config']['capabilityProfile']
 }) {
   const name = t.value.agents.providers[provider ?? 'claude-code']
-  return [name, agent || model || words.value.defaultAgent].join(' · ')
+  const label = capabilityProfile && t.value.agents.right[capabilityProfile]
+  return [name, agent || model || words.value.defaultAgent, label].filter(Boolean).join(' · ')
 }
 const props = defineProps<{ row: RoutineRow }>()
 const latest = computed(() => props.row.runs[0])

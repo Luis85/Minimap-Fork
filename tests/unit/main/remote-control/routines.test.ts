@@ -13,6 +13,7 @@ import { instanceId } from '@src/shared/sessions/provider-target'
 const root = absolutePath('/work/demo')
 const config: RoutineConfig = {
   name: 'Summary',
+  capabilityProfile: 'read-only',
   prompt: 'Summarise',
   input: 'Notes',
   agent: '',
@@ -47,15 +48,19 @@ async function setup(settings = config, options: Partial<Parameters<typeof creat
     signalFor: () => new AbortController().signal,
     closed: async () => false,
     agents: () => undefined,
-    turnsFor: () => undefined,
     accounts: { of: () => v.parse(instanceId, 'claude'), hold: async () => undefined, stopIn: () => undefined },
-    assistants: () => ({
-      current: () => true,
-      async run(_root, input, check) {
-        prompts.push(input.prompt)
-        return check('Answer')
-      }
-    }),
+    turnsFor: (id) =>
+      id !== 'claude'
+        ? undefined
+        : {
+            current: () => true,
+            turns: {
+              async *startTurn(input) {
+                prompts.push(input.prompt)
+                yield { kind: 'result', decision: { kind: 'reply', body: 'Answer' } }
+              }
+            }
+          },
     lease: (_id, work) => work(),
     policy: { allows: (_, use) => use.autonomous === true },
     events: { publish },
@@ -328,10 +333,12 @@ it('überspringt den ganzen Termin, wenn der manuelle Lauf erst nach dem ersten 
   const { service, target, publish, latest } = await setup(
     { ...config, trigger: 'daily' },
     {
-      assistants: () => ({
+      turnsFor: () => ({
         current: () => true,
-        async run(_root, _input, check) {
-          return check(await response.promise)
+        turns: {
+          async *startTurn() {
+            yield { kind: 'result', decision: { kind: 'reply', body: await response.promise } }
+          }
         }
       })
     }
@@ -383,5 +390,53 @@ it('verlangt vor dem Speichern ein konkretes Ollama-Modell, auch im Profil', asy
     expect(saved).toEqual({ reason: 'model' })
   }
   expect(first(await service.order(root, { kind: 'list' })).revision).toBe(target.revision)
+  service.dispose()
+})
+
+it.each(['claude-code', 'codex', 'gemini', 'ollama'] as const)(
+  'nutzt die freigegebenen Agentenrechte für %s und blockiert geänderte Rechte',
+  async (provider) => {
+    const fields = editableProfile()
+    Object.assign(fields, { provider, capabilityProfile: 'workspace', model: 'demo', effort: 'high' })
+    const start = vi.fn()
+    const { service, target, ticket, latest, publish } = await setup(
+      { ...config, provider, agent: 'worker', capabilityProfile: 'workspace' },
+      {
+        agents: () => ({ read: async () => ({ value: { version: '1', fields } }) }),
+        turnsFor: (id) => ({
+          current: () => true,
+          turns: {
+            async *startTurn(input) {
+              start(id, input)
+              yield { kind: 'result', decision: { kind: 'reply', body: 'Done' } }
+            }
+          }
+        })
+      }
+    )
+    ticket(root)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(start).toHaveBeenCalledWith(
+      provider === 'claude-code' ? 'claude' : provider,
+      expect.objectContaining({ agentId: 'worker', capabilityProfile: 'workspace', model: 'demo', effort: 'high' })
+    )
+    expect(await latest()).toMatchObject({ status: 'done', capabilityProfile: 'workspace' })
+    fields.capabilityProfile = 'read-only'
+    await service.order(root, { kind: 'run', ...target })
+    await vi.advanceTimersByTimeAsync(1)
+    expect((await latest())?.status).toBe('blocked')
+    expect(start).toHaveBeenCalledOnce()
+    expect(publish).toHaveBeenCalledOnce()
+    service.dispose()
+  }
+)
+it('erteilt alten Claude-Aufträgen keinen stillen Projektzugriff', async () => {
+  const legacy = { ...config }
+  delete legacy.capabilityProfile
+  const { service, ticket, latest, prompts } = await setup(legacy)
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect((await latest())?.status).toBe('blocked')
+  expect(prompts).toEqual([])
   service.dispose()
 })

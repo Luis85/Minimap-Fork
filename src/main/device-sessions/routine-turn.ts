@@ -1,10 +1,10 @@
+import { targets } from '../../shared/provider-settings'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { routineProviders, type RoutineConfig, type RoutineRun } from '../../shared/remote/routines'
-import { targets } from '../../shared/provider-settings'
 import { hasCredentials } from '../../shared/util/credentials'
 import { efforts, type TurnInput } from '../../shared/agent-provider'
 import type { AgentTurns } from '../ports/agent-provider'
-import type { IsolatedAssistants } from '../ports/isolated-assistant'
+import { offeredCapabilities } from '../../shared/agent-inbox/profile-fields'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { Terminals } from '../terminal'
@@ -15,7 +15,6 @@ export const routineTimeout = 10 * 60_000
 export interface TurnParts {
   agents: () => Pick<AgentProfiles, 'read'> | undefined
   accounts: UnattendedAccount
-  assistants: IsolatedAssistants
   readRoutineReply(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<string | undefined>
   turnsFor(id: string, root: AbsolutePath): { turns: AgentTurns; current(): boolean } | undefined
   policy: { allows(root: string, use: ProviderUse): boolean }
@@ -23,23 +22,40 @@ export interface TurnParts {
   closed(root: AbsolutePath): Promise<boolean>
 }
 
+function instance(parts: TurnParts, root: AbsolutePath, provider: RoutineConfig['provider']) {
+  if (!provider || provider === 'claude-code') return parts.accounts.of(root)
+  return (provider === 'codex' ? targets.chat : targets[provider]).instanceId
+}
+
 export function availableProviders(parts: TurnParts, root: AbsolutePath) {
-  return routineProviders.filter((id) => {
-    if (id !== 'claude-code') return !!parts.turnsFor(id, root)
-    const account = parts.accounts.of(root)
-    return !!account && !!parts.assistants(account)
+  return routineProviders.filter((provider) => {
+    const id = instance(parts, root, provider)
+    return !!id && !!parts.turnsFor(id, root)
   })
 }
 
 export async function roleOf(parts: TurnParts, { root, config }: Pick<RoutineTask, 'root' | 'config'>) {
+  const capabilityProfile = config.capabilityProfile ?? 'read-only'
+  if (!offeredCapabilities(config.provider).includes(capabilityProfile)) return
   if (!config.agent)
-    return { body: '', model: config.model === 'default' ? undefined : config.model, effort: undefined }
+    return {
+      capabilityProfile,
+      body: '',
+      model: config.model === 'default' ? undefined : config.model,
+      effort: undefined
+    }
   const profile = await parts.agents()?.read({ root, id: config.agent })
   if (!profile || !('value' in profile) || profile.value.review) return
+  if (profile.value.fields.capabilityProfile !== capabilityProfile) return
   const { body, provider, model, activation, effort } = profile.value.fields
   // Ein später geändertes Profil darf den Auftrag nicht zu einem anderen Anbieter verschieben.
   if (activation === 'disabled' || (provider ?? 'claude-code') !== (config.provider ?? 'claude-code')) return
-  return { body, model: model === 'default' ? undefined : model, effort: efforts.find((e) => e === effort) }
+  return {
+    capabilityProfile,
+    body,
+    model: model === 'default' ? undefined : model,
+    effort: efforts.find((e) => e === effort)
+  }
 }
 
 interface RoutineTask {
@@ -58,43 +74,29 @@ interface Request extends RoutineTask {
   sessionId: SessionId
   prompt: string
   model: string | undefined
+  capabilityProfile: TurnInput['capabilityProfile']
   effort: TurnInput['effort']
 }
 
-async function isolated(parts: TurnParts, request: Request): Promise<Outcome> {
-  const { root, sessionId, prompt, signal, model = 'sonnet' } = request
-  const account = parts.accounts.of(root)
-  if (!account || (await parts.accounts.hold(account, root))) return blocked
-  const assistant = parts.assistants(account)
-  if (!assistant) return blocked
-  const target = { instanceId: account, kind: 'native', model, profile: 'read-only', autonomous: true } as const
+async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
+  const { root, config, run, prompt, model, effort, sessionId, signal } = request
+  const id = instance(parts, root, config.provider)
+  if (!id) return blocked
+  const account = id === 'gemini' || id === 'ollama' ? undefined : id
+  if (account && (await parts.accounts.hold(account, root))) return blocked
+  const provider = parts.turnsFor(id, root)
+  if (!provider || (id === 'ollama' && !model)) return blocked
+  const target = { instanceId: id, kind: 'turn', model, autonomous: true } as const
   const allowed = () =>
     request.current() &&
     !signal.aborted &&
-    assistant.current() &&
-    parts.accounts.of(root) === account &&
+    provider.current() &&
+    instance(parts, root, config.provider) === id &&
     parts.policy.allows(root, target)
-  if (!allowed()) return blocked
-  const answer = await parts.lease(sessionId, () =>
-    assistant.run(root, { sessionId, prompt, model, allowed, signal }, (text) =>
-      valid(text) ? { body: text } : { reason: 'invalid' }
-    )
-  )
-  if (!allowed()) return blocked
-  return answer && 'body' in answer ? { status: 'done', result: answer.body } : failed
-}
-
-async function agentTurn(parts: TurnParts, request: Request, id: string): Promise<Outcome> {
-  const { root, config, run, prompt, model, effort, sessionId, signal } = request
-  if (id === targets.chat.instanceId && (await parts.accounts.hold(targets.chat.instanceId, root))) return blocked
-  const provider = parts.turnsFor(id, root)
-  if (!provider || (id === 'ollama' && !model)) return blocked
-  const target = { instanceId: id, kind: 'turn', model, profile: 'read-only', autonomous: true } as const
-  const allowed = () => request.current() && !signal.aborted && provider.current() && parts.policy.allows(root, target)
   const input: TurnInput = {
     cwd: root,
     session: { kind: 'new', id: sessionId },
-    capabilityProfile: 'read-only',
+    capabilityProfile: request.capabilityProfile,
     ephemeral: true,
     agentId: config.agent || id,
     threadId: run.id,
@@ -125,7 +127,14 @@ export async function routineTurn(parts: TurnParts, task: RoutineTask): Promise<
     '\n\n'
   )
   if (hasCredentials(prompt)) return blocked
-  const request = { ...task, sessionId, prompt, model: role.model, effort: role.effort }
-  const provider = config.provider ?? 'claude-code'
-  return provider === 'claude-code' ? isolated(parts, request) : agentTurn(parts, request, provider)
+  // Vor dem Wechsel vom Studio hatte Claude keinen Projektzugriff. Erst nach erneutem Speichern starten.
+  if ((config.provider ?? 'claude-code') === 'claude-code' && !config.capabilityProfile) return blocked
+  return agentTurn(parts, {
+    ...task,
+    sessionId,
+    prompt,
+    model: role.model,
+    effort: role.effort,
+    capabilityProfile: role.capabilityProfile
+  })
 }

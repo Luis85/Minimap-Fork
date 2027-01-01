@@ -30,7 +30,6 @@ export function routineParts(parts: RouteDependencies, feed: Parameters<typeof c
       open: parts.opener.chosenEnvironments,
       agents: () => parts.capabilities?.get('agent-profiles'),
       accounts: parts.unattendedAccount,
-      assistants: parts.isolatedAssistants,
       policy: parts.policy,
       turnsFor: (id, root) => {
         const turns = parts.providers.resolve(id)?.turns

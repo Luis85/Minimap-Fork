@@ -4,6 +4,7 @@ import FormField from '../ui/FormField.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref } from 'vue'
 import { routineTriggers, type RoutineConfig, type RoutineProvider } from '../../../../../shared/remote/routines'
+import { offeredCapabilities } from '../../../../../shared/agent-inbox/profile-fields'
 import { listAgents } from '../../api/agents'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -36,12 +37,20 @@ const provider = computed({
   set(value: RoutineProvider) {
     config.value.provider = value
     config.value.agent = ''
+    config.value.capabilityProfile = 'read-only'
     delete config.value.model
   }
 })
 const all = ref<AgentGlance[]>([])
 const agents = computed(() => all.value.filter((a) => a.provider === provider.value))
-const missing = computed(() => !!config.value.agent && !agents.value.some((item) => item.id === config.value.agent))
+const selected = computed(() => agents.value.find((agent) => agent.id === config.value.agent))
+const rights = computed({
+  get: () => selected.value?.capabilityProfile ?? config.value.capabilityProfile ?? 'read-only',
+  set(value) {
+    config.value.capabilityProfile = value
+  }
+})
+const missing = computed(() => !!config.value.agent && !selected.value)
 const unavailable = computed(() => !props.providers.includes(provider.value))
 const ownModel = computed(() => !config.value.agent && provider.value !== 'claude-code')
 const invalid = computed(
@@ -52,6 +61,7 @@ function save() {
   const value = {
     ...config.value,
     provider: provider.value,
+    capabilityProfile: rights.value,
     enabled: config.value.trigger === 'manual' || config.value.enabled
   }
   if (!ownModel.value || !value.model) delete value.model
@@ -90,7 +100,7 @@ onMounted(loadAgents)
     </FormField>
     <p v-if="unavailable" role="alert" class="text-sm text-error">{{ t.routines.unavailableProvider }}</p>
     <FormField :label="t.routines.agent"
-      ><select v-model="config.agent">
+      ><select v-model="config.agent" @change="config.capabilityProfile = 'read-only'">
         <option value="">{{ t.routines.defaultAgent }}</option>
         <option v-if="missing" :value="config.agent" disabled>{{ t.routines.missing }}</option>
         <option v-for="agent in agents" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
@@ -100,6 +110,13 @@ onMounted(loadAgents)
       {{ t.routines.agentError }}
       <button type="button" class="min-h-11 underline" @click="loadAgents">{{ t.retry }}</button>
     </p>
+    <FormField :label="t.agents.rights">
+      <select v-model="rights" :disabled="!!config.agent">
+        <option v-for="right in offeredCapabilities(provider)" :key="right" :value="right">
+          {{ t.agents.right[right] }}
+        </option>
+      </select>
+    </FormField>
     <FormField v-if="ownModel" :label="t.agents.model">
       <input
         v-model.trim="config.model"
@@ -125,7 +142,7 @@ onMounted(loadAgents)
       @toggle="config.enabled = !config.enabled"
     />
     <p class="text-sm text-muted">
-      {{ provider === 'claude-code' ? t.routines.isolated : t.routines.readOnly }} {{ t.routines.note }}
+      {{ rights === 'read-only' ? t.routines.readOnly : t.routines.changes }} {{ t.routines.note }}
     </p>
     <div class="flex flex-wrap gap-2">
       <UButton type="submit" class="min-h-11" :disabled="busy || invalid">{{ t.save }}</UButton>

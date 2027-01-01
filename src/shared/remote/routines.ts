@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { capabilityProfileSchema } from '../agent-provider'
 import { profileIdSchema, profileProviders } from '../agent-profiles/model'
 
 const uuid = v.pipe(v.string(), v.uuid())
@@ -15,6 +16,8 @@ const routineConfig = v.strictObject({
   // Bestehende Routinen liefen ausschließlich mit Claude.
   provider: v.optional(provider),
   model: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/))),
+  // Beim Speichern sichtbare Rechte. Ältere Routinen dürfen dadurch keine zusätzlichen Rechte erhalten.
+  capabilityProfile: v.optional(capabilityProfileSchema),
   agent: v.union([v.literal(''), profileIdSchema]),
   trigger: v.picklist(routineTriggers),
   time: v.pipe(v.string(), v.regex(/^([01]\d|2[0-3]):[0-5]\d$/)),
@@ -27,6 +30,7 @@ const routineRun = v.object({
   revision: v.number(),
   provider: v.optional(provider),
   agent: routineConfig.entries.agent,
+  capabilityProfile: routineConfig.entries.capabilityProfile,
   ended: v.optional(v.number()),
   source: v.picklist(routineTriggers),
   status: v.picklist(['running', 'done', 'failed', 'interrupted', 'blocked', 'storage']),

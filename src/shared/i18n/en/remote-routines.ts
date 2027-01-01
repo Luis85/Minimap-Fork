@@ -27,7 +27,7 @@ export const routines = {
   edit: 'Edit',
   unavailableProvider: 'Provider unavailable. Check your computer settings.',
   localModel: 'Installed model with tool support',
-  isolated: 'Claude only receives the prompt and inputs.',
+  changes: 'The agent can change the project even on automatic runs.',
   readOnly: 'The provider can read project files. Changes are blocked.',
   note: 'Each run starts without history. Keep Minimap and the project open. Automatic runs may incur charges.',
   event: 'The prompt also receives the feature or epic ID or the relative ticket path.',
@@ -43,7 +43,7 @@ export const routines = {
     storage: 'Result not saved. Recreate this routine.',
     running: 'Running …',
     done: 'Completed',
-    blocked: 'Check account, input or agent',
+    blocked: 'Check account, input and permissions. Save again for older Claude routines or changed permissions.',
     failed: 'Failed or unusable response',
     interrupted: 'Interrupted'
   },

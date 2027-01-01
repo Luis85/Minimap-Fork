@@ -27,7 +27,7 @@ export const routines = {
   edit: 'Bearbeiten',
   unavailableProvider: 'Anbieter nicht verfügbar. Prüfe die Einstellungen am Rechner.',
   localModel: 'Installiertes Modell mit Werkzeugen',
-  isolated: 'Claude erhält nur den Auftrag und die Eingaben.',
+  changes: 'Der Agent kann das Projekt auch bei automatischen Starts ändern.',
   readOnly: 'Der Anbieter kann Projektdateien lesen. Änderungen sind gesperrt.',
   note: 'Jeder Lauf beginnt ohne Verlauf. Minimap und das Projekt müssen offen sein. Automatische Starts können Kosten verursachen.',
   event: 'Der Auftrag erhält zusätzlich die Kennung des Features oder Epics bzw. den relativen Ticketpfad.',
@@ -43,7 +43,7 @@ export const routines = {
     storage: 'Ergebnis nicht gespeichert. Routine neu anlegen.',
     running: 'Läuft …',
     done: 'Erledigt',
-    blocked: 'Konto, Eingabe oder Agent prüfen',
+    blocked: 'Konto, Eingabe und Rechte prüfen. Bei geänderten Rechten oder älteren Claude-Routinen erneut speichern.',
     failed: 'Fehlgeschlagen oder Antwort nicht verwendbar',
     interrupted: 'Unterbrochen'
   },
