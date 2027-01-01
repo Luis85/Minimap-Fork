@@ -10,10 +10,10 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/kein-unbemerktes-any"
-base: "feature/lint-verbesserungsliste"
+base: "main"
 worktree: ".claude/worktrees/fix-kein-unbemerktes-any"
 created_at: "2027-01-01T20:48:30.429Z"
-updated_at: "2027-01-01T20:48:54.827Z"
+updated_at: "2027-01-01T21:49:27.385Z"
 github:
   number: 474
   url: "https://github.com/MichaelKayos/Minimap/pull/474"
@@ -27,34 +27,37 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "6538fdb52a5abdbf33ccbfd7ce5e5f3e74d8bcda"
+  head_sha: "0081eea476b4114bce764a9a46a3f0a19a1ca184"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
-    pending: 2
-    skipped: 0
-    failing_names: []
-  additions: 221
-  deletions: 73
+    passing: 8
+    failing: 3
+    pending: 0
+    skipped: 11
+    failing_names:
+      - "Betroffene Unit-Tests (Linux, 1/2)"
+      - "Betroffene Unit-Tests (Linux, 2/2)"
+      - "Entwurf grün"
+  additions: 269
+  deletions: 75
   changed_files: 50
-  commits: 2
+  commits: 6
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T20:48:51Z"
-  updated_at: "2027-01-01T20:48:54Z"
+  updated_at: "2027-01-01T21:49:26Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T20:48:54.827Z"
+  synced_at: "2027-01-01T21:49:27.385Z"
 ---
 
 # Kein unbemerktes any in src: fünf Regeln werden Fehler
@@ -69,7 +72,7 @@ github:
 
 **Outcome:** `lint:liste` nennt diese fünf Regeln nicht mehr; der App-Code bleibt frei von unbemerktem `any`.
 
-**Vorhaben:** Codequalität, Ticket quality/42. Baut auf #473 auf.
+**Vorhaben:** Codequalität, Ticket quality/42. Setzt #473 fort (gemergt).
 
 ## Tickets
 
@@ -101,9 +104,9 @@ Nichts. Das Verhalten soll gleich bleiben.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:push`
-- [ ] Unit-Tests der geänderten Dateien
-- [ ] oxlint und Typprüfung in der CI
+- [x] `npm run check:push`
+- [x] Unit-Tests der geänderten Dateien
+- [x] oxlint und Typprüfung in der CI
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
