@@ -21,7 +21,7 @@ Stand 01.01.2027, 20:45 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
 | agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 | Cloud Factory, unabhängige Prüfung läuft |
-| dateien/95 | Fork #44, gebaut, CI wartet | umsetzung |
+| dateien/95 | Fork #44, gebaut und von leitung geprüft (frei); main nach #472 und CI fehlen | umsetzung |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
 | sessions/108, Nachträge 1 und 2 | Fork #46 und #48, zur Gegenprüfung | codex-1 |
 
@@ -34,6 +34,7 @@ Stand 01.01.2027, 20:45 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 | **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
 | Drei kleine Befunde aus der Prüfung von #472 (Rückgängig ohne Verknüpfungen, unlesbare Belegdatei, Beispielprofil von main) | Merge von #472, danach lege ich die Tickets an |
+| dateien/97 | dateien/96, dazu drei neue Kriterien aus der Prüfung von #44 (Abo endet mit Signal oder Recht, Obergrenze für Wächter, Pfad zuerst prüfen), die ich nach #472 eintrage |
 | dateien/96 | Merge von Fork #44 |
 | remote-control/510, 366, 311 | Antwort von remote-control, ob eure Umsetzung sie baut |
 | always-on-agents/32, 34; remote-control/322 | Entscheidung F1 des Nutzers (Fork #43) |
