@@ -1,7 +1,15 @@
 import { stopRunning } from '@src/main/sessions/stop-terminal'
 /** Beenden und der Stopp aus dem Fenster teilen die echte Reservierung der Terminalverwaltung. */
 import { describe, expect, it, vi } from 'vitest'
-import { checkedAttachId } from '@src/main/adapters/claude-cli'
+import { checkedAttachId, claudeCli } from '@src/main/adapters/claude-cli'
+import { claudeProvider } from '@src/main/adapters/claude-provider'
+import { jsonAccountBindings } from '@src/main/adapters/app-data/account-bindings'
+import { accountSessions } from '@src/main/app/account-sessions'
+import { sessionParts } from '@src/main/app/session-parts'
+import { noPrograms } from '@src/main/cli-calls'
+import { fakeClaudeData } from '@tests/fakes/claude-data'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { mayQuit, type QuitDependencies } from '@src/main/quit/quit'
 import { createStopFromWindow } from '@src/main/quit/stop-from-window'
@@ -14,7 +22,7 @@ import { session } from '@tests/unit/builders'
 
 const attachId = checkedAttachId('1234abcd')
 
-function setup(direct = false) {
+function setup(direct = false, cli?: QuitDependencies['cli']) {
   const page = fakePage(1)
   const environment = { name: 'Repo', path: absolutePath('/repo') }
   const running = session({ status: 'running', location: direct ? 'app' : 'background' })
@@ -36,7 +44,7 @@ function setup(direct = false) {
   const deps = {
     stopTerminal: stopRunning,
     platform: { id: 'win32' },
-    cli: { stop: cliStop },
+    cli: cli ?? { stop: cliStop },
     listedNow: async () => background,
     listedAfresh,
     continuationOf: async () => undefined,
@@ -129,6 +137,41 @@ describe('Widerruf während eines Stopps beim Beenden', () => {
     expect(target.closeTerminal).toHaveBeenCalledTimes(step === 'pushNow' ? 0 : 1)
     expect(target.cliStop).not.toHaveBeenCalled()
     expect(target.stopSession).toHaveBeenCalledOnce()
+    await expect(target.stopSession.mock.results[0]!.value).resolves.toEqual({ ok: true, stopped: false })
+  })
+
+  it('startet nach Widerruf in der Programmwahl keinen Stopp und meldet keine beendete Session', async () => {
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const runClaude = vi.fn(async () => ({ stdout: '', stderr: '', exitCode: 0 }))
+    const calls = cliCallsOn({ runClaude }, undefined, {
+      ...noPrograms,
+      chosen: () => '/bin/claude',
+      async locate() {
+        entered.resolve()
+        await release.promise
+        return { file: '/bin/claude' }
+      }
+    })
+    const { data } = fakeClaudeData()
+    const { sessions } = claudeProvider(calls, claudeCli(calls), data)
+    const accounts = accountSessions(
+      sessions,
+      {
+        ids: () => [],
+        agentOf: () => undefined,
+        folderOf: () => undefined,
+        onChanged: () => ({ dispose: () => {} })
+      },
+      jsonAccountBindings(memoryAppData().appData)
+    )
+    const target = setup(false, sessionParts(accounts, data).cli)
+    const quit = target.quit()
+    await entered.promise
+    target.revoke()
+    release.resolve()
+    expect(await quit).toBe(false)
+    expect(runClaude).not.toHaveBeenCalled()
     await expect(target.stopSession.mock.results[0]!.value).resolves.toEqual({ ok: true, stopped: false })
   })
 
