@@ -77,11 +77,6 @@ export const search = {
       truncated: v.boolean()
     })
   }),
-  markdownPaths: request('search.markdown-paths', {
-    in: none,
-    reads: true,
-    out: v.object({ paths: v.array(v.string()), truncated: v.boolean() })
-  }),
   /**
    * Liest alle Dateien der Umgebung. Sie kommen in Stücken über `files`, darum
    * vorher dort anmelden. Eine frühere Liste dieses Fensters endet.

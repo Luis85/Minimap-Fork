@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { AppFiles, SystemHost } from '../../host'
 import type { ChatPreview, PreviewGuests } from '../../chat-preview'
 import type { StudioToolCalls } from '../../ports/local-tools'
-import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
+import type { ExplorerWatch, PreviewWatch } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
@@ -197,9 +197,6 @@ export interface RouteDependencies
   projectWrites: Serially
   /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
   connectWorkflowRuns(runs: Pick<EnvironmentRuns, 'create' | 'jobs'>): void
-  searches: FileSearch
-  /** Die Textsuche je Fenster (suche/06). */
-  texts: TextSearches
   assistantProvider?: AgentProvider
   /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
   agentProvider: AgentProvider
