@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 432: Eine Antwort lässt den Agenten weiterarbeiten, auch wenn er nicht mehr wartet
 
 **What to build:** Beantwortet der Nutzer eine Interaktion, nachdem der Agent seinen Zug beendet hat, bekommt der Agent die Antwort und arbeitet weiter. Das gilt am Rechner und am Handy.
@@ -38,3 +42,4 @@ Gehört zu 430, vor dem Merge von #372.
   - Ein Lesefehler ist ein eigener Grund, nie eine leere Liste. Vergessen wird die Herkunft erst, wenn der Agent die Antwort bestätigt hat oder die Frage weg ist.
   - Das Recht des Geräts, Freigabe und Autopilot werden unmittelbar vor der Übergabe noch einmal gefragt. Archivierte Chats warten mit Grund. Bricht der Lauf ab, nachdem der Agent die Antwort holte, erfährt es der Nutzer. Jeder Grund nennt den nächsten Schritt, am Rechner auch im Rahmen und an der Karte.
   - Belege: `phone-answers.test.ts` (alte Antwort, neue Antwort, Antwort kurz vor dem Neustart) und `device-answers.test.ts` (Lesefehler und kaputte Datei, je mit entzogenem Gerät).
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

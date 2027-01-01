@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 374: Laden, das etwas sagt
 
 **What to build:** Beim Warten zeigt die Seite schon ihr Gerüst mit allem Bekannten und sagt, was noch kommt.
@@ -56,3 +60,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
 - 29.12.2026, Umsetzung: E2E `18-vom-handy-weiterarbeiten/verknuepfung-oeffnen-und-loesen` mit der neuen Wartezeile örtlich grün, damit ist auch das dritte Kriterium belegt.
 - 29.12.2026, Projektleitung: **Cloud: merge-reif, kein P1 oder P2.** Noch vor dem Merge von #372: `PartState.vue:39`: „Aktualisiert“ steht auch nach 30 Minuten da; das Alter zeigen oder nach kurzer Zeit nichts. `SyncLine.vue:36-46`: Ein nie abgeglichenes Projekt soll auch dann auffallen, wenn andere abgeglichen sind. Aus einer früheren Prüfung: `use-recent.ts`: Was es nicht mehr gibt, bleibt gemerkt.
 - 29.12.2026, Umsetzung: Die drei Punkte der Cloud: „Aktualisiert“ vergeht nach kurzer Zeit, und was es nicht mehr gibt, ist vergessen (beides mit `75ced77a80` gepusht). Zu `SyncLine.vue` ist nichts zu ändern: Die Zeile bekommt immer nur das gewählte Projekt (`PullList.vue:132`), ein nie abgeglichenes sagt es also schon heute selbst.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

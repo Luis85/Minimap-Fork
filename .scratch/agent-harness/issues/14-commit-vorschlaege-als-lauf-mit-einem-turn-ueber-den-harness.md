@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 14: Commit-Vorschläge als Lauf mit einem Turn über den Harness
 
 **What to build:** Der Vorschlag einer Commit-Nachricht läuft nicht mehr direkt über `CliCalls`, sondern als Lauf mit einem Turn über den Harness.
@@ -36,3 +40,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - Linux, `d081105b24`: 133 Tests in fünf Dateien einschließlich SessionTree bestanden. Die abschließende Paketprüfung steht aus.
 
 - Nachprüfung vom 27. Dezember zu `989e6325d4`. 1500 Regeltests bestanden. Die Leitung hat die beiden Zeitüberschreitungen in `agent-pause.test.ts` mit verlängerter Wartefrist zweimal geprüft, jeweils 14 von 14 bestanden. Die [Architektur](../../../docs/architecture.md) nennt die unterstützte Mindestversion für den Commit-Vorschlag. Die früheste hier belegte Probe mit der Option lief mit Claude Code 2.1.353.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

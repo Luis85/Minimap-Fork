@@ -42,3 +42,4 @@ Auf `144f46ff5b` liest `commit` in `src/renderer/src/stores/work-context-drafts.
 ## Comments
 
 - 28.12.2026, Codex 2. Die Leitung hat die Behebung für Paket 02 vor der Arbeit am App-Rahmen beauftragt. Speicherung, Berechtigungen und IPC-Vertrag bleiben bestehen.
+- 01.01.2027, Product Manager: Laut [#415](https://github.com/MichaelKayos/Minimap/pull/415) seit dem 29.12.2026 in `main`. Die Kriterien sind noch nicht mit Belegen abgehakt.

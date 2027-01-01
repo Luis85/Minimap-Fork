@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 431: Offene Fragen eines Agenten lassen sich am Handy sehen und beantworten
 
 **What to build:** Stellt ein Agent eine Interaktion, steht der Chat am Handy unter „Braucht dich“. Ein Tipp zeigt die Frage; Auswahlfragen beantwortet der Nutzer dort, jede andere mit eigener Antwort oder Ablehnen.
@@ -43,3 +47,4 @@ Gehört zu 430, vor dem Merge von #372.
   - Dazu: „braucht dich“ auch im Chat statt der Daumen, Öffnen am Anfang der ersten offenen Frage, Möglichkeiten ohne Recht gesperrt sichtbar, der Name der Art als Überschrift ohne Titel, kein „Keine Verbindung“ neben „Beantwortet“, Ansagen für Vorleser und kein Fokus auf der Seite selbst. Verliert das Gerät das Recht beim Senden, heißt es so.
   - Nicht geprüft: echtes iPhone und Android, VoiceOver. Vier weitere Punkte stehen in 448 für 0.1.2.
 - 30.12.2026, Umsetzung: **Funde der Integration zu `8cbf1e23c8` behoben.** (1) Arbeitet der Agent neben seiner Frage weiter, bleibt der offene Chat am Arbeiten (`5e9ddfb144`). (2) Weitertippen bestätigt eine geänderte Frage nicht mehr: „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ wählt oder das Feld leert und neu schreibt, am Handy und am Rechner (`64fc465deb`). Am Handy im Nachbau bedient, am Rechner durch Tests belegt.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

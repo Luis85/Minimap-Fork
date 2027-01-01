@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 17: Beim Entfernen mehrerer Worktrees steht Minimap sekundenlang still
 
 **What to build:** Wer mehrere Worktrees auf einmal entfernt, kann in Minimap, am Server und am Handy ohne Unterbrechung weiterarbeiten.
@@ -79,3 +83,4 @@ Board und Studio melden jeden Worktree, den sie beobachten, beim Verteiler als e
 - 30.12.2026, 22:17 Uhr, Projektleitung: Der Nutzer hat entschieden, dass es vor 0.1.0 behoben wird (Phase B, durch die Umsetzung).
 - 30.12.2026, Umsetzung: Ursache gefunden und behoben. Die früheren Kriterien „Wächter vorher schließen“ und „einmal neu lesen“ folgten aus Vermutungen, die sich nicht bestätigt haben, und sind durch die obigen ersetzt.
 - 30.12.2026, Umsetzung: Unabhängig gegengelesen, kein P0 oder P1. Die gemeldete Testlücke ist geschlossen: Board und Studio haben je einen Test, der ohne den eigenen Wächter rot ist, samt Freigabe. Bewusst so gelassen: Beobachtet jemand schon im Worktree, bevor Board oder Studio ihn anmelden, bleibt er am Wächter des Hauptordners; liegt eine offene Umgebung in einer anderen, hat sie jetzt einen eigenen Wächter.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

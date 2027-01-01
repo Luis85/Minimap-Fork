@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-164 · Früher: remote-control/460 · Verwandt: 01 (Messung), 02 (Werkzeuge verständlich und sparsam), agenten-zugriff/41 (Katalog nennt den Grund)
 
@@ -42,3 +42,4 @@ Der Nutzer am 30.12.2026: Agenten müssen sich „ohne weiteres und ohne großen
 - 30.12.2026, Feedback: Aus 458 herausgelöst. Das Fünftel ist ein Vorschlag. Nicht in #372.
 - 30.12.2026, Feedback: Geprüft auf Hinweis der Projektleitung: `catalog.describe` kann das gezielte Holen schon. Vorgesehen für 0.1.2; das Ticket zieht später nach `agent-experience`.
 - 01.01.2027, Product Manager: Umgezogen aus `remote-control/460`, Inhalt unverändert. Zahlen in älteren Kommentaren meinen die alten Nummern.
+- 01.01.2027, Product Manager: Zum Bau frei, keine Entscheidung offen. Paket in `.scratch/releases/specs/arbeitspakete.md`.

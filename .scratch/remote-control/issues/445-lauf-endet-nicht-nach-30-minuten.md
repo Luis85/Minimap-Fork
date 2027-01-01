@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # Ein Lauf von Claude endet nicht mehr mitten in der Arbeit nach 30 Minuten
 
 Area: [remote-control](../spec.md)
@@ -34,3 +38,4 @@ Area: [remote-control](../spec.md)
   - **Grenzen:** Bleibt die CLI länger als 30 Minuten ganz still, endet auch der Befehl. Mit Einzelfreigaben lehnt Minimap Befehle im Hintergrund weiter ab. Wie lange die echte CLI nach der Antwort auf einen solchen Befehl wartet, ist nicht geprüft.
 - 30.12.2026, Umsetzung: Neue Belege vom Server des Nutzers (Stand `2fd2f5a883`, noch ohne die Behebung), gemeldet von der Neustart-Session: Chat `833ca0e0…` wurde um 22:45:28 Uhr und um 00:34:55 Uhr wieder nach 30 Minuten beendet.
 - 30.12.2026, Umsetzung: **Fund von codex-2 (P2) behoben** in `3784e432e3`, gepusht mit `fed48d3ec9`: Stand neben dem Ergebnis eines Hintergrundbefehls noch ein Textblock, endete der Lauf doch nach einer Minute. Der neue Testfall war vorher rot. Mit der echten CLI ungeprüft.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

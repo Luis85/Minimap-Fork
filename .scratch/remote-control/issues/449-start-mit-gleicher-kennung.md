@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 449: Ein geänderter Start vom Handy verliert nichts an den ersten Versuch
 
 Area: [remote-control](../spec.md)
@@ -38,3 +42,4 @@ Fassung: 0.1.0, vor dem Merge von #372 (Projektleitung, 30.12.2026, 12:08 Uhr) �
 - P3 von codex-1, für später: Nach einem Neuaufbau, abweichendem Text unter der alten Kennung und dann wieder dem ersten Auftrag meldet der Rechner „geändert“ statt des ersten Chats (`session-start.ts:348-360`). Es bleibt bei einem Chat, das neue Handy kommt dort nicht hin.
 - 30.12.2026, codex-1 zu `3cd0719c72`: zwei P2. Die Wahl wanderte in ein anderes Projekt und in „Neue Idee“, und ein fehlender Worktree wurde nach dem Neuladen still zum Hauptordner. Beides behoben, Spitze `a399c329d8`.
 - 30.12.2026, Umsetzung: CI zu `06b3d944c4` ganz grün (38 Prüfungen, Lauf 52767556826), auch Windows und macOS. Die letzten Kriterien abgehakt; die Nachprüfung durch codex-1 steht noch aus. Findet sie wieder einen P2 am Merken der Wahl, gilt der Rückfall der Projektleitung von 15:04 Uhr.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

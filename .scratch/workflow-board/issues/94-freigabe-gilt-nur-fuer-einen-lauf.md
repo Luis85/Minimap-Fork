@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 94: Eine Freigabe in einem Workflow gilt nur für einen Lauf
 
 **What to build:** Wartet ein Lauf auf die Entscheidung zu einer Frage, zählt eine Antwort nicht, die schon ein anderer Lauf genutzt hat. Minimap wartet dann auf eine neue Antwort, statt den freigegebenen Schritt noch einmal auszuführen.
@@ -93,3 +97,4 @@ Heute gilt eine alte Entscheidung noch einmal, wenn ein Lauf dieselbe Kennung er
   - **Grenzen:** Ein pausierter Lauf lehnt erst nach dem Fortsetzen ab. Nennt ein älteres Journal weder Ablehnung noch genutzte Antwort und ist die Frist um, endet der Schritt weiter als gescheitert. Ein Lauf, der direkt hinter der Ablehnung abzweigt, hat diesen Prüfpunkt nicht im eigenen Journal; sein Schritt bleibt wie bisher ungeklärt, bis ihn jemand meldet.
   - Nicht geprüft: laufende App, E2E, macOS und Windows, ein echter Absturz des Prozesses (im Test nachgestellt).
 - 2026-12-27 (Hinweis): Seit workflow-board/96 (E334) gibt eine Antwort von vor der Frist nicht mehr frei, wenn sie bis dahin kein Lauf genutzt hat. Die Sätze oben, nach denen sie auch dann noch zählt, wenn der Monitor sie erst danach liest, gelten damit nicht mehr; was ein Lauf genutzt hat, bleibt gültig.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.
