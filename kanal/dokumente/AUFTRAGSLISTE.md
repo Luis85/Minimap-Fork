@@ -2,10 +2,11 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers.
 
-Stand 01.01.2027, 20:45 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428 frei ist. Seine Tickets kommen nach oben, sobald sie baubar sind; zurzeit ist es noch keines, siehe „Wartet“. Das Hauptprojekt nimmt Lieferungen erst nach MichaelKayos/Minimap#471, #469 und #472 wieder an; bauen geht vorher.
+Stand 01.01.2027, 20:55 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428 frei ist. Seine Tickets kommen nach oben, sobald sie baubar sind; das erste ist workflow-board/101. Das Hauptprojekt nimmt Lieferungen erst nach MichaelKayos/Minimap#471, #469 und #472 wieder an; bauen geht vorher.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
+| workflow-board/101 | Einzelne Tickets haben eine feste Folge, der Autopilot nimmt immer das oberste. **Factory-Ziel** | main, Ticketfassung auf docs/factory-ablauf (Fork #43) | Linux | frei, Anschluss in src/main/autopilot/ vorher mit codex-1 (Fork #40) |
 | remote-control/542 | Die App stockt beim Start vieler Sessions nicht. Vom Nutzer vor die ersten Nutzertests gezogen | main | Linux genügt für Messung und Ursache | frei |
 | remote-control/346 | Am Chat steht „bereit“ für eine neue und „wartet“ für eine gelesene Antwort. Vor den ersten Nutzertests | main, Ticketfassung auf docs/statuswoerter-baubar | Linux | frei, vorher mit codex-1 zu #30 und #40 abstimmen |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Windows, oder Linux mit Nachweis in der CI | frei |
@@ -29,7 +30,6 @@ Stand 01.01.2027, 20:45 UTC. **Vorrang hat das Factory-Ziel** (Nutzer), bis #428
 
 | Ticket | Worauf |
 | --- | --- |
-| **Factory-Ziel:** workflow-board/101 (Folge einzelner Tickets, bisher remote-control/541) | Ablage vom Architekten, angefragt |
 | **Factory-Ziel:** remote-control/314 und 540 | gemeinsamer Entwurf von UX |
 | **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
