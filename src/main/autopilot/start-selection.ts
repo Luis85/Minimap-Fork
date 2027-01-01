@@ -63,6 +63,7 @@ export function queueFor(
   autopilot: AutopilotConfig,
   startingPath?: string
 ) {
+  const order = snapshot.ticketOrder?.tickets
   const queue = autopilotQueue({
     issues,
     claims,
@@ -75,7 +76,8 @@ export function queueFor(
     worktrees,
     sessions,
     deciding: [...(held.deciding ?? []), ...heldSessions(held).map(({ sessionId }) => sessionId)],
-    waking: held.waking
+    waking: held.waking,
+    order
   })
   const limit = autopilot.reviewLimit ?? DEFAULT_REVIEW_LIMIT
   if (limit > 0 && owned.length >= limit) {
@@ -86,7 +88,7 @@ export function queueFor(
     }).length
     if (count >= limit) queue.waitingReview = count
   }
-  return withHalts(increments ? rankQueue(queue, increments, startingPath) : queue, held.halted ?? [])
+  return withHalts(increments ? rankQueue(queue, increments, startingPath, order) : queue, held.halted ?? [])
 }
 
 export function selectedSettings(

@@ -31,6 +31,7 @@ import {
 } from '../workflow/board'
 import { priorityOrder } from '../workflow/priority'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
+import { orderRank } from '../workflow/ticket-order'
 import { goesOnIn, ticketClaim } from '../workflow/ticket-claim'
 import { triggerColumn, type AutopilotConfig, type TriggerColumn } from './config'
 import { autopilotEntryOf } from './unattended-start'
@@ -79,6 +80,8 @@ export interface QueueInput {
   deciding?: readonly string[] | undefined
   /** Chats, die auch beendet von selbst weitermachen (remote-control/543): Sie halten ihr Ticket. */
   waking?: readonly string[] | undefined
+  /** Die Folge einzelner Tickets (`TicketOrder.tickets`, ADR 0074); ohne gilt nur das Feature Backlog. */
+  order?: readonly string[] | undefined
 }
 
 /**
@@ -130,7 +133,7 @@ interface WorktreeTicket {
 type UnpickedTicket = PickableTicket & { reason?: HoldReason }
 
 /**
- * Die Warteschlange, jede Liste in der Reihenfolge von Q87. Jedes Ticket steht
+ * Die Warteschlange, jede Liste in der Folge der Tickets (`order`), dahinter nach Q87. Jedes Ticket steht
  * in höchstens einer Liste; eingestellte Features fehlen ganz. Die
  * Markierung „Autopilot“ (Q86) begrenzt nur, was abgeholt wird (Q51):
  * `pickable` und `held` nennen nur Tickets markierter Features (außer
@@ -164,11 +167,13 @@ type FeatureFacts = QueueInput['features'][number]
 /** Holt der Autopilot aus diesem Feature (Q86, Q51)? Nur markiert; eins, das das Board nicht kennt, nie. */
 const isMarked = (feature: FeatureFacts | undefined): boolean => feature?.autopilot === true
 
-/** Wie im Feature Backlog, dann kleinste Ticketnummer (Q87). */
-function byQueueOrder(features: QueueInput['features'], workflow: WorkflowConfig): (a: Ticket, b: Ticket) => number {
+/** Ausdrücklich Geordnetes zuerst (workflow-board/101), dann wie im Feature Backlog, dann kleinste Ticketnummer (Q87). */
+function byQueueOrder({ features, workflow, order = [] }: QueueInput): (a: Ticket, b: Ticket) => number {
+  const place = orderRank(order)
   const ranks = new Map(priorityOrder(features, workflow).map(({ id }, index) => [id, index]))
   const rank = (id: string): number => ranks.get(id) ?? ranks.size
   return (a, b) =>
+    place(a) - place(b) ||
     rank(a.feature) - rank(b.feature) ||
     compareText(a.feature, b.feature) ||
     Number(a.number) - Number(b.number) ||
@@ -285,9 +290,7 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const find = sessionLookup(input.sessions)
 
   const queue: AutopilotQueue = { trigger, pickable: [], held: [], unpicked: [], claimed: [], stuck: [] }
-  const tickets = input.tickets
-    .filter((ticket) => !features.get(ticket.feature)?.sunset)
-    .sort(byQueueOrder(input.features, workflow))
+  const tickets = input.tickets.filter((ticket) => !features.get(ticket.feature)?.sunset).sort(byQueueOrder(input))
   for (const ticket of tickets) {
     if (remoteTicket(input, ticket, queue)) continue
     const state = ticketState(ticket, input, column, find)

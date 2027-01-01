@@ -1,6 +1,7 @@
 import type { IncrementPlan } from '../ports/increment-plan'
 import type { TicketStartSettings } from './start-ticket'
 import type { AutopilotQueue } from '../../shared/autopilot/queue'
+import { orderRank } from '../../shared/workflow/ticket-order'
 import type { LaunchOutcome } from './folder-starts'
 
 /** Offene Läufe und bereits zugesagte Starts belegen den PR auch bei einer neuen Rangfolge. */
@@ -30,9 +31,17 @@ export function limitQueue(
   return { ...queue, pickable }
 }
 
-/** Eine PR-Freigabe ersetzt für ihre Tickets die pauschale Feature-Markierung.
- * Triage, Auslöserspalte, Blocker und konkurrierende Arbeit hat die Board-Queue bereits geprüft. */
-export function rankQueue(queue: AutopilotQueue, plan: IncrementPlan, startingPath?: string): AutopilotQueue {
+/**
+ * Eine PR-Freigabe ersetzt für ihre Tickets die pauschale Feature-Markierung. Triage, Auslöserspalte, Blocker und
+ * konkurrierende Arbeit hat die Board-Queue bereits geprüft. Was jemand einzeln geordnet hat (`order`, ADR 0074), kommt
+ * auch hier zuerst; dahinter bleibt der Rang der Pull Requests.
+ */
+export function rankQueue(
+  queue: AutopilotQueue,
+  plan: IncrementPlan,
+  startingPath?: string,
+  order: readonly string[] = []
+): AutopilotQueue {
   if (!plan.managed.size) return queue
   const free = queue.unpicked.filter((row) => !row.reason)
   const byPath = new Map<string, AutopilotQueue['pickable'][number]>(
@@ -44,12 +53,13 @@ export function rankQueue(queue: AutopilotQueue, plan: IncrementPlan, startingPa
     // Die zweite Prüfung sieht bereits die für genau diesen Start angelegte Kopie.
     if (row?.ticket.status === 'ready-for-agent' && (!row.worktree || path === startingPath)) ranked.push(row)
   }
+  const place = orderRank(order)
   const scheduled = new Set(ranked.map((row) => row.ticket.path))
   const legacy = queue.pickable.filter((row) => !plan.managed.has(row.ticket.path))
   const omitted = queue.pickable.filter((row) => plan.managed.has(row.ticket.path) && !scheduled.has(row.ticket.path))
   return {
     ...queue,
-    pickable: [...ranked, ...legacy],
+    pickable: [...ranked, ...legacy].sort((a, b) => place(a.ticket) - place(b.ticket)),
     unpicked: [...queue.unpicked.filter((row) => !scheduled.has(row.ticket.path)), ...omitted]
   }
 }
