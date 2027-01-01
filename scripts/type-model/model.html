@@ -1541,6 +1541,157 @@
     #opsError {
       color: #ffbf87;
     }
+    #duplicates .dupControls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    #duplicates .dupPair {
+      margin: 0;
+      padding: 10px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      overflow-wrap: anywhere;
+    }
+    #duplicates .dupLink {
+      display: block;
+      color: var(--accent);
+      text-align: left;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+    #duplicates pre {
+      white-space: pre-wrap;
+      padding: 10px;
+      background: var(--base);
+      font: 13px/1.5 monospace;
+    }
+    #duplicates .dupAdvice {
+      color: inherit;
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+    }
+    #dupExport,
+    #dupMore {
+      color: var(--accent);
+    }
+    #network {
+      margin: 20px 0;
+    }
+    #netLayout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 248px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--panel);
+    }
+    #netScene {
+      background:
+        radial-gradient(circle, #354050 0.8px, transparent 1px) 0 0 / 19px 19px,
+        #10151d;
+      display: grid;
+      align-items: center;
+    }
+    #netSVG {
+      width: 100%;
+      height: auto;
+      max-height: 62vh;
+      stroke: none;
+      fill: none;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+    #netSVG [role='button'] {
+      cursor: pointer;
+    }
+    #netSVG [role='button']:focus-visible {
+      outline: none;
+    }
+    #netSVG .netNode:is(:focus-visible, :hover) rect {
+      stroke: white;
+      stroke-width: 3;
+    }
+    #netSVG .netEdge:is(:focus-visible, :hover) .netVisible {
+      stroke: white;
+    }
+    #netPanel {
+      border-left: 1px solid var(--line);
+      padding: 14px;
+      min-width: 0;
+      max-height: min(480px, 60vh);
+      overflow: auto;
+    }
+    #netPanel button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      overflow-wrap: anywhere;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 9px 3px;
+      color: var(--accent);
+      font-size: 13px;
+    }
+    #netPanel small {
+      display: block;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    #netPanel strong {
+      display: block;
+      font-size: 17px;
+    }
+    #netCounts {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    #netCrumbs,
+    .netTools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    #netCrumbs {
+      margin: 8px 0;
+    }
+    #netCrumbs button,
+    .netTools button {
+      font-size: 13px;
+      background: var(--surface);
+      padding: 5px 9px;
+    }
+    #netCrumbs button {
+      color: var(--accent);
+      overflow-wrap: anywhere;
+    }
+    #netCrumbs button:last-child {
+      background: var(--selected);
+    }
+    @media (max-width: 1110px) {
+      #netLayout {
+        grid-template-columns: 100%;
+      }
+      #netPanel {
+        border-left: none;
+        border-top: 1px solid var(--line);
+        max-height: 210px;
+      }
+      #netSVG {
+        max-height: 470px;
+      }
+    }
+    #netPanel pre {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    #netPanel {
+      overflow-wrap: anywhere;
+    }
   </style>
   <body>
     <header>
@@ -1678,6 +1829,7 @@
             /><button id="opsReset" class="jump">Import zurücksetzen</button>
           </div>
           <p role="alert" id="opsError"></p>
+          <p id="journalInfo" class="muted"></p>
           <section id="opsTrend" hidden>
             <div class="pagehead">
               <h2>Entwicklung</h2>
@@ -1945,6 +2097,57 @@
         </div>
         <p id="context"></p>
         <p id="active"></p>
+        <section id="network" aria-label="Typnetz">
+          <div class="line">
+            <h2>Typnetz</h2>
+            <select id="netMode" aria-label="Kanten im Typnetz">
+              <option value="links">Typbezüge</option>
+              <option value="pairs">Ähnlichkeit</option>
+            </select>
+            <div class="netTools">
+              <button id="netOut" aria-label="Verkleinern">−</button><button id="netFit">Einpassen</button
+              ><button id="netIn" aria-label="Vergrößern">+</button> <button id="netDownload">Graph ↓</button>
+            </div>
+          </div>
+          <div id="netCrumbs"></div>
+          <div id="netLayout">
+            <div id="netScene">
+              <svg id="netSVG" aria-label="Gerichtete Typbeziehungen" viewBox="0 0 820 560"></svg>
+            </div>
+            <div id="netPanel">
+              <div id="netCounts"></div>
+              <div id="netChoices"></div>
+            </div>
+          </div>
+          <p id="netHelp">
+            Knoten öffnen Gruppen oder Typen. Pfeile zeigen vom verwendenden Typ zum Ziel. Die Strichstärke entspricht
+            der Zahl der Bezüge. Ziehen verschiebt die Ansicht.
+          </p>
+        </section>
+        <details id="duplicates">
+          <summary id="duplicateTitle"></summary>
+          <p>
+            Mindestens drei gleiche Signaturen und 65 % Übereinstimmung. Der Anteil entspricht der Schnittmenge geteilt
+            durch die Vereinigungsmenge. Mindestens ein Typ muss zur aktuellen Suche passen.
+          </p>
+          <div class="dupControls">
+            <select id="dupMode" aria-label="Ähnlichkeit">
+              <option value="">Alle Paare</option>
+              <option value="same">Gleiche Signaturen</option>
+              <option value="near">Ähnliche Signaturen</option>
+            </select>
+            <select id="dupScope" aria-label="Lage im Projekt">
+              <option value="">Alle Bereiche</option>
+              <option value="folder">Gleicher Ordner</option>
+              <option value="cross">Verschiedene Bereiche</option>
+            </select>
+            <button id="dupExport">Paare als JSON ↓</button>
+          </div>
+          <p id="dupCount" role="status"></p>
+          <div id="dupList"></div>
+          <button id="dupMore">Weitere Paare</button>
+          <p id="dupBasis"></p>
+        </details>
         <details id="history" hidden>
           <summary id="historyTitle">Zeitverlauf</summary>
           <p id="now"></p>
@@ -2239,7 +2442,391 @@
         }
       }
 
+      /*NETWORK*/
+      const trail = []
+      let rootIds = []
+      const help = $('netHelp').textContent
+      $('netMode').onchange = () => {
+        trail.length = 0
+        explore()
+      }
+      function explore() {
+        const similar = $('netMode').value === 'pairs'
+        const direction = similar ? ' ↔ ' : ' → '
+        const matched = new Set(hits.map((t) => t.id))
+        const pairs = similar
+          ? report.similarity.pairs.filter((p) => matched.has(p.left) || matched.has(p.right))
+          : null
+        const neighbors = new Set(matched)
+        if (!similar && hits.length === 1) {
+          const t = hits[0]
+          for (const link of [...t.links, ...reverse[t.id]]) neighbors.add(link.to)
+        }
+        const ids = similar ? [...new Set(pairs.flatMap((p) => [p.left, p.right]))] : [...neighbors]
+        $('netHelp').textContent = similar
+          ? 'Linien verbinden ähnliche Verträge. Öffne eine Verbindung für Signaturen und Unterschiede. Mindestens ein Typ pro Paar passt zum Filter.'
+          : (neighbors.size > matched.size ? 'Ein Treffer mit direkten Nachbarn. ' : '') + help
+        $('netSVG').setAttribute('aria-label', similar ? 'Ähnliche Typen' : 'Gerichtete Typbeziehungen')
+        if (ids.length !== rootIds.length || ids.some((v, i) => rootIds[i] !== v)) trail.length = 0
+        rootIds = ids
+        const currentGroup = trail.at(-1) ?? { ids, depth: 1 }
+        const { nodes, edges } = network(types, currentGroup.ids, currentGroup.depth, 12, pairs)
+        const svg = $('netSVG'),
+          panel = $('netChoices'),
+          crumbs = $('netCrumbs')
+        svg.replaceChildren()
+        crumbs.replaceChildren()
+        const palette = ['#80baff', '#75dfc1', '#e6af81', '#c9a0ff', '#ed97b3']
+        function shape(parent, tag, attrs, text) {
+          const node = document.createElementNS(svg.namespaceURI, tag)
+          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+          if (text !== undefined) node.textContent = text
+          parent.append(node)
+          return node
+        }
+        function action(el, label, run) {
+          el.setAttribute('role', 'button')
+          el.setAttribute('tabindex', '0')
+          el.setAttribute('aria-label', label)
+          shape(el, 'title', {}, label)
+          el.onclick = () => {
+            if (!moved) run()
+          }
+          el.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              run()
+            }
+          }
+        }
+        function link(parent, label, run) {
+          const b = element('button', '', label)
+          b.onclick = run
+          parent.append(b)
+          return b
+        }
+        function descend(group) {
+          if (group.ids.length === 1) {
+            tab = 'diagram'
+            choose(group.ids[0])
+            return
+          }
+          trail.push(group)
+          explore()
+        }
+        link(crumbs, 'System', () => {
+          trail.length = 0
+          explore()
+        })
+        trail.forEach((group, i) => {
+          crumbs.append(element('span', 'muted', '›'))
+          link(crumbs, group.name, () => {
+            trail.length = i + 1
+            explore()
+          })
+        })
+        const count = edges.reduce((n, e) => n + e.links.length, 0)
+        $('netCounts').replaceChildren(
+          element('strong', '', num(currentGroup.ids.length) + (currentGroup.ids.length === 1 ? ' Typ' : ' Typen')),
+          element('small', '', num(count) + (similar ? ' Paare in der Auswahl' : ' Bezüge in der Auswahl'))
+        )
+        function choices() {
+          panel.replaceChildren(element('p', '', 'Verbindungen'))
+          for (const edge of edges) {
+            const a = nodes[edge.source],
+              b = nodes[edge.target]
+            link(
+              panel,
+              (a === b ? a.name + ' · intern' : a.name + direction + b.name) + ' · ' + num(edge.links.length),
+              () => showEdge(edge)
+            )
+          }
+          panel.append(element('p', '', 'Knoten'))
+          for (const group of nodes) link(panel, group.name + ' · ' + num(group.ids.length), () => descend(group))
+          $('netPanel').scrollTop = 0
+        }
+        function showEdge(edge) {
+          panel.replaceChildren()
+          link(panel, '← Alle Verbindungen', choices)
+          panel.append(
+            element(
+              'p',
+              '',
+              nodes[edge.source].name + direction + nodes[edge.target].name + ' · ' + num(edge.links.length)
+            )
+          )
+          let start = 0
+          function more() {
+            for (const { from, to, label } of edge.links.slice(start, start + 25)) {
+              const a = types[from],
+                b = types[to]
+              const btn = link(panel, a.name + direction + b.name, () => {
+                if (similar) {
+                  const p = pairs.find((p) => p.left === from && p.right === to)
+                  panel.replaceChildren()
+                  link(panel, '← Paare', () => showEdge(edge))
+                  for (const t of [a, b]) link(panel, t.name + ' · ' + t.path + ' →', () => review(t))
+                  panel.append(element('p', '', p.action))
+                  for (const [name, items] of [
+                    ['Gemeinsam', p.common],
+                    [a.name, p.leftOnly],
+                    [b.name, p.rightOnly]
+                  ])
+                    if (items.length) panel.append(element('b', '', name), element('pre', '', items.join('\n')))
+                  $('netPanel').scrollTop = 0
+                  return
+                }
+                choose(from, { to, label })
+              })
+              btn.append(element('small', '', label + ' · ' + a.path + ':' + a.line))
+            }
+            start += 25
+            if (start < edge.links.length) {
+              const next = link(panel, 'Weitere Bezüge', () => {
+                next.remove()
+                more()
+              })
+            }
+          }
+          more()
+          $('netPanel').scrollTop = 0
+        }
+        choices()
+        let view = { x: 0, y: 0, w: 820, h: 560 },
+          drag,
+          moved = false
+        const update = () => svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].join(' '))
+        function zoom(k) {
+          const w = Math.min(1640, Math.max(164, view.w * k)),
+            h = (w * 560) / 820
+          view = { x: view.x + (view.w - w) / 2, y: view.y + (view.h - h) / 2, w, h }
+          update()
+        }
+        $('netIn').onclick = () => zoom(0.75)
+        $('netOut').onclick = () => zoom(4 / 3)
+        $('netFit').onclick = () => {
+          view = { x: 0, y: 0, w: 820, h: 560 }
+          update()
+        }
+        update()
+        svg.onpointerdown = (e) => {
+          drag = { x: e.clientX, y: e.clientY, view }
+          moved = false
+        }
+        svg.onpointermove = (e) => {
+          if (!drag || !e.buttons) return
+          const dx = e.clientX - drag.x,
+            dy = e.clientY - drag.y
+          if (!moved && Math.hypot(dx, dy) < 4) return
+          moved = true
+          svg.setPointerCapture(e.pointerId)
+          const scale = svg.getScreenCTM().a
+          view = { ...drag.view, x: drag.view.x - dx / scale, y: drag.view.y - dy / scale }
+          update()
+        }
+        svg.onpointerup = svg.onpointercancel = () => {
+          drag = null
+        }
+        $('netDownload').onclick = () =>
+          save(
+            'Typnetz.json',
+            JSON.stringify(
+              {
+                created,
+                head: state.head,
+                mode: $('netMode').value,
+                nodes,
+                edges,
+                types: currentGroup.ids.map((i) => ({
+                  id: i,
+                  name: types[i].name,
+                  path: types[i].path,
+                  line: types[i].line
+                }))
+              },
+              null,
+              2
+            ),
+            'application/json'
+          )
+        if (!nodes.length) {
+          shape(
+            svg,
+            'text',
+            { x: 410, y: 280, fill: '#a4afbf', 'text-anchor': 'middle' },
+            'Keine Treffer · Filter ändern'
+          )
+          return
+        }
+        const defs = shape(svg, 'defs', {})
+        const marker = shape(defs, 'marker', {
+          id: 'netTip',
+          viewBox: '0 0 10 10',
+          refX: 9,
+          refY: 5,
+          markerWidth: 12,
+          markerHeight: 12,
+          markerUnits: 'userSpaceOnUse',
+          orient: 'auto'
+        })
+        shape(marker, 'path', { d: 'M0 0 L10 5 L0 10 Z', fill: '#a5bedd' })
+        const size = nodes.length
+        const positions = nodes.map((n, i) => {
+          if (size === 1) return [410, 280]
+          if (size > 7) {
+            const cols = Math.ceil(size / 3)
+            return [110 + ((i % cols) * 600) / (cols - 1), 85 + Math.floor(i / cols) * 195]
+          }
+          const angle = (2 * Math.PI * i) / size - (size === 2 ? 0 : Math.PI / 2)
+          return [410 + 300 * Math.cos(angle), 280 + 209 * Math.sin(angle)]
+        })
+        for (const e of edges.slice().reverse()) {
+          if (e.source === e.target) continue
+          const [x, y] = positions[e.source],
+            [u, v] = positions[e.target]
+          const dx = u - x,
+            dy = v - y,
+            len = Math.hypot(dx, dy)
+          const bend = edges.some((o) => o.target === e.source && o.source === e.target) ? 38 : 14
+          const cx = (x + u) / 2 - (dy / len) * bend,
+            cy = (y + v) / 2 + (dx / len) * bend
+          const end = Math.min(100 / Math.abs(u - cx), 40 / Math.abs(v - cy))
+          const d = 'M' + x + ' ' + y + ' Q' + cx + ' ' + cy + ' ' + (u - (u - cx) * end) + ' ' + (v - (v - cy) * end)
+          const g = shape(svg, 'g', { class: 'netEdge' })
+          shape(g, 'path', {
+            d,
+            stroke: '#6f8eae',
+            'stroke-width': 1 + Math.log2(1 + e.links.length) * 0.52,
+            'marker-end': similar ? 'none' : 'url(#netTip)',
+            class: 'netVisible'
+          })
+          shape(g, 'path', { d, stroke: 'transparent', 'stroke-width': 20 })
+          action(g, nodes[e.source].name + direction + nodes[e.target].name + ' · ' + num(e.links.length), () =>
+            showEdge(e)
+          )
+        }
+        nodes.forEach((n, i) => {
+          const [x, y] = positions[i],
+            color = palette[i % palette.length]
+          const g = shape(svg, 'g', { class: 'netNode', transform: 'translate(' + x + ' ' + y + ')' })
+          const internal = edges.find((e) => e.source === i && e.target === i)?.links.length ?? 0
+          const summary =
+            n.ids.length === 1 ? types[n.ids[0]].kind : num(n.ids.length) + ' Typen · ' + num(internal) + ' intern'
+          shape(g, 'rect', {
+            x: -93,
+            y: -34,
+            width: 186,
+            height: 68,
+            rx: 11,
+            stroke: color,
+            fill: '#1b2635',
+            'stroke-width': 1.7
+          })
+          const title = shape(
+            g,
+            'text',
+            { x: 0, y: -4, fill: color, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 650 },
+            n.name.length > 21 ? n.name.slice(0, 19) + '…' : n.name
+          )
+          if (n.name.length > 16) {
+            title.setAttribute('textLength', 164)
+            title.setAttribute('lengthAdjust', 'spacingAndGlyphs')
+          }
+          shape(g, 'text', { x: 0, y: 18, fill: '#ced9e7', 'text-anchor': 'middle', 'font-size': 13 }, summary)
+          action(g, n.name + ' · ' + summary, () => descend(n))
+        })
+      }
+      function duplicateView() {
+        const data = report.similarity
+        $('duplicates').hidden = !data
+        if (!data) return
+        const selected = new Set(hits.map((t) => t.id))
+        const all = data.pairs.filter((p) => selected.has(p.left) || selected.has(p.right))
+        const same = all.filter((p) => p.score === 1).length
+        $('duplicateTitle').textContent =
+          'Dubletten prüfen · ' + same + ' gleiche und ' + (all.length - same) + ' ähnliche Paare'
+        $('dupBasis').textContent =
+          num(data.eligible) +
+          ' vergleichbare Interfaces und Objekt-Typaliase im System. Optionalität, readonly, Parameternamen und deklarierte Typen zählen. Reihenfolge der Mitglieder und Kommentare entfallen. Keine generischen oder erweiterten Typen, Klassen oder Überladungen. Gleiche Signaturen garantieren keine fachliche Gleichheit.'
+        const mode = $('dupMode').value,
+          scope = $('dupScope').value
+        const matches = all.filter(
+          (p) =>
+            (!mode || (mode === 'same') === (p.score === 1)) &&
+            (!scope ||
+              (scope === 'folder'
+                ? fields[p.left].folder === fields[p.right].folder
+                : fields[p.left].area !== fields[p.right].area))
+        )
+        $('dupCount').textContent = matches.length + ' Paare in der Auswahl'
+        $('dupExport').disabled = !matches.length
+        $('dupExport').onclick = () => {
+          const locate = (id) => ({ name: types[id].name, path: types[id].path, line: types[id].line })
+          save(
+            'Typvergleich.json',
+            JSON.stringify(
+              {
+                created,
+                head: state.head,
+                minimum: data.minimum,
+                threshold: data.threshold,
+                pairs: matches.map((p) => ({ ...p, left: locate(p.left), right: locate(p.right) }))
+              },
+              null,
+              2
+            ),
+            'application/json'
+          )
+        }
+        const list = $('dupList')
+        list.replaceChildren()
+        let limit = 0
+        function more() {
+          for (const p of matches.slice(limit, limit + 15)) {
+            const a = types[p.left],
+              b = types[p.right]
+            const panel = element('details', 'dupPair')
+            panel.append(
+              element(
+                'summary',
+                '',
+                Math.round(p.score * 1000) / 10 +
+                  ' % · ' +
+                  a.name +
+                  ' ↔ ' +
+                  b.name +
+                  ' · ' +
+                  p.common.length +
+                  ' / ' +
+                  p.union
+              )
+            )
+            for (const t of [a, b]) {
+              const btn = element('button', 'dupLink', t.name + ' · ' + t.path + ' · ' + t.line + ' →')
+              btn.onclick = () => review(t)
+              panel.append(btn)
+            }
+            panel.append(element('p', 'dupAdvice', p.action))
+            for (const [label, items] of [
+              ['Gemeinsam', p.common],
+              ['Nur links', p.leftOnly],
+              ['Nur rechts', p.rightOnly]
+            ])
+              if (items.length) {
+                panel.append(element('b', '', label), element('pre', '', items.join('\n')))
+              }
+            list.append(panel)
+          }
+          limit += 15
+          $('dupMore').hidden = limit >= matches.length
+        }
+        $('dupMore').onclick = more
+        more()
+      }
+      $('dupMode').onchange = $('dupScope').onchange = duplicateView
       function overview() {
+        explore()
+        duplicateView()
         matrix()
         const key = $('rule').value
         const findings = hits.filter(flagged)
@@ -2346,6 +2933,20 @@
       }
       function audit(t, list) {
         const a = metric(t)
+        const related = report.similarity?.pairs.filter((p) => p.left === t.id || p.right === t.id) ?? []
+        if (related.length) {
+          const btn = element('button', '', related.length + ' ähnliche Typen vergleichen →')
+          btn.onclick = () => {
+            $('reset').click()
+            $('query').value = t.path + ' ' + t.name
+            $('dupMode').value = $('dupScope').value = ''
+            filter()
+            changeView(true)
+            $('duplicates').open = true
+            $('duplicates').scrollIntoView()
+          }
+          list.append(btn)
+        }
         list.append(
           element(
             'p',
@@ -2432,12 +3033,18 @@
         if (show) $('query').focus()
       }
       $('toggle').onclick = () => browse(!$('workspace').classList.contains('browse'))
-      function choose(next) {
+      function choose(next, focusLink) {
         if (id !== next) historyStack.push({ id, page, incoming, tab })
         id = next
         page = 0
         if (tab === 'members') tab = 'diagram'
         if (showSystem && $('rule').value) tab = 'audit'
+        if (focusLink) {
+          incoming = false
+          tab = 'diagram'
+          const position = types[id].links.findIndex((l) => l.to === focusLink.to && l.label === focusLink.label)
+          page = Math.floor(Math.max(position, 0) / 6)
+        }
         changeView(false)
         $('title').focus({ preventScroll: true })
         document.querySelector('article').scrollTop = 0
@@ -3352,7 +3959,8 @@
               'assurance',
               'Agentenbetrieb',
               ops
-                ? date(ops.capturedAt) +
+                ? (ops.source === 'journal' ? 'Journal · ' : '') +
+                    date(ops.capturedAt) +
                     ' · ' +
                     ops.total +
                     ' Zustellungen · ' +
@@ -3611,7 +4219,12 @@
                 'Noch keine Messung. Für einen dauerhaften Verlauf die Exporte unter Inspector/Agentenbetrieb ablegen und npm run inspector ausführen.'
               return
             }
-            $('opsStatus').textContent = source + ' · Revision ' + data.revision + ' · ' + data.total + ' Zustellungen'
+            $('opsStatus').textContent =
+              source +
+              (data.source === 'journal' ? ' · Journalrekonstruktion' : ' · Revision ' + data.revision) +
+              ' · ' +
+              data.total +
+              ' Zustellungen'
             $('opsExport').onclick = () =>
               save(
                 'Minimap-Delivery-' + data.capturedAt.replaceAll(':', '-') + '.json',
@@ -3657,7 +4270,8 @@
               [c.canceled, 'Abgebrochen', ''],
               [data.stuck, 'Davon als festgefahren markiert', 'Wartezeit und ausstehende Freigaben prüfen.']
             ]
-            for (const [value, name, advice] of signals) proof(box.id, name + ' · ' + value, value ? advice : '')
+            for (const [value, name, advice] of signals)
+              proof(box.id, name + ' · ' + (value ?? '–'), value ? advice : '')
           }
           const saved = mergeMeasurements([
             ...(state.facts.measurements ?? []),
@@ -3675,7 +4289,7 @@
             p95: (o) => (o.p95 == null ? NaN : o.p95 / 1000),
             pending: (o) => o.counts.queued + o.counts.awaiting_approval + o.counts.blocked,
             uncertain: (o) => o.counts.uncertain,
-            stuck: (o) => o.stuck
+            stuck: (o) => o.stuck ?? NaN
           }
           function drawOperations() {
             const plot = $('opsPlot')
@@ -3738,13 +4352,23 @@
             plot.append(range)
           }
           function renderOperations() {
+            const journal = state.facts.journal
+            const days = samples.filter((o) => o.source === 'journal').length
+            $('journalInfo').textContent = days
+              ? days +
+                ' rekonstruierte UTC-Tage · Letzte Zustellungsänderung je aktivem Tag. Tage ohne Änderung haben keinen Messpunkt. Revision, Live-Freigaben und festgefahrene Aufträge sind rückwirkend nicht sicher bestimmbar.' +
+                (journal?.partial ? ' Unvollständige Schlusszeile ausgelassen.' : '') +
+                (journal?.delayed
+                  ? ' ' + journal.delayed + ' rückdatierte Zeilen in Schreibreihenfolge berücksichtigt.'
+                  : '')
+              : 'Rückblick aus dem lokalen Journal mit npm run inspector:journal -- /pfad/zur/datei.jsonl'
             $('opsTrend').hidden = !samples.length
             showOperations(samples[0], samples.length ? 'Messpunkt vom ' + stampOf(samples[0]) : '')
             if (!samples.length) return
             drawOperations()
             const row = table('opsTable', [
               'Messzeit · UTC',
-              'Revision',
+              'Quelle · Revision',
               'Zustellungen',
               'Abschluss',
               'Wiederholung',
@@ -3758,14 +4382,14 @@
               button.onclick = () => showOperations(o, 'Messpunkt vom ' + stampOf(o))
               row([
                 button,
-                o.revision,
+                o.source === 'journal' ? 'Journal' : 'Live · ' + o.revision,
                 o.total,
                 pct(series.completed(o) / 100),
                 pct(series.retry(o) / 100),
                 o.p95 == null ? '–' : num(o.p95 / 1000),
                 series.pending(o),
                 series.uncertain(o),
-                series.stuck(o)
+                o.stuck ?? '–'
               ])
             }
           }

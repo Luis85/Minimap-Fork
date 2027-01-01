@@ -86,7 +86,20 @@ Lokale Auswertung vom 01.01.2027 auf Basis von main (5f8ed821fb). Die Werte hän
 
 ![Briefing](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/briefing.png)
 
+## Typnetz und Dubletten
+
+Unter **Typen → System** von Bereichen bis zu Typen navigieren. Eine Kante öffnet die zugrunde liegenden Bezüge. Auf **Ähnlichkeit** umschalten und nach `TreePress` suchen. Übereinstimmungen sind Prüfaufträge. Die Auswertung vergleicht explizite Signaturen und trifft keine Aussage über fachliche Gleichheit.
+
+![Gesamtgraph](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/graph.png)
+
+![Ähnlichkeitsgraph](https://raw.githubusercontent.com/Luis85/Minimap-Fork/work/docs/inspector/pairs.png)
+
+[Signaturvergleich](https://github.com/Luis85/Minimap-Fork/blob/work/docs/inspector/duplicates.png)
+
 ## Zustellungsstände
+
+Für den Rückblick lokal `npm run inspector:journal` ausführen. Optional den Pfad zur JSONL-Datei übergeben. Pro aktivem UTC-Tag entsteht der letzte beobachtete Bestand. Live-Revision und festgefahrene Zustellungen bleiben unbekannt. Das Journal wird nur gelesen. Keine Rohdaten hochladen.
+
 
 1. In Minimap unter **Inbox → Aufträge → Messpunkt exportieren** einen Messpunkt speichern. Der Export bleibt ohne Journal gesperrt.
 2. Unter **Berichte → Agentenbetrieb** mehrere Dateien derselben Umgebung laden. Für dauerhafte Übernahme in `Inspector/Agentenbetrieb/` ablegen und `npm run inspector:briefing` ausführen.

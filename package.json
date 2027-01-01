@@ -21,6 +21,7 @@
     "typenmodell": "node scripts/type-model/generate.mjs",
     "inspector:briefing": "node scripts/type-model/generate.mjs --briefing",
     "inspector:briefing:refresh": "node scripts/type-model/collect.mjs && node scripts/type-model/evidence.mjs && npm run inspector:briefing",
+    "inspector:journal": "node scripts/type-model/generate.mjs --journal",
     "inspector:history": "node scripts/type-model/backfill.mjs && npm run inspector",
     "inspector:measure": "node scripts/type-model/evidence.mjs && npm run inspector",
     "inspector:reports": "node scripts/type-model/collect.mjs && npm run inspector",

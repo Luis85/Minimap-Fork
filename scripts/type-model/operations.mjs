@@ -10,7 +10,12 @@ export function operations(data, fallback = new Date().toISOString()) {
   const invalid = () => {
     throw Error('Ungültiger Zustellungsstand')
   }
-  if (!integer(data?.revision) || data.journalAvailable === false) invalid()
+  const reconstructed = data?.source === 'journal' && data.format === 'minimap-delivery/1'
+  if (
+    (reconstructed ? data.revision !== null || data.stuck !== null : !integer(data?.revision)) ||
+    data.journalAvailable === false
+  )
+    invalid()
   const capturedAt = data.capturedAt ?? (data.format ? null : fallback)
   if (typeof capturedAt !== 'string' || new Date(capturedAt).toISOString() !== capturedAt) invalid()
   if (data.format !== undefined) {
@@ -18,7 +23,7 @@ export function operations(data, fallback = new Date().toISOString()) {
     const counts = Object.fromEntries(keys.map((k) => [k, data.counts?.[k]]))
     if (
       data.format !== 'minimap-delivery/1' ||
-      ![total, started, retried, stuck, timed, ...Object.values(counts)].every(integer) ||
+      ![total, started, retried, reconstructed ? 0 : stuck, timed, ...Object.values(counts)].every(integer) ||
       Object.values(counts).reduce((a, b) => a + b, 0) !== total ||
       started > total ||
       retried > started ||
@@ -29,6 +34,7 @@ export function operations(data, fallback = new Date().toISOString()) {
       invalid()
     return {
       format: 'minimap-delivery/1',
+      ...(reconstructed ? { source: 'journal' } : {}),
       capturedAt,
       revision,
       total,
@@ -63,10 +69,17 @@ export function operations(data, fallback = new Date().toISOString()) {
 
 export function mergeMeasurements(samples) {
   const byTime = new Map()
-  for (const sample of samples) {
-    if (!sample) continue
+  const days = new Set()
+  for (const sample of samples.filter(Boolean).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))) {
+    const day = sample.capturedAt.slice(0, 10)
+    if (sample.source === 'journal') {
+      if (days.has(day)) continue
+      days.add(day)
+      if (byTime.has(sample.capturedAt)) continue
+    }
     const old = byTime.get(sample.capturedAt)
-    if (old && JSON.stringify(old) !== JSON.stringify(sample)) throw Error('Widersprüchliche Messungen zur selben Zeit')
+    if (old && old.source !== 'journal' && JSON.stringify(old) !== JSON.stringify(sample))
+      throw Error('Widersprüchliche Messungen zur selben Zeit')
     byTime.set(sample.capturedAt, sample)
   }
   return [...byTime.values()].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))

@@ -1,5 +1,6 @@
 /** Liest benannte Deklarationen und ihre expliziten Typverweise ohne Methodenrümpfe. */
 import ts from 'typescript'
+import { contract } from './similarity.mjs'
 import { relative } from 'node:path'
 
 function kind(node) {
@@ -89,7 +90,8 @@ function references(node, checker, index) {
   return [...links.values()]
 }
 
-export function graph() {
+/** @param {ReturnType<typeof contract>[]} [contracts] */
+export function graph(contracts) {
   const config = ts.readConfigFile(
     ts.sys.fileExists('tsconfig.base.json') ? 'tsconfig.base.json' : 'tsconfig.node.json',
     ts.sys.readFile
@@ -108,6 +110,9 @@ export function graph() {
   types.forEach((type, id) => {
     type.id = id
   })
-  for (const [node, type] of index) type.links = references(node, checker, index)
+  for (const [node, type] of index) {
+    type.links = references(node, checker, index)
+    if (contracts) contracts[type.id] = contract(node, checker)
+  }
   return types
 }

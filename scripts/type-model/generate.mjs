@@ -8,20 +8,36 @@ import { deliveryMetrics } from '../../src/shared/agent-inbox/delivery-metrics.t
 import { loadMeasurements, mergeMeasurements, operations } from './operations.mjs'
 import { facts } from './facts.mjs'
 import { architecture } from './architecture.mjs'
+import { journalPath, replayJournal } from './journal.mjs'
+import { similarity, advice } from './similarity.mjs'
+import { network } from './network.mjs'
 import { graph } from './graph.mjs'
 import { analyze, rules } from './analysis.mjs'
 import { board } from './board.mjs'
 
+const journal = process.argv[2] === '--journal'
+if (journal && !process.argv[3] && !existsSync(journalPath()))
+  throw Error(
+    'Kein Journal für diesen Projektpfad im Minimap-Profil. Alternativ npm run inspector:journal -- /pfad/zur/umgebung.jsonl [Ausgabeordner]'
+  )
+const replay = journal ? await replayJournal(process.argv[3] ?? journalPath()) : null
 const briefing = process.argv[2] === '--briefing'
-const inspector = briefing || process.argv[2] === '--inspector'
-const output = process.argv[inspector ? 3 : 2] ?? (inspector ? 'Inspector' : 'Whiteboards')
-const types = graph()
+const inspector = journal || briefing || process.argv[2] === '--inspector'
+const output = process.argv[journal ? 4 : inspector ? 3 : 2] ?? (inspector ? 'Inspector' : 'Whiteboards')
+const contracts = []
+const types = graph(contracts)
 if (!types.length) {
   console.error('Keine Typen gefunden. Bitte im Projektstamm mit src/ und tsconfig.base.json starten.')
   process.exit(1)
 }
 const analysis = analyze(types)
-const report = { version: 1, rules, analysis }
+const comparison = similarity(contracts)
+const report = {
+  version: 1,
+  rules,
+  analysis,
+  similarity: { ...comparison, pairs: comparison.pairs.map((p) => ({ ...p, action: advice(p, types) })) }
+}
 console.log(analysis.filter((a) => a.findings.length).length, 'Typen mit Hinweisen')
 for (const rule of rules) console.log(rule.name, analysis.filter((a) => a.findings.includes(rule.key)).length)
 const measurementFile = join(output, 'Messung.json')
@@ -29,7 +45,10 @@ const evidence = existsSync(measurementFile) ? JSON.parse(readFileSync(measureme
 const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim()
 const runtime = process.env.INSPECTOR_DELIVERY
 const model = snapshot(types, report)
-const measurements = loadMeasurements(join(output, 'Agentenbetrieb'), runtime, model.created)
+const measurements = mergeMeasurements([
+  ...(replay?.samples ?? []),
+  ...loadMeasurements(join(output, 'Agentenbetrieb'), runtime, model.created)
+])
 const state = {
   ...model,
   suite: suite(),
@@ -38,6 +57,7 @@ const state = {
   head,
   facts: {
     ...facts(output, types, analysis),
+    journal: replay ? { delayed: replay.delayed, partial: replay.partial, days: replay.samples.length } : null,
     measurements,
     operations: measurements[0] ?? null
   }
@@ -54,6 +74,7 @@ const source = readFileSync(new URL('board.mjs', import.meta.url), 'utf8').repla
   'function board'
 )
 const html = template
+  .replace('/*NETWORK*/', () => network.toString())
   .replace('/*OPERATIONS*/', () =>
     [deliveryMetrics, operations, mergeMeasurements].map((fn) => fn.toString()).join('\n')
   )
