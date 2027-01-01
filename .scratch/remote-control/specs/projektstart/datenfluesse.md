@@ -106,6 +106,12 @@ Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/s
 | Start bestätigt, PR-Verknüpfung fehlt (`unlinked`) | Bereits gestarteten Chat übernehmen. Nur den Bezug nach erneuter Prüfung reparieren. | „Chat gestartet · Verknüpfung fehlt“. Kein zweiter Start. |
 | Erfolg, aber inzwischen weitergeschrieben oder Projekt gewechselt | Nur die gesendete Revision quittieren. Kein Ansichtswechsel im neuen Projekt. | Folgeentwurf und aktuelles Ziel bleiben erhalten. |
 
+## Zuordnen und fortsetzen
+
+1. **Gruppierung ändern.** Ein berechtigtes Gerät wählt eine vorhandene Session und den Agenten für die Ablage. Der Rechner prüft die Zugehörigkeit zum Projekt, die erlaubten Ziele und die bisherige Zuordnung. Konkurrierende Zuordnungen dürfen sich nicht still überschreiben.
+2. **Anzeige aktualisieren.** Nur die [Ablage der Zuordnung](../../../../src/main/device-sessions/agent-sessions.ts) ändert sich. Die Geräte lesen die betroffene Gruppierung neu. Die letzte inhaltliche Aktivität bleibt gleich. Der Vorgang erzeugt weder eine Nachricht noch einen Agentenlauf.
+3. **Antwort senden.** Die Oberfläche übergibt die gewählte Session und die neue Nachricht. Der Dienst liest den Owner der Session. Ein Gruppenname, der letzte Absender und eine Agentenadresse aus einer früheren Ansicht sind keine Angaben für die Ausführung.
+
 ## Fortsetzen und Agentenzugriff
 
 1. **Bestehender Chat.** Die gewählte Session wird über ihren Verweis aufgelöst. Nach Sichtprüfung lädt der Rechner den Verlauf samt erlaubten Beteiligten und Bezügen. Die Antwort adressiert diese Session. Es gibt keinen erneuten Start mit kopiertem Verlauf und keine Wahl eines anderen Owners.

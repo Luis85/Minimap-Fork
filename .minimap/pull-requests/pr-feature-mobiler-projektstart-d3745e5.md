@@ -13,7 +13,7 @@ branch: "feature/mobiler-projektstart"
 base: "main"
 worktree: ".claude/worktrees/feature-mobiler-projektstart"
 created_at: "2027-01-01T11:47:40.070Z"
-updated_at: "2027-01-01T12:29:02.825Z"
+updated_at: "2027-01-01T12:54:21.948Z"
 github:
   number: 28
   url: "https://github.com/Luis85/Minimap-Fork/pull/28"
@@ -27,34 +27,34 @@ github:
     - "stage:design"
     - "claimed"
   milestone: null
-  head_sha: "e77e254136f2148f040875b80b16476c8345542c"
+  head_sha: "ad8e709b9916dff42478a6ecf89ac0e0f9ed5077"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
-    pending: 1
-    skipped: 10
+    pending: 0
+    skipped: 22
     failing_names: []
-  additions: 657
+  additions: 671
   deletions: 0
   changed_files: 7
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2027-01-01T11:56:01Z"
-  updated_at: "2027-01-01T12:26:45Z"
+  updated_at: "2027-01-01T12:45:36Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-01T12:29:02.825Z"
+  synced_at: "2027-01-01T12:54:21.948Z"
 features:
   - "remote-control"
 ---
@@ -87,6 +87,8 @@ flowchart TD
 
 [Überblick](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart.md) · [Bildschirm](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/bildschirm.md) · [Anwendungsfälle](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/anwendungsfaelle.md) · [Datenmodell](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md) · [Architektur](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md) · [Datenflüsse](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenfluesse.md)
 
+**Session-Modell im Review.** [Owner, Teilnehmer und Zuordnung](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) erklären, welcher Agent den Chat führt, wer beteiligt ist und wo der Chat erscheint. Der [Abgleich mit dem Session-Dienst](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#abgleich-mit-pr-30) bezieht sich auf die [Rückfrage in PR 30](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555).
+
 ## Tickets
 
 Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, Composer und Remote Control bleiben eigenständig.
@@ -95,13 +97,13 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 
 - Nordlicht zuerst am Rechner, dann auf dem iPhone und dort ein zweites Mal öffnen. Einmal täglich Fakten sehen, erst auf Nachfrage die ausführliche Zusammenfassung vom Agenten erhalten.
 - Einen Auftrag schreiben, bevor der Überblick vorliegt. Der ruhende Composer hat eine Zeile.
-- Von zwei Chats mit Mia genau den gewünschten öffnen, antworten und zum ursprünglichen Entwurf zurückkehren.
+- Einen Minimap-Chat bei Mia öffnen und antworten. Danach die Zuordnung lösen. Der bisherige Owner und der Verlauf bleiben erhalten.
 - Einen PR nur ansehen und anschließend die Variante mit bewusst gewähltem Bezug durchspielen.
 - Die Bestätigung nach dem ersten Senden unterbrechen. Wie erkennt man, ob der Chat schon existiert?
 
 ## Offen
 
-- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die Zuordnung alter Chats, der Tagesvermerk und der Arbeitsort bei PR-Bezug zu klären.
+- Im [Designreview](https://github.com/Luis85/Minimap-Fork/blob/feature/mobiler-projektstart/.scratch/remote-control/specs/projektstart/architektur.md#offene-designfragen) sind unter anderem die sichere Zuordnung von Fäden zu Sessions, der Tagesvermerk und der Arbeitsort bei PR-Bezug zu klären.
 - Die Ausgestaltung des aktiven Composers wird getrennt bearbeitet.
 - Die Freigaben für Konzept und Software-Design stehen aus. Keine Umsetzung und keine Übergabe an den Autopiloten.
 
@@ -111,9 +113,9 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <summary>Für Reviewer</summary>
 
 - Drei Textskizzen für den ersten Aufruf, die Rückkehr und ein leeres Projekt.
-- Elf Anforderungen mit sechs Alltagssituationen und elf Gegenproben.
+- Elf Anforderungen mit sechs Alltagssituationen und 14 Gegenproben.
 - Minimap zeigt Fakten sofort. Eine ausführliche Zusammenfassung erstellt ein Agent nur auf ausdrückliche Anfrage.
-- Session mit festem Owner, Verlauf, Beteiligten, Verknüpfungen und Metadaten nach ADR 0066 und 0067.
+- Session mit festem Owner nach ADR 0066 und 0067. Beteiligung und lösbare Zuordnung zur Anzeige bleiben davon getrennt.
 - Lese- und Schreibwege für Menschen und Agenten mit Rechteprüfung und Wiederaufnahme.
 - Ausschließlich Dokumentation und PR-Akte. Anwendung, Schnittstellen und Daten bleiben unverändert.
 
@@ -124,12 +126,15 @@ Designentwurf ohne Umsetzungstickets. Die referenzierten Arbeiten an Sessions, C
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst elf Anforderungen. Zuordnung zu Umsetzungstickets und Freigaben bleiben offen.
-- Markdown-Verweise, Diagramme und die Zuordnung der 17 Fälle zu den Anforderungen sind am Entwurf geprüft.
-- Der [Prüfstand des Drafts](https://github.com/Luis85/Minimap-Fork/pull/28/checks) betrifft die Dokumentation. Ein Test der App auf dem iPhone steht außerhalb dieses PRs.
+- `npm run wertstrom:spur -- .scratch/remote-control/specs/projektstart.md` erfasst elf Anforderungen. Die Zuordnung zu Umsetzungstickets und die Freigaben bleiben offen.
+- 45 bestehende Tests für Gruppierung, Zuordnung und Ablage bestanden. Sie prüfen das bisherige Verhalten. Die zusätzlichen Fälle F18 bis F20 dienen dem Designreview.
+- Die Links, sechs Diagramme und die Zuordnung aller 20 Anwendungsfälle zu den Anforderungen sind am Entwurf geprüft.
+- Laufende [Prüfungen des Drafts](https://github.com/Luis85/Minimap-Fork/pull/28/checks). Ein Produkttest auf dem iPhone gehört nicht zu diesem Entwurf.
 
 </details>
 
 <!-- minimap-pr: pr-feature-mobiler-projektstart-d3745e5 -->
 
 ## Kommentare
+
+- 2027-01-01 · Luis85 · Fortgesetzt in der Stufe `design`. Owner, Teilnehmer und nachträgliche Zuordnung im Datenmodell getrennt. [Abgleich zu sessions/105](https://github.com/Luis85/Minimap-Fork/pull/30#issuecomment-8281376555) angefragt. Keine Übergabe an die Umsetzung.

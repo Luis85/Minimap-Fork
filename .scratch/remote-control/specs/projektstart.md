@@ -9,8 +9,8 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 | Frage | Unterlage |
 | --- | --- |
 | Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
-| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und elf Gegenproben](projektstart/anwendungsfaelle.md) |
-| Was gehört einer Session, was bleibt auf dem Gerät? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und 14 Gegenproben](projektstart/anwendungsfaelle.md) |
+| Wem gehört der Chat, wer ist beteiligt und wo erscheint er? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md#owner-teilnehmer-und-zuordnung) |
 | Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
 | Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
 
@@ -42,7 +42,7 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 - **A4** · muss · „Letzte Sessions“ enthält die sichtbaren Chats des Projekts nach letzter Aktivität. Mehrere Chats desselben Agenten bleiben einzeln erreichbar. · Quelle: Auftrag zur gemeinsamen Liste
 - **A5** · muss · Ein aktiver PR lässt sich aus dem Projekt heraus öffnen. Der eigene Text bleibt beim Zurückkehren erhalten. · Quelle: Durchlauf mit Nordlicht
 - **A6** · muss · Der ruhende Composer ist einzeilig. Vor dem ersten Senden ist der Agent im Composer wählbar. Ohne Auswahl gilt der Standardagent Minimap. · Quelle: Auftrag und Abgrenzung zum Composer
-- **A7** · muss · Jede hier gestartete Session hat genau einen unveränderlichen Owner. Weitere Teilnehmer ändern ihn nicht. · Quelle: Auftrag zum Owner und [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md)
+- **A7** · muss · Jede hier gestartete Session hat genau einen unveränderlichen Owner. Weitere Teilnehmer und die lösbare Zuordnung für die Anzeige ändern ihn nicht. · Quelle: Auftrag zum Owner, [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md) und [bestehende Zuordnung](../issues/535-bestehende-session-an-einen-agenten-haengen.md)
 - **A8** · muss · Verlauf, Teilnehmer, Verknüpfungen und Metadaten sind über die Session eindeutig erreichbar. Fortsetzen adressiert genau diese Session. · Quelle: Auftrag zum Session-Modell und [ADR 0067](../../../docs/adr/0067-was-zu-einem-chat-gehoert.md)
 - **A9** · muss · Eingaben von Menschen über den Composer und Eingaben von Agenten über CLI und MCP beachten dieselben fachlichen Regeln und die Rechte ihres jeweiligen Aufrufers. · Quelle: Auftrag zu den Eingabewegen
 - **A10** · muss · Leere, unvollständige oder gesperrte Daten sind unterscheidbar. Projektwechsel, Rechteentzug und Verbindungsabbruch dürfen weder Daten anderer Projekte zeigen noch Aufträge doppelt auslösen. · Quelle: [Fernzugriff](../../../docs/adr/0053-fernzugriff-vom-handy-im-lokalen-netz.md) und [Session-Lebenszyklus](../../../docs/adr/0066-zielbild-der-session.md)
@@ -61,15 +61,16 @@ Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeit
 3. Der Tagesüberblick zählt **je Projekt und Gerät**. Der Besuch am Rechner nimmt ihn dem iPhone nicht vorweg. Das gilt auch für zwei getrennt gekoppelte Handys. Betrifft A2 und A3.
 4. Der **Tagesüberblick** zeigt Fakten und einen daraus abgeleiteten Vorschlag. Das Öffnen und erneute Abrufen löst keinen Agentenlauf aus. Für eine **ausführliche Zusammenfassung** erteilt der Mensch einen eigenen Auftrag. Betrifft A2, A3 und A11.
 5. Das Design des Composers wird getrennt bearbeitet. Der Projektstart beschreibt die Übergabe und die sichtbaren Zustände. Betrifft A6 und A9.
+6. Owner, Beteiligung und nachträgliche Zuordnung sind getrennte Beziehungen. Nur der Owner bestimmt, welchem Agenten der Chat gehört. Die [Abstimmung mit PR 30](projektstart/architektur.md#abgleich-mit-pr-30) beschreibt die benötigte Lesesicht. Betrifft A4, A7 und A8.
 
 ## Nachweis im Entwurf
 
 | Anforderungen | Durchlauf im [Szenario](projektstart/anwendungsfaelle.md) | Was zu prüfen ist |
 | --- | --- | --- |
 | A1, A2, A3 | F1, F2, F6, F7, F8, F15 | Freie Eingabe, Tagesgrenze, Quellen und Gerätebezug |
-| A4, A8 | F4, F13, F14 | Eindeutige Verläufe, Zuordnung und Fortsetzen |
+| A4, A8 | F4, F13, F14, F18, F19, F20 | Eindeutige Verläufe, Beteiligung und Fortsetzen. Einzelaufrufe gehören nicht in die Liste. |
 | A5 | F5, F12 | PR öffnen, optionaler Bezug und teilweise erfolgreicher Start |
-| A6, A7 | F2, F3, F4 | Eine Zeile in Ruhe, Wahl bis zum Senden, danach fester Owner |
+| A6, A7 | F2, F3, F4, F18, F19, F20 | Eine Zeile in Ruhe, Wahl bis zum Senden, danach fester Owner |
 | A9 | F10, F14, F16 | Rechte je Eingabeweg und exklusiver Schreiber |
 | A10 | F7, F8, F9, F10, F11, F12, F15 | Ausfälle isolieren, kein doppelter Start |
 | A11 | F1, F2, F6, F17 | Sofort verfügbare Fakten und ausführliche Zusammenfassung auf Anfrage |
