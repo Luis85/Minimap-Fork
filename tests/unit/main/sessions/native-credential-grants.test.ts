@@ -94,3 +94,15 @@ it('kann niemand antworten, lehnt Minimap sie ab, statt den Lauf warten zu lasse
   await run.settled()
   expect(run.answer).toHaveBeenCalledExactlyOnceWith({ ...asked, decision: 'deny' })
 })
+
+it('eine schon beantwortete Anfrage taucht durch „Alles erlauben“ nicht wieder auf, solange das Werkzeug läuft', async () => {
+  const run = await approvalRun(undefined, true, secret)
+  run.answer.mockImplementation(async () => ({ value: true }))
+  const asked = file(run, 'a', '.env')
+  await run.item.answer({ ...asked, decision: 'approve' })
+  expect(open(run)).toEqual([])
+  run.item.allowAll(true)
+  await run.settled()
+  expect(open(run)).toEqual([])
+  expect(run.answer).toHaveBeenCalledOnce()
+})

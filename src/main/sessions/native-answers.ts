@@ -242,7 +242,8 @@ export function nativeAnswers({
       followed.add(requestId)
       const input = { sessionId, runId, requestId, actionId, subject }
       void (async () => {
-        if (singly.concerns(request) && (await singly.needed(request))) return false
+        // Hat der Nutzer sie schon selbst beantwortet und das Werkzeug läuft noch, bleibt es dabei.
+        if (singly.concerns(request) && (await singly.needed(request))) return answering.has(requestId)
         // Während des Nachsehens kann der Nutzer die Erlaubnis zurückgenommen haben.
         if (forAll && !granted(grants, request)) return false
         if (!forAll && !(await unasked.allowed(request))) return false
