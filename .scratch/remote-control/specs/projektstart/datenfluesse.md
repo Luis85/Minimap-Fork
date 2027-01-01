@@ -1,0 +1,112 @@
+# Datenflüsse vom Projekt zum Chat
+
+[Projektstart](../projektstart.md) · [Datenmodell](datenmodell.md) · [Architektur](architektur.md) · [Anwendungsfälle](anwendungsfaelle.md)
+
+Die folgenden Abläufe beschreiben das Ziel. Nachrichtennamen in den Diagrammen stehen für fachliche Schritte. Sie sind keine neuen API-Methoden.
+
+## Öffnen und lesen
+
+```mermaid
+sequenceDiagram
+    participant U as Safari
+    participant G as Gerätetor
+    participant P as Projektsicht
+    participant Q as Quellen
+    U->>U: Entwurf zeigen
+    U->>G: Projekt und Zeitzone
+    G->>G: Zugang prüfen
+    G->>P: Projekt abfragen
+    P-->>G: Startoptionen
+    G-->>U: Erlaubte Aktionen
+    par Tagesstand
+        P->>Q: Heute fällig?
+    and Gespräche
+        P->>Q: Letzte Aktivität
+    and Pull Requests
+        P->>Q: Offene PRs
+    end
+    Q-->>P: Daten je Teil
+    P-->>G: Zeilen und Bezüge
+    G-->>U: Erlaubte Teile
+    opt Überblick sichtbar
+        U-->>G: Anzeige bestätigen
+        G->>P: Tagesstand merken
+    end
+```
+
+1. **Ziel zuerst.** Ein vorgegebenes Detailziel hat Vorrang. Beim freien Projektstart erhält die Ansicht eine eigene Kennung für diesen Aufruf. Der lokale Entwurf gehört zu diesem Zugang und diesem Projekt. Tippen darf beginnen, während Daten nachladen. Über die Zustellung entscheidet der Rechner.
+2. **Getrennt lesen.** Kein Abruf von PR-Details oder Gesprächsverläufen hält die Eingabe auf. Der Rechner filtert vor dem Zählen und Sortieren. Die Liste und der Überblick verwenden dieselbe freigegebene Projektsicht. Die gestrige Arbeit darf auch außerhalb der ersten sichtbaren Zeilen liegen.
+3. **Antwort prüfen.** Vor dem Ausliefern werden Rechte und Ziel erneut geprüft. Bei jedem Teil müssen Zugang, Projekt und aktueller Aufruf noch stimmen, auch nach A → B → A. Veraltete Antworten verwerfen. Ein neuer Stand derselben Quelle darf nicht von einem älteren überschrieben werden.
+4. **Fokus behalten.** Eine späte Antwort ergänzt die passende Stelle. Ist inzwischen ein Auftrag unterwegs oder ein Chat offen, wird der Einstieg nicht wieder vorgeschoben. Ein ungesehener Überblick bleibt fällig.
+
+## Einmal am Tag je Projekt und Gerät
+
+**Festgelegt** ist die Trennung nach Projekt und Gerät. **Vorgeschlagen** ist der folgende Ablauf.
+
+- Der Rechner nutzt seine aktuelle Zeit und die geprüfte Zeitzone des Geräts. „Gestern“ liegt zwischen dem Beginn des vorigen lokalen Kalendertags einschließlich und dem heutigen Tagesbeginn ausschließlich. Das gilt auch bei 23 oder 25 Stunden. Ein Wert wie `quietMs` allein belegt kein Kalenderdatum. Bei unbekannter Zone die Zeitzone des Rechners verwenden und den Zeitbezug kenntlich machen.
+- Eine automatische Anzeige reserviert kurz den fälligen Stand der erkannten Kopplung für dieses Projekt und Datum. Ein zweiter Tab zeigt die freie Eingabe sofort. Manuelles Lesen bleibt möglich. Andere Geräte und Projekte teilen keine Reservierung.
+- Erst wenn die Tagesnachricht tatsächlich in der aktiven Ansicht angezeigt wurde, wird der Vermerk „gezeigt“ bestätigt. Ein bestätigter Leerstand oder eine nützliche Teilantwort mit kenntlich gemachter Lücke genügt. Die Begrüßung allein, ein Ladeplatzhalter und ein Gesamtausfall genügen nicht.
+- Schließt sich die Ansicht vorher, wird die Reservierung frei oder läuft ab. Bestätigungen sind wiederholbar und gelten nur für die zugehörige Anzeige. Bei Verlust der Bestätigung und anschließendem Absturz kann die Nachricht noch einmal erscheinen. Ein Auftrag entsteht dadurch nie.
+- Eine Rückkehr in einen bestehenden Chat, eine Benachrichtigung, ein Hintergrundabruf oder ein Agentenaufruf verbraucht den Überblick nicht. Der nächste Kalendertag zählt ab dem nächsten freien Projektstart. Mitternacht löst keinen laufenden Dialog ab.
+
+### Wie aus Daten ein kurzer Überblick wird
+
+**Vorschlag für den ersten Entwurf.** Minimap setzt den automatischen Überblick aus vorhandenen, freigegebenen Projektdaten zusammen. Dazu gehören die sichtbare Aktivität, bestätigte Fakten eines [Arbeitsstands](../../../../docs/adr/0027-arbeitsstand-und-projekt.md) und die PR-Übersicht. So lässt sich zu jedem Satz der zugrunde liegende Chat, Arbeitsstand oder PR öffnen. Eine längere Einordnung durch einen Agenten kann ich ausdrücklich im Composer anfordern. Für diese Anfrage gilt derselbe Ablauf wie für jeden anderen Auftrag.
+
+| Frage | Zugelassene Grundlage | Bei fehlendem Beleg |
+| --- | --- | --- |
+| Wo haben wir gestern aufgehört? | Letzte sichtbare inhaltliche Aktivität im Zeitfenster, mit Chatverweis. Eine erlaubte Ergebnisnotiz kann den Titel ergänzen. | Nur den belegten Titel nennen. Liegt die letzte Aktivität früher, ihr Datum nennen. Fehlende Zeit oder Leserechte nicht als „nichts passiert“ ausgeben. |
+| Welche PRs sind offen? | Sichtbare offene PRs des Projekts einschließlich gekennzeichneter Entwürfe. Doppelte Arbeitskopien zusammenführen. Status der Prüfungen und des Reviews nur für den passenden Stand. | Bei veraltetem Abruf den Stand kennzeichnen. Keine exakte Gesamtzahl aus einer unvollständigen Seite ableiten. Ohne Quelle gibt es keine Aussage über offene PRs. |
+| Was ist der nächste Schritt? | Vorschlag für die Reihenfolge ist eine belegte Blockade, dann ein prüfbereiter PR mit ausstehendem Review, dann die letzte offene Arbeit. Ein Ziel und ein kurzer Grund. | Ohne belastbares Ziel bleibt die offene Frage. Keine erfundene Priorität. Ein Tippen auf den Vorschlag öffnet zunächst das Ziel. |
+
+Im Beispiel sind die sechs erfolgreichen Prüfungen und das fehlende Review der Grund für **PR 42**. Ein grüner Prüfstand allein ist keine Freigabe. Die Frage im CSV-Chat ist eine normale Rückfrage, keine belegte Blockade des Projekts.
+
+## Erster Auftrag
+
+```mermaid
+sequenceDiagram
+    participant U as Composer
+    participant G as Gerätetor
+    participant S as Session-Dienst
+    participant L as Anbieter
+    U->>U: Fassung sichern
+    U->>G: Sendeauftrag
+    G->>G: Rechte prüfen
+    G->>S: Geprüfter Auftrag
+    alt Anfrage bekannt
+        S-->>G: Stand oder Konflikt
+    else Neuer Auftrag
+        S->>S: Owner binden
+        S->>S: Chat und Text sichern
+        S->>S: Recht erneut prüfen
+        S->>S: Übergabe vermerken
+        S->>L: Lauf beginnen
+        L-->>S: Lauf bestätigen
+        S-->>G: Chat und PR-Bezug
+    end
+    G-->>U: Ziel oder Grund
+```
+
+Beim ausdrücklichen Senden sichert der Composer die Revision und eine Anfragekennung. Mit der Anfrage gehen Projekt, Text, Agentenwahl und gegebenenfalls der PR-Bezug ans Gerätetor. Der Dienst reserviert das Schreibrecht. Er sichert zuerst den Eintrag im Register, dann die Nachricht im Chat. Beide Bestätigungen müssen vor dem Übergabevermerk vorliegen.
+
+Der neue Chat entsteht fachlich zusammen mit dem ersten Auftrag. Erst jetzt wird der Agent fest. Ohne Auswahl gilt `minimap`. Eine ausdrücklich gewählte, nicht mehr gültige Identität wird abgewiesen. Den Arbeitsort und gültige Vorgaben bestimmt der Rechner im Projekt. Fehlen notwendige Werte, ist eine gezielte Korrektur möglich. Weder der Tagesüberblick noch andere Chatverläufe werden ungefragt angehängt.
+
+Die Reihenfolge folgt dem [Entwurf des Session-Dienstes](../../../architecture/specs/session-dienst.md). Die erste Nachricht und der Chat müssen als fachliche Einheit wiederherstellbar sein. Eine PR-Verknüpfung kann getrennt scheitern.
+
+### Was nach einem Abbruch gilt
+
+| Letzter belegter Stand | Reaktion des Systems | Was der Mensch sieht |
+| --- | --- | --- |
+| Sicher abgelehnt oder Speicherung vor Übergabe gescheitert | Keine Zustellung. Unvollständigen Start nach den Regeln des Dienstes zurücknehmen. | Text und Grund bleiben. Korrigieren und bewusst senden. |
+| Selbe Anfrage, selber Auftrag, Bestätigung fehlt | Zuerst über [Start und Wiederaufnahme](../../../../src/renderer/src/phone/api/starts.ts) den Stand derselben Anfrage klären. Keine neue Startkennung für einen Doppeltipp. | „Start wird geprüft“ oder der schon bestehende Chat. |
+| Selbe Anfrage mit geändertem Inhalt oder Agenten | Konflikt. Weder bestehenden Auftrag verändern noch einen zweiten beginnen. | Ursprünglichen Stand klären. Neu geschriebener Text bleibt getrennt. |
+| Übergabe vermerkt, Ausgang nach Absturz nicht belegbar | Als „unklar“ sperren. Der Dienst gleicht den tatsächlichen Lauf ab. Keine automatische Wiederholung. | Nur der Mensch entscheidet nach Klärung über einen weiteren Versuch. |
+| Start bestätigt, PR-Verknüpfung fehlt (`unlinked`) | Bereits gestarteten Chat übernehmen. Nur den Bezug nach erneuter Prüfung reparieren. | „Chat gestartet · Verknüpfung fehlt“. Kein zweiter Start. |
+| Erfolg, aber inzwischen weitergeschrieben oder Projekt gewechselt | Nur die gesendete Revision quittieren. Kein Ansichtswechsel im neuen Projekt. | Folgeentwurf und aktuelles Ziel bleiben erhalten. |
+
+## Fortsetzen und Agentenzugriff
+
+1. **Bestehender Chat.** Die gewählte Session wird über ihren Verweis aufgelöst. Nach Sichtprüfung lädt der Rechner den Verlauf samt erlaubten Beteiligten und Bezügen. Die Antwort adressiert diese Session. Es gibt keinen erneuten Start mit kopiertem Verlauf und keine Wahl eines anderen Owners.
+2. **Gleichzeitige Eingaben.** Für native Chats ordnet der Session-Dienst die Eingaben des Menschen von Rechner und Handy. Läuft schon ein Auftrag, gelten die Regeln für Lenken oder Vormerken. Ein konkurrierender anderer Schreiber erhält `session-busy`. Ein bereits laufender Auftrag endet nicht durch Schließen von Safari.
+3. **CLI oder MCP.** Der jeweilige Aufrufer nutzt eine zugelassene Katalogoperation. Das Tor prüft Identität, Umgebung und Rechte. Der Session-Dienst prüft Ziel, Owner und Schreibrecht wie beim mobilen Weg. Das Ergebnis geht an den Aufrufer. Nur freigegebene Änderungen erscheinen später in der Projektsicht.
+4. **Aktualisierung.** Neue sichtbare Aktivität aktualisiert die richtige Zeile anhand der Session-Kennung. Änderungen am PR aktualisieren den PR-Stand. Nach einer Verbindungslücke erst den aktuellen Stand lesen. Eine neue Zeile, ein geänderter Status oder eine frühere Antwort darf weder einen Entwurf senden noch den Fokus wechseln.

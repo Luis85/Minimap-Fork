@@ -1,0 +1,56 @@
+# Anwendungsfälle und Abnahme
+
+[Projektstart](../projektstart.md) · [Bildschirm](bildschirm.md) · [Datenflüsse](datenfluesse.md)
+
+**Zum Durchspielen im Entwurf.** Die folgenden Fälle sind Erwartungen an das Design. Sie sagen nichts über bestandene Produkttests aus. Ausgangspunkt ist ein gekoppeltes iPhone in Safari im selben Netz wie der Rechner. Das Gerät darf im offenen Projekt native Sessions starten, soweit der Fall nichts anderes vorgibt.
+
+## Ein Arbeitstag mit Nordlicht
+
+### F1 · Ich brauche Orientierung
+
+Ich habe Nordlicht bereits am Rechner geöffnet. Am iPhone wähle ich es heute zum ersten Mal. Minimap fragt, was ich als Nächstes erledigen möchte. Im Chat sehe ich den gestrigen Stand mit Mia, drei offene PRs und einen begründeten Vorschlag. Ich tippe auf „Mobile Suche“ und lande bei der betreffenden Skizze, soweit sie im freigegebenen Verlauf vorliegt. Zurück komme ich ohne neue Session. Der Besuch am Rechner hat den Überblick am Handy nicht verbraucht.
+
+### F2 · Ich habe schon eine Idee
+
+Die PR-Liste lädt noch. Ich tippe „Berichte sollen als CSV exportierbar sein“ ein. Die Tagesnachricht kommt später. Text, Auswahl und Fokus bleiben erhalten. Ohne eine weitere Auswahl sende ich einmal. Der neue Chat enthält meinen Auftrag, gehört Minimap und erscheint genau einmal unter „Letzte Sessions“. Die Zusammenfassung wird nicht Teil des Prompts. Das Wort „Idee“ legt weder einen Worktree noch einen Draft-PR an.
+
+### F3 · Ich möchte mit Mia anfangen
+
+Vor dem ersten Senden wähle ich Mia im Composer. Ich kann die Wahl jetzt korrigieren. Nach dem Senden gehört die neue Session Mia, selbst wenn ich später Noah beteilige oder Mia umbenannt wird. Ein anderer Owner erfordert einen neuen Chat. Verschwindet Mia schon **vor** der Annahme aus dem Projekt, bleibt der Text liegen. Ich wähle bewusst neu. Keine automatische Zustellung an Minimap.
+
+### F4 · Ich will genau hier weiterarbeiten
+
+Ich lasse am Projektstart einen Entwurf stehen. Unter „Letzte Sessions“ wähle ich von zwei Mia-Chats **Mobile Suche**. Ich sehe dessen Verlauf, Beteiligte und Bezüge. Auf „Prüfe den Platz neben dem Projektnamen“ antwortet Mia dort. **Lesbarkeit im Dunkelmodus** bleibt unverändert. Zurück am Projektstart finde ich meinen ersten Text. Er wurde nie zur Antwort in einem anderen Chat.
+
+### F5 · Ich möchte einen offenen PR besprechen
+
+Ich öffne den vorgeschlagenen **PR 42**. Zurück verändert meinen Entwurf nicht.
+
+**Variante für das Designreview.** Erst „Im Chat besprechen“ gibt dem Entwurf den sichtbaren Bezug zu PR 42. Ich kann ihn vor dem Senden wieder lösen. Ich sende „Prüfe, ob die Filter beim Projektwechsel zurückgesetzt werden“. Der Chat bekommt genau diesen Bezug. Weder Review, Freigabe, Merge noch Änderung auf der Plattform werden durch das Öffnen oder Verknüpfen ausgeführt.
+
+### F6 · Ich komme wieder
+
+Ich öffne Nordlicht am selben Tag erneut auf demselben iPhone. Die freie Eingabe, die letzten Sessions und offenen PRs sind da. Ich kann den Tagesüberblick erneut aufrufen. Das erste Öffnen eines anderen Projekts und das erste Öffnen auf einem zweiten gekoppelten Gerät sind unabhängig. Öffne ich morgen eine Benachrichtigung zum CSV-Chat, lande ich im CSV-Chat. Erst beim nächsten Projektstart erhalte ich die neue Tagesnachricht.
+
+## Grenzfälle als Gegenproben
+
+| Fall | Situation und Handlung | Erwartbares Ergebnis |
+| --- | --- | --- |
+| F7 | Leuchtturm ist neu. Sessions und PRs sind nachweislich leer. | Kurz zum ersten Auftrag einladen. Keine erfundene Arbeit von gestern. Einzeilige Eingabe, keine leeren Listen mit „Alle“. |
+| F8 | Gestern war Sonntag ohne Aktivität. Letzter Stand war Freitag. Für PRs gibt es nur einen alten Abruf. | Freitag mit zutreffendem Datum zeigen. PR-Stand datieren, keine aktuelle Gesamtzahl oder Review-Empfehlung daraus ableiten. Bei Totalausfall erneut laden anbieten. |
+| F9 | Zwei Projekte heißen gleich. Ich wechsle beim Laden von A nach B. | Die späte Antwort für A ändert in B weder Zeilen noch Entwurf, Agent oder Tagesstand. Alte Links öffnen nie ein gleichnamiges Ersatzziel. |
+| F10 | Der Rechner schließt das Projekt oder entzieht das Startrecht zwischen Auswahl und Senden. | Kein neuer Auftrag nach dem Entzug. Aktion und Grund anzeigen. Lesen und Antworten nur im verbleibenden Umfang. Bei Verlust der Kopplung die Ansicht sperren. |
+| F11 | Nach „Senden“ fällt das Netz aus. Ich doppeltippe, lade neu und verbinde das Gerät wieder. | Für dieselbe Anfrage höchstens eine Session und ein erster Auftrag. Erst das Ergebnis abfragen. Bleibt es unklar, fragt Minimap vor jedem neuen Versuch. |
+| F12 | Ein gestarteter Chat konnte nicht mit dem PR verknüpft werden. | Chat öffnen und „Verknüpfung fehlt“ zeigen. Nur das Verknüpfen erneut anbieten. Wurde der PR dagegen schon vor Annahme geschlossen, Bezug zuerst klären. |
+| F13 | Eine Session erscheint im Register und in einem Inbox-Faden. Im selben Faden antwortet ein zweiter Agent aus einer anderen Session. | Zwei erlaubte Session-Kennungen ergeben zwei Zeilen. Der Faden erzeugt keine dritte. Ohne eindeutige Kennung kein geratenes Schreibziel. |
+| F14 | Ein Chat ruht, ein anderer arbeitet, ein dritter wartet auf eine Freigabe. Ich öffne jeden und antworte, soweit erlaubt. | Der ruhende Chat behält seine Kennung. Laufende Arbeit bekommt keinen zweiten Schreiber. Eine Freigabe wird nie durch beliebigen Text ersetzt. |
+| F15 | Zwei Safari-Tabs öffnen dasselbe Projekt gleichzeitig. Ein Tab geht vor dem Laden zu. Es folgt ein Tag mit Zeitumstellung. | Höchstens eine automatische Anzeige bei bestätigter Übergabe. Schließt die einzige Ansicht vor der Anzeige, bleibt der Überblick fällig. Der folgende Kalendertag hat seinen eigenen Stand. |
+| F16 | Ein Agent ruft dieselbe fachliche Aktion per CLI und per MCP auf. Das Handy ist gekoppelt. | Es zählen nur die Rechte des jeweiligen Aufrufers. Gleiche Owner-Regel, kein Zugriff auf den lokalen Entwurf und keine Änderung des Tagesstands. |
+
+## Zum gemeinsamen Review
+
+1. **Ohne Orientierung starten.** F2 vor F1 durchgehen. Wie viele Schritte liegen zwischen Projektwahl und Tippen? Erwartet ist nur das Fokussieren der Eingabe.
+2. **Den richtigen Verlauf treffen.** In F4 zwei gleich benannte Chats mit verschiedenen Bezügen einsetzen. Erkennbar sein muss, welcher Verlauf die Antwort erhält.
+3. **Den schlimmsten Abbruch durchspielen.** In F11 den Empfang der Bestätigung unterbrechen. Was sieht der Mensch, was wurde bereits gespeichert und wer darf noch senden? Die [Schreibfolge](datenfluesse.md#erster-auftrag) muss genau eine Antwort pro Zustand liefern.
+
+Diese drei Prüfungen decken den Einstieg, die Identität des Chats und die Zuverlässigkeit beim Verlassen des Rechners ab. Die übrigen Fälle prüfen die Grenzen des Entwurfs.

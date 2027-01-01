@@ -4,6 +4,16 @@ Stand 01.01.2027 · Remote Control · Entwurf · Profilvorschlag `komplex` wegen
 
 **Designarbeit im Fork.** Der Auftrag endet bei einem prüfbaren Konzept. Erst nach ausdrücklicher Freigabe von Konzept und Software-Design kann die Umsetzung geplant werden.
 
+## Lesen und besprechen
+
+| Frage | Unterlage |
+| --- | --- |
+| Was sehe ich nach der Projektwahl? | [Bildschirm und Übergabe an den Composer](projektstart/bildschirm.md) |
+| Kann ich gleich schreiben oder genau einen Chat fortsetzen? | [Ein Arbeitstag und zehn Gegenproben](projektstart/anwendungsfaelle.md) |
+| Was gehört einer Session, was bleibt auf dem Gerät? | [Datenmodell und Zuständigkeiten](projektstart/datenmodell.md) |
+| Was gibt es heute und welche Integrationen fehlen? | [Architektur und offene Entscheidungen](projektstart/architektur.md) |
+| Wie kommen Daten auf das iPhone und Aufträge zum Agenten? | [Datenflüsse, Fehler und Wiederaufnahme](projektstart/datenfluesse.md) |
+
 ## Problem
 
 Das Projekt ist am Rechner eingerichtet und in Minimap geöffnet. Das iPhone ist gekoppelt. In Safari führt die Projektwahl heute je nach Zustand zur Agentenliste oder zu Sessions. Wer bereits weiß, was zu tun ist, muss den Einstieg in den Chat finden. Wer von gestern weiterarbeiten möchte, muss den Verlauf und offene Pull Requests zusammensuchen.
@@ -16,7 +26,7 @@ Ein freies Eingabefeld und ein kurzer Überblick im selben Chat helfen beiden Gr
 
 ## Ziel
 
-Ab der Projektwahl ist das Eingabefeld ohne weiteren Navigationsschritt erreichbar. Das erste Senden erzeugt genau eine Session mit dem gewählten Agenten. Die Rückkehr in ein vorhandenes Gespräch erzeugt keine neue Session. Im Entwurfsdurchlauf prüfen wir dies für ein neues und ein laufendes Projekt. Ein gemessener Ausgangswert für die Zeit bis zur ersten Nachricht liegt nicht vor.
+Ab der Projektwahl ist das Eingabefeld ohne weiteren Navigationsschritt erreichbar. Wenn Minimap den ersten Auftrag annimmt, entsteht genau eine Session mit dem gewählten Agenten. Die Rückkehr in ein vorhandenes Gespräch erzeugt keine neue Session. Im Entwurfsdurchlauf prüfen wir dies für ein neues und ein laufendes Projekt. Ein gemessener Ausgangswert für die Zeit bis zur ersten Nachricht liegt nicht vor.
 
 ## Umfang
 
@@ -27,10 +37,10 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 ## Anforderungen
 
 - **A1** · muss · Nach der Projektwahl ist die Eingabe direkt erreichbar. Die Frage „Was möchtest du als Nächstes erledigen?“ braucht darüber keine Beschriftung „Neuer Chat“. · Quelle: Durchlauf des Projektstarts
-- **A2** · muss · Beim ersten Öffnen am Tag zeigt Minimap im Chat den letzten Stand, die offenen PRs und einen begründeten nächsten Schritt. Ein eigener Auftrag ist sofort möglich. · Quelle: Rückmeldung zum Tagesüberblick
+- **A2** · muss · Für jedes Projekt zeigt Minimap auf jedem Gerät beim ersten Öffnen des Tages im Chat den letzten Stand, die offenen PRs und einen begründeten nächsten Schritt. Ein eigener Auftrag ist sofort möglich. · Quelle: Rückmeldung zum Tagesüberblick
 - **A3** · muss · Der Überblick erzeugt keine leere Session und bindet keinen Agenten. Später bleibt er auf Wunsch erreichbar. · Quelle: Rückmeldung zum Tagesüberblick und [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md)
 - **A4** · muss · „Letzte Sessions“ enthält die sichtbaren Chats des Projekts nach letzter Aktivität. Mehrere Chats desselben Agenten bleiben einzeln erreichbar. · Quelle: Auftrag zur gemeinsamen Liste
-- **A5** · muss · Ein aktiver PR lässt sich ansehen und gezielt als Bezug für einen Chat übernehmen. Der eigene Text bleibt erhalten. · Quelle: Durchlauf mit Nordlicht
+- **A5** · muss · Ein aktiver PR lässt sich aus dem Projekt heraus öffnen. Der eigene Text bleibt beim Zurückkehren erhalten. · Quelle: Durchlauf mit Nordlicht
 - **A6** · muss · Der ruhende Composer ist einzeilig. Vor dem ersten Senden ist der Agent im Composer wählbar. Ohne Auswahl gilt der Standardagent Minimap. · Quelle: Auftrag und Abgrenzung zum Composer
 - **A7** · muss · Jede hier gestartete Session hat genau einen unveränderlichen Owner. Weitere Teilnehmer ändern ihn nicht. · Quelle: Auftrag zum Owner und [ADR 0066](../../../docs/adr/0066-zielbild-der-session.md)
 - **A8** · muss · Verlauf, Teilnehmer, Verknüpfungen und Metadaten sind über die Session eindeutig erreichbar. Fortsetzen adressiert genau diese Session. · Quelle: Auftrag zum Session-Modell und [ADR 0067](../../../docs/adr/0067-was-zu-einem-chat-gehoert.md)
@@ -39,13 +49,27 @@ Zum Entwurf gehören der mobile Projektstart, seine Zustände, die Übergabe an 
 
 ## Entwurf
 
-Für das Beispiel gilt die [Roadmap „Von unterwegs weiterarbeiten“](../../../docs/ueberblick/roadmap.md#von-unterwegs-weiterarbeiten). Der [bisherige Entwurf zu Agenten-Chats](zielbild/system-design/stand-09/README.md) und die [Vorarbeit zum Composer](zielbild/system-design/stand-06/README.md) sind Referenzen. Dieser Plan beschreibt den Einstieg nach der Projektwahl.
+Der Projektstart gehört zum Vorhaben der [Roadmap „Von unterwegs weiterarbeiten“](../../../docs/ueberblick/roadmap.md#von-unterwegs-weiterarbeiten). Der [bisherige Entwurf zu Agenten-Chats](zielbild/system-design/stand-09/README.md) und die [Vorarbeit zum Composer](zielbild/system-design/stand-06/README.md) sind Referenzen. Dieser Plan beschreibt den Einstieg nach der Projektwahl.
+
+**Zur Diskussion.** Der [Abschnitt zu den offenen Designfragen](projektstart/architektur.md#offene-designfragen) trennt technische Vorschläge von den Anforderungen. Insbesondere sind die Übernahme eines PR-Bezugs aus der Detailansicht und die genaue Erzeugung des Tagesüberblicks noch zu prüfen.
 
 ## Entscheidungen
 
 1. Die Tagesnachricht ist Teil des Einstiegs. Sie blockiert weder das Tippen noch die freie Agentenwahl. Betrifft A1 bis A3 und A6.
 2. Die Session ist die Identität des Gesprächs. Die Agentenkennung reicht zum Öffnen eines Verlaufs nicht aus. Betrifft A4, A7 und A8.
-3. Das Design des Composers wird getrennt bearbeitet. Der Projektstart beschreibt die Übergabe und die sichtbaren Zustände. Betrifft A6 und A9.
+3. Der Tagesüberblick zählt **je Projekt und Gerät**. Der Besuch am Rechner nimmt ihn dem iPhone nicht vorweg. Das gilt auch für zwei getrennt gekoppelte Handys. Betrifft A2 und A3.
+4. Das Design des Composers wird getrennt bearbeitet. Der Projektstart beschreibt die Übergabe und die sichtbaren Zustände. Betrifft A6 und A9.
+
+## Nachweis im Entwurf
+
+| Anforderungen | Durchlauf im [Szenario](projektstart/anwendungsfaelle.md) | Was zu prüfen ist |
+| --- | --- | --- |
+| A1, A2, A3 | F1, F2, F6, F7, F8, F15 | Freie Eingabe, Tagesgrenze, Quellen und Gerätebezug |
+| A4, A8 | F4, F13, F14 | Eindeutige Verläufe, Zuordnung und Fortsetzen |
+| A5 | F5, F12 | PR öffnen, optionaler Bezug und teilweise erfolgreicher Start |
+| A6, A7 | F2, F3, F4 | Eine Zeile in Ruhe, Wahl bis zum Senden, danach fester Owner |
+| A9 | F10, F14, F16 | Rechte je Eingabeweg und exklusiver Schreiber |
+| A10 | F7, F8, F9, F10, F11, F12, F15 | Ausfälle isolieren, kein doppelter Start |
 
 ## Gates
 
