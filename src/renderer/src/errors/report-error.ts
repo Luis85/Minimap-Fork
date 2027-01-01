@@ -52,7 +52,7 @@ export function reportError(operation: string, error: unknown, send: Send | unde
 /** Was sonst niemand fängt. */
 export function reportUncaught(target: EventTarget, send: Send | undefined = sink): void {
   target.addEventListener('error', (event) => {
-    const { error, message } = event as ErrorEvent
+    const { error, message }: { error: unknown; message: string } = event as ErrorEvent
     reportError('Nicht abgefangener Fehler', error ?? message, send)
   })
   target.addEventListener('unhandledrejection', (event) => {

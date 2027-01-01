@@ -92,7 +92,7 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       })
     }
   },
-  capabilities: { 'project-checks': ({ provided: { standing } }) => standing },
+  capabilities: { 'project-checks': ({ provided }) => provided.standing },
   routes: (router, { core }) => ({
     checks: router.area(checks, {
       metrics: askGate({ gate: core.agentGate, registry: core.registry, scopeOf: core.scopes.scopeOf }, checks.metrics)

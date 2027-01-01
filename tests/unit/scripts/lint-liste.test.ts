@@ -44,9 +44,16 @@ describe('lint:liste', () => {
     expect(uebersicht(listeAus([], REGELN, false))).toContain('**0 Warnungen**')
   })
   it('führt keine Regel doppelt, die schon ein Fehler ist, und meldet nur Warnungen', () => {
-    const lese = (datei: string) => JSON.parse(readFileSync(datei, 'utf8')) as { rules: Record<string, unknown> }
+    interface Regelsatz {
+      files?: string[]
+      rules: Record<string, unknown>
+    }
+    const lese = (datei: string) => JSON.parse(readFileSync(datei, 'utf8')) as Regelsatz & { overrides?: Regelsatz[] }
     const neu = lese('.oxlintrc.verbesserung.json').rules
-    const fest = lese('.oxlintrc.json').rules
+    const { rules, overrides = [] } = lese('.oxlintrc.json')
+    const fuerSrc = overrides.filter(({ files }) => files?.includes('src/**/*.ts')).map((satz) => satz.rules)
+    const fest = Object.assign({}, rules, ...fuerSrc) as Record<string, unknown>
+    expect(fest).toMatchObject({ 'typescript/no-unsafe-call': 'error' })
     expect(Object.keys(neu).filter((name) => name in fest)).toEqual([])
     expect(new Set(Object.values(neu))).toEqual(new Set(['warn']))
   })
