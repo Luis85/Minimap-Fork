@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Factories in Remote Control](../../remote-control/specs/factory-am-handy.md) · Verwandt: remote-control/314 (zeigt und ändert die Folge am Handy), remote-control/327, 60 (Folge von Epics und Features)
 
@@ -12,7 +12,24 @@ Plan: [Factories in Remote Control](../../remote-control/specs/factory-am-handy.
 
 Das ist der Teil von remote-control/314 ohne Oberfläche, damit Autopilot und Umsetzer ihn vor der Ansicht nutzen können. Heute ordnet `src/shared/autopilot/queue.ts` nach Epic, Feature und dann der kleinsten Ticketnummer.
 
-Vor dem Bau klärt der Solution Architekt die Ablage: in `.minimap/workflow.json` neben der Folge der Features oder in einer eigenen Datei. Zu beachten sind Konflikte zwischen Branches und gut 3.200 Tickets. Den Anschluss an `src/main/autopilot/` mit Codex absprechen.
+## Ablage
+
+Empfehlung des Solution Architekten vom 1. Januar 2027, hier übernommen: eine eigene Datei `.minimap/ticket-order.json` mit `version` und einer Liste `tickets`, je Zeile ein Eintrag `<bereich>/<nn>`. Darin steht nur, was jemand ausdrücklich geordnet hat; keine Stände, keine Umsetzer.
+
+- **Nicht in `workflow.json`:** Die Folge ändert sich täglich, Spalten und Prompts selten. Eine gemeinsame Datei vermehrt Konflikte und Abweisungen wie in remote-control/327, und „ordnen“ ließe sich schlechter von „konfigurieren“ trennen.
+- **Nicht im Ticket:** Umordnen träfe Dateien, die gerade in Ticket-Branches bearbeitet werden, und jeder Branch hätte einen anderen Rang.
+
+Regeln:
+
+1. Es gilt allein die Fassung im Hauptordner der Umgebung. Worktrees und Ticket-Branches ändern die Folge nicht.
+2. Jede Änderung nennt den gelesenen Stand. Passt er nicht, wird nichts geschrieben und der neue Stand gezeigt.
+3. Die Folge sagt, was zuerst kommt, nie, wer daran arbeitet. Ein Umsetzer schreibt die Datei nicht.
+4. Erledigte, archivierte und fehlende Tickets überspringt der Leser. Entfernt werden sie erst beim nächsten Ordnen.
+5. Ist die Datei unlesbar oder von einer neueren Fassung, gilt die heutige Ordnung, und Minimap sagt es. Überschrieben wird sie nicht.
+
+**Mit dem Bau** kommt ein kurzes ADR, denn es ist ein neues Dateiformat im Projekt. Nummer beim Anlegen prüfen, 0073 ist im Zweig von Fork #30 vergeben.
+
+**Grenze:** Ordnen schreibt eine uncommittete Datei; eine Cloud-Session sieht sie erst nach Commit und Push. Bis das gelöst ist, bleibt für die Factories die Auftragsliste im Kanal maßgeblich. Ansicht und Ziehen am Handy gehören zu remote-control/314. Die reine Ordnung liegt in `src/shared/autopilot/`; den Anschluss in `src/main/autopilot/` vorher mit Codex 1 absprechen (Fork #40).
 
 ## Abnahmekriterien
 
@@ -24,8 +41,14 @@ Vor dem Bau klärt der Solution Architekt die Ablage: in `.minimap/workflow.json
   - Prüfung: critical · Vertragstest je Aufrufer
 - [ ] Ordnen zwei Geräte zugleich, geht nichts still verloren.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Erledigte, archivierte und gelöschte Tickets verschwinden aus der Folge, ohne die übrigen zu verschieben.
-  - Prüfung: standard · Unit-Test
+- [ ] Erledigte, archivierte und fehlende Tickets werden übersprungen, auch nach dem Umbenennen eines Bereichs; der Autopilot hält nicht an, und Lesen schreibt nichts.
+  - Prüfung: critical · Unit-Test je Fall
+- [ ] Eine abweichende Fassung in einem Worktree ändert nichts an der Folge.
+  - Prüfung: critical · Test am Hauptprozess mit zwei Ordnern
+- [ ] Ist die Datei unlesbar oder von einer neueren Fassung, gilt die Ordnung nach Epic, Feature und Nummer. Minimap nennt den Grund und überschreibt die Datei nicht.
+  - Prüfung: critical · Unit-Test je Fall
+- [ ] Format, ADR und `docs/agents/issue-tracker.md` beschreiben die Datei und ihre Regeln.
+  - Prüfung: review · Dokumente im Diff
 - [ ] Es geht in einem Ordner ohne Git-Repository.
   - Prüfung: standard · Test am Hauptprozess
 

@@ -37,13 +37,16 @@ Quelle aller Anforderungen: der Nutzer, 1. Januar 2027. Stand gelesen auf `main`
 | F2 | Bleibt Git Pflicht für Agentenaufträge (ADR 0024)? | Nein für Ordner ohne Git. Dort arbeitet höchstens ein schreibender Umsetzer zugleich, bis es getrennte Kopien gibt | A8 |
 | F3 | Was ersetzt ohne Git den Pull Request? | Die lokale Akte unter `.minimap/pull-requests/` ohne Branch, wie im Plan [Backlog](backlog.md) | A7, A8 |
 | F4 | Delegiert der Hauptchat (#28) oder zieht der Umsetzer selbst? | Der Umsetzer zieht. Der Hauptchat ist die Inbox: Er nimmt an, schreibt Tickets und berichtet | A6, A10 |
+| F5 | Teilt „Ordnen“ die neue Folge später auf Klick, mit Commit und Push nur dieser Datei? | Ja, nie still. Sonst sehen Cloud-Sessions sie nicht | A10 in der Cloud, nicht workflow-board/101 |
 
 ## Reihenfolge
+
+Geordnet werden nur Tickets, nie zusätzlich Pull Requests. Ein Paket ist eine benannte Gruppe eng zusammenhängender Tickets für genau eine Factory; sein Platz ist der seines obersten Tickets. Der Pull Request ist die Lieferung, nicht die Übergabe.
 
 Zuerst der Kern des Ablaufs, dann die Ränder. Ein Ticket kommt in die Auftragsliste, sobald es umsetzbar ist.
 
 1. **Finden:** agenten-zugriff/79 und die knappe Katalogsuche (remote-control/460, mit Fork #15 agent-experience/03). Gebaut in Fork #45, in Prüfung.
-2. **Ordnen:** workflow-board/101, die Folge einzelner Tickets im Kern. Braucht die Ablage vom Solution Architekten.
+2. **Ordnen:** workflow-board/101, die Folge einzelner Tickets im Kern. Ablage mit dem Solution Architekten geklärt, baubar.
 3. **Sehen und ordnen am Handy:** 314 mit „Als Nächstes“. Nützt sofort, auch wenn Tickets noch am Rechner entstehen.
 4. **Eingeben:** 540, Tickets am Handy schreiben. Ein gemeinsamer Entwurf von UX mit 314, getrennt gebaut.
 5. **Ziehen und schalten:** always-on-agents/32, 34 und ihr Teil am Handy. Nach F1, in Dateien von Codex.
@@ -69,4 +72,4 @@ Die Factory selbst, ihre Einrichtung, Subfactories und Übergaben plant das Deli
 | G1 | offen | Der Nutzer bestätigt „Fertig, wenn“ |
 | G3 | offen | F1 bis F4 entschieden |
 | G4 | offen | Clickdummy zu 540 und 314 |
-| G5 | offen | Ablage der Ticketfolge geklärt (workflow-board/101) |
+| G5 | Ablage geklärt, sonst offen | Prüfung der Rechte aus F1 |
