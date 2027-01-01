@@ -19,13 +19,13 @@ branch: "delivery-system/s-work-backlog-factory"
 base: "delivery-system/v1"
 worktree: ".claude/worktrees/delivery-system-s-work-backlog-factory"
 created_at: "2027-01-01T17:15:48.249Z"
-updated_at: "2027-01-01T17:57:12.827Z"
+updated_at: "2027-01-01T18:02:45.472Z"
 github: null
 ---
 
 # Delivery System S – Work Backlog Factory vom Wunsch bis zur Abnahme entwerfen
 
-`pr-delivery-system-s-work-backlog-a62e594` · noch nicht auf GitHub · Stufe: design
+`pr-delivery-system-s-work-backlog-a62e594` · PR-Akte im Fork · Stufe `design`
 
 ## Worum es geht
 
@@ -66,7 +66,7 @@ flowchart TD
 ## Offen
 
 - Ablauf und technische Grenzen mit dem Nutzer durchgehen. Die Umsetzung ist nicht beauftragt.
-- Die Veröffentlichung dieses Entwurfs auf GitHub ist nicht freigegeben.
+- Ziel für den Branch ist der Fork `Luis85/Minimap-Fork`. Ein Merge und die Umsetzung bleiben offen.
 
 ## Änderungen
 

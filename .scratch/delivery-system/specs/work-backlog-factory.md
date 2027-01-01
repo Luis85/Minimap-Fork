@@ -12,6 +12,10 @@ Im Projekt Nordlicht ist der CSV-Export bereits priorisiert. Die Factory bestät
 
 [Beispiel mit zwei Epics durchspielen](work-backlog-factory-ablauf.md) · [Daten, Ereignisse und Wiederanlauf](work-backlog-factory-architektur.md)
 
+## Wie die Entwürfe zusammenhängen
+
+Die [Produktvision](https://github.com/Luis85/Minimap-Fork/pull/36) beschreibt Minimap als lokalen Orchestrator von der Idee bis zum Produkt. Der [Projektstart mit Remote Control](https://github.com/Luis85/Minimap-Fork/pull/28) führt in den Projektchat. Dort laufen die Rückmeldungen der Agenten zusammen. Der [Session-Dienst](https://github.com/Luis85/Minimap-Fork/pull/30) verwaltet die einzelnen Chats. Die Work Backlog Factory übernimmt daraus klar umrissene Aufträge und macht die Arbeit am Ticket nachvollziehbar.
+
 ## Problem
 
 Ein Wunsch kann als Nachricht, Ticket und PR auftauchen. Heute muss jemand die drei Stellen zusammenhalten, den nächsten Bearbeiter bestimmen und nach einer Rückfrage wieder einsteigen. Eine sortierte Liste allein sagt nicht, welcher Schritt gerade ausführbar ist. Eine freie Session allein hat keinen Auftrag.

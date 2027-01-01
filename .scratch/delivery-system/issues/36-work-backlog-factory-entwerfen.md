@@ -14,7 +14,7 @@ Plan: [Work Backlog Factory](../specs/work-backlog-factory.md)
 
 **Zuordnung:** [Delivery System](../spec.md) · [lokaler Draft-PR](../../../.minimap/pull-requests/pr-delivery-system-s-work-backlog-a62e594.md) · Stufe `design`
 
-**Grenze:** Gegenstand des Tickets ist der Entwurf. Keine Freigabe zur Implementierung, zum Start von Agenten oder zur Veröffentlichung auf GitHub. Der mobile Clickdummy bleibt [Ticket 14](14-clickdummy-factory.md).
+**Grenze:** Gegenstand des Tickets ist der Entwurf. Der Branch wird im Fork gesichert. Die Implementierung, der Start einer Factory und ein Merge sind nicht beauftragt. Der mobile Clickdummy bleibt [Ticket 14](14-clickdummy-factory.md).
 
 ## Abnahmekriterien
 
