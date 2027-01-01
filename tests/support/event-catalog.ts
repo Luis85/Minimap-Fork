@@ -10,6 +10,7 @@
  */
 import type { JsonSchema } from '@valibot/to-json-schema'
 import { listEvents } from '@src/shared/agent-api/event-catalog'
+import { EVENT_USES } from '@src/shared/agent-api/operations/look-up-events'
 import { coreEvents } from '@src/shared/contract/events'
 import { coreEventCatalog, type EventDescription } from '@src/shared/extension-tools/catalog'
 import { ORIGINS } from './event-origins'
@@ -60,7 +61,7 @@ const HEAD = [
 /** Die Gliederung von `events.list`, ohne eigene Ereignisse der Nutzer-Erweiterungen: Die kennt erst die laufende App. */
 function sections(): string[] {
   const described = new Map(coreEventCatalog().map((event) => [event.name, event]))
-  const { groups } = listEvents({ accepts: () => true, manifests: [] })
+  const { groups } = listEvents({ accepts: () => true, manifests: [], uses: EVENT_USES })
   return groups.flatMap(({ group, areas }) => [
     `### \`${group}\``,
     '',

@@ -84,8 +84,15 @@ function nearTerms(available: OperationCatalog, words: readonly string[]): strin
   return near.length ? near.slice(0, NEAR_MAX) : [...new Set(available.map(({ id }) => id.split('.')[0] ?? id))]
 }
 
+/**
+ * `catalog.describe` verlangt „Ansicht“ und fragt selbst nie danach (E184); `events.list` verlangt dieselbe Stufe und
+ * fragt den Nutzer. Ohne diesen Hinweis stünde ein fremder Client ohne Erteilung in einer Sackgasse.
+ */
+export const ASK_FOR_VIEW =
+  'It needs the access level view; if it answers no-access, run events.list once, which asks the human for it.'
 const DESCRIBE =
-  'Input schema and reasons of one: call-operation with {"operation":"catalog.describe","input":{"operation":"<id>"}}.'
+  'Input schema and reasons of one: call-operation with {"operation":"catalog.describe","input":{"operation":"<id>"}}. ' +
+  ASK_FOR_VIEW
 
 function nextStep(total: number, skip: number, shown: number): string {
   if (!total) return 'Nothing matches. Search again with one of the words in near.'

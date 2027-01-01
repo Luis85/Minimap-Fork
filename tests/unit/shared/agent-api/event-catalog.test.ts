@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { areaOf, describeEvent, listEvents, type EventSources } from '@src/shared/agent-api/event-catalog'
-import { eventsDescribe, eventsList } from '@src/shared/agent-api/operations/look-up-events'
+import { EVENT_USES, eventsDescribe, eventsList } from '@src/shared/agent-api/operations/look-up-events'
 import { coreEvents, eventOwner } from '@src/shared/contract/events'
 import { EVENT_GROUPS } from '@src/shared/contract/events/define'
 import { toJson } from '@src/shared/contract/manifest'
@@ -13,7 +13,7 @@ import { filterFields } from '@src/shared/workflows/trigger-events'
 import { ownEventsManifest } from '@tests/support/own-events-manifest'
 
 const counter = ownEventsManifest('zaehler')
-const all: EventSources = { accepts: () => true, manifests: [counter] }
+const all: EventSources = { accepts: () => true, manifests: [counter], uses: EVENT_USES }
 const flat = (sources: EventSources = all, filter: Parameters<typeof listEvents>[1] = {}) =>
   listEvents(sources, filter).groups.flatMap(({ group, areas }) =>
     areas.flatMap(({ area, events }) => events.map((event) => ({ group, area, ...event })))
@@ -39,7 +39,7 @@ describe('events.list', () => {
   })
 
   it('ein Ereignis einer Erweiterung, die nicht läuft, fehlt', () => {
-    const off: EventSources = { accepts: ({ name }) => eventOwner(name) !== 'canvas', manifests: [] }
+    const off: EventSources = { accepts: ({ name }) => eventOwner(name) !== 'canvas', manifests: [], uses: EVENT_USES }
     expect(names(off)).not.toContain('canvas.saved')
     expect(names(off)).toHaveLength(coreEvents.length - 1)
     expect(describeEvent(off, 'canvas.saved')).toBeUndefined()
@@ -69,7 +69,7 @@ describe('events.list', () => {
   })
 
   it('ist ohne Filter kürzer als die Antwort von autopilots.events', () => {
-    const sources: EventSources = { accepts: () => true, manifests: [] }
+    const sources: EventSources = { accepts: () => true, manifests: [], uses: EVENT_USES }
     const [now, before] = [listEvents(sources), eventList(() => true)].map((value) => JSON.stringify(value).length)
     expect(now).toBeLessThan(before!)
   })

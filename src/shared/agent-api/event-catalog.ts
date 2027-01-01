@@ -13,9 +13,11 @@ import { manifestEvents } from '../extension-api/manifest-events'
 import { ownEventCatalog } from '../extension-tools/catalog'
 import { asObject } from '../util/as-object'
 import { shownFields } from '../workflows/event-list'
+import { requiredFields } from '../workflows/required-filter'
 import { filterFieldsOf, isCoreName } from '../workflows/trigger-events'
+import type { OperationCatalog } from './define-operation'
 import { CALLER_EVENTS } from './operations/follow-what-happens'
-import type { EVENT_USES, eventsDescribe, eventsList } from './operations/look-up-events'
+import { EVENT_USES, type eventsDescribe, type eventsList } from './operations/look-up-events'
 
 type EventUse = (typeof EVENT_USES)[number]
 type Filter = v.InferOutput<typeof eventsList.input>
@@ -26,19 +28,40 @@ export interface EventSources {
   accepts(event: { readonly name: string }): boolean
   /** Die Manifeste der Nutzer-Erweiterungen, die für den Aufrufer laufen. */
   manifests: readonly ExtensionManifest[]
+  /** Welche Verwendungen es für den Aufrufer gibt (`usesFor`). */
+  uses: readonly EventUse[]
 }
 
 /** Der Bereich eines Ereignisses: sein Name ohne den letzten Teil (`ticket`, `ext.word-count`). */
 export const areaOf = (name: string): string => name.slice(0, name.lastIndexOf('.'))
 
+/** Mit welcher Operation man ein Ereignis so verwendet. */
+const USE_OPERATIONS: Readonly<Record<EventUse, string>> = {
+  subscribe: 'events.subscribe',
+  wake: 'chat.subscribe',
+  autopilot: 'autopilots.propose'
+}
+
+/** Die Verwendungen eines Aufrufers: die, deren Operation es für ihn gibt. `chat.subscribe` haben nur eigene Läufe. */
+export const usesFor = (available: OperationCatalog): EventUse[] =>
+  EVENT_USES.filter((use) => available.some(({ id }) => id === USE_OPERATIONS[use]))
+
 /**
- * Wofür ein Agent es verwenden kann, nach denselben Regeln wie dort geprüft wird: `events.subscribe` nimmt die
+ * Wofür dieser Aufrufer es verwenden kann, nach denselben Regeln wie dort geprüft wird: `events.subscribe` nimmt die
  * freigegebenen Arten, `chat.subscribe` und `autopilots.propose` jedes Ereignis des Katalogs, dessen Erweiterung läuft;
  * eigene Ereignisse der Nutzer-Erweiterungen nimmt keines. Ob sie läuft, entscheidet schon die Aufnahme in den Katalog.
  */
-function usesOf(name: string): EventUse[] {
+function usesOf(name: string, uses: readonly EventUse[]): EventUse[] {
   if (!isCoreName(name)) return []
-  return [...(CALLER_EVENTS.includes(name) ? (['subscribe'] as const) : []), 'wake', 'autopilot']
+  return uses.filter((use) => use !== 'subscribe' || CALLER_EVENTS.includes(name))
+}
+
+/** Je Verwendung die Felder, von denen `where` eines nennen muss, aus der Regel, die dort prüft (`requiredFields`). */
+function requiredBy(name: string, uses: readonly EventUse[]) {
+  const wake = uses.includes('wake') ? requiredFields(name, 'chat') : undefined
+  const autopilot = uses.includes('autopilot') ? requiredFields(name, 'autopilot') : undefined
+  if (!wake && !autopilot) return undefined
+  return { ...(wake && { wake: [...wake] }), ...(autopilot && { autopilot: [...autopilot] }) }
 }
 
 /** Die Felder der Nutzlast mit ihrem Schema. */
@@ -65,12 +88,12 @@ const running = ({ accepts, manifests }: EventSources): CoreEventEntry[] => [
   ...manifests.flatMap(manifestEvents)
 ]
 
-function fits({ name, group, summary }: CoreEventEntry, filter: Filter): boolean {
+function fits({ name, group, summary }: CoreEventEntry, filter: Filter, uses: readonly EventUse[]): boolean {
   const text = `${name} ${summary}`.toLowerCase()
   return (
     (filter.group === undefined || group === filter.group) &&
     (filter.area === undefined || areaOf(name) === filter.area) &&
-    (filter.use === undefined || usesOf(name).includes(filter.use)) &&
+    (filter.use === undefined || usesOf(name, uses).includes(filter.use)) &&
     (filter.query ?? '')
       .toLowerCase()
       .split(/\s+/)
@@ -84,12 +107,12 @@ const sections = <Key extends string>(events: readonly CoreEventEntry[], keyOf: 
 
 /** Die Antwort von `events.list`. */
 export function listEvents(sources: EventSources, filter: Filter = {}): v.InferOutput<typeof eventsList.output> {
-  const events = inCatalogOrder(running(sources).filter((entry) => fits(entry, filter)))
+  const events = inCatalogOrder(running(sources).filter((entry) => fits(entry, filter, sources.uses)))
   const groups = sections(events, ({ group }) => group).map(([group, members]) => ({
     group,
     areas: sections(members, ({ name }) => areaOf(name)).map(([area, entries]) => ({
       area,
-      events: entries.map(({ name, summary }) => ({ name, summary, use: usesOf(name) }))
+      events: entries.map(({ name, summary }) => ({ name, summary, use: usesOf(name, sources.uses) }))
     }))
   }))
   return { groups }
@@ -106,13 +129,15 @@ export function describeEvent(
   // Ein eigenes Ereignis prüft der Kern beim Senden strenger als sein Eintrag; es gilt dieselbe Form wie in `list_events`.
   const own = ownEventCatalog(sources.manifests).find((one) => one.name === name)
   const { $schema: _, ...payload } = own?.payload ?? toJson(entry.payload)
-  const use = usesOf(name)
+  const use = usesOf(name, sources.uses)
+  const requires = requiredBy(name, use)
   const fields = entriesOf(entry)
   return {
     ...{ name, group, area: areaOf(name), owner: own?.extension ?? eventOwner(name) ?? 'core', summary, use },
     ...(use.includes('subscribe') && !('environment' in fields) && { note: NEVER_SENT }),
     payload,
     example: { ...example },
-    fields: shownFields(filterFieldsOf(fields))
+    fields: shownFields(filterFieldsOf(fields)),
+    ...(requires && { requires })
   }
 }

@@ -16,7 +16,7 @@
 import * as v from 'valibot'
 import { inputBreach } from '../interactions/reasons'
 import { asObject } from '../util/as-object'
-import { SEARCH_HITS, searchCatalog, searchResult } from './catalog-search'
+import { ASK_FOR_VIEW, SEARCH_HITS, searchCatalog, searchResult } from './catalog-search'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -82,8 +82,8 @@ const FIXED_TOOLS: readonly AgentApiTool[] = [
     description:
       'Finds operations of Minimap, also those without a tool of their own: id, one sentence and the access level ' +
       `each requires, best first, ${SEARCH_HITS} at a time. It has no schemas: get the input schema and reasons of the ` +
-      `one you need with \`${CALL}\` and operation \`catalog.describe\`, then run it with \`${CALL}\`. kind "stream" ` +
-      'cannot be called over MCP, only with the CLI `minimap`.',
+      `one you need with \`${CALL}\` and operation \`catalog.describe\`, then run it with \`${CALL}\`. ${ASK_FOR_VIEW} ` +
+      'kind "stream" cannot be called over MCP, only with the CLI `minimap`.',
     inputSchema: jsonSchema(searchInput),
     outputSchema: {
       type: 'object',

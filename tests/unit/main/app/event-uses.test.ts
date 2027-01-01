@@ -4,18 +4,24 @@
  * (`autopilots.propose`). Sehen ist nicht abonnieren.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAgentApiGate, type StreamElement } from '@src/main/agent-api'
+import { createAgentApiGate, type AgentApiGate, type StreamElement } from '@src/main/agent-api'
 import { eventHandlers } from '@src/main/agent-api/events/handlers'
 import { describeEvent, listEvents, type EventSources } from '@src/shared/agent-api/event-catalog'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import type { HeldCaller } from '@src/shared/agent-api/caller'
+import type { OperationCatalog } from '@src/shared/agent-api/define-operation'
+import { autopilotPropose } from '@src/shared/agent-api/operations/propose-an-autopilot'
+import { chatSubscribe } from '@src/shared/agent-api/operations/wake-your-own-chat'
 import { eventsSubscribe } from '@src/shared/agent-api/operations/follow-what-happens'
-import { eventsDescribe, eventsList } from '@src/shared/agent-api/operations/look-up-events'
+import { EVENT_USES, eventsDescribe, eventsList } from '@src/shared/agent-api/operations/look-up-events'
 import { sinkWithFeed } from '@tests/fakes/event-feed'
-import { codex, U } from '@tests/support/agent-api-example'
+import { sid } from '@tests/fakes/session-id'
+import { agentId, codex, U } from '@tests/support/agent-api-example'
 import { ownEventsManifest } from '@tests/support/own-events-manifest'
 import { wokenChat } from '../remote-control/woken-chat'
 import { proposalHarness } from './autopilot-proposals/harness'
 
-const sources: EventSources = { accepts: () => true, manifests: [ownEventsManifest('zaehler')] }
+const sources: EventSources = { accepts: () => true, manifests: [ownEventsManifest('zaehler')], uses: EVENT_USES }
 const names = listEvents(sources).groups.flatMap(({ areas }) =>
   areas.flatMap(({ events }) => events.map(({ name }) => name))
 )
@@ -36,6 +42,14 @@ describe('Verwendung und echte Prüfung stimmen überein', () => {
     await subscribed({ event: 'ticket.moved' })
     for (const name of names) {
       agent.unsubscribe(mine)
+      const { requires, use } = described(name)
+      // Ohne Filter geht es genau dann nicht, wenn `requires` einen verlangt; die Absage nennt dieselben Felder.
+      const bare = await subscribe({ event: name })
+      if (use.includes('wake'))
+        expect(bare, name).toEqual(
+          requires?.wake ? { reason: `needs-${requires.wake.join('-or-')}` } : { value: expect.anything() }
+        )
+      agent.unsubscribe(mine)
       const answer = await subscribe({ event: name, where: filterOf(name) })
       if (described(name).use.includes('wake')) expect(answer, name).toHaveProperty('value')
       else expect(answer, name).toEqual({ reason: 'unknown-event' })
@@ -45,6 +59,15 @@ describe('Verwendung und echte Prüfung stimmen überein', () => {
   it('autopilot: autopilots.propose nimmt genau diese an', async () => {
     const all = proposalHarness()
     for (const name of names) {
+      const { requires, use } = described(name)
+      const bare = await all.propose({ name: 'Probe', template: 'pruefen', trigger: { event: name } })
+      if (use.includes('autopilot') && requires?.autopilot)
+        expect(bare, name).toMatchObject({ reason: 'invalid-filter' })
+      else if (use.includes('autopilot')) {
+        expect(bare, name).toMatchObject({ ok: true })
+        const { value } = bare as unknown as { value: { proposal: string } }
+        await all.answer('autopilots.withdraw', { proposal: value.proposal })
+      }
       const trigger = { event: name, where: filterOf(name) }
       const answer = await all.propose({ name: 'Probe', template: 'pruefen', trigger })
       if (described(name).use.includes('autopilot')) {
@@ -57,18 +80,18 @@ describe('Verwendung und echte Prüfung stimmen überein', () => {
 })
 
 describe('events.* am Tor', () => {
-  function world() {
+  function world(available: () => OperationCatalog = () => AGENT_OPERATIONS) {
     const counter = ownEventsManifest('zaehler')
     const events = sinkWithFeed({ manifests: (environment) => (environment === U ? [counter] : []) })
     const verdict = () => ({ ok: true, level: 'see' }) as const
-    const gate = createAgentApiGate({
+    const gate: AgentApiGate = createAgentApiGate({
       operations: [eventsSubscribe, eventsList, eventsDescribe],
-      handlers: eventHandlers({ events: events.feed }),
+      handlers: eventHandlers({ events: events.feed, catalog: { available } }),
       access: { check: verdict, peek: verdict, onChange: () => ({ dispose: () => {} }) }
     })
     const subscribe = (input: object) => gate.subscribe({ operation: 'events.subscribe', caller: codex, input })
-    const answer = (operation: string, input: object, environment = U) =>
-      gate.answer({ operation, caller: { ...codex, environment }, input })
+    const answer = (operation: string, input: object, environment = U, caller: HeldCaller = codex) =>
+      gate.answer({ operation, caller: { ...caller, environment }, input })
     return { ...events, subscribe, answer }
   }
 
@@ -109,6 +132,40 @@ describe('events.* am Tor', () => {
       value: { name: 'access.granted', group: 'app', use: ['wake', 'autopilot'] }
     })
     expect(await subscribe({ names: ['access.granted'] })).toMatchObject({ reason: 'invalid-input' })
+  })
+
+  it('nennt nur Verwendungen, deren Operation es für den Aufrufer gibt: wake nicht für einen fremden Client', async () => {
+    const full = createAgentApiGate({
+      operations: [chatSubscribe, autopilotPropose, eventsSubscribe],
+      // Hier zählt nur, was es für wen gibt; gerufen wird keine.
+      handlers: { 'chat.subscribe': {}, 'autopilots.propose': {}, 'events.subscribe': {} } as never,
+      access: { check: () => ({ reason: 'no-access' }) }
+    })
+    const ownRun = {
+      kind: 'minimap-agent',
+      agentId,
+      environment: U,
+      run: { provider: 'claude', workdir: U, runId: 'r' }
+    }
+    for (const [caller, use] of [
+      [codex, ['subscribe', 'autopilot']],
+      [ownRun as HeldCaller, ['subscribe', 'wake', 'autopilot']]
+    ] as const) {
+      const { answer } = world(() => full.available(caller))
+      expect(await answer('events.describe', { name: 'ticket.moved' }, U, caller)).toMatchObject({ value: { use } })
+      const waking = await answer('events.list', { use: 'wake' }, U, caller)
+      expect((waking as unknown as { value: { groups: unknown[] } }).value.groups.length > 0).toBe(caller !== codex)
+    }
+    const { answer } = world(() => full.available(codex))
+    expect(await answer('events.describe', { name: 'git.head-moved' })).not.toHaveProperty('value.requires')
+  })
+
+  it('ein eigener Lauf ohne Chat bekommt den Grund dort; die Beschreibung nennt die Einschränkung vorher', async () => {
+    const { agent, mine } = await wokenChat()
+    expect(await agent.subscribe({ ...mine, session: sid('terminal'), event: 'ticket.moved' })).toEqual({
+      reason: 'no-own-chat'
+    })
+    expect(eventsList.description).toContain('wake (chat.subscribe, only from a chat of Minimap itself)')
   })
 
   it('ein unbekannter Name und einer einer abgeschalteten Erweiterung antworten not-found', async () => {

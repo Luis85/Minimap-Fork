@@ -9,7 +9,8 @@
  */
 import type { eventsSubscribe } from '../../../shared/agent-api/operations/follow-what-happens'
 import { CALLER_EVENTS } from '../../../shared/agent-api/operations/follow-what-happens'
-import { describeEvent, listEvents, type EventSources } from '../../../shared/agent-api/event-catalog'
+import type { Caller } from '../../../shared/agent-api/caller'
+import { describeEvent, listEvents, usesFor, type EventSources } from '../../../shared/agent-api/event-catalog'
 import type { eventsDescribe, eventsList } from '../../../shared/agent-api/operations/look-up-events'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
@@ -17,6 +18,7 @@ import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import { asObject } from '../../../shared/util/as-object'
 import type { PathCaller } from '../../ports/data-folder'
 import type { EventJournal } from '../../ports/event-journal'
+import type { CatalogHandlerParts } from '../catalog/handlers'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import type { StreamSource } from '../operation-stream'
 
@@ -39,6 +41,8 @@ interface EventFeed {
 export interface EventHandlerParts {
   /** Ohne gibt es weder Strom noch Katalog (`operation-failed`); nur Tests anderer Handler lassen es weg. */
   events?: EventFeed | undefined
+  /** Was ein Aufrufer sieht: Danach richtet sich, welche Verwendungen der Katalog ihm nennt. */
+  catalog: CatalogHandlerParts['catalog']
 }
 
 type Source = StreamSource<{ cursor: EventId | null; events: ReturnType<typeof shown>[] }, ReturnType<typeof shown>>
@@ -49,7 +53,7 @@ const startOf = (id: EventId | undefined): string | undefined => id?.slice(0, id
 
 const shown = ({ id, name, at, payload }: CoreEvent) => ({ id, name, at, payload: asObject(payload) })
 
-export function eventHandlers({ events }: EventHandlerParts) {
+export function eventHandlers({ events, catalog }: EventHandlerParts) {
   function sourceFor(
     { journal, every, latest, accepts, closedFor, platform }: EventFeed,
     caller: PathCaller,
@@ -119,20 +123,23 @@ export function eventHandlers({ events }: EventHandlerParts) {
     open: async ({ caller, scope: { environment }, input }) =>
       events ? sourceFor(events, caller, environment, input) : { reason: 'operation-failed' }
   }
-  const sourcesOf = ({ accepts, manifests }: EventFeed, environment: AbsolutePath): EventSources => ({
+  const sourcesOf = ({ accepts, manifests }: EventFeed, caller: Caller, environment: AbsolutePath): EventSources => ({
     accepts,
-    manifests: manifests(environment)
+    manifests: manifests(environment),
+    uses: usesFor(catalog.available(caller))
   })
   const list: OperationHandler<typeof eventsList> = {
     scope: callerScope,
-    run: async ({ scope: { environment }, input }) =>
-      events ? { ok: true, value: listEvents(sourcesOf(events, environment), input) } : { reason: 'operation-failed' }
+    run: async ({ caller, scope: { environment }, input }) =>
+      events
+        ? { ok: true, value: listEvents(sourcesOf(events, caller, environment), input) }
+        : { reason: 'operation-failed' }
   }
   const describe: OperationHandler<typeof eventsDescribe> = {
     scope: callerScope,
-    async run({ scope: { environment }, input }) {
+    async run({ caller, scope: { environment }, input }) {
       if (!events) return { reason: 'operation-failed' }
-      const value = describeEvent(sourcesOf(events, environment), input.name)
+      const value = describeEvent(sourcesOf(events, caller, environment), input.name)
       return value ? { ok: true, value } : { reason: 'not-found' }
     }
   }

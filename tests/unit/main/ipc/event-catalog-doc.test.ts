@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { listEvents } from '@src/shared/agent-api/event-catalog'
+import { EVENT_USES } from '@src/shared/agent-api/operations/look-up-events'
 import { coreEvents } from '@src/shared/contract/events'
 import { CATALOG_END, CATALOG_START, eventCatalog } from '@tests/support/event-catalog'
 import { ORIGINS } from '@tests/support/event-origins'
@@ -28,7 +29,7 @@ it('docs/ereignisse.md trägt den Katalog, wie das Manifest ihn beschreibt', () 
 
 it('der Katalog folgt der Gliederung von events.list, mit Besitzer, Verwendung, Beispiel und Herkunft je Ereignis (agenten-zugriff/79)', () => {
   const catalog = eventCatalog()
-  const { groups } = listEvents({ accepts: () => true, manifests: [] })
+  const { groups } = listEvents({ accepts: () => true, manifests: [], uses: EVENT_USES })
   const titles = [...catalog.matchAll(/^#{3,4} `(.+)`$/gm)].map(([, title]) => title)
   expect(titles).toEqual(groups.flatMap(({ group, areas }) => [group, ...areas.map(({ area }) => area)]))
   const listed = groups.flatMap(({ areas }) => areas.flatMap(({ events }) => events))

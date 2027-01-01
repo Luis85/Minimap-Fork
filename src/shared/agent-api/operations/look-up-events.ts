@@ -58,8 +58,8 @@ export const eventsList = defineOperation({
   reasons: {},
   description:
     'Every event Minimap reports, by group, area and name, with one sentence each. "use" says what you can do with it: ' +
-    'subscribe (events.subscribe), wake (chat.subscribe), autopilot (autopilots.propose); empty means you can only look ' +
-    'it up. group, area, use and query (words in name or sentence) narrow the list. Events of an extension that is ' +
+    'subscribe (events.subscribe), wake (chat.subscribe, only from a chat of Minimap itself), autopilot ' +
+    '(autopilots.propose); empty means you can only look it up. group, area, use and query (words in name or sentence) narrow the list. Events of an extension that is ' +
     'switched off are missing. events.describe gives one in full.',
   example: { group: 'work' }
 })
@@ -83,14 +83,18 @@ export const eventsDescribe = defineOperation({
     note: v.optional(v.string()),
     payload: v.record(v.string(), v.unknown()),
     example: v.record(v.string(), v.unknown()),
-    fields: eventFieldsSchema
+    fields: eventFieldsSchema,
+    /** Je Verwendung die Felder, von denen der Filter mindestens eines mit ganzem Wert nennen muss. */
+    requires: v.optional(
+      v.strictObject({ wake: v.optional(v.array(v.string())), autopilot: v.optional(v.array(v.string())) })
+    )
   }),
   reasons: { 'not-found': COMMON_REASONS['not-found'] },
   description:
     'One event from events.list in full: its payload as JSON Schema with an example, the extension that owns it ' +
     '("core" for Minimap itself), and the fields "where" can filter by. "values" are the only words a field takes; ' +
-    '"valuesFrom" says that the project defines them (columns of the board, labels of its pull requests). "note" names a ' +
-    'known gap. not-found: no such event exists right now.',
+    '"valuesFrom" says that the project defines them (columns of the board, labels of its pull requests). "requires" ' +
+    'names, per use, the fields of which "where" must give at least one in full. "note" names a known gap. not-found: no such event exists right now.',
   example: { name: 'ticket.moved' }
 })
 
