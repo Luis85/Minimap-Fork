@@ -41,7 +41,7 @@ Vorbild sind `catalog.list` und `catalog.describe` (`src/shared/agent-api/operat
   - Beleg: test · `face-parity.test.ts` über Tor, CLI, HTTP-MCP und stdio-MCP; `serve-core.events.test.ts` am Kern ohne Fenster; `event-catalog-doc.test.ts` vergleicht Gliederung und Zeilen der Doku mit `events.list` · 90fadb42b8
 - [x] Die Antwort von `events.list` ohne Filter ist kürzer als die heutige von `autopilots.events`.
   - Prüfung: standard · Messung im Test
-  - Beleg: test · `event-catalog.test.ts`; gemessen LIST gegen 12.359 Zeichen bei 62 Ereignissen · 90fadb42b8
+  - Beleg: test · `event-catalog.test.ts`; gemessen 10.379 gegen 12.359 Zeichen bei 62 Ereignissen · 90fadb42b8
 
 ## Comments
 

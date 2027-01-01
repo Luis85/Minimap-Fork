@@ -1,0 +1,122 @@
+---
+schema_version: 3
+id: "pr-feature-eventkatalog-und-29354e9"
+title: "Agenten finden sich zurecht"
+stage: "in-development"
+assignees:
+  - "Luis85"
+collaborators: []
+claim:
+  status: "claimed"
+  since: "2027-01-01T20:08:41.332Z"
+blocked_by: []
+arbeitsstand: null
+branch: "feature/eventkatalog-und-katalogsuche"
+base: "main"
+worktree: ".claude/worktrees/feature-eventkatalog-und-katalogsuche"
+created_at: "2027-01-01T20:08:41.332Z"
+updated_at: "2027-01-01T20:08:41.332Z"
+github: null
+---
+
+# Agenten finden sich zurecht
+
+`pr-feature-eventkatalog-und-29354e9` · noch nicht auf GitHub · Stufe: in-development
+
+## Worum es geht
+
+**Was:** Agenten schlagen jedes Ereignis von Minimap in einem geordneten Katalog nach, und die Suche nach Funktionen antwortet mit dem Nötigsten.
+
+**Nutzen:** Bisher standen Ereignisse an drei Stellen, und keine nannte alles. Eine Suche nach einer Funktion schickte im Mittel 27.000 Zeichen zurück, auch wenn der Agent nur eine davon brauchte. Jetzt sind es rund 1.700.
+
+**Outcome:** Annahme: Agenten finden eine Funktion oder ein Ereignis mit einem Bruchteil der Tokens. Zu erkennen an der Länge der Antworten von `search-catalog` in echten Verläufen (bisher im Mittel 15.300 Zeichen).
+
+```mermaid
+flowchart LR
+  S["Suchen: Kennung, Satz, Recht"] --> D["Nachschlagen: Eingabe und Gründe"] --> R["Aufrufen"]
+  L["events.list: Gruppe, Bereich, Name"] --> E["events.describe: Schema, Beispiel, Filter"] --> A["Abonnieren, Wecken, Autopilot"]
+```
+
+**Vorhaben:** Minimap gibt Agenten ihre Rechte
+
+## Tickets
+
+- `.scratch/agenten-zugriff/issues/79-eventkatalog-events-list-und-events-describe.md` · gebaut, Nachprüfen
+- agent-experience/03 „Die Suche im Katalog antwortet knapp“ (auf `main` noch `.scratch/remote-control/issues/460-katalogsuche-antwortet-knapp.md`) · gebaut; Häkchen nach dem Merge von #15, die Belege stehen unter „Prüfung“
+- `.scratch/agenten-zugriff/issues/84-session-ended-kommt-bei-abonnenten-nie-an.md` · neu angelegter Fehler, offen
+
+## Von Hand prüfen
+
+- Einen Agenten in Minimap eine Funktion suchen und aufrufen lassen, die kein eigenes Werkzeug hat: Er geht ohne Hilfe über `catalog.describe`.
+
+## Offen
+
+- `AGENT_API_VERSION` steigt hier auf 1.25. #30, #34, #39 und #40 tragen dieselbe Nummer; wer später zusammenführt, zählt weiter.
+- **Zwei Brüche**, beide in `docs/breaking-changes.md`: Treffer der Suche tragen keine Schemas mehr, und `catalog.describe` nennt das Schema der Antwort nur mit `output: true`. Beide Antworten sagen, wie man es bekommt.
+- Ein fremder Client ohne jede Erteilung fand Schemas bisher schon in der Suche. `catalog.describe` verlangt „Ansicht“ und fragt den Nutzer nicht danach; er muss zuerst eine andere Operation rufen, die fragt.
+- `session.ended` lässt sich abonnieren, kommt aber nie an: Seine Nutzlast nennt kein Projekt. Der Katalog sagt das; behoben wird es mit Ticket 84.
+- Eigene Ereignisse der Nutzer-Erweiterungen fehlen in einem Ordner, den kein Fenster zeigt: Minimap hat sie dort noch nicht gelesen.
+- `kernel-operations.ts` steht jetzt genau an der Grenze von 400 Zeilen; der nächste Merge mit neuen Operationen muss Listen zusammenfassen.
+- Die unabhängige Durchsicht des Diffs steht aus.
+- Nicht geprüft: Windows und macOS.
+
+## Änderungen
+
+<details>
+<summary>Für Reviewer</summary>
+
+- `src/shared/contract/events/define.ts`: `inGroup` gibt jeder Liste ihre Gruppe; ohne sie scheitert der Typ. Die Diffs der Ereignisdateien sind sonst nur Einrückung.
+- `src/shared/agent-api/event-catalog.ts` (neu): der Katalog aus den Definitionen; `docs/ereignisse.md` entsteht mit derselben Folge.
+- `src/shared/agent-api/operations/look-up-events.ts` (neu): `events.list` und `events.describe`, Stufe „Ansicht“, ohne eigenes MCP-Werkzeug.
+- `connectExtensions` reicht zusätzlich die laufenden Nutzer-Erweiterungen je Umgebung herein, mit derselben Regel, nach der sie Ereignisse senden dürfen. Ein Aufrufer sieht keine fremder Projekte.
+- `src/shared/agent-api/catalog-search.ts` (neu): die Suche mit `total`, `next`, `near` und `skip`.
+- `catalog.describe`: `output: true` holt das Schema der Antwort. Es macht im Mittel über alle 291 Operationen 61 % aus (2.925 statt 1.128 Zeichen), bei `sessions.read` 43.000 Zeichen.
+- Plan: `routine.completed` steht in der Gruppe `workflows`.
+
+</details>
+
+## Prüfung
+
+**Suche vorher und nachher**, dieselben 26 Suchen über alles, was ein Agent sieht, in Zeichen:
+
+| | vorher | nachher | Anteil |
+| --- | --- | --- | --- |
+| Antwort der Suche, Mittel | 27.207 | 1.662 | 6 % |
+| dazu `catalog.describe` zum besten Treffer | 27.207 | 2.794 | 10 % |
+| dasselbe mit Schema der Antwort | 27.207 | 5.593 | 21 % |
+| schlechtester Fall („screenshot“, 2 Treffer) | 2.765 | 436, mit Beschreibung 1.260 | 16 %, 46 % |
+
+Die Suchen sind gewählt (je Bereich das Wort, dazu übliche Paare wie „create ticket“); die Verläufe mit den wirklich häufigsten lagen hier nicht vor. `events.list` ohne Filter: 10.379 Zeichen, `autopilots.events`: 12.359.
+
+<details>
+<summary>agent-experience/03: Belege je Kriterium</summary>
+
+- **Ohne Schemas, mit Kennung, Satz und Recht, die besten zuerst:** `fixed-tools.test.ts` („Durchsuchen“), über HTTP und stdio `tests/unit/main/app/fixed-tools.test.ts`.
+- **Schema nur über `catalog.describe`, die Antwort nennt den Schritt; Ausgabe auf Verlangen:** `fixed-tools.test.ts`, `catalog-handlers.test.ts`; Messung oben.
+- **Höchstens ein Fünftel, mit Schema unter heute:** `fixed-tools.test.ts` rechnet beides je Suche nach.
+- **Zahl weiterer Treffer und wie man sie bekommt, ohne Treffer nahe Begriffe:** `fixed-tools.test.ts` (`total`, `skip`, `near`).
+- **Sichtbarkeit wie bisher:** `search-catalog.test.ts`, `search-catalog-unanswered.test.ts`; nahe Begriffe nur aus dem, was der Aufrufer sieht.
+- **Niemand scheitert still:** Beschreibung des Werkzeugs und `next` geprüft in `fixed-tools.test.ts`; falsche Eingabe nennt das Feld; `docs/breaking-changes.md`.
+- **Beschreibung und Recht gleich über MCP und CLI:** `fixed-tools.test.ts` vergleicht jeden Treffer mit `catalog.list`, `face-parity.test.ts` beide Gesichter.
+
+</details>
+
+<details>
+<summary>Checks auf dem letzten Commit</summary>
+
+- [x] `npm run check:push`, `npm run quality:static`, `npm run quality:change`, `npm run typecheck`: Exit 0
+- [ ] `npm run check:fast -- --changed origin/main`: 42.401 von 42.570 bestanden; 79 rote Fälle, dieselben 79 sind auf unverändertem `main` auf diesem Rechner rot (Git 2.43, kein `ssh-keygen`, Nutzer root)
+- [ ] `node tests/e2e/run.mjs --affected`: läuft
+- [ ] `Entwurf grün`
+- [ ] `CI grün` auf dem letzten Commit
+- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+
+</details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_012v81oZnGNaxZEmZKoKNP8z
+
+<!-- minimap-pr: pr-feature-eventkatalog-und-29354e9 -->
+
+## Kommentare
