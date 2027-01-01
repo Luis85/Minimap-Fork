@@ -100,6 +100,12 @@ flowchart TB
 
 - Wie wir Code schneiden und abwägen, steht in den [Coding-Guidelines](coding-guidelines.md); was davon prüfbar ist, prüft ein Werkzeug ([Richtung → Werkzeug](#richtung--werkzeug)) (Nutzer, 29.12.2026; prüft: `tests/lint/coding-guidelines.test.ts` nur Links, Namen und Länge der Seite).
 
+**Umgebungen mit und ohne Fenster**
+
+Der Kern hält den Zustand je Profil. Ein Fenster ist einer seiner Clients ([ADR 0071](adr/0071-der-server-ist-die-engine.md)). Im Serverbetrieb öffnet eine ausdrückliche Ordnerwahl oder ein gültiger Client-Aufruf bei Bedarf die Umgebung. Ein Session-Token bleibt auf die eigene Umgebung begrenzt (E80, E320). Die interne Menge offener Ordner und die menschliche Auswahl für Geräte und Wiederherstellung sind getrennt. Das Tor prüft den Zugriff unabhängig davon.
+
+Auf `456b312106` führt der [Öffner](../src/main/environment/open-environment.ts) die Ordner mit und ohne Fenster zusammen. Der [Auflöser](../src/main/environment/environment-services.ts) teilt die Fachdienste. Der [Entwurf zum EnvironmentService](../.scratch/architecture/specs/environment-service.md) beschreibt den Übergang und die [offenen Entscheidungen](#offen). SessionService und PluginService behalten ihre Zuständigkeiten.
+
 **Erweiterungen und Ereignisse**
 
 ```mermaid
@@ -239,6 +245,7 @@ flowchart LR
 
 | Ziel | Heute | Stand | Ticket |
 | --- | --- | --- | --- |
+| Gemeinsame Lebensdauer einer Umgebung | Öffner, Auflöser und Fenster melden den Bestand auf mehreren Wegen. Der [EnvironmentService](../.scratch/architecture/specs/environment-service.md) ist vorgeschlagen. | geplant | [architecture/168](../.scratch/architecture/issues/168-environment-service.md), agenten-zugriff/47 und 54 |
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` reicht nur noch weiter; zwei Einmal-Freigaben lesen die Uhr selbst (`extension-flow.ts`, `terminal-focus.ts`) | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 30 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 35 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
@@ -269,6 +276,9 @@ flowchart LR
 
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
+| Wer führt die offenen Umgebungen? | Ein EnvironmentService je Profil verwaltet die Öffnungsgründe. Der bestehende Auflöser behält die Fachdienste. | Nutzer |
+| Was hält eine Umgebung nach dem letzten Fenster offen? | Explizite Öffnungen ohne Fenster und laufende gebundene Arbeit. Reine Lesezugriffe bleiben kurzlebig. | Nutzer |
+| Was endet beim Widerruf eines Client-Tokens? | Sofort den Zugriff und den Öffnungsgrund dieses Clients entfernen. Andere Halter und angenommene Arbeit bleiben unabhängig. | Nutzer |
 | Wie kommt ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token? | Nicht im ersten Inkrement; am Terminal erteilt `minimap token create` Token und Stufe (ADR 0059) | Nutzer |
 | Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn die Regel zu `electron` (Ebene 2) und der Lauf `kern` (`tests/node-core/run.mjs`, agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
 | Läuft das Programm der App unter Linux ohne Anzeige? | Ja, gemessen am gebauten Paket in der CI und lokal, mit `--ozone-platform=headless` (setzt die CLI) und nicht als root; der Paketjob der CI prüft es mit `scripts/package/serve-linux-package.mjs` | agenten-zugriff/36 |
@@ -281,6 +291,8 @@ flowchart LR
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
+
+- 2027-01-01: [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34) beschreibt den Iststand und die offenen Entscheidungen zur Lebensdauer einer Umgebung auf Basis von PR #33. Die Umsetzung ist in architecture/168 abgegrenzt.
 
 - 2027-01-01: Ein PluginService je Profil trennt Instanzen nach Geltungsbereich. Ein verspäteter Start oder ein Fehler darf keine andere Instanz treffen. Host und Renderer behalten ihre Laufzeitaufgaben (Nutzerentscheidungen E414 bis E417, ADR 0072, erweiterungen/48 und 49).
 
