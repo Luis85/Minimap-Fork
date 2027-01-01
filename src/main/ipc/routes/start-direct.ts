@@ -146,7 +146,7 @@ export async function startDirect(
   handoff?: Transfer
 ): Promise<Output> {
   const context = await directContext(parts, page, input, handoff)
-  if ('reason' in context) return context
+  if (context.reason !== undefined) return { reason: context.reason }
   const { root, cwd, direct, launch, allowed } = context
   if (!allowed()) return denied
   const { id, shellId } = directIdentity(input)
