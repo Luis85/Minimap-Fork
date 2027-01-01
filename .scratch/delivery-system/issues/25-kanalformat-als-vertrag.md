@@ -18,19 +18,19 @@ Plan: [Kanal in der Inbox](../specs/kanal-in-der-inbox.md)
 
 - [x] Nachricht, Rollen, Stand, Pause, Lesezeichen und Dokumente sind mit Pflichtfeldern und Grenzen beschrieben.
   - Prüfung: standard · Lesen · manual
-  - Beleg: lesen · `.claude/skills/session-channel/references/format.md`
+  - Beleg: manuell · gelesen gegen channel.mjs, `.claude/skills/session-channel/references/format.md`
 - [x] Der Kanal nennt die Nummer seines Formats. Ein Programm, das sie nicht kennt, sagt das und schreibt nichts.
   - Prüfung: critical · Test · manual
-  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „unbekannt: jeder Befehl sagt es, und keiner schreibt“, vorher rot
+  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „unbekannt: jeder Befehl sagt es, und keiner schreibt“, vorher rot · 56abca7e22
 - [x] Beispieldateien decken gültige, unvollständige und bösartige Nachrichten ab, und der Kanal-Befehl besteht sie.
   - Prüfung: critical · Test · manual
-  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „liest gültige, unvollständige und bösartige Nachrichten wie beschrieben“ und „erkennt eine Pause“
+  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „liest gültige, unvollständige und bösartige Nachrichten wie beschrieben“ und „erkennt eine Pause“ · 56abca7e22
 - [x] Ein Kanal ohne Nummer gilt als das Format von heute.
   - Prüfung: critical · Test · manual
-  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „steht im Kanal; ohne sie gilt das Format von heute“
+  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „steht im Kanal; ohne sie gilt das Format von heute“ · 56abca7e22
 - [x] Unbekannte Felder bleiben erhalten und werden nicht abgelehnt.
   - Prüfung: critical · Test · manual
-  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „lässt unbekannte Felder in der Rollendatei stehen“ und die Beispiele
+  - Beleg: test · `tests/unit/scripts/session-channel-format.platform.test.ts`, „lässt unbekannte Felder in der Rollendatei stehen“ und die Beispiele · 56abca7e22
 
 ## Comments
 

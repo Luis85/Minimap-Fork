@@ -18,18 +18,18 @@ Zu klären ist, ob der Stapel aus Pull Requests oder aus Tickets besteht. Vorsch
 
 - [x] Eine Session ohne Minimap kann alle vier Schritte allein mit Git und dem Befehl des Delivery Systems ausführen.
   - Prüfung: critical · Durchlauf von Hand mit zwei Klonen
-  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „geht von der Übergabe bis zur Meldung“ und „bekommt genau eine von zwei Factories“, echtes Git mit je einem Klon
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „geht von der Übergabe bis zur Meldung“ und „bekommt genau eine von zwei Factories“, echtes Git mit je einem Klon · 56abca7e22
 - [x] Jede Frage nennt Arbeit, Empfehlung und was bis zur Antwort wartet. Dieselbe Antwort wirkt genau einmal.
   - Prüfung: critical · Test
-  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „nennt Arbeit, Empfehlung und was wartet“ und „jede Antwort kommt einmal an“
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „nennt Arbeit, Empfehlung und was wartet“ und „jede Antwort kommt einmal an“ · 56abca7e22
 - [x] Das Journal einer Factory ist für die anderen lesbar und wird nur von ihr geschrieben.
   - Prüfung: standard · Test
-  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „schreibt nur die eigene Factory, lesen können es alle“
+  - Beleg: test · `tests/unit/scripts/session-channel-factories.platform.test.ts`, „schreibt nur die eigene Factory, lesen können es alle“ · 56abca7e22
 - [ ] Zugangsdaten, Kontonamen und private Pfade gelangen nicht in den Austausch.
   - Prüfung: critical · Test mit erkennbaren Platzhaltern
 - [x] Eine ältere Fassung des Vertrags wird erkannt und benannt, statt still falsch gelesen.
   - Prüfung: critical · Test
-  - Beleg: test · Die Übergaben nutzen das Format des Kanals und seine Nummer, `tests/unit/scripts/session-channel-format.platform.test.ts`, „unbekannt“
+  - Beleg: test · Die Übergaben nutzen das Format des Kanals und seine Nummer, `tests/unit/scripts/session-channel-format.platform.test.ts`, „unbekannt“ · 56abca7e22
 
 ## Comments
 
