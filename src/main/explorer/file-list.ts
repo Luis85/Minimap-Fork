@@ -2,6 +2,9 @@
  * Alle Dateien einer Umgebung für die Suche nach Dateinamen, ohne Ausnahmen,
  * also auch in `.git` und `node_modules`. Gelesen werden nur Namen.
  */
+import { join } from 'node:path'
+import { isOwner } from '../../shared/agent-api/caller'
+import { agentView, type PathCaller } from '../ports/data-folder'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { MAX_SEARCH_FILES, type FileListChunk } from '../../shared/explorer'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
@@ -23,13 +26,20 @@ interface Found {
 }
 
 interface ListOptions {
+  /** Für wen die Liste bestimmt ist. Auch der Name eines Verweises in den Datenordner bleibt verborgen. */
+  viewer?: PathCaller
   limit?: number | undefined
   /** Diese Ordner bleiben ungelesen. */
   skip?: ((folder: EntryPath) => boolean) | undefined
   signal?: AbortSignal | undefined
 }
 
-async function contentsOf(files: EnvironmentFiles, environmentPath: AbsolutePath, folder: EntryPath): Promise<Found> {
+async function contentsOf(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  folder: EntryPath,
+  hiddenLink: ((entry: EntryPath) => Promise<boolean>) | undefined
+): Promise<Found> {
   const found: Found = { files: [], folders: [] }
   const entries = await listWithLinks(files, environmentPath, folder)
   if (!Array.isArray(entries)) {
@@ -39,6 +49,8 @@ async function contentsOf(files: EnvironmentFiles, environmentPath: AbsolutePath
   for (const { name, kind, link } of entries) {
     const entry = childEntry(folder, name)
     if (entry === undefined) continue
+    // Der geschützte Datei-Port zeigt Verweise in den Datenordner wie solche nach außen.
+    if (kind === 'link' && hiddenLink && (await hiddenLink(entry))) continue
     // Verweisen folgt die App nicht: Sie führen aus der Umgebung oder im Kreis.
     // Was in ihr liegt, findet sie an seiner eigenen Stelle.
     if (kind === 'folder') found.folders.push(entry)
@@ -58,8 +70,14 @@ export async function listFiles(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   report: (chunk: FileListChunk) => void,
-  { limit = MAX_SEARCH_FILES, skip, signal }: ListOptions = {}
+  { limit = MAX_SEARCH_FILES, skip, signal, viewer }: ListOptions = {}
 ): Promise<void> {
+  const seen = viewer ? agentView(files, viewer) : files
+  const rule = files.dataFolder
+  const hiddenLink =
+    viewer && !isOwner(viewer) && rule
+      ? (entry: EntryPath) => rule.closed(join(environmentPath, entry), viewer)
+      : undefined
   const folders = [ROOT_ENTRY]
   const tally: Tally = { chunk: [], count: 0, truncated: false, unreadable: 0 }
   let reportedAt = performance.now()
@@ -69,7 +87,7 @@ export async function listFiles(
     if (signal?.aborted) return
     const batch = folders.slice(next, next + PARALLEL_READS)
     next += batch.length
-    const results = await Promise.all(batch.map((folder) => contentsOf(files, environmentPath, folder)))
+    const results = await Promise.all(batch.map((folder) => contentsOf(seen, environmentPath, folder, hiddenLink)))
     for (const { files: named, folders: inside, unreadable } of results)
       take(
         tally,
