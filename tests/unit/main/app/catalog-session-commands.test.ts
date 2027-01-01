@@ -1,8 +1,7 @@
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { parse } from 'valibot'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
-import { createSessionRegister } from '@src/main/sessions'
-import { createSessionOwnership } from '@src/main/providers'
+import { testSessionRegister } from '@tests/fakes/session-service'
 import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -15,10 +14,8 @@ import { sid } from '@tests/fakes/session-id'
 
 const root = absolutePath('/repo')
 function setup(mode: 'complete' | 'wait' = 'complete') {
-  const book = createSessionRegister(
-    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
-    { error: vi.fn() }
-  )
+  const update = vi.fn<Parameters<typeof testSessionRegister>[0]['update']>(() => ({ ok: true }))
+  const book = testSessionRegister({ read: () => ({ ok: true, value: undefined }), update }, { error: vi.fn() })
   const provider = fakeNativeProvider(mode)
   const folders = createNativeFolders({
     platform: 'posix',
@@ -29,16 +26,10 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     reserve: () => ({ dispose: vi.fn() })
   })
   const accountStop = vi.fn<() => 'account-off' | undefined>()
-  const native = testSessions(
-    nativeAppData(),
-    provider,
-    folders,
-    undefined,
-    undefined,
-    createSessionOwnership(book),
-    [],
-    { sessionRegister: book, accountStop }
-  )
+  const native = testSessions(nativeAppData(), provider, folders, undefined, undefined, book.ownership, [], {
+    sessionRegister: book,
+    accountStop
+  })
   onTestFinished(() => native.dispose())
   const start = vi.spyOn(provider, 'start')
   const sessionHistory = vi.fn().mockResolvedValue({ value: [] })
@@ -48,13 +39,14 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
   const run = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
   const base = dependencies(run, async () => sid('background'))
   const needsApproval = vi.fn(async () => false)
-  const stop = vi.fn(async () => ({ ok: true }))
+  const stop = vi.fn(async (id: ReturnType<typeof sid>) => ({ ok: book.reports.stopping(id)?.() === true }))
   const create = vi.fn().mockResolvedValue({ path: '/tree' })
   const commands = catalogSessionCommands({
     needsApproval,
     stop,
     dependencies: {
       ...base,
+      terminals: { ...base.terminals, prepareSession: book.commands.prepareTerminal },
       platform: { id: 'linux' },
       files: memoryFiles({ README: 'hi' }),
       worktrees: {
@@ -90,6 +82,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
       new AbortController().signal
     )
   return {
+    update,
     provider,
     needsApproval,
     stop,
@@ -144,12 +137,13 @@ it('bereitet den neuen Worktree vor und verknüpft den Chat im bestehenden PR-Wo
   expect(prepare).toHaveBeenCalledOnce()
 })
 it('übergibt den Prompt beim Hintergrundstart als Argument und verweigert direkte Starts ohne Fenster', async () => {
-  const { launch, run } = setup()
+  const { launch, run, book } = setup()
   expect(await launch(undefined, { kind: 'terminal' })).toEqual({ reason: 'no-window' })
   expect(run).not.toHaveBeenCalled()
-  expect(await launch(undefined, { kind: 'terminal', provider: 'claude' })).toMatchObject({
-    value: { session: 'background' }
-  })
+  const started = await launch(undefined, { kind: 'terminal', provider: 'claude' })
+  const row = book.get(sid('background'))!
+  expect(started).toMatchObject({ value: { session: row.id } })
+  expect(row.backend.handles).toEqual([row.id, 'background'])
   expect(run.mock.calls.flat()).toContainEqual(['--bg', '--', 'Hallo '])
 })
 
@@ -190,7 +184,9 @@ it('beendet ein über den Katalog gestartetes Hintergrundterminal über den Stop
   expect(row.origin.catalogStart).toBe(true)
   expect(row.own).toBe(true)
   expect(await commands.edit(root, row)).toHaveProperty('value')
-  expect(stop).toHaveBeenCalledWith(row.id)
+  expect(stop).toHaveBeenCalledWith(sid('background'))
+  expect(await launch(undefined, input)).toEqual(first)
+  expect(run).toHaveBeenCalledOnce()
   book.background(row.id, root, root)
   expect(book.get(row.id)?.origin.catalogStart).toBeUndefined()
   expect(await commands.edit(root, row)).toHaveProperty('reason')
@@ -233,4 +229,35 @@ it('lässt die Wiederholung weiterlaufen, wenn der erste Aufrufer weg ist', asyn
   expect(await one).toEqual({ reason: 'unavailable' })
   expect(await two).toHaveProperty('value.session')
   expect(start).toHaveBeenCalledOnce()
+})
+
+it.each(['native', 'terminal'])('blockiert %s nur solange das Register nicht speichert', async (kind) => {
+  const { provider, update, launch, run } = setup()
+  const open = vi.spyOn(provider, 'open')
+  const args = kind === 'terminal' ? { kind, provider: 'claude' } : {}
+  update.mockReturnValueOnce({ ok: false, reason: 'io' })
+  expect(await launch(undefined, args)).toHaveProperty('reason')
+  expect(open).not.toHaveBeenCalled()
+  expect(run).not.toHaveBeenCalled()
+  expect(await launch(undefined, args)).toHaveProperty('value')
+})
+
+it('lässt beim verspäteten Stopp den nächsten Lauf in Ruhe', async () => {
+  const { launch, stop, commands, book } = setup()
+  await launch(undefined, { kind: 'terminal', provider: 'claude' })
+  const row = book.get(sid('background'))!
+  stop.mockImplementationOnce(async () => {
+    book.reports.background(row.id, root, root)
+    return { ok: true }
+  })
+  await commands.edit(root, row)
+  expect(stop).toHaveBeenCalledOnce()
+  expect(book.read.get(row.id)?.lifecycle).toBe('live')
+})
+
+it('sperrt den Start, wenn der Anbieter keine verlässliche Antwort liefert', async () => {
+  const { launch, provider, book } = setup()
+  vi.spyOn(provider, 'open').mockRejectedValueOnce(new Error('offline'))
+  await launch().catch(() => undefined)
+  expect(book.read.snapshot().records).toMatchObject([{ lifecycle: 'unclear' }])
 })

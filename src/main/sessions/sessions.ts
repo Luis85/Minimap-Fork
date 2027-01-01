@@ -109,9 +109,10 @@ export function createSessions({
     cli
   )
   async function listedSessions(...args: Parameters<typeof fromProvider>) {
+    const listed = sessionRegister?.reports.listing()
     const rows = await fromProvider(...args)
-    if (!sessionRegister || disposed) return rows
-    return rows.map((row) => sessionRegister.project(args[0], row))
+    if (!listed || disposed) return rows
+    return rows.map((row) => listed(args[0], row))
   }
 
   let transcripts: Promise<TranscriptIndex> | undefined
@@ -169,7 +170,7 @@ export function createSessions({
         isStopping,
         () => registry.focusedPage() !== null,
         (id, next) => {
-          sessionRegister?.moved(id, next)
+          sessionRegister?.reports.moved(id, next)
           sessionCleared(id, next)
         }
       )

@@ -28,7 +28,7 @@ export interface AutopilotDependencies extends SyncHooks {
   handed?: HandedPullDependencies | undefined
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
-  /** Beendet die Session eines Laufs an der Zeitgrenze (laufgrenzen/05), `stopRunning` aus `quit`. */
+  /** Beendet die Session eines Laufs an der Zeitgrenze (laufgrenzen/05), über den Session-Dienst. */
   stopSession(sessionId: SessionId): Promise<StopSessionResult>
   /** Schreibt den Grenzstopp in die Kopie des Tickets im Worktree (`limit-note.ts`); `reason`, wenn es nicht gelang. */
   noteLimit(worktree: string, ticket: string, minutes: number): Promise<{ reason?: FileReason }>

@@ -15,12 +15,13 @@ import type { ImplOf } from '../../shared/capabilities'
 import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
 import {
-  endNative,
-  startNewSession,
+  sessionControl,
+  terminalStarts,
   provisionChatWorktree,
   sessionHandover,
-  type SessionRegister,
+  type SessionService,
   type Sessions,
+  nativeStarts,
   type NativeSessions,
   type NewSessionDependencies
 } from '../sessions'
@@ -34,7 +35,7 @@ interface Parts {
   dependencies: NewSessionDependencies
   native: NativeSessions
   sessions: Pick<Sessions, 'sessionHistory' | 'cwdInEnvironment'>
-  book: SessionRegister
+  book: SessionService
   rename: RenameDependencies
   terminals: Pick<Terminals, 'closeTerminal' | 'isDirectTerminal'>
   providers: Pick<ProviderRegistry, 'resolve'>
@@ -66,7 +67,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     input: SessionStartInput
   ): Promise<{ value: string } | { reason: SessionStartReason }> {
     if (!input.source) return { value: input.prompt }
-    const source = book.get(input.source)
+    const source = book.read.get(input.source)
     const local = source?.place.environment === root ? source : undefined
     const chat = local?.kind === 'native' || (!local && 'value' in native.find(root, input.source))
     if (!local && !chat && !(await sessions.cwdInEnvironment(root, input.source)))
@@ -142,7 +143,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     const folder = list.value.find((item) => sameFolder(item.path, cwd, platform))
     if (!folder) return missing
     if (signal.aborted) return unavailable
-    const opened = await native.open(root, folder.key, id)
+    const opened = await nativeStarts.open(native, root, folder.key, id, input.request)
     if ('reason' in opened) return failure(opened.reason)
     const sessionId = opened.value.snapshot.sessionId
     if (!prompt.trim()) {
@@ -151,26 +152,28 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     }
     const found = native.find(root, sessionId)
     if ('reason' in found) return unavailable
-    const result = await found.value.start(
-      {
-        sessionId,
-        commandId: input.request ?? randomUUID(),
-        prompt,
-        references: [],
-        options: { model, profile: 'read-only', effort: null }
-      },
-      async () => !signal.aborted,
-      false,
-      () => !signal.aborted,
-      undefined,
-      undefined,
-      by
+    const result = await nativeStarts.first(native, found.value, () =>
+      nativeStarts.submit(
+        found.value,
+        {
+          sessionId,
+          commandId: input.request ?? randomUUID(),
+          prompt,
+          references: [],
+          options: { model, profile: 'read-only', effort: null }
+        },
+        async () => !signal.aborted,
+        false,
+        () => !signal.aborted,
+        undefined,
+        undefined,
+        by
+      )
     )
     if ('value' in result || result.reason === 'unclear') {
       native.overview.list(root)
       return { value: sessionId }
     }
-    if ('value' in (await found.value.close())) native.deleteHistory(root, sessionId)
     return failure(result.reason)
   }
   async function terminal(
@@ -182,12 +185,13 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
   ): Promise<StartResult> {
     const deps = {
       ...dependencies,
+      request: input.request,
       literalPrompt: true,
       canLaunch: async () => !signal.aborted,
       reserveManual: (path: AbsolutePath) => reserveAutomaticFolder(parts.folders, root, path, platform)
     }
     const tree = input.worktree || input.pullRequest
-    const reply = await startNewSession(
+    const reply = await terminalStarts.start(
       deps,
       root,
       { providerId: input.provider, folder: tree ? '' : input.directory, prompt },
@@ -203,7 +207,9 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
   }
   type Reply = Awaited<ReturnType<SessionCommands['start']>>
   function previous(root: AbsolutePath, matches: (id?: string) => boolean) {
-    const row = book.snapshot().records.find((item) => item.place.environment === root && matches(item.origin.request))
+    const row = book.read
+      .snapshot()
+      .records.find((item) => item.place.environment === root && matches(item.origin.request))
     if (row) return { session: row.id, command: row.origin.request }
     const entries = native.relations(root)
     if ('reason' in entries) return
@@ -228,12 +234,10 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     session: SessionId,
     cwd: string
   ): Promise<Reply> {
-    if (input.kind === 'terminal' && !book.get(session)) book.background(session, root, cwd, input.provider)
-    const row = book.get(session)
-    if (row?.place.environment === root)
-      book.change(session, {
-        origin: { ...row.origin, catalogStart: true, ...(input.request && { request: input.request }) }
-      })
+    if (input.kind === 'terminal' && !book.read.get(session))
+      book.reports.background(session, root, cwd, input.provider)
+    const stable = book.read.get(session)?.id ?? session
+    book.reports.catalog(stable, root, input.request)
     const linked = input.pullRequest
       ? await parts
           .pulls()
@@ -242,7 +246,10 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       : undefined
     return {
       ok: true,
-      value: { session, ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const }) }
+      value: {
+        session: stable,
+        ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const })
+      }
     }
   }
   async function editChat(root: AbsolutePath, session: SessionId, name?: string) {
@@ -250,10 +257,10 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     if ('reason' in found) return { reason: 'not-found' } as const
     if (name !== undefined) {
       if ('reason' in native.overview.rename(root, session, name)) return unavailable
-      book.change(session, { title: name })
+      book.commands.rename(session, name)
       return { ok: true, value: { session } } as const
     }
-    if (!(await endNative(found.value))) return busy
+    if (!(await sessionControl.stop('interrupt', found.value))) return busy
     native.overview.list(root)
     return { ok: true, value: { session } } as const
   }
@@ -286,15 +293,14 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     async edit(root, row, name) {
       const session = row.id
       if (row.kind === 'native') return editChat(root, session, name)
+      const handle = row.backend.catalogueId ?? row.backend.handles.at(-1) ?? session
       if (name !== undefined) {
-        if (!(await renameSession(parts.rename, root, session, name, false)).ok) return busy
-        book.change(session, { title: name })
+        if (!(await renameSession(parts.rename, root, handle, name, false)).ok) return busy
+        book.commands.rename(session, name)
       } else if (parts.terminals.isDirectTerminal(session)) {
-        if (await parts.terminals.closeTerminal(session)) return busy
-      } else if (book.get(session)?.origin.catalogStart) {
-        const handle = row.backend.catalogueId ?? row.backend.handles.at(-1) ?? session
+        if (!(await parts.stop(session)).ok) return busy
+      } else if (book.read.get(session)?.origin.catalogStart) {
         if (!(await parts.stop(handle)).ok) return busy
-        book.finish(session, 'stopped')
       } else return unavailable
       return { ok: true, value: { session } }
     }

@@ -25,7 +25,11 @@ export const routines = {
   paused: 'Paused',
   confirm: 'Remove routine and all its results?',
   edit: 'Edit',
-  note: 'The computer runs the prompt with Claude while Minimap and the project are open. Each run starts without history, files or tools. Automatic runs may incur charges.',
+  unavailableProvider: 'Provider unavailable. Check your computer settings.',
+  localModel: 'Installed model with tool support',
+  changes: 'The agent can change the project even on automatic runs.',
+  readOnly: 'The provider can read project files. Changes are blocked.',
+  note: 'Each run starts without history. Keep Minimap and the project open. Automatic runs may incur charges.',
   event: 'The prompt also receives the feature or epic ID or the relative ticket path.',
   triggers: {
     manual: 'Manual',
@@ -36,14 +40,17 @@ export const routines = {
   },
   revision: 'Revision',
   status: {
+    'start-storage': 'Could not save the start. Check available space and write permissions, then try again.',
     storage: 'Result not saved. Recreate this routine.',
     running: 'Running …',
     done: 'Completed',
-    blocked: 'Check account, input or agent',
+    blocked: 'Check account, input and permissions. Save again for older Claude routines or changed permissions.',
     failed: 'Failed or unusable response',
     interrupted: 'Interrupted'
   },
   problem: {
+    uncertain: 'No response yet. Retry the same action to check its status.',
+    model: 'Choose an installed Ollama model with tool support. For an agent, set it in the profile.',
     unavailable: 'Project or connection unavailable.',
     conflict: 'Routine changed or still active. Please reload.',
     invalid: 'Remove sensitive information and try again.',

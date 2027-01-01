@@ -10,7 +10,7 @@ export function routineHandler() {
       const order = call.device?.targets.routines
       const root = call.device?.targets.project(call.input.project)
       if (!root || !order || !stillAllowed(call)) return { reason: 'gone' }
-      return { ok: true, value: order(root, call.input.action) }
+      return { ok: true, value: await order(root, call.input.action, () => stillAllowed(call)) }
     }
   }
   return { 'remote.routines': routines }

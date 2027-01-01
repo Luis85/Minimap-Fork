@@ -107,12 +107,17 @@ flowchart LR
   KE["Kern-Erweiterungen"] --> API["Erweiterungs-API v1 (im Bau)"]
   NE["Nutzer-Erweiterungen"] --> API
   API --> K["Dienste des Kerns"]
+  KE -->|"Verfügbarkeit"| PS["PluginService je Profil"]
+  EH["Erweiterungs-Host"] -->|"Instanz und Start"| PS
+  PS -->|"Abgleich"| EH
+  PS -->|"gefilterter Stand"| F["Fenster"]
   K --> EK["Ereigniskatalog und Journal"]
   KE --> EK
   EK -->|"gefilterte Lesesicht"| API
   EK --> WF["Workflows"]
 ```
 
+- Ein PluginService je Profil führt den Zustand je Geltungsbereich. Der Host führt Nutzer-Code aus, das Fenster verwaltet seine eigenen Ansichten. CLI und MCP lesen über `plugins.list` nur die Sicht des gewählten Projekts. Der Dienst prüft Schaltaufträge, die Einstellungen speichern die Wahl. Lesen aktiviert keine Erweiterung ([ADR 0072](adr/0072-pluginservice-je-profil.md), geprüft in `plugin-service.test.ts` und `extension-host-parts.test.ts`).
 - Kern und Nutzer nutzen dieselbe API. Benannte Ausnahmen für Kern-Erweiterungen sind `core` ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`) und die vier aus [ADR 0060](adr/0060-app-rahmen-als-reine-huelle.md) (prüft: niemand).
 - Jede Kern-Erweiterung lässt sich entfernen, und keine importiert eine andere (prüft: fallow, Probe „Entfernen“).
 - Alle Fachbereiche werden feste Kern-Erweiterungen wie Git, fünfzehn neue, darunter Sessions, Terminal, Board, Explorer, Vorschau und Einstellungen (ADR 0060; Nutzer, 24.12.2026; schärft Q11 der Spec `erweiterungen`; prüft: niemand).
@@ -225,7 +230,7 @@ flowchart LR
   RE --> EK["Ereigniskatalog und Journal"]
 ```
 
-- Der Session-Dienst ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht, und schreibt als Einziger ins Register ([ADR 0066](adr/0066-zielbild-der-session.md), E381, [Entwurf](../.scratch/architecture/specs/session-dienst.md); prüft: niemand, geplant mit sessions/103).
+- Der Session-Dienst ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht, und schreibt als Einziger ins Register ([ADR 0066](adr/0066-zielbild-der-session.md), E381, [Entwurf](../.scratch/architecture/specs/session-dienst.md); geprüft durch den Regeltest aus sessions/103, schrittweise umgesetzt ab sessions/105).
 - Ein Chat ist genau eine Session mit fester Kennung und genau einem Agenten; er ruht, wenn sein Prozess endet. Läufe und Shells sind eigene Objekte (ADR 0066; prüft: niemand).
 - Der Eintrag ist gespeichert, bevor ein Prozess entsteht. Ohne Beleg für das Ende bleibt eine Session unklar und gesperrt (Entwurf des Session-Dienstes, E395; prüft: niemand).
 - Je Session schreibt höchstens einer; Beobachter tippen nicht (Treiber 1; prüft: Fälle in `fixtures/session-access/` für Terminals, sonst niemand).
@@ -240,7 +245,7 @@ flowchart LR
 | Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 355 Importe des Rahmens in Bereiche (30.12.2026, `3067d0e078`; am 25.12. waren es 356), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister, `ViewHost`, Fensterliste und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25, 41 |
 | Domäne kennt den Vertrag nicht | 128 Dateien importieren in Gegenrichtung (am 25.12. waren es 83), 80 davon außerhalb der Ordner für Erweiterungen (`plugins/`, `capabilities/`, `extension-api/`, `extension-tools/`). Gezählt am 30. Dezember 2026 unter `src/shared/` ohne `contract/`, je Datei einmal, auch reine Typimporte: `git grep -lE "from '\.[./]*/contract/" -- src/shared ':!src/shared/contract'` | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
-| Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
+| Erweiterungs-Host übersteht Wechsel und Neustart | [PluginService](../.scratch/architecture/specs/plugin-service.md) verbindet Kernverfügbarkeit, Instanzen und Startmeldungen. PR 33 prüft Fokus und Anbieterwechsel | im Bau | erweiterungen/48, 49 |
 | API v1 trägt auch die Kern-Erweiterungen | 158 begründete Freigaben auf `core`, die Ports der Interaktionen mitgezählt | im Bau | erweiterungen/57 bis 93, 95 |
 | Ein Server `minimap` | erreicht; Prüfung mit echtem Programm offen | im Bau | agenten-zugriff/27 |
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
@@ -255,7 +260,7 @@ flowchart LR
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | agent-providers/43 bis 46 |
 | Model-Router im Kern | nichts gebaut; heute wählt der Nutzer oder der Auslöser den Anbieter | geplant | agent-providers/47 bis 53 |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
-| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster; acht Dateien schreiben ins Register, und viele Stellen starten Sessions selbst | im Bau | sessions/76 bis 79, 99 bis 124, 126 ([Paket 20](../.scratch/architecture/pakete/20-session-kern-zielbild.md)) |
+| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster; der Session-Dienst bündelt Änderungen an den Einträgen, die bisherigen Startwege bleiben bis zur jeweiligen Umstellung | im Bau | sessions/76 bis 79, 99 bis 124, 126 ([Paket 20](../.scratch/architecture/pakete/20-session-kern-zielbild.md)) |
 | Alle Fachbereiche als feste Kern-Erweiterungen | Git und die schaltbaren Erweiterungen melden sich an, die fünfzehn übrigen Bereiche nicht; ihre Routen stehen direkt in `routes/all.ts` | geplant | Oberfläche: oberflaechen-architektur/26, 44 bis 61; Hauptprozess: kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 32 Schlüsseln des Kerns, zehn davon mit Rechten; auch die Einstellungen der Nutzer-Erweiterungen laufen darüber (je Erweiterung eine Schicht über ihrem Manifest, geprüft im Kern); die übrigen Schlüssel in `settings.json` und die Einstellungen der Kern-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120, 123, 133 und erweiterungen/52 gebaut; app-rahmen/121, 122, 134 bis 140, erweiterungen/94 |
@@ -277,6 +282,8 @@ flowchart LR
 
 ### Verlauf
 
+- 2027-01-01: Ein PluginService je Profil trennt Instanzen nach Geltungsbereich. Ein verspäteter Start oder ein Fehler darf keine andere Instanz treffen. Host und Renderer behalten ihre Laufzeitaufgaben (Nutzerentscheidungen E414 bis E417, ADR 0072, erweiterungen/48 und 49).
+
 - 2026-12-30: Aufgefrischt nach der [Konformitätsprüfung](review/architektur-soll-ist-2026-12-30.md) auf `3067d0e078`. Übernommen sind zwei Entscheidungen des Nutzers vom selben Tag: der Server als Modul (E404) und der Model-Router (ADR 0069). Neu unter „Offen“: die Web-App. Dateinamen des Profils dürfen an einer festen Stelle im Port stehen (Nutzer).
 - 2026-12-29: Coding-Guidelines als eine Seite für Agenten (Nutzer): Grundsätze mit Grund, wenige harte Grenzen, Prüfbares bleibt bei den Werkzeugen; vor einer Änderung liest man nur noch den Abschnitt zur eigenen Schicht.
 - 2026-12-28: Zielbild der Session (ADR 0066, Nutzer) und Entwurf des Session-Dienstes; acht Antworten des Nutzers dazu (E395 bis E402 im Plan Zielarchitektur).
@@ -297,7 +304,17 @@ flowchart LR
 
 ### Session-Register (Paket 06)
 
-Der Zusammenbau erstellt nach der Einzelinstanzprüfung einmal das Register in `src/main/sessions/session-register.ts`. Das Schema in `src/shared/sessions/session-record.ts` trennt Lebenszyklus, Aktivität und Schreibrecht. Die erste Kennung bleibt stabil. Spätere Anbieterkennungen verweisen über `backend.handles` auf denselben Eintrag. Der Profiladapter schreibt `session-register.json` mit Fassungsprüfung. Ein Wechsel der Aktivität allein löst keinen Schreibvorgang aus. Bei der Wiederaufnahme ist ein nicht bestätigter Prozess kein freier Schreibplatz. Was eine Fassung nicht kennt, bewahrt sie (sessions/102): Unbekannte Felder kommen beim Speichern aus der Datei wieder dazu, eine unlesbare Zeile bleibt unverändert stehen, und ihre Session gilt als unklar, bis eine Fassung sie liest oder der Nutzer sie löscht (`stored-rows.ts`, `unread-records.ts`). Ein neues Feld oder Wort braucht darum keine neue Fassung der Datei; eine andere Form schon.
+[Die Anbieterphase](../src/main/app/phases/providers.ts) baut nach der Einzelinstanzprüfung einmal je Profil den [Session-Dienst](../src/main/sessions/session-service.ts) um das Register (sessions/105). `read` liefert Einträge, Schnappschuss und Änderungen. `commands` nimmt Aufträge an. Über `reports` melden Terminalverwaltung, native Chats, Anbieterlisten und Katalog ihre Beobachtungen. Die bestehende Schreibreservierung gehört zum Dienst. Er bindet Prozessmeldungen, native Beobachter und Stoppbestätigungen an den jeweiligen Start. Bei Listenabfragen zählt der Stand zu Beginn der Abfrage. Eine frische Liste darf den Titel eines beendeten Chats aktualisieren, ohne ihn wieder zu öffnen. Ein bestätigtes Prozessende wiegt stärker als eine Meldung des Harness, danach folgen Anbieterliste und Nutzerbestätigung. Die alte Ablage für Verknüpfungen bleibt Gegenstand von sessions/99.
+
+Eine Routine durchläuft Kontowahl, Rechteprüfung und Harness wie andere Einzelaufrufe. Der Dienst speichert den Start vor dem Aufruf des Anbieters. Die Laufkennung verbindet Aufgabenprotokoll und Registereintrag, der auch den Agenten nennt. Die Profilsperre schützt die Vergabe dieser Kennung auch dann, wenn zwei Prozesse dieselbe Datei bereits gelesen haben. Bei einem Schreibfehler bleibt der Anbieter unberührt. Das Aufgabenprotokoll unterscheidet einen nicht gespeicherten Start vom Verlust des Ergebnisses. Nach einem vorübergehenden Lesefehler lädt der Dienst vor dem nächsten Start zuerst den gespeicherten Stand und die Sperren nach. Die Rückmeldung des Harness beendet denselben Eintrag. Ein neuer Lauf erhält eine neue Kennung. Die [nativen Befehle](../src/main/sessions/native-starts.ts) nutzen die Schreibreservierung vor dem ersten Warten (sessions/106). Nur bei sicherer Ablehnung darf ein neuer leerer Chat verschwinden. Scheitert ein Teamauftrag, behält der Auftraggeber den Grund.
+
+Beim [Terminalstart](../src/main/sessions/terminal-starts.ts) bleiben Rückfragen und Fortschritt beim Fenster (sessions/107). Der Dienst speichert vor dem Start eine eigene Kennung. Eine direkte PTY übernimmt sie. Für einen Hintergrundstart verknüpft der Dienst die kurze Startkennung mit der später gemeldeten Anbieterkennung. Der Ordner allein reicht zur Zuordnung nie aus. Ohne Bestätigung bleibt der Start unklar. Neben den Zeilen hält das Register unter `sessionOwners` Prozessnummer und Startzeit fest, sobald sie belegt sind. Das lokale Prozessende sagt nichts über den Abschluss eines entfernten Auftrags aus.
+
+[Fortsetzen und Anhalten](../src/main/sessions/session-control.ts) gehen durch den Session-Dienst (sessions/108). Der native Schreiber und `nextAccess` behalten die Reservierung. Ein Fenster kann nach einer Prüfung von Prozessnummer und Startkennung eine unklare Session klären. Der Dienst fragt nur bei fehlendem Nachweis nach einer Freigabe und prüft vor dem Speichern erneut den Stand. Eine neue Belegung oder ein Schreibfehler hält den Chat gesperrt.
+
+Eine direkte Agenten-PTY erhält zunächst ein sanftes Signal. Die Frist beendet nur das Warten. Erst eine zweite Antwort im zuständigen Fenster erlaubt das harte Ende derselben PTY. Hintergrundaufträge bleiben beim Stoppbefehl des Anbieters. Der Prozessbeleg eines nativen Chats bezeichnet den Kern, der mehrere Chats bedienen kann. Ihn beendet der Dienst nie für einen einzelnen Chat. Ohne Bestätigung des Anbieters bleibt die Belegung erhalten.
+
+Das Schema in `src/shared/sessions/session-record.ts` trennt Lebenszyklus, Aktivität und Schreibrecht. Die erste Kennung bleibt stabil. Spätere Anbieterkennungen verweisen über `backend.handles` auf denselben Eintrag. Der Profiladapter schreibt `session-register.json` mit Fassungsprüfung. Ein Wechsel der Aktivität allein löst keinen Schreibvorgang aus. Bei der Wiederaufnahme ist ein nicht bestätigter Prozess kein freier Schreibplatz. Was eine Fassung nicht kennt, bewahrt sie (sessions/102): Unbekannte Felder kommen beim Speichern aus der Datei wieder dazu, eine unlesbare Zeile bleibt unverändert stehen, und ihre Session gilt als unklar, bis eine Fassung sie liest oder der Nutzer sie löscht (`stored-rows.ts`, `unread-records.ts`). Ein neues Feld oder Wort braucht darum keine neue Fassung der Datei; eine andere Form schon.
 
 `nextAccess` entscheidet weiterhin über Eingaben. Tasten während einer automatischen Anweisung werden an die bestätigte PTY gebunden. Nach dem Enter prüft der Lebenszyklus die Berechtigung erneut und gibt die Tasten in der ursprünglichen Reihenfolge aus. Die Warteschlange bleibt im Speicher.
 
@@ -349,7 +366,7 @@ Die folgenden Abschnitte beschreiben den vorhandenen Code. Der [Integrationsplan
 
 ## Anbieter und Sessions
 
-[Einzelne Turns](../src/main/ports/harness-turn.ts) von Inbox, Autopilot mit anderem Anbieter, Assistenten und Agentengedanken laufen nach der Kontowahl und Rechteprüfung durch den Harness. Je Aufruf entsteht eine eigene [Session](../src/main/sessions/single-run.ts), auch wenn der Anbieter ein Gespräch fortsetzt. Im Register stehen Herkunft und Ergebnis. Prompts, Antworten und Zugangsdaten bleiben außerhalb des Registers. Die unabhängige Prüfung verwendet ihre eigene Sessionkennung. Erst ein gültiges Urteil zählt als Erfolg.
+[Einzelne Turns](../src/main/ports/harness-turn.ts) von Routinen, Inbox, Autopilot mit anderem Anbieter, Assistenten und Agentengedanken laufen nach der Kontowahl und Rechteprüfung durch den Harness. Je Aufruf entsteht eine eigene [Session](../src/main/sessions/single-run.ts), auch wenn der Anbieter ein Gespräch fortsetzt. Im Register stehen Herkunft und Ergebnis. Prompts, Antworten und Zugangsdaten bleiben außerhalb des Registers. Die unabhängige Prüfung verwendet ihre eigene Sessionkennung. Erst ein gültiges Urteil zählt als Erfolg.
 
 Auch der [Commit-Vorschlag](../src/main/sessions/harness-commit.ts) ist ein Einzelturn. Die Git-Erweiterung wählt den Diff und übergibt den Prompt über [CommitTurns](../src/main/ports/commit-turn.ts). Der Harness prüft das Konto vor der Übergabe an die CLI erneut. Das Register unterscheidet den geöffneten Ordner vom Arbeitsordner des Repositorys. Der Lauf hat eine Zeitgrenze von 60 Sekunden und erzeugt keinen Chat in der Session-Liste. Für den Commit-Vorschlag unterstützen wir Claude Code ab [2.1.353](../.scratch/agentenwerkzeuge/spec.md). Die CLI muss `--no-session-persistence` verstehen. Lehnt sie die Option ab, endet der Versuch ohne erneuten Aufruf, damit kein Transkript gespeichert wird.
 

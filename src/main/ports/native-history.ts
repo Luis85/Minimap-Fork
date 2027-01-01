@@ -6,7 +6,7 @@ import { mailJob } from '../../shared/sessions/native-mail'
 import { name } from '../../shared/contract/values'
 import { nativeBranch } from '../../shared/sessions/native-branch'
 import { nativeIdea } from '../../shared/sessions/native-idea'
-import { parentLink } from '../../shared/sessions/native-team'
+import { parentLink, teamMemberSchema } from '../../shared/sessions/native-team'
 import { compactionLog } from '../../shared/sessions/native-compaction'
 import { storedConversation } from '../../shared/contract/native'
 import { cwd, identifier, nativeReason, options } from '../../shared/sessions/native-values'
@@ -33,6 +33,7 @@ export const nativeHistoryEntry = v.strictObject({
   draft: v.optional(v.fallback(v.optional(savedDraft), undefined)),
   title: v.optional(name),
   parentLink: v.optional(parentLink),
+  failedTeam: v.optional(v.array(teamMemberSchema)),
   /** Eine Idee vom Handy (remote-control/20); ungültig ist der Chat ein gewöhnlicher. */
   idea: v.optional(v.fallback(v.optional(nativeIdea), undefined)),
   /** Woraus er entstand (remote-control/67). Ein Chat mit dieser Angabe geht nach seinem Ende mit der nächsten Nachricht weiter. */

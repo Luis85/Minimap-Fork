@@ -30,6 +30,7 @@ interface Terminal {
   lost(): void
   data(text: string): void
   finish(exit: PtyExit, processEnd?: PtyProcessEnd): void
+  rootPid?: number
   started(): void
 }
 
@@ -166,6 +167,7 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
   function handleTerminalMessage(current: Helper, terminal: Terminal, message: TerminalMessage): void {
     if (message.kind === 'started') {
       current.failedOpens = 0
+      if (message.pid) terminal.rootPid = message.pid
       terminal.started()
     } else if (message.kind === 'contained') {
       if (Number.isSafeInteger(message.pid) && message.pid > 0 && message.pid <= 0x7fffffff)
@@ -328,10 +330,11 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
         },
         {
           started: ready,
-          kill(mode) {
+          pid: () => terminal.rootPid ?? terminal.containedPid,
+          kill(mode, manual) {
             if (!closed) {
               closed = true
-              send({ kind: 'kill', id })
+              send({ kind: 'kill', id, ...(manual && { manual: true as const }) })
             }
             // Die zweite Stufe trifft den Prozess, nicht noch einmal die PTY (#983).
             if (mode === 'force') send({ kind: 'force', id })

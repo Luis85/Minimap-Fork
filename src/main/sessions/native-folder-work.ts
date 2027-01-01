@@ -1,3 +1,4 @@
+import { sessionControl } from './session-control'
 /** Die nativen Sessions eines Ordners, wenn er ganz verschwindet (ADR 0048): beenden, dann ihren Verlauf vergessen. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
@@ -10,6 +11,7 @@ interface FolderItem {
   readonly entry: NativeEntry
   readonly snapshot: Pick<NativeSnapshot, 'phase'>
   running(): boolean
+  unconfirmed?(): boolean
   stop(): Promise<void>
   close(): Promise<NativeReply<true>>
   dispose(): void
@@ -42,7 +44,7 @@ export function nativeFolderWork<T extends FolderItem>(
   }
   /** Auch eine freie Session hält ihren Anbieter offen, und der steht im Ordner. */
   const open = (inside: Inside) =>
-    itemsIn(inside).filter(([, item]) => item.running() || item.snapshot.phase !== 'ended')
+    itemsIn(inside).filter(([, item]) => item.running() || item.unconfirmed?.() || item.snapshot.phase !== 'ended')
 
   /** Der Eintrag am neuen Ort. Die Kennung des Ordners hängt am Pfad; ohne neue gilt der Ordner der Umgebung. */
   async function movedEntry(entry: NativeEntry, moved: MovedFolder): Promise<NativeEntry> {
@@ -66,14 +68,14 @@ export function nativeFolderWork<T extends FolderItem>(
     /** Schließt nur die freien; keine Arbeit hört auf. */
     async closeIdle(inside: Inside): Promise<void> {
       const idle = open(inside).filter(([, item]) => !item.running())
-      await Promise.allSettled(idle.map(([, item]) => item.close()))
+      await Promise.allSettled(idle.map(([, item]) => sessionControl.stop('native', item)))
     },
     /** Hält Züge an und schließt die Verbindungen; der Verlauf bleibt. `false`: Eine Session ist noch offen. */
     async end(inside: Inside): Promise<boolean> {
       await Promise.allSettled(
         open(inside).map(async ([, item]) => {
-          await item.stop()
-          await item.close()
+          await sessionControl.stop('drain', item)
+          await sessionControl.stop('native', item)
         })
       )
       return open(inside).length === 0

@@ -8,7 +8,7 @@ import { hasCredentials } from '../../shared/util/credentials'
 import type { EventSink } from '../ports/event-sink'
 import type { ProfileDocument } from '../ports/profile-document'
 import { routineStore, type StoredRoutine } from './routine-store'
-import { routineTurn, type TurnParts, type Outcome } from './routine-turn'
+import { availableProviders, roleOf, routineTimeout, routineTurn, type TurnParts, type Outcome } from './routine-turn'
 import type { RemoteSources, WakeFeed } from './sources'
 
 interface Parts extends TurnParts {
@@ -17,6 +17,7 @@ interface Parts extends TurnParts {
   events: EventSink
   feed: Pick<WakeFeed, 'every'> | undefined
   open(): readonly AbsolutePath[]
+  signalFor(root: AbsolutePath): AbortSignal
 }
 const eventData = v.object({
   environment: v.string(),
@@ -66,8 +67,8 @@ export function createRoutines(parts: Parts) {
 
   async function execute(row: StoredRoutine, run: RoutineRun, data: string, control: AbortController) {
     const { root, config, id } = row
-    const signal = control.signal
-    const timeout = setTimeout(() => control.abort(), 10 * 60_000)
+    const signal = AbortSignal.any([control.signal, parts.signalFor(root)])
+    const timeout = setTimeout(() => control.abort(), routineTimeout)
     let result: Outcome
     try {
       result = await routineTurn(parts, { root, config, run, data, signal, current: () => open(root) })
@@ -87,6 +88,8 @@ export function createRoutines(parts: Parts) {
       source,
       revision: row.revision,
       agent: row.config.agent,
+      capabilityProfile: row.config.capabilityProfile,
+      provider: row.config.provider ?? 'claude-code',
       started: Date.now(),
       status: 'running'
     }
@@ -128,10 +131,26 @@ export function createRoutines(parts: Parts) {
       const run = item.runs[0]
       if (run && unsaved.has(item.id)) run.status = 'storage'
     }
-    return shown
+    return { ...shown, providers: availableProviders(parts, root) }
   }
 
-  function order(root: AbsolutePath, action: Action): RoutineReply {
+  async function order(
+    root: AbsolutePath,
+    action: Action,
+    authorized: () => boolean = () => true
+  ): Promise<RoutineReply> {
+    if (!open(root) || !authorized()) return { reason: 'unavailable' }
+    if (action.kind === 'save' && action.config.provider === 'ollama') {
+      const lifetime = parts.signalFor(root)
+      const role = await roleOf(parts, { root, config: action.config })
+      if (lifetime.aborted || !authorized()) return { reason: 'unavailable' }
+      if (!role?.model) return { reason: 'model' }
+    }
+    // Erst nach dem Lesen des Profils den aktuellen Stand und seine Revision prüfen.
+    return apply(root, action)
+  }
+
+  function apply(root: AbsolutePath, action: Action): RoutineReply {
     if (!open(root)) return { reason: 'unavailable' }
     const rows = store.read()
     if (!rows) return storage
@@ -173,8 +192,12 @@ export function createRoutines(parts: Parts) {
     const rows = store.read() ?? []
     for (const row of rows) {
       const { config } = row
-      if (config.enabled && config.trigger === 'daily' && config.time === time && row.day !== day)
-        start(rows, row, 'daily', '', day)
+      if (!config.enabled || config.trigger !== 'daily' || config.time !== time || row.day === day) continue
+      if (active.has(row.id)) {
+        // Auch eine Überschneidung verbraucht den Termin für diesen Tag.
+        row.day = day
+        store.write(rows)
+      } else start(rows, row, 'daily', '', day)
     }
   }
   function hear({ name, payload }: CoreEvent) {

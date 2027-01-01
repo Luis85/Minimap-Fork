@@ -46,6 +46,7 @@ export function fakeJobs(fails = false, listed: readonly JobProcess[] = []) {
       return {
         job: {
           processes: () => listed,
+          signal: () => void events.push(`signal ${pid}`),
           terminate: () => void events.push(`terminate ${pid}`),
           release: () => void events.push(`release ${pid}`)
         }

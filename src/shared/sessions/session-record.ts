@@ -25,13 +25,14 @@ const sessionRecord = v.object({
   backend: v.object({
     provider: identifier,
     account: v.optional(identifier),
+    attachId: v.optional(identifier),
     catalogueId: v.optional(sessionIdSchema),
     handles: v.pipe(v.array(sessionIdSchema), v.nonEmpty()),
     terminalId: v.optional(identifier)
   }),
   place: v.object({ environment: cwd, cwd, worktree: v.optional(cwd) }),
   origin: v.object({
-    singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review', 'commit'])),
+    singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review', 'commit', 'routine'])),
     catalogStart: v.optional(v.boolean()),
     request: v.optional(identifier),
     startedFrom: v.optional(sessionIdSchema),

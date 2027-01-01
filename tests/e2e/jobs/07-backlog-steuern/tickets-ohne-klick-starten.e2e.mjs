@@ -14,6 +14,7 @@ import {
   autopilotRuns,
   autopilotSavedOn,
   autopilotSession,
+  startedSession,
   autopilotWorktree,
   readTicket,
   ticketTwo,
@@ -31,10 +32,11 @@ const tile = () =>
 
 /** Ob die Kopie im Worktree Spalte und Session trägt; `stage` und `sessions:` kommen erst, wenn die Session lief. */
 async function expectCopyStarted() {
+  const session = await startedSession('auto30')
   await expect
     .poll(async () => {
       const text = await copy().catch(() => '')
-      return { stage: /^stage: build$/m.test(text), session: text.includes(autopilotSession) }
+      return { stage: /^stage: build$/m.test(text), session: text.includes(session) }
     })
     .toEqual({ stage: true, session: true })
 }
@@ -110,7 +112,7 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await expect.poll(autopilotRuns).toEqual([
           expect.objectContaining({
             ticket: '.scratch/alpha/issues/02-zwei.md',
-            sessionId: autopilotSession,
+            sessionId: await startedSession('auto30'),
             result: 'running'
           })
         ])

@@ -183,10 +183,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           start: (...args) => late.get('sessionCommands').start(...args),
           edit: (...args) => late.get('sessionCommands').edit(...args)
         },
-        register: core.sessionRegister,
+        register: core.sessionRegister.read,
         lookup: (root, id) =>
           lookupSession(
-            core.sessionRegister,
+            core.sessionRegister.read,
             late.get('nativeSessions').overview,
             late.get('sessions'),
             root,
@@ -219,6 +219,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
+        listPlugins: (root) => (headless ? undefined : late.get('hosted').listPlugins(root)),
         recording: base.mainThread.recording,
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()

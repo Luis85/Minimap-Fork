@@ -212,7 +212,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const read = v.safeParse(turnInputSchema, candidate)
     if (!read.success) return { reason: 'invalid-input' }
     const input = read.output
-    if (input.managedMcp && input.session.kind !== 'new') return { reason: 'invalid-input' }
+    if ((input.managedMcp || input.ephemeral) && input.session.kind !== 'new') return { reason: 'invalid-input' }
     if (input.deadline <= now()) return { reason: 'timeout' }
     const tools = profileList(OLLAMA_TURN_PROFILES, input.capabilityProfile, 'tools')
     if (!tools) return { reason: 'value-invalid' }
@@ -240,8 +240,8 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     if (!model) return failure('model-without-tools')
     const origin = { cwd, threadId: input.threadId }
     const save = () => {
-      // Eine Session der Version 2 setzt niemand fort.
-      if (managedMcp) return Promise.resolve(true)
+      // Einmalsitzungen hinterlassen auch bei Abbruch keinen Verlauf.
+      if (managedMcp || input.ephemeral) return Promise.resolve(true)
       return store.write(session.id, { ...context, messages: withoutImages(context.messages), origin })
     }
     context.model = model.name

@@ -13,9 +13,10 @@ export interface TerminalObserver {
     kind: 'shell' | 'terminal'
     owner: string
   }): {
-    live(): void
+    live(pid?: number): void
     end(result: 'ended' | 'unknown'): void
   }
+  discovered?(id: SessionId, handle: SessionId): void
   sessionStarted?(id: SessionId, environment: string, cwd: string, provider?: string): void
   runtime?: RuntimeObserver | undefined
   runtimeEnvironment?(owner: WindowConnection): AbsolutePath | undefined
@@ -35,7 +36,7 @@ export function observeTerminal(
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
     started(instanceId?: string) {
-      registration?.live()
+      registration?.live(parts?.pty.pid?.())
       finish = observer.runtime?.(id, environment, instanceId)
       if (outcome) finish?.(outcome)
     },
@@ -61,6 +62,10 @@ function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, termi
     owner: parts.owner.id,
     kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
     provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
-    ...(parts.direct && { handle: parts.direct.id })
+    ...(parts.direct
+      ? { handle: parts.direct.id }
+      : parts.shellInfo?.sessionId
+        ? { handle: parts.shellInfo.sessionId }
+        : {})
   })
 }

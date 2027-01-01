@@ -118,7 +118,7 @@ const stopResult = schemaOf<StopSessionResult>()(
 )
 
 const stopQuestion = schemaOf<StopQuestion>()(
-  v.object({ requestId: v.number(), message: v.string(), detail: v.string() })
+  v.object({ requestId: v.number(), message: v.string(), detail: v.string(), action: v.optional(v.string()) })
 )
 
 const progress = schemaOf<SessionProgress>()(

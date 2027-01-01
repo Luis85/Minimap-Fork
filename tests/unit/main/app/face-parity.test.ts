@@ -182,6 +182,25 @@ async function setup() {
 }
 
 describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
+  it('plugins.list gibt über CLI und call-operation denselben Projektstand ohne Fenster aus', async () => {
+    const app = await setup()
+    const { faces } = await app.client('see')
+    const request = { operation: 'plugins.list', input: {} }
+    const answer = await faces.cli(request.operation, request.input)
+    expect(answer).toEqual({
+      apiVersion: AGENT_API_VERSION,
+      ok: true,
+      result: { plugins: [{ id: 'probe', scope: 'project', lifecycle: 'ready' }] }
+    })
+    for (const face of [faces.http, faces.stdio]) {
+      expect(await face('call-operation', request)).toEqual(answer)
+      expect(await face('call-operation', { ...request, input: { folder: '/fremd' } })).toMatchObject({
+        ok: false,
+        reason: 'invalid-input'
+      })
+    }
+  })
+
   it.each(answered)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
     const answers = await Promise.all(
       facesOfOperation(id).map(async (face) => {

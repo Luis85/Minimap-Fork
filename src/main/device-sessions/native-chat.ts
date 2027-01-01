@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 /**
  * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Eine
  * Antwort auf etwas Gezeigtes ist an den Stand gebunden, den das Handy zeigte. Eine Nachricht nicht (remote-control/262):
@@ -10,7 +11,7 @@ import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { chatName } from '../../shared/sessions/native-name'
 import { nativeStatus, openRequests } from '../../shared/sessions/native-session'
-import { archiveTree, startNative, type NativeSessions } from '../sessions'
+import { archiveTree, nativeStarts, type NativeSessions } from '../sessions'
 import type { DeviceMessage, DeviceOrder } from '../ports/device-orders'
 import type { ContextGate } from '../work-contexts'
 import type { remoteArrivals } from './arrivals'
@@ -213,7 +214,7 @@ export function nativeAccess(
     const valid = () => current() && mayOrder(item, approves) && messageVersion(item) === sequence && writable()
     if (!valid()) return enqueue(message)
     if (!resting()) return startWith(message, options, sequence, valid)
-    const resumed = await item.resume()
+    const resumed = await sessionControl.resume('native', item)
     if ('reason' in resumed) return receipt(resumed)
     const version = messageVersion(item)
     const still = () =>
@@ -228,7 +229,7 @@ export function nativeAccess(
   ): Promise<RemoteReceipt> {
     const { request, prompt, attached, items } = message
     const { sessionId } = item.snapshot
-    const started = await startNative(
+    const started = await nativeStarts.send(
       item,
       { sessionId, commandId: request, expectedSequence, options, prompt, ...attachmentsOf(attached ?? {}, items) },
       {

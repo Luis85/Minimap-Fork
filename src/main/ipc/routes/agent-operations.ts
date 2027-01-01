@@ -395,3 +395,26 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
     }
   }
 }
+
+/** Auch das leere Gespräch durchläuft sessions.start. Nur das Fenster kennt den lokalen Ordnerschlüssel. */
+export async function startWindowChat(
+  parts: AgentOperationParts,
+  sender: WindowConnection,
+  windowStart: import('../../ports/session-turns').WindowStart
+) {
+  const caller = windowCaller(parts, sender)
+  if (!caller.environment) return { reason: 'missing' as const }
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    await parts.gate.answer({
+      operation: 'sessions.start',
+      caller,
+      input: { kind: 'native', provider: windowStart.provider },
+      signal: open.signal,
+      windowStart
+    })
+    return windowStart.reply ?? { reason: 'unavailable' as const }
+  } finally {
+    open.dispose()
+  }
+}

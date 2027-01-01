@@ -1,0 +1,142 @@
+import type { NativeFolders } from '../ports/native-folders'
+/** Ein neues Gespräch erst öffnen, wenn der Kern den Start festgehalten hat. */
+import { randomUUID } from 'node:crypto'
+import { parse } from 'valibot'
+import type { AbsolutePath } from '../../shared/brands'
+import { nativeSessionId } from '../../shared/sessions/native-values'
+import type { NativeSnapshot } from '../../shared/sessions/native-session'
+import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import { uncertainStart } from './native-commands'
+import type { Registry } from './native-registry'
+import type { NativeEntry, NativeSeed } from './native-store'
+import type { SessionService } from './session-service'
+
+import type { SessionOwnership, WriterLease } from '../providers'
+type Reply = NativeReply<NativeEntry['conversation']>
+type BoundStart = (
+  ticket: Reservation,
+  root: AbsolutePath,
+  cwd: AbsolutePath,
+  folder: string,
+  provider: NativeAgentProvider,
+  seed?: NativeSeed
+) => Promise<Reply>
+export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
+  return (root: AbsolutePath, cwd: AbsolutePath, folder: string, provider: NativeAgentProvider, seed?: NativeSeed) =>
+    reserveNative(ownership, (ticket) => open(ticket, root, cwd, folder, provider, seed))
+}
+interface Reservation {
+  id: NativeSnapshot['sessionId']
+  request?: string | undefined
+  writer: WriterLease
+}
+
+/** Vor dem ersten Warten reservieren. Nur ein angehängter Chat übernimmt die Reservierung. */
+export async function reserveNative(
+  ownership: SessionOwnership,
+  open: (ticket: Reservation) => Promise<Reply>,
+  request?: string
+): Promise<Reply> {
+  const id = parse(nativeSessionId, randomUUID())
+  const writer = ownership.reserve(id, 'native')
+  if (!writer) return { reason: 'busy' }
+  let attached = false
+  try {
+    const result = await open({ id, writer, request })
+    attached = 'value' in result
+    return result
+  } finally {
+    if (!attached) writer.release(true)
+  }
+}
+interface Opening {
+  ticket: Reservation
+  service: Pick<SessionService, 'commands'> | undefined
+  root: AbsolutePath
+  cwd: AbsolutePath
+  provider: NativeAgentProvider
+  accountId: NativeSnapshot['accountId']
+  parent: NativeSeed['parentLink']
+  all: Registry
+  refusal(): Extract<Reply, { reason: string }> | undefined
+  abandon(provider: NativeAgentProvider, snapshot: NativeSnapshot): Promise<void>
+  register(snapshot: NativeSnapshot): Promise<Reply>
+}
+
+export async function openRegistered({
+  ticket: { id, writer, request },
+  service,
+  root,
+  cwd,
+  provider,
+  accountId,
+  parent,
+  all,
+  refusal,
+  abandon,
+  register
+}: Opening): Promise<Reply> {
+  const start = service?.commands.begin({
+    handle: id,
+    provider: provider.id,
+    account: accountId,
+    kind: 'native',
+    holder: 'core',
+    own: true,
+    place: { environment: root, cwd },
+    origin: { source: 'app', ...(request && { request }), ...(parent && { parent: parent.sessionId }) }
+  })
+  if (start && !('id' in start)) return start
+  async function launch(): Promise<Reply> {
+    const denied = refusal()
+    if (denied) return denied
+    const reply = await provider.open({ sessionId: id, accountId, cwd }, (event) => all.get(id)?.receive(event))
+    if ('reason' in reply) return reply
+    const snapshot = reply.value
+    const late = refusal()
+    if (late || snapshot.accountId !== accountId || snapshot.sessionId !== id || snapshot.providerId !== provider.id) {
+      await abandon(provider, snapshot)
+      return late ?? { reason: 'wrong-session' }
+    }
+    return register(snapshot)
+  }
+  let result: Reply
+  try {
+    result = await launch()
+  } catch (error) {
+    writer.release(true)
+    start?.uncertain()
+    throw error
+  }
+  if ('reason' in result) {
+    if (uncertainStart(result.reason)) {
+      writer.release(true)
+      start?.uncertain()
+    } else service?.commands.remove(id)
+  }
+  return result
+}
+
+export function openInFolder(
+  ownership: SessionOwnership,
+  folders: NativeFolders,
+  open: BoundStart,
+  root: AbsolutePath,
+  provider: NativeAgentProvider,
+  key?: string,
+  request?: string
+) {
+  return reserveNative(
+    ownership,
+    async (ticket) => {
+      const claim = await folders.claim(root, key, false)
+      if ('reason' in claim) return claim
+      try {
+        return await open(ticket, root, claim.value.path, claim.value.key, provider)
+      } finally {
+        claim.value.dispose()
+      }
+    },
+    request
+  )
+}

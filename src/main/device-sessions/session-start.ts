@@ -17,7 +17,7 @@ import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { Connection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
-import { originsOf, startNative, type NativeSessions } from '../sessions'
+import { originsOf, nativeStarts, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { Mentioned } from './mentions'
 import type { PullStart } from './pull-sessions'
@@ -219,15 +219,14 @@ export function sessionStarter({
     watch.enter('agent')
     const { root, request, place, model, effort, profile, images, files } = input
     if (!(await allowed(root)) || !valid()) return { reason: 'closed' as const }
-    const opened = await sessions.open(root, key, instance)
+    const opened = await nativeStarts.open(sessions, root, key, instance)
     if ('reason' in opened) return { reason: refusalOf(opened.reason) }
     const { sessionId, sequence } = opened.value.snapshot
     const found = sessions.find(root, sessionId)
     if ('reason' in found) return { reason: 'failed' as const }
     const item = found.value
     async function drop(reason: RemoteStartRefusal['reason']) {
-      await item.close()
-      sessions.deleteHistory(root, sessionId)
+      await nativeStarts.discard(sessions, item)
       return { reason }
     }
     mark(item, input, origins)
@@ -252,7 +251,7 @@ export function sessionStarter({
     // Ein Start von Hand teilt den Ordner wie am Rechner (ADR 0024); das Handy zeigt vorher, ob dort jemand arbeitet.
     const attended = !(place.kind === 'existing' && place.alone)
     const shared = { gate, current: valid, permission: valid, attended, checkReferences, promptText }
-    const sent = await startNative(item, draft, shared).catch((error: unknown) => {
+    const sent = await nativeStarts.send(item, draft, shared).catch((error: unknown) => {
       const refusal = failed(error, prompt)
       // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).
       return item.entry.conversation.history.some((turn) => turn.commandId === request) ? undefined : refusal

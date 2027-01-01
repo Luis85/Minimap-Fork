@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 /**
  * Das Löschen und Behalten von Sandboxen im Zusammenbau (ADR 0048): Woran Minimap eigene Arbeit in einem Ordner erkennt, wie es sie
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
@@ -15,7 +16,7 @@ import type { Logger } from '../ports/logger'
 import type { RecentEnvironments } from '../ports/recents'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { ProviderRegistry } from '../providers'
-import { stopRunning, type StopDependencies } from '../quit'
+import { type StopDependencies } from '../quit'
 import {
   createSandboxDeletion,
   createSandboxGuard,
@@ -152,7 +153,9 @@ export function sandboxEndings(
         const ended = await Promise.all([
           terminals.closeShellsIn(inside),
           nativeSessions.inFolders.end(inside),
-          ...terminals.directTerminalsIn(inside).map(async (id) => !(await terminals.closeTerminal(id)))
+          ...terminals
+            .directTerminalsIn(inside)
+            .map(async (id) => (await sessionControl.stop('terminal', running().stop, id)).ok)
         ])
         return ended.every(Boolean)
       },
@@ -166,7 +169,7 @@ export function sandboxEndings(
         }
       },
       closeIdle: (inside) => running().nativeSessions.inFolders.closeIdle(inside),
-      stop: async (sessionId) => (await stopRunning(running().stop, sessionId)).ok
+      stop: async (sessionId) => (await sessionControl.stop('terminal', running().stop, sessionId)).ok
     }
   })
 

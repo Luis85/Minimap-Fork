@@ -1,3 +1,4 @@
+import { sessionControl } from './session-control'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
@@ -5,12 +6,12 @@ import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
-import { is, parse } from 'valibot'
+import { is } from 'valibot'
 import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
-import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
+import { openInFolder, openRegistered, reserveNative, linkedStart } from './native-opening'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
@@ -20,7 +21,7 @@ import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { availableDecisions } from './native-recovery'
 import { fileContent } from './native-context'
-import { startNative } from './start-native'
+import { sendNative } from './native-starts'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
@@ -68,7 +69,9 @@ export function createNativeSessions(
   const { registry, active, find, isDeleted, holds } = held
   const unattended = unattendedChats(held.present)
   const deletions = createStateSource()
-  store.clearRest(chatRemains({ remains, register: sessionRegister, providerFor }))
+  store.clearRest(
+    chatRemains({ remains, register: sessionRegister && { forget: sessionRegister.commands.remove }, providerFor })
+  )
 
   const { save, saveAll, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
@@ -108,7 +111,8 @@ export function createNativeSessions(
       index,
       accessOf(entry.conversation.snapshot.providerId),
       observers.notify,
-      sessions
+      sessions,
+      sessionRegister
     )
   const notices = chatNotices(store)
   const overview = nativeOverview(
@@ -193,17 +197,16 @@ export function createNativeSessions(
       .filter((item) => isClaudeInstance(item.snapshot.providerId))
       .map(({ snapshot }) => localId(snapshot.providerId, snapshot.sessionId))
   }
-  async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
+  async function open(
+    root: AbsolutePath,
+    key?: string,
+    providerId = primary.id,
+    request?: string
+  ): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
     if (!accessFor(provider.id)(root, root)) return refusalFor(provider.id)(root, root)
-    const claim = await folders.claim(root, key, false)
-    if ('reason' in claim) return claim
-    try {
-      return await openBound(root, claim.value.path, claim.value.key, provider)
-    } finally {
-      claim.value.dispose()
-    }
+    return openInFolder(ownership, folders, openBound, root, provider, key, request)
   }
 
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
@@ -213,6 +216,7 @@ export function createNativeSessions(
   }
 
   async function openBound(
+    ticket: Parameters<typeof openRegistered>[0]['ticket'],
     root: AbsolutePath,
     cwd: AbsolutePath,
     folder: string,
@@ -230,34 +234,24 @@ export function createNativeSessions(
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
     if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
-    const id = parse(sessionId, randomUUID())
-    const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
-      all.value.get(id)?.receive(event)
-    )
-    if ('reason' in reply) return reply
-    const snapshot = reply.value
-    const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
-    if (refused) {
-      await abandon(provider, snapshot)
-      return refused === 'permission-required' ? refusalFor(provider.id)(root, cwd) : { reason: refused }
-    }
-    return register(all.value, snapshot, root, cwd, folder, provider, seed)
-  }
-
-  function checkBinding(
-    snapshot: NativeSnapshot,
-    id: SessionId,
-    account: NativeSnapshot['accountId'],
-    providerId: NativeSnapshot['providerId'],
-    permitted: boolean
-  ): 'wrong-session' | 'permission-required' | undefined {
-    if (!permitted) return 'permission-required'
-    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
-      return 'wrong-session'
-    return undefined
+    return openRegistered({
+      ticket,
+      service: sessionRegister,
+      root,
+      cwd,
+      provider,
+      accountId: access.accountId,
+      parent: seed?.parentLink,
+      all: all.value,
+      refusal: () =>
+        !allowed(root, cwd) ? refusalFor(provider.id)(root, cwd) : disposed ? { reason: 'wrong-session' } : undefined,
+      abandon,
+      register: (snapshot) => register(ticket.writer, all.value, snapshot, root, cwd, folder, provider, seed)
+    })
   }
 
   async function register(
+    writer: import('../providers').WriterLease,
     all: Registry,
     snapshot: NativeSnapshot,
     root: AbsolutePath,
@@ -280,9 +274,10 @@ export function createNativeSessions(
       accessOf(provider.id),
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
-      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
+      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
+      sessionRegister
     )
-    if (!item.attach(snapshot)) {
+    if (!item.attach(snapshot, writer)) {
       await abandon(provider, snapshot)
       return { reason: 'busy' }
     }
@@ -292,7 +287,7 @@ export function createNativeSessions(
       all.delete(id)
       // Sofort: Das Schließen dauert, und inzwischen versuchte es die Sicherung noch einmal.
       discard(item.entry)
-      await item.close()
+      await sessionControl.stop('native', item)
       await forgetThread(provider, snapshot)
       discard(item.entry)
       item.dispose()
@@ -322,26 +317,28 @@ export function createNativeSessions(
       return { reason: 'invalid-input' }
     const provider = providerFor(snapshot.providerId)
     if (!provider) return { reason: 'unsupported' }
-    const lease = await folders.claim(root, input.folder?.key ?? entry.folder, false)
-    if ('reason' in lease) return lease
-    try {
-      if (lease.value.path !== (input.folder?.path ?? entry.cwd)) return { reason: 'missing-folder' }
-      return await openBound(root, lease.value.path, lease.value.key, provider, {
-        permitted: () => !source.value.running() && source.value.snapshot.sequence === input.sequence,
-        parentLink: { kind: 'fork', id: randomUUID(), sessionId: input.sessionId },
-        accountId: snapshot.accountId,
-        text: input.text,
-        name: input.name
-      })
-    } finally {
-      lease.value.dispose()
-    }
+    return reserveNative(ownership, async (ticket) => {
+      const lease = await folders.claim(root, input.folder?.key ?? entry.folder, false)
+      if ('reason' in lease) return lease
+      try {
+        if (lease.value.path !== (input.folder?.path ?? entry.cwd)) return { reason: 'missing-folder' }
+        return await openBound(ticket, root, lease.value.path, lease.value.key, provider, {
+          permitted: () => !source.value.running() && source.value.snapshot.sequence === input.sequence,
+          parentLink: { kind: 'fork', id: randomUUID(), sessionId: input.sessionId },
+          accountId: snapshot.accountId,
+          text: input.text,
+          name: input.name
+        })
+      } finally {
+        lease.value.dispose()
+      }
+    })
   }
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
   async function stop(root?: AbsolutePath) {
-    await Promise.allSettled(active(root).map((item) => item.stop()))
+    await Promise.allSettled(active(root).map((item) => sessionControl.stop('drain', item)))
   }
   function shutdown() {
     return runningCount() ? stop().then(logs.flush) : logs.flush()
@@ -357,11 +354,11 @@ export function createNativeSessions(
     fileContent,
     async sendTurn(
       root: AbsolutePath,
-      draft: Parameters<typeof startNative>[1],
-      options: Parameters<typeof startNative>[2]
+      draft: Parameters<typeof sendNative>[1],
+      options: Parameters<typeof sendNative>[2]
     ) {
       const found = find(root, draft.sessionId)
-      return 'reason' in found ? found : startNative(found.value, draft, options)
+      return 'reason' in found ? found : sendNative(found.value, draft, options)
     },
     observe: observers.observe,
     review: independentReview(providerFor, files, allowed, promptText, sessionRegister),
@@ -401,7 +398,7 @@ export function createNativeSessions(
     fork,
     saveDraft,
     open,
-    openLinked: openBound,
+    openLinked: linkedStart(ownership, openBound),
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
     relations,

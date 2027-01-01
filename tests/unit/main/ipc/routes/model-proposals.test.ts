@@ -1,7 +1,8 @@
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { createTurns } from '@src/main/ipc/plugins/studio-assistants/turns'
 import { it, expect, vi } from 'vitest'
-import { createSessionRegister, isolatedAssistants } from '@src/main/sessions'
+import { testSessionRegister } from '@tests/fakes/session-service'
+import { isolatedAssistants } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { ideation } from '@src/shared/contract/ideation'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -24,7 +25,7 @@ const entry = {
   fields: [{ title: 'Ende', kind: 'date' }]
 }
 function setup() {
-  const register = createSessionRegister(
+  const register = testSessionRegister(
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: vi.fn() }
   )

@@ -1,3 +1,4 @@
+import { nativeResumption } from './session-decision'
 import { glanceFrom } from './native-glance'
 import { nativeLogin } from './native-login'
 import { followSessionList } from './session-list-stream'
@@ -9,7 +10,6 @@ import type { DeviceAdminOf } from './paired-devices'
 import type { DeviceAdmin } from '../../remote-control'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
-import { createHandoffs, verifyPreview } from '../../sessions'
 import { native, type NativeArchiveReply } from '../../../shared/contract/native'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -19,15 +19,15 @@ import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { NativeSessions, NativeAutomations } from '../../sessions'
-import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
+import { sessionControl, type NativeSessions, type NativeAutomations } from '../../sessions'
+import { createNativeTeam, createNativeMail, nativeStarts, createHandoffs, verifyPreview } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
 import { nativeCommands } from './native-commands'
-import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
+import { sendWindowTurn, startWindowChat, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
@@ -45,6 +45,7 @@ export function routeNative(
   preview?: ChatPreview,
   extensions?: NativeExtensions,
   remote?: RemoteSources & {
+    askStop?: import('../../quit').Quit['askStop'] | undefined
     operations?: AgentOperationParts
     admin: DeviceAdminOf
     terminalAdmin?: DeviceAdmin | undefined
@@ -182,6 +183,7 @@ export function routeNative(
       controls.get(item.snapshot.sessionId) === page &&
       sessions.gitAllowed(item, writing)
   }
+  const resume = nativeResumption(sessions, scopeOf, rootOf, observing, remote?.askStop)
   const nativeRoutes = router.area(native, {
     deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
@@ -261,25 +263,26 @@ export function routeNative(
     open: (input, page) => {
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
-      return within(page, (root) => sessions.open(root, folder, id))
+      return within(page, (root) => {
+        const open = () => nativeStarts.open(sessions, root, folder, id)
+        return remote?.operations
+          ? startWindowChat(remote.operations, page, {
+              provider: id,
+              run: async (target, signal) =>
+                target === root && !signal.aborted && rootOf(page) === root ? open() : missing
+            })
+          : open()
+      })
     },
     resume: (input, page) =>
-      write(page, typeof input === 'string' ? input : input.sessionId, async (item) => {
-        const resumed = typeof input === 'string' ? await item.resume() : await item.resume(input.confirmLost)
-        if ('value' in resumed) sessions.revive(item)
-        return resumed
-      }),
-    // Nur dieser Klick bestätigt eine geänderte Anmeldung; kein Lauf ohne Nutzer ruft ihn (mehrere-konten/20, D22).
-    acceptLogin: (id, page) =>
-      write(page, id, async (item) => {
-        const resumed = await item.acceptLogin()
-        if ('value' in resumed) sessions.revive(item)
-        return resumed
-      }),
+      write(page, typeof input === 'string' ? input : input.sessionId, (item) =>
+        resume(page, item, typeof input !== 'string' && input.confirmLost ? 'verify' : 'resume')
+      ),
+    acceptLogin: (id, page) => write(page, id, (item) => resume(page, item, 'login')),
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        const options: Parameters<typeof startNative>[2] = {
+        const options: Parameters<typeof nativeStarts.send>[2] = {
           gate,
           promptText,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
@@ -289,9 +292,9 @@ export function routeNative(
           ? sendWindowTurn(remote.operations, page, {
               draft: input,
               run: (signal) =>
-                startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
+                nativeStarts.send(item, input, { ...options, current: () => !signal.aborted && options.current() })
             })
-          : startNative(item, input, options)
+          : nativeStarts.send(item, input, options)
       }),
     interrupt: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -305,7 +308,7 @@ export function routeNative(
     answer: (input, page) =>
       write(page, input.sessionId, (item) => (commands ? commands.answer(input, page) : item.answer(input))),
     allowAll: ({ sessionId, on }, page) => write(page, sessionId, async (item) => item.allowAll(on)),
-    close: (id, page) => write(page, id, (item) => item.close()),
+    close: (id, page) => write(page, id, (item) => sessionControl.stop('native', item)),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
     seen({ sessionId, sequence }, page) {
@@ -343,7 +346,8 @@ export function routeNative(
         const launch = launchTransfer ? launchTransfer(page) : undefined
         return transfers.send(item, input, transferGuard(page, item), launch)
       }),
-    fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
+    fork: (input, page) =>
+      write(page, input.sessionId, (item) => nativeStarts.fork(sessions, item.entry.environment, input)),
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
     saveHistory: (id, page) =>
