@@ -26,6 +26,15 @@ Zwei Cloud-Sessions in zwei Konten nehmen sich je ein kleines echtes Ticket und 
 - **Repository:** Anspruch und Lieferung gehen in den Fork. Ins Hauptprojekt überträgt die Main-Factory zusammen mit dem Integration Manager. Wer überträgt, hat nicht selbst gebaut. Vorher prüft der Delivery Manager jede der beiden Lieferungen unabhängig.
 - **Liste:** kosten/14 (Abzweigung erkennt Kopien am Zeitstempel) und whiteboards/14 (sehr tief verschachtelte Gruppen leeren die Seitenleiste), vorgeschlagen von der Inbox und dort vorgemerkt. Bedingungen waren: klein, ohne gemeinsame Datei, außerhalb der Bereiche von Codex, ohne neue Oberfläche, unter Linux vollständig prüfbar.
 
+### Die Liste zum Start
+
+| Arbeit | Nutzen | Anspruch | Hinweis |
+| --- | --- | --- | --- |
+| kosten/14 | Kosten abgezweigter Sessions stimmen | `ticket/kosten-14` | Die erfundene Fixture aus dem ersten Kriterium genügt. Das genannte Transkript liegt auf einem fremden Rechner; verlang keines vom Nutzer. Der Blocker kosten/12 liegt in `main`. |
+| whiteboards/14 | Eine beschädigte Datei leert die Seitenleiste nicht mehr | `ticket/whiteboards-14` | Das zweite Kriterium nennt drei Leser. Miss alle drei. |
+
+Repository ist der Fork. Die Basis, der Commit von `main` nach #472, kommt beim Start dazu.
+
 Die Rollendatei ist das Beispiel aus der Anleitung, mit dieser Aufgabe je Subfactory: „Nimmt das Oberste aus AUFTRAGSLISTE.md und liefert es nach references/factories.md des Skills session-channel.“
 
 ## Der Startprompt
