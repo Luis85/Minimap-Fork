@@ -38,3 +38,13 @@ export async function registerAutopilotRun(
   groups[environment] = [...rows.filter((row) => !row.backend.handles.includes(id)), record]
   await writeFile(file, JSON.stringify(saved))
 }
+
+/** Wie beim Anlegen nur bei geschlossener App. Andere Starts im Profil bleiben erhalten. */
+export async function removeAutopilotRun(runsFile, environment, sessionId) {
+  const file = join(dirname(runsFile), 'session-register.json')
+  const saved = JSON.parse(await readFile(file, 'utf8'))
+  const rows = saved.byEnvironment[environment]
+  if (!rows) return
+  saved.byEnvironment[environment] = rows.filter((row) => !row.backend.handles.includes(sessionId))
+  await writeFile(file, JSON.stringify(saved))
+}

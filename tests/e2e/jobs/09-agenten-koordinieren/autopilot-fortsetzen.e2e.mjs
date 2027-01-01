@@ -6,10 +6,10 @@
 // hält ein Archiveintrag sie aus dem Raster, damit sich kein Terminal an sie hängt.
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { registerAutopilotRun } from '../../support/autopilot-session.mjs'
+import { registerAutopilotRun, removeAutopilotRun } from '../../support/autopilot-session.mjs'
 import { host } from '../../support/driver.mjs'
 import { folderKey } from '../../support/folders.mjs'
-import { byRole, e2eRoot, expect, inPage, test, waitUntil } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, inPage, page, restartApp, test, waitUntil } from '../../support/harness.mjs'
 import { publish } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project, showStartPage, startTitle, expectWindows } from '../../support/shared.mjs'
@@ -98,6 +98,15 @@ async function askInTicket(cwd, state) {
 nordlicht(({ restartAndOpenProject, start }) => {
   test.describe('Agenten koordinieren › Dem Autopilot antworten', () => {
     const state = useStartState()
+
+    // Nach den Anbieterdateien auch den dauerhaften Startbeleg entfernen. Sonst versucht
+    // das nächste Raster, sich an eine Session ohne Anbieter anzuhängen.
+    test.afterEach(async () => {
+      const file = await appFile('autopilot-runs.json')
+      const cwd = await realpath(project)
+      await restartApp({ whileClosed: () => removeAutopilotRun(file, cwd, sessionId) })
+      start.window = page()
+    })
 
     /** Der Weg von der Frage im Ticket bis zur fortgesetzten Session; `archived`: ohne Terminal der App. */
     async function answerRun({ archived }) {
