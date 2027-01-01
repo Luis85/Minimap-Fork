@@ -1,0 +1,45 @@
+{
+  "vorhaben": "Erster Durchlauf mit zwei Cloud-Factories",
+  "rollen": [
+    {
+      "id": "main-factory",
+      "name": "Main-Factory",
+      "aufgabe": "Ordnet die Liste, beantwortet Fragen mit dem Nutzer, nimmt ab und mergt mit seinem Ja. Baut nicht.",
+      "leitung": true,
+      "anlaufstelle": true
+    },
+    {
+      "id": "factory-a",
+      "name": "Factory A",
+      "aufgabe": "Nimmt das Oberste aus AUFTRAGSLISTE.md und liefert es nach references/factories.md des Skills session-channel. Ein Ticket, dann Schluss. Mergt nicht.",
+      "factory": true
+    },
+    {
+      "id": "factory-b",
+      "name": "Factory B",
+      "aufgabe": "Nimmt das Oberste aus AUFTRAGSLISTE.md und liefert es nach references/factories.md des Skills session-channel. Ein Ticket, dann Schluss. Mergt nicht.",
+      "factory": true
+    }
+  ],
+  "dokumente": [
+    {
+      "name": "AUFTRAGSLISTE.md",
+      "besitzer": "main-factory",
+      "zweck": "Was als Nächstes dran ist, das Oberste zuerst."
+    },
+    {
+      "name": "JOURNAL-FACTORY-A.md",
+      "besitzer": "factory-a",
+      "zweck": "Verlauf der Factory A."
+    },
+    {
+      "name": "JOURNAL-FACTORY-B.md",
+      "besitzer": "factory-b",
+      "zweck": "Verlauf der Factory B."
+    }
+  ],
+  "repo": "https://github.com/Luis85/Minimap-Fork",
+  "branch": "factory-durchlauf",
+  "version": "1.5",
+  "format": 1
+}
