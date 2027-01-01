@@ -113,10 +113,6 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         yield refusal(turnRefusal(prompt), signal)
         return
       }
-      if (mayStart && !(await mayStart())) {
-        yield refusal('permission-required', signal)
-        return
-      }
       const values = antigravityTurnValues(input, now())
       const request = {
         values,
@@ -124,7 +120,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         input: prompt,
         ...(deps.environment && { env: deps.environment() })
       }
-      yield* new GeminiTurnOutput(input).streamCliTurn(calls, request, signal)
+      yield* new GeminiTurnOutput(input).streamCliTurn(calls, request, signal, mayStart)
     }
   }
 }
