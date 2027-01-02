@@ -38,14 +38,19 @@ function combine(saved: string, input: string) {
 
 export function prPrompts() {
   const { restorePrompt, savePrompt } = prPromptQueue(readPrompt, writePrompt)
-  async function readPrompt(draft: PrPrompt) {
-    if (draft.revision) return true
+  async function readSaved(draft: PrPrompt) {
     const saved = await readInTime(() => api.native.composerDraft({ composer: draft.composer }), 10_000)
     if (!saved || 'reason' in saved) {
       draft.error = 'draftRead'
-      return false
+      return
     }
     if (draft.error === 'draftRead') draft.error = undefined
+    return saved
+  }
+  async function readPrompt(draft: PrPrompt) {
+    if (draft.revision) return true
+    const saved = await readSaved(draft)
+    if (!saved) return false
     if (saved.value) {
       const text = saved.value.text
       if (saved.value.dispatchUnclear) warnUnclear(draft, text)
@@ -62,8 +67,8 @@ export function prPrompts() {
   }
   async function stillPresent(draft: PrPrompt, text: string) {
     // Ein zuvor gescheitertes Löschen holt der Kern erst bei der nächsten Abfrage nach.
-    const current = await api.native.composerDraft({ composer: draft.composer })
-    if ('reason' in current || draft.prompt !== text) return false
+    const current = await readSaved(draft)
+    if (!current || draft.prompt !== text) return false
     if (!current.value) draft.error = 'alreadySent'
     else if (current.value.revision !== draft.revision) draft.error = 'draftConflict'
     else if (current.value.dispatchUnclear) return warnUnclear(draft, text)
@@ -79,8 +84,9 @@ export function prPrompts() {
     if ('reason' in saved && saved.reason === 'busy' && previous) {
       // Der Kern kann beim Start die geladene Fassung entfernt haben. Nur neue
       // Eingabe einmal sichern, und nur solange der Platz wirklich leer ist.
-      const current = await api.native.composerDraft({ composer })
-      if ('reason' in current || current.value || draft.prompt !== text) return saved
+      const current = await readSaved(draft)
+      if (!current) return
+      if (current.value || draft.prompt !== text) return saved
       return write(null)
     }
     return saved
@@ -93,6 +99,7 @@ export function prPrompts() {
     if (draft.savedPrompt?.trim() === text.trim()) return !submitting || stillPresent(draft, text)
     const revision = crypto.randomUUID()
     const saved = await storePrompt(draft, text, revision)
+    if (!saved) return false
     // Der Start hat einen eigenen dauerhaften Beleg. Eine konkurrierende Fassung bleibt gesperrt.
     if ('reason' in saved) {
       if (saved.reason === 'busy') draft.error = 'draftConflict'

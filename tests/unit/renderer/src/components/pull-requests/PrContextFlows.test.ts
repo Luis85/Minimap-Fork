@@ -1,3 +1,5 @@
+import { deferred } from '@tests/support/deferred'
+import { usePersonalTargetStore } from '@src/renderer/src/stores/personal-target'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { requestClient } from '@src/renderer/src/pull-requests/client'
 import { mount, flushPromises } from '@vue/test-utils'
@@ -324,4 +326,33 @@ describe('Review und Weiterarbeit am Arbeitsstand', () => {
     expect(wrapper.find('pre').exists()).toBe(false)
     wrapper.unmount()
   })
+})
+
+it('prüft den Text auch nach der Rückfrage zur persönlichen Arbeitskopie erneut', async () => {
+  const options = mountOptions()
+  const read = deferred<void>()
+  const target = deferred<void>()
+  const personal = usePersonalTargetStore()
+  vi.spyOn(personal, 'isPersonal').mockReturnValue(true)
+  vi.spyOn(personal, 'destination').mockImplementation(async () => {
+    await target.promise
+    return { path: '/csv', contextId: id }
+  })
+  const submit = vi.spyOn(usePrDraftsStore(), 'submit').mockResolvedValue(undefined)
+  fakeApi().answer(contract.native.composerDraft, async () => {
+    await read.promise
+    return { value: { text: 'Alt', revision: 'A', quote: '', items: [], references: [] } }
+  })
+  const wrapper = mount(PrComposer, { ...options, props: { pr: csv } })
+  await wrapper.get('textarea').setValue('Neu')
+  await wrapper.get('form').trigger('submit')
+  expect(personal.destination).toHaveBeenCalledWith('/csv')
+  read.resolve()
+  await flushPromises()
+  target.resolve()
+  await flushPromises()
+  expect(submit).not.toHaveBeenCalled()
+  expect(wrapper.get('[role=alert]').text()).toContain('Prüfe ihn')
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Alt\n\nNeu')
+  wrapper.unmount()
 })

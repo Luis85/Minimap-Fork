@@ -239,3 +239,27 @@ it('beendet das Warten, ignoriert eine späte Antwort und liest beim nächsten K
     vi.useRealTimers()
   }
 })
+
+it.each([false, true])('begrenzt auch die Folgeabfrage beim Versand (neue Eingabe %s)', async (edited) => {
+  const { api, draft, store } = await reloaded()
+  if (edited) draft.prompt = 'Neue Eingabe'
+  const gate = deferred<void>()
+  api.answer(contract.native.composerDraft, async ({ change }) => {
+    if (change) return { reason: 'busy' }
+    await gate.promise
+    return { value: null }
+  })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    const sending = store.submit('new:', { fields })
+    await vi.advanceTimersByTimeAsync(10_001)
+    expect(draft.busy).toBe(false)
+    await sending
+    expect(draft.error).toBe('draftRead')
+    expect(api.native.open).not.toHaveBeenCalled()
+    expect(draft.prompt).toBe(edited ? 'Neue Eingabe' : original.text)
+  } finally {
+    gate.resolve()
+    vi.useRealTimers()
+  }
+})

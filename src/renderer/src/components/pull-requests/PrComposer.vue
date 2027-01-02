@@ -117,7 +117,13 @@ async function readyToSend() {
 }
 async function send() {
   const submitting = key.value
-  if (!(await readyToSend()) || submitting !== key.value || !canSend.value) return
+  const current = draft.value
+  const text = current.prompt
+  if (!(await readyToSend()) || current !== draft.value || submitting !== key.value || !canSend.value) return
+  if (text !== current.prompt) {
+    current.error = 'promptChanged'
+    return
+  }
   const result = await drafts.submit(key.value, {
     contextId: contextIdForSubmit.value,
     pr: props.pr,
