@@ -40,3 +40,40 @@ it('liest denselben Analysestand per CLI und MCP, Vorschauen nur im freigegebene
     reason: 'previews-not-shared'
   })
 })
+
+it('liest denselben Stand über die MCP-Operationen und lehnt die fremde Umgebung ab', async () => {
+  const folder = project()
+  const other = project()
+  const { mcp } = await serveFolders([folder, other], { level: 'see' })
+  const client = mcp(folder)
+  const info = await client('analytics.describe')
+  expect(info.result).toMatchObject({
+    schema: 'minimap.tool-dataset.v1',
+    sections: expect.arrayContaining(['calls', 'agents', 'spans', 'searches'])
+  })
+  const fixed = await client('analytics.snapshot', { range: 7 })
+  expect(fixed.ok).toBe(true)
+  const snapshot = fixed.result['snapshot']
+  expect(snapshot).toMatch(/^[a-f0-9]{64}$/)
+  for (const section of ['calls', 'agents', 'spans', 'searches', 'sessions', 'daily']) {
+    expect(await client('analytics.read', { section, snapshot, range: 7 })).toMatchObject({
+      ok: true,
+      result: { section, snapshot, retentionDays: 30 }
+    })
+  }
+  expect(await client('analytics.read', { section: 'previews', snapshot, range: 7 })).toMatchObject({
+    reason: 'previews-not-shared'
+  })
+  expect(await mcp(other)('analytics.read', { section: 'calls', range: 7, snapshot })).toMatchObject({
+    reason: 'stale-snapshot'
+  })
+  const call = 'b'.repeat(64)
+  expect(await client('catalog.at', { call, range: 7, snapshot })).toMatchObject({
+    ok: true,
+    result: { call, snapshot }
+  })
+  expect(await client('analytics.trace', { call, range: 7, snapshot })).toMatchObject({
+    ok: true,
+    result: { rows: [], snapshot }
+  })
+})
