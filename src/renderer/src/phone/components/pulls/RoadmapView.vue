@@ -57,7 +57,7 @@ const nextStats = computed(() => release.value && stats(release.value))
 const releaseHint = computed(() => release.value && progressHint(release.value))
 const pickedProgress = computed(() => {
   const item = picked.value?.item
-  if (!item) return
+  if (!item) return undefined
   const labels = words.value
   const counted = item === release.value ? nextStats.value : stats(item)
   if (counted)
