@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Explorer. */
+import type { ExplorerListing } from '../explorer'
 import * as v from 'valibot'
 import { targetOutput, checkedPaths, checkedFiles, listing } from '../file-list-schemas'
 export { MAX_CHECKED_FILES } from '../file-list-schemas'
@@ -44,7 +45,7 @@ export const explorer = {
     in: v.pipe(v.array(entry), v.maxLength(MAX_SHOWN_FOLDERS)),
     reads: true
   }),
-  listing: event('explorer.listing', listing, { role: 'state' }),
+  listing: event('explorer.listing', schemaOf<ExplorerListing>()(listing), { role: 'state' }),
   /**
    * Zeigt das Rechtsklick-Menü einer Datei oder eines Ordners, auch für die
    * Kopfzeile der Vorschau. `canInsert`: „In Session einfügen“ ist wählbar.

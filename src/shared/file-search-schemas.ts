@@ -1,38 +1,32 @@
-import type { FileSearchChunk } from './explorer'
-import { TEXT_SEARCH_FAILURES, TEXT_SEARCH_LIMITS, type TextSearchChunk } from './text-search'
+import { TEXT_SEARCH_FAILURES, TEXT_SEARCH_LIMITS } from './text-search'
 import * as v from 'valibot'
-import { schemaOf } from './schema-of'
 import { entry, requestId } from './file-values'
 
-export const fileSearchChunk = schemaOf<FileSearchChunk>()(
-  v.object({
-    searchId: v.number(),
-    files: v.array(v.string()),
-    done: v.boolean(),
-    truncated: v.boolean(),
-    unreadable: v.number()
-  })
-)
+export const fileSearchChunk = v.object({
+  searchId: v.number(),
+  files: v.array(v.string()),
+  done: v.boolean(),
+  truncated: v.boolean(),
+  unreadable: v.number()
+})
 
 const textRange = v.object({ start: v.number(), end: v.number() })
 
-export const textSearchChunk = schemaOf<TextSearchChunk>()(
-  v.object({
-    searchId: v.number(),
-    matches: v.array(
-      v.object({
-        path: v.string(),
-        line: v.number(),
-        column: v.number(),
-        text: v.string(),
-        ranges: v.array(textRange)
-      })
-    ),
-    done: v.boolean(),
-    truncated: v.boolean(),
-    failure: v.optional(v.picklist(TEXT_SEARCH_FAILURES))
-  })
-)
+export const textSearchChunk = v.object({
+  searchId: v.number(),
+  matches: v.array(
+    v.object({
+      path: v.string(),
+      line: v.number(),
+      column: v.number(),
+      text: v.string(),
+      ranges: v.array(textRange)
+    })
+  ),
+  done: v.boolean(),
+  truncated: v.boolean(),
+  failure: v.optional(v.picklist(TEXT_SEARCH_FAILURES))
+})
 
 export const textSearchStart = v.object({
   searchId: requestId,

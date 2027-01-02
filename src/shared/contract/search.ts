@@ -1,5 +1,7 @@
 /** Vertrag für den Bereich Suche. */
-import { event, message, none, request } from './define'
+import type { FileSearchChunk } from '../explorer'
+import type { TextSearchChunk } from '../text-search'
+import { event, message, none, request, schemaOf } from './define'
 import { filledEntry, requestId } from './values'
 import {
   fileSearchChunk,
@@ -32,7 +34,7 @@ export const search = {
    */
   start: message('search.start', { in: requestId, reads: true }),
   stop: message('search.stop', { in: none, reads: true }),
-  files: event('search.files', fileSearchChunk, { role: 'stream' }),
+  files: event('search.files', schemaOf<FileSearchChunk>()(fileSearchChunk), { role: 'stream' }),
   /**
    * Durchsucht die Inhalte der Dateien der Umgebung (suche/06). Die Treffer
    * kommen in Stücken über `text`, darum vorher dort anmelden. Eine frühere
@@ -40,5 +42,5 @@ export const search = {
    */
   textStart: message('search.text-start', { in: textSearchStart, reads: true }),
   textStop: message('search.text-stop', { in: none, reads: true }),
-  text: event('search.text', textSearchChunk, { role: 'stream' })
+  text: event('search.text', schemaOf<TextSearchChunk>()(textSearchChunk), { role: 'stream' })
 }
