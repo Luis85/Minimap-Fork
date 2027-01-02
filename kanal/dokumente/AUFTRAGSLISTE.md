@@ -29,7 +29,8 @@ Stand 02.01.2027, 15:00 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 | --- | --- | --- |
 | remote-control/570 (Factory-Ziel) | Nacharbeit auf ticket/remote-control-570-nacharbeit, 436313d48e, zweimal unabhängig geprüft, inhaltlich frei. Fork #66 zieht nach Fork #56 nach, dann voller Lauf und leitung | Cloud Factory |
 | workflow-board/103 | Branch ticket/workflow-board-103 auf 712bf6457c, von leitung inhaltlich frei. PR und voller Lauf nach Fork #30 | Cloud Factory |
-| remote-control/568 | Branch ticket/remote-control-568 auf bd16b4c1a1, nachgebessert, bei leitung. PR nach Fork #30 | Cloud Factory |
+| remote-control/568 | Branch ticket/remote-control-568 auf bd16b4c1a1, von leitung inhaltlich frei. PR und voller Lauf nach Fork #30 | Cloud Factory |
+| remote-control/580 (doppelter Start einer Handy-Nachricht nach einer Titeländerung) | Branch ticket/remote-control-580, baut auf 568 auf, seit 02.01., 15:05 UTC | Cloud Factory |
 | testarchitektur/131 | Branch ticket/testarchitektur-131 auf 920bfad43a, von leitung inhaltlich frei, beide Hinweise eingebaut. PR nach Fork #30 | Cloud Factory |
 | testarchitektur/127 | Fork #63 auf d71b05e049, von leitung inhaltlich frei. Nach Fork #30: voller Lauf mit macOS, dann das Ja des Nutzers | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
