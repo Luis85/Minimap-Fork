@@ -153,7 +153,9 @@ Der Reiter **Inbox** zeigt die Unterhaltungen mit den Agenten der offenen Projek
 ## Agenten auf dem Handy
 
 **Einstellungen → Agenten** nennt die Agenten je Projekt. Das Plus legt einen an, auf Wunsch aus einer Vorlage; ein Tipp öffnet einen zum Ändern. Beides braucht beide Rechte des Geräts.
-**Profilbild** zeigt standardmäßig die Initialen. Hast du am Rechner ein Symbol hinterlegt, siehst du dort dieses Symbol. Wähle im Agentenprofil am Handy oder Rechner eines von neun Bildern oder öffne **Bild auswählen** für ein eigenes Foto (JPG, PNG oder WebP bis 10 MB). Minimap speichert einen kleinen quadratischen Ausschnitt ohne Aufnahmedaten in der Profildatei. Wer das Projekt lesen kann, kann auch das Bild sehen. Mit **Initialen** entfernst du es wieder. Eine reine Bildänderung lässt die Freigabe des Agenten bestehen. Das Handy lädt eigene Bilder bei Bedarf und behält sie für weitere Ansichten im Speicher, bis du die Seite neu lädst oder der Zwischenspeicher voll ist.
+**Profilbild** zeigt standardmäßig die Initialen. Hast du am Rechner ein Symbol hinterlegt, siehst du dort dieses Symbol. Wähle im Agentenprofil am Handy oder Rechner eines von neun Bildern oder öffne **Bild auswählen** für ein eigenes Foto (JPG, PNG oder WebP bis 10 MB). Minimap speichert einen kleinen quadratischen Ausschnitt ohne Aufnahmedaten in der Profildatei. Wer das Projekt lesen kann, kann auch das Bild sehen. Mit **Initialen** entfernst du es wieder. Eine reine Bildänderung lässt die Freigabe des Agenten bestehen. Das Handy zeigt die Liste sofort und lädt eigene Bilder nach. Beim Abmelden oder Neuladen leert es den Bildspeicher.
+
+Kennt deine Version ein Bild noch nicht, siehst du die Initialen oder das gespeicherte Symbol. Wenn du nur die Beschreibung änderst, bleibt das Bild im Projekt erhalten. Mit **Initialen** entfernst du auch ein unbekanntes Bild.
 
 
 - Gespeichert wird gegen die gelesene Fassung. Hat inzwischen jemand anderes das Profil geändert, bleibt dein Entwurf stehen, bis du **Neu laden** wählst.

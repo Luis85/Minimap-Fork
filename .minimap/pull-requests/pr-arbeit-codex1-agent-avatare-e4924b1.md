@@ -54,8 +54,8 @@ Das Bild steht im Projektprofil und ist für Personen mit Lesezugriff sichtbar. 
 <details>
 <summary>Für Reviewer</summary>
 
-- Unbekannte Bilder blenden weder das Profil noch die Rolle aus. Vor der Anzeige prüft Minimap die JPEG-Maße.
-- Das Handy lädt eigene Bilder über die freigegebene Liste nach und behält sie je Verbindung im Speicher.
+- Unbekannte Bilder bleiben beim Bearbeiten erhalten, bis jemand ein anderes Bild oder bewusst die Initialen wählt. Vor der Anzeige prüft Minimap die JPEG-Maße.
+- Das Handy zeigt Listen sofort, lädt Fotos mit den Leserechten der Liste nach und leert den Bildspeicher beim Abmelden.
 - Beide Oberflächen verwenden dieselbe Bildauswahl. Vorhandene lokale Symbole bleiben erhalten.
 - Fotos bis 10 MiB werden lokal quadratisch zugeschnitten und ohne EXIF als JPEG mit maximal 12 KiB einschließlich Datenpräfix gespeichert.
 - Während der Umwandlung wartet das Speichern. Eine spätere Auswahl hat Vorrang.
