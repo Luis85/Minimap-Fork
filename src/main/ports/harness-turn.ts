@@ -108,6 +108,9 @@ export function harnessTurn(
           case 'permission-required':
             failure = 'access'
             break
+          case 'usage':
+            break
+          case 'result':
           case 'text-delta':
             wait?.finish()
             break

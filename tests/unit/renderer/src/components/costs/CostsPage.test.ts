@@ -362,3 +362,18 @@ describe('Lokale Aufrufvorschauen', () => {
     expect(api.costs.setToolDetails).toHaveBeenCalledTimes(1)
   })
 })
+
+it('setzt die technische Frist je Umgebung unabhängig von der Vorschaufreigabe', async () => {
+  const { wrapper, api } = await mountPage(folderData({ callRetentionDays: 90 }), 'en')
+  api.answer(contract.costs.setCallRetention, () => true)
+  await wrapper.get('.tool-analysis h2 button').trigger('click')
+  await flushPromises()
+  const form = wrapper.get('.cost-retention')
+  expect(form.get('input[type="number"]').element).toHaveProperty('value', '90')
+  await form.get('input[type="checkbox"]').setValue(true)
+  await form.trigger('submit')
+  await flushPromises()
+  expect(api.costs.setCallRetention).toHaveBeenCalledWith({ days: 'all' })
+  expect(api.costs.setToolDetails).not.toHaveBeenCalled()
+  expect(form.text()).toContain('Saved')
+})
