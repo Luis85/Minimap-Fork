@@ -1,3 +1,5 @@
+import * as v from 'valibot'
+import { routineRow } from '@src/shared/remote/routines'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ProfileDocument } from '@src/main/ports/profile-document'
 import { deferred } from '@tests/support/deferred'
@@ -120,5 +122,72 @@ it('verbraucht den Tag auch bei zurückgestellter Uhr nur einmal', async () => {
     await vi.advanceTimersByTimeAsync(17000)
   }
   expect(f.prompts).toHaveLength(2)
+  f.service.dispose()
+})
+
+it('widerruft auch den manuellen Start eines zweiten Geräts und behält die Bindung beim Umschalten', async () => {
+  let second = true
+  let change = () => {}
+  const answer = deferred<string>()
+  let signal: AbortSignal | undefined
+  const f = await setup(config, {
+    devices: {
+      list: () => ['phone', ...(second ? ['second'] : [])].map((id) => ({ id, start: true, control: true })),
+      onChange: (listener) => {
+        change = listener
+        return () => {}
+      }
+    },
+    readRoutineReply: async (_turns, _input, stop) => {
+      signal = stop
+      return answer.promise
+    }
+  })
+  await f.service.order(root, { kind: 'run', ...f.target }, () => true, 'second')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(signal?.aborted).toBe(false)
+  second = false
+  change()
+  expect(signal?.aborted).toBe(true)
+  answer.resolve('Late')
+  await vi.advanceTimersByTimeAsync(1)
+  second = true
+  const paused = first(await f.service.order(root, { kind: 'toggle', ...f.target }, () => true, 'second'))
+  const enabled = first(
+    await f.service.order(root, { kind: 'toggle', id: paused.id, revision: paused.revision }, () => true, 'second')
+  )
+  expect(enabled.config.enabled).toBe(true)
+  second = false
+  change()
+  expect(first(await f.service.order(root, { kind: 'list' })).config.enabled).toBe(true)
+  f.service.dispose()
+})
+
+it('gibt den Ordner bei blockiertem ersten Profilzugriff nach dem Zeitlimit frei', async () => {
+  const dispose = vi.fn()
+  const f = await setup(
+    { ...config, agent: 'worker', capabilityProfile: 'workspace' },
+    {
+      folders: { claimWriter: async () => ({ value: { dispose } }) },
+      agents: () => ({ read: () => new Promise(() => {}) })
+    }
+  )
+  f.ticket(root)
+  await vi.advanceTimersByTimeAsync(600001)
+  expect(dispose).toHaveBeenCalledOnce()
+  expect((await f.latest())?.status).toBe('interrupted')
+  f.service.dispose()
+})
+
+it('sperrt einen alten Leser ohne Geräteschutz und hält die Bindung aus der Antwort heraus', async () => {
+  const file = memory()
+  const f = await setup(config, { file })
+  const saved = file.read()
+  if (!saved.ok) throw Error('Datei fehlt')
+  const previous = v.object({ rows: v.array(routineRow) })
+  expect(v.safeParse(previous, saved.value).success).toBe(false)
+  const reply = await f.service.order(root, { kind: 'list' })
+  expect(v.safeParse(previous, reply).success).toBe(true)
+  expect(JSON.stringify(reply)).not.toContain('phone')
   f.service.dispose()
 })
