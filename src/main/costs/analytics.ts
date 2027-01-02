@@ -137,24 +137,38 @@ export function createAnalyticsRead(parts: Parts): AnalyticsRead {
     if (!stand || stand.key !== key) return { reason: 'stale-snapshot' }
     if (stand.data.callCoverage.retentionDays !== parts.profile.callRetentionDays(root))
       return { reason: 'stale-snapshot' }
-    const snapshot = input.snapshot ?? fingerprint([key, stand.data, stand.hashes])
-    if (!input.snapshot) {
-      stands.delete(snapshot)
-      if (stands.size >= 8) stands.delete(stands.keys().next().value ?? '')
-      stands.set(snapshot, stand)
-    }
-    const { today, timeZone } = stand.data.period
-    if (input.section === 'previews') {
-      if (!parts.profile.recordings()[root]?.shared) return { reason: 'previews-not-shared' }
-      const restored = restore(stand, parts.profile, root, filter)
-      if (!restored) return { reason: 'stale-snapshot' }
-      return page(input, snapshot, { today, timeZone, ...restored })
-    }
-    const rows = input.searchId
-      ? stand.data.searches.filter((call) => call.id === input.searchId)
-      : input.trace
-        ? related(stand.data.calls, input.trace)
-        : stand.data[input.section]
-    return page(input, snapshot, { today, timeZone, rows, retentionDays: stand.data.callCoverage.retentionDays })
+    const snapshot = input.snapshot ?? remember(stands, stand)
+    return readStand(parts, root, input, stand, snapshot, filter)
   }
+}
+
+function remember(stands: Map<string, Stand>, stand: Stand) {
+  const snapshot = fingerprint([stand.key, stand.data, stand.hashes])
+  stands.delete(snapshot)
+  if (stands.size >= 8) stands.delete(stands.keys().next().value ?? '')
+  stands.set(snapshot, stand)
+  return snapshot
+}
+
+function readStand(
+  parts: Parts,
+  root: AbsolutePath,
+  input: Parameters<AnalyticsRead>[1],
+  stand: Stand,
+  snapshot: string,
+  filter: ToolDatasetSelection
+): Awaited<ReturnType<AnalyticsRead>> {
+  const { today, timeZone } = stand.data.period
+  if (input.section === 'previews') {
+    if (!parts.profile.recordings()[root]?.shared) return { reason: 'previews-not-shared' }
+    const restored = restore(stand, parts.profile, root, filter)
+    if (!restored) return { reason: 'stale-snapshot' }
+    return page(input, snapshot, { today, timeZone, ...restored })
+  }
+  const rows = input.searchId
+    ? stand.data.searches.filter((call) => call.id === input.searchId)
+    : input.trace
+      ? related(stand.data.calls, input.trace)
+      : stand.data[input.section]
+  return page(input, snapshot, { today, timeZone, rows, retentionDays: stand.data.callCoverage.retentionDays })
 }

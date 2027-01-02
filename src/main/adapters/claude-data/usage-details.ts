@@ -122,15 +122,7 @@ function collector(
     const at = toolInstant(facts.timestamp)
     const { content, model, id } = line.output.message
     if (line.output.type === 'user') {
-      const reported = content.length === 1 ? line.output.toolUseResult?.durationMs : undefined
-      for (const block of content) {
-        const call = takeResult(calls, block, at, reported)
-        const agent = line.output.toolUseResult?.agentId
-        if (links && agent && content.length === 1 && call && (call.name === 'Agent' || call.name === 'Task')) {
-          call.task = call.id
-          links.set(usageFileKey(sessionId, agent), { parent: source.file, task: call.id })
-        }
-      }
+      collectResults(source, calls, links, line.output, at)
     } else if (at !== undefined && at >= since) {
       const origin = {
         sessionId,
@@ -140,6 +132,25 @@ function collector(
         ...(model && { model })
       }
       for (const block of content) takeCall(calls, block, origin)
+    }
+  }
+}
+
+function collectResults(
+  source: Source,
+  calls: Map<string, RawToolDetail>,
+  links: AgentLinks | undefined,
+  line: v.InferOutput<typeof message>,
+  at: number | undefined
+) {
+  const { content } = line.message
+  const reported = content.length === 1 ? line.toolUseResult?.durationMs : undefined
+  for (const block of content) {
+    const call = takeResult(calls, block, at, reported)
+    const agent = line.toolUseResult?.agentId
+    if (links && agent && content.length === 1 && call && (call.name === 'Agent' || call.name === 'Task')) {
+      call.task = call.id
+      links.set(usageFileKey(source.sessionId, agent), { parent: source.file, task: call.id })
     }
   }
 }
