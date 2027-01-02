@@ -8,8 +8,8 @@ import { SESSION_SERVER_PREFIX } from '../../shared/agent-api/session-server'
 import type { RawToolDetail } from '../../shared/costs/tool-details'
 import { parsedOr } from '../../shared/util/lenient'
 
-const tools = new Set([SESSION_SERVER_PREFIX + 'search-catalog', SESSION_SERVER_PREFIX + 'catalog-search'])
-const known = new Set<string>(AGENT_OPERATIONS.map(({ id }) => id))
+const tools = [SESSION_SERVER_PREFIX + 'search-catalog', SESSION_SERVER_PREFIX + 'catalog-search']
+const known: readonly string[] = AGENT_OPERATIONS.map(({ id }) => id)
 // Die Suche gibt höchstens 128 KiB mit Schemas aus. Platz für weitere Kennungen und die JSON-Hülle lassen.
 const json = v.pipe(v.string(), v.maxLength(512 * 1024), v.parseJson())
 const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))
@@ -72,9 +72,9 @@ function fromBlocks(content: unknown) {
  * ihre Kennungen dürfen wie Beschreibungen und Schemas nicht in die Trefferliste.
  */
 export function catalogResult(raw: RawToolDetail): { hits: string[]; total: number } | undefined {
-  if (!tools.has(raw.name) || raw.status === 'failed') return undefined
+  if (!tools.includes(raw.name) || raw.status === 'failed') return undefined
   const catalog = response(raw.result)
   if (!catalog) return undefined
   const ids = [...catalog.operations.map(({ id }) => id), ...catalog.more]
-  return { hits: ids.filter((id) => known.has(id)).slice(0, 50), total: ids.length }
+  return { hits: ids.filter((id) => known.includes(id)).slice(0, 50), total: ids.length }
 }

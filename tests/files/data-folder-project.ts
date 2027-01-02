@@ -1,4 +1,7 @@
 /** Bibliothek und Produktmodell für die Probe des Datenordners, so geschrieben, wie die App es tut. */
+import * as v from 'valibot'
+import { checkoutState } from '../../src/shared/git/checkout-ids'
+import { CHECKOUT_STATES, UPSTREAM_STATES } from '../../src/shared/git/checkout-facts'
 import { createEcsModel } from '../../src/main/studio'
 import { createWorkflowLibrary } from '../../src/main/workflows'
 import { absolutePath } from '../../src/shared/brands'
@@ -28,3 +31,11 @@ export async function modelStand({ environment, files }: DataFolderWorld) {
   }).read(environment)
   return 'reason' in read ? null : read.expected
 }
+
+export const CHECKOUT = v.parse(checkoutState, {
+  checkout: 'c'.repeat(64),
+  branch: SECRET_NAME,
+  head: null,
+  status: CHECKOUT_STATES[0],
+  upstream: UPSTREAM_STATES[0]
+})
