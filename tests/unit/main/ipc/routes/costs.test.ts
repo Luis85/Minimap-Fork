@@ -267,6 +267,28 @@ describe('Abo der Ansicht „Kosten“', () => {
   })
 })
 
+describe('„JSON exportieren“', () => {
+  const input = { text: JSON.stringify({ daily: [] }) }
+
+  it('fragt über dem richtigen Fenster und schreibt nur an den gewählten Ort', async () => {
+    const { route, system } = setUp()
+    const page = fakePage(1)
+    system.dialog.chooseSaveFile.mockResolvedValue('/ziel/auswahl.json')
+    expect(await route.call(costs.exportTools, input, page)).toEqual({ kind: 'saved' })
+    expect(system.dialog.chooseSaveFile).toHaveBeenCalledWith(page, {
+      suggestedName: expect.stringMatching(/^werkzeuge-\d{4}-\d{2}-\d{2}\.json$/),
+      extension: 'json'
+    })
+    expect(system.dialog.writeChosenFile).toHaveBeenCalledWith('/ziel/auswahl.json', input.text)
+  })
+
+  it('schreibt bei Abbruch nichts', async () => {
+    const { route, system } = setUp()
+    expect(await route.call(costs.exportTools, input, fakePage(1))).toEqual({ kind: 'cancelled' })
+    expect(system.dialog.writeChosenFile).not.toHaveBeenCalled()
+  })
+})
+
 describe('„CSV exportieren“', () => {
   const csv = { suggestedName: 'kosten-minimap', text: 'session,tokens\na,110\n' }
 

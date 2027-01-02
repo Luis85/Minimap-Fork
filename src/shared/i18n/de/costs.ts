@@ -14,6 +14,14 @@ export const costs = {
     team: (machines: number) => `Sessions des Teams (${machines} Rechner)`,
     customPrices: 'eigene Preise'
   },
+  toolExport: {
+    button: 'JSON exportieren',
+    include: 'Vorschauen einschließen',
+    warning:
+      'Die Datei enthält die aktuelle Auswahl und kann vertrauliche Daten enthalten. Beim Löschen der Vorschauen bleibt die Datei erhalten.',
+    fileName: (day: string) => `werkzeuge-${day}.json`,
+    saved: 'JSON gespeichert.'
+  },
   details: {
     title: 'Eingaben und Ergebnisse',
     disabled: 'Speicherung aus',

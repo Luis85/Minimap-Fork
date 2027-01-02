@@ -32,6 +32,7 @@ export function routeCosts(
     saveTeamSnapshot: (_input, sender) => requests.saveTeamSnapshot(sender),
     machineLabel: () => requests.machineLabel(),
     renameMachine: ({ label }) => requests.renameMachine(label),
+    exportTools: (input, sender) => requests.exportTools(sender, input),
     exportCsv: (input, sender) => requests.exportCsv(sender, input)
   })
   return {

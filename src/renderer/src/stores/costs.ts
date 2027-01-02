@@ -162,6 +162,7 @@ export const useCostsStore = defineStore('costs', () => {
     close,
     retry,
     exportCsv,
+    exportTools: (text: string) => api.costs.exportTools({ text }),
     saveTeam
   }
 })

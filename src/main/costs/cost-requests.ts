@@ -18,7 +18,7 @@ import type { Disposable } from '../ports/disposable'
 import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { CostParts, CostView } from './cost-view'
-import { createCsvExport } from './csv-export'
+import { createCsvExport, createToolExport } from './csv-export'
 import type { MachineLabels } from './machine-label'
 
 interface CostRequestParts {
@@ -38,7 +38,7 @@ const localToday = (): string => dayReader(Intl.DateTimeFormat().resolvedOptions
 export function createCostRequests(parts: CostRequestParts) {
   let view: (CostView & Disposable) | undefined
   const viewOf = () => (view ??= parts.view())
-  const exportCsv = createCsvExport({ dialog: parts.dialog, log: parts.log, today: localToday })
+  const files = { dialog: parts.dialog, log: parts.log, today: localToday }
   return {
     toolDetails: parts.recording.read,
     setToolDetails: parts.recording.set,
@@ -54,7 +54,8 @@ export function createCostRequests(parts: CostRequestParts) {
     saveTeamSnapshot: (page: WindowConnection) => viewOf().saveTeam(page),
     machineLabel: () => ({ label: parts.machine.current().label }),
     renameMachine: (label: string) => parts.machine.rename(label),
-    exportCsv,
+    exportCsv: createCsvExport(files),
+    exportTools: createToolExport(files),
     dispose() {
       parts.recording.dispose()
       view?.dispose()

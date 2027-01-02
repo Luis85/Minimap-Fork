@@ -8,6 +8,14 @@ export const costs: CostsMessages = {
     team: (machines: number) => `Team sessions (${machines} computers)`,
     customPrices: 'custom prices'
   },
+  toolExport: {
+    button: 'Export JSON',
+    include: 'Include previews',
+    warning:
+      'The file contains the current selection and may contain sensitive data. Deleting previews does not delete the file.',
+    fileName: (day: string) => `tools-${day}.json`,
+    saved: 'JSON saved.'
+  },
   details: {
     title: 'Inputs and results',
     disabled: 'Recording off',

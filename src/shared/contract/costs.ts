@@ -158,8 +158,8 @@ const data = schemaOf<CostData>()(
   })
 )
 
-/** So groß darf der Text einer CSV-Datei höchstens sein. */
-const COST_CSV_MAX = 32 * 1024 * 1024
+/** Größenlimit für CSV und Werkzeugdaten im JSON-Format. */
+const COST_EXPORT_MAX = 32 * 1024 * 1024
 
 /** `denied`: keine Rechte am gewählten Ort; `io`: Schreiben scheiterte sonst. */
 const COST_EXPORT_REASONS = ['denied', 'io'] as const
@@ -211,8 +211,13 @@ export const costs = {
   exportCsv: request('costs.export-csv', {
     in: v.object({
       suggestedName: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
-      text: v.pipe(v.string(), v.maxLength(COST_CSV_MAX))
+      text: v.pipe(v.string(), v.maxLength(COST_EXPORT_MAX))
     }),
+    out: exported
+  }),
+  /** Lokale Werkzeugauswahl als JSON, mit festem Vorschlag aus dem Sprachkatalog. */
+  exportTools: request('costs.export-tools', {
+    in: v.strictObject({ text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(COST_EXPORT_MAX)) }),
     out: exported
   }),
   /** Die eigenen Preise aus `prices.json`, ob sie ungültig war, und der Stand der eingebauten Tabelle. */

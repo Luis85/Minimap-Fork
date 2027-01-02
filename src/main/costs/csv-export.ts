@@ -10,9 +10,9 @@ import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { WindowConnection } from '../ports/connection'
 
-type CsvExported = OutputOf<typeof costs.exportCsv>
+type Exported = OutputOf<typeof costs.exportCsv>
 
-interface CsvExportParts {
+interface ExportParts {
   dialog: Pick<DialogHost, 'chooseSaveFile' | 'writeChosenFile'>
   log: Pick<Logger, 'error'>
   /** Heute als `JJJJ-MM-TT`, für den Namen aus dem Katalog, wenn vom Vorschlag keiner bleibt. */
@@ -38,18 +38,34 @@ function nameOf(suggested: string): string {
   return base ? `${base}.csv` : ''
 }
 
-/** Fragt über dem Fenster nach dem Ort und schreibt `text` dorthin. */
-export function createCsvExport({ dialog, log, today }: CsvExportParts) {
-  return async (page: WindowConnection, { suggestedName, text }: { suggestedName: string; text: string }) => {
-    try {
-      const name = csvFileName(suggestedName, messages().costs.page.export.fileName(today()))
-      const path = await dialog.chooseSaveFile(page, { suggestedName: name, extension: 'csv' })
-      if (path === null) return { kind: 'cancelled' } satisfies CsvExported
-      const written = await dialog.writeChosenFile(path, text)
-      return (written.ok ? { kind: 'saved' } : { kind: 'failed', reason: written.reason }) satisfies CsvExported
-    } catch (error) {
-      log.error('Kosten als CSV speichern', error)
-      return { kind: 'failed', reason: 'io' } satisfies CsvExported
-    }
+export function createCsvExport(parts: ExportParts) {
+  return (page: WindowConnection, { suggestedName, text }: { suggestedName: string; text: string }) => {
+    const name = csvFileName(suggestedName, messages().costs.page.export.fileName(parts.today()))
+    return save(parts, page, text, name, 'csv')
+  }
+}
+
+export function createToolExport(parts: ExportParts) {
+  return (page: WindowConnection, { text }: { text: string }) =>
+    save(parts, page, text, messages().costs.toolExport.fileName(parts.today()), 'json')
+}
+
+/** Fragt über dem Fenster nach dem Ort und schreibt den Text nur an den bestätigten Pfad. */
+async function save(
+  { dialog, log }: ExportParts,
+  page: WindowConnection,
+  text: string,
+  suggestedName: string,
+  extension: 'csv' | 'json'
+): Promise<Exported> {
+  try {
+    const path = await dialog.chooseSaveFile(page, { suggestedName, extension })
+    if (path === null) return { kind: 'cancelled' }
+    const written = await dialog.writeChosenFile(path, text)
+    return written.ok ? { kind: 'saved' } : { kind: 'failed', reason: written.reason }
+  } catch (error) {
+    // Fehler des Schreibens können Vorschautext tragen.
+    if (extension === 'csv') log.error('Kosten als CSV speichern', error)
+    return { kind: 'failed', reason: 'io' }
   }
 }
