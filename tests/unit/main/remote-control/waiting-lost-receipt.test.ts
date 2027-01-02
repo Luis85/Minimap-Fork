@@ -5,6 +5,7 @@ import { startWaiting } from '@src/main/device-sessions/waiting-start'
 import { chatName } from '@src/main/adapters/app-data/chat-text'
 import { startNative } from '@src/main/sessions'
 import { APP_FILES } from '@src/main/ports/app-data'
+import type { SessionId } from '@src/shared/brands'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { memoryChatFiles } from '@tests/fakes/native-history'
 import { root } from './computer'
@@ -24,12 +25,12 @@ async function started(data: ReturnType<typeof nativeAppData>) {
   vi.spyOn(provider, 'capabilities').mockResolvedValue({ value: { ...known.value, features } })
   const start = vi.spyOn(provider, 'start')
   const queue = messageQueue(sources)
-  const itemOf = (id: string) => {
+  const itemOf = (id: SessionId) => {
     const found = sessions.find(root, id)
     if ('reason' in found) throw Error(found.reason)
     return found.value
   }
-  const send = (id: string) => {
+  const send = (id: SessionId) => {
     const item = itemOf(id)
     const yes = () => true
     const order = { sessions, prompt: 'Weiter', attached, gate: undefined, promptText: () => '' }
