@@ -1,8 +1,13 @@
 /** Eingaben der schreibenden Dateioperationen und die Grenze zum Datei-Port (dateien/94). */
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { fileWriteHandlers } from '@src/main/agent-api/files/write-handlers'
+import type { FileWriting } from '@src/main/ports/file-writing'
+import { absolutePath } from '@src/shared/brands'
+import { flagsOf } from '@src/shared/agent-api/cli-flags'
 import * as v from 'valibot'
 import {
   filesDelete,
+  filesExportDiagram,
   filesSave,
   filesSaveDocumentImage,
   filesSaveReviewNote
@@ -34,4 +39,27 @@ it('nimmt Bilddaten nur als nicht leeres Base64 an', () => {
   for (const data of ['', 'YQ=', 'Y=Q=', '????', new Uint8Array([0])]) {
     expect(v.is(filesSaveDocumentImage.input, { ...input, data })).toBe(false)
   }
+})
+
+it('nennt auch die Felder einzelner Varianten an der CLI', () => {
+  expect(flagsOf(filesExportDiagram).map((flag) => flag.name)).toEqual(
+    expect.arrayContaining(['format', 'data', 'parts'])
+  )
+  expect(flagsOf(filesSaveReviewNote).map((flag) => flag.name)).toEqual(
+    expect.arrayContaining(['action', 'body', 'status', 'anchor'])
+  )
+})
+
+it('beginnt nach Abbruch kein Schreiben mehr', async () => {
+  const fileWriting = vi.fn<FileWriting>()
+  const handler = fileWriteHandlers({ fileWriting })['files.save']
+  const environment = absolutePath('/projekt')
+  const result = await handler.run({
+    caller: { kind: 'plugin', id: 'probe', environment },
+    scope: { environment, pageIncluded: true },
+    signal: AbortSignal.abort(),
+    input: v.parse(filesSave.input, { path, text: '', expectedHash: null })
+  })
+  expect(result).toEqual({ reason: 'operation-failed' })
+  expect(fileWriting).not.toHaveBeenCalled()
 })

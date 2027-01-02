@@ -55,14 +55,23 @@ export const filesExportDiagram = defineOperation({
   ...write,
   id: 'files.export-diagram',
   idempotent: false,
-  input: v.variant('format', [
+  // Die CLI liest die Felder des äußeren Objekts, die Variante prüft die Kombination je Format.
+  input: v.pipe(
     v.strictObject({
       ...diagramExportFields,
-      format: v.literal('svg'),
-      parts: v.pipe(v.array(drawingPart), v.maxLength(MAX_DRAWING_PARTS))
+      format: v.picklist(['svg', 'png']),
+      parts: v.optional(v.unknown()),
+      data: v.optional(v.string())
     }),
-    v.strictObject({ ...diagramExportFields, format: v.literal('png'), data })
-  ]),
+    v.variant('format', [
+      v.strictObject({
+        ...diagramExportFields,
+        format: v.literal('svg'),
+        parts: v.pipe(v.array(drawingPart), v.maxLength(MAX_DRAWING_PARTS))
+      }),
+      v.strictObject({ ...diagramExportFields, format: v.literal('png'), data })
+    ])
+  ),
   output: stored,
   reasons: fileReasons,
   description:
@@ -80,11 +89,17 @@ export const filesSaveDocumentImage = defineOperation({
   description: 'Store a base64 image in directory for the document at path. Returns its path.' + location
 })
 
+const [create, reanchor, status] = reviewChange.options
+const noteFields = v.partial(v.strictObject({ ...create.entries, ...reanchor.entries, ...status.entries }))
+
 export const filesSaveReviewNote = defineOperation({
   ...write,
   id: 'files.save-review-note',
   idempotent: false,
-  input: reviewChange,
+  input: v.pipe(
+    v.strictObject({ ...noteFields.entries, action: v.picklist(['create', 'reanchor', 'status']) }),
+    reviewChange
+  ),
   output: reviewSaved.options[0],
   reasons: { ...fileReasons, 'review-forbidden': 'other' },
   description:
