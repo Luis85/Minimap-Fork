@@ -54,29 +54,46 @@ function instant(timestamp: string | undefined): number | undefined {
 const toolUsePart: MetricPart = (metrics, { json, facts }, dayOf) => {
   const line = v.safeParse(assistantSchema, json)
   if (!line.success) return
-  metrics.analysis ??= { stats: {}, settled: {} }
-  const { stats, settled } = metrics.analysis
   for (const block of line.output.message.content ?? []) {
     const use = v.safeParse(toolUseSchema, block)
     if (!use.success) continue
-    const { id, name, input } = use.output
-    if (metrics.pending[id] || settled[id]) continue
-    addCount(metrics.tools, name)
-    if (name === 'Skill') addCount(metrics.skills, input?.skill || UNKNOWN)
-    const path = EDIT_TOOLS.has(name) ? input?.file_path || input?.notebook_path : undefined
-    const shown = safeToolName(shownToolName(name, input))
-    const startedMs = instant(facts.timestamp)
-    const day = startedMs === undefined ? '' : dayOf(facts.timestamp)
-    const statKey = day + ':' + shown
-    const stat = (stats[statKey] ??= { name: shown, day, calls: 0, succeeded: 0, failed: 0, timed: 0, durationMs: 0 })
-    stat.calls += 1
-    metrics.pending[id] = {
-      name,
-      statKey,
-      ...(path ? { path } : {}),
-      ...(startedMs !== undefined ? { startedMs } : {})
-    }
+    const { id } = use.output
+    if (metrics.pending[id] || metrics.analysis?.settled[id]) continue
+    recordUse(metrics, use.output, facts.timestamp, dayOf)
   }
+}
+
+/** Der Aufruf zählt sofort. Pfad, Fehler und gemessene Zeit warten auf das passende Ergebnis. */
+function recordUse(
+  metrics: FileMetrics,
+  { id, name, input }: v.InferOutput<typeof toolUseSchema>,
+  timestamp: string | undefined,
+  dayOf: (timestamp: string | undefined) => string
+): void {
+  addCount(metrics.tools, name)
+  if (name === 'Skill') addCount(metrics.skills, input?.skill || UNKNOWN)
+  const path = EDIT_TOOLS.has(name) ? input?.file_path || input?.notebook_path : undefined
+  const startedMs = instant(timestamp)
+  const day = startedMs === undefined ? '' : dayOf(timestamp)
+  const statKey = countCall(metrics, day, safeToolName(shownToolName(name, input)))
+  metrics.pending[id] = { name, statKey, ...(path ? { path } : {}), ...(startedMs !== undefined ? { startedMs } : {}) }
+}
+
+/** Der Schlüssel verbindet auch nach einem Neustart das Ergebnis mit dem Tag des Aufrufs. */
+function countCall(metrics: FileMetrics, day: string, name: string): string {
+  metrics.analysis ??= { stats: {}, settled: {} }
+  const key = day + ':' + name
+  const stat = (metrics.analysis.stats[key] ??= {
+    name,
+    day,
+    calls: 0,
+    succeeded: 0,
+    failed: 0,
+    timed: 0,
+    durationMs: 0
+  })
+  stat.calls += 1
+  return key
 }
 
 const duration = orUndefined(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
@@ -131,10 +148,13 @@ function recordResult(
   if (!metrics.analysis) return
   metrics.analysis.settled[id] = true
   const stat = call.statKey && metrics.analysis.stats[call.statKey]
+  if (stat) finish(stat, error, reported ?? elapsedMs(call.startedMs, timestamp))
+}
+
+/** Gleiche Zeitstempel können vom gemeinsamen Schreiben mehrerer Zeilen stammen. */
+function elapsedMs(start: number | undefined, timestamp: string | undefined): number | undefined {
   const end = instant(timestamp)
-  const span =
-    end !== undefined && call.startedMs !== undefined && end > call.startedMs ? end - call.startedMs : undefined
-  if (stat) finish(stat, error, reported ?? span)
+  return end !== undefined && start !== undefined && end > start ? end - start : undefined
 }
 
 const promptSchema = v.object({
