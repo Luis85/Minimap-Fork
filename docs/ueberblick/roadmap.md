@@ -16,11 +16,15 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 ### Erstes Release 0.1.0
 
-**Warum:** Bisher gibt es nur Betas. Erst mit einem Release zeigt sich, ob Minimap anderen hilft. Es wartet auf die Freigabe durch den Besitzer des Hauptprojekts und geht danach vor.
+**Warum:** Bisher gibt es nur Betas. Erst mit einem Release zeigt sich, ob Minimap anderen hilft. Nach der Freigabe hat das Release Vorrang.
 
 **Fertig, wenn:** 0.1.0 ist vollständig aus Minimap heraus veröffentlicht und lässt sich unter Windows und Linux installieren.
 
 **Entschieden:** 2027-01-01 · Luis85
+
+**Release:** 0.1.0
+
+**Wartet auf:** Freigabe durch den Besitzer des Hauptprojekts
 
 **Gehört dazu:** `epic:releasing-and-publishing`, #428
 
