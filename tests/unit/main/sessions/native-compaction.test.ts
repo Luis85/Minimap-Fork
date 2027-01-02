@@ -233,3 +233,21 @@ it('verwirft ein unlesbares Protokoll, ohne das Register unlesbar zu machen', as
   if ('reason' in found) throw Error(found.reason)
   expect(found.value.compactions()).toEqual({ value: [] })
 })
+
+it.each(['Anbieter', 'Nutzer'])('sendet keine überholte Wiederholung nach Klärung durch %s', async (by) => {
+  const { item, provider, sessionId } = await measured('unclear')
+  const compact = vi.spyOn(provider, 'compact' as never)
+  expect(await item.compact()).toEqual({ reason: 'unclear' })
+  const log = item.compactions()
+  if ('reason' in log || !log.value[0]) throw Error('Auftrag fehlt')
+  const requestId = log.value[0].id
+  const check = vi.spyOn(provider, 'capabilities')
+  const retry = item.compact(true)
+  expect(check).toHaveBeenCalledOnce()
+  if (by === 'Anbieter') provider.report(sessionId, { kind: 'compacted', outcome: 'completed', requestId })
+  else expect(item.compactionDone()).toHaveProperty('value')
+  const resolved = item.compactions()
+  expect(await retry).toEqual({ reason: 'invalid' })
+  expect(compact).toHaveBeenCalledOnce()
+  expect(item.compactions()).toEqual(resolved)
+})

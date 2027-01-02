@@ -112,7 +112,8 @@ export function nativeCompactions(
     return block && REASONS[block]
   }
 
-  async function send(compact: NonNullable<NativeAgentProvider['compact']>, again: boolean) {
+  async function send(compact: NonNullable<NativeAgentProvider['compact']>, retryId: string | undefined) {
+    const again = retryId !== undefined
     if (!session.attached()) {
       const resumed = await session.resume()
       if ('reason' in resumed) return resumed
@@ -122,6 +123,8 @@ export function nativeCompactions(
     // Nach dem letzten `await` noch einmal: Zwischendurch kann ein Lauf begonnen haben.
     const state = session.current()
     if (!session.idle() || !session.attached() || state.phase !== 'free') return { reason: 'busy' as const }
+    // Die Zustimmung galt nur diesem Auftrag. Inzwischen kann sein Abschluss belegt sein.
+    if (again && openUnclear(log())?.id !== retryId) return { reason: 'invalid' as const }
     const id = randomUUID()
     const saved = saveDecision(requestCompaction(decided(again), id, state.contextUsage, now()))
     if ('reason' in saved) return saved
@@ -144,7 +147,8 @@ export function nativeCompactions(
    */
   async function request(again = false): Promise<NativeReply<CompactionLog>> {
     if (!provider.compact) return { reason: 'unsupported' }
-    if (again && !openUnclear(log())) return { reason: 'invalid' }
+    const retryId = again ? openUnclear(log())?.id : undefined
+    if (again && retryId === undefined) return { reason: 'invalid' }
     if (needsResume() || requesting || !session.idle()) return { reason: 'busy' }
     const denied = session.refusal()
     if (denied) return denied
@@ -153,7 +157,7 @@ export function nativeCompactions(
     try {
       const refused = await blocked(session.current(), again)
       if (refused) return { reason: refused }
-      return await send(provider.compact.bind(provider), again)
+      return await send(provider.compact.bind(provider), retryId)
     } finally {
       requesting = false
     }
