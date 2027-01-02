@@ -225,6 +225,8 @@ const WITHOUT_TOOL = [
   'feedback.preview',
   'feedback.publish',
   'feedback.reconcile',
+  'events.list',
+  'events.describe',
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',
