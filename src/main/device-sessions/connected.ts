@@ -4,6 +4,8 @@
  */
 import * as v from 'valibot'
 import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
+import { roadmapRead } from '../../shared/agent-api/operations/read-the-roadmap'
+import { remoteRoadmap } from '../../shared/remote/roadmap'
 import { routineReply } from '../../shared/remote/routines'
 import { remoteAssigned } from '../../shared/remote/agent-sessions'
 import { remoteAnswered } from '../../shared/remote/question'
@@ -78,6 +80,12 @@ export function connectedChats(shared: Shared): RemoteChat {
           // Was das Tor selbst ablehnt, etwa nach einem Entzug, ist für das Gerät weg.
           const refused = v.safeParse(remoteAnswered, reply)
           return refused.success ? refused.output : { reason: 'gone' }
+        },
+        roadmap: async (project) => {
+          const answer = await connection?.call(roadmapRead.id, { project })
+          if (!answer) return undefined
+          const read = v.safeParse(remoteRoadmap, 'reason' in answer ? answer : answer.value)
+          return read.success ? read.output : undefined
         },
         routines: async (order) => {
           const reply = await connection?.call('remote.routines', order)

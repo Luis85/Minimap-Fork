@@ -16,6 +16,7 @@ import { shared } from './computer'
 /** Was über eine Operation geht, mit ihr. */
 const atGate: Record<string, string> = {
   list: 'sessions.list',
+  roadmap: 'roadmap.read',
   read: 'sessions.get',
   earlier: 'sessions.read',
   watch: 'sessions.timeline',

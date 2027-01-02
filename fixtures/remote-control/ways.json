@@ -130,6 +130,14 @@
       "why": "Offene und zuletzt geöffnete Projekte, wie in der App (Nutzer, 29.12.2026)."
     },
     {
+      "way": "GET /roadmap/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "roadmap.read"
+      ]
+    },
+    {
       "way": "GET /offer/",
       "right": "start",
       "within": "projects",

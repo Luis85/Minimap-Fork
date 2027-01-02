@@ -84,7 +84,8 @@ export const remoteItems = {
   /** Angaben zu einem Chat (`./about`); `aboutAtOnce` wartet nicht auf das Kontingent. */
   about: '/about/',
   aboutAtOnce: '/about-at-once/',
-  offer: '/offer/',
+  /** Die Startmöglichkeiten und die Roadmap eines offenen Projekts. */
+  ...{ offer: '/offer/', roadmap: '/roadmap/' },
   /** Wohin der Draft-PR eines Chats ginge. */
   place: '/place/',
   /** Was aus den Änderungen eines Chats hineinkäme. */
