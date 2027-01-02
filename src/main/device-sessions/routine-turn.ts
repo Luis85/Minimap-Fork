@@ -12,7 +12,7 @@ import type { UnattendedAccount } from '../ports/unattended-account'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { Terminals } from '../terminal'
 import type { AgentProfiles } from './sources'
-import { watchRoutine } from './routine-watch'
+import { watchRoutine, type RoutineTick } from './routine-watch'
 
 export const routineTimeout = 10 * 60_000
 
@@ -80,6 +80,7 @@ interface RoutineTask {
   data: string
   signal: AbortSignal
   current(): boolean
+  onTick: RoutineTick
 }
 export type Outcome = Pick<RoutineRun, 'status' | 'result'>
 const blocked = { status: 'blocked' } as const
@@ -122,7 +123,7 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
   }
   if (!allowed()) return blocked
   const outcome = await parts.lease<Outcome>(sessionId, async () => {
-    const watch = watchRoutine(signal, allowed, async () => {
+    const watch = watchRoutine(request.onTick, signal, allowed, async () => {
       if (account && (await parts.accounts.hold(account, root))) return false
       return !config.agent || isDeepStrictEqual(role, await roleOf(parts, request))
     })

@@ -41,6 +41,22 @@ export type RoutineService = ReturnType<typeof createRoutines>
 export function createRoutines(parts: Parts) {
   const { changes } = parts
   const store = routineStore(parts.file, changes.emit)
+  // Externe Änderungen am Agentenprofil meldet der Katalog nicht. Nur laufende Turns teilen diesen Takt.
+  const checks = new Set<() => void>()
+  let checking: ReturnType<typeof setInterval> | undefined
+  function onTick(check: () => void) {
+    checks.add(check)
+    checking ??= setInterval(() => {
+      for (const run of checks) run()
+    }, 1000)
+    return () => {
+      checks.delete(check)
+      if (!checks.size) {
+        clearInterval(checking)
+        checking = undefined
+      }
+    }
+  }
   const active = new Map<string, { control: AbortController; granted: () => boolean }>()
   const permitted = (id?: string) => !!id && !!parts.devices?.list().some((d) => d.id === id && d.control && d.start)
   const detach = parts.devices?.onChange(() => {
@@ -93,7 +109,7 @@ export function createRoutines(parts: Parts) {
     let result: Outcome
     try {
       result = await withRoutineCheckout(parts.folders, root, config.capabilityProfile, signal, () =>
-        routineTurn(parts, { root, config, run, data, signal, current: () => open(root) && granted() })
+        routineTurn(parts, { root, config, run, data, signal, onTick, current: () => open(root) && granted() })
       )
     } catch {
       result = { status: 'failed' }

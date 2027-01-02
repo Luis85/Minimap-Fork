@@ -32,6 +32,18 @@ function entry() {
   const path = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
   return queriedMinimap(spawnSync('reg', ['query', path, '/s'], { encoding: 'utf8' }))
 }
+/**
+ * Beim Deinstallieren verschwinden Schlüssel, während `reg` sie noch aufzählt; dann scheitert die Abfrage. Sie zählt
+ * nicht als „weg“, erst eine gelungene. Bleibt sie aus, endet das Warten an seiner Frist.
+ */
+function entryGone() {
+  try {
+    return !entry()
+  } catch (error) {
+    console.warn(String(error))
+    return false
+  }
+}
 if (windows) assert.equal(entry(), undefined)
 const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'updates-')))
 const { profile, project, bin, claudeHome } = workFolders(folder)
@@ -78,7 +90,7 @@ function install(file) {
     exe: join(uninstall.dir, 'Minimap.exe'),
     remove: async () => {
       execFileSync(uninstall.program, uninstall.args)
-      await waitFor('Deinstallation', () => !existsSync(uninstall.dir) && !entry())
+      await waitFor('Deinstallation', () => !existsSync(uninstall.dir) && entryGone())
     }
   }
 }

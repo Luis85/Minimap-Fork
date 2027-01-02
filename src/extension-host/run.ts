@@ -190,6 +190,9 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
 
   area.onPing(() => area.alive())
   const events = hostEvents(core.events, true)
+  // Vor `parts` abonniert (erweiterungen/102): Geht ein Ordner auf, nachdem der Kern `start` entschied, wartet das
+  // Ereignis, bis die Auslöser hören. Sonst käme es zwischen Antwort und Abo an, und die Erweiterung startete nie.
+  events.on('environment.opened', () => {})
   // Bereitlegen wartet zuerst auf `parts`; die Handler unten stehen vor der ersten Nachricht.
   const prepared = prepareAll(core, events, load, running, session.closed)
   const notRunning = (id: number) => area.reply({ call: id, answer: { reason: 'not-running' } })
