@@ -15,7 +15,9 @@ export interface DeviceTargets {
     | ((
         root: AbsolutePath,
         action: import('../../shared/remote/routines').RoutineOrder['action'],
-        authorized: () => boolean
+        authorized: () => boolean,
+        device: string,
+        request?: string
       ) => Promise<import('../../shared/remote/routines').RoutineReply>)
     | undefined
   starts?: DeviceStarts

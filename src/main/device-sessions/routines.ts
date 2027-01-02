@@ -7,11 +7,19 @@ import type { RoutineOrder, RoutineReply, RoutineRun } from '../../shared/remote
 import { hasCredentials } from '../../shared/util/credentials'
 import type { EventSink } from '../ports/event-sink'
 import type { ProfileDocument } from '../ports/profile-document'
-import { routineStore, type StoredRoutine } from './routine-store'
+import { withRoutineCheckout } from './routine-checkout'
+import { routineStore, type Receipt, type StoredRoutine } from './routine-store'
 import { availableProviders, roleOf, routineTimeout, routineTurn, type TurnParts, type Outcome } from './routine-turn'
 import type { RemoteSources, WakeFeed } from './sources'
 
 interface Parts extends TurnParts {
+  folders: Pick<import('../ports/native-folders').NativeFolders, 'claimWriter'>
+  devices:
+    | {
+        list(): readonly { id: string; start: boolean; control: boolean }[]
+        onChange(listener: () => void): () => void
+      }
+    | undefined
   changes: ReturnType<RemoteSources['screenChanges']>
   file: ProfileDocument
   events: EventSink
@@ -33,7 +41,12 @@ export type RoutineService = ReturnType<typeof createRoutines>
 export function createRoutines(parts: Parts) {
   const { changes } = parts
   const store = routineStore(parts.file, changes.emit)
-  const active = new Map<string, AbortController>()
+  const active = new Map<string, { control: AbortController; device: string }>()
+  const permitted = (id?: string) => !!id && !!parts.devices?.list().some((d) => d.id === id && d.control && d.start)
+  const detach = parts.devices?.onChange(() => {
+    for (const { control, device } of active.values()) if (!permitted(device)) control.abort()
+    changes.emit()
+  })
   let disposed = false
   const open = (root: AbsolutePath) => !disposed && parts.open().includes(root)
   // Ein unterbrochener Start bleibt im Protokoll und wird nie automatisch wiederholt.
@@ -71,7 +84,9 @@ export function createRoutines(parts: Parts) {
     const timeout = setTimeout(() => control.abort(), routineTimeout)
     let result: Outcome
     try {
-      result = await routineTurn(parts, { root, config, run, data, signal, current: () => open(root) })
+      result = await withRoutineCheckout(parts.folders, root, config.capabilityProfile, signal, () =>
+        routineTurn(parts, { root, config, run, data, signal, current: () => open(root) && permitted(row.device) })
+      )
     } catch {
       result = { status: 'failed' }
     } finally {
@@ -81,7 +96,15 @@ export function createRoutines(parts: Parts) {
     finish(id, run.id, signal.aborted || !open(root) ? { status: 'interrupted' } : result)
   }
 
-  function start(rows: StoredRoutine[], row: StoredRoutine, source: RoutineRun['source'], data = '', day?: string) {
+  function start(
+    rows: StoredRoutine[],
+    row: StoredRoutine,
+    source: RoutineRun['source'],
+    data = '',
+    day?: string,
+    receipt?: Receipt
+  ) {
+    if (!row.device || !permitted(row.device)) return conflict
     if (!open(row.root) || active.has(row.id) || unsaved.has(row.id)) return conflict
     const run: RoutineRun = {
       id: randomUUID(),
@@ -94,16 +117,18 @@ export function createRoutines(parts: Parts) {
       status: 'running'
     }
     const previous = row.runs
+    const previousDay = row.day
     if (day) row.day = day
     row.runs = [run, ...row.runs].slice(0, 10)
-    if (!store.write(rows)) {
+    if (!store.write(rows, receipt)) {
       // Bei einem weiteren Treffer im selben Takt keinen ungestarteten Lauf mitschreiben.
       row.runs = previous
-      if (day) delete row.day
+      if (previousDay) row.day = previousDay
+      else delete row.day
       return storage
     }
     const control = new AbortController()
-    active.set(row.id, control)
+    active.set(row.id, { control, device: row.device })
     void execute(row, run, data, control)
     return list(rows, row.root)
   }
@@ -112,21 +137,27 @@ export function createRoutines(parts: Parts) {
     rows: StoredRoutine[],
     root: AbsolutePath,
     config: StoredRoutine['config'],
+    receipt: Receipt,
     row?: StoredRoutine
   ): RoutineReply {
     if (hasCredentials(JSON.stringify(config))) return { reason: 'invalid' }
     if (row) {
+      row.device = receipt.device
       row.config = config
       row.revision++
     } else {
       if (rows.filter((item) => item.root === root).length >= 20) return { reason: 'limit' }
-      rows.push({ id: randomUUID(), root, config, revision: 1, runs: [] })
+      rows.push({ id: randomUUID(), root, config, device: receipt.device, revision: 1, runs: [] })
     }
-    return store.write(rows) ? list(rows, root) : storage
+    return store.write(rows, receipt) ? list(rows, root) : storage
   }
 
   function list(rows: StoredRoutine[], root: AbsolutePath) {
-    const shown = store.list(rows, root)
+    // Alte oder zurückgezogene Kopplungen erteilen keinen Auftrag. Erst erneutes Speichern bindet das Gerät.
+    const shown = store.list(
+      rows.map((row) => (permitted(row.device) ? row : { ...row, config: { ...row.config, enabled: false } })),
+      root
+    )
     for (const item of shown.rows) {
       const run = item.runs[0]
       if (run && unsaved.has(item.id)) run.status = 'storage'
@@ -137,9 +168,11 @@ export function createRoutines(parts: Parts) {
   async function order(
     root: AbsolutePath,
     action: Action,
-    authorized: () => boolean = () => true
+    authorized: () => boolean,
+    device: string,
+    request?: string
   ): Promise<RoutineReply> {
-    if (!open(root) || !authorized()) return { reason: 'unavailable' }
+    if (!open(root) || !authorized() || !permitted(device)) return { reason: 'unavailable' }
     if (action.kind === 'save' && action.config.provider === 'ollama') {
       const lifetime = parts.signalFor(root)
       const role = await roleOf(parts, { root, config: action.config })
@@ -147,24 +180,35 @@ export function createRoutines(parts: Parts) {
       if (!role?.model) return { reason: 'model' }
     }
     // Erst nach dem Lesen des Profils den aktuellen Stand und seine Revision prüfen.
-    return apply(root, action)
+    return apply(root, action, { device, request })
   }
 
-  function apply(root: AbsolutePath, action: Action): RoutineReply {
-    if (!open(root)) return { reason: 'unavailable' }
-    const rows = store.read()
-    if (!rows) return storage
+  function apply(root: AbsolutePath, action: Action, receipt: Receipt): RoutineReply {
+    if (!open(root) || !permitted(receipt.device)) return { reason: 'unavailable' }
+    const content = store.load()
+    if (!content) return storage
+    const { rows, receipts } = content
+    if (receipt.request) {
+      const recent = receipts.filter(store.current)
+      if (recent.some((r) => r.device === receipt.device && r.request === receipt.request)) return list(rows, root)
+      if (recent.length >= 1024 && action.kind !== 'stop') return { reason: 'limit' }
+    }
     if (action.kind === 'list') return list(rows, root)
-    if (action.kind === 'save' && !action.previous) return save(rows, root, action.config)
+    if (action.kind === 'save' && !action.previous) return save(rows, root, action.config, receipt)
     const target = action.kind === 'save' ? action.previous : action
     const row = rows.find((item) => item.root === root && item.id === target?.id)
     if (!row || row.revision !== target?.revision) return conflict
-    return manage(rows, row, action)
+    return manage(rows, row, action, receipt)
   }
 
-  function manage(rows: StoredRoutine[], row: StoredRoutine, action: Exclude<Action, { kind: 'list' }>): RoutineReply {
+  function manage(
+    rows: StoredRoutine[],
+    row: StoredRoutine,
+    action: Exclude<Action, { kind: 'list' }>,
+    receipt: Receipt
+  ): RoutineReply {
     const { root } = row
-    const control = active.get(row.id)
+    const control = active.get(row.id)?.control
     if (action.kind === 'stop') {
       // Ein alter Bildschirm darf nie einen inzwischen neu gestarteten Lauf beenden.
       if (!control || row.runs[0]?.id !== action.run) return conflict
@@ -174,16 +218,21 @@ export function createRoutines(parts: Parts) {
     if (control) return conflict
     if (action.kind === 'remove') {
       rows.splice(rows.indexOf(row), 1)
-      if (!store.write(rows)) return storage
+      if (!store.write(rows, receipt)) return storage
       unsaved.delete(row.id)
       return list(rows, root)
     }
     if (unsaved.has(row.id)) return storage
-    if (action.kind === 'run') return start(rows, row, 'manual')
+    if (action.kind !== 'save' && !permitted(row.device)) return conflict
+    if (action.kind === 'run') return start(rows, row, 'manual', '', undefined, receipt)
     const config = action.kind === 'save' ? action.config : { ...row.config, enabled: !row.config.enabled }
-    return save(rows, root, config, row)
+    return save(rows, root, config, receipt, row)
   }
 
+  function dateValue(day: string) {
+    const [year, month, date] = day.split('-').map(Number)
+    return year! * 10000 + month! * 100 + date!
+  }
   function tick() {
     if (!parts.open().length) return
     const now = new Date()
@@ -192,7 +241,13 @@ export function createRoutines(parts: Parts) {
     const rows = store.read() ?? []
     for (const row of rows) {
       const { config } = row
-      if (!config.enabled || config.trigger !== 'daily' || config.time !== time || row.day === day) continue
+      if (
+        !config.enabled ||
+        config.trigger !== 'daily' ||
+        config.time !== time ||
+        (row.day && dateValue(row.day) >= dateValue(day))
+      )
+        continue
       if (active.has(row.id)) {
         // Auch eine Überschneidung verbraucht den Termin für diesen Tag.
         row.day = day
@@ -207,8 +262,18 @@ export function createRoutines(parts: Parts) {
     const { environment, ticket, feature, epic } = parsed.output
     const rows = store.read() ?? []
     for (const row of rows) {
-      if (row.root === environment && row.config.enabled && row.config.trigger === name)
-        start(rows, row, name, ticket ?? feature ?? epic ?? '')
+      if (row.root !== environment || !row.config.enabled || row.config.trigger !== name) continue
+      // Auch verzögert eintreffende Ereignisse aus dem eigenen Lauf dürfen keine Kette starten.
+      const now = Date.now()
+      const recent = (row.events ?? []).filter((at) => at > now - 3600000)
+      const last = row.runs[0]
+      if (recent.length >= 10 || (last && now - (last.ended ?? last.started) < 60000)) continue
+      const previous = row.events
+      row.events = [...recent, now]
+      if ('reason' in start(rows, row, name, ticket ?? feature ?? epic ?? '')) {
+        if (previous) row.events = previous
+        else delete row.events
+      }
     }
   }
   const stop = parts.feed?.every(hear)
@@ -220,7 +285,8 @@ export function createRoutines(parts: Parts) {
       disposed = true
       clearInterval(timer)
       stop?.()
-      for (const control of active.values()) control.abort()
+      detach?.()
+      for (const { control } of active.values()) control.abort()
     }
   }
 }

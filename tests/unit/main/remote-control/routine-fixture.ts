@@ -31,7 +31,9 @@ export async function setup(settings = config, options: Partial<Parameters<typeo
   const prompts: string[] = []
   const publish = vi.fn()
   const stop = vi.fn()
-  const service = createRoutines({
+  const raw = createRoutines({
+    devices: { list: () => [{ id: 'phone', start: true, control: true }], onChange: () => () => {} },
+    folders: { claimWriter: async () => ({ value: { dispose() {} } }) },
     readRoutineReply,
     changes: createStateSource<[]>(),
     file: {
@@ -70,6 +72,16 @@ export async function setup(settings = config, options: Partial<Parameters<typeo
     },
     ...options
   })
+  const service = {
+    ...raw,
+    order: (
+      path: typeof root,
+      action: Parameters<typeof raw.order>[1],
+      allowed = () => true,
+      device = 'phone',
+      request?: string
+    ) => raw.order(path, action, allowed, device, request)
+  }
   const { id, revision } = first(await service.order(root, { kind: 'save', config: settings }))
   const target = { id, revision }
   const latest = async () => first(await service.order(root, { kind: 'list' })).runs[0]

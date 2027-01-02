@@ -17,7 +17,7 @@ it('erreicht Routinen über das Gerätetor nur mit beiden Rechten', async () => 
   const reply = await allowed.call('/routines', input)
   expect(reply.status).toBe(200)
   expect(JSON.parse(reply.data)).toEqual({ rows: [] })
-  expect(order).toHaveBeenCalledWith(root, input.action, expect.any(Function))
+  expect(order).toHaveBeenCalledWith(root, input.action, expect.any(Function), expect.any(String), undefined)
 })
 
 it('führt Speichern und Starten trotz erneut übertragener Aufträge nur einmal aus', async () => {
@@ -46,6 +46,7 @@ it('führt Speichern und Starten trotz erneut übertragener Aufträge nur einmal
       const request = crypto.randomUUID()
       const send = () => device.call('/routines', { project, request, action })
       expect((await send()).status).toBe(204)
+      expect(order).toHaveBeenLastCalledWith(root, action, expect.any(Function), expect.any(String), request)
       expect((await device.call('/outcome', { request })).status).toBe(204)
       expect((await send()).status).toBe(204)
     }

@@ -3,18 +3,37 @@ import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { routineRow, type RoutineRow } from '../../shared/remote/routines'
 import type { ProfileDocument } from '../ports/profile-document'
 
-const item = v.object({ ...routineRow.entries, root: absolutePathSchema, day: v.optional(v.string()) })
+const item = v.object({
+  ...routineRow.entries,
+  root: absolutePathSchema,
+  day: v.optional(v.string()),
+  device: v.optional(v.string()),
+  events: v.optional(v.array(v.number()))
+})
+export interface Receipt {
+  device: string
+  request?: string | undefined
+}
+const kept = v.object({ device: v.string(), request: v.string(), until: v.number() })
 export type StoredRoutine = v.InferOutput<typeof item>
-const document = v.object({ rows: v.array(item) })
+const document = v.object({ rows: v.array(item), receipts: v.optional(v.array(kept), []) })
 export function routineStore(file: ProfileDocument, changed: () => void) {
-  function read() {
+  function load() {
     const content = file.read()
     if (!content.ok) return
     const parsed = v.safeParse(document, content.value ?? { rows: [] })
-    if (parsed.success) return parsed.output.rows
+    if (parsed.success) return parsed.output
   }
-  function write(rows: StoredRoutine[]) {
-    const saved = file.update(() => ({ rows })).ok
+  const read = () => load()?.rows
+  const current = (entry: v.InferOutput<typeof kept>) => entry.until > Date.now()
+  // Nur die Kennung behalten. Die Antwort entsteht nach der erneuten Rechteprüfung aus den aktuellen Daten.
+  function write(rows: StoredRoutine[], receipt?: Receipt) {
+    const saved = file.update((previous) => {
+      const receipts = v.parse(document, previous ?? { rows: [] }).receipts.filter(current)
+      if (receipt?.request)
+        receipts.push({ device: receipt.device, request: receipt.request, until: Date.now() + 10 * 60_000 })
+      return { rows, receipts }
+    }).ok
     if (saved) changed()
     return saved
   }
@@ -38,5 +57,5 @@ export function routineStore(file: ProfileDocument, changed: () => void) {
     }
     if (changed) write(rows)
   }
-  return { read, write, list, recover }
+  return { read, load, current, write, list, recover }
 }
