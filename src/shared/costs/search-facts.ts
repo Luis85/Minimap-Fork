@@ -88,20 +88,29 @@ export function searchFacts(name: string | undefined, result: unknown): SearchFa
     index.scores.length === total &&
     index.ranks.length === rows.length &&
     index.ranks.every((rank, i) => rank <= total && rank > (index.ranks[i - 1] ?? 0))
-  const hits: SearchFacts['hits'] = []
-  let full = 0
-  let short = 0
-  for (let rank = 1; rank <= total; rank++) {
-    const withSchema = ranked ? index.ranks[full] === rank : full < rows.length
-    const id = withSchema ? rows[full++]?.id : more[short++]
-    if (!id || !operations.has(id)) continue
-    const score = ranked && index.scores[rank - 1]
-    hits.push({ id, rank, withSchema, ...(score && { score }) })
-  }
+  const hits = rankedHits(catalog, ranked ? index : undefined)
   const available = ranked && availableAt(index, known)
   if (!index || !available || total !== hits.length || !hits.every((hit) => available.includes(hit.id)))
     return { total, hits }
   return { total, hits, version: index.version, available }
+}
+
+function rankedHits(
+  { operations: rows, more }: v.InferOutput<typeof found>,
+  index: v.InferOutput<typeof searchIndex> | undefined
+) {
+  const total = rows.length + more.length
+  const hits: SearchFacts['hits'] = []
+  let full = 0
+  let short = 0
+  for (let rank = 1; rank <= total; rank++) {
+    const withSchema = index ? index.ranks[full] === rank : full < rows.length
+    const id = withSchema ? rows[full++]?.id : more[short++]
+    if (!id || !operations.has(id)) continue
+    const score = index && index.scores[rank - 1]
+    hits.push({ id, rank, withSchema, ...(score && { score }) })
+  }
+  return hits
 }
 
 /** Alte Journale können Kennungen früherer Versionen enthalten. */
