@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   createCostRequests,
+  createToolRecording,
   createCostView,
   createMachineLabels,
   createTeamFiles,
@@ -32,7 +33,7 @@ import { workflowConfigOf, type Board } from '../../workflow'
 
 /** Was die Anfragen der Ansicht „Kosten“ aus dem Zusammenbau brauchen (`RouteDependencies`). */
 export interface CostRequestNeeds {
-  nativeSessions: Pick<NativeSessions, 'toolStats'>
+  nativeSessions: Pick<NativeSessions, 'toolStats' | 'toolDetails'>
   agentProvider: Pick<AgentProvider, 'sessions'>
   costs: CostParts
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
@@ -42,7 +43,7 @@ export interface CostRequestNeeds {
   files: EnvironmentFiles
   watcher: FileWatcher
   platform: Pick<HostPlatform, 'machineName' | 'id'>
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopes: { scopeOf: ScopeOf }
   system: { dialog: Pick<DialogHost, 'chooseSaveFile' | 'writeChosenFile'> }
   log: Pick<Logger, 'error'>
@@ -97,6 +98,13 @@ export function machineLabelsOf(parts: Pick<CostRequestNeeds, 'costProfile' | 'p
 /** Die Anfragen der Ansicht „Kosten“; die Ansicht entsteht erst mit der ersten, die sie braucht. */
 export function costRequestsOf(parts: CostRequestNeeds, machine: MachineLabels): CostRequests {
   return createCostRequests({
+    recording: createToolRecording({
+      profile: parts.costProfile,
+      roots: () => parts.registry.environmentPages().map((item) => item.environment.path),
+      native: (root, since) => parts.nativeSessions.toolDetails(root, since, parts.agentProvider.sessions?.localId),
+      transcripts: (root, since) => parts.costs.book.toolDetails(root, since),
+      onError: () => parts.log.error('Kosten', 'tool-details')
+    }),
     costs: parts.costs,
     machine,
     view: () => costViewOf(parts, machine),

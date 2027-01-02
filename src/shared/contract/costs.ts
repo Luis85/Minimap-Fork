@@ -1,3 +1,4 @@
+import { toolDetailsSchema } from '../costs/tool-details'
 /**
  * Vertrag der Ansicht „Kosten“ (kosten/06, 07). Die Seite meldet sich an
  * (`watch`), holt den Stand (`snapshot`) und folgt dann `changed`, höchstens
@@ -192,6 +193,11 @@ const teamSaved = v.variant('kind', [
 ])
 
 export const costs = {
+  toolDetails: request('costs.tool-details', { in: none, out: toolDetailsSchema }),
+  setToolDetails: request('costs.set-tool-details', {
+    in: v.strictObject({ enabled: v.boolean() }),
+    out: toolDetailsSchema
+  }),
   /** Ab jetzt liest der Hauptprozess für dieses Fenster nach, wenn sich Transkripte oder Board ändern. Ändert nichts. */
   watch: request('costs.watch', { in: none, out: nothing, reads: true }),
   /** Die Seite ist zu: nicht mehr nachlesen. */

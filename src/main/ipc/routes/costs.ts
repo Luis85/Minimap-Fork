@@ -8,7 +8,7 @@ import type { CostRequests } from '../../costs'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
-import { environmentPathIn } from './window'
+import { environmentPathIn, windowStillIn } from './window'
 
 export function routeCosts(
   router: AppRouter,
@@ -20,6 +20,13 @@ export function routeCosts(
     watch: (_input, sender) => requests.watch(sender),
     unwatch: (_input, sender) => requests.unwatch(sender),
     snapshot: (_input, sender) => requests.snapshot(environmentOf(sender)),
+    async toolDetails(_input, sender) {
+      const root = environmentOf(sender)
+      const data = await requests.toolDetails(root)
+      if (!windowStillIn(registry, sender, root)) throw new Error('gone')
+      return data
+    },
+    setToolDetails: ({ enabled }, sender) => requests.setToolDetails(environmentOf(sender), enabled),
     prices: () => requests.prices(),
     setPrices: (edit) => requests.setPrices(edit),
     saveTeamSnapshot: (_input, sender) => requests.saveTeamSnapshot(sender),

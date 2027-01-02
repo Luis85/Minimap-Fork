@@ -156,6 +156,38 @@ nordlicht(({ openProject }) => {
           expect(JSON.stringify(snapshot)).not.toContain('mcp__')
         })
 
+        await test.step('Eingaben und Ergebnisse ab Freigabe maskieren und wieder löschen', async () => {
+          const panel = byRole('region', 'Werkzeuganalyse', main())
+          const toggle = byRole('button', 'Werkzeuganalyse', panel)
+          await toggle.click()
+          const enable = byRole('button', 'Ab jetzt lokal speichern', panel)
+          await enable.click()
+          await expect(panel).toContainText('Speicherung an')
+          const details = byRole('region', 'Eingaben und Ergebnisse', panel)
+          const line = { timestamp: new Date().toISOString(), cwd: project, sessionId: costSession }
+          const use = {
+            type: 'tool_use',
+            id: 'toolu_demo',
+            name: 'mcp__minimap__view_show',
+            input: { view: 'backlog', api_key: 'privat-demo' }
+          }
+          const reply = { type: 'tool_result', tool_use_id: use.id, is_error: false, content: 'Ansicht gefunden' }
+          const extra = [
+            { ...line, type: 'assistant', message: { role: 'assistant', content: [use] } },
+            { ...line, type: 'user', message: { role: 'user', content: [reply] } }
+          ]
+          await writeFile(transcript, extra.map((item) => JSON.stringify(item)).join('\n') + '\n', { flag: 'a' })
+          await byRole('button', 'Aktualisieren', details).click()
+          await byRole('button', /mcp__minimap__view_show/, details).click()
+          await expect(details).toContainText('backlog')
+          await expect(details).toContainText('Ansicht gefunden')
+          await expect(details).not.toContainText('privat-demo')
+          await byRole('button', 'Ausschalten und Vorschauen löschen', panel).click()
+          await expect(enable).toBeVisible()
+          await expect(panel).not.toContainText('Ansicht gefunden')
+          await toggle.click()
+        })
+
         await test.step('Vom Feature über das Ticket zur Session und mit Alt+← zurück', async () => {
           await byRole('button', /Alpha/, costsPage()).first().click()
           await expect(byRole('heading', 'Alpha', main())).toBeFocused()

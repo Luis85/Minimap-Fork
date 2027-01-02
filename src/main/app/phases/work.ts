@@ -98,10 +98,20 @@ export function composeWorkPhase(
     accountStop: policy.accountStop
   }
   const nativeSessions = own(
-    nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts, [
-      ...profile.sessionRemains,
-      { name: 'work-contexts', clear: async (ids) => 'value' in (await workContexts.forgetSessions([...ids])) }
-    ])
+    nativeRegistry(
+      chat,
+      profile.history,
+      git.nativeFolders,
+      parts,
+      ownership,
+      sessions,
+      prompts,
+      [
+        ...profile.sessionRemains,
+        { name: 'work-contexts', clear: async (ids) => 'value' in (await workContexts.forgetSessions([...ids])) }
+      ],
+      costs.recordTool
+    )
   )
   late.bind({ sessions, actions, nativeSessions })
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).

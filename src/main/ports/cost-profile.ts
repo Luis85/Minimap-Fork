@@ -1,3 +1,4 @@
+import type { ToolDetail } from '../../shared/costs/tool-details'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { SessionRead } from '../../shared/claude-data/usage-session'
 import type { EpicSessions } from '../../shared/workflow/epic-sessions'
@@ -30,7 +31,15 @@ export interface EpicSessionLinks {
 
 type Read<T> = { ok: true; value: T } | { ok: false; reason: 'io' | 'corrupt' | 'unsupported-version' }
 export type PriceWrite = { kind: 'saved' } | { kind: 'failed'; reason: (typeof PRICE_WRITE_REASONS)[number] }
+export interface ToolRecording {
+  since: number
+  generation: string
+  calls: ToolDetail[]
+}
+export type ToolRecordings = Record<string, ToolRecording>
 export interface CostProfile {
+  recordings(): ToolRecordings
+  saveRecordings(value: ToolRecordings): void
   readBook(environment: string): Read<{ content: CostBookContent; dropped: boolean }>
   /** `changed`: die Sessions, die sich seit dem letzten Lesen oder Schreiben änderten; ohne wird alles neu geschrieben. */
   saveBook(environment: string, value: CostBookContent, changed?: ReadonlySet<string>): 'stored' | 'newer' | 'io'

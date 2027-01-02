@@ -64,9 +64,9 @@ function setUp({
     log: { info: vi.fn(), warn: vi.fn() }
   })
   const parts: CostRequestNeeds = {
-    nativeSessions: { toolStats: vi.fn(() => []) },
+    nativeSessions: { toolDetails: vi.fn(() => []), toolStats: vi.fn(() => []) },
     agentProvider: {},
-    costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
+    costs: { book: { refresh, noteLinks, toolDetails: async () => [] } as never, prices, dispose: vi.fn() },
     board: {
       read: vi.fn(async () => board),
       watch: {
@@ -88,7 +88,10 @@ function setUp({
     files,
     watcher,
     platform: { id: 'linux', machineName: () => 'Luis-Laptop.local' },
-    registry: { environmentOf: () => (environment ? { path: environment, name: 'repo' } : null) },
+    registry: {
+      environmentPages: () => [],
+      environmentOf: () => (environment ? { path: environment, name: 'repo' } : null)
+    },
     scopes,
     system,
     log: { error: vi.fn() }
@@ -122,6 +125,19 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Stand der Ansicht „Kosten“', () => {
+  it('zeichnet nur auf ausdrückliche Wahl für den Ordner des Fensters auf', async () => {
+    const { route, parts, dispose } = setUp()
+    const page = fakePage(1)
+    expect(await route.call(costs.toolDetails, undefined, page)).toEqual({ enabled: false, calls: [] })
+    expect(parts.nativeSessions.toolDetails).not.toHaveBeenCalled()
+    await route.call(costs.setToolDetails, { enabled: true }, page)
+    await route.call(costs.toolDetails, undefined, page)
+    expect(parts.nativeSessions.toolDetails).toHaveBeenCalledOnce()
+    expect(Object.keys(parts.costProfile.recordings())).toEqual([ROOT])
+    await route.call(costs.setToolDetails, { enabled: false }, page)
+    expect(parts.costProfile.recordings()).toEqual({})
+    dispose()
+  })
   it('liest für den Ordner des Fensters und merkt dem Kostenbuch die Zuordnung', async () => {
     const { route, refresh, noteLinks } = setUp()
     const data = await route.call(costs.snapshot, undefined, fakePage(1))

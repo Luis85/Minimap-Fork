@@ -1,3 +1,4 @@
+import type { createToolRecording } from './tool-recording'
 /**
  * Was die Anfragen der Ansicht „Kosten“ tun (kosten/06, 07, 08, 09); die Route reicht nur durch.
  *
@@ -21,6 +22,7 @@ import { createCsvExport } from './csv-export'
 import type { MachineLabels } from './machine-label'
 
 interface CostRequestParts {
+  recording: ReturnType<typeof createToolRecording>
   costs: Pick<CostParts, 'prices'>
   /** Bezeichnung dieses Rechners für „Für das Team speichern“ (kosten/09). */
   machine: Pick<MachineLabels, 'current' | 'rename'>
@@ -38,6 +40,8 @@ export function createCostRequests(parts: CostRequestParts) {
   const viewOf = () => (view ??= parts.view())
   const exportCsv = createCsvExport({ dialog: parts.dialog, log: parts.log, today: localToday })
   return {
+    toolDetails: parts.recording.read,
+    setToolDetails: parts.recording.set,
     watch: (page: WindowConnection) => viewOf().watch(page),
     unwatch: (page: WindowConnection) => view?.unwatch(page),
     snapshot: (environment: AbsolutePath) => viewOf().read(environment),
@@ -51,7 +55,10 @@ export function createCostRequests(parts: CostRequestParts) {
     machineLabel: () => ({ label: parts.machine.current().label }),
     renameMachine: (label: string) => parts.machine.rename(label),
     exportCsv,
-    dispose: () => view?.dispose()
+    dispose() {
+      parts.recording.dispose()
+      view?.dispose()
+    }
   }
 }
 

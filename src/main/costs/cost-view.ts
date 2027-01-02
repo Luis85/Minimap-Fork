@@ -1,3 +1,4 @@
+import type { RawToolDetail } from '../../shared/costs/tool-details'
 /**
  * Die Ansicht „Kosten“ im Hauptprozess (kosten/06): baut den Stoff (`CostData`)
  * für den Ordner eines Fensters aus Kostenbuch, Board, Workflow-Konfiguration,
@@ -36,6 +37,7 @@ import type { TeamFiles, TeamWrite } from './team-files'
 
 /** Kostenbuch und Preise, einmal im Zusammenbau gebaut (`AppParts.costs`); der Abbau schreibt das Kostenbuch. */
 export interface CostParts {
+  recordTool?(root: AbsolutePath, call: RawToolDetail): void
   book: CostBook
   prices: Prices
   dispose(): void
