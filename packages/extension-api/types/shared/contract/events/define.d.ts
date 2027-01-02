@@ -35,11 +35,10 @@ export interface PullStanding {
     readonly checks: 'running' | 'passed' | 'failed' | null;
 }
 /**
- * Die Gruppen des Eventkatalogs in seiner Folge (agenten-zugriff/79, K2). `extensions` gehört den eigenen Ereignissen der
- * Nutzer-Erweiterungen; die des Kerns und der Kern-Erweiterungen stehen in den anderen.
+ * Die Gruppe eines Ereignisses im Eventkatalog (agenten-zugriff/79). Ihre Folge steht in
+ * `src/shared/agent-api/event-groups.ts`; `./catalog.ts` prüft beim Übersetzen, dass beide dasselbe nennen.
  */
-export declare const EVENT_GROUPS: readonly ["sessions", "work", "code", "workflows", "pages", "app", "extensions"];
-type EventGroup = (typeof EVENT_GROUPS)[number];
+export type EventGroup = 'sessions' | 'work' | 'code' | 'workflows' | 'pages' | 'app' | 'extensions';
 /** Ein Ereignis, wie `coreEvent` es baut: noch ohne Gruppe und darum noch nicht im Katalog. */
 export interface UngroupedEvent<Name extends string = string, Payload = unknown> extends EventEntry<CoreEvent<Name, Payload>> {
     readonly name: Name;
