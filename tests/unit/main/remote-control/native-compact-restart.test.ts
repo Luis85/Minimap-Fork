@@ -8,7 +8,8 @@ import { root, shareable } from './computer'
 import { register } from './interrupted-native'
 
 type Stop = 'lost' | 'closed' | 'refused' | 'confirmed' | 'login' | 'shutdown' | 'unclear' | 'crash' | 'late'
-async function interrupt(mode: FakeCompaction, stop?: Stop) {
+
+async function beginCompaction(mode: FakeCompaction) {
   const data = nativeAppData()
   const file = storedFile(data, APP_FILES.sessionRegister)
   const before = register(file, 12)
@@ -20,29 +21,41 @@ async function interrupt(mode: FakeCompaction, stop?: Stop) {
   if ('reason' in found) throw Error(found.reason)
   await found.value.compact()
   if (mode === 'silent') expect(found.value.compactions()).toMatchObject({ value: [{ state: 'requested' }] })
-  if (stop === 'late') {
-    provider.report(sessionId, { kind: 'compacted', outcome: 'completed' })
-    expect(await found.value.compact()).toEqual({ reason: 'busy' })
-  }
+  return { data, file, before, provider, sessions: first.sessions, sessionId, item: found.value }
+}
+
+type Compaction = Awaited<ReturnType<typeof beginCompaction>>
+
+async function stopSession({ item, provider, sessionId }: Compaction, stop?: Stop) {
   if (stop === 'lost') {
     vi.spyOn(provider, 'close').mockResolvedValue({ reason: 'unclear' })
     provider.report(sessionId, { kind: 'connection-lost' })
   }
   if (stop === 'refused') {
     vi.spyOn(provider, 'close').mockResolvedValue({ reason: 'unclear' })
-    expect(await found.value.close()).toEqual({ reason: 'unclear' })
+    expect(await item.close()).toEqual({ reason: 'unclear' })
   }
   if (stop === 'closed') {
-    expect(await found.value.close()).toEqual({ value: true })
-    expect(found.value.unconfirmed()).toBe(false)
+    expect(await item.close()).toEqual({ value: true })
+    expect(item.unconfirmed()).toBe(false)
   }
-  if (stop === 'login') expect(await found.value.acceptLogin()).toHaveProperty('value')
+}
+
+async function interrupt(mode: FakeCompaction, stop?: Stop) {
+  const running = await beginCompaction(mode)
+  const { data, file, before, provider, sessions, sessionId, item } = running
+  if (stop === 'late') {
+    provider.report(sessionId, { kind: 'compacted', outcome: 'completed' })
+    expect(await item.compact()).toEqual({ reason: 'busy' })
+  }
+  await stopSession(running, stop)
+  if (stop === 'login') expect(await item.acceptLogin()).toHaveProperty('value')
   if (stop === 'confirmed') {
-    const requestId = found.value.entry.compactions?.[0]?.id
+    const requestId = item.entry.compactions?.[0]?.id
     expect(requestId).toBeDefined()
     provider.report(sessionId, { kind: 'compacted', outcome: 'completed', requestId })
   }
-  if (stop === 'shutdown') first.sessions.dispose()
+  if (stop === 'shutdown') sessions.dispose()
   before.shutdown()
   return { data, file, sessionId }
 }
