@@ -309,6 +309,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (reason) return { reason }
     if (!kernel[operation.id] && handlerFor(operation.id, request.caller.environment, request.caller) !== handler)
       return off
+    const canControl = () => mayControl(parts.access.peek, request.caller, scope)
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
@@ -317,7 +318,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
         'operation',
         operation,
         { caller, environment: scope.environment, parentId: passage.parentId },
-        () => timed(operation, caller, () => handler.run({ ...request, ...further, signal: until, scope }))
+        () => timed(operation, caller, () => handler.run({ ...request, ...further, signal: until, scope, canControl }))
       )
     }).finally(() => done.abort())
     if ('reason' in answer) return answer
@@ -335,7 +336,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { handler, scope } = target
     if (!('open' in handler)) return failed
     const { caller, signal } = request
-    const canControl = () => (caller.kind === 'device' ? caller.control : mayControl(peek, caller, scope))
+    const canControl = () => mayControl(peek, caller, scope)
     return openStream<Refused>({
       ...{ operation, signal, timed: <T>(read: () => T) => timed(operation, caller, read) },
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,

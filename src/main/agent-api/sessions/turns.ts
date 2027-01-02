@@ -14,12 +14,14 @@ import type {
   sessionsInterrupt,
   sessionsSend,
   sessionsSteer,
-  sessionsTimeline
+  sessionsTimeline,
+  sessionsTimelineSnapshot
 } from '../../../shared/agent-api/operations/native-turns'
 import type { SessionId, EntryPath, AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { MAX_PROMPT } from '../../../shared/contract/values'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
+import { snapshotRows } from '../snapshot-rows'
 import { pendingFor, visibleRequest } from './approval'
 import type { SessionReaders } from './handlers'
 
@@ -72,6 +74,15 @@ function shown(event: NativeEvent) {
     ...(event.kind === 'text-delta' && { text: event.text })
   }
 }
+type Pending = Awaited<ReturnType<typeof pendingFor>>
+function describe(event: NativeEvent, requests: Pending) {
+  const request =
+    event.kind === 'requested'
+      ? requests.find((p) => p.requestId === event.request.requestId && p.runId === event.runId)
+      : undefined
+  return { ...shown(event), ...(request && { request }) }
+}
+
 type Answer = Parameters<OperationHandler<typeof sessionsAnswer>['run']>[0]['input']
 /** Die Antwort in der Form des Backends; `undefined`: Text und Art der Entscheidung passen nicht zusammen. */
 function decisionOf({ decision, text }: Answer) {
@@ -255,35 +266,65 @@ export function turnHandlers(parts?: SessionReaders) {
       return { ok: true, value: { session: row.id, sequence: item.snapshot.sequence } }
     }
   }
+  function timelineEvents(replay: ReturnType<Found['item']['replay']>, after: number) {
+    if ('events' in replay) return { events: replay.events, missed: false }
+    const stored = replay.history.flatMap((turn) => turn.events)
+    return { events: stored.filter((event) => event.sequence > after), missed: isInsideText(stored, after) }
+  }
+  function pending(caller: Caller, { item, native, row }: Found, canControl?: () => boolean) {
+    return pendingFor(item.snapshot, native, caller, parts?.files, row.place.cwd, canControl)
+  }
+
+  const timelineSnapshot: OperationHandler<typeof sessionsTimelineSnapshot> = {
+    scope: callerScope,
+    async run({ caller, input: { session, after }, canControl }) {
+      const found = await find(caller, session)
+      if ('reason' in found) return found
+      const { item } = found
+      const { sequence, phase } = item.snapshot
+      if (after > sequence) return stale
+      const { events, missed } = timelineEvents(item.replay(after), after)
+      const requests = await pending(caller, found, canControl)
+      const eventRows = snapshotRows<ReturnType<typeof describe>>()
+      const requestRows = snapshotRows<Pending[number]>()
+      function* shownEvents() {
+        for (const event of events) yield describe(event, requests)
+      }
+      const allEvents = eventRows.append(shownEvents())
+      const allRequests = requestRows.append(requests)
+      return {
+        ok: true,
+        value: {
+          sequence,
+          phase,
+          events: eventRows.rows,
+          pending: requestRows.rows,
+          missed,
+          truncated: !allEvents || !allRequests
+        }
+      }
+    }
+  }
   const timeline: StreamHandler<typeof sessionsTimeline> = {
     scope: callerScope,
     async open({ caller, input, canControl }) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
-      const { item, native } = result
+      const { item } = result
       const details = input.details && isOwner(caller)
       let serial = item.snapshot.sequence
       if (!details && input.after > item.snapshot.sequence) return stale
-      const pending = () => pendingFor(item.snapshot, native, caller, parts?.files, result.row.place.cwd, canControl)
-      type Pending = Awaited<ReturnType<typeof pending>>
-      function describe(event: NativeEvent, requests: Pending) {
-        const request =
-          event.kind === 'requested'
-            ? requests.find((p) => p.requestId === event.request.requestId && p.runId === event.runId)
-            : undefined
-        return { ...shown(event), ...(request && { request }) }
-      }
+      const requestsNow = () => pending(caller, result, canControl)
       return {
         async snapshot() {
           const { sequence, phase } = item.snapshot
           const replay = item.replay(input.after)
-          if (details) return { seq: serial, value: { phase, events: [], pending: await pending(), replay } }
-          const requests = await pending()
-          const stored = 'events' in replay ? undefined : replay.history.flatMap((turn) => turn.events)
-          const events = 'events' in replay ? replay.events : (stored ?? []).filter((e) => e.sequence > input.after)
+          if (details) return { seq: serial, value: { phase, events: [], pending: await requestsNow(), replay } }
+          const requests = await requestsNow()
+          const { events, missed } = timelineEvents(replay, input.after)
           return {
             seq: sequence,
-            ...(stored && isInsideText(stored, input.after) && { missed: true as const }),
+            ...(missed && { missed: true as const }),
             value: { phase, events: events.map((event) => describe(event, requests)), pending: requests }
           }
         },
@@ -301,7 +342,7 @@ export function turnHandlers(parts?: SessionReaders) {
               seq: event.sequence,
               value,
               prepare: async () => {
-                const request = (await pending()).find((p) => p.requestId === requestId && p.runId === value.runId)
+                const request = (await requestsNow()).find((p) => p.requestId === requestId && p.runId === value.runId)
                 return { ...value, ...(request && { request }) }
               }
             })
@@ -315,6 +356,7 @@ export function turnHandlers(parts?: SessionReaders) {
     'sessions.steer': steer,
     'sessions.interrupt': interrupt,
     'sessions.timeline': timeline,
+    'sessions.timeline-snapshot': timelineSnapshot,
     'sessions.answer': answer
   }
 }

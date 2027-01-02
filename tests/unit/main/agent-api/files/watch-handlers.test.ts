@@ -9,6 +9,7 @@ import { servicesOf } from '@tests/fakes/agent-board'
 import { fileWatchingServices } from '@tests/fakes/file-watching-services'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { codex, owner, U } from '@tests/support/agent-api-example'
+import { deferred } from '@tests/support/deferred'
 
 const path = 'eins.md'
 const files = Object.assign(memoryFiles({ [path]: 'Eins' }), { writing: () => ({ busy: false, stamp: 0 }) })
@@ -158,4 +159,61 @@ it('endet beim Schließen der Umgebung auch während der Leser auf eine Änderun
   open = false
   services.environmentClosed()
   expect((await next).value).toEqual({ reason: 'environment-not-open' })
+})
+
+it('liefert einen begrenzten Anfang aller Suchstücke und gibt den Suchlauf frei', async () => {
+  const dispose = vi.fn()
+  const services = servicesOf({
+    fileSearch: {
+      create: () => ({
+        for: () => ({
+          start(_subscriber, searchId, emit) {
+            emit({ searchId, files: ['eins'], truncated: false, unreadable: 0, done: false })
+            const files = Array.from({ length: 205 }, (_, i) => `pfad/${i}.md`)
+            emit({ searchId, files, truncated: false, unreadable: 1, done: false })
+            emit({ searchId, files: ['zu spät'], truncated: false, unreadable: 3, done: true })
+            return { dispose }
+          }
+        })
+      })
+    }
+  })
+  const answer = await atGate({ services }).answer({
+    caller: codex,
+    operation: 'files.search-snapshot',
+    input: { searchId: 7 }
+  })
+  expect(answer).toMatchObject({ ok: true, value: { searchId: 7, truncated: true, unreadable: 1 } })
+  expect(answer).toHaveProperty('value.files.length', 200)
+  expect(answer).toHaveProperty('value.files.0', 'eins')
+  expect(answer).toHaveProperty('value.files.199', 'pfad/198.md')
+  expect(dispose).toHaveBeenCalledOnce()
+})
+
+it('beendet eine wartende Suchmomentaufnahme beim Abbruch ihres Aufrufers', async () => {
+  const controller = new AbortController()
+  const dispose = vi.fn()
+  const started = deferred<void>()
+  const services = servicesOf({
+    textSearch: {
+      create: () => ({
+        for: () => ({
+          start() {
+            started.resolve()
+            return { dispose }
+          }
+        })
+      })
+    }
+  })
+  const pending = atGate({ services }).answer({
+    caller: codex,
+    operation: 'files.search-text-snapshot',
+    input: { query: 'finden' },
+    signal: controller.signal
+  })
+  await started.promise
+  controller.abort()
+  expect(await pending).toMatchObject({ reason: 'operation-failed' })
+  expect(dispose).toHaveBeenCalledOnce()
 })

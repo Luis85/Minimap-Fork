@@ -37,7 +37,9 @@ export function fileRows(over: typeof gateOver): Record<string, OperationRow> {
         stored,
         // Der Index folgt keinem Verzeichnisverweis. Ein ausgehender Link auf dessen Ziel muss dennoch verschwinden.
         ...(verb === 'markdown-links' ? { beside: { 'start.md': `[Ziel](${document})` } } : {}),
-        ...(verb === 'markdown-suggestions' || verb === 'search' ? { finds: true as const } : {}),
+        ...(verb === 'markdown-suggestions' || verb === 'search' || verb === 'search-snapshot'
+          ? { finds: true as const }
+          : {}),
         callers: ['external', 'minimap-agent'],
         async call(world, caller) {
           const path = world.entry(verb === 'document-image' ? image : document)
@@ -89,6 +91,8 @@ export function fileRows(over: typeof gateOver): Record<string, OperationRow> {
     'files.read': row('read', file),
     'files.search': row('search', () => ({})),
     'files.search-text': row('search-text', () => ({ query: SECRET_TEXT })),
+    'files.search-snapshot': row('search-snapshot', () => ({})),
+    'files.search-text-snapshot': row('search-text-snapshot', () => ({ query: SECRET_TEXT })),
     'files.show-preview': row('show-preview', (path) => ({ path, slot: 'p1' }))
   }
 }

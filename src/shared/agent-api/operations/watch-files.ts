@@ -46,12 +46,14 @@ const fileWatch = defineOperation({
 })
 
 const searchId = v.optional(requestId)
+const searchInput = v.strictObject({ searchId })
+const textInput = v.strictObject({ searchId, query: textSearchStart.entries.query })
 const pieces =
   'The first chunk is the snapshot. Append later chunks until done. If you miss chunks, repeat the search. An optional searchId is echoed in every chunk.'
 export const fileSearch = defineOperation({
   ...watching,
   id: 'files.search',
-  input: v.strictObject({ searchId }),
+  input: searchInput,
   snapshot: fileSearchChunk,
   change: fileSearchChunk,
   description: 'Lists file paths in your environment, including ignored files. ' + pieces
@@ -60,11 +62,36 @@ export const fileSearch = defineOperation({
 export const fileSearchText = defineOperation({
   ...watching,
   id: 'files.search-text',
-  input: v.strictObject({ searchId, query: textSearchStart.entries.query }),
+  input: textInput,
   snapshot: textSearchChunk,
   change: textSearchChunk,
   description:
     'Searches file contents in your environment and returns matching lines. ' + pieces + ' ' + CREDENTIAL_WORDS,
+  example: { query: 'TODO' }
+})
+
+/** Frist des Suchlaufs und Grundlage für die längere Frist der lokalen Tür. */
+export const SEARCH_SNAPSHOT_WAIT_MS = 8_000
+
+const fileSearchSnapshot = defineOperation({
+  ...reading,
+  id: 'files.search-snapshot',
+  input: searchInput,
+  output: v.omit(fileSearchChunk, ['done']),
+  longestWaitMs: SEARCH_SNAPSHOT_WAIT_MS,
+  description:
+    'Lists file paths in your environment, including ignored files, in one bounded response. truncated means some paths may be missing; unreadable counts folders seen so far. Use the files.search stream for a longer listing.'
+})
+
+const fileSearchTextSnapshot = defineOperation({
+  ...reading,
+  id: 'files.search-text-snapshot',
+  input: textInput,
+  output: v.omit(textSearchChunk, ['done']),
+  longestWaitMs: SEARCH_SNAPSHOT_WAIT_MS,
+  description:
+    'Searches file contents in your environment and returns matching lines in one bounded response. truncated means some matches may be missing. Narrow the query or use the files.search-text stream for more matches. ' +
+    CREDENTIAL_WORDS,
   example: { query: 'TODO' }
 })
 
@@ -86,4 +113,13 @@ export const fileShowPreview = defineOperation({
   example: { slot: 'p1', path: 'README.md' }
 })
 
-export const fileWatches = [fileWatchFolder, fileRead, fileWatch, fileSearch, fileSearchText, fileShowPreview] as const
+export const fileWatches = [
+  fileWatchFolder,
+  fileRead,
+  fileWatch,
+  fileSearch,
+  fileSearchText,
+  fileSearchSnapshot,
+  fileSearchTextSnapshot,
+  fileShowPreview
+] as const

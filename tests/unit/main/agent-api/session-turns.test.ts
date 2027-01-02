@@ -1,3 +1,5 @@
+import { parse } from 'valibot'
+import { runId } from '@src/shared/sessions/native-values'
 import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
 import { dataFolderWorld } from '@tests/files/data-folder-world'
 import { firstOf, readStream } from '@tests/support/stream-reader'
@@ -11,7 +13,8 @@ import {
   sessionsSend,
   sessionsSteer,
   sessionsInterrupt,
-  sessionsTimeline
+  sessionsTimeline,
+  sessionsTimelineSnapshot
 } from '@src/shared/agent-api/operations/native-turns'
 import { testSessionRegister } from '@tests/fakes/session-service'
 import { createSessionEvents } from '@src/main/sessions/session-events'
@@ -41,7 +44,14 @@ async function setup(mode: 'wait' | 'question' = 'wait') {
   if ('reason' in opened) throw Error(opened.reason)
   const session = opened.value.snapshot.sessionId
   const gate = createAgentApiGate({
-    operations: [sessionsAnswer, sessionsSend, sessionsSteer, sessionsInterrupt, sessionsTimeline] as const,
+    operations: [
+      sessionsAnswer,
+      sessionsSend,
+      sessionsSteer,
+      sessionsInterrupt,
+      sessionsTimeline,
+      sessionsTimelineSnapshot
+    ] as const,
     handlers: turnHandlers({
       native: () => native,
       register,
@@ -95,7 +105,7 @@ it('schützt fremde Läufe und liefert die Zeitleiste mit Wiedergabe ohne Fenste
   await reader.return?.()
 })
 it('sagt, dass etwas fehlt, wenn die Stelle in einer zusammengefassten Antwort liegt (remote-control/371)', async () => {
-  const { gate, session, native } = await setup()
+  const { gate, session, native, call } = await setup()
   const found = native.find(U, sid(session))
   if ('reason' in found) throw Error(found.reason)
   const { conversation } = found.value.entry
@@ -115,8 +125,34 @@ it('sagt, dass etwas fehlt, wenn die Stelle in einer zusammengefassten Antwort l
     await reader.return?.()
     return value
   }
+  expect(await call('sessions.timeline-snapshot', { after: 4 })).toMatchObject({
+    ok: true,
+    value: { sequence: 9, missed: true, truncated: false, events: [{ sequence: 9 }] }
+  })
+  expect(await call('sessions.timeline-snapshot', { after: 10 })).toEqual({ reason: 'stale' })
+  expect(await call('sessions.timeline-snapshot', { details: true })).toMatchObject({ reason: 'invalid-input' })
   expect(await first(4)).toMatchObject({ missed: true, snapshot: { events: [{ sequence: 9 }] } })
   for (const after of [0, 8, 9]) expect(await first(after)).not.toHaveProperty('missed')
+})
+it('meldet ein ausgelassenes Ereignis, wenn es das Bytebudget der Momentaufnahme überschreitet', async () => {
+  const { call, native, session } = await setup()
+  const found = native.find(U, sid(session))
+  if ('reason' in found) throw Error(found.reason)
+  const { conversation } = found.value.entry
+  const text = (sequence: number, text: string) => ({
+    kind: 'text-delta' as const,
+    sessionId: sid(session),
+    runId: parse(runId, 'r'),
+    sequence,
+    text
+  })
+  conversation.history.push({ commandId: 'c', prompt: 'Hi', events: [text(1, 'Hallo'), text(2, 'ü'.repeat(70_000))] })
+  conversation.snapshot = { ...conversation.snapshot, sequence: 2 }
+
+  expect(await call('sessions.timeline-snapshot')).toMatchObject({
+    ok: true,
+    value: { sequence: 2, missed: false, truncated: true, events: [{ sequence: 1, text: 'Hallo' }] }
+  })
 })
 it('schickt eine Datei mit Zugangsdaten nicht mit (agenten-zugriff/73)', async () => {
   const world = await dataFolderWorld('beside', { 'privat.md': 'x' }, { beside: { 'app/.env': 'TOKEN=GEHEIM' } })
@@ -272,7 +308,7 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
   let level: 'see' | 'control' = 'see'
   const access = () => ({ ok: true as const, level })
   const gate = createAgentApiGate({
-    operations: [sessionsTimeline] as const,
+    operations: [sessionsTimeline, sessionsTimelineSnapshot] as const,
     handlers: turnHandlers({ ...parts, files: world.files }),
     access: { check: access, peek: access, onChange: () => ({ dispose() {} }) }
   })
@@ -286,6 +322,12 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
         input: { session: 's1', details: true }
       })
     )
+  const snapshot = (caller: typeof codex | typeof ownAgent) =>
+    gate.answer({
+      operation: 'sessions.timeline-snapshot',
+      caller: { ...caller, environment: world.environment },
+      input: { session: 's1' }
+    })
   const limited = {
     snapshot: {
       pending: [{ availableDecisions: [] }],
@@ -294,11 +336,14 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
   }
   const seen = await read(codex)
   expect(seen).toMatchObject(limited)
+  expect(await snapshot(codex)).toMatchObject({ value: limited.snapshot })
   level = 'control'
   const agent = await read(ownAgent)
   expect(agent).toMatchObject(limited)
+  expect(await snapshot(ownAgent)).toMatchObject({ value: limited.snapshot })
   const allowed = await read(codex)
   expect(allowed).toMatchObject({ snapshot: { pending: [{ choices: ['Privat'], change: { preview: 'Vorschau' } }] } })
+  expect(await snapshot(codex)).toMatchObject({ value: { pending: [{ change: { preview: 'Vorschau' } }] } })
   parts.decisions.splice(0, 1)
   expect(JSON.stringify(await read(codex))).not.toContain('Vorschau')
   parts.decisions.push('approve')
@@ -319,7 +364,7 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
   parts.notifyRequest()
   const hidden = await live.next()
   expect(hidden).toMatchObject({ change: { request: { availableDecisions: [] } } })
-  expect(JSON.stringify([hidden, await read(codex)])).not.toMatch(/privat.md|Vorschau/)
+  expect(JSON.stringify([hidden, await read(codex), await snapshot(codex)])).not.toMatch(/privat.md|Vorschau/)
   expect(JSON.stringify([agent, seen])).not.toMatch(/Privat|Vorschau|Plan/)
   expect(JSON.stringify([agent, seen, allowed])).not.toMatch(/privat|Inhalt|provenance/)
 })

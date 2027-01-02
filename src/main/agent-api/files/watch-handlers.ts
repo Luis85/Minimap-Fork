@@ -12,6 +12,7 @@ import type { FileWatching, FolderListing, PreviewRead } from '../../ports/file-
 import type { FollowFile, PreviewFields } from '../../ports/preview-fields'
 import { callerScope, type OperationHandlers } from '../gate'
 import { fileSource, searchSource } from './file-source'
+import { searchSnapshot } from './search-snapshot'
 
 export interface FileWatchHandlerParts {
   services: EnvironmentServices<Pick<KernelServices, 'fileWatching' | 'fileSearch' | 'textSearch'>>
@@ -131,6 +132,38 @@ export function fileWatchHandlers({
         return 'reason' in search
           ? search
           : searchSource<TextSearchChunk>((on) => search.start({}, { searchId, query }, on), search.ended)
+      }
+    },
+    'files.search-snapshot': {
+      scope: callerScope,
+      async run({ caller, signal, scope: { environment }, input: { searchId = 0 } }) {
+        return services.use('fileSearch', { caller, environment }, async (search) => {
+          const result = await searchSnapshot<FileSearchChunk, string>(
+            { signal, ended: search.ended, start: (on) => search.start({}, searchId, on) },
+            (chunk) => chunk.files
+          )
+          if ('reason' in result) return result
+          const { rows, truncated, latest } = result
+          return { ok: true as const, value: { searchId, files: rows, truncated, unreadable: latest?.unreadable ?? 0 } }
+        })
+      }
+    },
+    'files.search-text-snapshot': {
+      scope: callerScope,
+      async run({ caller, signal, scope: { environment }, input: { searchId = 0, query } }) {
+        return services.use('textSearch', { caller, environment }, async (search) => {
+          const result = await searchSnapshot(
+            {
+              signal,
+              ended: search.ended,
+              start: (on: (chunk: TextSearchChunk) => void) => search.start({}, { searchId, query }, on)
+            },
+            (chunk) => chunk.matches
+          )
+          if ('reason' in result) return result
+          const { rows, truncated, latest } = result
+          return { ok: true as const, value: { searchId, matches: rows, truncated, failure: latest?.failure } }
+        })
       }
     },
     'files.show-preview': {
