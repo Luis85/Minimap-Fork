@@ -7,10 +7,12 @@ import { join, parse as parsePath, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FIELDS, parseRecordFile } from '../../../scripts/lib/pr-record.mjs'
 import { outdated } from '../../../scripts/lib/readable-bundle.mjs'
-// Nur der Prozess nutzt die beiden; der Import lässt die CI diesen Test nach einer Änderung an ihnen wählen.
+// Nur der Prozess nutzt diese drei; der Import lässt die CI diesen Test nach einer Änderung an ihnen wählen. Den Einstieg
+// scripts/package/pr-record-entry.mjs importiert niemand, er startete sofort; ihn nennt der Test „nennt alle Aufrufe“.
 import '../../../scripts/lib/record-file.mjs'
 import '../../../scripts/lib/record-folder.mjs'
 import { bundleRecordScript, RECORD_SCRIPT } from '../../../scripts/pr-record/bundle.mjs'
+import '../../../scripts/pr-record/run.mjs'
 
 const PROCESSES = 30_000
 const COMMAND = 'npm run pr-record:build'
@@ -87,6 +89,7 @@ describe('Bündel von pr-record.mjs', () => {
 
   it('ist lesbar, nennt alle Aufrufe und lädt nur Module von Node', () => {
     expect(committed.split('\n').length).toBeGreaterThan(1000)
+    expect(committed).toContain('scripts/package/pr-record-entry.mjs')
     for (const call of ['--new', '--set', '--migrate', '--sync', '--fields'])
       expect(committed.slice(0, committed.indexOf('\n// Lizenz: '))).toContain(call)
     const imports = [...committed.matchAll(/^import .* from "(.+)";$/gm)].map(([, name]) => name)
