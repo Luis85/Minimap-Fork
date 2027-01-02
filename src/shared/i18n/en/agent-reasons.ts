@@ -126,6 +126,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'name-taken': 'name already taken',
   'root-invalid': 'folder of the tickets not possible',
   'config-exists': 'file exists already',
+  'order-unreadable': 'order of the tickets not readable',
   'reserved-name': 'name reserved',
   'too-many-proposals': 'too many proposals',
   'proposal-too-large': 'proposal too large',

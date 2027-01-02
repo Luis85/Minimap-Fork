@@ -38,5 +38,6 @@ export const createAgentBoard =
     const files = agentView(parts.files, caller)
     const shown = withoutClosedLinks(files, caller)
     const read: BoardTicketsParts['board']['read'] = (environment, root) => parts.board.read(environment, root, shown)
-    return createBoardTickets({ ...parts, files, board: { ...parts.board, read } })
+    const readWhole = isOwner(caller) ? undefined : createBoardTickets(parts).read
+    return createBoardTickets({ ...parts, files, board: { ...parts.board, read }, readWhole })
   }

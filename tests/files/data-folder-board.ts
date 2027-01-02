@@ -263,6 +263,8 @@ const settingUp = (
     }
   })
 })
+const ORDER = '.minimap/ticket-order.json'
+const orderOf = (area: string) => JSON.stringify({ version: 1, tickets: [`${area}/01`] })
 const TEMPLATE = `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
 const NEW_TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Neu' }
 
@@ -352,6 +354,11 @@ export const boardRows = (gateOver: GateOver) =>
       { '.minimap/workflow.json': JSON.stringify({ version: 1, root: SECRET_NAME }) },
       (revision) => ({ config: { ...workflowDefaults('de'), root: 'docs' }, revision })
     ),
+    'board.ticket-order': settingUp(gateOver, 'board.ticket-order', { [ORDER]: orderOf(SECRET_NAME) }, () => ({})),
+    'board.order-tickets': settingUp(gateOver, 'board.order-tickets', { [ORDER]: orderOf(SECRET_NAME) }, () => ({
+      tickets: ['bereich/01'],
+      revision: sha256OfText(orderOf(SECRET_NAME))
+    })),
     'board.store-config-in-repo': settingUp(
       ...([gateOver, 'board.store-config-in-repo', { '.minimap/notiz.md': SECRET_TEXT }, () => ({})] as const)
     ),

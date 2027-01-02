@@ -43,7 +43,8 @@ it('liest für einen geprüften Blick zuerst selbst: Der listet nur noch auf und
   const { tickets } = await board.read(ENV, '.scratch', guarded)
   expect(tickets.map(({ number }) => number)).toEqual(['01'])
   expect(passes()).toBe(2)
-  expect(asked).toEqual([])
+  // Die Folge der Tickets ist eine kleine Datei, kein Ticket; sie liest jeder mit den Dateien, wie er sie sieht.
+  expect(asked).toEqual(['.minimap/ticket-order.json'])
 })
 
 it('gibt einem geprüften Blick nichts, was ihm seine eigene Auflistung nicht zeigt', async () => {

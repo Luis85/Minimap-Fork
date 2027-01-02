@@ -60,14 +60,18 @@ interface BoardReader {
   rootSeen?: (root: string) => Promise<string>
 }
 
-/** Nur dieses Feature, seine Tickets und was darin fehlt. */
+/**
+ * Nur dieses Feature, seine Tickets und was darin fehlt. Die Folge der Tickets fehlt: Sie gilt über alle Features, und wer
+ * nur einen Teil davon zurückschriebe, verlöre den Rest.
+ */
 function onlyFeature(snapshot: WorkflowSnapshot, id: string): WorkflowSnapshot {
   const features = snapshot.features.filter((one) => one.id === id)
   const tickets = snapshot.tickets.filter(({ feature }) => feature === id)
   const paths = new Set<string>(tickets.map(({ path }) => path))
+  const { ticketOrder: _, ...rest } = snapshot
   const { truncated, reviewSince, doneInMain } = snapshot
   return {
-    ...snapshot,
+    ...rest,
     features,
     tickets,
     unreadable: snapshot.unreadable.filter((file) => features.some(({ path }) => file.startsWith(`${path}/`))),

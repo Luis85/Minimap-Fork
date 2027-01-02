@@ -92,6 +92,13 @@ export const board = {
     unreadableHead: (count: number) =>
       count === 1 ? 'Eine Datei ließ sich nicht lesen:' : `${count} Dateien ließen sich nicht lesen:`,
     unreadableMore: (count: number) => `und ${count} weitere`,
+    /** Warum die Folge einzelner Tickets nicht gilt (workflow-board/101). */
+    ticketOrder: {
+      invalid:
+        '`.minimap/ticket-order.json` lässt sich nicht lesen. Es gilt die Reihenfolge nach Epic, Feature und Nummer.',
+      version:
+        '`.minimap/ticket-order.json` stammt aus einer neueren Minimap. Es gilt die Reihenfolge nach Epic, Feature und Nummer.'
+    },
     openFeature: (title: string) => `Board ${title} öffnen`,
     openSuffix: 'Board öffnen',
     configureLoading: 'Die Konfiguration wird noch gelesen …',

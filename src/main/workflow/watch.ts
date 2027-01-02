@@ -1,6 +1,6 @@
 /**
  * Beobachtet je Umgebung, was zum Board gehört (workflow-board/71): den Basisordner samt dem in jedem aktiven Worktree,
- * `.minimap/workflow.json` und die Ordner der Session-Vorlagen. Ein Wächter läuft, solange jemand zuhört, gleich wie
+ * `.minimap/ticket-order.json`, `.minimap/workflow.json` und die Ordner der Session-Vorlagen. Ein Wächter läuft, solange jemand zuhört, gleich wie
  * viele es sind und ob ein Fenster dabei ist; mit dem letzten Zuhörer endet er.
  *
  * Bei einer Rücknahme kennt der Wächter den Pfad, nie den Inhalt. Lesen tut jeder Zuhörer selbst, mit den
@@ -9,9 +9,10 @@
  * über `onSnapshot`.
  */
 import { join } from 'node:path'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { collect } from '../../shared/util/collect'
 import { REPO_CONFIG_PATH, type WorkflowSnapshot } from '../../shared/workflow/model'
+import { TICKET_ORDER_PATH } from '../../shared/workflow/ticket-order'
 import type { TemplateFileOrigin } from '../../shared/workflow/templates'
 import { createStateSource } from '../page/state-source'
 import type { Connection } from '../ports/connection'
@@ -79,15 +80,16 @@ function watchEnvironment(
   const { watcher, log, rootOf } = parts
   let folders: BoardFolders | undefined
 
-  const config: Topic<[]> = createTopic<[]>(() => {
-    const changes = collect(COLLECT_MS, () => config.emit(), { restart: true })
-    const changed = changedOn(`${REPO_CONFIG_PATH} in ${environment}`, () => changes.touch(), log)
+  /** Beobachtet eine einzelne Datei der Umgebung und sammelt, was kurz nacheinander kommt. */
+  function watchFile(entry: EntryPath, owner: string, touched: () => void): Disposable {
+    const changes = collect(COLLECT_MS, touched, { restart: true })
+    const changed = changedOn(`${entry} in ${environment}`, () => changes.touch(), log)
     const watching = watcher.watch(
-      join(environment, ...REPO_CONFIG_PATH.split('/')),
+      join(environment, ...entry.split('/')),
       { depth: 0 },
       // Was zwischen Lesen und Anschluss geschah, meldet der Wächter nicht einzeln: Danach einmal nachlesen.
       (event) => (event.kind === 'ready' ? changes.touch() : changed(event)),
-      { environment, owner: 'workflow.config' }
+      { environment, owner }
     )
     return {
       dispose() {
@@ -95,7 +97,12 @@ function watchEnvironment(
         watching.close()
       }
     }
-  }, idle)
+  }
+
+  const config: Topic<[]> = createTopic<[]>(
+    () => watchFile(REPO_CONFIG_PATH, 'workflow.config', () => config.emit()),
+    idle
+  )
 
   /** Der zuletzt gelesene Basisordner, solange jemand auf ihn oder das Board hört. */
   let shown: string | undefined
@@ -133,11 +140,13 @@ function watchEnvironment(
     })
     folders = own
     const moved = root.on(() => board.emit('root'))
+    const order = watchFile(TICKET_ORDER_PATH, 'workflow.ticket-order', () => board.emit('touched'))
     if (shown !== undefined) own.show(shown)
     return {
       dispose() {
         folders = undefined
         moved.dispose()
+        order.dispose()
         own.dispose()
       }
     }
@@ -163,7 +172,7 @@ function watchEnvironment(
       board.emit(restored === undefined ? 'touched' : { restored })
     },
     markOf: (worktree: string): FolderMark => folders?.markOf(worktree),
-    sessionsSaved: (): void => board.emit('touched'),
+    ticketsSame: (): void => board.emit('touched'),
     worktreesChanged(): void {
       folders?.followWorktrees()
       board.emit('touched')
@@ -242,10 +251,11 @@ export function createBoardWatch(sources: Omit<BoardWatchParts, 'worktreeTouched
     /** Nach einem eigenen Schreiben neu lesen, statt auf den Wächter zu warten. */
     refresh: (environment: AbsolutePath, restored?: string): void => environments.get(environment)?.refresh(restored),
     /**
-     * Nur was dieser Rechner über Sessions weiß, ist neu; es steht in keiner Datei. Mit `refresh` läse jede startende
-     * Session alle Worktrees neu, und die App stockte so lange (remote-control/313).
+     * Neu ist nur, was nicht in den Tickets steht: was dieser Rechner über Sessions weiß, oder die Folge einzelner
+     * Tickets. Mit `refresh` läse jede startende Session alle Worktrees neu, und die App stockte so lange
+     * (remote-control/313).
      */
-    sessionsSaved: (environment: AbsolutePath): void => environments.get(environment)?.sessionsSaved(),
+    ticketsSame: (environment: AbsolutePath): void => environments.get(environment)?.ticketsSame(),
     /** Wie `refresh`, für die Umgebung, die diese Verbindung zeigt. */
     refreshWorkflow(connection: Pick<Connection, 'id'>): void {
       for (const [environment, all] of speakers) {

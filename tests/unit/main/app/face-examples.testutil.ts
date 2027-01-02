@@ -166,6 +166,8 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   // Im Profil steht noch kein Eintrag: Das ist der Stand davor.
   'board.save-config': [{ config: { ...CONFIG, root: 'docs' }, revision: sha256OfText('null') }],
   'board.store-config-in-repo': [{}],
+  'board.ticket-order': [{}],
+  'board.order-tickets': [{ tickets: ['alpha/01'], revision: 'none' }],
   'board.save-template': [{ id: 'neu', template: TEMPLATE }],
   'board.delete-template': [{ id: 'eigen', revision: sha256OfText(OWN_TEMPLATE) }],
   'board.seed-templates': [{}],

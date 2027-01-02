@@ -119,6 +119,8 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.set-review-history': { enabled: true },
   'board.save-config': { config: workflowDefaults('de'), revision: '' },
   'board.store-config-in-repo': {},
+  'board.ticket-order': {},
+  'board.order-tickets': { tickets: ['alpha/01'], revision: 'none' },
   'board.save-template': { id: 'neu', template: TEMPLATE },
   'board.delete-template': { id: 'eigen', revision: 'a' },
   'board.seed-templates': {},

@@ -133,6 +133,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'name-taken': 'Name schon vergeben',
   'root-invalid': 'Ordner der Tickets nicht möglich',
   'config-exists': 'Datei gibt es schon',
+  'order-unreadable': 'Reihenfolge der Tickets nicht lesbar',
   'reserved-name': 'Name reserviert',
   'too-many-proposals': 'zu viele Vorschläge',
   'proposal-too-large': 'Vorschlag zu groß',

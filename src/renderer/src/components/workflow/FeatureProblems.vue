@@ -2,11 +2,12 @@
 /**
  * Hinweise zum Basisordner über der Feature-Liste: Fehler gerahmt in Rot, ein
  * fehlender Ordner ruhig (ohne Features sagt es der leere Zustand), dazu die
- * Dateien, die sich nicht lesen ließen.
+ * Dateien, die sich nicht lesen ließen, und warum die Folge der Tickets nicht gilt.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { rootNotices } from '../../workflow/feature-list'
+import ConfigCodeText from './ConfigCodeText.vue'
 
 /** `notices`: die Hinweise aus `rootNotices`; `count`: alle unlesbaren Dateien, nicht nur die genannten. */
 const props = defineProps<{ root: string; notices: ReturnType<typeof rootNotices>; unreadableCount: number }>()
@@ -16,6 +17,7 @@ const t = useMessages()
 const problem = computed(() => props.notices.problem)
 const problemShown = computed(() => !!problem.value && !props.notices.missingInEmpty)
 const missing = computed(() => problem.value === 'missing')
+const order = computed(() => props.notices.order)
 const unreadableShown = computed(() => props.notices.unreadable)
 const unreadableMore = computed(() => props.notices.unreadableMore)
 </script>
@@ -32,6 +34,11 @@ const unreadableMore = computed(() => props.notices.unreadableMore)
       <li v-if="unreadableMore">{{ t.workflow.features.unreadableMore(unreadableMore) }}</li>
     </ul>
   </div>
+  <p v-if="order" class="problem error" role="alert">
+    <ConfigCodeText v-slot="{ text }" :text="t.workflow.features.ticketOrder[order]"
+      ><code>{{ text }}</code></ConfigCodeText
+    >
+  </p>
 </template>
 
 <style scoped>
@@ -63,7 +70,7 @@ const unreadableMore = computed(() => props.notices.unreadableMore)
   list-style: none;
 }
 
-.paths code {
+.problem code {
   font-family: var(--mono);
   font-size: var(--text-s);
 }

@@ -19,6 +19,7 @@ import { boardFeatureHandlers, type BoardFeatureHandlerParts } from './board/fea
 import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
 import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
 import { boardReviewWriteHandlers, type BoardReviewWriteHandlerParts } from './board/review-write-handlers'
+import { boardOrderHandlers } from './board/order-handlers'
 import { boardSettingsHandlers, type BoardSettingsHandlerParts } from './board/settings-handlers'
 import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
@@ -143,6 +144,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...boardFeatureHandlers(parts),
       ...boardDecisionHandlers(parts),
       ...boardSettingsHandlers(parts),
+      ...boardOrderHandlers(parts),
       ...boardWatchHandlers(parts),
       ...boardLookUpHandlers(parts),
       ...boardImportHandlers(parts),

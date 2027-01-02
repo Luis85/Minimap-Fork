@@ -30,7 +30,7 @@ export function takeBackClock() {
 
 /** Die Teile ohne Fenster. */
 const whole = (parts: BoardWriteParts) => ({
-  ...{ ...parts, board: { ...parts.board, watch: { refresh: () => {} } } },
+  ...{ ...parts, board: { ...parts.board, watch: { refresh: () => {}, ticketsSame: () => {} } } },
   ...{ registry: { environmentPages: () => [] }, pathPlatform: 'posix' as const }
 })
 

@@ -183,7 +183,7 @@ describe('Worktrees, in denen sich nichts tat', () => {
     board.at(ENV).touch()
     await board.settle()
     board.listed()
-    board.parts.board.watch.sessionsSaved(ENV)
+    board.parts.board.watch.ticketsSame(ENV)
     await board.settle()
     expect(board.listed()).toEqual([ENV])
   })

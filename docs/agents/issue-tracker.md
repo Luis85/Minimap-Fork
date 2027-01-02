@@ -234,6 +234,29 @@ The board's columns, status mapping, base folder and session templates are store
 - `worktreeDefault`, `worktreeLocation` (worktree-management/05): whether new sessions start in a new worktree by default when neither ticket nor feature has one (default `false`), and where worktrees live, absolute or relative to the folder (empty: next to the folder under `<folder name>.worktrees`).
 - Missing or invalid values fall back to the defaults, the same way as for the local configuration. The board writes the known keys in this order, indented by two spaces, with a newline at the end. Keys it does not know, at the top level and inside `epics` entries, are kept after the known ones when it writes the file.
 
+### Order of single tickets: `.minimap/ticket-order.json`
+
+Tickets that someone put in order across all features (workflow-board/101, ADR 0074). They come first, in this order; all other tickets follow by epic, feature and number, as set in `workflow.json`. The Autopilot takes the topmost ticket it can build and goes on to the next one if that one is blocked, unclear or already being worked on. Without the file nobody has ordered anything.
+
+```json
+{
+  "version": 1,
+  "tickets": [
+    "checkout/04",
+    "search/12"
+  ]
+}
+```
+
+- `version`: the format, currently `1`. Without it the file counts as version 1.
+- `tickets`: one ticket per line, first one first, as `<area>/<NN>`: the folder name of the feature and the number of the ticket (`07` and `7` are the same). If two tickets of an area share a number, the line means both, even when one of them is done; give one its own number. A ticket named twice counts at its first place. Keys Minimap does not know are kept.
+- **Only the file in the main folder counts**, the folder opened in Minimap. A version in a worktree or on a ticket branch changes nothing; do not edit it there.
+- **It says what comes first, never who works on it.** No states, no names. Whoever builds a ticket does not write this file; a ticket is claimed on the ticket itself.
+- Done, archived and missing tickets are skipped, also after an area was renamed, and so is a line that names no ticket. Reading never writes. They leave the file the next time someone orders. A ticket that only cannot be read right now stays, also when its worktree or `workflow.json` cannot be read.
+- Every change names the revision it was read at (`minimap board ticket-order`, then `minimap board order-tickets`). If the file changed since, was created or is gone, nothing is written. By hand, edit it in the main folder; Minimap follows.
+- A file that cannot be read or has a newer `version` is never overwritten. Then the order by epic, feature and number applies, and the Feature Backlog says why.
+- Minimap writes the file but does not commit it. Another computer or a cloud session sees the order only after commit and push.
+
 ### Sessions in an epic: `epic-sessions.json` in the user data folder
 
 A session started with "Neue Session in diesem Epic" (an epic card's menu) hangs on no ticket and no feature, and the Sessions tab shows no epics (workflow-board, decision 14). So that its cost counts in the epic, Minimap remembers it locally, in `epic-sessions.json` in its user data folder, next to `started-from.json` and `automatic-sessions.json`. Nothing of this goes into the repository: not into `.minimap/workflow.json`, not into a `spec.md`. Others see the link only through a usage snapshot (kosten/09).

@@ -487,6 +487,11 @@ Die Pull Requests, die ein Rechner beansprucht, an denen seine Autopiloten arbei
 _Avoid_: Queue, Backlog
 _English_: Stack
 
+**Folge der Tickets**:
+Einzelne *Tickets*, die jemand über alle *Features* hinweg geordnet hat, in `.minimap/ticket-order.json` im Hauptordner. Sie kommen zuerst; alle übrigen folgen nach *Priorität* und Nummer. Sie sagt, was zuerst kommt, nie, wer daran arbeitet.
+_Avoid_: Rang, Warteschlange (das ist, was der Autopilot daraus gerade holen kann)
+_English_: Ticket order
+
 **Priorität** (Feature Backlog):
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)

@@ -123,6 +123,8 @@ const WITHOUT_TOOL = [
   'board.save-local-template',
   'board.delete-local-template',
   'board.seed-local-templates',
+  'board.ticket-order',
+  'board.order-tickets',
   'board.undo-quick-acceptance',
   'board.report-bug',
   'board.write-point-text',

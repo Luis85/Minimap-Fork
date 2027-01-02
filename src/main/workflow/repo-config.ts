@@ -13,7 +13,7 @@ import { configText, parsedJson, parseRepoConfig } from '../../shared/workflow/r
 import { REPO_CONFIG_PATH, type WorkflowConfig, type WorkflowConfigState } from '../../shared/workflow/model'
 import type { BoardConfig } from '../ports/board-config'
 import { workflowConfig, workflowDefaults } from './config-store'
-import { writeOutcome, type WriteOutcome } from './entries'
+import { readIfThere, writeOutcome, type WriteOutcome } from './entries'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 type RepoRead =
@@ -27,14 +27,9 @@ export async function readRepoConfig(
   environmentPath: AbsolutePath,
   language: Language
 ): Promise<RepoRead> {
-  const first = await files.readText(environmentPath, REPO_CONFIG_PATH)
-  // Ein Verweis an ihrer Stelle zählt als Datei, auch einer nach draußen; ein Ordner des Pfads, der hinausführt, nicht.
-  const isThere =
-    'reason' in first && typeof (await files.kind(environmentPath, REPO_CONFIG_PATH, { follow: false })) === 'string'
-  // Fehlte sie eben und ist jetzt da, entstand sie gerade: noch einmal lesen. Ein Verweis ins Leere bleibt dabei ungültig.
-  const isNew = isThere && first.reason === 'missing'
-  const read = isNew ? await files.readText(environmentPath, REPO_CONFIG_PATH) : first
-  if ('reason' in read) return isThere ? { kind: 'problem', problem: 'invalid' } : { kind: 'none' }
+  const read = await readIfThere(files, environmentPath, REPO_CONFIG_PATH)
+  if (read.kind === 'none') return read
+  if (read.kind === 'unreadable') return { kind: 'problem', problem: 'invalid' }
   const parsed = parseRepoConfig(read.text, workflowDefaults(language))
   return parsed.kind === 'ok' ? { kind: 'ok', config: parsed.config, hash: read.version } : parsed
 }

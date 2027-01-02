@@ -11,6 +11,7 @@ import { boardImportHandlers } from '@src/main/agent-api/board/import-handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
 import { boardReviewWriteHandlers } from '@src/main/agent-api/board/review-write-handlers'
+import { boardOrderHandlers } from '@src/main/agent-api/board/order-handlers'
 import { boardSettingsHandlers } from '@src/main/agent-api/board/settings-handlers'
 import { ticketCopyHandlers } from '@src/main/agent-api/board/ticket-copy-handlers'
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
@@ -39,6 +40,7 @@ import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-t
 import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as runs from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
+import * as order from '@src/shared/agent-api/operations/order-the-tickets'
 import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
 import * as starts from '@src/shared/agent-api/operations/start-a-workflow'
 import * as steer from '@src/shared/agent-api/operations/steer-a-workflow-run'
@@ -59,6 +61,7 @@ const operations = [
   ...[features.boardSunsetFeature, features.boardReviveFeature, features.boardLinkFeatureSession],
   ...[features.boardUnlinkFeatureSession, features.boardLinkEpicSession],
   ...[setUp.boardSetReviewHistory, setUp.boardSaveConfig, setUp.boardStoreConfigInRepo],
+  ...[order.boardTicketOrder, order.boardOrderTickets],
   ...[setUp.boardSaveTemplate, setUp.boardDeleteTemplate, setUp.boardSeedTemplates],
   ...[setUp.boardSaveLocalTemplate, setUp.boardDeleteLocalTemplate, setUp.boardSeedLocalTemplates],
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
@@ -114,6 +117,7 @@ export function gateOfBoard(
       ...boardFeatureHandlers({ services }),
       ...boardDecisionHandlers({ services }),
       ...boardSettingsHandlers({ services }),
+      ...boardOrderHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardImportHandlers({ services }),

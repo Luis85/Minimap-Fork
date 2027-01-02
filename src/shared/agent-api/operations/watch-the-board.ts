@@ -46,7 +46,7 @@ export const boardWatch = defineOperation({
     'and tickets with their full text, criteria and sessions; a ticket changed in a Git worktree shows that version and ' +
     'names it in "worktree". Then one element per change: "features" and "tickets" carry only new and changed entries ' +
     'in "changed", and "order", the paths of all entries that exist now, only if entries came, went or moved; the other ' +
-    'fields replace the old ones. "problem" says why the folder of the tickets cannot be read. With "feature" (its id) ' +
+    'fields replace the old ones. "ticketOrder" is the order of single tickets (board.ticket-order), if someone set one. "worktreesUnread" is true while a worktree cannot be read in full: what is missing here may be there. "problem" says why the folder of the tickets cannot be read. With "feature" (its id) ' +
     'only that feature, empty until it exists. For one look use board.show, which is much smaller. ' +
     'reply-too-large: the board does not fit; follow one feature. environment-not-open: the environment was closed.',
   example: { feature: 'checkout' }

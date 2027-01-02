@@ -8,7 +8,9 @@ import type { Feature, WorkflowSnapshot } from '../../shared/workflow/model'
  */
 export function sameWorkflow(a: WorkflowSnapshot | undefined, b: WorkflowSnapshot): boolean {
   if (!a) return false
-  if (JSON.stringify([a.reviewSince, a.truncated]) !== JSON.stringify([b.reviewSince, b.truncated])) return false
+  const small = ({ reviewSince, truncated, ticketOrder }: WorkflowSnapshot) =>
+    JSON.stringify([reviewSince, truncated, ticketOrder])
+  if (small(a) !== small(b)) return false
   if (a.root !== b.root || a.problem !== b.problem) return false
   if (!sameList(a.unreadable, b.unreadable, Object.is)) return false
   // Ein Blocker, der im Hauptordner geschlossen wird, ändert nur diese Liste, wenn das Board seine Fassung aus dem Worktree zeigt.

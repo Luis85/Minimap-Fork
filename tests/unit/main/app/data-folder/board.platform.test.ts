@@ -11,7 +11,7 @@ import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { RECIPIENT } from '@src/main/ports/data-folder'
 import { createAgentBoard, createBoardTickets, workflowDefaults } from '@src/main/workflow'
 import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
-import { entryPath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import { configText } from '@src/shared/workflow/repo-config'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { boardParts, servicesWith } from '@tests/fakes/agent-board'
@@ -158,6 +158,23 @@ describe('board.move-ticket und board.create-ticket', () => {
       expect(await ask('board.create-ticket', { ...input, feature }), feature).toEqual({ reason: 'not-found' })
     expect(await contentsOf(world.root)).toEqual(before)
     expect(await ask('board.create-ticket', { ...input, feature: 'offen' })).toMatchObject({ ok: true })
+  })
+})
+
+describe('board.order-tickets', () => {
+  it('ordnet ein Agent, bleibt der Eintrag eines gesperrten Tickets; ein neu erratener zählt als fehlend', async () => {
+    const parts = boardParts(world.files, [], [])
+    const environment = absolutePath(world.environment)
+    const owner = createAgentBoard(parts)({ kind: 'owner' })
+    const first = await owner.saveOrder(environment, ['offen/02', 'offen/03'], 'none')
+    if (first.kind !== 'saved') throw new Error(first.kind)
+    expect(first.dropped).toEqual([])
+    const agent = createAgentBoard(parts)(RECIPIENT)
+    const wanted = ['offen/03', 'offen/02', `${SECRET_NAME}/01`]
+    expect(await agent.saveOrder(environment, wanted, first.order.revision)).toMatchObject({
+      ...{ kind: 'saved', dropped: [`${SECRET_NAME}/01`] },
+      order: { tickets: ['offen/03', 'offen/02'] }
+    })
   })
 })
 

@@ -95,6 +95,10 @@ export const board: Pick<
         : `${paths.length} files could not be read: ${paths.join(', ')}`,
     unreadableHead: (count) => (count === 1 ? 'One file could not be read:' : `${count} files could not be read:`),
     unreadableMore: (count) => `and ${count} more`,
+    ticketOrder: {
+      invalid: '`.minimap/ticket-order.json` cannot be read. The order by epic, feature and number applies.',
+      version: '`.minimap/ticket-order.json` comes from a newer Minimap. The order by epic, feature and number applies.'
+    },
     openFeature: (title) => `Open board ${title}`,
     openSuffix: 'Open board',
     configureLoading: 'Still reading the configuration …',
