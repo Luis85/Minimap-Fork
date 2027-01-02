@@ -30,6 +30,7 @@ interface ListOptions {
   /** Für wen die Liste bestimmt ist. Auch der Name eines Verweises in den Datenordner bleibt verborgen. */
   viewer?: PathCaller
   limit?: number | undefined
+  wait?: (() => Promise<void>) | undefined
   /** Diese Ordner bleiben ungelesen. */
   skip?: ((folder: EntryPath) => boolean) | undefined
   signal?: AbortSignal | undefined
@@ -84,7 +85,7 @@ export async function listFiles(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   report: (chunk: FileListChunk) => void,
-  { limit = MAX_SEARCH_FILES, skip, signal, viewer }: ListOptions = {}
+  { limit = MAX_SEARCH_FILES, skip, signal, viewer, wait }: ListOptions = {}
 ): Promise<void> {
   const read = reader(files, environmentPath, signal, viewer)
   const folders = [ROOT_ENTRY]
@@ -97,6 +98,7 @@ export async function listFiles(
     chunk = []
     bytes = 0
     // Auch ein einzelner großer Ordner ergibt viele Stücke. Das Tor muss dazwischen ausliefern können.
+    if (wait && !signal?.aborted) await wait()
     await new Promise<void>((resolve) => setImmediate(resolve))
     reportedAt = performance.now()
   }

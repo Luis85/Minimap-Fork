@@ -10,7 +10,13 @@ import type { Disposable } from './disposable'
 export interface FileSearch {
   /** Das Ende der Umgebung, auch wenn gerade keine Meldung ansteht. */
   readonly ended?: AbortSignal
-  start(subscriber: object, searchId: number, emit: (chunk: FileSearchChunk) => void): Disposable
+  /** Mit `wait` wartet die Suche nach jedem Zwischenstand, bis der Leser Platz hat. */
+  start(
+    subscriber: object,
+    searchId: number,
+    emit: (chunk: FileSearchChunk) => void,
+    wait?: () => Promise<void>
+  ): Disposable
 }
 
 export interface TextSearches {

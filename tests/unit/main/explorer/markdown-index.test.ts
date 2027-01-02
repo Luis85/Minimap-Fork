@@ -108,14 +108,14 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
         platform: 'posix',
         sandboxes: '/projekt/daten/sandboxes',
         personalFiles: [],
-        credentialFiles: () => ({ patterns: ['pass.md'], exceptions: [] }),
+        credentialFiles: () => ({ patterns: ['pass.md', 'intern/'], exceptions: [] }),
         places: {
           async placeOf(name) {
             const path = name.replaceAll('\\', '/').replace('/alias/', '/daten/')
             return { path, ids: [], missing: 0 }
           },
           linksIn: async () => [],
-          isCheckout: async () => false,
+          isCheckout: async (folder) => folder.replaceAll('\\', '/') === '/projekt/sub',
           holds: async () => false,
           checkoutHolds: async () => false
         }
@@ -127,6 +127,7 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
           'daten/privat.md': '# Geheim\n[Hier](../a.md)',
           'daten/x.txt': '',
           'frei.txt': '',
+          'sub/intern/privat.md': '# Intern\n[Hier](../../a.md)',
           'pass.md': '# Passwort\n[Hier](a.md)'
         }),
         { dataFolder }
@@ -137,8 +138,8 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
       const inside = service.for(owner)
       const a = entryPath('a.md')
       if (guestFirst) expect((await outside.suggestions()).documents).toHaveLength(2)
-      expect((await inside.suggestions()).documents).toHaveLength(4)
-      expect((await inside.links(a)).incoming).toHaveLength(2)
+      expect((await inside.suggestions()).documents).toHaveLength(5)
+      expect((await inside.links(a)).incoming).toHaveLength(3)
       expect((await inside.links(a)).outgoing).toHaveLength(4)
       expect(await outside.suggestions()).toEqual({
         documents: [
@@ -154,7 +155,7 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
       expect(JSON.stringify(links)).not.toContain('privat')
       expect((await outside.links(entryPath('daten/privat.md'))).incoming).toEqual([])
       expect((await inside.links(a)).outgoing).toHaveLength(4)
-      expect(read).toHaveBeenCalledTimes(4)
+      expect(read).toHaveBeenCalledTimes(5)
     }
   )
 

@@ -12,7 +12,7 @@ const watching = { ...reading, kind: 'stream' } as const
 const folder = v.omit(listing, ['revision'])
 const file = v.strictObject({ path: filledEntry })
 const content =
-  'The path is relative to your environment. Text includes a hash and a truncation flag. Images are identified without bytes. Unavailable files have a reason. outside-scope: the path leads outside your environment. ' +
+  'The path is relative to your environment. Text includes a hash and a truncation flag. Images are identified without bytes. Unavailable files have a reason. outside-scope: the path leads outside your environment. reply-too-large: the preview exceeds the response size limit. ' +
   CREDENTIAL_WORDS
 
 export const fileWatchFolder = defineOperation({

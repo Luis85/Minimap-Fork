@@ -165,17 +165,19 @@ export const createMarkdownIndexes =
       const dataFolder = files.dataFolder?.explorer ?? files.dataFolder
       if (!dataFolder || isOwner(caller)) return { snapshot }
       // Der Scan folgt keinen Verweisen. Linkziele können dagegen selbst Verweise sein.
-      const [closed, named] = await Promise.all([
+      const [closed, named, credentials] = await Promise.all([
         dataFolder.closedUnder(root, caller),
-        dataFolder.namedIn([root], caller)
+        dataFolder.namedIn([root], caller),
+        // Auch untergeordnete Checkouts haben ihre eigene Wurzel für die Liste der Zugangsdaten.
+        dataFolder.credentialsIn(root, caller, { projects: [root] })
       ])
       if (signal.aborted) return { snapshot: empty }
-      const credentials = dataFolder.credentialNames(caller, { folder: root, projects: [root] })
       const documents: Document[] = []
       const hidden: EntryPath[] = []
       for (const doc of snapshot.documents) {
+        if (signal.aborted) return { snapshot: empty }
         if (closed(doc.path)) hidden.push(doc.path)
-        else if (!credentials(doc.path)) documents.push(doc)
+        else if (!(await credentials(doc.path))) documents.push(doc)
       }
       return {
         snapshot: { documents, files: snapshot.files.filter((file) => !closed(file)), truncated: snapshot.truncated },
