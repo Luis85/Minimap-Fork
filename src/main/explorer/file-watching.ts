@@ -13,7 +13,7 @@ import { follow } from '../../shared/util/follow'
 import { timeOperation } from '../../shared/util/timing'
 import { resolveFolder } from '../environment'
 import { createStateSource } from '../page/state-source'
-import { agentView } from '../ports/data-folder'
+import { projectFileView } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
@@ -230,7 +230,7 @@ export const createFileWatchings =
     const folders = new Map<EntryPath, WatchedFolder>()
     /** Alles, was gerade läuft: Es endet mit der Umgebung. */
     const following = new Set<Disposable>()
-    let ended = false
+    const lifetime = new AbortController()
 
     /** Auch die Ordner darunter können damit andere sein. */
     const entryTouched = (folder: EntryPath, name: string): void => {
@@ -250,10 +250,11 @@ export const createFileWatchings =
 
     return {
       for(caller) {
-        const seen: Reader = { files: agentView(parts.files, caller), log: parts.log, caller }
+        const seen: Reader = { files: projectFileView(parts.files, caller), log: parts.log, caller }
         return {
+          ended: lifetime.signal,
           folder(folder, on) {
-            if (ended) return nothing
+            if (lifetime.signal.aborted) return nothing
             const watched = folders.get(folder) ?? new WatchedFolder(parts, environment, folder, entryTouched)
             folders.set(folder, watched)
             const reader = folderReader(seen, environment, folder, on)
@@ -266,13 +267,13 @@ export const createFileWatchings =
             })
           },
           file(entry, on, folder = environment) {
-            if (ended) return nothing
+            if (lifetime.signal.aborted) return nothing
             return held({ dispose: watchPreview(seen.files, folder, entry, on, seen.log) })
           }
         }
       },
       dispose() {
-        ended = true
+        lifetime.abort()
         for (const one of [...following]) one.dispose()
         following.clear()
       }

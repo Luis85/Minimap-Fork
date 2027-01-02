@@ -5,7 +5,7 @@
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { TEXT_SEARCH_LIMITS, type TextLineMatch, type TextSearchChunk } from '../../shared/text-search'
-import { agentView } from '../ports/data-folder'
+import { projectFileView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { Logger } from '../ports/logger'
@@ -30,6 +30,7 @@ export function createTextSearches(parts: TextSearchParts, limits: Limits = TEXT
     return {
       for(viewer) {
         return {
+          ended: runs.ended,
           start(subscriber, { searchId, query }, emit) {
             return runs.start(subscriber, (signal) =>
               search(parts, limits, environment, viewer, query, signal, (chunk) => emit({ searchId, ...chunk }))
@@ -63,11 +64,11 @@ async function search(
   const clear = (): void => clearTimeout(timer)
   signal.addEventListener('abort', clear, { once: true })
   try {
-    const rule = isOwner(viewer) ? undefined : files.dataFolder
+    const seen = projectFileView(files, viewer)
+    const rule = isOwner(viewer) ? undefined : seen.dataFolder
     const closed = rule && (await rule.closedUnder(root, viewer))
     if (signal.aborted) return
     const credential = rule?.credentialNames(viewer, { folder: root, projects: [root] })
-    const seen = agentView(files, viewer)
     const confirmed = (matches: TextLineMatch[]) => (rule ? rule.confirmedFinds(seen, root, matches, signal) : matches)
     // An der Obergrenze endet nur ripgrep. Der Abonnent bekommt noch das letzte Stück.
     const limit = new AbortController()

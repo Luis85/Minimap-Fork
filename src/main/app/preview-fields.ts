@@ -27,8 +27,9 @@ export function createPreviewFields({ views, registry, previews }: PreviewFieldP
         included: views.snapshotOf(id)?.included ?? false,
         shown: () => watch.shownIn(page, slot),
         begin: () => watch.begin(page, slot),
-        showAgain: () => watch.showAgain(page, slot),
-        show: (file) => watch.showPreview(file?.root ?? environment, slot, file?.entry, page, file?.ticketCopy)
+        showAgain: (follow) => watch.showAgain(page, slot, follow),
+        show: (file, follow) =>
+          watch.showPreview(file?.root ?? environment, slot, file?.entry, page, file?.ticketCopy, follow)
       }
     }
   }

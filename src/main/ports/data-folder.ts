@@ -67,6 +67,8 @@ export interface NamesFrom {
 }
 
 export interface DataFolder {
+  /** Die Sicht für allgemeine Dateioperationen. Git-Metadaten bleiben dabei geschlossen (E330). */
+  explorer?: DataFolder
   /** Prüft Treffer fremder Prozesse noch einmal mit der geschützten Sicht des Aufrufers. */
   confirmedFinds<T extends { path: string; text?: string }>(
     files: Pick<EnvironmentFiles, 'list' | 'readBytes'>,
@@ -194,3 +196,9 @@ type Guards<F> = 'dataFolder' extends keyof F ? ('guarded' extends keyof F ? unk
 /** `files`, wie ein anderer als der Besitzer sie sieht: Der Datenordner liegt außerhalb. */
 export const agentView = <F extends KnowsDataFolder>(files: F & Guards<F>, caller: PathCaller = RECIPIENT): F =>
   files.dataFolder?.view<F>(files, caller) ?? files
+
+/** Wie `agentView`, für Dateien des Projekts einschließlich der Listen und Verweise (E330). */
+export function projectFileView<F extends KnowsDataFolder>(files: F & Guards<F>, caller: PathCaller): F {
+  const rule = files.dataFolder?.explorer
+  return rule ? rule.view<F>({ ...files, dataFolder: rule }, caller) : agentView<F>(files, caller)
+}

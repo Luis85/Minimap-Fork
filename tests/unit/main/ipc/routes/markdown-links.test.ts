@@ -7,6 +7,7 @@ import { servicesOf } from '@tests/fakes/agent-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { fileWindowGate } from '@tests/fakes/file-window-gate'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
@@ -25,9 +26,7 @@ it('liefert lokale Abschnitte, Code, Ordner und Rückverweise ohne externe Zugri
   const services = servicesOf({ markdownIndex: { create: createMarkdownIndexes({ files }) } }, () => [home.path])
   const route = routeHarness<Page>((router) =>
     routeSearch(router, {
-      files,
-      services,
-      log,
+      gate: fileWindowGate({ files, services }),
       scopeOf: scopes.scopeOf,
       registry: { environmentOf: () => home }
     })

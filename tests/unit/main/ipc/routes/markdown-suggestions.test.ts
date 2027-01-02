@@ -7,6 +7,7 @@ import { servicesOf } from '@tests/fakes/agent-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { windowConnectionId } from '@src/main/ports/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { fileWindowGate } from '@tests/fakes/file-window-gate'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
@@ -31,9 +32,7 @@ it('liefert Vorschläge nur aus der Umgebung ohne Verweise, ignorierte Dateien u
   const services = servicesOf({ markdownIndex: { create: createMarkdownIndexes({ files }) } }, () => [home.path])
   const route = routeHarness((router) =>
     routeSearch(router, {
-      files,
-      services,
-      log,
+      gate: fileWindowGate({ files, services }),
       scopeOf: scopes.scopeOf,
       registry: { environmentOf: (sender) => (sender.id === windowConnectionId(2) ? null : home) }
     })

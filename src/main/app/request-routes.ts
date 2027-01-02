@@ -111,6 +111,7 @@ export function routeRequests(built: Built): void {
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
   const explorer = explorerParts({
+    gate: window.agentApi.gate.forWindow,
     services: window.services,
     registry,
     files,
@@ -159,7 +160,6 @@ export function routeRequests(built: Built): void {
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git, reviewer })
     ),
     claimTicket: workflowTicketClaim(work.ticketClaims, direct.autopilot, direct.claudeStatus),
-    imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
     sessionIdOf: work.sessions.sessionIdOfAttachId,
     sessions: work.actions,

@@ -96,6 +96,8 @@ interface AgentApiSources {
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
+  fileReading: NonNullable<Parameters<typeof composeAgentApi>[0]['fileReading']>
+  previewFields: NonNullable<Parameters<typeof composeAgentApi>[0]['previewFields']>
   ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
   /** Wer die Checks eines Projekts kennt, für das gekoppelte Handy (checks/14). */
   projectChecks?: Parameters<typeof composeAgentApi>[0]['projectChecks']
@@ -302,6 +304,8 @@ export function composeAgentApiWiring(
       ecsModel: api.ecsModel,
       chats: api.chats,
       services: api.services,
+      fileReading: api.fileReading,
+      previewFields: api.previewFields,
       ticketCopies: api.ticketCopies,
       feedback: api.feedback,
       projectChecks: api.projectChecks,

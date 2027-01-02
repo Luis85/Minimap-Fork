@@ -1,10 +1,10 @@
 /**
- * Alle Dateien einer Umgebung für die Suche nach Dateinamen, ohne Ausnahmen,
- * also auch in `.git` und `node_modules`. Gelesen werden nur Namen.
+ * Alle Dateien einer Umgebung für die Suche nach Dateinamen. Nur der Besitzer sieht auch `.git`.
+ * Gelesen werden nur Namen.
  */
 import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
-import { agentView, type PathCaller } from '../ports/data-folder'
+import { projectFileView, type PathCaller } from '../ports/data-folder'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { MAX_SEARCH_FILES, type FileListChunk } from '../../shared/explorer'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
@@ -13,7 +13,8 @@ import { listWithLinks } from './entries'
 
 /** Spätestens nach dieser Zeit kommt, was bis dahin gefunden ist. */
 const CHUNK_MS = 100
-const CHUNK_FILES = 20_000
+/** Der Puffer am Tor fasst ein MiB. Platz für die Hülle und weitere Stücke lassen, auch bei langen Pfaden. */
+const CHUNK_BYTES = 256 * 1024
 
 /** Inzwischen gelöscht oder ersetzt (auch durch einen Verweis). Dann fehlt nichts. */
 const GONE: readonly FileReason[] = ['missing', 'not-a-file', 'outside']
@@ -65,8 +66,8 @@ async function contentsOf(
 
 /** Ein Verweis kann einen ansonsten verborgenen Namen verraten. */
 function reader(files: EnvironmentFiles, environmentPath: AbsolutePath, signal?: AbortSignal, viewer?: PathCaller) {
-  const seen = viewer ? agentView(files, viewer) : files
-  const rule = files.dataFolder
+  const seen = viewer ? projectFileView(files, viewer) : files
+  const rule = seen.dataFolder
   const hiddenLink =
     viewer && !isOwner(viewer) && rule
       ? (entry: EntryPath) => rule.closed(join(environmentPath, entry), viewer)
@@ -87,36 +88,49 @@ export async function listFiles(
 ): Promise<void> {
   const read = reader(files, environmentPath, signal, viewer)
   const folders = [ROOT_ENTRY]
-  const tally: Tally = { chunk: [], count: 0, truncated: false, unreadable: 0 }
+  const tally: Tally = { count: 0, truncated: false, unreadable: 0 }
   let reportedAt = performance.now()
-  const due = (): boolean => tally.chunk.length >= CHUNK_FILES || performance.now() - reportedAt >= CHUNK_MS
+  let chunk: string[] = []
+  let bytes = 0
+  async function flush(): Promise<void> {
+    report({ files: chunk, done: false, truncated: false, unreadable: tally.unreadable })
+    chunk = []
+    bytes = 0
+    // Auch ein einzelner großer Ordner ergibt viele Stücke. Das Tor muss dazwischen ausliefern können.
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    reportedAt = performance.now()
+  }
+
+  async function append(names: Iterable<string>): Promise<void> {
+    for (const file of names) {
+      const size = Buffer.byteLength(JSON.stringify(file)) + 1
+      if (chunk.length && bytes + size > CHUNK_BYTES) {
+        await flush()
+        if (signal?.aborted) return
+      }
+      chunk.push(file)
+      bytes += size
+    }
+  }
 
   for (let next = 0; next < folders.length && !tally.truncated;) {
     if (signal?.aborted) return
     const batch = folders.slice(next, next + PARALLEL_READS)
     next += batch.length
     const results = await Promise.all(batch.map(read))
-    for (const { files: named, folders: inside, unreadable } of results)
-      take(
-        tally,
-        { files: named, folders: skip ? inside.filter((one) => !skip(one)) : inside, unreadable },
-        folders,
-        limit
-      )
-    if (due()) {
+    if (signal?.aborted) return
+    for (const found of results) {
+      await append(take(tally, found, folders, limit, skip))
       if (signal?.aborted) return
-      report({ files: tally.chunk, done: false, truncated: false, unreadable: tally.unreadable })
-      tally.chunk = []
-      reportedAt = performance.now()
     }
+    if (performance.now() - reportedAt >= CHUNK_MS) await flush()
   }
   if (signal?.aborted) return
-  report({ files: tally.chunk, done: true, truncated: tally.truncated, unreadable: tally.unreadable })
+  report({ files: chunk, done: true, truncated: tally.truncated, unreadable: tally.unreadable })
 }
 
-/** Was `listFiles` bisher gefunden hat; `chunk` ist noch nicht gemeldet. */
+/** Was `listFiles` bisher gefunden hat. */
 interface Tally {
-  chunk: string[]
   count: number
   truncated: boolean
   unreadable: number
@@ -126,15 +140,21 @@ interface Tally {
  * Nimmt den Inhalt eines Ordners auf: seine Ordner zum Lesen später, seine Dateien bis zur
  * Obergrenze. Ist sie erreicht, zählen unlesbare Ordner und neue Ordner trotzdem noch.
  */
-function take(tally: Tally, found: Found, folders: EntryPath[], limit: number): void {
+function* take(
+  tally: Tally,
+  found: Found,
+  folders: EntryPath[],
+  limit: number,
+  skip: ListOptions['skip']
+): Generator<EntryPath> {
   if (found.unreadable) tally.unreadable++
-  for (const subfolder of found.folders) folders.push(subfolder)
+  for (const subfolder of found.folders) if (!skip?.(subfolder)) folders.push(subfolder)
   for (const file of found.files) {
     if (tally.count === limit) {
       tally.truncated = true
       return
     }
-    tally.chunk.push(file)
     tally.count++
+    yield file
   }
 }

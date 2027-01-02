@@ -11,10 +11,11 @@ import { listFiles } from './file-list'
 /** Eine Instanz je Suchart und Umgebung. Ein spätes Ende darf nie den nächsten Lauf abmelden. */
 export class SearchRuns implements Disposable {
   private readonly running = new Map<object, AbortController>()
-  private closed = false
+  private readonly lifetime = new AbortController()
+  readonly ended = this.lifetime.signal
 
   start(subscriber: object, run: (signal: AbortSignal) => Promise<void>): Disposable {
-    if (this.closed) return { dispose: () => undefined }
+    if (this.ended.aborted) return { dispose: () => undefined }
     this.running.get(subscriber)?.abort()
     const controller = new AbortController()
     this.running.set(subscriber, controller)
@@ -31,7 +32,7 @@ export class SearchRuns implements Disposable {
   }
 
   dispose(): void {
-    this.closed = true
+    this.lifetime.abort()
     for (const controller of this.running.values()) controller.abort()
     this.running.clear()
   }
@@ -48,6 +49,7 @@ export function createFileSearches({ files, log }: FileSearchParts) {
     return {
       for(viewer) {
         return {
+          ended: runs.ended,
           start(subscriber, searchId, emit) {
             return runs.start(subscriber, (signal) =>
               timeOperation('explorer.search-index', () =>

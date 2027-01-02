@@ -334,6 +334,7 @@ export function routeAll(
       ...routeProviderSection(router, parts, registry, scopeOf, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
+        gate: parts.agentGate,
         host: platform.id,
         files,
         watcher,
@@ -346,7 +347,7 @@ export function routeAll(
         log
       }),
       routePreview(router, {
-        imageNetwork: parts.imageNetwork,
+        gate: parts.agentGate,
         settings: parts.settings,
         editor: parts.editor,
         host: platform.id,
@@ -354,11 +355,10 @@ export function routeAll(
         registry,
         system,
         scopeOf,
-        previews: parts.previews,
         log
       }),
       routeWorkflowAssistant(router, { ...assistants, operations }),
-      routeSearch(router, { files, registry, scopeOf, log, services: parts.services }),
+      routeSearch(router, operations),
       runs,
       routeWorkflowRuns(router, operations),
       routeWorkflows(router, operations),

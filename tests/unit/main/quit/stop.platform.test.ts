@@ -80,6 +80,31 @@ describe('Session stoppen', () => {
     expect(deps.platform.runClaude).toHaveBeenCalledExactlyOnceWith(['stop', '1234abcd'], { timing: 'stop' })
   })
 
+  it.each([true, false])(
+    'hält die Reservierung nach erfolgreichem CLI-Stopp bis zum Nachweis oder zur Frist (Ende: %s)',
+    async (exited) => {
+      vi.useFakeTimers()
+      try {
+        const deps = dependencies()
+        let ended = false
+        const stopping = vi.fn(() => () => ended)
+        const result = stopRunning({ ...deps, stopping }, id, undefined, background)
+        await vi.advanceTimersByTimeAsync(250)
+        expect(stopping).toHaveBeenCalledExactlyOnceWith(id)
+        expect(deps.terminals.isStopping(id)).toBe(true)
+        ended = exited
+        await vi.advanceTimersByTimeAsync(exited ? 250 : 2750)
+        expect(deps.terminals.isStopping(id)).toBe(false)
+        expect(await result).toMatchObject(
+          exited ? { ok: true, stopped: true } : { ok: false, failure: { kind: 'busy' } }
+        )
+        expect(deps.platform.runClaude).toHaveBeenCalledOnce()
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+  )
+
   it('prüft nach dem Trennen erneut und lässt eine inzwischen externe Session laufen', async () => {
     const deps = dependencies()
     vi.mocked(hasTerminalWork).mockReturnValue(true)

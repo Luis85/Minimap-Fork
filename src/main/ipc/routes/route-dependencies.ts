@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { AppFiles, SystemHost } from '../../host'
 import type { ChatPreview, PreviewGuests } from '../../chat-preview'
 import type { StudioToolCalls } from '../../ports/local-tools'
-import type { ExplorerWatch, PreviewWatch } from '../../explorer'
+import type { ExplorerWatch } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
@@ -161,7 +161,6 @@ export interface RouteDependencies
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
   imports?: Imports
-  imageNetwork: import('../../ports/image-network').ImageNetwork
   /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
   costs: import('../../costs').CostParts
   gitFiles: GitFiles
@@ -189,7 +188,6 @@ export interface RouteDependencies
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
   updates: import('./updates').UpdateActions
-  previews: PreviewWatch
   /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
   previewFields: PreviewFields
   images: ImageResources
