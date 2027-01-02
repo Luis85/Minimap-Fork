@@ -75,6 +75,13 @@ export function memoryDisk(files = new Map<string, string>(), old = NOTHING_OLD)
       }
     },
     remove: (name) => (step(() => files.delete(name)) ? { value: true } : failed),
+    setAside(name, aside) {
+      const isDone = step(() => {
+        files.set(aside, files.get(name)!)
+        files.delete(name)
+      })
+      return isDone ? { value: true } : failed
+    },
     old
   }
   return {

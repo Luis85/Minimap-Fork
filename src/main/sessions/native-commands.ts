@@ -1,4 +1,4 @@
-import { recordReceipt, sameCommand, withdrawReceipt, type SubmittedDraft } from './native-command-receipts'
+import { matchCommand, recordReceipt, withdrawReceipt, type SubmittedDraft } from './native-command-receipts'
 import { messages } from '../../shared/i18n/current'
 import { MAX_PROMPT } from '../../shared/contract/values'
 import { remainingSteps, validSteps } from '../../shared/sessions/native-plan'
@@ -123,7 +123,10 @@ export function checkCommand(entry: NativeEntry, draft: SubmittedDraft): NativeR
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
   // Nur derselbe Auftrag darf die alte Bestätigung erhalten, auch nach einem Fensterwechsel.
-  if (turn && !sameCommand(entry, turn, draft)) return { reason: 'wrong-request' }
+  const match = turn && matchCommand(entry, turn, draft)
+  if (match === 'other') return { reason: 'wrong-request' }
+  // Steht er im Verlauf, ging er vielleicht schon hinaus. Nur wer nachsieht, darf ihn neu schicken.
+  if (match === 'unproven') return { reason: 'unclear' }
   if (turn)
     return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
   // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.

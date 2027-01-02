@@ -64,3 +64,11 @@ it('zählt Chats, an denen etwas fehlt, ohne ihre Namen', async () => {
   await settle()
   expect(rows()).toContain('Chats2 beschädigtÄltere Chats folgen beim nächsten Start')
 })
+
+it('sagt es auch hier, wenn Belege für Anhänge beschädigt waren (remote-control/568)', async () => {
+  computer.state.update = { chats: { 'receipts-lost': 1 } }
+  page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  await settle()
+  expect(rows()).toContain('Chats1 mit beschädigten Belegen, Anhänge gehen wieder')
+})

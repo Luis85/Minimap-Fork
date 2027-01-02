@@ -383,6 +383,7 @@ export function chatHistory(
     notices: () => [
       ...damaged.values(),
       ...noted,
+      ...receipts.notices(),
       ...(stand?.lost ? [{ reason: 'unsure' } as const] : []),
       ...(isAdopting ? [{ reason: 'next-start' } as const] : []),
       ...(isCopyLeft ? [{ reason: 'copy-left' } as const] : [])

@@ -7,11 +7,13 @@ import type { NativeEntry, StoredChatNotice } from '../../ports/native-history'
 import type { Chats } from './chat-move'
 import { chatName, endName, headIn, idOf, readChat, SLOTS, wholeName, type ReadChat, type Slot } from './chat-text'
 
-/** Eine Abschrift dessen, was nicht zählt. Derselbe Inhalt ergibt denselben Namen, auch beim nächsten Start. */
-export function layAside(files: ChatFiles, chat: string, text: string): NativeReply<true> {
-  const name = `${chat}.${createHash('sha256').update(text).digest('hex').slice(0, 12)}.defekt`
-  return files.write(name, text)
-}
+/** Unter diesem Namen bleibt, was nicht zählt. Derselbe Inhalt ergibt denselben, auch beim nächsten Start. */
+export const asideName = (chat: string, text: string): string =>
+  `${chat}.${createHash('sha256').update(text).digest('hex').slice(0, 12)}.defekt`
+
+/** Eine Abschrift dessen, was nicht zählt. */
+export const layAside = (files: ChatFiles, chat: string, text: string): NativeReply<true> =>
+  files.write(asideName(chat, text), text)
 
 /** Der Chat zu einer ganzen Datei oder einem Ende: Fehlt die ganze, ist er beschädigt und nicht einfach fort. */
 const chatOf = (name: string): string | undefined => /^([a-f0-9]{40})(?:\.json|\.[12]\.jsonl)$/.exec(name)?.[1]
@@ -44,9 +46,10 @@ const damageOf = ({ text, ends }: Found, reason: string): StoredChatNotice => ({
   ...headIn(text ?? Object.values(ends)[0] ?? ''),
   reason: reason === 'unsupported-version' ? reason : 'corrupt'
 })
-function cutOf(entry: NativeEntry): StoredChatNotice {
+/** Ein Hinweis zu einem Chat, der sich lesen lässt. */
+export function noticeOn(entry: NativeEntry, reason: StoredChatNotice['reason']): StoredChatNotice {
   const { title, environment } = entry
-  return { id: idOf(entry), environment, ...(title === undefined ? {} : { name: title }), reason: 'incomplete' }
+  return { id: idOf(entry), environment, ...(title === undefined ? {} : { name: title }), reason }
 }
 
 interface Reading {
@@ -84,7 +87,7 @@ export function readChats(
         log?.error('native-chats.lay-aside', chat)
         continue
       }
-      reading.cut.push(cutOf(entry))
+      reading.cut.push(noticeOn(entry, 'incomplete'))
       log?.error('native-chats.incomplete', chat)
     }
     reading.chats.set(idOf(entry), read.value)

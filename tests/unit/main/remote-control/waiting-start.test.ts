@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { startWaiting } from '@src/main/device-sessions/waiting-start'
 import { root, shared } from './computer'
 
-async function waiting() {
+async function waiting(attached?: Parameters<typeof startWaiting>[1]['attached']) {
   const { open, sessions, provider } = await shared()
   const { sessionId } = await open()
   const found = sessions.find(root, sessionId)
@@ -13,7 +13,7 @@ async function waiting() {
   type Resolve = NonNullable<NonNullable<Parameters<typeof startWaiting>[1]['mentions']>['resolve']>
   const mentions: { resolve: Resolve } = { resolve: async () => ({ value: { items: [], named: [] } }) }
   const send = startWaiting(item, {
-    ...{ sessions, mentions, prompt: 'Weiter', attached: undefined, gate: undefined, promptText: () => '' },
+    ...{ sessions, mentions, prompt: 'Weiter', attached, gate: undefined, promptText: () => '' },
     current: () => state.current,
     authorized: () => state.authorized,
     held: async () => state.held,
@@ -102,6 +102,20 @@ describe('Übergabe einer wartenden Nachricht', () => {
     expect([resumed.mock.calls, begun.mock.calls, runs()]).toEqual([[], [], 0])
     expect(sessions.find(root, sessionId)).toHaveProperty('reason')
     expect(sessions.isDeleted(sessionId)).toBe(true)
+  })
+
+  it('fragt nach, statt einen Auftrag mit verlorenem Beleg als abgelehnt neu zu schicken (remote-control/568)', async () => {
+    const { item, send, runs, provider } = await waiting({ files: [{ name: 'notiz.txt', text: 'Inhalt' }] })
+    const known = await provider.capabilities()
+    if ('reason' in known) throw Error(known.reason)
+    const features = { ...known.value.features, attachments: 'confirmed' as const }
+    vi.spyOn(provider, 'capabilities').mockResolvedValue({ value: { ...known.value, features } })
+    expect(await send('a', undefined)).toBe('sent')
+    await vi.waitFor(() => expect(item.snapshot.phase).toBe('free'))
+    delete item.entry.commandReceipts
+    item.entry.receiptsLost = true
+    expect(await send('a', undefined)).toBe('unclear')
+    expect(runs()).toBe(1)
   })
 
   it('geht von selbst nur auf den erwarteten Lauf', async () => {

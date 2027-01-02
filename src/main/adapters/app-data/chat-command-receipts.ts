@@ -1,13 +1,15 @@
 /**
  * Die Startbelege eines Chats liegen neben seinem Verlauf. Das strenge Chatformat bleibt für ältere Fassungen lesbar.
- * Für dieselbe Kennung und Absendezeit müssen alle Belege übereinstimmen.
+ * Für dieselbe Kennung und Absendezeit müssen alle Belege übereinstimmen. Eine beschädigte Belegdatei bleibt unter anderem
+ * Namen liegen (remote-control/568). Solange sie dort liegt, gilt der Ausgang älterer Aufträge ohne Beleg als unklar.
  */
 import * as v from 'valibot'
 import { identifier } from '../../../shared/sessions/native-values'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatFiles } from '../../ports/chat-files'
 import type { NativeReply } from '../../ports/native-agent-provider'
-import type { NativeEntry } from '../../ports/native-history'
+import type { NativeEntry, StoredChatNotice } from '../../ports/native-history'
+import { asideName, noticeOn } from './chat-reading'
 import { chatName, idOf } from './chat-text'
 
 const receipt = v.strictObject({
@@ -30,14 +32,12 @@ function readLegacy(data: Pick<AppData, 'read'>): NativeReply<Legacy> {
   return parsed.success ? { value: parsed.output.sessions } : { reason: 'corrupt' }
 }
 
-const nameOf = (entry: NativeEntry) => `${chatName(idOf(entry))}.receipts.json`
+const stemOf = (entry: NativeEntry) => `${chatName(idOf(entry))}.receipts`
+const nameOf = (entry: NativeEntry) => `${stemOf(entry)}.json`
 
-function readRows(files: ChatFiles, name: string): NativeReply<Rows | undefined> {
-  const read = files.read(name)
-  if ('reason' in read) return read
-  if (read.value === undefined) return { value: undefined }
+function rowsIn(text: string): NativeReply<Rows> {
   try {
-    const value: unknown = JSON.parse(read.value)
+    const value: unknown = JSON.parse(text)
     if (v.is(newer, value)) return { reason: 'unsupported-version' }
     const parsed = v.safeParse(single, value)
     return parsed.success ? { value: parsed.output.rows } : { reason: 'corrupt' }
@@ -55,6 +55,29 @@ function matching({ conversation }: NativeEntry, rows: Rows): Rows {
 export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFiles) {
   /** Bei reinen Textchats entfällt das Nachlesen bei jedem neuen Stück der Antwort. */
   const withRows = new Set<string>()
+  /** Je Chat ein Hinweis, auch wenn seine Datei mehrmals Schaden nimmt. Der nächste Start findet nichts mehr und schweigt. */
+  const notices = new Map<string, StoredChatNotice>()
+
+  /** Nur beschädigter Inhalt kommt beiseite, nie eine gerade nicht lesbare Datei oder eine aus einer neueren Fassung. */
+  function readRows(entry: NativeEntry): NativeReply<Rows | undefined> {
+    const name = nameOf(entry)
+    const read = files.read(name)
+    if ('reason' in read) return read
+    if (read.value === undefined) return { value: undefined }
+    const found = rowsIn(read.value)
+    if ('value' in found || found.reason !== 'corrupt') return found
+    entry.receiptsLost = true
+    const moved = files.setAside(name, asideName(stemOf(entry), read.value))
+    if ('reason' in moved) return moved
+    notices.set(idOf(entry), noticeOn(entry, 'receipts-lost'))
+    return { value: undefined }
+  }
+  /** Die Chats, von denen eine beschädigte Belegdatei beiseiteliegt, auch aus einem früheren Start. */
+  function lostBefore(): ReadonlySet<string> {
+    const names = files.names()
+    const found = 'value' in names ? names.value : []
+    return new Set(found.flatMap((name) => /^([a-f0-9]{40}\.receipts)\..+\.defekt$/.exec(name)?.[1] ?? []))
+  }
 
   function write(name: string, rows: Rows): NativeReply<true> {
     if (rows.length) {
@@ -72,9 +95,11 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
   function restore(entries: NativeEntry[], mode: 'read' | 'copy'): NativeEntry[] {
     if (!entries.length) return entries
     const old = readLegacy(data)
+    const lost = lostBefore()
     return entries.map((entry) => {
       const name = nameOf(entry)
-      const found = mode === 'copy' ? readRows(files, name) : { value: undefined }
+      if (lost.has(stemOf(entry))) entry.receiptsLost = true
+      const found = mode === 'copy' ? readRows(entry) : { value: undefined }
       if ('reason' in found) return entry
       const before = found.value ?? []
       if (before.length) withRows.add(name)
@@ -121,7 +146,7 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     const { commandReceipts = [] } = chat
     const name = nameOf(chat)
     if (!commandReceipts.length && !chat.disputedReceipts && !withRows.has(name)) return journal(chat)
-    const found = readRows(files, name)
+    const found = readRows(chat)
     const requested = matching(chat, commandReceipts)
     if ('reason' in found) return requested.length ? found : journal(chat)
     const before = found.value ?? []
@@ -149,5 +174,5 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     if ('reason' in old) return old
     return { value: new Set(Object.keys(old.value)) }
   }
-  return { restore, save, legacyIds }
+  return { restore, save, legacyIds, notices: () => [...notices.values()] }
 }

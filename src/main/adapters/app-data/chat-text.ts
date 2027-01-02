@@ -56,7 +56,7 @@ function frozen(turn: Turn): Turn {
  * hier schon abgeschrieben, alles Übrige ist Text.
  */
 export function wholeParts(entry: NativeEntry, through: number): () => Generator<string> {
-  const { conversation, commandReceipts: _receipts, disputedReceipts: _disputes, ...rest } = entry
+  const { conversation, commandReceipts: _receipts, disputedReceipts: _disputes, receiptsLost: _lost, ...rest } = entry
   const history = joinedHistory(conversation.history).map(frozen)
   const name = (entry.title ?? conversation.history[0]?.prompt ?? '').slice(0, 200)
   const head = JSON.stringify({ format: 1, id: idOf(entry), environment: entry.environment, name, through })

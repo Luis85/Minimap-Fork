@@ -256,16 +256,10 @@ it('liest den alten Chat ohne Belegdatei, bestätigt einen Anhang aber nicht all
 })
 
 const newer = JSON.stringify({ format: 2, rows: [] })
-const invalid = JSON.stringify({
-  format: 1,
-  rows: [{ commandId: draft.commandId, submittedAt: 0, digest: 'kaputt' }]
-})
 it.each([
   ['nicht lesbar', { reason: 'storage' }, 'storage'],
-  ['kein JSON', { value: '{' }, 'corrupt'],
   ['neuere App', { reason: 'unsupported-version' }, 'unsupported-version'],
-  ['neueres Format', { value: newer }, 'unsupported-version'],
-  ['ungültiger Beleg', { value: invalid }, 'corrupt']
+  ['neueres Format', { value: newer }, 'unsupported-version']
 ] as const)('Belegdatei %s – erhält den Chat und schützt die Datei vor Überschreiben', (_label, result, reason) => {
   const { data, files, entry } = oldChat()
   expect(loaded(memoryHistory(data))).toEqual(entry)

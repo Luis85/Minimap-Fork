@@ -73,6 +73,12 @@ export function memoryChatFiles(data: Data): ChatFiles {
       }).ok
       return isGone && data.update(at(name), () => ({ text: '' })).ok ? { value: true } : failed
     },
+    setAside(name, aside) {
+      const read = this.read(name)
+      if ('reason' in read || read.value === undefined) return failed
+      const kept = write(aside, read.value)
+      return 'reason' in kept ? kept : this.remove(name)
+    },
     old: {
       stamp: () => {
         const read = data.read(APP_FILES.nativeSessions)

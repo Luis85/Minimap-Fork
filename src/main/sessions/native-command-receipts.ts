@@ -39,17 +39,23 @@ export function withdrawReceipt(entry: NativeEntry, commandId: string) {
   if (index >= 0) receipts.splice(index, 1)
 }
 
-/** Alle Belege der Runde müssen die Eingabe bestätigen, auch beim Abgleich mit der Datei. */
-export function sameCommand(entry: NativeEntry, turn: Turn, draft: SubmittedDraft) {
-  if (turn.prompt !== draft.prompt) return false
-  if (turn.submittedAt !== undefined && entry.disputedReceipts?.get(turn.commandId) === turn.submittedAt) return false
+/**
+ * Alle Belege der Runde müssen die Eingabe bestätigen, auch beim Abgleich mit der Datei. `unproven`: Der Beleg ging mit
+ * einer beschädigten Datei verloren, und der Verlauf allein sagt nicht, ob es derselbe Auftrag ist.
+ */
+export function matchCommand(entry: NativeEntry, turn: Turn, draft: SubmittedDraft): 'same' | 'other' | 'unproven' {
+  if (turn.prompt !== draft.prompt) return 'other'
+  if (turn.submittedAt !== undefined && entry.disputedReceipts?.get(turn.commandId) === turn.submittedAt) return 'other'
   const receipts = entry.commandReceipts?.filter(
     (row) => row.commandId === turn.commandId && row.submittedAt === turn.submittedAt
   )
   const digest = digestOf(draft)
-  if (receipts?.length) return receipts.every((row) => row.digest === digest)
+  if (receipts?.length) return receipts.every((row) => row.digest === digest) ? 'same' : 'other'
   // Ältere Verläufe kennen nur Dateinamen. Welchen Inhalt ein Anhang hatte, ist damit nicht belegt.
   const references = turn.references ?? []
-  if (references.some((ref) => ref.kind === 'attachment')) return false
-  return commandDigest({ prompt: turn.prompt, references }) === digest
+  const isProven =
+    !references.some((ref) => ref.kind === 'attachment') &&
+    commandDigest({ prompt: turn.prompt, references }) === digest
+  if (isProven) return 'same'
+  return entry.receiptsLost ? 'unproven' : 'other'
 }

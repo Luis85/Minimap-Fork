@@ -1,5 +1,5 @@
 /** Die Dateien der Chats an echten Dateien (remote-control/375): große Texte im Hintergrund, Lesefehler, Aufräumen. */
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -33,6 +33,20 @@ it('ersetzt die Datei im Hintergrund erst, wenn alle Teile dastehen, und lässt 
   expect(wanted).toHaveBeenCalledOnce()
   expect(textOf()).toBe('größer')
   expect(readdirSync(folder)).toEqual([NAME])
+})
+
+it('hebt eine beschädigte Datei Byte für Byte unter dem anderen Namen auf (remote-control/568)', () => {
+  const { files, folder, error } = setup()
+  files.write(NAME, '')
+  const bytes = Buffer.from([0x7b, 0xff, 0xfe, 0x00])
+  writeFileSync(join(folder, NAME), bytes)
+  const aside = `${'a'.repeat(40)}.receipts.0123.defekt`
+  expect(files.setAside(NAME, aside)).toEqual({ value: true })
+  expect(readdirSync(folder)).toEqual([aside])
+  expect(readFileSync(join(folder, aside))).toEqual(bytes)
+  expect(files.setAside(NAME, aside)).toEqual(REFUSED)
+  expect(error).toHaveBeenCalledWith('native-chats.set-aside', expect.any(Error))
+  expect(readFileSync(join(folder, aside))).toEqual(bytes)
 })
 
 it('lässt alles, wie es ist, wenn den Text niemand mehr will', async () => {

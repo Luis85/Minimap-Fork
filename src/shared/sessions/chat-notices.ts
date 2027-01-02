@@ -10,12 +10,14 @@ import * as v from 'valibot'
  * der sich nicht ändern ließ; hier kommt er nicht zurück. `not-imported`: Der Abgleich mit einer
  * älteren App gelang nicht ganz und folgt beim nächsten Start. `not-moved`: Der Umzug in eigene Dateien scheitert, darum
  * lassen sich alle Chats lesen, aber nicht sichern. `list-broken`: Favoriten, Gelesen, Gruppen und Reihenfolge waren nicht
- * zu lesen, darum gilt ihr älterer Stand.
+ * zu lesen, darum gilt ihr älterer Stand. `receipts-lost`: Die Belege der Aufträge mit Anhang waren beschädigt und liegen
+ * beiseite (remote-control/568).
  */
 export const chatNoticeReasons = [
   'corrupt',
   'unsupported-version',
   'incomplete',
+  'receipts-lost',
   'two-versions',
   'older-state',
   'unsure',

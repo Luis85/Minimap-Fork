@@ -145,6 +145,11 @@ export function nodeChatFiles(
         rmSync(pathOf(name), { force: true })
         return true
       }),
+    setAside: (name, aside) =>
+      attempt('native-chats.set-aside', () => {
+        replace(pathOf(name), aside)
+        return true
+      }),
     old: {
       stamp,
       async drop(ids) {

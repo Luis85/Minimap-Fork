@@ -17,6 +17,7 @@ export function chatsIn(folder: string): NativeEntry[] {
     write: nothing,
     append: nothing,
     remove: nothing,
+    setAside: nothing,
     writeLater: async () => nothing(),
     old: { stamp: () => ({ value: '' }), drop: async () => ({ value: '' }) }
   }

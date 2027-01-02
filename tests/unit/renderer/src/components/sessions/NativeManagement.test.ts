@@ -88,6 +88,19 @@ it('nennt Chats, an denen etwas fehlt, neben den lesbaren und übernimmt ältere
   wrapper.unmount()
 })
 
+it('sagt, wenn die Belege für Anhänge eines Chats beschädigt waren (remote-control/568)', async () => {
+  const { wrapper, api, pinia } = mountWithApp(NativeHistoryNotice)
+  const notices = [{ name: 'Export', reason: 'receipts-lost' as const }]
+  api.answer(native.overview, () => ({ revision: 0, sessions: [agent], notices }))
+  api.sessions.list.mockResolvedValue({ revision: 0, sessions: [] })
+  useSessionsStore(pinia).follow()
+  await flushPromises()
+  expect(wrapper.get('[role=status]').text()).toBe(
+    '„Export“: Die Belege für gesendete Anhänge waren beschädigt und liegen jetzt als Datei daneben. Anhänge gehen wieder. Ob ein älterer Auftrag ankam, zeigt der Verlauf.'
+  )
+  wrapper.unmount()
+})
+
 it('erlaubt die Abmeldung auch bei ausgefallenem Modellkatalog', async () => {
   const { wrapper, api } = mountWithApp(NewAgentOptions, {
     props: { instanceId: targets.chat.instanceId },
