@@ -42,16 +42,19 @@ export function createToolStream(emit: (value: Tool) => void, ownServer = () => 
     if (first) update()
     else entry.timer ??= setTimeout(update, 120)
   }
+  function recordDuration(item: Tool, startTime: number | undefined, observedAt: number) {
+    // Nur item/completed belegt ein Ende, auch ohne bekannten Ausgang (etwa bei webSearch).
+    // Mehrere Dateien derselben Änderung zählen als ein Aufruf.
+    const started = item.action === 'file' ? fileStarts.get(item.actionId) : startTime
+    if (item.action === 'file') fileStarts.delete(item.actionId)
+    if (item.durationMs === undefined && started !== undefined && observedAt >= started)
+      item.durationMs = observedAt - started
+  }
   function complete(value: unknown) {
     const observedAt = Date.now()
     for (const item of toolEvents(value, ownServer())) {
       const entry = running.get(item.actionId)
-      // Nur item/completed belegt ein Ende, auch ohne bekannten Ausgang (etwa bei webSearch).
-      // Mehrere Dateien derselben Änderung zählen als ein Aufruf.
-      const started = item.action === 'file' ? fileStarts.get(item.actionId) : entry?.tool.observedAt
-      if (item.action === 'file') fileStarts.delete(item.actionId)
-      if (item.durationMs === undefined && started !== undefined && observedAt >= started)
-        item.durationMs = observedAt - started
+      recordDuration(item, entry?.tool.observedAt, observedAt)
       if (entry && item.action === entry.tool.action) {
         clearTimeout(entry.timer)
         running.delete(item.actionId)

@@ -1,4 +1,4 @@
-import { nativeToolStats } from './native-tool-stats'
+import { toolsInEnvironment } from './native-tool-stats'
 import { sessionControl } from './session-control'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
@@ -377,10 +377,7 @@ export function createNativeSessions(
     mailProviders: Array.from(providers.values()),
     permittedOptions,
     claudeIds,
-    toolStats(root: AbsolutePath, timeZone: string, localId?: (account: string, id: SessionId) => SessionId) {
-      const entries = relations(root)
-      return 'reason' in entries ? [] : nativeToolStats(entries.value, timeZone, localId)
-    },
+    toolStats: toolsInEnvironment(relations),
     list,
     discover,
     inventory,

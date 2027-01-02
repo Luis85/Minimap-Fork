@@ -75,24 +75,23 @@ const named = v.object({
   result: v.nullish(v.object({ isError: v.optional(v.boolean()) }))
 })
 
+function registeredToolName(data: v.InferOutput<typeof named>, ownServer: boolean) {
+  if (data.type === 'webSearch') return 'webSearch'
+  const name = safeToolName(data.tool ?? '')
+  if (data.type === 'dynamicToolCall')
+    return MAIL_TOOL_NAMES.some((mail) => mail === name) ? SESSION_SERVER_PREFIX + name : 'dynamicToolCall'
+  const qualified = `mcp__${safeToolName(data.server ?? '')}__${name}`
+  if (qualified.startsWith(SESSION_SERVER_PREFIX) && !(ownServer && isSessionServerTool(qualified)))
+    return safeToolName('mcp__external.' + qualified.slice('mcp__'.length))
+  return safeToolName(shownToolName(qualified, data.arguments))
+}
+
 /** Nur Werkzeugkennung und Ausführungsdaten, weder Argumente noch Suchanfrage oder Antwort. */
 function namedEvent(item: unknown, ownServer: boolean): Tool[] {
   const parsed = v.safeParse(named, item)
   if (!parsed.success) return []
   const data = parsed.output
-  let name = data.type === 'webSearch' ? 'webSearch' : safeToolName(data.tool ?? '')
-  if (data.type === 'mcpToolCall') {
-    const qualified = `mcp__${safeToolName(data.server ?? '')}__${name}`
-    const own = ownServer && isSessionServerTool(qualified)
-    name = safeToolName(
-      qualified.startsWith(SESSION_SERVER_PREFIX) && !own
-        ? 'mcp__external.' + qualified.slice('mcp__'.length)
-        : shownToolName(qualified, data.arguments)
-    )
-  }
-  if (data.type === 'dynamicToolCall') {
-    name = MAIL_TOOL_NAMES.some((mail) => mail === name) ? SESSION_SERVER_PREFIX + name : 'dynamicToolCall'
-  }
+  const name = registeredToolName(data, ownServer)
   const failed = data.error != null || data.result?.isError || data.success === false
   return [
     {

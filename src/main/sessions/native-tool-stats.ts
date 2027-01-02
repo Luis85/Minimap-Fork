@@ -1,7 +1,8 @@
 /** Werkzeugstatistik aus dem geladenen Chatjournal. Je Auftrag zählt jede Aktionskennung nur einmal,
  * auch bei mehreren Dateipfaden oder Zwischenständen. Inhalte und Ziele bleiben im Journal. */
 import { isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
-import type { SessionId } from '../../shared/brands'
+import type { NativeReply } from '../ports/native-agent-provider'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { dayReader } from '../../shared/claude-data/usage-sums'
 import { mergeToolStats, safeToolName, type ToolSessionStat, type ToolStat } from '../../shared/costs/tool-stats'
 import type { NativeEvent } from '../../shared/sessions/native-session'
@@ -76,4 +77,11 @@ export function nativeToolStats(
     }
     return mergeToolStats(rows).map((row) => ({ ...row, sessionId, provider }))
   })
+}
+
+export function toolsInEnvironment(relations: (root: AbsolutePath) => NativeReply<NativeEntry[]>) {
+  return (root: AbsolutePath, timeZone: string, localId?: (account: string, id: SessionId) => SessionId) => {
+    const entries = relations(root)
+    return 'reason' in entries ? [] : nativeToolStats(entries.value, timeZone, localId)
+  }
 }
