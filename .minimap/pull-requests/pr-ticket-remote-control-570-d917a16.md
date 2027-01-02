@@ -94,6 +94,9 @@ flowchart LR
 - Die Handyseite fragt noch nicht danach. Das Tor beantwortet die Frage eines gekoppelten Handys, den Weg im Server der Seite baut remote-control/569.
 - `AGENT_API_VERSION` ist 1.28, weil #45 (1.26) und #56 (1.27) voraussichtlich vorher nach `main` gehen. Mit #56 entsteht ein Konflikt an dieser Zahl und an einer Zeile in `docs/breaking-changes.md`.
 - Mit Worktrees zählt die App wie das Board die Fassung aus dem Worktree, der Befehl nur den ausgecheckten Ordner. Die Zahlen können dann verschieden sein.
+- In anderen Projekten kann `npm run ueberblick` anders zählen als bisher: Tickets, die sich nicht lesen lassen, zählen nicht mehr, und `pruefen` meldet Vorhaben ohne Titel oder mit einem doppelten. In diesem Repository ist die Ausgabe gleich.
+- Eine Release-Datei mit über tausend Tickets hält die App kurz an (bei 2.300 Tickets unter Last 48 bis 189 ms). Die größte heutige nennt 69.
+- Bei einem Vorhaben mit Release wirkt `ohne:` nicht: Was zählt, sagt allein dessen Plandatei.
 - Nur unter Linux geprüft; macOS und Windows laufen nachts.
 
 ## Änderungen
@@ -102,10 +105,10 @@ flowchart LR
 <summary>Für Reviewer</summary>
 
 - Format und Rechnung stehen rein in `src/shared/roadmap/` (`parser.ts`, `progress.ts`), aus `scripts/ueberblick/` verschoben und übersetzt. Das Skript gibt den Zahlen nur noch ihre deutschen Namen und rechnet die Pull Requests dazu.
-- Neu im Katalog: `roadmap.read` (Stufe „Sehen“), für Fenster, CLI, Agenten und gekoppelte Geräte derselbe Handler. Die feste Liste der Geräte (ADR 0054) bekommt damit einen Eintrag, mit Kopplung und nur für ein offenes Projekt. Gründe: `roadmap-missing`, `roadmap-unreadable`, dazu `outside-scope` und `credential-file`.
+- Neu im Katalog: `roadmap.read` (Stufe „Sehen“), für Fenster, CLI, Agenten und gekoppelte Geräte derselbe Handler. Die feste Liste der Geräte (ADR 0054) bekommt damit einen Eintrag, mit Kopplung und nur für ein offenes Projekt. Gründe: `roadmap-missing`, `roadmap-unreadable`, `too-many-undertakings` (über 200), dazu `outside-scope` und `credential-file`.
 - Gelesen wird über den Dienst `board` und `agentView`: Was Minimaps Datenordner verbirgt, fehlt Agenten auch in den Zahlen.
 - Zwei freiwillige Felder je Vorhaben: **Wartet auf:** und **Release:**. Mit Release zählt dessen Umfang; fehlt die Plandatei, weicht nichts auf die Bereiche aus.
-- Jede Zahl nennt mit `basis`, woher sie stammt. Fehler eines Vorhabens stehen bei ihm unter `problems`.
+- Jede Zahl nennt mit `basis`, woher sie stammt. Fehler eines Vorhabens stehen bei ihm unter `problems`; seine `id` kommt aus dem Titel und ist in der Datei eindeutig.
 - `src/shared/releases/scope.ts` rechnet jetzt auch mit einem Teil der Ticketfelder; `planFolder` zog nach `src/shared/releases/folder.ts`.
 - `PROJECT_KIT_OPERATIONS` ist dieselbe Änderung wie in #56, damit `kernel-operations.ts` unter der Grenze bleibt.
 
@@ -118,9 +121,9 @@ flowchart LR
 
 - [x] `npm run typecheck`, `npm run quality:change`, `npm run quality:static`, `npm run check:push`
 - [x] Regeltests (`npx vitest run --project lint`): 1.880 grün
-- [x] Unit-Tests der berührten Ordner: 7.155 grün, 5 rot, dieselben auf `main` (Git und SSH dieser Maschine); in der CI sind sie grün
-- [x] E2E: die betroffenen in der CI grün, nicht lokal
-- [x] `Entwurf grün` für `ab410ed4a4` ([Lauf](https://github.com/Luis85/Minimap-Fork/actions/runs/53290423713)); danach kamen nur Ticket und Akte dazu
+- [x] Unit-Tests der berührten Ordner: 10.590 grün, 5 rot, dieselben auf `main` (Git und SSH dieser Maschine)
+- [ ] E2E: nicht lokal, läuft in der CI
+- [ ] `Entwurf grün` auf dem letzten Commit; zuletzt grün war `ab410ed4a4` vor der Nacharbeit ([Lauf](https://github.com/Luis85/Minimap-Fork/actions/runs/53290423713))
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
