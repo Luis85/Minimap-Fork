@@ -33,7 +33,7 @@ export async function saveDocumentImage(
   check?: CheckWrite,
   signal?: AbortSignal
 ): Promise<OutputOf<typeof preview.saveDocumentImage>> {
-  const { path, name, data } = request
+  const { path, data } = request
   const folder = destination(request)
   if (!folder) return { reason: 'invalid' }
   if (data.byteLength > PREVIEW_IMAGE_BYTES) return { reason: 'too-large' }
@@ -42,8 +42,21 @@ export async function saveDocumentImage(
   const kind = await files.kind(root, path)
   if (typeof kind !== 'string') return kind
   if (kind !== 'file') return { reason: 'not-a-file' }
+  return storeImage(files, root, request, folder, ticketImageExtensions[type], check, signal)
+}
+
+async function storeImage(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  request: Request,
+  folder: EntryPath,
+  extension: string,
+  check?: CheckWrite,
+  signal?: AbortSignal
+): Promise<OutputOf<typeof preview.saveDocumentImage>> {
+  const { name, data } = request
   for (let n = 1; n <= 1000; n++) {
-    const filename = name + (n === 1 ? '' : '-' + n) + '.' + ticketImageExtensions[type]
+    const filename = name + (n === 1 ? '' : '-' + n) + '.' + extension
     const entry = childEntry(folder, filename)
     if (!entry) return { reason: 'invalid' }
     const denied = await check?.(entry)

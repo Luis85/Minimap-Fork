@@ -57,17 +57,7 @@ it.each([codex, ownAgent])(
         : await gate.answer(request)
       expect(result, op.id).toMatchObject({ reason: 'access-pending' })
     }
-    for (const level of ['see', 'control'] as const) {
-      access.grant(holder, U, level)
-      if (level === 'see') {
-        // Die frühere Anfrage nach Steuerung wurde nur teilweise gewährt. Für den Rest gilt die Ablehnung.
-        for (const { id } of fileWrites) {
-          const answer = await gate.answer({ caller, operation: id, input: inputs[id] })
-          if (id === 'files.history-list') expect(answer).toMatchObject({ value: { entries: [] } })
-          else if (id === 'files.history-open') expect(answer).toEqual({ reason: 'missing' })
-          else expect(answer, id).toMatchObject({ reason: 'no-access' })
-        }
-      }
+    const checkOnce = async () => {
       expect(
         await gate.answer({
           caller,
@@ -76,5 +66,16 @@ it.each([codex, ownAgent])(
         })
       ).toMatchObject({ reason: 'human-only' })
     }
+    access.grant(holder, U, 'see')
+    await checkOnce()
+    // Die frühere Anfrage nach Steuerung wurde nur teilweise gewährt. Für den Rest gilt die Ablehnung.
+    for (const { id } of fileWrites) {
+      const answer = await gate.answer({ caller, operation: id, input: inputs[id] })
+      if (id === 'files.history-list') expect(answer).toMatchObject({ value: { entries: [] } })
+      else if (id === 'files.history-open') expect(answer).toEqual({ reason: 'missing' })
+      else expect(answer, id).toMatchObject({ reason: 'no-access' })
+    }
+    access.grant(holder, U, 'control')
+    await checkOnce()
   }
 )

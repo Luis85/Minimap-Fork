@@ -93,7 +93,7 @@ function runAction(
     if (!canReplace(request, current)) return missing
     entries = entries.filter((item) => item !== current)
   }
-  if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
+  if ('text' in request || action === 'restore') {
     const { body, entry } = prepare(request, now)
     entries = retain([entry, ...entries], limits, now)
     if (!entries.includes(entry)) return { reason: 'full' }
