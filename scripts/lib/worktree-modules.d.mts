@@ -1,3 +1,4 @@
+export function whyPackagesDiffer(main: string, tree: string): string | undefined
 export function whyNotShared(main: string, tree: string): string | undefined
 export function prepareModules(parts: {
   main: string

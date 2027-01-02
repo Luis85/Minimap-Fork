@@ -32,4 +32,4 @@ Plan: [Delivery System](../spec.md) · Entscheidungen D1
 - 2027-01-02 · Gebaut. Der Quelltext liegt jetzt in `scripts/pr-record/run.mjs`, das Bündel mit dem Paket `yaml` beim Skill. Neu bauen: `npm run pr-record:build`; `check:push` vergleicht mit.
 - 2027-01-02 · Im echten frischen Klon gefunden: Auch `worktree:add` und `worktree:list` brachen ab, weil sie `valibot` luden, und mehrere dieser Skills rufen sie auf. Sie lesen die zwei Antworten von `gh` jetzt ohne Paket; ein Test hält das fest.
 - 2027-01-02 · Belege: `pr-record-bundle.test.ts` fährt `--fields`, `--new`, `--set` und `--sync` in einem Ordner ohne `node_modules` und prüft Lizenzen, Lesbarkeit, Pfade und die Meldung bei altem Stand. Die vorhandenen Tests der Akten sind unverändert grün. Von Hand in einem frischen Klon gelaufen, mit Node 22 und 24.
-- 2027-01-02 · Nicht gelöst: `worktree:add -- --pr <n>` fragt `gh pr`, und das lehnen Cloud-Sessions ab. Gehört zu [45](45-subfactory-ausstatten.md).
+- 2027-01-02 · `worktree:add -- --pr <n>` fragte `gh pr`, und das lehnen Cloud-Sessions ab. Gelöst mit [45](45-subfactory-ausstatten.md).

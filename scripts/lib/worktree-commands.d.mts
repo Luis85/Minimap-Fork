@@ -5,7 +5,10 @@ export type WorktreeContext = {
   log: (line: string) => void
   git: (args: string[], options?: { cwd?: string }) => Run
   gh: (args: string[]) => Run
-  npmInstall: (cwd: string) => boolean
+  /** `scripts`: auch die Skripte des Projekts und seiner Pakete starten, also Code aus dem Branch. */
+  npmInstall: (cwd: string, options: { scripts: boolean }) => boolean
+  /** Warum die Installation im Hauptcheckout nicht taugt; nichts, wenn sie passt. */
+  whyPackagesDiffer: (main: string, tree: string) => string | undefined
   fs: {
     exists: (path: string) => boolean
     linkKind: (path: string) => 'none' | 'folder' | 'link'

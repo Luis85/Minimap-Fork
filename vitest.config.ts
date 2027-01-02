@@ -55,6 +55,7 @@ const ioSuites = [
   'scripts/pr-image',
   'scripts/typecheck-parts',
   'scripts/typecheck-vue',
+  'scripts/worktree-commands.real-git',
   'scripts/worktree-modules.platform',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',

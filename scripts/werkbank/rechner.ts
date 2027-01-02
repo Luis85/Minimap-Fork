@@ -13,6 +13,8 @@ const OXLINT_GB = 8
 export interface Rechner {
   system: NodeJS.Platform
   node: string
+  /** Ordner mit einer passenden Fassung, die nur nicht im Suchpfad steht. */
+  nodeDaneben?: string
   /** Hauptnummern, die das Projekt trägt. */
   nodeErlaubt: number[]
   git?: string
@@ -23,8 +25,15 @@ export interface Rechner {
   /** Lassen die Prüfungen hier etwas aus (`isSmallMachine`)? `MINIMAP_KLEINER_RECHNER` geht vor. */
   klein: boolean
   kerne: number
-  abhaengigkeiten: boolean
+  /** `anders`: nicht, was `package-lock.json` verlangt. */
+  abhaengigkeiten: 'da' | 'anders' | 'fehlen'
+  /** Das Programm Electron; `npm install --ignore-scripts` holt nur sein Paket. */
+  electron: boolean
   hauptordner: boolean
+  /** Dem Klon fehlt ältere Historie. */
+  flach: boolean
+  /** Nimmt `origin` einen neuen Branch an? Gefragt mit einem Push, der nichts überträgt. */
+  schreibrecht: boolean
   /** `rest`: nur `gh api` mit REST geht, `gh pr` nicht. */
   github: 'ja' | 'rest' | 'nein'
 }
@@ -49,12 +58,16 @@ export const schreiber = ({ kerne, speicherFrei }: Pick<Rechner, 'kerne' | 'spei
 type Vielleicht = (Befund | false)[]
 
 /** Ohne das kann hier niemand bauen, oder es wäre am falschen Ort. */
-const zumBauen = ({ node, nodeErlaubt, git, abhaengigkeiten, hauptordner }: Rechner): Vielleicht => [
+const zumBauen = ({ node, nodeErlaubt, nodeDaneben, git, abhaengigkeiten, hauptordner }: Rechner): Vielleicht => [
   !nodeErlaubt.includes(zahlen(node)[0] ?? 0) && {
     art: 'halt',
-    text: `Node ${node}; das Projekt braucht ${nodeErlaubt.join(' oder ')}.`
+    text: `Node ${node}; das Projekt braucht ${nodeErlaubt.join(' oder ')}.${nodeDaneben ? ` Liegt schon da: \`export PATH=${nodeDaneben}:$PATH\`, in jedem Aufruf der Shell.` : ''}`
   },
-  !abhaengigkeiten && {
+  abhaengigkeiten === 'anders' && {
+    art: 'halt',
+    text: `\`node_modules\` passt nicht zu \`package-lock.json\`: ${hauptordner ? '`npm ci`' : '`node scripts/install/prepare-worktree.mjs`, nie `npm ci` durch eine Verknüpfung'}.`
+  },
+  abhaengigkeiten === 'fehlen' && {
     art: 'halt',
     text: '`node_modules` fehlt: `npm run worktree:add` verknüpft sie, sonst `npm ci`.'
   },
@@ -66,7 +79,12 @@ const zumBauen = ({ node, nodeErlaubt, git, abhaengigkeiten, hauptordner }: Rech
 ]
 
 /** Diese Prüfungen beweisen hier nichts. */
-const zuDenTests = ({ system, git, sshKeygen, root }: Rechner): Vielleicht => [
+const zuDenTests = ({ system, git, sshKeygen, root, abhaengigkeiten, electron }: Rechner): Vielleicht => [
+  abhaengigkeiten !== 'fehlen' &&
+    !electron && {
+      art: 'einschraenkung',
+      text: 'Electron ist nicht geladen: E2E und die App starten hier nicht, Unit-Tests schon. Nachholen mit `node node_modules/electron/install.js`.'
+    },
   git !== undefined &&
     gitZuAlt(git) && {
       art: 'einschraenkung',
@@ -100,6 +118,18 @@ const zumSpeicher = ({ speicher, speicherFrei, klein }: Rechner): Vielleicht => 
     }
 ]
 
+/** Was erst beim Liefern auffiele. */
+const zumLiefern = ({ flach, schreibrecht }: Rechner): Vielleicht => [
+  !schreibrecht && {
+    art: 'einschraenkung',
+    text: '`origin` nimmt keinen neuen Branch an: Kein Schreibrecht oder keine Verbindung. Vor dem ersten Ticket dem Nutzer sagen; er richtet den Zugang ein.'
+  },
+  flach && {
+    art: 'hinweis',
+    text: 'Flacher Klon: Ältere Commits fehlen. Vor einem Vergleich mit `main` oder dem Beginn des Branches `git fetch --unshallow origin`.'
+  }
+]
+
 const ZU_GITHUB: Partial<Record<Rechner['github'], string>> = {
   rest: '`gh pr` und `gh run` gehen hier nicht, `gh api repos/{owner}/{repo}/…` schon.',
   nein: 'Kein Zugriff auf GitHub: Pull Request, Labels und CI-Ergebnis nennt der Nutzer.'
@@ -111,6 +141,7 @@ export function befundeAus(rechner: Rechner): Befund[] {
     ...zumBauen(rechner),
     ...zuDenTests(rechner),
     ...zumSpeicher(rechner),
+    ...zumLiefern(rechner),
     github !== undefined && { art: 'hinweis', text: github }
   ]
   return befunde.filter((befund) => befund !== false)

@@ -3,24 +3,61 @@ schema_version: 3
 id: "pr-delivery-system-f-pruefbefehle-8dc2a9e"
 title: "Delivery System F: Prüfbefehle aus dem Projekt"
 stage: "in-review"
-assignees: []
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "delivery-system/f-pruefbefehle-aus-dem-projekt"
 base: "delivery-system/e-pr-skills-im-frischen-klon"
 worktree: null
 created_at: "2026-12-28T13:59:39.569Z"
-updated_at: "2026-12-28T13:59:39.569Z"
-github: null
+updated_at: "2027-01-02T11:22:23.212Z"
+github:
+  number: 10
+  url: "https://github.com/Luis85/Minimap-Fork/pull/10"
+  node_id: "PR_kwDOWhOD9c8AAAABa4_ieQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels:
+    - "stage:in-review"
+  milestone: null
+  head_sha: "0751e133f1ef3fdd88dbbe4282ed93606ea4dcae"
+  head_repository: null
+  cross_repository: null
+  maintainer_can_modify: null
+  mergeable: null
+  merge_state: null
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: null
+  deletions: null
+  changed_files: null
+  commits: 0
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-28T14:07:16Z"
+  updated_at: "2027-01-02T11:09:57Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-02T11:22:23.212Z"
 ---
 
 # Delivery System F: Prüfbefehle aus dem Projekt
 
-`pr-delivery-system-f-pruefbefehle-8dc2a9e` · noch nicht auf GitHub · Stufe: in-review
+`pr-delivery-system-f-pruefbefehle-8dc2a9e` · [#10](https://github.com/Luis85/Minimap-Fork/pull/10) · Stufe: in-review
 
 ## Worum es geht
 

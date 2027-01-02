@@ -45,12 +45,15 @@ function kindOf(path) {
   return found.isDirectory() ? 'folder' : 'file'
 }
 
+/** @param {string | undefined} name */
+const notInstalled = (name) => name && `im Hauptordner ist ${name} nicht so installiert`
+
 /**
- * Warum die Installation in `main` nicht für `tree` taugt; `undefined`, wenn sie passt. Es zählt, was dort installiert ist,
- * nicht die Lockdatei daneben: Nach einem Wechsel des Branches kann sie anders sein.
+ * Welches Paket in `main` anders installiert ist, als die Lockdatei von `tree` verlangt; `undefined`, wenn alle passen. Es
+ * zählt, was dort installiert ist, nicht die Lockdatei daneben: Nach einem Wechsel des Branches kann sie anders sein.
  * @param {string} main @param {string} tree
  */
-export function whyNotShared(main, tree) {
+export function whyPackagesDiffer(main, tree) {
   const wanted = packagesOf(join(tree, 'package-lock.json'))
   const installed = packagesOf(join(main, INSTALLED))
   if (!wanted) return 'package-lock.json ist nicht lesbar'
@@ -63,9 +66,21 @@ export function whyNotShared(main, tree) {
     return have.version !== want?.version || have.integrity !== want?.integrity || !existsSync(join(main, name))
   })
   const extra = Object.keys(installed).find((name) => !wanted[name])
-  const fetched = FETCHED.find((file) => wanted[file.slice(0, file.lastIndexOf('/'))] && !existsSync(join(main, file)))
-  const wrong = missing ?? extra ?? fetched
-  return wrong && `im Hauptordner ist ${wrong} nicht so installiert`
+  return notInstalled(missing ?? extra)
+}
+
+/**
+ * Warum die Installation in `main` nicht für `tree` taugt; `undefined`, wenn sie passt. Anders als `whyPackagesDiffer` zählt
+ * auch, was erst ein Skript nach der Installation holt.
+ * @param {string} main @param {string} tree
+ */
+export function whyNotShared(main, tree) {
+  const differ = whyPackagesDiffer(main, tree)
+  if (differ) return differ
+  const wanted = packagesOf(join(tree, 'package-lock.json')) ?? {}
+  return notInstalled(
+    FETCHED.find((file) => wanted[file.slice(0, file.lastIndexOf('/'))] && !existsSync(join(main, file)))
+  )
 }
 
 /**

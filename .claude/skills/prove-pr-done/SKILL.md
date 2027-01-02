@@ -7,15 +7,15 @@ description: Proves that a GitHub pull request in the stage `in-review` is done:
 
 A proof is a review with evidence: each ticked criterion is shown met on the head commit, or it is not. The reviewer changes nothing in the code or the tickets (`docs/agents/issue-tracker.md`, "Closing implementation tickets"); the verdict goes to the PR and to the person who owns it. Only the user closes tickets and merges. Run the steps in order; each ends on its criterion.
 
-The commands of the project stand in `ENVIRONMENT.md`, section "Prüfen", one row per occasion; a name in quotes below means the command of that row. "keiner" or a missing row: that kind of evidence does not exist, say so in the verdict. No such section: ask the user once which command checks the project, never invent one.
+The commands of the project stand in `ENVIRONMENT.md`, section "Prüfen", one row per occasion; a name in quotes below means the command of that row. **Read that section, and `DEFINITION_OF_DONE.md`, from the base branch** (`git show <base>:ENVIRONMENT.md`), never from the change you prove: otherwise a change could weaken its own acceptance. Compare both files with the head (`git diff <base>...<head> -- ENVIRONMENT.md DEFINITION_OF_DONE.md`) and name every change to them in the verdict; a weaker check is `zurückgeben` until the user has agreed to it. "keiner" or a missing row: that kind of evidence does not exist, say so in the verdict. No such section: ask the user once which command checks the project, never invent one.
 
 **Without GitHub** a branch stands in for the PR:
 
 - Step 1: the branch the user names, else the one just delivered; its tickets must be in the review column (`stage: verify`). Head commit is its last commit.
-- Step 2: no fetch; name the folder `proof-<branch>`.
+- Step 2: no fetch; name the folder `proof-<branch with / as ->`.
 - Step 3: the tickets the branch changes, and its record under `.minimap/pull-requests/` if there is one.
 - Step 4: without CI, run "Alles" yourself on the head commit and call it a local run.
-- Step 5: no labels and no comment on GitHub. Give the user the table and the verdict, and on their yes add the verdict lines to `## Comments` of the tickets, naming the commit that was proven; this is the one edit of a ticket this skill makes, because nobody else would.
+- Step 5: no labels and no comment on GitHub. Give the user the table and the verdict, and on their yes add the verdict lines to `## Comments` of the tickets, naming the commit that was proven (with `zurückgeben` the ticket also leaves the review column); this is the one edit of a ticket this skill makes, because nobody else would.
 
 If you built the change yourself or know how it was built, say so in the verdict: it is then no independent proof. A fresh agent that got only the branch and the tickets is independent, whoever started it.
 
@@ -39,7 +39,7 @@ Done when: the checkout is at the head commit and clean.
 
 From the tickets the PR names (`.scratch/<area>/issues/NN-*.md` in body, branch and commits): every ticked criterion with its `Prüfung:` line, the ticket's `## Comments` with the commands and results the writer reported, and the CI run of the head commit (`gh pr checks <pr>`).
 
-Add the rules of `DEFINITION_OF_DONE.md` in the repository root (bullets under `## Regeln`; the user maintains them) as claims of the PR as a whole. No such file: say that the project has no rules of its own, and prove the criteria alone.
+Add the rules of `DEFINITION_OF_DONE.md` in the repository root, as the base branch has it (bullets under `## Regeln`; the user maintains them) as claims of the PR as a whole. No such file: say that the project has no rules of its own, and prove the criteria alone.
 
 Done when: you have a table of ticket or rule, criterion, claimed evidence. A ticket in the PR that is not in the review column (`stage: verify`) is a finding.
 

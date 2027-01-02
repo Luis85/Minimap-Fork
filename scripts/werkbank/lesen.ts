@@ -1,9 +1,10 @@
 /** Misst den Rechner und liest die Tickets eines Auftrags aus dem Arbeitsordner. Schreibt nichts. */
 import { existsSync } from 'node:fs'
-import { readFile, readdir } from 'node:fs/promises'
+import { lstat, readFile, readdir } from 'node:fs/promises'
 import { availableParallelism, totalmem } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { isSmallMachine } from '../lib/machine-queue.mjs'
+import { whyPackagesDiffer } from '../lib/worktree-modules.mjs'
 import { oder, systemLauf, zeilen, type SystemLauf } from '../lib/system-lauf.ts'
 import { ticketAus } from '../lieferweg/weg.ts'
 import { auftragsTicket, blockerIn, pfadeIn, testfilter, type AuftragsTicket } from './auftrag.ts'
@@ -38,29 +39,63 @@ function speicher(): Pick<Rechner, 'speicher' | 'speicherFrei'> {
 /** `^24 || ^26` erlaubt 24 und 26. */
 const hauptnummern = (bereich = ''): number[] => (bereich.match(/\d+/g) ?? []).map(Number).filter((zahl) => zahl >= 20)
 
+/** Cloud-Umgebungen legen weitere Fassungen von Node unter `/opt/node<nummer>` ab. */
+const nodeNeben = (erlaubt: number[]): string | undefined =>
+  erlaubt.map((nummer) => `/opt/node${nummer}/bin`).find((ordner) => existsSync(join(ordner, 'node')))
+
+/**
+ * Passen die Pakete in `root` zur Lockdatei? prepare-worktree.mjs verknüpft sie einzeln mit `main`, dann gilt dessen Stand.
+ * Eine abgebrochene Installation hat gar keinen, npm schreibt ihn als Letztes.
+ */
+export async function paketeIn(root: string, main: string): Promise<Rechner['abhaengigkeiten']> {
+  const ordner = join(root, 'node_modules')
+  if (!existsSync(ordner)) return 'fehlen'
+  const namen = (await readdir(ordner)).filter((name) => !/^[.@]/.test(name))
+  const erstes = namen[0] && (await lstat(join(ordner, namen[0])))
+  const verknuepft = erstes && erstes.isSymbolicLink()
+  return whyPackagesDiffer(verknuepft ? main : root, root) ? 'anders' : 'da'
+}
+
+/**
+ * Überträgt nichts und fragt nur nach dem Recht, darum ohne den Hook `pre-push`: Der prüft, was gepusht wird, und startete
+ * hier womöglich alle Tests. Ohne hinterlegten Zugang scheitert der Aufruf sofort, statt danach zu fragen.
+ */
+const PUSH_PROBE = [
+  ...['-c', 'core.askPass=true', '-c', 'credential.interactive=false'],
+  ...['push', '--dry-run', '--no-verify', 'origin', 'HEAD:refs/heads/probe/werkbank']
+]
+
 export async function messeRechner(lauf: SystemLauf = systemLauf): Promise<Rechner> {
-  const [git, sshKeygen, gitDir, gemeinsam, paket, zugang] = await Promise.all([
+  const [git, sshKeygen, gitDir, gemeinsam, paket, zugang, flach, push] = await Promise.all([
     antwort(lauf, 'git', ['--version']),
     startet(lauf, 'ssh-keygen', ['-?']),
     antwort(lauf, 'git', ['rev-parse', '--absolute-git-dir']),
     antwort(lauf, 'git', ['rev-parse', '--path-format=absolute', '--git-common-dir']),
     readFile('package.json', 'utf8'),
-    github(lauf)
+    github(lauf),
+    antwort(lauf, 'git', ['rev-parse', '--is-shallow-repository']),
+    antwort(lauf, 'git', PUSH_PROBE)
   ])
   const { engines } = JSON.parse(paket) as { engines?: { node?: string } }
   const version = git?.replace(/^git version /, '')
+  const nodeErlaubt = hauptnummern(engines?.node)
+  const nodeDaneben = nodeNeben(nodeErlaubt)
   return {
     system: process.platform,
     node: process.versions.node,
-    nodeErlaubt: hauptnummern(engines?.node),
+    nodeErlaubt,
+    ...(nodeDaneben !== undefined && { nodeDaneben }),
     ...(version !== undefined && { git: version }),
     sshKeygen,
     root: process.getuid?.() === 0,
     ...speicher(),
     klein: isSmallMachine(),
     kerne: availableParallelism(),
-    abhaengigkeiten: existsSync('node_modules'),
+    abhaengigkeiten: await paketeIn('.', gemeinsam === undefined ? '.' : dirname(gemeinsam)),
+    electron: existsSync(join('node_modules', 'electron', 'path.txt')),
     hauptordner: gitDir !== undefined && gitDir === gemeinsam,
+    flach: flach === 'true',
+    schreibrecht: push !== undefined,
     github: zugang
   }
 }
