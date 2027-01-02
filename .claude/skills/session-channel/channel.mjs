@@ -21,6 +21,8 @@ const KINDS = ['info', 'frage', 'auftrag', 'antwort', 'lieferung']
 const OPENING = ['frage', 'auftrag']
 const CLOSING = ['antwort', 'lieferung']
 const ATTEMPTS = 8
+/** Die Nummer des Formats auf dem Branch, beschrieben in `references/format.md`. Ein Kanal ohne Nummer hat Format 1. */
+const FORMAT = 1
 const LIMITS = { angabe: 500, text: 6000, stand: 2500, dokument: 40_000, eintrag: 2500 }
 
 const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
@@ -42,6 +44,7 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
   rollen                                            Vorhaben, Rollen und Dokumente als JSON
   prompt                                            der Startprompt für alle Sessions, geprüft; nur aus dem Skill
   version                                           die Version des Delivery Systems, aus dem Skill gestartet
+  format                                            das Format, das dieser Befehl kennt (references/format.md)
   einrichten --repo <url> --branch <b> --rollen <json> [--dateien <ordner>]   legt den Kanal an (nur die Leitung)
   erweitern  --repo <url> --branch <b> --rollen <json> [--dateien <ordner>]   übernimmt weitere oder geänderte Rollen (nur die Leitung)
             Der Ordner bringt auftraege/<rolle>.md mit (ersetzt) und dokumente/<NAME.md> (nur, was noch fehlt).`
@@ -49,7 +52,8 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
 const FORBIDDEN = [
   // `git@host:` ist der Benutzer einer SSH-Adresse, keine E-Mail.
   [/(?<![\w.+-])(?!git@[\w.-]+[:/])[\w.+-]+@(?!users\.noreply\.)[\w-]+\.[a-z]{2,}/i, 'eine E-Mail-Adresse'],
-  [/\/Users\/\w|[A-Z]:\\Users\\/i, 'einen Pfad vom eigenen Rechner'],
+  // In den Cloud-Sessions heißt jeder `user`, in der CI `runner`: Das verrät niemanden.
+  [/\/Users\/\w|[A-Z]:\\Users\\|(?<![\w.])\/home\/(?!(?:user|runner)\b)\w/i, 'einen Pfad vom eigenen Rechner'],
   [/\bgh[pousr]_\w{20,}|\bgithub_pat_\w+|\bsk-[\w-]{20,}|PRIVATE KEY-----/, 'Zugangsdaten']
 ]
 
@@ -212,6 +216,9 @@ function openChannel({ repo, branch }) {
   async function write(files, message, check = 'Führ den Befehl noch einmal aus, sobald das Netz wieder da ist; doppelt schadet hier nicht.') {
     for (let attempt = 1; ; attempt += 1) {
       const parent = remoteHead() ? fetch() : undefined
+      // Auch hier: Das Format kann sich seit dem Lesen geändert haben, und `erweitern` hebt es an.
+      const before = parent && read(parent, 'kanal.json')
+      if (before) checkFormat(JSON.parse(before))
       const next = commit(parent, typeof files === 'function' ? files(parent) : files, message)
       const pushed = run(['push', '-q', remote, `${next}:refs/heads/${branch}`])
       if (pushed.ok) return next
@@ -231,7 +238,8 @@ const visible = (text) => text.replaceAll(/(?![\n\t])[\p{Cc}\p{Cf}]/gu, '')
 function parseMessage(id, text) {
   const [, head = '', body = ''] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? []
   const fields = Object.fromEntries(head.split('\n').map((line) => visible(line).split(/: (.*)/s).slice(0, 2)))
-  return { id, ...fields, an: (fields.an ?? '').split(', '), body: body.trim() }
+  // Der Dateiname zählt: Ein Feld `id` im Kopf könnte sich sonst für eine andere Nachricht ausgeben.
+  return { ...fields, id, an: (fields.an ?? '').split(', '), body: body.trim() }
 }
 
 function readMessages(channel, commit) {
@@ -286,8 +294,18 @@ function roleIn(config, role) {
   return found ?? refuse(`Unbekannte Rolle „${role ?? ''}“. Es gibt: ${config.rollen.map(({ id }) => id).join(', ')}`)
 }
 
-const configOf = (channel, commit) =>
-  JSON.parse(channel.read(commit, 'kanal.json') ?? refuse('Auf dem Branch liegt kein Kanal.'))
+/** Ein Format, das dieser Befehl nicht kennt, liest und schreibt er nicht: Halb verstanden richtet er Schaden an. */
+function checkFormat({ format = FORMAT }) {
+  if (format === FORMAT) return
+  const named = Number.isSafeInteger(format) ? `Format ${format}` : 'ein unbekanntes Format'
+  refuse(`Dieser Kanal hat ${named}, dein Kanal-Befehl kennt nur Format ${FORMAT}. Nichts gelesen, nichts geschrieben. Einen neuen Befehl gibt dir dein Nutzer mit dem Startprompt.`)
+}
+
+function configOf(channel, commit) {
+  const config = JSON.parse(channel.read(commit, 'kanal.json') ?? refuse('Auf dem Branch liegt kein Kanal.'))
+  checkFormat(config)
+  return config
+}
 
 /** Zeilenenden von Windows und ein fehlender Umbruch am Ende machen keine andere Fassung. */
 const plain = (text) => text.replaceAll('\r\n', '\n').trimEnd()
@@ -394,6 +412,15 @@ function checkMessage(config, messages, { rolle, an, art, zu }) {
   if (art === 'antwort' && !zu) refuse('Eine Antwort nennt mit --zu die Nachricht.')
 }
 
+/** Was eine Frage einer Factory nennt (`references/factories.md`): Wer antwortet, kennt ihre Arbeit nicht. */
+const QUESTION = ['Arbeit', 'Empfehlung', 'Wartet']
+
+function checkQuestion(config, { rolle, art }, text) {
+  if (art !== 'frage' || roleIn(config, rolle).factory !== true) return
+  const missing = QUESTION.filter((word) => !new RegExp(`^${word}: *\\S`, 'm').test(text))
+  if (missing.length) refuse(`Die Frage einer Factory braucht je eine Zeile „${missing.map((word) => `${word}: …`).join('“, „')}“.`)
+}
+
 const slugOf = (text) =>
   text
     .toLowerCase()
@@ -410,7 +437,9 @@ async function send(channel, options) {
   const config = configOf(channel, commit)
   checkMessage(config, readMessages(channel, commit), { rolle, an, art, zu })
   checkPublic(betreff)
-  const { id, files } = messageOf({ von: rolle, an, art, betreff, zu }, textOf(options, LIMITS.text))
+  const text = textOf(options, LIMITS.text)
+  checkQuestion(config, options, text)
+  const { id, files } = messageOf({ von: rolle, an, art, betreff, zu }, text)
   // Auf dem Kopf geprüft, auf dem die Nachricht landet: Eine Pause kann gerade dazwischengekommen sein.
   const checked = (parent) => {
     const pause = art === 'auftrag' && pauseOf(channel, parent, config)
@@ -687,6 +716,8 @@ function checkConfig(config) {
   if (config.rollen.filter(({ leitung }) => leitung).length !== 1) refuse('Genau eine Rolle trägt „leitung“: true.')
   for (const { id, anlaufstelle } of config.rollen)
     if (![undefined, true, false].includes(anlaufstelle)) refuse(`„anlaufstelle“ der Rolle „${id}“ ist true oder fehlt.`)
+  for (const { id, factory } of config.rollen)
+    if (![undefined, true, false].includes(factory)) refuse(`„factory“ der Rolle „${id}“ ist true oder fehlt.`)
   const ids = config.rollen.map(({ id }) => id)
   for (const { id, beauftragt = [] } of config.rollen)
     if (!Array.isArray(beauftragt) || beauftragt.some((one) => one === id || !ids.includes(one)))
@@ -746,7 +777,7 @@ function systemVersion() {
 function readConfig({ repo, branch, rollen }) {
   if (!repo || !branch || !rollen) refuse('Es fehlen --repo, --branch oder --rollen.')
   // `undefined` fällt beim Schreiben weg: Eine alte Angabe aus der Rollendatei gilt nicht weiter.
-  const config = { ...JSON.parse(readFileSync(rollen, 'utf8')), repo, branch, version: systemVersion() }
+  const config = { ...JSON.parse(readFileSync(rollen, 'utf8')), repo, branch, version: systemVersion(), format: FORMAT }
   checkConfig(config)
   return config
 }
@@ -820,6 +851,7 @@ function showPrompt() {
 
 const COMMANDS = {
   version: () => print(systemVersion() ?? ''),
+  format: () => print(FORMAT),
   anmelden: register,
   einrichten: setUp,
   erweitern: extend,

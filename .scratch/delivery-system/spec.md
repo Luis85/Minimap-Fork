@@ -38,11 +38,14 @@ Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. D, A, B und 
 | G | Projekt-Kit im eigenen Repository | Wir benutzen selbst, was wir ausliefern. | 09 | nichts |
 | K | Dashboard für den Nutzer | Der Nutzer sieht den Stand des Teams und kann jeden Auftrag nachvollziehen, ohne eine Session zu fragen. | 21 | nichts |
 | L | Solution Architekt und Integration Manager | Zwei neue Agenten des Hauptprojekts finden ihren Platz im Team, ohne doppelte Zuständigkeit. | 23 | nichts; ihre Skills kommen mit #406 und #396 |
+| S | Work Backlog Factory entwerfen | Am lokalen Auftrag lassen sich Auswahl, Ausführung und Prüfung vor dem Bau nachvollziehen. | [36](issues/36-work-backlog-factory-entwerfen.md) | Entwurf ohne laufendes Team |
 
 Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; E bis G nach dem ersten Release. Das Release von Minimap geht vor: Bis dahin binden die Inkremente Codex 1 und 2 nicht (Product Manager, 28.12.2026). Keines der Inkremente ändert `src/`.
 
 ## Pläne
 
+- [Vom Konto bis zur laufenden Factory](specs/work-backlog-factory-reise.md): eine Main-Factory ohne Worker, zwei Subfactories in der Cloud, von der Idee bis zum gemergten PR. Wichtigstes Produktziel des Nutzers vom 01.01.2027; Tickets 37 bis 46.
+- [Work Backlog Factory](specs/work-backlog-factory.md) beschreibt den Betrieb vom Wunsch bis zur lokalen Abnahme. [Konfiguration](specs/work-backlog-factory-konfiguration.md), [Ablauf](specs/work-backlog-factory-ablauf.md) und [Software-Design](specs/work-backlog-factory-architektur.md) ergänzen die Pläne für Einrichtung und Kanal.
 - [Factory am Backlog](specs/factory-am-backlog.md): Delivery System vom Handy aus einrichten, beobachten, pausieren und ändern. Entscheidungen F1 bis F5 getroffen; Tickets 12 bis 19, dazu 05.
 - [Kanal in der Inbox](specs/kanal-in-der-inbox.md): der Kanal je Factory in Minimaps Inbox, einstellbar, für Sessions außerhalb weiter über Git. Entscheidung K1 getroffen; Tickets 25 bis 30.
 
