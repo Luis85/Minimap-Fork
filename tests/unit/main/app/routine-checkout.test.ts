@@ -40,11 +40,11 @@ it.each(['workspace', 'full'] as const)(
     await service.order(root, { kind: 'run', ...target })
     await vi.advanceTimersByTimeAsync(1)
     expect(previousWriter).toHaveBeenCalledWith(root)
-    expect((await latest())?.status).toBe('blocked')
+    expect((await latest())?.status).toBe('folder-busy')
     rows.push(session({ cwd: root, location: 'background', status: 'running' }))
     await service.order(root, { kind: 'run', ...target })
     await vi.advanceTimersByTimeAsync(1)
-    expect((await latest())?.status).toBe('blocked')
+    expect((await latest())?.status).toBe('folder-busy')
     expect(prompts).toEqual([])
     expect(publish).not.toHaveBeenCalled()
     service.dispose()
@@ -57,7 +57,7 @@ it('lässt neben einem Chat nur die lesende Routine durch und gibt keinen fremde
   if ('reason' in owner) throw Error(owner.reason)
   const signal = new AbortController().signal
   const run = vi.fn(async () => ({ status: 'done' }) as const)
-  expect(await withRoutineCheckout(folders, root, 'workspace', signal, run)).toEqual({ status: 'blocked' })
+  expect(await withRoutineCheckout(folders, root, 'workspace', signal, run)).toEqual({ status: 'folder-busy' })
   expect(await withRoutineCheckout(folders, root, 'read-only', signal, run)).toEqual({ status: 'done' })
   expect(run).toHaveBeenCalledOnce()
   expect(dispose).not.toHaveBeenCalled()
@@ -79,7 +79,7 @@ it('hält auch beim Abbruch den Ordner bis zum Ende der Schreibarbeit gegen Chat
   expect(await chat()).toEqual({ reason: 'busy' })
   const other = new AbortController().signal
   expect(await withRoutineCheckout(folders, root, 'workspace', other, async () => ({ status: 'done' }))).toEqual({
-    status: 'blocked'
+    status: 'folder-busy'
   })
   expect(dispose).not.toHaveBeenCalled()
   end.resolve()

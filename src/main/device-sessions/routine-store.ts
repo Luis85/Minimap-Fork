@@ -7,6 +7,7 @@ const item = v.object({
   ...routineRow.entries,
   root: absolutePathSchema,
   day: v.optional(v.string()),
+  retryAt: v.optional(v.number()),
   // Der alte Leser prüft die Konfiguration streng. Er darf die Bindung nicht ignorieren.
   config: v.strictObject({ ...routineRow.entries.config.entries, device: v.optional(v.string()) }),
   events: v.optional(v.array(v.number()))
@@ -41,11 +42,18 @@ export function routineStore(file: ProfileDocument, changed: () => void) {
     if (saved) changed()
     return saved
   }
-  function list(rows: StoredRoutine[], root: AbsolutePath): { rows: RoutineRow[] } {
+  function list(
+    rows: StoredRoutine[],
+    root: AbsolutePath,
+    permitted: (device?: string) => boolean
+  ): { rows: RoutineRow[] } {
     return {
       rows: rows
         .filter((row) => row.root === root)
-        .map(({ id, revision, config, runs }) => ({ id, revision, config, runs }))
+        .map(({ id, revision, config, runs, device, suppressedAt }) => {
+          const row = { id, revision, config, runs, ...(suppressedAt !== undefined && { suppressedAt }) }
+          return permitted(device) ? row : { ...row, needsBinding: true, config: { ...config, enabled: false } }
+        })
     }
   }
   function recover() {

@@ -81,6 +81,10 @@ it('beendet bei Entkopplung sofort und startet mit einem anderen Gerät erst nac
   expect(start.prompts).toHaveLength(0)
   const rows = await start.service.order(root, { kind: 'list' }, () => true, 'second')
   expect(first(rows).config.enabled).toBe(false)
+  expect(first(rows).needsBinding).toBe(true)
+  for (const kind of ['run', 'toggle'] as const) {
+    expect(await start.service.order(root, { kind, ...start.target })).toEqual({ reason: 'rebind' })
+  }
   expect(first(rows).runs[0]?.status).toBe('interrupted')
   await start.service.order(root, { kind: 'save', previous: start.target, config }, () => true, 'second')
   start.ticket(root)
@@ -102,6 +106,7 @@ it('begrenzt auch verzögerte eigene Ereignisse und behält die Grenze beim Neus
   next.ticket(root)
   await vi.advanceTimersByTimeAsync(1)
   expect(next.prompts).toHaveLength(0)
+  expect(first(await next.service.order(root, { kind: 'list' })).suppressedAt).toEqual(expect.any(Number))
   for (let i = 0; i < 11; i++) {
     await vi.advanceTimersByTimeAsync(61000)
     next.ticket(root)
@@ -190,4 +195,42 @@ it('sperrt einen alten Leser ohne Geräteschutz und hält die Bindung aus der An
   expect(v.safeParse(previous, reply).success).toBe(true)
   expect(JSON.stringify(reply)).not.toContain('phone')
   f.service.dispose()
+})
+
+it('versucht den belegten Ordner nach Neustart später am selben Tag und nach Erfolg nicht erneut', async () => {
+  const file = memory()
+  const daily = { ...config, trigger: 'daily', capabilityProfile: 'workspace' } as const
+  const folders = { claimWriter: async () => ({ reason: 'busy' }) as const }
+  const f = await setup(daily, { file, folders })
+  vi.setSystemTime(new Date(2026, 1, 1, 8, 59, 50))
+  await vi.advanceTimersByTimeAsync(16000)
+  expect((await f.latest())?.status).toBe('folder-busy')
+  expect(f.prompts).toHaveLength(0)
+  f.service.dispose()
+  const next = await setup(daily, { file }, true)
+  await vi.advanceTimersByTimeAsync(45000)
+  expect(next.prompts).toHaveLength(0)
+  await vi.advanceTimersByTimeAsync(120000)
+  expect(next.prompts).toHaveLength(1)
+  expect((await next.latest())?.status).toBe('done')
+  next.service.dispose()
+})
+
+it('holt einen belegten Termin nach Mitternacht nicht nach und wiederholt keinen fehlenden Ordner', async () => {
+  const file = memory()
+  const daily = { ...config, trigger: 'daily', capabilityProfile: 'workspace' } as const
+  const claimWriter = vi.fn(async () => ({ reason: 'missing-folder' }) as const)
+  const f = await setup(daily, { file, folders: { claimWriter: async () => ({ reason: 'busy' }) } })
+  vi.setSystemTime(new Date(2026, 1, 1, 8, 59, 50))
+  await vi.advanceTimersByTimeAsync(16000)
+  f.service.dispose()
+  const next = await setup(daily, { file, folders: { claimWriter } }, true)
+  vi.setSystemTime(new Date(2026, 1, 2, 0, 0))
+  await vi.advanceTimersByTimeAsync(90000)
+  expect(claimWriter).not.toHaveBeenCalled()
+  vi.setSystemTime(new Date(2026, 1, 2, 8, 59, 50))
+  await vi.advanceTimersByTimeAsync(140000)
+  expect(claimWriter).toHaveBeenCalledOnce()
+  expect((await next.latest())?.status).toBe('blocked')
+  next.service.dispose()
 })

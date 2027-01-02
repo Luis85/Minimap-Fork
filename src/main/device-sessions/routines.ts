@@ -79,7 +79,9 @@ export function createRoutines(parts: Parts) {
       return
     }
     if (!row || !run || run.id !== runId) return
-    Object.assign(run, outcome, { ended: Date.now() })
+    const ended = Date.now()
+    Object.assign(run, outcome, { ended })
+    if (run.source === 'daily' && outcome.status === 'folder-busy') row.retryAt = ended + 60000
     if (!store.write(rows)) {
       unsaved.add(id)
       changes.emit()
@@ -127,7 +129,7 @@ export function createRoutines(parts: Parts) {
     receipt?: Receipt
   ) {
     const granted = () => permitted(row.device) && (!receipt || permitted(receipt.device))
-    if (!granted()) return conflict
+    if (!granted()) return { reason: 'rebind' } as const
     if (!open(row.root) || active.has(row.id) || unsaved.has(row.id)) return conflict
     const run: RoutineRun = {
       id: randomUUID(),
@@ -141,11 +143,18 @@ export function createRoutines(parts: Parts) {
     }
     const previous = row.runs
     const previousDay = row.day
-    if (day) row.day = day
-    row.runs = [run, ...row.runs].slice(0, 10)
+    const retryAt = row.retryAt
+    if (day) {
+      row.day = day
+      // Vor dem ersten Anbieteraufruf sichern. Nach einem Absturz nie blind wiederholen.
+      delete row.retryAt
+    }
+    const replaceBusy = day && previousDay === day && retryAt !== undefined && previous[0]?.status === 'folder-busy'
+    row.runs = [run, ...previous.slice(replaceBusy ? 1 : 0)].slice(0, 10)
     if (!store.write(rows, receipt)) {
       // Bei einem weiteren Treffer im selben Takt keinen ungestarteten Lauf mitschreiben.
       row.runs = previous
+      if (retryAt !== undefined) row.retryAt = retryAt
       if (previousDay) row.day = previousDay
       else delete row.day
       return storage
@@ -167,6 +176,8 @@ export function createRoutines(parts: Parts) {
     if (hasCredentials(JSON.stringify(config))) return { reason: 'invalid' }
     if (row) {
       if (bind) row.device = receipt.device
+      delete row.retryAt
+      delete row.suppressedAt
       row.config = config
       row.revision++
     } else {
@@ -178,10 +189,7 @@ export function createRoutines(parts: Parts) {
 
   function list(rows: StoredRoutine[], root: AbsolutePath) {
     // Alte oder zurückgezogene Kopplungen erteilen keinen Auftrag. Erst erneutes Speichern bindet das Gerät.
-    const shown = store.list(
-      rows.map((row) => (permitted(row.device) ? row : { ...row, config: { ...row.config, enabled: false } })),
-      root
-    )
+    const shown = store.list(rows, root, permitted)
     for (const item of shown.rows) {
       const run = item.runs[0]
       if (run && unsaved.has(item.id)) run.status = 'storage'
@@ -247,7 +255,7 @@ export function createRoutines(parts: Parts) {
       return list(rows, root)
     }
     if (unsaved.has(row.id)) return storage
-    if (action.kind !== 'save' && !permitted(row.device)) return conflict
+    if (action.kind !== 'save' && !permitted(row.device)) return { reason: 'rebind' }
     if (action.kind === 'run') return start(rows, row, 'manual', '', undefined, receipt)
     const config = action.kind === 'save' ? action.config : { ...row.config, enabled: !row.config.enabled }
     return save(rows, root, config, receipt, row, action.kind === 'save')
@@ -264,14 +272,15 @@ export function createRoutines(parts: Parts) {
     const rows = store.read() ?? []
     for (const row of rows) {
       const { config } = row
-      if (
-        !config.enabled ||
-        config.trigger !== 'daily' ||
-        config.time !== time ||
-        (row.day && dateValue(row.day) >= dateValue(day))
-      )
+      if (!config.enabled || config.trigger !== 'daily') continue
+      if (row.day === day && row.retryAt !== undefined) {
+        if (now.getTime() >= row.retryAt && time >= config.time && !active.has(row.id))
+          start(rows, row, 'daily', '', day)
         continue
+      }
+      if (config.time !== time || (row.day && dateValue(row.day) >= dateValue(day))) continue
       if (active.has(row.id)) {
+        delete row.retryAt
         // Auch eine Überschneidung verbraucht den Termin für diesen Tag.
         row.day = day
         store.write(rows)
@@ -294,7 +303,14 @@ export function createRoutines(parts: Parts) {
     const now = Date.now()
     const recent = (row.events ?? []).filter((at) => at > now - 3600000)
     const last = row.runs[0]
-    if (recent.length >= 10 || (last && now - (last.ended ?? last.started) < 60000)) return
+    if (recent.length >= 10 || (last && now - (last.ended ?? last.started) < 60000)) {
+      // Bei einer Ereignisflut pro Minute nur den ersten Ausfall melden.
+      if (row.suppressedAt === undefined || now - row.suppressedAt >= 60000) {
+        row.suppressedAt = now
+        store.write(rows)
+      }
+      return
+    }
     const previous = row.events
     row.events = [...recent, now]
     if ('reason' in start(rows, row, name, data)) {
