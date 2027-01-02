@@ -80,9 +80,9 @@ describe('draftTestParts', () => {
     }))
   ]
 
-  it('richtet sich nach der Zahl der erreichten Tests: einer bis 900, höchstens vier', () => {
+  it('richtet sich nach der Zahl der erreichten Tests: einer bis 700, höchstens vier', () => {
     const parts = (count: number) => draftTestParts(['src/main/a.ts', 'docs/a.md'], reaching(count))
-    expect([0, 900, 901, 1801, 9000].map(parts)).toEqual([1, 1, 2, 3, 4])
+    expect([0, 700, 701, 1401, 9000].map(parts)).toEqual([1, 1, 2, 3, 4])
   })
 
   it('nimmt ohne den Code die meisten Teile: Der Umfang ist unbekannt', () => {

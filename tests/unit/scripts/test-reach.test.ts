@@ -56,7 +56,8 @@ describe('am Code dieses Repositorys', () => {
 
   it('teilt einen mittleren Entwurf wie Fork #60 und lässt einen kleinen auf einem Runner', () => {
     expect(code).not.toBeNull()
-    expect(draftTestParts(MIDDLE, code)).toBe(2)
+    // Nur mehr als einer: Die genaue Zahl wächst mit dem Code; die Schwelle prüft draft-tests.test.ts.
+    expect(draftTestParts(MIDDLE, code)).toBeGreaterThan(1)
     expect(draftTestParts(['src/main/git/index.ts', 'docs/git.md'], code)).toBe(1)
   })
 

@@ -53,7 +53,7 @@ nichts
 
 - Anlass: Fork #60 (Lauf 53277120971) und Fork #66 (Lauf 53290423713) endeten nach 20 Minuten ohne einen roten Test. Bei #66 fuhr der erste Teil nach seinem Anteil allein noch alle Tests, die Dateien als Daten lesen.
 - `scripts/lib/test-reach.mjs` (neu) folgt den Importen im Quelltext ohne `node_modules`, in etwa einer Sekunde. Für Fork #60 findet es 1.085 Testdateien, Vitest wählte 1.087. Es bestimmt nur die Verteilung; was läuft, entscheidet weiter `vitest --changed`.
-- `draftTestParts` gibt je 900 erreichte Tests einen Teil, höchstens vier. Die Leser verteilen sich auf alle Teile, die Regeltests laufen im letzten.
+- `draftTestParts` gibt je 700 erreichte Tests einen Teil, höchstens vier. Die Leser verteilen sich auf alle Teile, die Regeltests laufen im letzten.
 
 </details>
 

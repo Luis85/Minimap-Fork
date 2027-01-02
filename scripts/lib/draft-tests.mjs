@@ -31,9 +31,9 @@ const DOCS = /^(docs|\.claude|\.scratch|\.minimap|\.github)\/|^[^/]+\.md$/
 
 /**
  * So viele Testdateien fährt ein Runner höchstens, bis alle Teile vergeben sind (testarchitektur/131): 1.087 Dateien brauchten
- * auf einem langsamen Runner mit Lesern und Regeltests über 20 Minuten, die Grenze des Jobs.
+ * auf einem langsamen Runner mit Lesern und Regeltests über 20 Minuten, die Grenze des Jobs; 700 lassen auch dort Luft.
  */
-const TESTS_PER_PART = 900
+const TESTS_PER_PART = 700
 /** Mehr Runner belegt ein Entwurf nie; die ganze Suite sind dann rund 1.250 Dateien je Teil. */
 const MOST_PARTS = 4
 
