@@ -140,7 +140,7 @@ describe('Eigene Ereignisse im Rundlauf über den MessagePort (erweiterungen/16)
   it('die Probe empfängt ticket.moved und sendet ext.probe.verschoben; die zweite Erweiterung empfängt es', async () => {
     const seen: CoreEvent[] = []
     const { sink, journal, subscribed } = await hosted(seen)
-    await vi.waitFor(() => expect(subscribed).toEqual(['ticket.moved', 'ext.probe.verschoben']))
+    await vi.waitFor(() => expect(subscribed).toEqual(['environment.opened', 'ticket.moved', 'ext.probe.verschoben']))
 
     sink.publish('ticket.moved', {
       environment: '/repo' as never,

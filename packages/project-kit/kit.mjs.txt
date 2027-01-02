@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 673a9ac53a4ea7b1f28c0b42a7a7c5b12c3d8de8d28b03ae4cef6e3d6220c3b7
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: b268860b38820386317af26c4dbafca530f9b5a46d6d5263f26a9a38a81ca4e2
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9185,9 +9185,15 @@ function* tokensOf(yaml) {
 	let trivia = 0;
 	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
 		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
-		if (trivia > MAX_TRIVIA) return yield void 0;
+		if (trivia > MAX_TRIVIA) {
+			yield void 0;
+			return;
+		}
 		for (const token of parser.next(lexeme)) {
-			if (token.type === "directive") return yield void 0;
+			if (token.type === "directive") {
+				yield void 0;
+				return;
+			}
 			yield token;
 		}
 	}
