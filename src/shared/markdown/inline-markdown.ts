@@ -1,4 +1,4 @@
-/** Fließtext eines Blocks als Markdown (azure-devops/03): Stücke mit Format und Link zu Zeilen und Absätzen. */
+/** Fließtext eines Blocks als Markdown: Stücke mit Format und Link zu Zeilen und Absätzen. */
 import { hasAddress, safeInline } from './outside-text'
 
 /** Ein Link gilt einmal: Nach einem Umbruch darin steht der Rest als Text, sonst wüchse die Datei mit jeder Zeile. */

@@ -12,11 +12,69 @@ export const dialogs = {
     folderFailed: 'Der Diagnoseordner ließ sich nicht öffnen.',
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
+  updates: {
+    restartPending: 'Ein Neustart wurde bereits angefordert. Versuche es später erneut.',
+    preparing: 'Neustart wird vorbereitet …',
+    restartFailed: 'Der Neustart konnte nicht angefordert werden.',
+    waiting: 'Minimap prüft vor der Installation, ob noch Programme aus dem Installationsordner laufen.',
+    missed: 'Update nicht installiert',
+    missedDetail: (version: string) =>
+      `Minimap läuft noch in der bisherigen Fassung. Du kannst Version ${version} auf GitHub herunterladen und von Hand installieren.`,
+    entryReady: (version: string) => `Update bereit · ${version}`,
+    entryNotice: (version: string) => `Update verfügbar · ${version}`,
+    entryFailed: 'Update gescheitert',
+    entryCached: 'Update noch nicht geprüft',
+    release: 'Release auf GitHub öffnen',
+    download: 'Auf GitHub herunterladen',
+    nextQuit:
+      'Minimap installiert das Update beim nächsten Beenden, sobald kein anderes Programm aus dem Installationsordner mehr läuft.',
+    unpacked: 'aus (kein AppImage)',
+    off: 'aus (lokaler Build)',
+    cached: (reason?: string) =>
+      reason ? `Update geladen, noch nicht geprüft: ${reason}` : 'Update geladen, noch nicht geprüft',
+    unchecked: 'noch nicht geprüft',
+    checking: 'Suche nach Updates …',
+    current: 'Minimap ist aktuell.',
+    available: (version: string) => `Update verfügbar: Version ${version}`,
+    downloading: (version: string) => `Version ${version} wird heruntergeladen.`,
+    ready: (version: string) => `Update verfügbar: Version ${version} ist zur Installation bereit.`,
+    failed: (reason: string) => `Update gescheitert: ${reason}`,
+    retry: 'Erneut versuchen',
+    close: 'Schließen',
+    deferredBusy:
+      'Bei der letzten Prüfung liefen noch Minimap-Programme. Beim Beenden prüft Minimap erneut, ob die Installation möglich ist.',
+    deferredUnknown:
+      'Die laufenden Programme ließen sich nicht prüfen. Ohne erfolgreiche Prüfung wird die Installation beim Beenden verschoben.'
+  },
+  updateFailure: {
+    replaced: 'Update nicht bestätigt. Minimap startet mit der neuen Datei.',
+    restart: 'Update fehlgeschlagen. Minimap startet erneut.',
+    reasons: {
+      'no-release': 'Noch kein Release veröffentlicht',
+      offline: 'Keine Internetverbindung',
+      unreachable: 'GitHub nicht erreichbar',
+      'rate-limited': 'Zu viele Anfragen an GitHub',
+      incomplete: 'Download unvollständig',
+      checksum: 'Prüfsumme stimmt nicht überein',
+      invalid: 'Ungültiges Update',
+      install: 'Installation fehlgeschlagen',
+      busy: 'Ein laufender Vorgang blockiert das Update',
+      unknown: 'Unbekannter Fehler'
+    }
+  },
+  updateRestart: {
+    message: 'Neu starten und aktualisieren',
+    processes: (names: string) =>
+      `Das Update beendet diese Prozesse aus dem Installationsordner: ${names}. Laufende Agenten können dadurch ihre Verbindung verlieren.`,
+    unknown:
+      'Die laufenden Prozesse lassen sich nicht bestimmen. Das Update beendet alle Prozesse aus dem Installationsordner, auch die Server laufender Agenten.',
+    cancel: 'Abbrechen'
+  },
   about: {
     message: 'Minimap',
     /** `claude`: die gefundene Version, `null`, wenn keine gefunden wurde. */
-    detail: (minimap: string, electron: string, claude: string | null) =>
-      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'nicht gefunden'}`,
+    detail: (minimap: string, electron: string, claude: string | null, updates: string) =>
+      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'nicht gefunden'}\nUpdates: ${updates}`,
     logFolderFailed: 'Der Protokoll-Ordner ließ sich nicht öffnen.'
   },
   appStart: {
@@ -46,6 +104,12 @@ export const dialogs = {
     cancel: 'Abbrechen',
     stopFailed: (count: number) =>
       count === 1 ? '1 Session ließ sich nicht beenden.' : `${count} Sessions ließen sich nicht beenden.`,
+    cancelled: 'Beenden abgebrochen.',
+    alreadyStopped: (count: number) =>
+      count === 1 ? '1 Session ist schon beendet.' : `${count} Sessions sind schon beendet.`,
+    alreadyMoved: (count: number) =>
+      count === 1 ? '1 Sandbox wurde schon verschoben.' : `${count} Sandboxes wurden schon verschoben.`,
+    moveFailed: 'Eine Sandbox ließ sich nicht verschieben.',
     stopFailedItem: (title: string, reason: string) => `„${title}“: ${reason}`,
     staysOpen: 'Minimap bleibt offen.'
   },

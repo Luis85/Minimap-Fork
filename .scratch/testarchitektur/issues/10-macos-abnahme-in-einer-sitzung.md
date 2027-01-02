@@ -6,7 +6,7 @@
 
 **Type:** review
 
-**Status:** ready-for-human — Luis, an einem Mac
+**Status:** needs-triage
 
 ## Warum ein Sammel-Ticket
 
@@ -50,3 +50,5 @@ Läuft CI ([testarchitektur/52](52-ci-bei-push-und-pull-request.md)) auf `macos-
 - [ ] Jedes Ergebnis steht unter „Comments“ des Tickets, aus dem das Kriterium kommt, und ist dort abgehakt; Auffälligkeiten sind neue Tickets im passenden Bereich
 
 ## Comments
+
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. 0.1.0 hat kein Paket für macOS, die Abnahme dort folgt später. Rote Prüfungen unter macOS halten das Release nicht auf, stehen aber in den Notes. Status bisher: „ready-for-human — Luis, an einem Mac“.

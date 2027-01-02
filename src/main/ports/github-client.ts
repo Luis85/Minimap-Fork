@@ -8,6 +8,7 @@ import type { CommitFile, FastlaneChange, HandoverOrder, HandoverReply, PrReply,
 import type { PullRequestPlatform } from './pull-request-platform'
 import type { KnownBranch, KnownPulls, PullsReply } from './pull-request-watch'
 import type { NativeReply } from './native-agent-provider'
+import type { FeedbackGitHub } from './feedback-github'
 
 /**
  * Ein Zugang für GitHub im Hauptprozess. Die Aufrufer kennen die fachlichen Entscheidungen,
@@ -16,6 +17,8 @@ import type { NativeReply } from './native-agent-provider'
  */
 export interface GitHubClient extends PullRequestPlatform {
   readonly kind: 'github'
+  /** Ausschließlich für eine vom Menschen bestätigte Rückmeldung zu Minimap. */
+  readonly feedback: FeedbackGitHub
   /** Der Draft-PR einer Idee (remote-control/22). */
   ideas?: IdeaPulls
   /** Übergebene Pull Requests für den Autopiloten (remote-control/24). */

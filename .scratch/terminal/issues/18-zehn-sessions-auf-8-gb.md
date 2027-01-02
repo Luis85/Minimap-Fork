@@ -10,7 +10,7 @@ Zu klären, nicht sicher zu bauen:
 2. Ein Hinweis in der App, wenn der Rechner knapp wird (freier Zusagespeicher unter einer Grenze), statt nur Fehler im Protokoll.
 3. Die Hauptschleife mit zehn Sessions auf einem Rechner mit genug Speicher messen (offen aus `terminal/17`).
 
-**Status:** ready-for-human — Luis entscheidet, ob Punkt 1 und 2 gewollt sind, und misst Punkt 3 auf einem Rechner mit mehr Speicher
+**Status:** needs-triage
 
 - [ ] Entscheidung zu 1 und 2 unter „Comments“
 - [ ] Messung zu 3 mit Aufzeichnung
@@ -18,3 +18,4 @@ Zu klären, nicht sicher zu bauen:
 ## Comments
 - Gebündelt (6. Dezember 2026): Die Messung ist Teil von [Zehn Sessions auf einem Rechner mit genug Speicher messen](19-zehn-sessions-mit-genug-speicher-messen.md) und wird hier abgehakt.
 - Gebündelt (6. Dezember 2026): Die Entscheidung zu Punkt 1 und 2 fällt in [Speicher bei vielen Sessions: entscheiden](20-speicher-bei-vielen-sessions-entscheiden.md).
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Die Messung mit zehn Sessions braucht einen Windows-Rechner mit mindestens 16 GB. Die Notes nennen sie als nicht gemessen. Status bisher: „ready-for-human — Luis entscheidet, ob Punkt 1 und 2 gewollt sind, und misst Punkt 3 auf einem Rechner mit mehr Speicher“.

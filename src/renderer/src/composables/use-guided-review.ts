@@ -2,7 +2,7 @@ import { computed, reactive, ref, watch, type Ref } from 'vue'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewOverview, ReviewOptions } from '../../../shared/workflow/review-overview'
 import type { ReviewFile } from '../git-bar/review-files'
-import { guidePoints, type GuidePoint } from '../workflow/guide-points'
+import { confirms, guidePoints, type GuidePoint } from '../workflow/guide-points'
 import { useReviewActionsStore } from '../stores/review-actions'
 import { useGuideStore } from '../stores/guide'
 import { m } from './use-i18n'
@@ -18,6 +18,14 @@ interface Input {
   notes: TicketNotes
 }
 
+/** Die Punkte einer Fassung des Tickets; `read`: Der Stand des Worktrees war dafür vollständig da. */
+interface Reading {
+  path: string
+  hash: string
+  read: boolean
+  points: GuidePoint[]
+}
+
 export function useGuidedReview({ ticket, original, changes, extras, notes }: Input) {
   const store = useGuideStore()
   const state = computed(() => store.of(ticket().path))
@@ -30,16 +38,23 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   const head = computed(() => (changes.details?.uncommitted?.length === 0 ? (changes.details.head ?? null) : null))
   // Ohne lesbaren Patch darf eine neue Lesung keine älteren Belege übernehmen.
   const revision = computed(() => (changes.partial ? 'unknown:' + crypto.randomUUID() : changes.fingerprint))
-  const points = computed(() =>
-    guidePoints(
-      ticket(),
-      original.value,
-      head.value,
-      extras.open,
-      changes.details ? undefined : changes.label,
-      revision.value
-    )
-  )
+  /**
+   * Meldet Git den Worktree neu, fehlt sein Stand für einen Moment. Bis er da ist, bleiben die Punkte der Fassung davor
+   * stehen: Ein Punkt „Wird gelesen …“ nähme sonst die Entscheidung samt Klick oder offenem Dialog weg
+   * (testarchitektur/113). Eine Bestätigung daraus zählt nur für ihren eigenen Commit (`confirms`).
+   */
+  const reading = computed<Reading>((before) => {
+    const { path, hash } = ticket()
+    if (extras.loading && before?.read && before.path === path && before.hash === hash) return before
+    const label = changes.details ? undefined : changes.label
+    return {
+      path,
+      hash,
+      read: !!changes.details && !extras.loading,
+      points: guidePoints(ticket(), original.value, head.value, extras.open, label, revision.value)
+    }
+  })
+  const points = computed(() => reading.value.points)
   const index = computed(() =>
     Math.max(
       0,
@@ -77,8 +92,16 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
         n.anchor.key === point.anchor.key
     )
   }
-  function mark(point: GuidePoint) {
+  function saved(point: GuidePoint) {
     return objection(point) ? 'flag' : (state.value.marks.get(key(point)) ?? 'pending')
+  }
+  /**
+   * Was die Ansicht zeigt: Neben einem anderen Commit gilt eine Bestätigung nicht als erfüllt. Während der Worktree
+   * gelesen wird, steht noch keiner da; dann bleibt die Anzeige, gezählt oder übergeben wird sie nicht.
+   */
+  function mark(point: GuidePoint) {
+    const value = saved(point)
+    return value === 'confirmed' && changes.details && !confirms(point, head.value) ? 'pending' : value
   }
   function openDiff(target?: Pick<ReviewFile, 'path' | 'source'>) {
     file.value = target
@@ -90,6 +113,8 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   }
   function go(id: string) {
     const record = state.value
+    // Wer selbst zu einem Punkt geht, gibt „Abnehmen“ auf; das braucht keinen Hinweis.
+    if (id) actions.asking = undefined
     record.last = current.value?.id ?? record.last
     record.decision = !id
     record.pointId = id
@@ -108,7 +133,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     const point = current.value
     if (!point || busy.value || paused.value) return
     if (result === 'confirmed' && (!point.confirmation || objection(point))) return
-    if (result !== 'seen' || mark(point) === 'pending') state.value.marks.set(key(point), result)
+    if (result !== 'seen' || saved(point) === 'pending') state.value.marks.set(key(point), result)
     advance()
   }
   function rememberObjection(point: GuidePoint, advanceAfter: boolean) {
@@ -206,7 +231,8 @@ export type GuidedReview = ReturnType<typeof useGuidedReview>
 export function withConfirmations(options: ReviewOptions, guide: GuidedReview, ticket: Ticket, head: string | null) {
   const checks = new Map(options.checks)
   for (const point of guide.points) {
-    if (!point.confirmation || point.index === undefined || guide.mark(point) !== 'confirmed') continue
+    // Der Commit kann schon der neue sein, während die Punkte noch zum früheren gehören.
+    if (!confirms(point, head) || point.index === undefined || guide.mark(point) !== 'confirmed') continue
     const criterion = ticket.criteria[point.index]
     if (criterion === undefined) continue
     checks.set(criterion, [

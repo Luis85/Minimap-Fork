@@ -19,3 +19,4 @@
 ## Comments
 
 - 2026-12-10, angelegt aus der Produktrecherche vom 2026-12-10, Research-ID R08, Testfall A11. Vorhandene Härtung: `security/06`, `security/07`, `security/08`, `security/09`, `security/10`.
+- 2026-12-29, Stand der Kriterien am Release-Zweig: `SECURITY.md` liegt vor; den privaten Meldeweg („Report a vulnerability“) muss der Nutzer im Hauptprojekt noch einschalten. `npm audit --omit=dev` meldet für den ausgelieferten Teil 0 Schwachstellen. Mit Entwicklungswerkzeugen bleiben eine hohe (`tar`) und zwei mittlere (`typedoc`, `minimatch`); sie kommen nicht ins Paket und bleiben für 0.1.0, wie sie sind. Die Lizenzliste prüft ein Test (compliance/01). Offen: Electron-Sicherheitsliste mit Beleg je Punkt und die Lücken im Testfall A11.
