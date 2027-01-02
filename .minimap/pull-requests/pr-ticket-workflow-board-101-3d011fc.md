@@ -94,7 +94,8 @@ flowchart LR
 
 - Noch ohne Bedienung in der App: Ansicht und Ziehen am Handy baut remote-control/314, das Teilen auf Klick workflow-board/102. Bis dahin geht Ordnen über die CLI oder die Datei.
 - Die neue Datei bleibt uncommittet. Ein anderer Rechner sieht die Folge erst nach Commit und Push.
-- Konflikt mit `main` in zwei Dateien (Liste der Operationen im Test, Liste der Vertragsänderungen), seit das Hauptprojekt #472 dort liegt; bis dahin läuft keine CI.
+- Die Bestätigung des Solution Architekten zu ADR 0074.
+- `AGENT_API_VERSION` ist 1.26 wie in Fork #45; kommt #45 zuerst nach `main`, wird es hier 1.27.
 - Der Solution Architekt liest ADR 0074 noch gegen.
 - Nur unter Linux geprüft; macOS und Windows laufen nachts.
 

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 101: Einzelne Tickets haben eine feste Folge
 
 **What to build:** Der Nutzer bringt Tickets in eine Reihenfolge über alle Features hinweg. Sie gilt auf jedem Gerät, und der Autopilot nimmt immer das oberste baubare.
@@ -33,24 +37,33 @@ Regeln:
 
 ## Abnahmekriterien
 
-- [ ] Geordnete Tickets kommen zuerst, in ihrer Folge; alle übrigen danach wie heute nach Epic, Feature und Nummer.
+- [x] Geordnete Tickets kommen zuerst, in ihrer Folge; alle übrigen danach wie heute nach Epic, Feature und Nummer.
   - Prüfung: critical · Unit-Test
-- [ ] Ist das oberste Ticket blockiert, ungeklärt oder schon in Arbeit, nimmt der Autopilot das nächste baubare. Die Folge bleibt dabei gleich.
+  - Beleg: test · tests/unit/shared/autopilot/queue.order.test.ts, „Geordnete Tickets kommen zuerst, in ihrer Folge …“; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Ist das oberste Ticket blockiert, ungeklärt oder schon in Arbeit, nimmt der Autopilot das nächste baubare. Die Folge bleibt dabei gleich.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Die Folge lässt sich lesen und ändern wie die der Features, über Fenster und CLI gleich. Ein Agent darf sie lesen; ob er sie ändern darf, folgt der Regel für Features.
+  - Beleg: test · tests/unit/shared/autopilot/queue.order.test.ts, „Ist das oberste Ticket nicht zu bauen, kommt das nächste …“, je Fall; tests/unit/main/autopilot/ticket-order.test.ts; Fastlane in tests/unit/main/autopilot/lane-starts.test.ts; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Die Folge lässt sich lesen und ändern wie die der Features, über Fenster und CLI gleich. Ein Agent darf sie lesen; ob er sie ändern darf, folgt der Regel für Features.
   - Prüfung: critical · Vertragstest je Aufrufer
-- [ ] Ordnen zwei Geräte zugleich, geht nichts still verloren.
+  - Beleg: test · tests/unit/main/app/ticket-order-parity.test.ts, „Der Vertrag über …“ und „Rechte wie bei den Features“; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Ordnen zwei Geräte zugleich, geht nichts still verloren.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Erledigte, archivierte und fehlende Tickets werden übersprungen, auch nach dem Umbenennen eines Bereichs; der Autopilot hält nicht an, und Lesen schreibt nichts.
+  - Beleg: test · tests/unit/main/app/ticket-order-parity.test.ts, „Zwei Geräte ordnen zugleich“; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Erledigte, archivierte und fehlende Tickets werden übersprungen, auch nach dem Umbenennen eines Bereichs; der Autopilot hält nicht an, und Lesen schreibt nichts.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Eine abweichende Fassung in einem Worktree ändert nichts an der Folge.
+  - Beleg: test · tests/unit/main/app/ticket-order-parity.test.ts, „lässt Erledigtes und Fehlendes weg …“ und „Lesen schreibt nichts …“; tests/unit/shared/autopilot/queue.order.test.ts, „Fehlende Tickets und ein umbenannter Bereich halten nichts auf“; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Eine abweichende Fassung in einem Worktree ändert nichts an der Folge.
   - Prüfung: critical · Test am Hauptprozess mit zwei Ordnern
-- [ ] Ist die Datei unlesbar oder von einer neueren Fassung, gilt die Ordnung nach Epic, Feature und Nummer. Minimap nennt den Grund und überschreibt die Datei nicht.
+  - Beleg: test · tests/unit/main/app/ticket-order-folders.platform.test.ts, „eine abweichende Fassung im Worktree ordnet nichts …“; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Ist die Datei unlesbar oder von einer neueren Fassung, gilt die Ordnung nach Epic, Feature und Nummer. Minimap nennt den Grund und überschreibt die Datei nicht.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Format, ADR und `docs/agents/issue-tracker.md` beschreiben die Datei und ihre Regeln.
+  - Beleg: test · tests/unit/main/app/ticket-order-parity.test.ts, „überschreibt eine Datei nie, die … ist …“; tests/unit/renderer/src/components/workflow/FeatureProblems.test.ts; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Format, ADR und `docs/agents/issue-tracker.md` beschreiben die Datei und ihre Regeln.
   - Prüfung: review · Dokumente im Diff
-- [ ] Es geht in einem Ordner ohne Git-Repository.
+  - Beleg: review · ADR 0074, docs/agents/issue-tracker.md („Order of single tickets“), docs/breaking-changes.md; gelesen vom Delivery Manager; CI-Lauf 53268622517 grün · b79fe98925
+- [x] Es geht in einem Ordner ohne Git-Repository.
   - Prüfung: standard · Test am Hauptprozess
+  - Beleg: test · tests/unit/main/app/ticket-order-folders.platform.test.ts, „Im Kern ohne Fenster, in einem Ordner ohne Git-Repository“; CI-Lauf 53268622517 grün · b79fe98925
 
 ## Comments
 
@@ -82,3 +95,5 @@ Regeln:
 - **Behoben (P2):** Hatte ein Pull Request nur noch einen freien Platz, bekam ihn das oberste Ticket der Folge, auch wenn ein Ticket der Fastlane wartete. Jetzt geht die Fastlane vor, wie ADR 0074 es sagt.
 - **Behoben (P3):** Ordnet ein Agent, bleiben Einträge, deren Tickets nur ihm verborgen sind. Bereiche über der Grenze des Boards werden in jeder Unicode-Form erkannt. `worktreesUnread` ist beschrieben.
 - **Folgeticket 104 (P3):** Hinweis auf eine unlesbare Folge in der Autopilot-Ansicht; Meldung bei Zeilen, die kein Ticket nennen.
+
+- 2027-01-02, in die Prüfspalte: „Entwurf grün“ auf b79fe98925 (Lauf 53268622517). Delivery Manager: kein Befund. Offen ist die Bestätigung des Architekten zu ADR 0074. Nicht geprüft sind macOS, Windows und der Hinweis in der laufenden App.
