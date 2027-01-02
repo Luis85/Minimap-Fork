@@ -10,6 +10,7 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 
 ## Pläne
 
+- [Factories in Remote Control](specs/factory-am-handy.md) · Vom Anliegen am Handy bis zur Freigabe, auch ohne Git. Tickets 314, 560 und workflow-board/101.
 - [Agentenzentrierte Chats](specs/zielbild/system-design/stand-09/implementierungsplan.md) · Hauptchat, gemeinsame Sessions und Archiv am Handy, Tickets 518 bis 526.
 
 - [Remote Control per CLI](specs/cli-server.md) · Server im Kern von #369, Rechte je Projekt und Live-Updates.

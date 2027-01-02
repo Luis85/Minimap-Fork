@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Meldung: FB-146 · Verwandt: 291 (Meine Ansicht), 353 (Schalter „Ansicht teilen“), 383
 
@@ -45,3 +45,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 - 29.12.2026, Feedback: angelegt aus FB-146. Annahme: Gemeint ist der Eintrag im Eingabefeld vor dem Senden. In einer gesendeten Nachricht öffnet ein Tipp seit 291 die Stelle selbst; das bleibt so.
 - 29.12.2026, Projektleitung: Angenommen, nach dem Merge von #372 und vor 0.1.0, im selben Pull Request wie 351 und 353. Die Annahme zum Eintrag vor dem Senden gilt.
+- 02.01.2027, Product Manager: Entscheidung des Nutzers: nicht mehr in 0.1.1, sondern im gemeinsamen Eingabefeld für Rechner und Handy (composer/07 und 10, Entwurf in Fork-PR 62). **Bitte nicht einzeln bauen.** Die Kriterien hier gelten weiter, bis sie dort stehen; danach schließt der Nutzer dieses Ticket.

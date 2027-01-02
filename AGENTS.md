@@ -18,6 +18,10 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 
 Six agents work together, each with a skill and a profile in `.minimap/agents/`: Product Manager (`manage-product`: goals, order, decisions, and normal features with an own team of factory workers), Support Manager (`support-users`: helps users, feedback, FAQ), Delivery Manager (`deliver-pr`: called in for large or critical pull requests, up to the merge into `main`), Integration Manager (`integrate-stack`: keeps pull requests that build on each other mergeable and takes in deliveries from a fork), Solution Architect (`steer-architecture`: owns `docs/architecture.md` with its ADRs and plans, checks the code against the target, has it built in increments) and Factory Worker (`factory-worker`: builds an increment; as subagent `.claude/agents/factory-worker.md`). They coordinate through the channel files (`.claude/skills/manage-product/references/kanal.md`), one writer per file. The user decides goals, merge and release.
 
+### Factory flow
+
+`docs/factory-ablauf.md` describes how every factory (Claude or Codex) works: the inbox turns each request into a prioritised ticket that can be built without questions, and a worker takes the topmost free ticket by itself, claims it with the push of its branch `ticket/<bereich>-<nn>` and delivers one draft pull request against `main`.
+
 ### Handoff to the Autopilot
 
 A grilling or clickdummy session works on a PR in the stage `design` (`start-pr` opens one, `stage-pr` moves it there from any stage). When it ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents (`deliver-pr` takes a large or critical PR over as Delivery Manager and leads it to the merge into `main`; `factory` cuts a large undertaking on a PR into packages, `factory-worker` takes one of its packages in another session or on another machine; never for a single ticket); `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
