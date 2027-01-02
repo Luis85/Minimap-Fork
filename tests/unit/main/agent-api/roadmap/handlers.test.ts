@@ -2,7 +2,7 @@
  * `roadmap.read` (remote-control/570) am Tor, über Dateien im Speicher: die Abschnitte in ihrer Folge, je Fall eine eigene
  * Antwort, und für jede Art von Aufrufer dieselbe. Nichts davon schreibt, und nichts fragt Git oder GitHub.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { roadmapHandlers } from '@src/main/agent-api/roadmap/handlers'
 import { roadmapRead } from '@src/shared/agent-api/operations/read-the-roadmap'
@@ -167,4 +167,23 @@ describe('Je Fall eine eigene Antwort', () => {
     for (const undertaking of undertakingsIn(answer))
       expect(undertaking).toMatchObject({ progress: { basis: 'tickets-unavailable' }, problems: [] })
   })
+})
+
+it('lässt bei vielen Vorhaben zwischendurch anderes an die Reihe', async () => {
+  const many = Array.from({ length: 20 }, (_, at) => `### Nr. ${at}\n\n**Gehört dazu:** \`alle\`\n`).join('\n')
+  const { ask } = setup(withRoadmap(`## Jetzt\n\n${many}`))
+  // Jeder Blick auf die Uhr kommt eine Sekunde später: Nach jedem Vorhaben ist Zeit für anderes.
+  let now = 0
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 1_000))
+  onTestFinished(() => clock.mockRestore())
+  let turns = 0
+  let asking = true
+  const turn = () => {
+    turns++
+    if (asking) setImmediate(turn)
+  }
+  setImmediate(turn)
+  expect(undertakingsIn(await ask())).toHaveLength(20)
+  asking = false
+  expect(turns).toBeGreaterThanOrEqual(20)
 })
