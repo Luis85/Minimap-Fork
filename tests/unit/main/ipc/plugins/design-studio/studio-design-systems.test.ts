@@ -1,3 +1,4 @@
+import { studioReadGate } from '@tests/fakes/studio-reads'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { TOKENS_HEADER, tokenBlockHeader } from '@src/shared/studio/design-tokens'
@@ -58,7 +59,7 @@ describe('Route der Designsysteme (design-systems/03)', () => {
       assignmentChanges: createAssignmentChanges()
     }
     return routeHarness<Page>((router) => {
-      routeStudio(router, shared)
+      routeStudio(router, { ...shared, ...studioReadGate(shared) })
       routeStudioDesignSystems(router, {
         ...shared,
         sessions: {

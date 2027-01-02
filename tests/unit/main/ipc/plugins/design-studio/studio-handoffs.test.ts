@@ -1,3 +1,4 @@
+import { studioReadGate } from '@tests/fakes/studio-reads'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { cp, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -47,11 +48,13 @@ describe('Route der Aufträge', () => {
 
   function setUp() {
     return routeHarness<Page>((router) => {
+      const studioProfile = jsonStudio(memoryAppData())
       routes = routeStudioHandoffs(router, {
         files: environmentFiles,
         watcher,
         scopeOf: scopes.scopeOf,
-        studioProfile: jsonStudio(memoryAppData()),
+        studioProfile,
+        ...studioReadGate({ files: environmentFiles, watcher, studioProfile, scopeOf: scopes.scopeOf }),
         registry: { environmentOf: () => (env ? ({ path: env } as never) : null) },
         // Die Session läuft: Der Auftrag wartet, getippt wird nichts.
         sessions: {
@@ -97,15 +100,17 @@ describe('Route der Aufträge', () => {
   it('legt an, meldet „Wartet“ an das Fenster und hält zurück', async () => {
     const route = setUp()
     await route.call(studioHandoffs.show, undefined, page)
-    expect(snapshots().at(-1)?.handoffs).toEqual([])
+    await vi.waitFor(() => expect(snapshots().at(-1)?.handoffs).toEqual([]))
     const read = await environmentFiles.readText(env!, `.minimap/studio/notes/${note}.md` as never)
     const version = 'version' in read ? read.version : ''
     const items = [{ note, version, no: '01' }]
     const sent = await route.call(studioHandoffs.send, { id, prototype, session, instruction: 'Los.', items }, page)
     expect(sent).toEqual({ ok: true, state: 'waiting' })
-    expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'waiting', notes: [note] }])
+    await vi.waitFor(() =>
+      expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'waiting', notes: [note] }])
+    )
     expect(await route.call(studioHandoffs.hold, { id }, page)).toEqual({ ok: true, state: 'held' })
-    expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'held' }])
+    await vi.waitFor(() => expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'held' }]))
   })
 
   it('schließt das Fenster, endet auch der Wächter: Er hielte den Ordner sonst bis zum Ende der App fest', async () => {

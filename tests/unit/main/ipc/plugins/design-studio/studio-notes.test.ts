@@ -1,3 +1,4 @@
+import { studioReadGate } from '@tests/fakes/studio-reads'
 import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -36,12 +37,10 @@ describe('Route der Rückmeldungen', () => {
     return routeHarness<Page>((router) =>
       routeStudioNotes(router, {
         files: environmentFiles,
-        watcher: fakeFileWatcher(),
+        ...studioReadGate({ files: environmentFiles, watcher: fakeFileWatcher(), scopeOf: scopes.scopeOf }),
         registry: { environmentOf: () => ({ path: env }) as never },
         scopeOf: scopes.scopeOf,
-        log: { error: vi.fn() },
         now: () => new Date('2026-12-12T09:00:00Z'),
-        wait: async () => undefined,
         captures
       })
     )
@@ -89,10 +88,9 @@ describe('Route der Rückmeldungen', () => {
     const route = routeHarness<Page>((router) =>
       routeStudioNotes(router, {
         files: environmentFiles,
-        watcher: fakeFileWatcher(),
+        ...studioReadGate({ files: environmentFiles, watcher: fakeFileWatcher(), scopeOf: scopes.scopeOf }),
         registry: { environmentOf: () => null },
-        scopeOf: scopes.scopeOf,
-        log: { error: vi.fn() }
+        scopeOf: scopes.scopeOf
       })
     )
     expect(await route.call(studioNotes.create, input, page)).toEqual({ reason: 'no-environment' })
