@@ -262,6 +262,7 @@ describe('Review und Weiterarbeit am Arbeitsstand', () => {
     draft.busy = false
     draft.submitted = true
     await send()
+    expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined()
     expect(submit).toHaveBeenCalledTimes(2)
     wrapper.unmount()
   })

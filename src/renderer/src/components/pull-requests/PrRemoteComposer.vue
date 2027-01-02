@@ -73,7 +73,7 @@ async function send() {
       <PrProblem :reason="problem" />
     </div>
     <form v-else @submit.prevent="send">
-      <fieldset :disabled="draft.busy">
+      <fieldset :disabled="draft.busy || draft.submitted">
         <p>{{ words.remotePath }} · {{ root }}</p>
         <p v-if="inspection"><code>{{ inspection.head }} → {{ inspection.base }}</code></p>
         <textarea v-model="draft.prompt" :aria-label="words.message" rows="4" :placeholder="words.message" required />

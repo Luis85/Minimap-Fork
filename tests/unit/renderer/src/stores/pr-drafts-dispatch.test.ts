@@ -31,12 +31,12 @@ it('erkennt die Übergabe zwischen Laden und Klick und ersetzt die übergebene R
   await store.submit('new:', { fields })
   expect(api.native.start).not.toHaveBeenCalled()
   expect(draft.error).toBe('dispatchUnclear')
-  expect(api.native.composerDraft).not.toHaveBeenCalledWith(expect.objectContaining({change: expect.anything()}))
+  expect(api.native.composerDraft).not.toHaveBeenCalledWith(expect.objectContaining({ change: expect.anything() }))
 })
 
 it('sendet die gerade geprüfte Fassung auch bei anschließendem Schreibfehler', async () => {
   const { api, store } = await restored()
-  api.answer(contract.native.composerDraft, ({ change }) => change ? { reason: 'storage' } : { value: saved })
+  api.answer(contract.native.composerDraft, ({ change }) => (change ? { reason: 'storage' } : { value: saved }))
   expect(await store.submit('new:', { fields })).toBeDefined()
   expect(api.native.start).toHaveBeenCalledOnce()
   expect(api.native.open).toHaveBeenCalledWith(expect.objectContaining({ revision: 'A' }))
@@ -57,4 +57,30 @@ it('meldet eine fremde Fassung auch bei unverändertem Text als Konflikt', async
   await store.submit('new:', { fields })
   expect(draft.error).toBe('draftConflict')
   expect(api.native.open).not.toHaveBeenCalled()
+})
+
+it('fügt einen möglicherweise schon versandten Auftrag nicht ungefragt in die neue Eingabe ein', async () => {
+  const { api, draft, store } = setup()
+  api.answer(contract.native.composerDraft, () => ({ value: { ...saved, dispatchUnclear: true } }))
+  const reading = store.restorePrompt(draft)
+  draft.prompt = 'Neue Eingabe'
+  await reading
+  expect(draft.prompt).toBe('Neue Eingabe')
+  expect(draft.unclearPrompt).toBe(saved.text)
+})
+
+it('verwendet bei Speicherfehlern für neuen Text nicht die geladene Revision', async () => {
+  const { api, draft, store } = await restored()
+  draft.prompt = 'Neue Eingabe'
+  api.answer(contract.native.composerDraft, () => ({ reason: 'storage' }))
+  expect(await store.submit('new:', { fields })).toBeDefined()
+  expect(api.native.open).toHaveBeenCalledWith(expect.objectContaining({ revision: undefined }))
+  expect(api.native.composerDraft).not.toHaveBeenCalledWith(expect.objectContaining({ clear: 'A' }))
+})
+
+it('erklärt den unklaren Versand schon im ursprünglichen Formular', async () => {
+  const { api, draft, store } = setup()
+  api.answer(contract.native.start, () => ({ reason: 'unclear' }))
+  await store.submit('new:', { fields })
+  expect(draft).toMatchObject({ submitted: true, error: 'unknown' })
 })
