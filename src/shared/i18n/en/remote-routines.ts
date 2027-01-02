@@ -35,7 +35,7 @@ export const routines = {
   readOnly: 'The provider can read project files. Changes are blocked.',
   note: 'Each run starts without history. Keep Minimap and the project open. Automatic runs may incur charges.',
   event:
-    'The prompt also receives the feature or epic ID or the relative ticket path. Events can start each routine at most 10 times per hour. Minimap discards events during the first minute after a run.',
+    'The prompt also receives the feature or epic ID or the relative ticket path. Events can start each routine at most 10 times per hour. Minimap discards events while a routine is running and for one minute afterwards.',
   triggers: {
     manual: 'Manual',
     daily: 'Daily',
@@ -60,7 +60,7 @@ export const routines = {
     uncertain: 'No response yet. Retry the same action to check its status.',
     model: 'Choose an installed Ollama model with tool support. For an agent, set it in the profile.',
     unavailable: 'Project or connection unavailable.',
-    rebind: 'Save again on this phone. Choose Edit to do this.',
+    rebind: 'Save again on this phone. Choose Edit. For automatic runs, turn “Start automatically” back on.',
     conflict: 'Routine changed or still active. Please reload.',
     invalid: 'Remove sensitive information and try again.',
     storage: 'Could not read or save the log.',

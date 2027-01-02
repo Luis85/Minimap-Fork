@@ -240,6 +240,7 @@ it.each(['daily', 'manual', 'ticket.created'] as const)(
 it('führt nach dem Neukoppeln zum Speichern und bietet vorher keinen Start an', async () => {
   const { page, summary, row, actions } = await openRoutine({ needsBinding: true })
   expect(summary).toContain('Auf diesem Handy erneut speichern')
+  expect(summary).toContain('wieder aktivieren')
   expect(page.get('dialog [role=alert]').text()).toContain('Auf diesem Handy erneut speichern')
   expect(page.text()).not.toContain('Jetzt starten')
   expect(page.text()).not.toContain('Aktivieren')
@@ -274,6 +275,7 @@ it('zeigt den Zeitpunkt des verworfenen Ereignisses und die Grenzen je Routine i
   await page.get('dialog select').setValue('ticket.created')
   expect(page.text()).toContain('Jede Routine startet höchstens 10-mal pro Stunde')
   expect(page.text()).toContain('ersten Minute nach einem Lauf')
+  expect(page.text()).toContain('Während eines Laufs')
   setLanguage('en')
   await settle()
   expect(page.text()).toContain('each routine at most 10 times per hour')

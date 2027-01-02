@@ -8,6 +8,7 @@ const item = v.object({
   root: absolutePathSchema,
   day: v.optional(v.string()),
   retryAt: v.optional(v.number()),
+  retryMinutes: v.optional(v.picklist([1, 2, 4, 8, 15])),
   // Der alte Leser prüft die Konfiguration streng. Er darf die Bindung nicht ignorieren.
   config: v.strictObject({ ...routineRow.entries.config.entries, device: v.optional(v.string()) }),
   lastFinished: v.optional(v.number()),

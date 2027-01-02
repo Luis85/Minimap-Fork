@@ -35,7 +35,7 @@ export const routines = {
   readOnly: 'Der Anbieter kann Projektdateien lesen. Änderungen sind gesperrt.',
   note: 'Jeder Lauf beginnt ohne Verlauf. Minimap und das Projekt müssen offen sein. Automatische Starts können Kosten verursachen.',
   event:
-    'Der Auftrag erhält zusätzlich die Kennung des Features oder Epics bzw. den relativen Ticketpfad. Jede Routine startet höchstens 10-mal pro Stunde durch Ereignisse. In der ersten Minute nach einem Lauf verwirft Minimap weitere Ereignisse.',
+    'Der Auftrag erhält zusätzlich die Kennung des Features oder Epics bzw. den relativen Ticketpfad. Jede Routine startet höchstens 10-mal pro Stunde durch Ereignisse. Während eines Laufs und in der ersten Minute nach einem Lauf verwirft Minimap weitere Ereignisse.',
   triggers: {
     manual: 'Manuell',
     daily: 'Täglich',
@@ -61,7 +61,8 @@ export const routines = {
     model:
       'Wähle ein installiertes Ollama-Modell mit Werkzeugunterstützung. Bei einem Agenten trägst du es im Profil ein.',
     unavailable: 'Projekt oder Verbindung nicht verfügbar.',
-    rebind: 'Auf diesem Handy erneut speichern. Öffne dazu „Bearbeiten“.',
+    rebind:
+      'Auf diesem Handy erneut speichern. Öffne „Bearbeiten“. Für automatische Läufe „Automatisch starten“ wieder aktivieren.',
     conflict: 'Routine geändert oder noch aktiv. Bitte neu laden.',
     invalid: 'Sensible Angaben entfernen und erneut versuchen.',
     storage: 'Protokoll konnte nicht gelesen oder gespeichert werden.',

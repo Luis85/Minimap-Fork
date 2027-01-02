@@ -69,6 +69,18 @@ export function createRoutines(parts: Parts) {
   store.recover()
   const unsaved = new Set<string>()
 
+  function retryDaily(row: StoredRoutine, source: RoutineRun['source'], outcome: Outcome, ended: number) {
+    if (source === 'manual' && outcome.status !== 'done') return
+    if (source === 'daily' && outcome.status === 'folder-busy') {
+      const next = { 1: 2, 2: 4, 4: 8, 8: 15, 15: 15 } as const
+      row.retryMinutes = row.retryMinutes ? next[row.retryMinutes] : 1
+      row.retryAt = ended + row.retryMinutes * 60000
+      return
+    }
+    delete row.retryAt
+    delete row.retryMinutes
+  }
+
   function finish(id: string, runId: string, outcome: Outcome) {
     const rows = store.read()
     const row = rows?.find((item) => item.id === id)
@@ -86,7 +98,7 @@ export function createRoutines(parts: Parts) {
       // Pro Routine ist nur ein Lauf aktiv. Der letzte vorgemerkte Ereignisstart kam nicht beim Anbieter an.
       row.events?.pop()
     }
-    if (run.source === 'daily' && outcome.status === 'folder-busy') row.retryAt = ended + 60000
+    retryDaily(row, run.source, outcome, ended)
     if (!store.write(rows)) {
       unsaved.add(id)
       changes.emit()
@@ -130,6 +142,7 @@ export function createRoutines(parts: Parts) {
     const previousDay = row.day
     const retryAt = row.retryAt
     if (day) {
+      if (row.day !== day) delete row.retryMinutes
       row.day = day
       // Vor dem ersten Anbieteraufruf sichern. Nach einem Absturz nie blind wiederholen.
       delete row.retryAt
@@ -189,6 +202,7 @@ export function createRoutines(parts: Parts) {
     if (row) {
       if (bind) row.device = receipt.device
       delete row.retryAt
+      delete row.retryMinutes
       delete row.suppressedAt
       row.config = config
       row.revision++
@@ -317,9 +331,8 @@ export function createRoutines(parts: Parts) {
     // Auch verzögert eintreffende Ereignisse aus dem eigenen Lauf dürfen keine Kette starten.
     const now = Date.now()
     const recent = (row.events ?? []).filter((at) => at > now - 3600000)
-    const last = row.runs[0]
-    const ended = last?.status === 'running' ? last.started : row.lastFinished
-    if (recent.length >= 10 || (ended !== undefined && now - ended < 60000)) {
+    const ended = row.lastFinished
+    if (active.has(row.id) || recent.length >= 10 || (ended !== undefined && now - ended < 60000)) {
       // Bei einer Ereignisflut pro Minute nur den ersten Ausfall melden.
       if (row.suppressedAt === undefined || now - row.suppressedAt >= 60000) {
         row.suppressedAt = now
