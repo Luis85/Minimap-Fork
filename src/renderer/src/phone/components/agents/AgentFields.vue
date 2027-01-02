@@ -9,6 +9,8 @@ import { profileProviders } from '../../../../../shared/agent-profiles/model'
 import { modelAliases } from '../../../../../shared/new-session'
 import { shownModel, toggled, withProvider, type AgentDraft } from '../../agents/agent-fields'
 import { useRemoteText } from '../../composables/use-remote-text'
+import AgentAvatarPicker from '../../../agent-avatars/AgentAvatarPicker.vue'
+import { currentLanguage } from '../../../composables/use-i18n'
 import AbilityField from './AbilityField.vue'
 import FormField from '../ui/FormField.vue'
 import SelectField from '../ui/SelectField.vue'
@@ -81,6 +83,13 @@ watch(
         @input="emit('write', { name: ($event.target as HTMLInputElement).value })"
       />
     </FormField>
+    <AgentAvatarPicker
+      :name="fields.name"
+      :avatar="fields.avatar"
+      :language="currentLanguage()"
+      :disabled="locked"
+      @change="!locked && emit('write', { avatar: $event })"
+    />
     <FormField :label="words.description">
       <input
         type="text"

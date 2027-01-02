@@ -14,6 +14,7 @@ defineProps<{
   bubbles?: boolean
   compact?: boolean
   sender?: string | undefined
+  avatar?: string | undefined
   answers: boolean
   locked: boolean
 }>()
@@ -28,6 +29,7 @@ const t = useRemoteText()
       v-if="bubbles && message.from"
       class="mt-1"
       :name="message.from"
+      :avatar="avatar"
       :address="sender ?? message.from"
       small
     />

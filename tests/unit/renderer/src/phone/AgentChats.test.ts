@@ -384,3 +384,25 @@ it('lässt den ersten Agenten auch ohne bisherige Kontakte anlegen', async () =>
   await click(page, 'Agent anlegen')
   expect(page.text()).toContain('Rollenprompt')
 })
+
+it('ordnet Profilbilder über die Adresse zu und zeigt sonst Initialen, auch bei gleichem Namen', async () => {
+  const reviewer = { address: lead, name: 'Reviewer', avatar: 'nova' }
+  const other = { address: mia.address, name: 'Reviewer' }
+  computer.inbox.list.projects[0]!.contacts = [reviewer]
+  computer.inbox.add(a, {
+    row: { projectId: project, title: 'Runde', members: [lead, other.address], lead, agents: ['Reviewer', 'Reviewer'] },
+    contacts: [reviewer, other],
+    messages: [
+      { id: 'm1', from: 'Reviewer', fromAddress: other.address, agoMs: 2000, body: 'Frage' },
+      { id: 'm2', from: 'Reviewer', fromAddress: lead, agoMs: 1000, body: 'Antwort' }
+    ]
+  })
+  const page = await overview()
+  const group = page.findAll('[data-slot=row]').find((row) => row.get('[data-slot=row-title]').text() === 'Runde')!
+  expect(group.findAll('.agent-portrait .preset')).toHaveLength(1)
+  await choose(page, 'Runde')
+  const portraits = page.findAll('article .agent-portrait')
+  expect(portraits[0]!.text()).toBe('R')
+  expect(portraits[1]!.find('.preset').exists()).toBe(true)
+  expect(page.find('[data-slot=agent-recipient] .agent-portrait .preset').exists()).toBe(true)
+})

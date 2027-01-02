@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { Archive, Plus } from '@lucide/vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
+import { usePhone } from '../../composables/use-phone'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import AgeWord from '../ui/AgeWord.vue'
@@ -22,6 +23,7 @@ const props = defineProps<{
 defineEmits<{ open: [row: RemoteInboxRow]; start: []; archives: [] }>()
 const t = useRemoteText()
 const { device } = useConnection()
+const { inbox } = usePhone()
 const showActions = computed(() => props.address && !props.archive)
 const count = computed(() => props.rows.length + (props.attached ?? 0))
 const portraitWidth = computed(() => (props.project ? 'w-11' : 'w-10'))
@@ -40,7 +42,11 @@ function relationship(row: RemoteInboxRow) {
   return row.lead === props.address ? t.value.chats.people.lead : t.value.chats.people.listening
 }
 function participants(row: RemoteInboxRow) {
-  return row.members?.slice(0, 2).map((id, index) => ({ id, name: row.agents[index] ?? id }))
+  const project = inbox.list.value?.projects.find((item) => item.id === row.projectId)
+  return row.members?.slice(0, 2).map((id, index) => {
+    const contact = project?.contacts?.find((c) => c.address === id) ?? project?.resting?.find((c) => c.address === id)
+    return { id, name: row.agents[index] ?? id, avatar: contact?.avatar }
+  })
 }
 </script>
 <template>
@@ -66,7 +72,14 @@ function participants(row: RemoteInboxRow) {
     <RowButton :single="!!project" :row="row.id" :plain="!!project" :title="title(row)" @click="$emit('open', row)">
       <template #mark>
         <span :class="portraitWidth" class="flex -space-x-3">
-          <AgentPortrait v-for="{ id, name } in participants(row)" :key="id" :address="id" :name="name" small />
+          <AgentPortrait
+            v-for="{ id, name, avatar } in participants(row)"
+            :key="id"
+            :address="id"
+            :name="name"
+            :avatar="avatar"
+            small
+          />
         </span>
       </template>
       <span v-if="row.archived">{{ t.inbox.archive }}</span>

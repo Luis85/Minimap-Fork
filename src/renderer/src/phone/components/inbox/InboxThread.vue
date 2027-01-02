@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Der Verlauf einer Unterhaltung: ihre Nachrichten, die offene Frage mit ihren Möglichkeiten, dann die offenen Aufträge. */
 import { computed } from 'vue'
-import type { InboxOrder } from '../../../../../shared/inbox-view'
+import type { InboxContact, InboxOrder } from '../../../../../shared/inbox-view'
 import type { RemoteInboxChat } from '../../../../../shared/remote/inbox'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { openQuestion } from '../../inbox/inbox-reply'
@@ -10,6 +10,7 @@ import InboxOrders from './InboxOrders.vue'
 
 const props = defineProps<{
   chat: RemoteInboxChat
+  resting?: InboxContact[] | undefined
   bubbles?: boolean
   compact?: boolean
   /** Ob dieses Gerät antworten darf. */ allowed: boolean
@@ -20,6 +21,9 @@ defineEmits<{ order: [order: InboxOrder, action: InboxOrder['actions'][number]];
 /** Die gewählte Möglichkeit der Frage, die als Nächstes dran ist: ihre Stelle, leer ohne. */
 const option = defineModel<string>('option', { required: true })
 const t = useRemoteText()
+const avatars = computed(
+  () => new Map([...(props.resting ?? []), ...props.chat.contacts].map((contact) => [contact.address, contact.avatar]))
+)
 const next = computed(() => openQuestion(props.chat)?.id)
 </script>
 
@@ -33,7 +37,8 @@ const next = computed(() => openQuestion(props.chat)?.id)
       :message="message"
       :compact="compact"
       :bubbles="bubbles"
-      :sender="chat.row.members?.[chat.row.agents.indexOf(message.from ?? '')]"
+      :sender="message.fromAddress ?? chat.row.members?.[chat.row.agents.indexOf(message.from ?? '')]"
+      :avatar="message.fromAddress && avatars.get(message.fromAddress)"
       :answers="allowed && message.id === next"
       :locked="locked"
     />

@@ -99,6 +99,7 @@ async function store(confirmed: boolean): Promise<void> {
   if (id === undefined) return
   saved.value = true
   void agents.refresh()
+  if (!props.fromChat) void inbox.refresh()
   // Den neuen gibt es jetzt: Hier geht es mit ihm weiter, etwa zur Freigabe.
   if (isNew && props.fromChat) return emit('created', id)
   const here = navigation.route.value.agent

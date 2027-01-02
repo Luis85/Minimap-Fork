@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import AvatarImage from '../../../agent-avatars/AvatarImage.vue'
 import { computed } from 'vue'
-const props = defineProps<{ address: string; name: string; small?: boolean }>()
+const props = defineProps<{ address: string; name: string; avatar?: string | undefined; small?: boolean }>()
 const hue = computed(() => Array.from(props.address).reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 0))
 const initials = computed(() =>
   props.name
@@ -18,6 +19,7 @@ const initials = computed(() =>
     :style="{ '--agent-hue': hue }"
     :title="name"
     aria-hidden="true"
-    >{{ initials }}</span
   >
+    <AvatarImage :avatar="avatar">{{ initials }}</AvatarImage>
+  </span>
 </template>

@@ -39,6 +39,9 @@ const { chat, fresh, failed, problem, acting, retry, move } = useInboxChat(id, {
   changed: () => void inbox.refresh()
 })
 const shown = computed(() => chat.value?.row ?? row.value)
+const resting = computed(
+  () => inbox.list.value?.projects.find((project) => project.id === shown.value?.projectId)?.resting
+)
 const recent = computed(() => {
   const value = chat.value
   if (!value || !props.compact || openQuestion(value)) return value
@@ -138,6 +141,7 @@ async function archive(): Promise<void> {
         :bubbles="!!conversation"
         v-model:option="option"
         :chat="recent"
+        :resting="resting"
         :allowed="allowed"
         :resumes="resumes"
         :locked="locked"

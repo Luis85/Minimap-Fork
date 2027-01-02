@@ -15,7 +15,9 @@ const words = computed(() => t.value.chats.people)
 <template>
   <div v-for="{ contact, preview, unread } in people" :key="contact.address" class="flex min-w-0 items-center">
     <RowButton :title="contact.name" plain @click="$emit('pick', contact.address)">
-      <template #mark><AgentPortrait :address="contact.address" :name="contact.name" /></template>
+      <template #mark
+        ><AgentPortrait :address="contact.address" :name="contact.name" :avatar="contact.avatar"
+      /></template>
       <span v-if="contact.role" class="truncate">{{ contact.role }}</span>
       <InboxState v-if="preview" :row="preview"><AgeWord :ms="preview.quietMs" /></InboxState>
       <span v-if="unread" class="rounded-full bg-primary px-2 text-xs font-semibold text-inverted"

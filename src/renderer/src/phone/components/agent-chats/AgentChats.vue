@@ -150,7 +150,7 @@ const description = computed(() => agent.value?.role || project.value?.name || '
     </template>
     <ScreenContent>
       <div v-if="fresh" class="grid justify-items-center gap-2 py-8 text-center">
-        <AgentPortrait :address="address" :name="agent.name" />
+        <AgentPortrait :address="address" :name="agent.name" :avatar="agent.avatar" />
         <strong>{{ agent.name }}</strong><span class="text-sm text-muted">{{ words.knowledge }}</span>
       </div>
       <AgentWork

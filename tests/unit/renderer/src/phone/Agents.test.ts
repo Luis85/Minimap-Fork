@@ -136,3 +136,27 @@ it('zeigt ohne beide Rechte die Angaben, ändert aber nichts', async () => {
   expect(page.get('fieldset').attributes('disabled')).toBeDefined()
   expect(page.findAll('button').map((item) => item.text())).not.toContain('Speichern')
 })
+
+it('zeigt das Profilbild in der Liste und speichert die neue Auswahl am selben Agenten', async () => {
+  computer.inbox.team[0]!.team!.agents[0]!.avatar = 'nova'
+  computer.inbox.agents.get(project + '/reviewer')!.fields.avatar = 'nova'
+  const page = await agents()
+  const row = page.get('.view [data-slot=row]')
+  expect(row.find('.agent-portrait .preset').exists()).toBe(true)
+  await row.trigger('click')
+  await settle()
+  await page.get('button[aria-label="Echo"]').trigger('click')
+  await click(page, 'Speichern')
+  expect(orders()).toMatchObject([
+    { kind: 'save', write: { kind: 'edit', id: 'reviewer', fields: { avatar: 'echo' } } }
+  ])
+})
+
+it('lässt sich vom Profilbild auf die Initialen zurückstellen', async () => {
+  computer.inbox.agents.get(project + '/reviewer')!.fields.avatar = 'nova'
+  const page = await openAgent()
+  await page.get('button[aria-label="Initialen"]').trigger('click')
+  await click(page, 'Speichern')
+  expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { name: 'Reviewer' } } }])
+  expect(orders()[0]).not.toHaveProperty('write.fields.avatar')
+})

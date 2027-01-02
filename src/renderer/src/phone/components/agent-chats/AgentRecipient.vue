@@ -23,7 +23,7 @@ const t = useRemoteText()
 const words = computed(() => t.value.chats.people)
 const label = (c: InboxContact) => contactLabel(c, props.contacts)
 const native = computed(() => (props.fresh ? t.value.agents.noAgent : t.value.agents.standard))
-const choices = computed(() =>
+const choices = computed<InboxContact[]>(() =>
   props.standard ? [{ address: '', name: native.value }, ...props.contacts] : props.contacts
 )
 function destination(contact: InboxContact) {
@@ -67,7 +67,13 @@ const name = computed(() =>
       class="min-h-11 min-w-11 max-w-full shrink gap-2 rounded-full px-2 text-sm"
       :aria-label="[words.changeRecipient, name, rights].filter(Boolean).join(' · ')"
     >
-      <AgentPortrait v-if="recipient" :name="recipient.name" :address="recipient.address" small />
+      <AgentPortrait
+        v-if="recipient"
+        :name="recipient.name"
+        :address="recipient.address"
+        :avatar="recipient.avatar"
+        small
+      />
       <Bot v-else :size="18" aria-hidden="true" />
       <span class="truncate">{{ name }}</span>
       <span v-if="rights" class="shrink-0 text-xs text-muted">{{ rights }}</span>
@@ -78,6 +84,7 @@ const name = computed(() =>
         v-else
         :address="item.contact.address"
         :name="item.contact.name"
+        :avatar="item.contact.avatar"
         small
     /></template>
   </UDropdownMenu>
