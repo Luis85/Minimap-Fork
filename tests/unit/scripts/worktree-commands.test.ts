@@ -54,13 +54,15 @@ function fake(options: Options = {}) {
       calls.push(`gh ${args.join(' ')}`)
       return reply(options.gh?.[args.join(' ')] ?? { ok: false, err: 'kein gh' })
     },
-    npmInstall: (cwd) => {
-      calls.push(`npm install@${cwd}`)
+    npmInstall: (cwd, { scripts }) => {
+      calls.push(`npm${scripts ? ' mit' : ' ohne'} Skripte@${cwd}`)
       return options.npm ?? true
     },
     whyPackagesDiffer: () => options.other,
     fs: {
-      exists: (p) => [...(options.exists ?? []), ...(options.links ?? []), ...(options.folders ?? [])].includes(p),
+      exists: (p) =>
+        p.endsWith('package.json') ||
+        [...(options.exists ?? []), ...(options.links ?? []), ...(options.folders ?? [])].includes(p),
       linkKind: (p) => (options.links?.includes(p) ? 'link' : options.folders?.includes(p) ? 'folder' : 'none'),
       unlink: (p) => void calls.push(`unlink ${p}`),
       symlink: (target, p) => void calls.push(`symlink ${target} ${p}`),
@@ -111,7 +113,7 @@ describe('add', () => {
     const other = 'im Hauptordner ist node_modules/vue nicht so installiert'
     const { calls, logs, run } = fake({ git: missing('feature/x'), exists: [modules(main)], other })
     expect(run('add', 'feature/x').ok).toBe(true)
-    expect(calls).toContain(`npm install@${wt('feature-x')}`)
+    expect(calls).toContain(`npm ohne Skripte@${wt('feature-x')}`)
     expect(calls.some((call) => call.startsWith('symlink'))).toBe(false)
     expect(logs).toContain(`Eigene Installation: ${other}.`)
   })
@@ -141,14 +143,17 @@ describe('add', () => {
   it('installiert mit --install oder ohne node_modules im Hauptcheckout; npm-Fehler lehnt ab', () => {
     const install = fake({ exists: [modules(main)] })
     install.run('add', 'x', '--install')
-    expect(install.calls).toContain(`npm install@${wt('x')}`)
+    expect(install.calls).toContain(`npm mit Skripte@${wt('x')}`)
     expect(install.logs).toContain('node_modules installiert')
     const none = fake()
     none.run('add', 'x')
     expect(none.calls.filter((c) => c.startsWith('symlink'))).toEqual([])
     const broken = fake({ npm: false })
-    expect(broken.run('add', 'x')).toEqual({ ok: false, message: 'npm install ist fehlgeschlagen' })
-    expect(broken.logs).toEqual([`Worktree ${wt('x')} (Branch x)`])
+    expect(broken.run('add', 'x')).toEqual({ ok: false, message: expect.stringContaining('npm run worktree:remove') })
+    expect(broken.logs).toEqual([
+      `Worktree ${wt('x')} (Branch x)`,
+      'Eigene Installation: im Hauptordner ist nichts installiert.'
+    ])
   })
 
   it('--pr mit Namen legt pr-<nummer>/<name> vom geholten Kopf-Branch an', () => {

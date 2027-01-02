@@ -21,7 +21,7 @@ const VALUED = ['--from', '--base', '--pr', '--into']
  *   log: (line: string) => void,
  *   git: (args: string[], options?: { cwd?: string }) => Run,
  *   gh: (args: string[]) => Run,
- *   npmInstall: (cwd: string) => boolean,
+ *   npmInstall: (cwd: string, options: { scripts: boolean }) => boolean,
  *   whyPackagesDiffer: (main: string, tree: string) => string | undefined,
  *   fs: {
  *     exists: (path: string) => boolean,
@@ -83,23 +83,38 @@ function unlinkModules(ctx, tree) {
 }
 
 /**
- * Verlinkt node_modules des Hauptcheckouts in den Worktree. Mit `install`, ohne Quelle oder wenn dort andere Pakete liegen,
- * als der Branch verlangt, installiert npm.
+ * Gibt dem Worktree seine Pakete: verlinkt mit dem Hauptcheckout, wenn sie dort passen, sonst eigene. Ein Branch kann von
+ * Fremden stammen, darum laufen die Skripte seiner Pakete nur auf ausdrücklichen Wunsch (`install`, also `--install`).
  * @param {Context} ctx @param {string} tree @param {string} main @param {boolean} install
  */
 function linkModules(ctx, tree, main, install) {
+  // Ohne package.json suchte npm aufwärts und änderte die Pakete des Hauptordners.
+  if (!ctx.fs.exists(join(tree, 'package.json'))) return done('nicht nötig, der Branch hat keine package.json')
   const source = join(main, 'node_modules')
-  const other = !install && ctx.fs.exists(source) ? ctx.whyPackagesDiffer(main, tree) : undefined
-  if (other) ctx.log(`Eigene Installation: ${other}.`)
-  if (install || other || !ctx.fs.exists(source))
-    return ctx.npmInstall(tree) ? done('installiert') : fail('npm install ist fehlgeschlagen')
-  ctx.fs.symlink(source, join(tree, 'node_modules'))
-  return done(`verlinkt auf ${source}`)
+  const other = install
+    ? 'so gewünscht'
+    : ctx.fs.exists(source)
+      ? ctx.whyPackagesDiffer(main, tree)
+      : 'im Hauptordner ist nichts installiert'
+  if (!other) {
+    ctx.fs.symlink(source, join(tree, 'node_modules'))
+    return done(`verlinkt auf ${source}`)
+  }
+  ctx.log(`Eigene Installation: ${other}.`)
+  if (!ctx.npmInstall(tree, { scripts: install }))
+    return fail(
+      `npm ist fehlgeschlagen. Der Worktree bleibt: dort \`npm ci --ignore-scripts\` wiederholen oder ihn mit \`npm run worktree:remove -- ${tree}\` entfernen`
+    )
+  return done(
+    install
+      ? 'installiert'
+      : 'installiert, ohne Skripte der Pakete; Electron fehlt darum. Traust du dem Branch, holt `npm ci` im Worktree sie nach'
+  )
 }
 
 /**
- * Nummer und Kopf-Branch aus einer Zeile von `gh api` (`PR_FIELDS`). Von Hand statt mit Valibot gelesen: Die Befehle laufen auch im frischen
- * Klon, bevor Pakete installiert sind (delivery-system/07).
+ * Nummer und Kopf-Branch aus einer Zeile von `gh api` (`PR_FIELDS`). Von Hand statt mit Valibot gelesen: Die Befehle
+ * laufen auch im frischen Klon, bevor Pakete installiert sind (delivery-system/07).
  * @param {unknown} answer
  */
 function openPr(answer) {

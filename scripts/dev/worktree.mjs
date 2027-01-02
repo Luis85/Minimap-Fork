@@ -14,6 +14,7 @@
 // Die Befehle stehen in scripts/lib/worktree-commands.mjs; hier entsteht nur der echte Kontext (git, gh, npm, fs).
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, rmdirSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { runWorktree } from '../lib/worktree-commands.mjs'
 import { whyPackagesDiffer } from '../lib/worktree-modules.mjs'
 
@@ -53,11 +54,15 @@ function mtimeMs(path) {
   }
 }
 
-/** @param {string} dir */
-function npmInstall(dir) {
-  return (
-    spawnSync(windows ? 'npm.cmd' : 'npm', ['install'], { cwd: dir, stdio: 'inherit', shell: windows }).status === 0
-  )
+/**
+ * `npm ci` lässt die Lockdatei, wie sie ist; ohne sie geht nur `npm install`. Die Schalter gehen einer `.npmrc` des Branches
+ * vor, auch `--git`: Mit ihr ließe sich sonst ein anderes Programm als Git starten.
+ * @param {string} dir @param {{ scripts: boolean }} options
+ */
+function npmInstall(dir, { scripts }) {
+  const command = existsSync(join(dir, 'package-lock.json')) ? 'ci' : 'install'
+  const args = [command, ...(scripts ? [] : ['--ignore-scripts', '--git=git'])]
+  return spawnSync(windows ? 'npm.cmd' : 'npm', args, { cwd: dir, stdio: 'inherit', shell: windows }).status === 0
 }
 
 /** @type {import('../lib/worktree-commands.mjs').WorktreeContext} */

@@ -57,6 +57,6 @@ Done when: the blockers have no cycle and at least one ticket is free.
 
 ## 4. Check coverage
 
-Run the command for "Spur des Plans" from `ENVIRONMENT.md` and close the gaps it lists, or record a reason in the plan. A project without one ("keiner", no such row, no such file) gets the same check by reading: list each requirement ID of the plan with the tickets that name it.
+Run the command for "Spur des Plans" from `ENVIRONMENT.md` (when the plan comes from someone else's branch, as the base branch has it) and close the gaps it lists, or record a reason in the plan. A project without one ("keiner", no such row, no such file) gets the same check by reading: list each requirement ID of the plan with the tickets that name it.
 
 Done when: no must-requirement is uncovered, and the user has seen the list of tickets. When the user asked for slicing and building in one go, show the list with the delivery and go on.

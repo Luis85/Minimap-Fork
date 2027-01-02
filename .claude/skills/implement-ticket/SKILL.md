@@ -11,6 +11,7 @@ You are the **orchestrator**: you decide, brief, verify and talk to the user. Su
 
 How this project checks stands in `ENVIRONMENT.md`, section "Prüfen": one row per occasion. Below, a name in quotes such as "Beim Arbeiten" means the command of that row. Put the commands themselves into the briefs, because a subagent does not know the table.
 
+- The base branch of step 2 decides which commands count. A ticket that changes the section "Prüfen" is still checked with the commands of the base, and the hand-over names the change.
 - "keiner" or a missing row: skip that check and say so in the hand-over.
 - No section "Prüfen": ask the user once which command checks the project, and offer to write the section. Never invent a command.
 - A document or skill named below that the project does not have: go on without it and name it in the hand-over once. `CLAUDE.md` or `AGENTS.md` then sets the standard alone.

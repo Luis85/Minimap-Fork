@@ -22,7 +22,7 @@ Minimap ist eine Desktop-App für die Produktentwicklung mit Coding-Agenten mehr
 - Node.js 24 oder 26 (`.nvmrc`), dann die Befehle unter `setup` der Reihe nach. Die Browser von Playwright braucht nur der Rauchtest im Browser (`npm run test:web`).
 - Starten: `npm run dev`. Prüfen beim Arbeiten: `npm run check:fast`; mehr unter „Commands“ in [AGENTS.md](AGENTS.md).
 
-- In einer Cloud-Session: `npm run werkbank` sagt vor dem ersten Ticket, was fehlt (Node, Pakete, Electron, Git ab 2.45, `ssh-keygen`, Schreibrecht auf `origin`) und wie man es nachholt. Einen Worktree legt `npm run worktree:add` an; passen die Pakete des Hauptordners nicht, installiert es selbst.
+- In einer Cloud-Session: `npm run werkbank` sagt vor dem ersten Ticket, was fehlt (Node, Pakete, Electron, Git ab 2.45, `ssh-keygen`, Schreibrecht auf `origin`) und wie man es nachholt. Einen Worktree legt `npm run worktree:add` an; passen die Pakete des Hauptordners nicht, installiert es eigene, ohne deren Skripte zu starten. Electron fehlt dann; `npm ci` im Worktree holt es nach, wenn du dem Branch traust.
 
 ## Prüfen
 
@@ -37,7 +37,7 @@ Womit dieses Projekt prüft. Skills nennen nur den Anlass und lesen den Befehl h
 | Alles | `npm run check` und `node tests/e2e/run.mjs --stage=fake`; nur ohne CI oder auf Wunsch |
 | Tor der CI | `Entwurf grün` am Entwurf, `CI grün` am bereiten Pull Request; nur `CI grün` gibt einen Merge frei |
 | Spur des Plans | `npm run wertstrom:spur -- <plan>` |
-| Worktree anlegen | `npm run worktree:add -- <branch> --from <basis>`, zu einem Pull Request `npm run worktree:add -- --pr <n> <name>`; verknüpft `node_modules`, mit `--install` eigene |
+| Worktree anlegen | `npm run worktree:add -- <branch> --from <basis>`, zu einem Pull Request `npm run worktree:add -- --pr <n> <name>`; verknüpft `node_modules`, wenn sie passen, sonst installiert es eigene ohne Skripte; mit `--install` immer eigene, mit Skripten |
 | Worktree entfernen | `npm run worktree:remove -- <pfad oder branch>`, samt Branch mit `--delete-branch --base <ref>` |
 
 Ein roter E2E-Fall gilt erst als geklärt, wenn er auch am Beginn des Branches rot ist oder die ganze Stufe beim zweiten Lauf besteht. Allein gestartet (`MINIMAP_E2E_GREP`) zu bestehen, reicht nicht.

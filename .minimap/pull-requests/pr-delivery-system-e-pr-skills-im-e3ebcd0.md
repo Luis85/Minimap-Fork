@@ -3,24 +3,61 @@ schema_version: 3
 id: "pr-delivery-system-e-pr-skills-im-e3ebcd0"
 title: "Delivery System E: Pull-Request-Skills im frischen Klon"
 stage: "in-review"
-assignees: []
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "delivery-system/e-pr-skills-im-frischen-klon"
 base: "main"
 worktree: null
 created_at: "2026-12-28T13:59:39.040Z"
-updated_at: "2026-12-28T13:59:39.040Z"
-github: null
+updated_at: "2027-01-02T11:22:23.212Z"
+github:
+  number: 9
+  url: "https://github.com/Luis85/Minimap-Fork/pull/9"
+  node_id: "PR_kwDOWhOD9c8AAAABa4_fag"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels:
+    - "stage:in-review"
+  milestone: null
+  head_sha: "aa7c39ade4b5e8bf7a804f278c910295003a5ed6"
+  head_repository: null
+  cross_repository: null
+  maintainer_can_modify: null
+  mergeable: null
+  merge_state: null
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: null
+  deletions: null
+  changed_files: null
+  commits: 0
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-28T14:07:13Z"
+  updated_at: "2027-01-02T11:09:53Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-02T11:22:23.212Z"
 ---
 
 # Delivery System E: Pull-Request-Skills im frischen Klon
 
-`pr-delivery-system-e-pr-skills-im-e3ebcd0` · noch nicht auf GitHub · Stufe: in-review
+`pr-delivery-system-e-pr-skills-im-e3ebcd0` · [#9](https://github.com/Luis85/Minimap-Fork/pull/9) · Stufe: in-review
 
 ## Worum es geht
 
@@ -50,7 +87,7 @@ flowchart LR
 ## Offen
 
 - Die Skills `idea` und `pr-report` laden weitere Pakete und brauchen `npm install` weiterhin.
-- `worktree:add -- --pr <n>` nutzt `gh pr`; das lehnen Cloud-Sessions ab. Steht in Ticket 45.
+- `worktree:add -- --pr <n>` nutzte `gh pr`; das löst #69 (Ticket 45).
 
 ## Änderungen
 

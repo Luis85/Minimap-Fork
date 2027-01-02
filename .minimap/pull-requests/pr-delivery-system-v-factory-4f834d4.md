@@ -3,26 +3,63 @@ schema_version: 3
 id: "pr-delivery-system-v-factory-4f834d4"
 title: "Delivery System V: Factory ausstatten"
 stage: "in-review"
-assignees: []
-collaborators: []
-features:
-  - "delivery-system"
 claim:
   status: "open"
   since: null
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "delivery-system/v-factory-ausstatten"
 base: "delivery-system/f-pruefbefehle-aus-dem-projekt"
 worktree: null
 created_at: "2027-01-02T10:55:59.562Z"
-updated_at: "2027-01-02T10:55:59.562Z"
-github: null
+updated_at: "2027-01-02T11:22:23.212Z"
+github:
+  number: 69
+  url: "https://github.com/Luis85/Minimap-Fork/pull/69"
+  node_id: "PR_kwDOWhOD9c8AAAABcS7l-Q"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels:
+    - "stage:in-review"
+  milestone: null
+  head_sha: "2d710bc9d66a94250e7d409fbb4a7b4c66a7405a"
+  head_repository: null
+  cross_repository: null
+  maintainer_can_modify: null
+  mergeable: null
+  merge_state: null
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: null
+  deletions: null
+  changed_files: null
+  commits: 0
+  comments: 0
+  closing_issues: []
+  created_at: "2027-01-02T11:09:58Z"
+  updated_at: "2027-01-02T11:14:24Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-02T11:22:23.212Z"
+features:
+  - "delivery-system"
 ---
 
 # Delivery System V: Factory ausstatten
 
-`pr-delivery-system-v-factory-4f834d4` · noch nicht auf GitHub · Stufe: in-review
+`pr-delivery-system-v-factory-4f834d4` · [#69](https://github.com/Luis85/Minimap-Fork/pull/69) · Stufe: in-review
 
 ## Worum es geht
 
@@ -61,9 +98,12 @@ flowchart LR
 <summary>Für Reviewer</summary>
 
 - `scripts/werkbank/`: neue Befunde. Das Schreibrecht fragt ein `git push --dry-run` ab, der nichts überträgt.
-- `npm run worktree:add` verknüpft die Pakete des Hauptordners nur noch, wenn sie zur Lockdatei passen; sonst läuft `npm install` im Worktree. Das dauert länger als bisher, baut dafür auf den richtigen Paketen.
+- `npm run worktree:add` verknüpft die Pakete des Hauptordners nur noch, wenn sie zur Lockdatei passen; sonst läuft dort `npm ci --ignore-scripts`. Skripte aus dem Branch starten nur mit `--install`, denn er kann von Fremden stammen. Electron fehlt ohne sie und lässt sich nachholen.
+- `prove-pr-done` liest Prüfbefehle und Fertig-Regeln aus der Basis, damit eine Änderung ihre eigene Abnahme nicht abschwächt.
 - `worktree:*` fragt Pull Requests über `gh api` ab. `gh pr` lehnen Cloud-Sessions ab.
 - `references/factories.md`, Abschnitt „Ausstatten“.
+- **Ausnahme:** Das erzeugte Skript `.claude/skills/claim-pr/pr-record.mjs` (aus #9) steht neben `diagrams.mjs` in den Ausnahmen von ESLint und oxlint. Seinen Quelltext unter `scripts/pr-record/` prüfen dafür jetzt Typprüfung, ESLint, oxlint und fallow. Keine andere Prüfung ist ausgenommen.
+- Dieser Stand enthält #9 und #10. Für das Hauptprojekt reicht ein Pull Request mit diesem Kopf.
 - Keine Änderung an `src/`.
 
 </details>
