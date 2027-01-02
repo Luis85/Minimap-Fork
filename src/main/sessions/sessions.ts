@@ -335,10 +335,8 @@ export function createSessions({
     if (!enabled() || !hasSubscribers()) return []
     const [read, hidden] = [await readings(), await hiddenSessionIds()]
     const known = recentEnvironments().map(({ path }) => path)
-    const found = await readElsewhere(
-      { open: chosenEnvironments().map(foldersOf), known, hiddenSessionIds: hidden },
-      ...read
-    )
+    const open = chosenEnvironments().map(foldersOf)
+    const found = await readElsewhere({ open, known, hiddenSessionIds: hidden }, ...read)
     return enabled() ? found : []
   }
 
