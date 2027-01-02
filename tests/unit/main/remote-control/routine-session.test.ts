@@ -61,10 +61,12 @@ it('verbindet Ereignis, Protokoll und Agentensession über dieselbe Laufkennung'
 
 it('meldet einen fehlgeschlagenen Start im Protokoll und erlaubt die Wiederholung', async () => {
   const { file, book, service, ticket, latest, publish } = await connected()
-  vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
-  ticket(root)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(await latest()).toMatchObject({ status: 'start-storage' })
+  for (let attempt = 0; attempt < 10; attempt++) {
+    vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
+    ticket(root)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await latest()).toMatchObject({ status: 'start-storage' })
+  }
   expect(publish).not.toHaveBeenCalled()
   expect(book.read.snapshot().records).toHaveLength(0)
   ticket(root)

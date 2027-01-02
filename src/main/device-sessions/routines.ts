@@ -82,6 +82,10 @@ export function createRoutines(parts: Parts) {
     const ended = Date.now()
     Object.assign(run, outcome, { ended })
     if (outcome.status !== 'start-storage') row.lastFinished = ended
+    else if (run.source !== 'manual' && run.source !== 'daily') {
+      // Pro Routine ist nur ein Lauf aktiv. Der letzte vorgemerkte Ereignisstart kam nicht beim Anbieter an.
+      row.events?.pop()
+    }
     if (run.source === 'daily' && outcome.status === 'folder-busy') row.retryAt = ended + 60000
     if (!store.write(rows)) {
       unsaved.add(id)
