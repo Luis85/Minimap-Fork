@@ -76,7 +76,12 @@ export function setup() {
     }
   }))
   api.answer(contract.native.folders, () => ({ value: [{ path: '/export', key: 'wt', busy: false }] }))
-  api.answer(contract.native.composerDraft, ({ change }) => ({ value: change?.draft ?? null }))
+  let saved: import('@src/shared/sessions/native-draft').SavedDraft | null = null
+  api.answer(contract.native.composerDraft, ({ change, clear }) => {
+    if (change) saved = change.draft
+    if (clear === saved?.revision) saved = null
+    return { value: saved }
+  })
   api.answer(contract.native.open, () => ({ value: result }))
   api.answer(contract.native.overview, () => ({ revision: 1, sessions: [chat] }))
   api.answer(contract.native.start, () => ({ value: result }))

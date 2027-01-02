@@ -75,6 +75,7 @@ interface PrDraft {
   created?: PullRequest
   composer: string
   revision?: string
+  savedPrompt?: string
   session?: SessionId
   submitted?: boolean
 }
@@ -99,33 +100,57 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       })
     return drafts.get(key)!
   }
+  // Auch eine gescheiterte Sicherung belegt eine eigene Eingabe. Beim nächsten
+  // Öffnen darf eine konkurrierende Fassung nicht in diesen Text geraten.
+  const saves = new WeakMap<PrDraft, Promise<boolean>>()
+  const pristine = (draft: PrDraft) => !draft.revision && !draft.busy && !saves.has(draft)
   async function restorePrompt(draft: PrDraft) {
-    if (draft.revision || draft.busy) return
+    if (!pristine(draft)) return
+    const before = draft.prompt
     const saved = await api.native.composerDraft({ composer: draft.composer })
-    if ('value' in saved && saved.value && !draft.revision && !draft.busy) {
+    if ('value' in saved && saved.value && pristine(draft)) {
       const text = saved.value.text
+      if (draft.prompt !== before && draft.prompt !== text) return
+      draft.savedPrompt = text
       if (text !== draft.prompt) draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
       draft.revision = saved.value.revision
     }
   }
-  const pending = new WeakMap<PrDraft, Promise<boolean>>()
   function savePrompt(draft: PrDraft, submitting = false) {
-    const saved = (pending.get(draft) ?? Promise.resolve())
-      .then(() => writePrompt(draft, submitting))
-      .catch(() => false)
-    pending.set(draft, saved)
+    const saved = (saves.get(draft) ?? Promise.resolve()).then(() => writePrompt(draft, submitting)).catch(() => false)
+    saves.set(draft, saved)
     return saved
   }
+  async function stillPresent(draft: PrDraft, text: string) {
+    // Ein zuvor gescheitertes Löschen holt der Kern erst bei der nächsten Abfrage nach.
+    const current = await api.native.composerDraft({ composer: draft.composer })
+    return 'value' in current && current.value?.revision === draft.revision && draft.prompt === text
+  }
   async function writePrompt(draft: PrDraft, submitting: boolean) {
-    const text = draft.prompt
+    const { composer, prompt: text, revision: previous } = draft
+    const unchanged = draft.savedPrompt?.trim() === text.trim()
+    // Die Wiederherstellung löst selbst die automatische Sicherung aus. Eine neue
+    // Revision würde den Beleg für den gerade noch startenden Auftrag entwerten.
+    if (unchanged) {
+      if (!submitting) return true
+      if (!(await stillPresent(draft, text))) return false
+    }
     const revision = crypto.randomUUID()
-    const saved = await api.native.composerDraft({
-      composer: draft.composer,
-      change: { previous: draft.revision ?? null, draft: { revision, text, quote: '', items: [], references: [] } }
-    })
+    const value = { revision, text, quote: '', items: [], references: [] }
+    const write = (base: string | null) =>
+      api.native.composerDraft({ composer, change: { previous: base, draft: value } })
+    let saved = await write(previous ?? null)
+    if ('reason' in saved && saved.reason === 'busy' && previous) {
+      // Der Kern kann beim Start die geladene Fassung entfernt haben. Nur neue
+      // Eingabe einmal sichern, und nur solange der Platz wirklich leer ist.
+      const current = await api.native.composerDraft({ composer })
+      if ('reason' in current || current.value || unchanged || draft.prompt !== text) return false
+      saved = await write(null)
+    }
     // Der Start hat einen eigenen dauerhaften Beleg. Eine konkurrierende Fassung bleibt gesperrt.
-    if ('reason' in saved) return submitting && saved.reason === 'storage' && draft.prompt === text
+    if ('reason' in saved) return submitting && saved.reason === 'storage' && draft.prompt === text && !unchanged
     draft.revision = revision
+    draft.savedPrompt = text
     return draft.prompt === text
   }
   const timers = new WeakMap<PrDraft, ReturnType<typeof setTimeout>>()
