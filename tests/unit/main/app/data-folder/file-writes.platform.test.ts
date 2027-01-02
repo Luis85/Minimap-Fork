@@ -1,0 +1,58 @@
+/** Der Aufrufer kennt beim Löschen nur den übergeordneten Ordner, beim Statuswechsel nur die Notiz (dateien/94). */
+import { expect, it, onTestFinished, vi } from 'vitest'
+import { gateOver } from '@tests/files/data-folder-operations'
+import { contentsOf, dataFolderWorld, SECRET_TEXT } from '@tests/files/data-folder-world'
+import { writingOver } from '@tests/fakes/file-writing'
+import { asObject } from '@src/shared/util/as-object'
+import { writeExamples } from '@tests/support/file-examples'
+
+const stored = { 'dokument.md': SECRET_TEXT }
+
+it.each(['external', 'minimap-agent'] as const)(
+  'schützt den übergeordneten Ordner auch vor %s mit Steuerung',
+  async (caller) => {
+    const world = await dataFolderWorld('above', stored, { dataName: 'Profil/Minimap' })
+    onTestFinished(world.dispose)
+    const trash = vi.fn(async () => {})
+    const gate = gateOver(world, { fileWriting: writingOver(world.files, { trash }) })
+    const before = await contentsOf(world.root)
+    for (const options of [{}, { permanent: true }]) {
+      const { answer } = await gate.answer('files.delete', { paths: ['Profil'], ...options }, caller)
+      expect(answer).toMatchObject({ reason: 'outside-scope' })
+      expect(trash).not.toHaveBeenCalled()
+      expect(await contentsOf(world.root)).toEqual(before)
+    }
+  }
+)
+
+it.each(['external', 'minimap-agent'] as const)(
+  'prüft bei %s auch den in der Notiz gespeicherten Pfad',
+  async (caller) => {
+    const world = await dataFolderWorld('above', stored)
+    onTestFinished(world.dispose)
+    const gate = gateOver(world, { fileWriting: writingOver(world.files) })
+    const operation = 'files.save-review-note'
+    const created = await gate.gate.forWindow.answer({
+      caller: { kind: 'owner', environment: world.environment },
+      operation,
+      input: { action: 'create', path: world.entry('dokument.md'), body: 'Bitte prüfen.' }
+    })
+    if ('reason' in created) throw new Error(created.reason)
+    const { note, version } = asObject(created.value)
+    const input = { action: 'status', id: asObject(note)['id'], version, status: 'review' }
+    const before = await contentsOf(world.root)
+    expect((await gate.answer(operation, input, caller)).answer).toMatchObject({ reason: 'outside-scope' })
+    expect(await contentsOf(world.root)).toEqual(before)
+  }
+)
+
+it('lässt keinen Schreibzugriff über einen Verweis nach draußen zu', async () => {
+  const world = await dataFolderWorld('beside', { 'docs/Plan.md': SECRET_TEXT }, { open: true })
+  onTestFinished(world.dispose)
+  const gate = gateOver(world, { fileWriting: writingOver(world.files) })
+  const before = await contentsOf(world.root)
+  for (const [operation, input] of Object.entries(writeExamples('docs/Plan.md'))) {
+    expect((await gate.answer(operation, input)).answer, operation).toMatchObject({ reason: 'outside-scope' })
+  }
+  expect(await contentsOf(world.root)).toEqual(before)
+})
