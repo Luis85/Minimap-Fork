@@ -41,10 +41,10 @@ export type RoutineService = ReturnType<typeof createRoutines>
 export function createRoutines(parts: Parts) {
   const { changes } = parts
   const store = routineStore(parts.file, changes.emit)
-  const active = new Map<string, { control: AbortController; device: string }>()
+  const active = new Map<string, { control: AbortController; granted: () => boolean }>()
   const permitted = (id?: string) => !!id && !!parts.devices?.list().some((d) => d.id === id && d.control && d.start)
   const detach = parts.devices?.onChange(() => {
-    for (const { control, device } of active.values()) if (!permitted(device)) control.abort()
+    for (const { control, granted } of active.values()) if (!granted()) control.abort()
     changes.emit()
   })
   let disposed = false
@@ -78,14 +78,20 @@ export function createRoutines(parts: Parts) {
     }
   }
 
-  async function execute(row: StoredRoutine, run: RoutineRun, data: string, control: AbortController) {
+  async function execute(
+    row: StoredRoutine,
+    run: RoutineRun,
+    data: string,
+    control: AbortController,
+    granted: () => boolean
+  ) {
     const { root, config, id } = row
     const signal = AbortSignal.any([control.signal, parts.signalFor(root)])
     const timeout = setTimeout(() => control.abort(), routineTimeout)
     let result: Outcome
     try {
       result = await withRoutineCheckout(parts.folders, root, config.capabilityProfile, signal, () =>
-        routineTurn(parts, { root, config, run, data, signal, current: () => open(root) && permitted(row.device) })
+        routineTurn(parts, { root, config, run, data, signal, current: () => open(root) && granted() })
       )
     } catch {
       result = { status: 'failed' }
@@ -104,7 +110,8 @@ export function createRoutines(parts: Parts) {
     day?: string,
     receipt?: Receipt
   ) {
-    if (!row.device || !permitted(row.device)) return conflict
+    const granted = () => permitted(row.device) && (!receipt || permitted(receipt.device))
+    if (!granted()) return conflict
     if (!open(row.root) || active.has(row.id) || unsaved.has(row.id)) return conflict
     const run: RoutineRun = {
       id: randomUUID(),
@@ -128,8 +135,8 @@ export function createRoutines(parts: Parts) {
       return storage
     }
     const control = new AbortController()
-    active.set(row.id, { control, device: row.device })
-    void execute(row, run, data, control)
+    active.set(row.id, { control, granted })
+    void execute(row, run, data, control, granted)
     return list(rows, row.root)
   }
 
@@ -138,11 +145,12 @@ export function createRoutines(parts: Parts) {
     root: AbsolutePath,
     config: StoredRoutine['config'],
     receipt: Receipt,
-    row?: StoredRoutine
+    row?: StoredRoutine,
+    bind = true
   ): RoutineReply {
     if (hasCredentials(JSON.stringify(config))) return { reason: 'invalid' }
     if (row) {
-      row.device = receipt.device
+      if (bind) row.device = receipt.device
       row.config = config
       row.revision++
     } else {
@@ -226,12 +234,11 @@ export function createRoutines(parts: Parts) {
     if (action.kind !== 'save' && !permitted(row.device)) return conflict
     if (action.kind === 'run') return start(rows, row, 'manual', '', undefined, receipt)
     const config = action.kind === 'save' ? action.config : { ...row.config, enabled: !row.config.enabled }
-    return save(rows, root, config, receipt, row)
+    return save(rows, root, config, receipt, row, action.kind === 'save')
   }
 
   function dateValue(day: string) {
-    const [year, month, date] = day.split('-').map(Number)
-    return year! * 10000 + month! * 100 + date!
+    return day.split('-').reduce((value, part) => value * 100 + Number(part), 0)
   }
   function tick() {
     if (!parts.open().length) return
@@ -263,17 +270,20 @@ export function createRoutines(parts: Parts) {
     const rows = store.read() ?? []
     for (const row of rows) {
       if (row.root !== environment || !row.config.enabled || row.config.trigger !== name) continue
-      // Auch verzögert eintreffende Ereignisse aus dem eigenen Lauf dürfen keine Kette starten.
-      const now = Date.now()
-      const recent = (row.events ?? []).filter((at) => at > now - 3600000)
-      const last = row.runs[0]
-      if (recent.length >= 10 || (last && now - (last.ended ?? last.started) < 60000)) continue
-      const previous = row.events
-      row.events = [...recent, now]
-      if ('reason' in start(rows, row, name, ticket ?? feature ?? epic ?? '')) {
-        if (previous) row.events = previous
-        else delete row.events
-      }
+      fromEvent(rows, row, name, ticket ?? feature ?? epic ?? '')
+    }
+  }
+  function fromEvent(rows: StoredRoutine[], row: StoredRoutine, name: RoutineRun['source'], data: string) {
+    // Auch verzögert eintreffende Ereignisse aus dem eigenen Lauf dürfen keine Kette starten.
+    const now = Date.now()
+    const recent = (row.events ?? []).filter((at) => at > now - 3600000)
+    const last = row.runs[0]
+    if (recent.length >= 10 || (last && now - (last.ended ?? last.started) < 60000)) return
+    const previous = row.events
+    row.events = [...recent, now]
+    if ('reason' in start(rows, row, name, data)) {
+      if (previous) row.events = previous
+      else delete row.events
     }
   }
   const stop = parts.feed?.every(hear)

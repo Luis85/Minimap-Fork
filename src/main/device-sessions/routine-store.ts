@@ -7,7 +7,8 @@ const item = v.object({
   ...routineRow.entries,
   root: absolutePathSchema,
   day: v.optional(v.string()),
-  device: v.optional(v.string()),
+  // Der alte Leser prüft die Konfiguration streng. Er darf die Bindung nicht ignorieren.
+  config: v.strictObject({ ...routineRow.entries.config.entries, device: v.optional(v.string()) }),
   events: v.optional(v.array(v.number()))
 })
 export interface Receipt {
@@ -15,14 +16,17 @@ export interface Receipt {
   request?: string | undefined
 }
 const kept = v.object({ device: v.string(), request: v.string(), until: v.number() })
-export type StoredRoutine = v.InferOutput<typeof item>
+function decode({ config: { device, ...config }, ...rest }: v.InferOutput<typeof item>) {
+  return { ...rest, config, device }
+}
+export type StoredRoutine = ReturnType<typeof decode>
 const document = v.object({ rows: v.array(item), receipts: v.optional(v.array(kept), []) })
 export function routineStore(file: ProfileDocument, changed: () => void) {
   function load() {
     const content = file.read()
     if (!content.ok) return
     const parsed = v.safeParse(document, content.value ?? { rows: [] })
-    if (parsed.success) return parsed.output
+    if (parsed.success) return { rows: parsed.output.rows.map(decode), receipts: parsed.output.receipts }
   }
   const read = () => load()?.rows
   const current = (entry: v.InferOutput<typeof kept>) => entry.until > Date.now()
@@ -32,7 +36,7 @@ export function routineStore(file: ProfileDocument, changed: () => void) {
       const receipts = v.parse(document, previous ?? { rows: [] }).receipts.filter(current)
       if (receipt?.request)
         receipts.push({ device: receipt.device, request: receipt.request, until: Date.now() + 10 * 60_000 })
-      return { rows, receipts }
+      return { rows: rows.map(({ device, config, ...rest }) => ({ ...rest, config: { ...config, device } })), receipts }
     }).ok
     if (saved) changed()
     return saved
