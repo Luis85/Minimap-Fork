@@ -126,8 +126,23 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const current = await api.native.composerDraft({ composer: draft.composer })
     return 'value' in current && current.value?.revision === draft.revision && draft.prompt === text
   }
+  async function storePrompt(draft: PrDraft, text: string, revision: string, unchanged: boolean) {
+    const { composer, revision: previous } = draft
+    const value = { revision, text, quote: '', items: [], references: [] }
+    const write = (base: string | null) =>
+      api.native.composerDraft({ composer, change: { previous: base, draft: value } })
+    const saved = await write(previous ?? null)
+    if ('reason' in saved && saved.reason === 'busy' && previous && !unchanged) {
+      // Der Kern kann beim Start die geladene Fassung entfernt haben. Nur neue
+      // Eingabe einmal sichern, und nur solange der Platz wirklich leer ist.
+      const current = await api.native.composerDraft({ composer })
+      if ('reason' in current || current.value || draft.prompt !== text) return saved
+      return write(null)
+    }
+    return saved
+  }
   async function writePrompt(draft: PrDraft, submitting: boolean) {
-    const { composer, prompt: text, revision: previous } = draft
+    const text = draft.prompt
     const unchanged = draft.savedPrompt?.trim() === text.trim()
     // Die Wiederherstellung löst selbst die automatische Sicherung aus. Eine neue
     // Revision würde den Beleg für den gerade noch startenden Auftrag entwerten.
@@ -136,17 +151,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       if (!(await stillPresent(draft, text))) return false
     }
     const revision = crypto.randomUUID()
-    const value = { revision, text, quote: '', items: [], references: [] }
-    const write = (base: string | null) =>
-      api.native.composerDraft({ composer, change: { previous: base, draft: value } })
-    let saved = await write(previous ?? null)
-    if ('reason' in saved && saved.reason === 'busy' && previous) {
-      // Der Kern kann beim Start die geladene Fassung entfernt haben. Nur neue
-      // Eingabe einmal sichern, und nur solange der Platz wirklich leer ist.
-      const current = await api.native.composerDraft({ composer })
-      if ('reason' in current || current.value || unchanged || draft.prompt !== text) return false
-      saved = await write(null)
-    }
+    const saved = await storePrompt(draft, text, revision, unchanged)
     // Der Start hat einen eigenen dauerhaften Beleg. Eine konkurrierende Fassung bleibt gesperrt.
     if ('reason' in saved) return submitting && saved.reason === 'storage' && draft.prompt === text && !unchanged
     draft.revision = revision
