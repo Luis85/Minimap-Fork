@@ -107,7 +107,7 @@ function openPr(answer) {
 export function openPrs(ctx) {
   const result = ctx.gh(['pr', 'list', '--state', 'open', '--limit', '500', '--json', 'number,headRefName'])
   const list = result.ok ? parseJson(result.out) : undefined
-  const prs = Array.isArray(list) ? list.map(openPr) : [undefined]
+  const prs = Array.isArray(list) ? list.map(openPr) : []
   return prs.every((pr) => pr !== undefined) ? prs : []
 }
 
