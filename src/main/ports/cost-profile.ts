@@ -36,7 +36,7 @@ export interface ToolRecording {
   generation: string
   calls: ToolDetail[]
 }
-export type ToolRecordings = Record<string, ToolRecording>
+type ToolRecordings = Record<string, ToolRecording>
 export interface CostProfile {
   recordings(): ToolRecordings
   saveRecordings(value: ToolRecordings): void
