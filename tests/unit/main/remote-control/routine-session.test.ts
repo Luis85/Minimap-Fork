@@ -25,7 +25,7 @@ async function connected() {
     undefined,
     beginTurn(book)
   )
-  const { service, ticket, latest, publish, target } = await setup(config, {
+  const { service, ticket, latest, publish, target, withoutLastFinished } = await setup(config, {
     turnsFor: (id) => ({
       current: () => true,
       turns: policy.turns(
@@ -41,7 +41,7 @@ async function connected() {
       )
     })
   })
-  return { file, book, service, ticket, latest, publish, target }
+  return { file, book, service, ticket, latest, publish, target, withoutLastFinished }
 }
 it('verbindet Ereignis, Protokoll und Agentensession über dieselbe Laufkennung', async () => {
   const { book, service, ticket, latest, publish } = await connected()
@@ -74,11 +74,12 @@ it('meldet einen fehlgeschlagenen Start im Protokoll und erlaubt die Wiederholun
   book.dispose()
 })
 
-it('behält nach einem fehlenden Startbeleg den Abstand zum letzten ausgeführten Ereignis', async () => {
-  const { file, book, service, ticket, latest, publish, target } = await connected()
+it.each(['alt', 'neu'])('behält nach fehlenden Startbelegen den Ereignisabstand (Profil %s)', async (profile) => {
+  const { file, book, service, ticket, latest, publish, target, withoutLastFinished } = await connected()
   ticket(root)
   await vi.advanceTimersByTimeAsync(1)
   expect((await latest())?.status).toBe('done')
+  if (profile === 'alt') withoutLastFinished()
   // Auch wenn das Protokoll den erfolgreichen Lauf bereits verdrängt hat.
   for (let attempt = 0; attempt < 10; attempt++) {
     vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })

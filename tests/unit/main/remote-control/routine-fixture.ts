@@ -107,6 +107,11 @@ export async function setup(
     publish,
     prompts,
     stop,
+    withoutLastFinished() {
+      const rows = v.parse(v.array(v.record(v.string(), v.unknown())), content?.rows)
+      for (const row of rows) delete row.lastFinished
+      content = { ...content, rows }
+    },
     failWrite: () => {
       fail = true
     }

@@ -18,6 +18,10 @@ export interface Receipt {
 }
 const kept = v.object({ device: v.string(), request: v.string(), until: v.number() })
 function decode({ config: { device, ...config }, ...rest }: v.InferOutput<typeof item>) {
+  // Alte Profile vor dem nächsten Start ergänzen, solange das Protokoll den Lauf noch enthält.
+  const last = rest.runs.find((run) => run.status !== 'start-storage' && run.status !== 'running')
+  const lastFinished = rest.lastFinished ?? last?.ended ?? last?.started
+  if (lastFinished !== undefined) rest.lastFinished = lastFinished
   return { ...rest, config, device }
 }
 export type StoredRoutine = ReturnType<typeof decode>

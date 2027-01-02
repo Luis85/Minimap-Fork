@@ -295,8 +295,7 @@ export function createRoutines(parts: Parts) {
     // Auch verzögert eintreffende Ereignisse aus dem eigenen Lauf dürfen keine Kette starten.
     const now = Date.now()
     const recent = (row.events ?? []).filter((at) => at > now - 3600000)
-    const last = row.runs.find((run) => run.status !== 'start-storage')
-    const ended = row.lastFinished ?? last?.ended ?? last?.started
+    const ended = row.lastFinished
     if (recent.length >= 10 || (ended !== undefined && now - ended < 60000)) return
     const previous = row.events
     row.events = [...recent, now]
