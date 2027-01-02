@@ -13,36 +13,28 @@ import { fakeFileWatcher, type FakeFileWatcher, type FakeWatch } from '../../../
 let fake: FakeFileWatcher
 
 import { fileWatchingServices } from '@tests/fakes/file-watching-services'
-import { fileWindowGate } from '@tests/fakes/file-window-gate'
-import { explorerParts } from '@src/main/app/explorer-parts'
-import { createImageResources } from '@src/main/page/image-resources'
-import { createPreviewTickets } from '@src/main/explorer'
+import { fileWindow } from '@tests/fakes/file-window-gate'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { ExplorerWatch } from '@src/main/explorer/watch'
 
 /** Unter Last (Windows-Runner der CI, Unit-Tests über elf Minuten) reichte die Vorgabe von 1 s nicht. */
 const settle = { timeout: 5_000 }
 
-/** Das Protokoll, das die Route sonst reicht. */
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
 const scopes = createConnectionScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
 
 /** Der Explorer eines Falls; das Dateisystem und der Wächter sind beim Bau fest. */
 const explorerOf = (files: EnvironmentFiles): ExplorerWatch['showExplorerFolders'] => {
-  const registry = { environmentOf: () => ({ path: environment, name: 'Test' }) }
-  const { scopeOf } = scopes
+  const registry = { environmentOf: () => ({ path: environment, name: 'Test' }), environmentPages: () => [] }
   const services = fileWatchingServices({ files, watcher: fake, log })
-  return explorerParts({
+  return fileWindow({
     files,
     watcher: fake,
     log,
     services,
     registry,
-    scopeOf,
-    gate: fileWindowGate({ files, services }),
-    images: createImageResources({ files, registry, scopeOf, rootsOf: () => [] }),
-    previewTickets: createPreviewTickets()
+    scopeOf: scopes.scopeOf
   }).explorers.showExplorerFolders
 }
 

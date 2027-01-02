@@ -101,6 +101,18 @@ export async function listFiles(
     reportedAt = performance.now()
   }
 
+  async function append(names: Iterable<string>): Promise<void> {
+    for (const file of names) {
+      const size = Buffer.byteLength(JSON.stringify(file)) + 1
+      if (chunk.length && bytes + size > CHUNK_BYTES) {
+        await flush()
+        if (signal?.aborted) return
+      }
+      chunk.push(file)
+      bytes += size
+    }
+  }
+
   for (let next = 0; next < folders.length && !tally.truncated;) {
     if (signal?.aborted) return
     const batch = folders.slice(next, next + PARALLEL_READS)
@@ -108,15 +120,8 @@ export async function listFiles(
     const results = await Promise.all(batch.map(read))
     if (signal?.aborted) return
     for (const found of results) {
-      for (const file of take(tally, found, folders, limit, skip)) {
-        const size = Buffer.byteLength(JSON.stringify(file)) + 1
-        if (chunk.length && bytes + size > CHUNK_BYTES) {
-          await flush()
-          if (signal?.aborted) return
-        }
-        chunk.push(file)
-        bytes += size
-      }
+      await append(take(tally, found, folders, limit, skip))
+      if (signal?.aborted) return
     }
     if (performance.now() - reportedAt >= CHUNK_MS) await flush()
   }

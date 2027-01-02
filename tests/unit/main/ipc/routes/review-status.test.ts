@@ -10,17 +10,14 @@ import { sha256OfText, sha1OfBytes } from '@src/main/adapters/node-hash'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createAppData } from '@src/main/adapters/app-data'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createPreviewFields } from '@src/main/app/preview-fields'
-import { createPreviewWatch, createPreviewTickets } from '@src/main/explorer'
-import { createImageResources } from '@src/main/page/image-resources'
 import { fileWatchingServices } from '@tests/fakes/file-watching-services'
-import { noViews } from '@tests/fakes/views'
 import { routePreview } from '@src/main/ipc/routes/preview'
 import { createSettings } from '@src/main/settings'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { fakePage } from '@tests/fakes/connection'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { fileWindowGate } from '@tests/fakes/file-window-gate'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
+import { fileWindow } from '@tests/fakes/file-window-gate'
 import { routeHarness } from '@tests/support/route-harness'
 
 let home: string
@@ -40,16 +37,11 @@ async function project(name: string) {
   const editor = jsonEditor(appData)
   const scopes = createConnectionScopes(log.error)
   const { scopeOf } = scopes
-  const services = fileWatchingServices({ files })
+  const watcher = fakeFileWatcher()
+  const services = fileWatchingServices({ files, watcher })
   const environment = { path: root, name }
   const registry = { environmentOf: () => environment, environmentPages: () => [{ page: sender, environment }] }
-  const previews = createPreviewWatch({
-    scopeOf,
-    watchingOf: () => undefined,
-    images: createImageResources({ files, scopeOf, registry, rootsOf: () => [] }),
-    tickets: createPreviewTickets()
-  })
-  const previewFields = createPreviewFields({ views: noViews, registry, previews: () => previews })
+  const { gate, previews } = fileWindow({ files, watcher, editor, services, scopeOf, registry, log, host: 'win32' })
   onTestFinished(() => {
     scopes.dispose()
     services.dispose()
@@ -57,7 +49,7 @@ async function project(name: string) {
   const parts: Parameters<typeof routePreview>[1] = {
     files,
     editor,
-    gate: fileWindowGate({ files, editor, services, previewFields, host: 'win32' }),
+    gate,
     log,
     settings: createSettings({ store: jsonSettings(appData), broadcast: vi.fn(), log }),
     scopeOf,

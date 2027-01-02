@@ -26,7 +26,7 @@ export const fileWatchFolder = defineOperation({
   example: { folder: 'src' }
 })
 
-export const fileRead = defineOperation({
+const fileRead = defineOperation({
   ...reading,
   id: 'files.read',
   input: file,
@@ -35,7 +35,7 @@ export const fileRead = defineOperation({
   example: { path: 'README.md' }
 })
 
-export const fileWatch = defineOperation({
+const fileWatch = defineOperation({
   ...watching,
   id: 'files.watch',
   input: file,

@@ -121,14 +121,19 @@ function collectLinks(path: EntryPath, snapshot: Snapshot): Links {
   return result
 }
 
-/** Ein Absatz kann weitere Ziele enthalten. Nur Absätze prüfen, die tatsächlich in die Antwort kommen. */
-async function protectContexts(links: Links, snapshot: Snapshot, visibility: Visibility) {
+function contextsOf(links: Links) {
   const shown = new Map<string, Set<string>>()
   for (const { source, context } of [...links.incoming, ...links.outgoing]) {
     const texts = shown.get(source) ?? new Set<string>()
     texts.add(context)
     shown.set(source, texts)
   }
+  return shown
+}
+
+/** Ein Absatz kann weitere Ziele enthalten. Nur Absätze prüfen, die tatsächlich in die Antwort kommen. */
+async function protectContexts(links: Links, snapshot: Snapshot, visibility: Visibility) {
+  const shown = contextsOf(links)
   let remaining = limit
   for (const doc of snapshot.documents) {
     const texts = shown.get(doc.path)
