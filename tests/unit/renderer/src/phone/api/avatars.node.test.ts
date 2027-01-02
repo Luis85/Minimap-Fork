@@ -1,7 +1,11 @@
 import { expect, it, vi } from 'vitest'
+import { computed } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { deferred } from '@tests/support/deferred'
 import { jpegAvatar } from '@tests/fakes/avatar'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
 import { listAgents, readAgent } from '@src/renderer/src/phone/api/agents'
+import { forgetAvatars } from '@src/renderer/src/phone/api/avatars'
 import { listInbox } from '@src/renderer/src/phone/api/inbox'
 
 const avatar = jpegAvatar
@@ -22,6 +26,7 @@ it('holt dasselbe Bild nur einmal für parallele Listen, spätere Abfragen und d
     return pictures()
   }
   const [inbox, agents] = await Promise.all([listInbox(send), listAgents(send)])
+  await flushPromises()
   expect(inbox).toMatchObject({ projects: [{ contacts: [{ avatar }], resting: [{ avatar }] }] })
   expect(agents).toMatchObject([{ team: { agents: [{ avatar }] } }])
   expect(await listInbox(send)).toEqual(inbox)
@@ -41,8 +46,12 @@ it('lässt fehlende Bilder in Listen aus, versucht es erneut und öffnet keinen 
     return pictures()
   }
   expect(await listInbox(send)).toMatchObject({ projects: [{ contacts: [{ name: 'Reviewer' }] }] })
+  await flushPromises()
   expect(await readAgent(send, 'p', 'reviewer', new AbortController().signal)).toEqual({ reason: 'failed' })
-  expect(await listInbox(send)).toMatchObject({ projects: [{ contacts: [{ avatar }] }] })
+  expect(pictures).toHaveBeenCalledTimes(2)
+  const next = await listInbox(send)
+  await flushPromises()
+  expect(next).toMatchObject({ projects: [{ contacts: [{ avatar }] }] })
 })
 
 it('bündelt 50 Fotos und fragt nach einem Wechsel nur das neue nach', async () => {
@@ -63,4 +72,48 @@ it('bündelt 50 Fotos und fragt nach einem Wechsel nur das neue nach', async () 
   contacts[0]!.avatar = hash
   await listInbox(send)
   expect(asked).toEqual([first, [hash]])
+})
+
+it('zeigt Listen vor dem Foto, reicht es reaktiv nach und wartet im Formular', async () => {
+  const delayed = deferred<ReturnType<typeof answer>>()
+  const send = async (path: string) => {
+    if (path === '/inbox') return list
+    if (path === '/agents') return answer([{ ...project, team: { agents: [agent], templates: [], broken: [] } }])
+    if (path.startsWith('/agent/')) return answer({ version: 'v1', fields })
+    return delayed.promise
+  }
+  const both = vi.fn()
+  const form = vi.fn()
+  const lists = Promise.all([listInbox(send), listAgents(send)]).then(([inbox, agents]) => {
+    if ('reason' in inbox || !Array.isArray(agents)) throw new Error('Listen fehlen')
+    both()
+    return computed(() => [inbox.projects[0]?.contacts?.[0]?.avatar, agents[0]?.team?.agents[0]?.avatar])
+  })
+  const opened = readAgent(send, 'p', 'reviewer', new AbortController().signal).then(form)
+  await flushPromises()
+  expect(both).toHaveBeenCalledOnce()
+  const pictures = await lists
+  expect(pictures.value).toEqual([undefined, undefined])
+  expect(form).not.toHaveBeenCalled()
+  delayed.resolve(answer({ [hash]: avatar }))
+  await opened
+  expect(form).toHaveBeenCalledWith({ version: 'v1', fields: { ...fields, avatar } })
+  expect(pictures.value).toEqual([avatar, avatar])
+})
+
+it('verwirft späte Antworten des alten Zugangs nach erneutem Koppeln', async () => {
+  const delayed = deferred<ReturnType<typeof answer>>()
+  const photos = vi
+    .fn<() => Promise<ReturnType<typeof answer>>>()
+    .mockReturnValueOnce(delayed.promise)
+    .mockResolvedValue(answer({ [hash]: avatar }))
+  const send = async (path: string) => (path === '/inbox' ? list : photos())
+  const first = await listInbox(send)
+  forgetAvatars(send)
+  const second = await listInbox(send)
+  delayed.resolve(answer({ [hash]: avatar }))
+  await flushPromises()
+  expect(photos).toHaveBeenCalledTimes(2)
+  expect(first).not.toHaveProperty('projects.0.contacts.0.avatar')
+  expect(second).toMatchObject({ projects: [{ contacts: [{ avatar }] }] })
 })

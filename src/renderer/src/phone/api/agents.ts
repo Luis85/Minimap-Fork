@@ -12,14 +12,18 @@ import {
   type RemoteAgentProject
 } from '../../../../shared/remote/agents'
 import { teamPeople } from '../../../../shared/remote/avatars'
-import { fillAvatars } from './avatars'
+import { reactive } from 'vue'
+import { avatarsFor } from './avatars'
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
 export async function listAgents(send: Send): Promise<RemoteAgentProject[] | Unread> {
+  const fill = avatarsFor(send, 'agents')
   const list = read(remoteAgentProjects, await patient(() => send(remotePaths.agents)))
-  if (Array.isArray(list)) await fillAvatars(send, 'agents', teamPeople(list))
-  return list
+  if (!Array.isArray(list)) return list
+  const projects = reactive(list)
+  void fill(teamPeople(projects))
+  return projects
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */
@@ -29,9 +33,10 @@ export async function readAgent(
   id: string,
   left: AbortSignal
 ): Promise<RemoteAgentAnswer | Unread> {
+  const fill = avatarsFor(send, 'agents')
   const agent = read(remoteAgentAnswer, await patient(() => send(agentPath(project, id), undefined, left)))
   // Ohne das Bild würde die nächste Änderung es unbemerkt löschen.
-  if ('fields' in agent && !(await fillAvatars(send, 'agents', [agent.fields]))) return { reason: 'failed' }
+  if ('fields' in agent && !(await fill([agent.fields]))) return { reason: 'failed' }
   return agent
 }
 
