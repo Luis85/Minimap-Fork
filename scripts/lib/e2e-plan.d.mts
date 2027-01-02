@@ -34,6 +34,12 @@ export declare function timingShift(
   next: Readonly<Record<string, number>>,
   parts: number
 ): { before: number[]; after: number[]; shift: number }
+export declare function largestShift(
+  specs: readonly string[],
+  known: Readonly<Record<string, number>>,
+  next: Readonly<Record<string, number>>,
+  counts: readonly number[]
+): { before: number[]; after: number[]; shift: number }
 
 export declare function onlyServeSpecs(specs: readonly string[], filters: readonly string[] | undefined): boolean
 export declare function stageRuns(

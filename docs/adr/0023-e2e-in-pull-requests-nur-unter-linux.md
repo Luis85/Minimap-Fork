@@ -64,5 +64,5 @@ Gemessen kostet ein Push auf einen Entwurf rund 90 Runner-Minuten, ein bereiter 
 
 Der dritte Teil der Fake-Stufe endete unter Windows und macOS wiederholt an der Grenze des Schritts von zwölf Minuten. Zwei Ursachen: Die Zeiten in `tests/e2e/timings.json` kannten sieben neue Spec-Dateien nicht und hielten sie für kurz, und die Suite braucht dort zusammen rund 1900 s, also auch gleichmäßig auf drei Teile verteilt über 600 s. Darum fährt sie unter Windows und macOS in vier Teilen, unter Linux weiter in drei, geteilt nach nachgezogenen Zeiten aus Linux. Die Grenze bleibt.
 
-- Eigene Zeiten je System gibt es nicht: Das Verhältnis der Dateien zueinander ist fast gleich, und sie lösten das Problem allein nicht.
-- Ein Nachtlauf belegt unter macOS einen Runner mehr. Warten Teile auf einen freien, zählt das zu den 35 Minuten des Jobs, nicht zu den zwölf des Schritts.
+- Eigene Zeiten je System gibt es nicht: Sie lösten das Problem allein nicht, und mit den Linux-Zeiten blieben unter Windows in drei Durchgängen mindestens 187 s bis zur Grenze.
+- Ein Nachtlauf belegt unter macOS einen Runner mehr; der Strang hat dort sieben Jobs statt sechs. Warten Teile auf einen freien, zählt das zu den 35 Minuten des Jobs, nicht zu den zwölf des Schritts.

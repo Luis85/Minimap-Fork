@@ -185,6 +185,21 @@ export function timingShift(specs, known, next, parts) {
 }
 
 /**
+ * Die Verschiebung der Teilung, die sich am stärksten ändert: Die CI teilt je System in verschieden viele Teile, und
+ * vier können sich verschieben, während drei bleiben (testarchitektur/127).
+ * @param {readonly string[]} specs
+ * @param {Readonly<Record<string, number>>} known
+ * @param {Readonly<Record<string, number>>} next
+ * @param {readonly number[]} counts Zahlen der Teile
+ * @returns {{ before: number[], after: number[], shift: number }}
+ */
+export function largestShift(specs, known, next, counts) {
+  return counts
+    .map((parts) => timingShift(specs, known, next, parts))
+    .reduce((largest, shift) => (shift.shift > largest.shift ? shift : largest))
+}
+
+/**
  * Die Grenzen der besten zusammenhängenden Teilung (kleinste größte Summe), als `[von, bis)`.
  * `best[k][i]`: der längste Teil, wenn die ersten `i` Dateien in `k` Teile gehen; `start[k][i]`:
  * wo dabei der letzte Teil beginnt.
