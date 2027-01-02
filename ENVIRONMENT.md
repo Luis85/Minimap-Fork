@@ -22,6 +22,24 @@ Minimap ist eine Desktop-App für die Produktentwicklung mit Coding-Agenten mehr
 - Node.js 24 oder 26 (`.nvmrc`), dann die Befehle unter `setup` der Reihe nach. Die Browser von Playwright braucht nur der Rauchtest im Browser (`npm run test:web`).
 - Starten: `npm run dev`. Prüfen beim Arbeiten: `npm run check:fast`; mehr unter „Commands“ in [AGENTS.md](AGENTS.md).
 
+## Prüfen
+
+Womit dieses Projekt prüft. Skills nennen nur den Anlass und lesen den Befehl hier; „keiner“ heißt, dass es für einen Anlass nichts gibt. Was die Befehle tun, steht unter „Commands“ in [AGENTS.md](AGENTS.md).
+
+| Anlass | Befehl |
+| --- | --- |
+| Beim Arbeiten | `npm run check:fast`, mit `MINIMAP_TEST_WORKERS` passend zum Rechner |
+| Einzelner Test | `npx vitest run <datei>`; E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=<spec>` |
+| Vor dem Push | `npm run check:push` |
+| Vor dem Review | `npm run check:fast`, `npm run quality:change`, dann `npm run build:e2e` und `node tests/e2e/run.mjs --affected`. Trägt der Branch fremde, noch nicht gemergte Arbeit, auch `npm run quality:change -- --base <beginn des branches>` |
+| Alles | `npm run check` und `node tests/e2e/run.mjs --stage=fake`; nur ohne CI oder auf Wunsch |
+| Tor der CI | `Entwurf grün` am Entwurf, `CI grün` am bereiten Pull Request; nur `CI grün` gibt einen Merge frei |
+| Spur des Plans | `npm run wertstrom:spur -- <plan>` |
+| Worktree anlegen | `npm run worktree:add -- <branch> --from <basis>`, zu einem Pull Request `npm run worktree:add -- --pr <n> <name>`; verknüpft `node_modules`, mit `--install` eigene |
+| Worktree entfernen | `npm run worktree:remove -- <pfad oder branch>`, samt Branch mit `--delete-branch --base <ref>` |
+
+Ein roter E2E-Fall gilt erst als geklärt, wenn er auch am Beginn des Branches rot ist oder die ganze Stufe beim zweiten Lauf besteht. Allein gestartet (`MINIMAP_E2E_GREP`) zu bestehen, reicht nicht.
+
 ## Wo was liegt
 
 - Produkt, Begriffe, Gestaltung: [PRODUCT.md](PRODUCT.md), [GLOSSARY.md](GLOSSARY.md), [DESIGN.md](DESIGN.md).
