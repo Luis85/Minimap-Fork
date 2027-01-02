@@ -87,6 +87,7 @@ export function readChats(
       reading.cut.push(cutOf(entry))
       log?.error('native-chats.incomplete', chat)
     }
+    if (present.has(`${chat}.team.json`)) read.value.hasTeamFile = true
     reading.chats.set(idOf(entry), read.value)
   }
   return { value: reading }

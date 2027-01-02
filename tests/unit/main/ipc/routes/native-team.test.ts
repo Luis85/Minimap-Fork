@@ -223,3 +223,12 @@ it('verliert das Ausgangsfenster die Kontrolle, wird der vorbereitete Auftrag ni
   expect(await call(native.teamLaunch, launch, a)).toHaveProperty('reason')
   expect(start).not.toHaveBeenCalled()
 })
+
+it('startet bei unlesbaren Teambelegen keinen möglicherweise schon abgelehnten Auftrag', async () => {
+  const { call, launch, a, claude, source, sessionId } = await arrange(setup('complete'))
+  source.entry.teamUnreadable = true
+  const start = vi.spyOn(claude, 'start')
+  expect(await call(native.team, sessionId, a)).toEqual({ reason: 'storage' })
+  expect(await call(native.teamLaunch, launch, a)).toEqual({ reason: 'storage' })
+  expect(start).not.toHaveBeenCalled()
+})

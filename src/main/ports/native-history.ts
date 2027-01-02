@@ -33,6 +33,7 @@ export const nativeHistoryEntry = v.strictObject({
   draft: v.optional(v.fallback(v.optional(savedDraft), undefined)),
   title: v.optional(name),
   parentLink: v.optional(parentLink),
+  /** Nur zum Lesen der Zwischenfassung von #30. Neue Belege liegen neben dem Journal. */
   failedTeam: v.optional(v.array(teamMemberSchema)),
   /** Eine Idee vom Handy (remote-control/20); ungültig ist der Chat ein gewöhnlicher. */
   idea: v.optional(v.fallback(v.optional(nativeIdea), undefined)),
@@ -56,6 +57,8 @@ export const nativeHistoryEntry = v.strictObject({
   compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
 export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry> & {
+  /** Ein beschädigter Startbeleg sperrt nur Teamstarts, nicht den Verlauf. */
+  teamUnreadable?: true
   /** Nur im Hauptprozess. Die Vergleichsbelege liegen getrennt vom strengen Chatformat. */
   commandReceipts?: { commandId: string; submittedAt: number; digest: string }[]
   /** Auftrag und Absendezeit bei einem Widerspruch, bis zur nächsten erfolgreichen Sicherung.

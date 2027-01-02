@@ -41,6 +41,7 @@ export function createNativeTeam(sessions: NativeSessions) {
     )
   }
   function state(source: NativeConversation): NativeReply<TeamState> {
+    if (source.entry.teamUnreadable) return { reason: 'storage' }
     const all = sessions.relations(source.entry.environment)
     if ('reason' in all) return all
     const members: TeamState['members'] = []
