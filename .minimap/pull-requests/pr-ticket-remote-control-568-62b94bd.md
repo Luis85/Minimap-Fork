@@ -79,8 +79,8 @@ flowchart LR
 
 - [x] `npm run typecheck`, `npm run quality:change`, `npm run quality:static`
 - [x] Alle Regeltests: 1879 grün
-- [x] Betroffene Unit-Tests: 40595 grün, 88 rot; die roten Dateien einzeln auf `main` mit denselben roten Fällen (Git und Rechte dieser Maschine)
-- [ ] `npm run check:push`: alles grün bis auf oxlint über alle Dateien, das hier am Speicher abbricht; allein lief es vor dem letzten Merge von `main` grün, seitdem über die geänderten Dateien ohne Befund
+- [x] Betroffene Unit-Tests: 40595 grün, 88 rot; die roten Dateien einzeln auf `main` mit denselben roten Fällen (Git und Rechte dieser Maschine); gelaufen vor dem Merge von `main`, danach die berührten Tests
+- [x] `npm run check:push`
 - [ ] `node tests/e2e/run.mjs --affected`: nicht lokal, läuft in der CI
 - [ ] `Entwurf grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
