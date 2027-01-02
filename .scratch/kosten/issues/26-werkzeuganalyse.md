@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 26: Werkzeugaufrufe und Laufzeiten im Zeitverlauf auswerten
 
 **What to build:** In Kosten und Analyse die Aufrufe von Minimap, anderen MCP-Servern und weiteren Werkzeugen aus vorhandenen lokalen Sessiondaten vergleichen.
@@ -14,18 +18,24 @@ Plan: [Werkzeuganalyse](../specs/werkzeuganalyse.md)
 
 ## Abnahmekriterien
 
-- [ ] Transkript und nativer Verlauf liefern Tageswerte je Session und Werkzeug. Wiederholte Ereignisse und dieselbe Claude-Session zählen einmal.
+- [x] Transkript und nativer Verlauf liefern Tageswerte je Session und Werkzeug. Wiederholte Ereignisse und dieselbe Claude-Session zählen einmal.
   - Prüfung: critical · Transkript, native Ereignisse und Kostenansicht mit überlappenden Quellen · manual
-- [ ] Die Ansicht unterscheidet Minimap, sonstige MCP-Werkzeuge und weitere Werkzeuge. Zeitraum und Session grenzen die Auswertung ein.
+  - Beleg: test · usage-metrics.test.ts, native-tool-stats.test.ts und routes/costs.test.ts bestanden · 8fec3bc7c6
+- [x] Die Ansicht unterscheidet Minimap, sonstige MCP-Werkzeuge und weitere Werkzeuge. Zeitraum und Session grenzen die Auswertung ein.
   - Prüfung: standard · Dashboard mit mehreren Tagen, Sessions und Werkzeugen · manual
-- [ ] Fehlerquote und mittlere Dauer verwenden nur bekannte Ergebnisse beziehungsweise gemessene Zeiten. Fehlende Daten bleiben sichtbar.
+  - Beleg: test · CostsPage.test.ts und kosten-ueberblicken.e2e.mjs bestanden · 8fec3bc7c6
+- [x] Fehlerquote und mittlere Dauer verwenden nur bekannte Ergebnisse beziehungsweise gemessene Zeiten. Fehlende Daten bleiben sichtbar.
   - Prüfung: critical · Teilsummen mit unterschiedlichen Fallzahlen und unbekannten Ergebnissen · manual
-- [ ] Die neuen Messwerte enthalten keine Inhalte und gelangen nicht in die Teamdatei.
+  - Beleg: test · tool-analysis.node.test.ts bestanden · 8fec3bc7c6
+- [x] Die neuen Messwerte enthalten keine Inhalte und gelangen nicht in die Teamdatei.
   - Prüfung: critical · Fixture mit Eingabe und Ausgabe, Vertrag und Team-Momentaufnahme · manual
-- [ ] Die in der Umgebung ausgeschaltete Detailaufzeichnung beginnt erst nach Freigabe. Sie maskiert Eingaben und Ergebnisse, zeigt sie je Aufruf und löscht sie nach sieben Tagen oder beim Ausschalten.
+  - Beleg: test · team-snapshot.test.ts, usage-metrics.test.ts und native-tool-stats.test.ts bestanden · 8fec3bc7c6
+- [x] Die in der Umgebung ausgeschaltete Detailaufzeichnung beginnt erst nach Freigabe. Sie maskiert Eingaben und Ergebnisse, zeigt sie je Aufruf und löscht sie nach sieben Tagen oder beim Ausschalten.
   - Prüfung: critical · Freigabe, Maskierung, Ablauf, erneutes Einschalten während des Lesens und Anzeige in Electron · manual
-- [ ] JSON und analytics.read verwenden denselben reproduzierbaren Datensatz. Nur freigegebene Vorschauen enthalten Suchbegriff, Treffer und Einzelaufrufe. Der Zugriff bleibt an die Umgebung gebunden.
+  - Beleg: test · tool-recording.test.ts, CostsPage.test.ts, native-codex.test.ts und kosten-ueberblicken.e2e.mjs bestanden · 8fec3bc7c6
+- [x] JSON und analytics.read verwenden denselben reproduzierbaren Datensatz. Nur freigegebene Vorschauen enthalten Suchbegriff, Treffer und Einzelaufrufe. Der Zugriff bleibt an die Umgebung gebunden.
   - Prüfung: critical · Stabilität der Auswahl, echte Katalogantwort, MCP, Freigabe und Widerruf auf Folgeseiten · manual
+  - Beleg: test · tool-dataset.test.ts, analytics.test.ts, catalog-result.test.ts und kosten-ueberblicken.e2e.mjs bestanden · 8fec3bc7c6
 
 ## Comments
 
@@ -46,3 +56,9 @@ Die [erste Entwurfsprüfung mit Dashboard](https://github.com/Luis85/Minimap-For
 Die Freigabe für Agenten ist je Umgebung unabhängig von der Aufzeichnung. Der Nutzer möchte die Fakten für eigene Fragen auswerten. Automatische Erklärungen und Bewertungen sind nicht Teil des Datensatzes.
 
 [Entwurfsprüfung mit Analytics](https://github.com/Luis85/Minimap-Fork/actions/runs/53293756816), betroffene Unit-Tests (Linux, 2/2). In `owner-refusals.test.ts` fehlte `analytics.read` in den Beispieleingaben (`expected [ 'access.grant', …(263) ] to deeply equal [ 'access.grant', …(264) ]`). In `folder-data.test.ts` fehlte ein Fall für die neue Profildatei (`expected [ 'tool-details.json' ] to deeply equal []`). Beide Beispiele sind ergänzt. Alle acht Tests der beiden Dateien bestanden anschließend lokal. Der erste lokale Electron-Lauf für Eingaben und Ergebnisse lief beim Öffnen der Vorlage in eine Zeitgrenze. Die Wiederholungen einschließlich Maskierung, JSON-Export, Freigabe und Widerruf bestanden.
+
+[Entwurfsprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53298225293) für 8fec3bc7c6 bestanden.
+
+Die Kostenübersicht lief lokal in Electron mit Beispieldaten. Die lokale Schnellprüfung fand zunächst TS2307 für `electron-updater`. Die Typprüfung der Quellen bestand nach Korrektur des lokalen Abhängigkeitsverzeichnisses. Die vollständige Linux-Prüfung erfolgte in der CI. Anbieter wurden nicht mit echten Konten geprüft. Hinweise zu Aufbewahrung, Teamdateien und älteren App-Versionen stehen im [Entwurf](../specs/werkzeuganalyse.md).
+
+Im vorigen Lauf 53293756816 wurde die erste Unit-Testgruppe mit `The operation was canceled` abgebrochen. Die Wiederholung bestand vollständig. Die siebentägige Frist wurde mit einer Testuhr geprüft. `serve-core.analytics.test.ts` vergleicht CLI und MCP mit zwei getrennten Umgebungen. Die Auswertung garantiert keine vollständigen Verläufe bei fehlenden Quellen und keine lückenlose Erkennung vertraulicher Inhalte.
