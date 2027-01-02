@@ -6,15 +6,13 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
-| remote-control/570 | Die Roadmap mit Fortschritt lesen, für App und Skript gleich; Vorstufe der Ansicht am Handy. **Factory-Ziel, Vorrang** | main mit Fork #15, bis dahin auf caca558350 aufsetzen (ändert scripts/ueberblick); Ticket in Fork #43 | Linux | frei |
-| remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, src/main/app/ mit codex-1 absprechen |
-| remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main | Linux | frei |
-| testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei |
-| testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main, Ticket in Fork #43 | Linux zum Bauen, Nachweis macOS in der CI | frei |
-| testarchitektur/127 | Kein Teil der E2E-Prüfungen läuft mehr in die Zeitgrenze; hielt Lieferungen auf | main, Ticket in Fork #43 | Linux, Nachweis Windows und macOS in der CI | frei |
+| remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, aber erst nach Fork #30 (ändert src/main/app) |
+| remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main | Linux | frei, aber erst nach Fork #30 (ändert src/main/app) |
+| testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei, aber erst nach Fork #30 (ändert src/main/terminal) |
+| testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main, Ticket in Fork #43 | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
 | remote-control/568 | Eine beschädigte Belegdatei hält Aufträge mit Anhang nicht mehr dauerhaft auf | main, Ticket in Fork #43 | Linux | frei |
 | workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main, Ticket in Fork #43 | Linux | frei |
-| architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, vorher Absprache zu src/main/app/ |
+| architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | Reserve für den ersten Durchlauf |
 | kosten/14 | Abzweigungen zählen Prompts und Laufzeit richtig | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
@@ -25,7 +23,9 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| remote-control/542 | Fork #60, gebaut; CI und unabhängige Prüfung laufen | Cloud Factory |
+| remote-control/570 (Factory-Ziel) | Branch ticket/remote-control-570, seit 02.01., 08:55 UTC | Cloud Factory |
+| testarchitektur/127 | Branch ticket/testarchitektur-127, seit 02.01., 09:15 UTC | Cloud Factory |
+| remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei; Bestätigung des Architekten zu ADR 0074 und das Ja des Nutzers fehlen | Cloud Factory |
 | agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 auf a8a0534283, CI grün, von leitung frei; Ja des Nutzers fehlt | Cloud Factory |
 | CI: große Entwürfe in drei Testteilen | Fork #59 auf d152beab76, CI grün, von leitung frei; Ja des Nutzers fehlt | Cloud Factory |
@@ -45,6 +45,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 | **Factory-Ziel:** delivery-system/44 mit 25, 37, 45 | Ausarbeitung durch delivery-system |
 | remote-control/359 (vor den ersten Nutzertests) | Bau: 350 und Triage. Die Messung (Kriterien 1 und 2) ist im Ticket schon freigegeben, braucht aber echte Agentenläufe auf dem Rechner des Nutzers |
 | Beispielprofil von main für den Umzugstest | Abgleich mit dem Umzugstest in Fork #30 (Befund P3 der leitung), sonst doppelt |
+| remote-control/571 (übrige synchrone Schreiber auf langsamer Platte) | 542 und Triage |
 | performance/19 (Start blockiert gut eine Sekunde) | Triage: Vergleich mit dem Stand vor #472; passt zu architecture/121 |
 | testarchitektur/128, 129 (seltene rote Fälle unter Windows und macOS) | Triage; vor den ersten Nutzertests klären |
 | testarchitektur/115 | Triage; höher eingestuft, macht „CI grün“ unter Linux manchmal rot |
