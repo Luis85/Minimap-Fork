@@ -4,31 +4,12 @@ import * as v from 'valibot'
 import { targetOutput, checkedPaths, checkedFiles, listing } from '../file-list-schemas'
 export { MAX_CHECKED_FILES } from '../file-list-schemas'
 import type { DeleteOutcome } from '../explorer-delete'
-import { FILE_REASONS } from '../file-problem'
+import { deletePaths, deleteOutcomes, MAX_DELETED } from '../file-write-schemas'
 import { event, message, request, schemaOf } from './define'
-import { MAX_SHOWN_FOLDERS, entry, filledEntry } from './values'
+import { MAX_SHOWN_FOLDERS, entry } from './values'
 
-/** So viele Einträge löscht ein Aufruf höchstens. */
-const MAX_DELETED = 10_000
 /** Der Name der Session in „In … einfügen“; die Oberfläche kürzt ihn vorher. */
 const MAX_INSERT_TITLE = 200
-
-const deleteOutcomes = schemaOf<DeleteOutcome[]>()(
-  v.array(
-    v.variant('result', [
-      v.object({ path: v.string(), result: v.literal('deleted') }),
-      v.object({ path: v.string(), result: v.literal('gone') }),
-      v.object({ path: v.string(), result: v.literal('refused') }),
-      v.object({ path: v.string(), result: v.literal('no-trash') }),
-      v.object({
-        path: v.string(),
-        result: v.literal('failed'),
-        reason: v.picklist(FILE_REASONS),
-        leftAs: v.optional(v.string())
-      })
-    ])
-  )
-)
 
 export const explorer = {
   linkTarget: request('explorer.link-target', {
@@ -118,7 +99,7 @@ export const explorer = {
    * `permanent` in den Papierkorb. Das Ergebnis je Eintrag, in derselben Reihenfolge.
    */
   delete: request('explorer.delete', {
-    in: v.object({ paths: v.pipe(v.array(filledEntry), v.maxLength(MAX_DELETED)), permanent: v.boolean() }),
-    out: deleteOutcomes
+    in: v.object({ paths: deletePaths, permanent: v.boolean() }),
+    out: schemaOf<DeleteOutcome[]>()(deleteOutcomes)
   })
 }

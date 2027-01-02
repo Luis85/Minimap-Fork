@@ -25,20 +25,27 @@ export const localVersion = v.strictObject({
 })
 export type LocalVersion = v.InferOutput<typeof localVersion>
 
-export const historyAction = v.variant('action', [
-  v.strictObject({ action: v.literal('list'), path }),
-  v.strictObject({
-    action: v.literal('checkpoint'),
+export const historyFields = {
+  list: { path },
+  checkpoint: {
     path,
     notes,
     expected: v.exactOptional(v.nullable(id)),
     kind: v.picklist(['review', 'handoff']),
     text: versionText
-  }),
-  v.strictObject({ action: v.literal('open'), path, id }),
-  v.strictObject({ action: v.literal('name'), path, name, text: versionText }),
-  v.strictObject({ action: v.literal('restore'), path, id, current: versionText }),
-  v.strictObject({ action: v.literal('remove'), path, id })
+  },
+  open: { path, id },
+  name: { path, name, text: versionText },
+  restore: { path, id, current: versionText },
+  remove: { path, id }
+}
+export const historyAction = v.variant('action', [
+  v.strictObject({ action: v.literal('list'), ...historyFields.list }),
+  v.strictObject({ action: v.literal('checkpoint'), ...historyFields.checkpoint }),
+  v.strictObject({ action: v.literal('open'), ...historyFields.open }),
+  v.strictObject({ action: v.literal('name'), ...historyFields.name }),
+  v.strictObject({ action: v.literal('restore'), ...historyFields.restore }),
+  v.strictObject({ action: v.literal('remove'), ...historyFields.remove })
 ])
 export const historyReply = v.union([
   v.object({ entries: v.array(localVersion), text: v.exactOptional(versionText) }),
