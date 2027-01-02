@@ -11,7 +11,26 @@ const props = defineProps<{ days: ToolAnalysisRow[]; today: string; range: CostR
 const t = useMessages()
 const words = computed(() => t.value.costs.analysis)
 const trend = computed(() => toolTrend(props.days, props.today, props.range))
-const metrics = ['rate', 'average'] as const
+const plots = computed(() => {
+  const chart = trend.value
+  if (!chart) return []
+  return (['rate', 'average'] as const).map((metric) => ({
+    metric,
+    scale: metric === 'rate' ? formatShare(1) : toolDuration(chart.peak),
+    columns: chart.bars.flatMap((bar) => {
+      const height = bar[metric]
+      if (height === undefined) return []
+      const value = metric === 'rate' ? formatShare(height) : toolDuration(bar.row.average)
+      return [
+        {
+          day: bar.row.key,
+          title: [formatDay(bar.row.key, 'long'), value].join(' · '),
+          style: { '--x': bar.position, '--width': chart.width, '--height': height }
+        }
+      ]
+    })
+  }))
+})
 const figures = computed(() => {
   const { calls, failed, succeeded, timed, average, failureRate } = props.total
   return [
@@ -28,27 +47,15 @@ const figures = computed(() => {
 </script>
 
 <template>
-  <CostSumLine :figures="figures" />
+  <CostSumLine class="summary" :figures="figures" />
   <div v-if="trend" class="chart" aria-hidden="true">
-    <template v-for="metric in metrics" :key="metric">
+    <template v-for="{ metric, scale, columns } in plots" :key="metric">
       <div>
         <strong>{{ words[metric] }}</strong>
-        <span>{{ metric === 'rate' ? formatShare(1) : toolDuration(trend.peak) }}</span>
+        <span>{{ scale }}</span>
       </div>
       <div class="plot">
-        <template v-for="bar in trend.bars" :key="bar.row.key">
-          <span
-            v-if="bar[metric] !== undefined"
-            class="column"
-            :style="{ '--x': bar.position, '--width': trend.width, '--height': bar[metric] }"
-            :title="
-              [
-                formatDay(bar.row.key, 'long'),
-                metric === 'rate' ? formatShare(bar.row.failureRate ?? 0) : toolDuration(bar.row.average)
-              ].join(' · ')
-            "
-          />
-        </template>
+        <span v-for="column in columns" :key="column.day" class="column" :style="column.style" :title="column.title" />
       </div>
     </template>
     <div class="dates">
@@ -60,7 +67,7 @@ const figures = computed(() => {
 </template>
 
 <style scoped>
-.cost-sum {
+.summary {
   margin-bottom: 0;
 }
 .cost-footnote {

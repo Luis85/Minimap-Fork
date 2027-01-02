@@ -2,49 +2,45 @@
 /** Werkzeugvergleich und Tagesverlauf mit denselben Kennzahlen (kosten/26). */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { formatCount, formatDay, formatShare, shareRatio } from '../../costs/format'
+import { formatCount, formatDay, formatShare } from '../../costs/format'
 import { toolDuration, toolGroup, type ToolAnalysisRow } from '../../costs/tool-analysis'
-import CostBar from './CostBar.vue'
 import './cost-page.css'
 
 const props = defineProps<{ rows: ToolAnalysisRow[]; total?: ToolAnalysisRow; selected?: string }>()
 const emit = defineEmits<{ select: [name: string] }>()
 const t = useMessages()
 const words = computed(() => t.value.costs.analysis)
-const maxTime = computed(() => props.rows.reduce((max, row) => Math.max(max, row.average ?? 0), 0))
-const displayed = computed(() => (props.total ? [props.total, ...props.rows] : props.rows))
+const title = computed(() => (props.total ? words.value.trend : words.value.compare))
+const displayed = computed(() => {
+  const rows = props.total ? [props.total, ...props.rows] : props.rows
+  return rows.map((row) => ({
+    ...row,
+    id: row === props.total ? 'total' : row.key,
+    label: row === props.total ? t.value.costs.columns.sum : formatDay(row.key, 'long') || words.value.undated,
+    highlight: row === props.total || (!props.total && row.key === props.selected),
+    rate: row.failureRate === undefined ? t.value.costs.amount.missing : formatShare(row.failureRate),
+    elapsed: toolDuration(row.timed ? row.durationMs : undefined)
+  }))
+})
 </script>
 
 <template>
-  <div
-    class="cost-table-scroll tool-table"
-    tabindex="0"
-    role="region"
-    :aria-label="total ? words.trend : words.compare"
-  >
-    <table class="cost-table" :aria-label="total ? words.trend : words.compare">
+  <div class="cost-table-scroll tool-table" tabindex="0" role="region" :aria-label="title">
+    <table class="cost-table" :aria-label="title">
       <thead>
         <tr>
           <th scope="col">{{ total ? words.day : t.costs.columns.tool }}</th>
           <th scope="col" class="end">{{ t.costs.columns.calls }}</th>
-          <th scope="col" class="end">{{ words.succeeded }}</th>
-          <th scope="col" class="end">{{ t.costs.columns.errors }}</th>
-          <th scope="col" class="end">{{ words.unknown }}</th>
           <th scope="col" class="end">{{ words.rate }}</th>
-          <th scope="col" class="end">{{ words.timed }}</th>
           <th scope="col" class="end">{{ words.average }}</th>
           <th scope="col" class="end">{{ words.elapsed }}</th>
+          <th scope="col" class="end">{{ words.unknown }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr
-          v-for="row in displayed"
-          :key="row === total ? 'total' : row.key"
-          :class="{ highlight: row === total || (!total && row.key === selected) }"
-        >
+        <tr v-for="row in displayed" :key="row.id" :class="{ highlight: row.highlight }">
           <th scope="row">
-            <template v-if="row === total">{{ t.costs.columns.sum }}</template>
-            <template v-else-if="total">{{ row.key ? formatDay(row.key, 'long') : words.undated }}</template>
+            <template v-if="total">{{ row.label }}</template>
             <template v-else>
               <button
                 type="button"
@@ -57,20 +53,20 @@ const displayed = computed(() => (props.total ? [props.total, ...props.rows] : p
               <span class="cost-note">{{ words.groups[toolGroup(row.key)] }}</span>
             </template>
           </th>
-          <td class="end">{{ formatCount(row.calls) }}</td>
-          <td class="end">{{ formatCount(row.succeeded) }}</td>
-          <td class="end">{{ formatCount(row.failed) }}</td>
-          <td class="end">{{ formatCount(row.unknown) }}</td>
           <td class="end">
-            {{ row.failureRate === undefined ? t.costs.amount.missing : formatShare(row.failureRate) }}
-            <CostBar v-if="row !== total && row.failureRate !== undefined" :ratio="row.failureRate" />
+            {{ formatCount(row.calls) }}
+            <span class="cost-note">{{ words.succeeded }} {{ formatCount(row.succeeded) }}</span>
           </td>
-          <td class="end">{{ formatCount(row.timed) }}</td>
+          <td class="end">
+            {{ row.rate }}
+            <span class="cost-note">{{ t.costs.columns.errors }} {{ formatCount(row.failed) }}</span>
+          </td>
           <td class="end">
             {{ toolDuration(row.average) }}
-            <CostBar v-if="row !== total && row.average !== undefined" :ratio="shareRatio(row.average, maxTime)" />
+            <span class="cost-note">{{ words.timed }} {{ formatCount(row.timed) }}</span>
           </td>
-          <td class="end">{{ toolDuration(row.timed ? row.durationMs : undefined) }}</td>
+          <td class="end">{{ row.elapsed }}</td>
+          <td class="end">{{ formatCount(row.unknown) }}</td>
         </tr>
       </tbody>
     </table>
@@ -87,12 +83,10 @@ thead th {
   top: 0;
 }
 tbody th {
-  min-width: 9rem;
+  min-width: 7rem;
   padding: 6px 12px;
   font-weight: 600;
   text-align: left;
-}
-tbody tr:not(:last-child) th {
   border-bottom: 1px solid var(--line);
 }
 .highlight {
@@ -106,7 +100,13 @@ tbody tr:not(:last-child) th {
   display: block;
   font-weight: 400;
 }
-.cost-bar {
-  margin-top: 4px;
+@container cost-page (max-width: 820px) {
+  .cost-table th,
+  .cost-table td {
+    padding: 7px 6px;
+  }
+  .cost-table .cost-note {
+    white-space: normal;
+  }
 }
 </style>
