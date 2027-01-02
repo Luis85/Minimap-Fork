@@ -36,6 +36,9 @@ export function readFrontmatter<P extends { reason: string }>(
 }
 
 function profileVersion(data: Record<string, unknown>): FrontmatterProblem | undefined {
+  // Ein unbekanntes Bild darf weder den Agenten noch seinen Rollentext ausblenden.
+  // Nur beim Lesen der Datei übergehen, beim Schreiben gilt das strenge Feldschema.
+  if (!v.is(agentProfileSchema.entries.avatar, data['avatar'])) delete data['avatar']
   const version = data['schema_version']
   if (version === 1) return data['provider'] === 'mailbox' ? { reason: 'invalid-fields' } : undefined
   if (version !== 2) return { reason: 'unsupported-version' }

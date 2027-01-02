@@ -1,8 +1,11 @@
 // Agenten unter „Einstellungen“ (remote-control/81): anlegen, ändern, freigeben.
+import { jpegAvatar } from '@tests/fakes/avatar'
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import * as images from '@src/renderer/src/agent-avatars/image'
+import { deferred } from '@tests/support/deferred'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, openTab, pairedPage, settle, stubResize } from './phone-page'
+import { button, click, narrow, openTab, pairedPage, settle, stubResize } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 const project = crypto.randomUUID()
@@ -17,6 +20,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -135,4 +139,61 @@ it('zeigt ohne beide Rechte die Angaben, ändert aber nichts', async () => {
   const page = await openAgent()
   expect(page.get('fieldset').attributes('disabled')).toBeDefined()
   expect(page.findAll('button').map((item) => item.text())).not.toContain('Speichern')
+})
+
+it('zeigt das Profilbild in der Liste und speichert die neue Auswahl am selben Agenten', async () => {
+  computer.inbox.team[0]!.team!.agents[0]!.avatar = 'nova'
+  computer.inbox.agents.get(project + '/reviewer')!.fields.avatar = 'nova'
+  const page = await agents()
+  const row = page.get('.view [data-slot=row]')
+  expect(row.find('.agent-portrait .preset').exists()).toBe(true)
+  await row.trigger('click')
+  await settle()
+  await page.get('button[aria-label="Echo"]').trigger('click')
+  await click(page, 'Speichern')
+  expect(orders()).toMatchObject([
+    { kind: 'save', write: { kind: 'edit', id: 'reviewer', fields: { avatar: 'echo' } } }
+  ])
+})
+
+it('lässt sich vom Profilbild auf die Initialen zurückstellen', async () => {
+  computer.inbox.agents.get(project + '/reviewer')!.fields.avatar = 'nova'
+  const page = await openAgent()
+  await page.get('button[aria-label="Initialen"]').trigger('click')
+  await click(page, 'Speichern')
+  expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { name: 'Reviewer' } } }])
+  expect(orders()[0]).not.toHaveProperty('write.fields.avatar')
+  expect(orders()[0]).toHaveProperty('write.fields.removeAvatar', true)
+})
+
+it('sperrt Speichern während der Bildverarbeitung und übernimmt dann das fertige Bild', async () => {
+  const conversion = deferred<string>()
+  vi.spyOn(images, 'makeAvatar').mockReturnValueOnce(conversion.promise)
+  const page = await openAgent()
+  await field(page, 'Beschreibung').setValue('Prüft gründlich')
+  const input = page.get('.avatar-choice input[type=file]')
+  const file = new File(['bild'], 'bild.png', { type: 'image/png' })
+  Object.defineProperty(input.element, 'files', { value: [file] })
+  await input.trigger('change')
+  expect(button(page, 'Speichern').attributes('disabled')).toBeDefined()
+  await click(page, 'Speichern')
+  expect(orders()).toEqual([])
+  const avatar = jpegAvatar
+  conversion.resolve(avatar)
+  await settle()
+  await click(page, 'Speichern')
+  expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { avatar } } }])
+})
+
+it.each(['unverändert', 'Initialen', 'Motiv'])('speichert ein Profil ohne lesbares Bild: %s', async (choice) => {
+  const page = await openAgent()
+  if (choice === 'unverändert') await field(page, 'Beschreibung').setValue('Prüft gründlich')
+  else await page.get('button[aria-label="Initialen"]').trigger('click')
+  if (choice === 'Motiv') await page.get('button[aria-label="Echo"]').trigger('click')
+  await click(page, 'Speichern')
+  expect(orders()).toHaveLength(1)
+  if (choice === 'Initialen') expect(orders()[0]).toHaveProperty('write.fields.removeAvatar', true)
+  else expect(orders()[0]).not.toHaveProperty('write.fields.removeAvatar')
+  if (choice === 'Motiv') expect(orders()[0]).toHaveProperty('write.fields.avatar', 'echo')
+  else expect(orders()[0]).not.toHaveProperty('write.fields.avatar')
 })

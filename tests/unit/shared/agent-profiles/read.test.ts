@@ -62,3 +62,28 @@ describe('listProfiles', () => {
     expect(missing.mock.calls).toEqual([['weg.md']])
   })
 })
+
+describe.each([1, 2])('Bilder in Profilen der Version %i', (version) => {
+  const source = (avatar: string) => `---
+schema_version: ${version}
+id: reviewer
+name: Prüfung
+avatar: ${avatar}
+provider: codex
+activation: manual
+allowed_targets: [human:owner]
+capability_profile: read-only
+---
+Rolle bleibt erhalten.`
+  it.each(['https://example.org/foto.jpg', '', 'neues-motiv', 'data:image/jpeg;base64,/9j/2Q=='])(
+    'liest den Agenten ohne unbekanntes Bild „%s“',
+    (avatar) => {
+      const result = readProfile(source(avatar))
+      expect(result).toMatchObject({ id: 'reviewer', body: 'Rolle bleibt erhalten.' })
+      expect(result).not.toHaveProperty('avatar')
+    }
+  )
+  it('übernimmt bekannte Bilder', () => {
+    expect(readProfile(source('echo'))).toMatchObject({ avatar: 'echo' })
+  })
+})

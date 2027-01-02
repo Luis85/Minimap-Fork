@@ -23,6 +23,9 @@ const profileModelSchema = v.union([
 
 export const profileFieldsSchema = v.strictObject({
   name: agentProfileSchema.entries.name,
+  avatar: agentProfileSchema.entries.avatar,
+  /** Nur die ausdrückliche Wahl „Initialen“ entfernt ein vorhandenes Bild, auch ein noch unbekanntes. */
+  removeAvatar: v.optional(v.boolean()),
   provider: v.optional(v.picklist(profileProviders)),
   capabilities: agentProfileSchema.entries.capabilities,
   description: v.pipe(v.string(), v.maxLength(1_000)),

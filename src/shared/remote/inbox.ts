@@ -3,6 +3,7 @@
  * des Handys kann anders gehen.
  */
 import * as v from 'valibot'
+import { remoteAvatar } from './avatars'
 import {
   inboxContact,
   inboxGlance,
@@ -14,6 +15,7 @@ import {
   type InboxGlance
 } from '../inbox-view'
 
+const contact = v.object({ ...inboxContact.entries, avatar: v.exactOptional(remoteAvatar) })
 export const inboxSearchPath = '/inbox-search/'
 const uuid = v.pipe(v.string(), v.uuid())
 const ago = v.pipe(v.number(), v.minValue(0))
@@ -37,9 +39,9 @@ export const remoteInboxList = v.object({
       id: v.string(),
       name: v.string(),
       agentChats: v.exactOptional(v.literal(true)),
-      contacts: v.optional(v.array(inboxContact)),
+      contacts: v.optional(v.array(contact)),
       /** Deaktivierte Agenten: Sie behalten ihre Sessions (535). */
-      resting: v.exactOptional(v.array(inboxContact)),
+      resting: v.exactOptional(v.array(contact)),
       /** Die anderen offenen Arbeitskopien mit derselben Inbox (`RemoteProject`). */
       copies: v.exactOptional(v.array(v.string()))
     })
@@ -55,7 +57,7 @@ const remoteInboxChat = v.object({
   earlier: v.number(),
   orders: v.array(inboxOrder),
   halt: v.exactOptional(inboxHalt),
-  contacts: v.array(inboxContact)
+  contacts: v.array(contact)
 })
 export type RemoteInboxChat = v.InferOutput<typeof remoteInboxChat>
 export const remoteInboxAnswer = v.union([remoteInboxChat, v.object({ reason: v.literal('unavailable') })])

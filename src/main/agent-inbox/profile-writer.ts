@@ -37,6 +37,8 @@ function headFor(
     schema_version: previous['schema_version'] ?? (fields.provider ? 2 : 1),
     id,
     name: fields.name,
+    // Das Formular kennt nicht jedes Motiv einer neueren Fassung. Weglassen lässt den Originalwert stehen.
+    avatar: fields.removeAvatar ? undefined : (fields.avatar ?? previous['avatar']),
     description: fields.description,
     provider,
     capabilities: fields.capabilities ?? previous['capabilities'],

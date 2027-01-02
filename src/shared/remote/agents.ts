@@ -1,5 +1,6 @@
 /** Die Agenten der offenen Projekte auf dem Handy (remote-control/81): lesen, anlegen, ändern und freigeben. */
 import * as v from 'valibot'
+import { remoteAvatar } from './avatars'
 import { agentGlance, agentRefusals, agentReview, agentTemplate } from '../agent-editing'
 import { profileFieldsSchema, profileWriteSchema } from '../agent-inbox/profile-edit'
 import { profileIdSchema } from '../agent-profiles/model'
@@ -14,7 +15,11 @@ export const remoteAgentProjects = v.array(
     name: v.string(),
     /** Fehlt, wenn sich die Agenten gerade nicht lesen ließen. */
     team: v.optional(
-      v.object({ agents: v.array(agentGlance), broken: v.array(v.string()), templates: v.array(agentTemplate) })
+      v.object({
+        agents: v.array(v.object({ ...agentGlance.entries, avatar: v.optional(remoteAvatar) })),
+        broken: v.array(v.string()),
+        templates: v.array(agentTemplate)
+      })
     )
   })
 )
@@ -23,7 +28,7 @@ export type RemoteAgentProject = v.InferOutput<typeof remoteAgentProjects>[numbe
 const reasons = v.picklist([...agentRefusals, 'unavailable'])
 const remoteAgent = v.object({
   version: v.string(),
-  fields: profileFieldsSchema,
+  fields: v.strictObject({ ...profileFieldsSchema.entries, avatar: v.optional(remoteAvatar) }),
   review: v.optional(agentReview)
 })
 export type RemoteAgent = v.InferOutput<typeof remoteAgent>

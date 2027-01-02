@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
 import type { AgentProfile } from '@src/shared/agent-profiles/model'
 import InboxProfileDialogs from '@src/renderer/src/components/agent-inbox/InboxProfileDialogs.vue'
+import { useInboxViewStore } from '@src/renderer/src/stores/inbox-view'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -44,7 +45,7 @@ function show(initial: 'list' | 'new', overrides = {}, attach = false) {
   })
   mounted = wrapper
   useInboxStore(pinia).snapshot = snapshot
-  return { wrapper, api }
+  return { wrapper, api, pinia }
 }
 
 afterEach(() => {
@@ -163,4 +164,121 @@ it('fragt beim Speichern mit `full` an Ort und Stelle nach und schreibt erst nac
   expect(api.inbox.saveProfile).toHaveBeenCalledWith(
     expect.objectContaining({ fields: expect.objectContaining({ capabilityProfile: 'full' }) })
   )
+})
+
+it('übergibt das gewählte Bild aus einem neuen Profil an Vorschau und Speicherung', async () => {
+  const { wrapper, api } = show('new')
+  await wrapper.get('[name=agent-name]').setValue('Bau')
+  await wrapper.get('form').trigger('submit')
+  const picker = wrapper.getComponent({ name: 'AgentAvatarPicker' })
+  expect(picker.props()).toMatchObject({ language: 'de', name: 'Bau' })
+  expect(wrapper.get<HTMLSelectElement>('[name=agent-symbol]').element.value).toBe('')
+  picker.vm.$emit('change', 'nova')
+  await flushPromises()
+  expect(wrapper.find('[name=agent-symbol]').exists()).toBe(false)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  const command = expect.objectContaining({ fields: expect.objectContaining({ avatar: 'nova' }) })
+  expect(api.inbox.previewProfile).toHaveBeenCalledWith(command)
+  expect(api.inbox.saveProfile).toHaveBeenCalledWith(command)
+})
+
+it('zeigt das Profilbild in der Liste und entfernt es beim Bearbeiten ohne leeres Feld', async () => {
+  const pictured = { ...profile, avatar: 'echo' }
+  const saveProfile = vi.fn().mockResolvedValue({ ok: true, id: profile.id })
+  const { wrapper, pinia } = show('list', {
+    saveProfile,
+    openProfile: vi.fn().mockResolvedValue({ ok: true, profile: pictured, version: 'gelesen' })
+  })
+  useInboxStore(pinia).snapshot = { ...snapshot, profiles: [pictured] }
+  await flushPromises()
+  expect(wrapper.getComponent({ name: 'AvatarImage' }).props('avatar')).toBe('echo')
+  await wrapper.get('.agent-row button').trigger('click')
+  await flushPromises()
+  const picker = wrapper.getComponent({ name: 'AgentAvatarPicker' })
+  expect(picker.props('avatar')).toBe('echo')
+  picker.vm.$emit('change', undefined)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(saveProfile).toHaveBeenCalledOnce()
+  expect(saveProfile.mock.calls[0]![0].fields).not.toHaveProperty('avatar')
+  expect(saveProfile.mock.calls[0]![0].fields.removeAvatar).toBe(true)
+})
+
+it('zeigt Initialen ohne Bild und behält gespeicherte Symbole', async () => {
+  const { wrapper, pinia } = show('list')
+  await flushPromises()
+  expect(wrapper.get('.agent-mark').text()).toBe('T')
+  useInboxViewStore(pinia).configure({ marks: { tester: { symbol: '□', accent: 'neutral' } } })
+  await flushPromises()
+  expect(wrapper.get('.agent-mark').text()).toBe('□')
+})
+
+it('sperrt Vorschau und Absenden während der Bildverarbeitung und die Bildwahl beim Speichern', async () => {
+  let finish!: () => void
+  const saving = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const saveProfile = vi.fn(async () => {
+    await saving
+    return { ok: true, id: 'bau' }
+  })
+  const { wrapper, api } = show('new', { saveProfile })
+  await wrapper.get('[name=agent-name]').setValue('Bau')
+  await wrapper.get('form').trigger('submit')
+  const picker = wrapper.getComponent({ name: 'AgentAvatarPicker' })
+  picker.vm.$emit('busy', true)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.get('[type=submit]').attributes('disabled')).toBeDefined()
+  expect(wrapper.find('.body > details').exists()).toBe(false)
+  expect(api.inbox.previewProfile).not.toHaveBeenCalled()
+  expect(saveProfile).not.toHaveBeenCalled()
+
+  picker.vm.$emit('busy', false)
+  picker.vm.$emit('change', 'nova')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(saveProfile).toHaveBeenCalledOnce()
+  expect(picker.props('disabled')).toBe(true)
+  finish()
+  await flushPromises()
+  expect(picker.props('disabled')).toBe(false)
+})
+
+it('zeigt das gespeicherte Symbol in der Bildvorschau und markiert Initialen erst nach dem Zurücksetzen', async () => {
+  const { wrapper, pinia } = show('list')
+  useInboxViewStore(pinia).configure({ marks: { tester: { symbol: '□', accent: 'neutral' } } })
+  await flushPromises()
+  await wrapper.get('.agent-row button').trigger('click')
+  await flushPromises()
+  const initials = wrapper.get('button[aria-label="Initialen"]')
+  const symbol = wrapper.get<HTMLSelectElement>('[name=agent-symbol]')
+  expect(initials.attributes('aria-pressed')).toBe('false')
+  expect(wrapper.get('.avatar-preview').text()).toBe('□')
+  await symbol.setValue('◇')
+  expect(wrapper.get('.avatar-preview').text()).toBe('◇')
+  await initials.trigger('click')
+  expect(symbol.element.value).toBe('')
+  expect(initials.attributes('aria-pressed')).toBe('true')
+  expect(wrapper.get('.avatar-preview').text()).toBe('T')
+})
+
+it.each(['unverändert', 'Initialen', 'Motiv'])('speichert ein Profil ohne lesbares Bild: %s', async (choice) => {
+  const saveProfile = vi.fn().mockResolvedValue({ ok: true, id: profile.id })
+  const { wrapper } = show('list', { saveProfile })
+  await flushPromises()
+  await wrapper.get('.agent-row button').trigger('click')
+  await flushPromises()
+  await wrapper.get('input[autofocus]').setValue('Prüfer')
+  if (choice !== 'unverändert') await wrapper.get('button[aria-label="Initialen"]').trigger('click')
+  if (choice === 'Motiv') await wrapper.get('button[aria-label="Echo"]').trigger('click')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(saveProfile).toHaveBeenCalledOnce()
+  const { fields } = saveProfile.mock.calls[0]![0]
+  if (choice === 'Initialen') expect(fields.removeAvatar).toBe(true)
+  else expect(fields).not.toHaveProperty('removeAvatar')
+  if (choice === 'Motiv') expect(fields.avatar).toBe('echo')
+  else expect(fields).not.toHaveProperty('avatar')
 })

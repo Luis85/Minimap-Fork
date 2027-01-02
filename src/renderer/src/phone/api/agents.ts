@@ -11,6 +11,7 @@ import {
   type RemoteAgentOrder,
   type RemoteAgentProject
 } from '../../../../shared/remote/agents'
+import { avatarsFor } from './avatars'
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
@@ -25,7 +26,11 @@ export async function readAgent(
   id: string,
   left: AbortSignal
 ): Promise<RemoteAgentAnswer | Unread> {
-  return read(remoteAgentAnswer, await patient(() => send(agentPath(project, id), undefined, left)))
+  const fill = avatarsFor(send, 'agents')
+  const agent = read(remoteAgentAnswer, await patient(() => send(agentPath(project, id), undefined, left)))
+  // Ohne das Bild würde die nächste Änderung es unbemerkt löschen.
+  if ('fields' in agent && !(await fill([agent.fields]))) return { reason: 'failed' }
+  return agent
 }
 
 /** `right`: Das Gerät darf das nicht (mehr). */

@@ -1,5 +1,8 @@
 /** Ein beschäftigter Rechner ist nicht weg (remote-control/373). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { jpegAvatar } from '@tests/fakes/avatar'
+import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
+import { readAgent } from '@src/renderer/src/phone/api/agents'
 import { createConnection } from '@src/renderer/src/phone/composables/use-connection'
 
 const late = () => Promise.reject(new DOMException('Zu spät', 'TimeoutError'))
@@ -66,4 +69,27 @@ it('hält sie sofort für gestört, wenn die Anfrage abreißt statt zu spät zu 
   timeout = new AbortController().signal
   expect(await connection.send('/chat/a')).toEqual({ reason: 'offline' })
   expect(connection.cut.value).toBe(true)
+})
+
+it.each(['Abmelden', 'Entzug'])('vergisst Bilder bei %s auch bei erneuter Kopplung derselben Seite', async (how) => {
+  const connection = createConnection('/')
+  const hash = 'a'.repeat(64)
+  const fields = { ...editableProfile(), name: 'Ada', avatar: hash }
+  const photos = vi.fn(() => Response.json({ [hash]: jpegAvatar }))
+  vi.stubGlobal('fetch', async (path: string) => {
+    if (path === '/pair') return new Response('zugang')
+    if (path.startsWith('/agent/')) return Response.json({ version: 'v1', fields })
+    if (path.startsWith('/avatars/')) return photos()
+    return new Response('', { status: 401 })
+  })
+  const read = () => readAgent(connection.send, 'p', 'ada', new AbortController().signal)
+  await connection.pair('123456')
+  await read()
+  await read()
+  expect(photos).toHaveBeenCalledOnce()
+  if (how === 'Abmelden') connection.leave()
+  else await connection.send('/inbox')
+  await connection.pair('567890')
+  expect(await read()).toMatchObject({ fields: { avatar: jpegAvatar } })
+  expect(photos).toHaveBeenCalledTimes(2)
 })

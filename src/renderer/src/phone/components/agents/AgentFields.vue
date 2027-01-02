@@ -9,6 +9,8 @@ import { profileProviders } from '../../../../../shared/agent-profiles/model'
 import { modelAliases } from '../../../../../shared/new-session'
 import { shownModel, toggled, withProvider, type AgentDraft } from '../../agents/agent-fields'
 import { useRemoteText } from '../../composables/use-remote-text'
+import AgentAvatarPicker from '../../../agent-avatars/AgentAvatarPicker.vue'
+import { currentLanguage } from '../../../composables/use-i18n'
 import AbilityField from './AbilityField.vue'
 import FormField from '../ui/FormField.vue'
 import SelectField from '../ui/SelectField.vue'
@@ -24,7 +26,14 @@ const props = defineProps<{
   /** Was nach einem Versuch nicht stimmt, je Feld. */
   errors: { name?: string | undefined; prompt?: string | undefined }
 }>()
-const emit = defineEmits<{ write: [part: Partial<InboxProfileFields>]; template: [id: string] }>()
+const emit = defineEmits<{
+  write: [part: Partial<InboxProfileFields>]
+  template: [id: string]
+  avatarBusy: [busy: boolean]
+}>()
+function changeAvatar(avatar: string | undefined) {
+  if (!props.locked) emit('write', { avatar, removeAvatar: avatar === undefined ? true : undefined })
+}
 const t = useRemoteText()
 const fields = computed(() => props.draft.fields)
 const provider = computed(() => fields.value.provider ?? 'claude-code')
@@ -81,6 +90,14 @@ watch(
         @input="emit('write', { name: ($event.target as HTMLInputElement).value })"
       />
     </FormField>
+    <AgentAvatarPicker
+      :name="fields.name"
+      :avatar="fields.avatar"
+      :language="currentLanguage()"
+      :disabled="locked"
+      @busy="emit('avatarBusy', $event)"
+      @change="changeAvatar"
+    />
     <FormField :label="words.description">
       <input
         type="text"

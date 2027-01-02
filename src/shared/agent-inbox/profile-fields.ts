@@ -43,6 +43,7 @@ export function editableProfile(profile?: AgentProfile, repairId?: string): Inbo
     provider: profile.provider ?? 'claude-code',
     capabilities: profile.capabilities ?? [],
     name: profile.name,
+    ...(profile.avatar && { avatar: profile.avatar }),
     description: profile.description ?? '',
     body: profile.body ?? '',
     model: namesOwnModels(profile.provider) ? (profile.model ?? 'default') : modelChoice(profile.model),

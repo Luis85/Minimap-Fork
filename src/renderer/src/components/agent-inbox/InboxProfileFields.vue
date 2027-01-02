@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { agentSymbols, agentAccents, type InboxMark } from '../../../../shared/agent-inbox/view-memory'
+import type { InboxMark } from '../../../../shared/agent-inbox/view-memory'
 import { inboxActivations, type InboxProfileFields } from '../../../../shared/agent-inbox/profile-edit'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
 import { providerLimits } from '../../agent-inbox/profiles'
 import { offeredCapabilities } from '../../../../shared/agent-inbox/profile-fields'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 
+import InboxProfileSymbol from './InboxProfileSymbol.vue'
+import AgentAvatarPicker from '../../agent-avatars/AgentAvatarPicker.vue'
+import { currentLanguage } from '../../composables/use-i18n'
 import InboxOllamaModel from './InboxOllamaModel.vue'
 import InboxProfileRuntime from './InboxProfileRuntime.vue'
-const props = defineProps<{ id: string; targets: { value: string; label: string }[]; templates: SessionTemplate[] }>()
+const emit = defineEmits<{ avatarBusy: [busy: boolean] }>()
+const props = defineProps<{
+  busy: boolean
+  id: string
+  targets: { value: string; label: string }[]
+  templates: SessionTemplate[]
+}>()
 const fields = defineModel<InboxProfileFields>({ required: true })
 const t = useInboxProfileMessages()
-const mark = defineModel<InboxMark>('mark', { required: true })
+const mark = defineModel<InboxMark | null>('mark', { required: true })
 const strategy = ref<'me' | 'selected' | 'all'>(
   fields.value.allowedTargets.length === 1 && fields.value.allowedTargets[0] === 'human:owner' ? 'me' : 'selected'
 )
@@ -29,6 +38,16 @@ watch(
   { immediate: true }
 )
 const abilities = ref((fields.value.capabilities ?? []).join(', '))
+function changeAvatar(avatar: string | undefined) {
+  if (avatar === undefined) {
+    delete fields.value.avatar
+    fields.value.removeAvatar = true
+    mark.value = null
+  } else {
+    delete fields.value.removeAvatar
+    fields.value.avatar = avatar
+  }
+}
 function capabilities() {
   fields.value.capabilities = Array.from(new Set(abilities.value.split(/[,\s]+/).filter(Boolean)))
 }
@@ -50,6 +69,15 @@ function changeTargets() {
         <input class="id" :value="id" type="text" readonly />
       </label>
     </div>
+    <AgentAvatarPicker
+      :name="fields.name"
+      :avatar="fields.avatar"
+      :symbol="mark?.symbol"
+      :language="currentLanguage()"
+      :disabled="busy"
+      @busy="emit('avatarBusy', $event)"
+      @change="changeAvatar"
+    />
     <label class="field">
       <span class="caption">{{ t.inboxProfile.description }}</span>
       <input v-model="fields.description" type="text" maxlength="1000" />
@@ -58,20 +86,7 @@ function changeTargets() {
       ><span class="caption">{{ t.inboxProfile.abilities }}</span
       ><input type="text" v-model="abilities" @input="capabilities"
     /></label>
-    <div class="pair">
-      <label class="field"
-        ><span class="caption">{{ t.inboxProfile.symbol }}</span>
-        <select v-model="mark.symbol">
-          <option v-for="symbol in agentSymbols" :key="symbol" :value="symbol">{{ symbol }}</option>
-        </select>
-      </label>
-      <label class="field"
-        ><span class="caption">{{ t.inboxProfile.color }}</span>
-        <select v-model="mark.accent">
-          <option v-for="key in agentAccents" :key="key" :value="key">{{ t.inboxProfile.accent[key] }}</option>
-        </select>
-      </label>
-    </div>
+    <InboxProfileSymbol v-if="!fields.avatar" v-model="mark" class="pair" />
     <label class="field"
       ><span class="caption">{{ t.inboxProfile.provider }}</span>
       <select v-model="fields.provider" @change="fields.model = 'default'">

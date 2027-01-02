@@ -144,7 +144,9 @@ function shortcut(event: KeyboardEvent) {
                 :disabled="busy || (profile.provider !== 'mailbox' && profile.activation === 'disabled')"
               />
               <span
-                ><InboxAgentMark :id="profile.id" :mailbox="profile.provider === 'mailbox'" />{{ profile.name }}</span
+                ><InboxAgentMark :person="profile" :id="profile.id" :mailbox="profile.provider === 'mailbox'" />{{
+                  profile.name
+                }}</span
               >
               <small>{{
                 profile.provider === 'mailbox' ? t.inbox.view.mailbox : t.inbox.involvement[profile.activation]

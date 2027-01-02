@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxAgentMark from './InboxAgentMark.vue'
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import {
@@ -19,7 +20,12 @@ const t = useInboxProfileMessages()
 <template>
   <ul class="agent-list compact-list">
     <li v-for="profile in profiles" :key="profile.id" class="agent-row">
-      <span class="name">{{ profile.name }} <span class="id">{{ profile.id }}</span></span>
+      <span class="name"
+        ><InboxAgentMark :id="profile.id" :mailbox="profile.provider === 'mailbox'" :person="profile" />{{
+          profile.name
+        }}
+        <span class="id">{{ profile.id }}</span></span
+      >
       <span class="facts">
         <span v-if="profile.description">{{ profile.description }}</span>
         <span :class="{ 'fact-separator': profile.description }">{{

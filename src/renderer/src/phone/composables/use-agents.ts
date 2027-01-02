@@ -2,7 +2,7 @@
 import { reactive, ref, shallowRef } from 'vue'
 import type { RemoteAgentProject } from '../../../../shared/remote/agents'
 import type { AgentDraft } from '../agents/agent-fields'
-import { listAgents } from '../api/agents'
+import { listAgentsWithPhotos } from './use-contact-avatars'
 import type { AgentPlace } from '../route'
 import { useConnection } from './use-connection'
 import { useRepeat } from './use-repeat'
@@ -28,7 +28,7 @@ export function useAgents(wanted: () => boolean) {
     active,
     () => EVERY_MS,
     async () => {
-      const read = await listAgents(send)
+      const read = await listAgentsWithPhotos(send)
       if (!active()) return
       failed.value = 'reason' in read
       if (!('reason' in read)) projects.value = read

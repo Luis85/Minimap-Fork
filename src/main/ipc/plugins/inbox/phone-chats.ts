@@ -107,6 +107,7 @@ function messageOf(message: InboxMessage, nameOf: (address: string) => string, o
     at: Date.parse(createdAt),
     body: startOf(body, BODY),
     ...(from !== INBOX_OWNER && { from: nameOf(from) }),
+    ...(from.startsWith('agent:') && { fromAddress: from }),
     ...(body.length > BODY && { cut: true as const }),
     ...(open && {
       asks: {

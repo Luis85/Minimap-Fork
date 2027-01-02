@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxAgentMark from './InboxAgentMark.vue'
 import { computed } from 'vue'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 import type { Member } from '../../agent-inbox/team'
@@ -23,11 +24,16 @@ const editable = computed(() => !props.matrix && !row.value.existing)
   <section :data-member="row.id">
     <label v-if="!matrix" class="member">
       <input type="checkbox" v-model="row.chosen" :disabled="disabled" />
-      <strong>{{ row.fields.name || row.id }}</strong>
+      <strong
+        ><InboxAgentMark :id="row.id" :mailbox="row.fields.provider === 'mailbox'" :person="row.fields" />{{
+          row.fields.name || row.id
+        }}</strong
+      >
       <span v-if="locked">{{ label }}</span>
     </label>
     <details v-if="row.chosen" :open="expanded">
       <summary>
+        <InboxAgentMark v-if="matrix" :id="row.id" :mailbox="row.fields.provider === 'mailbox'" :person="row.fields" />
         {{ matrix ? row.fields.name : '@' + row.id }} · {{ count }}
         <span v-if="blocked" class="warning">{{ words.deadEnd }}</span>
       </summary>

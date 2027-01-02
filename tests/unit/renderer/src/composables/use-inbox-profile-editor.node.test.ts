@@ -70,6 +70,7 @@ describe('useInboxProfileEditor: Agentenprofile anlegen und bearbeiten (infrastr
     const { editor, services } = setup()
     editor.fields.value.name = 'Bau'
     await editor.save()
+    editor.mark.value = { symbol: '◇', accent: 'neutral' }
     services.preview.mockResolvedValueOnce({ ok: true, id: 'bau', markdown: '---', approval })
     await editor.save()
     expect(editor.review.value).toBe(true)

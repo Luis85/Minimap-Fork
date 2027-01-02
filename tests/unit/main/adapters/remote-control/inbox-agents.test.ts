@@ -1,4 +1,6 @@
 // Wer Inbox und Agenten am Server lesen und ändern darf (remote-control/80, 81), geprüft mit gültigem Zugang.
+import { jpegAvatar } from '@tests/fakes/avatar'
+import { createHash } from 'node:crypto'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { RemoteAgents, RemoteInbox } from '@src/main/ports/remote-control'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
@@ -136,4 +138,50 @@ it('überspringt die Suche bei fehlendem Projekt oder ungültigem Suchtext', asy
     expect((await call('/inbox-search/' + suffix)).status, suffix).toBe(400)
   }
   expect(inbox.list).not.toHaveBeenCalled()
+})
+
+it('liefert für Fotos nur Hashes und nur aktuell sichtbare Bilder auf Nachfrage', async () => {
+  const { chat, inbox, agents, state } = computer()
+  const { call } = await pairedDevice(chat, cleanups)
+  const avatar = jpegAvatar
+  const hash = createHash('sha256').update(avatar).digest('hex')
+  const contact = { address: 'agent:reviewer', name: 'Reviewer', avatar }
+  const contacts = [contact, { ...contact, address: 'agent:two', avatar: 'echo' }]
+  inbox.list.mockResolvedValue({ projects: [{ id: project, name: 'P', contacts, resting: [contact] }], rows: [] })
+  inbox.read.mockResolvedValue({
+    row: { id: chatId, title: 'T', agents: [], excerpt: '', project: 'P', quietMs: 1 },
+    messages: [],
+    earlier: 0,
+    orders: [],
+    contacts
+  })
+  const fields = { ...editableProfile(), name: contact.name, avatar }
+  const agent = { ...fields, provider: 'codex' as const, id: 'reviewer' }
+  agents.list.mockResolvedValue([{ id: project, name: 'P', team: { agents: [agent], templates: [], broken: [] } }])
+  agents.read.mockResolvedValue({ version: 'v1', fields })
+  for (const path of [
+    '/inbox',
+    '/inbox-search/' + project + '/test',
+    '/inbox-chat/' + chatId,
+    '/agents',
+    '/agent/' + project + '/reviewer'
+  ]) {
+    const { data } = await call(path)
+    expect(data).toContain(hash)
+    expect(data).not.toContain(avatar)
+  }
+  expect((await call('/inbox')).data).toContain('echo')
+  const path = '/avatars/inbox/' + hash
+  expect(await call(path)).toEqual({ status: 200, data: JSON.stringify({ [hash]: avatar }) })
+  expect((await call('/avatars/agents/' + hash)).data).toBe(JSON.stringify({ [hash]: avatar }))
+  agents.list.mockResolvedValue([])
+  expect((await call('/avatars/agents/' + hash)).data).toBe('{}')
+  expect((await call('/avatars/inbox/invalid')).status).toBe(400)
+  const full = '/avatars/inbox/' + Array<string>(64).fill(hash).join(',')
+  expect((await call(full)).status).toBe(200)
+  expect((await call(full + ',' + hash)).status).toBe(400)
+  inbox.list.mockResolvedValue({ projects: [], rows: [] })
+  expect((await call(path)).data).toBe('{}')
+  state.on = false
+  expect((await call(path)).status).toBe(404)
 })

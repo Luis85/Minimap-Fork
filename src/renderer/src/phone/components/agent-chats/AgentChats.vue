@@ -6,6 +6,7 @@ import AgentHeading from './AgentHeading.vue'
 import type { RemoteInboxRow } from '../../../../../shared/remote/inbox'
 import { recentChats, type AgentFilter } from '../../inbox/agent-chats'
 import AgentSearch from './AgentSearch.vue'
+import { agentKey } from '../../composables/use-agents'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenContent from '../frame/ScreenContent.vue'
@@ -112,13 +113,7 @@ const visible = computed(() => (archive.value ? chats.value.filter((r) => r.arch
 const description = computed(() => agent.value?.role || project.value?.name || '')
 </script>
 <template>
-  <OpenAgent
-    v-if="editor"
-    :key="editor.id ?? editor.project"
-    :from-chat="editor"
-    @created="created"
-    @back="closeProfile"
-  />
+  <OpenAgent v-if="editor" :key="agentKey(editor)" :from-chat="editor" @created="created" @back="closeProfile" />
   <OpenInbox v-else-if="detail" :key="detail.id" :conversation="detail" @back="detail = undefined" />
   <OpenInbox v-else-if="agent && compact" :key="'compact-' + compact.id" :conversation="compact" compact @back="back">
     <template #heading="{ row }">
@@ -150,7 +145,7 @@ const description = computed(() => agent.value?.role || project.value?.name || '
     </template>
     <ScreenContent>
       <div v-if="fresh" class="grid justify-items-center gap-2 py-8 text-center">
-        <AgentPortrait :address="address" :name="agent.name" />
+        <AgentPortrait :address="address" :name="agent.name" :avatar="agent.avatar" />
         <strong>{{ agent.name }}</strong><span class="text-sm text-muted">{{ words.knowledge }}</span>
       </div>
       <AgentWork

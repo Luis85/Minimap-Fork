@@ -67,7 +67,8 @@ const widens = computed(() =>
 )
 const saved = ref(false)
 const savedNow = computed(() => saved.value && !changed.value)
-const locked = computed(() => acting.value || !online.value || !settled.value)
+const avatarBusy = ref(false)
+const locked = computed(() => avatarBusy.value || acting.value || !online.value || !settled.value)
 const readOnly = computed(() => acting.value || asking.value || !allowed.value || !settled.value)
 const stale = computed(() => !!draft.value && failed.value)
 /** Es wurde versucht, ohne Namen zu speichern. */
@@ -91,6 +92,7 @@ function pickTemplate(id: string): void {
   edit({ template: id, fields: withTemplate(draft.value.fields, template) })
 }
 async function store(confirmed: boolean): Promise<void> {
+  if (avatarBusy.value) return
   saved.value = false
   nameless.value = !draft.value?.fields.name.trim()
   if (nameless.value) return
@@ -99,6 +101,7 @@ async function store(confirmed: boolean): Promise<void> {
   if (id === undefined) return
   saved.value = true
   void agents.refresh()
+  if (!props.fromChat) void inbox.refresh()
   // Den neuen gibt es jetzt: Hier geht es mit ihm weiter, etwa zur Freigabe.
   if (isNew && props.fromChat) return emit('created', id)
   const here = navigation.route.value.agent
@@ -147,6 +150,7 @@ const back = (): void =>
           :targets="targets"
           :locked="readOnly"
           :errors="errors"
+          @avatar-busy="avatarBusy = $event"
           @write="write"
           @template="pickTemplate"
         />

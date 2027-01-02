@@ -2,9 +2,10 @@
  * Die Verbindung dieses Handys mit dem Rechner: koppeln, Anfragen mit dem Zugang, und ob der Rechner antwortet. Einmal
  * je Seite gebaut (`main.ts`), jede Ansicht holt sie mit `useConnection`.
  */
-import { computed, inject, ref, type InjectionKey } from 'vue'
+import { computed, inject, ref, watch, type InjectionKey } from 'vue'
 import { remotePaths } from '../../../../shared/remote'
 import { follow, request, tell, type Answer } from '../api/client'
+import { forgetAvatars } from '../api/avatars'
 import type { Invitation } from '../pairing/invitation'
 import { storedDevice, storedToken, storeDevice, storeToken } from '../token-store'
 
@@ -20,6 +21,7 @@ const ALIVE_MS = 12_000
 /** `version`: die Fassung dieser Seite, wie der Rechner sie auslieferte. */
 export function createConnection(scope: string, version = '') {
   const token = ref('')
+  watch(token, () => forgetAvatars(send), { flush: 'sync' })
   const problem = ref<PairingProblem>()
   const pairing = ref(false)
   /** Ein Code aus dem QR-Code, der noch auf ein Ja in diesem Browser wartet. */

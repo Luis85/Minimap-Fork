@@ -40,7 +40,9 @@ async function pick(contact: InboxContact): Promise<void> {
         :disabled="underway || !online"
         @click="pick(contact)"
       >
-        <template #mark><AgentPortrait :address="contact.address" :name="contact.name" small /></template>
+        <template #mark
+          ><AgentPortrait :address="contact.address" :name="contact.name" :avatar="contact.avatar" small
+        /></template>
         <span v-if="contact.role" class="truncate">{{ contact.role }}</span>
       </RowButton>
       <p v-if="!contacts.length" class="m-0 px-3 py-2.5 text-muted">{{ t.owners.noAgents }}</p>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Ein Agent als Zeile: Name, wofür er da ist, womit er läuft und was er darf. */
-import { Bot } from '@lucide/vue'
+import AgentPortrait from '../agent-chats/AgentPortrait.vue'
 import { computed } from 'vue'
 import type { AgentGlance } from '../../../../../shared/agent-editing'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -20,7 +20,10 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <RowButton :title="agent.name" :icon="Bot" :row="row">
+  <RowButton :title="agent.name" :row="row">
+    <template #mark
+      ><AgentPortrait :address="'agent:' + agent.id" :name="agent.name" :avatar="agent.avatar"
+    /></template>
     <StateWord v-if="agent.unapproved" :look="unapprovedLook" :text="t.agents.unapproved" />
     <span v-for="fact in facts" :key="fact">{{ fact }}</span>
     <span v-if="agent.description && agent.description !== agent.name" class="line-clamp-2 basis-full wrap-anywhere">{{

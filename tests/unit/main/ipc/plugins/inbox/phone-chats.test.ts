@@ -136,3 +136,16 @@ describe('Agentenansicht', () => {
     expect((await open(row!.id)).contacts).toHaveLength(2)
   })
 })
+
+it('ordnet Bilder auch bei gleichem Namen über die Adresse zu und überträgt sie nur am Kontakt', async () => {
+  await bench.agent('reviewer', 'Prüfung', 'activation: addressed\navatar: nova')
+  await bench.agent('aus', 'Prüfung', 'activation: disabled\navatar: echo')
+  const { threadId } = await bench.writes('Soll ich?')
+  const { contacts, resting } = await list()
+  expect(contacts.find(({ address }) => address === 'agent:reviewer')?.avatar).toBe('nova')
+  expect(resting).toMatchObject([{ address: 'agent:aus', avatar: 'echo' }])
+  const chat = await open(threadId)
+  expect(chat.contacts).toMatchObject([{ address: 'agent:reviewer', avatar: 'nova' }])
+  expect(chat.messages).toMatchObject([{ from: 'Prüfung', fromAddress: 'agent:reviewer' }])
+  expect(chat.messages[0]).not.toHaveProperty('avatar')
+})

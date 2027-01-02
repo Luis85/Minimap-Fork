@@ -1,4 +1,5 @@
 // Agenten vom Handy anlegen, ändern und freigeben (remote-control/81), über einem echten Ordner.
+import { jpegAvatar } from '@tests/fakes/avatar'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
 import type { InboxProfileWrite } from '@src/shared/agent-inbox/profile-edit'
@@ -60,4 +61,28 @@ it('überschreibt keine Fassung, die inzwischen jemand anderes schrieb', async (
   expect(await save({ kind: 'edit', id: 'reviewer', version, fields })).toEqual({ reason: 'changed' })
   expect(await bench.textOf('reviewer')).toContain('Prüferin')
   expect(await bench.agents.read({ root: bench.root, id: 'weg' })).toEqual({ reason: 'missing' })
+})
+
+it('behält beim Bildwechsel die Rollenfreigabe und entfernt das Bild auch aus dem Dateikopf', async () => {
+  const id = 'tester'
+  expect(await save({ kind: 'new', fields: { ...fresh, avatar: 'nova' } })).toEqual({ value: { id } })
+  expect(await bench.textOf(id)).toContain('avatar: nova')
+  const first = await open(id)
+  expect(first.fields.avatar).toBe('nova')
+  expect(await bench.agents.approve({ root: bench.root, id, token: first.review!.token })).toEqual({ value: true })
+  const avatar = jpegAvatar
+  const edit = { kind: 'edit' as const, id, version: first.version, fields: { ...first.fields, avatar } }
+  expect(await save(edit)).toEqual({ value: { id } })
+  expect((await team()).agents.find((agent) => agent.id === id)?.avatar).toBe(avatar)
+  const next = await open(id)
+  expect(next.fields.avatar).toBe(avatar)
+  expect(next.review).toBeUndefined()
+  delete next.fields.avatar
+  expect(await save({ kind: 'edit', id, version: next.version, fields: next.fields })).toEqual({ value: { id } })
+  const unchanged = await open(id)
+  expect(unchanged.fields.avatar).toBe(avatar)
+  const fields = { ...next.fields, removeAvatar: true }
+  expect(await save({ kind: 'edit', id, version: unchanged.version, fields })).toEqual({ value: { id } })
+  expect(await bench.textOf(id)).not.toContain('avatar:')
+  expect((await open(id)).review).toBeUndefined()
 })

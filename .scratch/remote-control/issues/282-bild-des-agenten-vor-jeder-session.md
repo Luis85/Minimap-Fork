@@ -27,7 +27,7 @@ Der Nutzer: „Vor jeder session soll der jeweilige session agent avatar stehen.
 
 ## Vorschlag
 
-Agenten ohne eigenes Bild bekommen eines aus Anfangsbuchstabe und einer festen Farbe, die aus ihrer Kennung folgt. Eigene Bilder hochladen gehört nicht hierher.
+Agenten ohne eigenes Bild bekommen eines aus Anfangsbuchstabe und einer festen Farbe, die aus ihrer Kennung folgt. Ist im Profil ein Bild gewählt, verwendet die Zeile dieses Bild. Auswahl und Upload sind in [agent-inbox/76](../../agent-inbox/issues/76-agentenbilder.md) beschrieben.
 
 ## Abnahmekriterien
 
@@ -52,3 +52,4 @@ Agenten ohne eigenes Bild bekommen eines aus Anfangsbuchstabe und einer festen F
 - 27.12.2026, Feedback: Passt zu 281, beide ändern dieselbe Zeile. Dieses Ticket ist kleiner und hängt nicht von der Geste ab.
 - 27.12.2026, Projektleitung: Angenommen. Der Nutzer ist gefragt, ob das Bild sofort kommen soll, obwohl bis 268 überall dasselbe steht, oder zusammen mit 268.
 - 27.12.2026, Entscheidung des Nutzers: Das Bild kommt erst zusammen mit der Agentenwahl (268).
+- 02.01.2027, Codex 1 · Der Nutzer hat eigene Bilder und neun Vorlagen zusätzlich beauftragt. Fork #65 liefert die Profilbilder. Die Anzeige in den Sessionzeilen bleibt wie entschieden bei 268 und 282.

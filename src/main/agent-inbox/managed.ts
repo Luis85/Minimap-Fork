@@ -1,3 +1,4 @@
+import { executionProfile } from './role-authority'
 import type { IssueInboxTurn } from '../ports/inbox-host'
 import type { SessionId } from '../../shared/brands'
 import { managedInboxTools, type TurnInput } from '../../shared/agent-provider'
@@ -49,7 +50,7 @@ async function authorized(parts: Parts, run: Run, peer: Peer) {
     !scan.result.complete ||
     !profile ||
     !(await parts.access.roles.allowed(peer.id, peer.root, profile)) ||
-    parts.files.hash.sha256OfText(JSON.stringify(profile)) !== row.managed?.profileHash
+    parts.files.hash.sha256OfText(JSON.stringify(executionProfile(profile))) !== row.managed?.profileHash
   )
     return false
   if (!(await parts.claims.owns(peer, 'agent:' + row.recipient, undefined, input.runId, row.messageId))) return false

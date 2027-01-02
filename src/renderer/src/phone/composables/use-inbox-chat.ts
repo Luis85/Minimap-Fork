@@ -2,7 +2,8 @@
 import { computed, onScopeDispose, ref } from 'vue'
 import type { InboxMove } from '../../../../shared/inbox-view'
 import type { RemoteInboxChat } from '../../../../shared/remote/inbox'
-import { readInboxChat, type InboxProblem } from '../api/inbox'
+import type { InboxProblem } from '../api/inbox'
+import { readChatWithPhotos } from './use-contact-avatars'
 import { useConnection } from './use-connection'
 import { useInboxOrder } from './use-inbox-order'
 import { useRecent } from './use-recent'
@@ -26,7 +27,7 @@ export function useInboxChat(id: string, on: { gone(): void; changed(): void }) 
   const left = new AbortController()
 
   async function load(): Promise<void> {
-    const read = await readInboxChat(send, id, left.signal)
+    const read = await readChatWithPhotos(send, id, left.signal)
     if (left.signal.aborted) return
     const reason = 'reason' in read ? read.reason : undefined
     failed.value = !!reason && reason !== 'gone'
