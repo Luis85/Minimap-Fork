@@ -82,6 +82,7 @@ export function boardParts(
     watcher,
     log,
     boardConfig: stores.boardConfig,
+    sessions: stores.boardSessions,
     reviewProfile: stores.reviewProfile,
     localTemplates: '/profil/templates',
     assignments: createAssignments(files, stores.reviewProfile, { head: async () => ({ reason: 'failed' }) }),

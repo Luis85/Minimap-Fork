@@ -11,6 +11,7 @@ import type { Ticket } from '../../shared/workflow/model'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { QuickAcceptance } from '../ports/quick-acceptance'
+import { withTicketSessions } from './board-sessions'
 import { boardWriteOf, knownFolder, type BoardTicketsParts, type BoardWriteParts } from './board-tickets'
 import { ticketRefusal } from './closed-ticket'
 import { createTakeBacks, systemClock } from './take-backs'
@@ -82,7 +83,9 @@ export const createQuickAcceptances =
           parts.board.watch.refresh(knownFolder(parts, environment), ticket.path)
           const restored = readTicket(ticket.path, result.text, result.version)
           if (!restored) return failed
-          return { ticket: copy ? { ...restored, worktree: copy } : restored }
+          // Wie das Board es zeigt, mit dem, was nur dieser Rechner weiß.
+          const shown = withTicketSessions(restored, parts.board.state.sessions?.of(environment) ?? [])
+          return { ticket: copy ? { ...shown, worktree: copy } : shown }
         }
       }
     }

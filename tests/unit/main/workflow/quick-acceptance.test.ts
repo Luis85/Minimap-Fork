@@ -12,6 +12,7 @@ import type { ClientId } from '@src/shared/agent-api/caller'
 import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import type { BoardWorktree } from '@src/shared/workflow/worktree-tickets'
 import { quickServices, takeBackClock } from '@tests/fakes/quick-acceptance'
+import { sid } from '@tests/fakes/session-id'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { environment, put, state, ticketAt, useWorkflowEnvironment } from './workflow.testutil'
 
@@ -29,8 +30,9 @@ async function setup(files = environmentFiles) {
   const clock = takeBackClock()
   const worktrees: BoardWorktree[] = []
   const open: AbsolutePath[] = [environment]
-  const board = { state: { ...state, worktreesOf: () => worktrees } }
-  const parts: BoardWriteParts = { board, files, boardConfig: workflowStores().boardConfig }
+  const { boardConfig, boardSessions } = workflowStores()
+  const board = { state: { ...state, worktreesOf: () => worktrees, sessions: boardSessions } }
+  const parts: BoardWriteParts = { board, files, boardConfig }
   const services = quickServices(parts, () => open, clock)
   const accept = async (path = FIRST, caller = owner, allowed = async () => true, seen?: string) => {
     const hash = environmentFiles.hash.sha256OfText(seen ?? (await text(path)))
@@ -46,7 +48,7 @@ async function setup(files = environmentFiles) {
     open.length = 0
     services.environmentClosed()
   }
-  return { ...{ clock, services, worktrees, open, accept, undo, close } }
+  return { ...{ clock, services, worktrees, boardSessions, open, accept, undo, close } }
 }
 
 it('zwei Abnahmen bleiben beide zurücknehmbar, und jedes Token gilt genau einmal', async () => {
@@ -180,6 +182,29 @@ it('die Antwort der Abnahme nennt das Ticket danach, nie den Text davor', async 
   expect(reply.ticket).toEqual(await ticketAt(FIRST))
   expect(JSON.stringify(reply)).not.toContain('**Status:** ready-for-agent')
 })
+
+it.each(['Hauptordner', 'Worktree'])(
+  'Abnahme und Rücknahme nennen auch, was nur dieser Rechner verknüpft hat: Ticket im %s (workflow-board/103)',
+  async (place) => {
+    const { accept, undo, worktrees, boardSessions } = await setup()
+    const tree = `${environment}-baum`
+    if (place === 'Worktree') {
+      await mkdir(dirname(join(tree, FIRST)), { recursive: true })
+      await writeFile(join(tree, FIRST), VERIFY)
+      await put(FIRST, '# Noch nicht bereit')
+      worktrees.push({ path: tree, owner: { kind: 'feature', feature: 'a' }, changed: [FIRST], committed: [] })
+    }
+    const row = { kind: 'ticket', id: 'a/01', title: 'Titel' } as const
+    boardSessions.link(environment, [
+      { ...row, session: sid('s1') },
+      { ...row, session: sid('s2'), linked: true }
+    ])
+    const links = { sessions: ['s1', 's2'], onlyLinked: ['s2'], ...(place === 'Worktree' && { worktree: tree }) }
+    const { token, ticket } = await accept(FIRST, owner, undefined, VERIFY)
+    expect(ticket).toMatchObject(links)
+    expect(await undo(token)).toMatchObject({ ticket: { status: 'ready-for-agent', ...links } })
+  }
+)
 
 it('mit der Umgebung enden Token und Vorzustand; wieder geöffnet gilt das Token nicht mehr', async () => {
   const { accept, undo, close, open, clock } = await setup()

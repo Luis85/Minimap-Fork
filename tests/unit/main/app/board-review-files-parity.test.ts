@@ -6,11 +6,13 @@
 import type * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import type { PointEvidence } from '@src/shared/workflow/point-evidence'
 import type { RunbookStep } from '@src/shared/workflow/runbook'
 import { takeBackClock } from '@tests/fakes/quick-acceptance'
+import { sid } from '@tests/fakes/session-id'
 import { boardWriters } from '@tests/support/board-writers'
 import {
   DONE,
@@ -290,6 +292,44 @@ describe('Rücknahme einer schnellen Abnahme', () => {
       ticket: { path: DONE, status: 'ready-for-agent', title: 'Fertig' }
     })
     expect(refresh).toHaveBeenCalledExactlyOnceWith(world.environment, DONE)
+  })
+
+  /** Am Ticket: eine bloß von Hand verknüpfte Session in der Datei und eine, die nur der Rechner kennt und die arbeitet. */
+  async function linkedWorld() {
+    const world = await reviewedWorld()
+    const { files, boardSessions, board } = world.parts
+    const path = entryPath(DONE)
+    await files.update(world.environment, path, (text) => text.replace('stage:', 'sessions: ["s1"]\nstage:'))
+    const row = { kind: 'ticket', id: 'gamma/01', title: 'Fertig' } as const
+    boardSessions.link(world.environment, [
+      { ...row, session: sid('s1'), linked: true, file: path },
+      { ...row, session: sid('s2') }
+    ])
+    const onBoard = async () =>
+      (await board.read(world.environment, '.scratch')).tickets.find((ticket) => ticket.path === path)
+    return { world, onBoard }
+  }
+  const LINKS = { sessions: ['s1', 's2'], onlyLinked: ['s1'] }
+
+  it.each<ServiceCaller>([
+    ...[{ kind: 'owner' } as const, { kind: 'device' } as const],
+    ...[{ kind: 'external' } as const, { kind: 'minimap-agent' } as const]
+  ])('$kind: die Antwort nennt dieselben Sessions wie danach das Board (workflow-board/103)', async (caller) => {
+    const { world, onBoard } = await linkedWorld()
+    const { token } = await accepted(world)
+    const reply = await world.services.use('quickAcceptance', { caller, environment: world.environment }, (quick) =>
+      quick.undo(token)
+    )
+    expect(reply).toMatchObject({ ticket: { status: 'ready-for-agent', ...LINKS } })
+    expect(reply).toEqual({ ticket: await onBoard() })
+  })
+
+  it('am Fenster stehen dieselben Sessions auf der Karte wie danach auf dem Board (workflow-board/103)', async () => {
+    const { world, onBoard } = await linkedWorld()
+    const { token } = await accepted(world)
+    const reply = await world.ask(workflow.undoQuick, token)
+    expect(reply).toMatchObject({ ticket: { status: 'ready-for-agent', ...LINKS } })
+    expect(reply).toEqual({ ticket: await onBoard() })
   })
 
   it('hat jemand das Ticket seither geändert, bleibt es stehen', async () => {
