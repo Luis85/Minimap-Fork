@@ -5,6 +5,7 @@
  */
 import { readingOver } from '../fakes/file-reading'
 import { fileRows } from './data-folder-file-reads'
+import { fileWriteRows } from './data-folder-file-writes'
 import { deviceRows, deviceAnswer, probeDevices, deviceParts } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
@@ -317,6 +318,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
   ...fileRows((world, more) => gateOver(world, more)),
+  ...fileWriteRows(gateOver),
   'files.external-image': none({ address: 'https://example.org/a.png', once: false }),
   ...{ 'core.status': none(), 'plugins.list': none() },
   ...{ 'core.start-recording': none(), 'core.stop-recording': none(), 'core.recording': none() },

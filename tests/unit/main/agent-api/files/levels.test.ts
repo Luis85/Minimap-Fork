@@ -3,6 +3,9 @@ import { expect, it } from 'vitest'
 import { createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { fileReadHandlers } from '@src/main/agent-api/files/read-handlers'
 import { fileWatchHandlers } from '@src/main/agent-api/files/watch-handlers'
+import { fileWriteHandlers } from '@src/main/agent-api/files/write-handlers'
+import { fileWrites } from '@src/shared/agent-api/operations/write-files'
+import { writingOver } from '@tests/fakes/file-writing'
 import { holderOf } from '@src/shared/agent-api/caller'
 import { isStream } from '@src/shared/agent-api/define-operation'
 import { fileReads } from '@src/shared/agent-api/operations/read-files'
@@ -15,7 +18,7 @@ import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { fileExamples } from '@tests/support/file-examples'
 import { firstOf } from '@tests/support/stream-reader'
 
-const operations = [...fileReads, ...fileWatches] as const
+const operations = [...fileReads, ...fileWatches, ...fileWrites] as const
 const inputs = fileExamples('artikel.md', 'a'.repeat(64))
 
 it.each([codex, ownAgent])(
@@ -33,6 +36,7 @@ it.each([codex, ownAgent])(
       operations,
       handlers: {
         ...fileReadHandlers({ services: noServices, fileReading: readingOver(files) }),
+        ...fileWriteHandlers({ fileWriting: writingOver(files) }),
         ...fileWatchHandlers({ services: noServices, files })
       },
       access
@@ -55,6 +59,14 @@ it.each([codex, ownAgent])(
     }
     for (const level of ['see', 'control'] as const) {
       access.grant(holder, U, level)
+      if (level === 'see') {
+        for (const { id } of fileWrites) {
+          const answer = await gate.answer({ caller, operation: id, input: inputs[id] })
+          if (id === 'files.history-list') expect(answer).toMatchObject({ value: { entries: [] } })
+          else if (id === 'files.history-open') expect(answer).toEqual({ reason: 'missing' })
+          else expect(answer, id).toMatchObject({ reason: 'access-pending' })
+        }
+      }
       expect(
         await gate.answer({
           caller,
