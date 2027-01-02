@@ -123,7 +123,7 @@ export function routeRequests(built: Built): void {
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
-    routineFile: profile.routines,
+    routines: { file: profile.routines, signalFor: window.services.signalFor },
     isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
     commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,

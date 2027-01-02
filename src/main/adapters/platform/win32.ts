@@ -315,7 +315,9 @@ export function createWindowsPlatform(
         return run(required(known ?? findAfresh()))
       }
     },
-    printClaude(args, options, stdout) {
+    async printClaude(args, { mayStart, ...options }, stdout) {
+      // Die Prüfung bleibt im Hauptprozess. Funktionen können nicht in den Worker kopiert werden.
+      if (mayStart && !(await mayStart())) return { reason: 'canceled' }
       const found = options.program === undefined ? present() : launchOf(options.program)
       return found ? printInWorker(found, args, options, stdout) : Promise.resolve({ reason: 'not-installed' })
     },

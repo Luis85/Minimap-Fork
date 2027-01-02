@@ -205,6 +205,7 @@ export function createUnixPlatform(
       const found = await launchOf(program)
       if (!found || found.kind === 'missing') return { reason: 'not-installed' }
       if (found.kind !== 'direct') return { reason: 'unsupported' }
+      if (options.mayStart && !(await options.mayStart())) return { reason: 'canceled' }
       return runClaudePrint(found.file, args, found.env, options, stdout)
     },
     runGit: gitRunner(

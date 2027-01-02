@@ -7,7 +7,7 @@ import { createSessionRegister, singleRun } from '@src/main/sessions'
 import { accountTurns, createProviderPolicy } from '@src/main/providers'
 import { collectTurn } from '@src/main/agent-inbox/turn-outcome'
 import { ticketTurn } from '@src/main/autopilot/ticket-turn'
-import { readOnlyReply } from '@src/main/providers/read-only-reply'
+import { readRoutineReply, readOnlyReply } from '@src/main/providers/read-only-reply'
 import { runThought } from '@src/main/agents/thought'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { absolutePath } from '@src/shared/brands'
@@ -215,3 +215,25 @@ it.each(['fehlend', 'doppelt', 'fremd'])(
     expect(book.snapshot().records).toMatchObject([{ reason: 'failed' }])
   }
 )
+
+it('führt eine Routine auch mit der vom Anbieter vergebenen Session als einen Lauf', async () => {
+  const { book, policy, signal } = setup()
+  const provider = policy.turns(
+    {
+      async *startTurn() {
+        yield {
+          kind: 'session-bound',
+          sessionId: parse(turnInputSchema, { ...input, session: { kind: 'new', id: 'remote' } }).session.id
+        }
+        yield { kind: 'result', decision }
+      }
+    },
+    'codex',
+    'routine',
+    cwd
+  )
+  expect(await readRoutineReply(provider, input, signal)).toBe(decision.body)
+  expect(book.snapshot().records).toMatchObject([
+    { lifecycle: 'ended', reason: 'exited', backend: { provider: 'codex' } }
+  ])
+})

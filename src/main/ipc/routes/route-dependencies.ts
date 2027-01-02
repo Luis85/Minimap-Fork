@@ -141,7 +141,10 @@ export interface RouteDependencies
   /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
   commitTurns: CommitTurns
-  routineFile?: import('../../ports/profile-document').ProfileDocument
+  routines?: {
+    file: import('../../ports/profile-document').ProfileDocument
+    signalFor(root: AbsolutePath): AbortSignal
+  }
   isolatedAssistants: import('../../ports/isolated-assistant').IsolatedAssistants
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
