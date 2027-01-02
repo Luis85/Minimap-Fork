@@ -22,6 +22,7 @@ import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeProjectMap } from './board-look-ups'
 import { routeProjectKit } from './project-kit'
+import { routeRoadmap } from './roadmap'
 import { routeFeedback } from './feedback'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
@@ -202,6 +203,7 @@ export function routeAll(
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeProjectKit(router, operations),
+      routeRoadmap(router, operations),
       routeFeedback(router, parts, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),

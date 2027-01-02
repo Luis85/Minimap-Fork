@@ -154,6 +154,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   ...decisionExamples({ ticket: TICKET, revision: 'a' }),
   'board.ticket-copy': { ticket: TICKET },
   'board.show-ticket-copy': { ticket: TICKET, slot: 'p1' },
+  'roadmap.read': {},
   'workflows.list': {},
   'workflows.open': { file: 'Review.bpmn' },
   'workflows.version': { id: 'review', version: '1' },

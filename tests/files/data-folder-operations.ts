@@ -317,6 +317,14 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     }
   ),
   ...boardRows((world, more) => gateOver(world, more)),
+  // Was sie zählt, prüft `data-folder/roadmap.platform.test.ts`: Ein verborgenes Ticket fehlt auch in den Zahlen.
+  'roadmap.read': byPlace(
+    'roadmap.read',
+    {},
+    {
+      'docs/ueberblick/roadmap.md': `## Jetzt\n\n### ${SECRET_NAME}\n\n**Warum:** ${SECRET_TEXT}\n`
+    }
+  ),
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
   'core.status': none(),

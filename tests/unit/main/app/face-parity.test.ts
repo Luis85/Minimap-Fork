@@ -109,6 +109,7 @@ async function setup() {
   const files = memoryFiles({
     ...{
       'README.md': 'a',
+      'docs/ueberblick/roadmap.md': '## Jetzt\n\n### Suche\n\n**Warum:** Finden.\n\n**Gehört dazu:** `alpha`\n',
       [TICKET]: '# A',
       [CRITERIA.ticket]: OPEN,
       [CLOSABLE.ticket]: DONE,

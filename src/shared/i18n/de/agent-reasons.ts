@@ -240,6 +240,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'unknown-client': 'Client unbekannt',
   'kit-modified': 'Kit geändert',
   'kit-foreign': 'Kit nicht von Minimap',
+  'roadmap-missing': 'keine Roadmap',
+  'roadmap-unreadable': 'Roadmap nicht lesbar',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

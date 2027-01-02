@@ -233,6 +233,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'unknown-client': 'unknown client',
   'kit-modified': 'kit modified',
   'kit-foreign': 'kit not from Minimap',
+  'roadmap-missing': 'no roadmap',
+  'roadmap-unreadable': 'roadmap not readable',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

@@ -98,7 +98,7 @@ export const PLAN_PROBLEMS = ['invalid-version', 'missing', 'unreadable'] as con
 type PlanProblem = (typeof PLAN_PROBLEMS)[number]
 
 /** Die Plandatei eines Release (`<Basisordner>/releases/plan/<version>.md`), oder warum sie nicht zählt. */
-export type ReleasePlan = ReadRelease | { state: 'missing' | 'unreadable' }
+export type ReleasePlan = ReadRelease | { state: 'missing' } | { state: 'unreadable' }
 
 /**
  * Die Zahlen eines Vorhabens mit ihrer Herkunft:

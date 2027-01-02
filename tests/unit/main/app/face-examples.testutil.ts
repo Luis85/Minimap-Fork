@@ -179,6 +179,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.preview-import': [{ source: SOURCE, mapping: MAPPING }],
   'board.ticket-copy': [{ ticket: TICKET }],
   'board.show-ticket-copy': [{ ticket: TICKET, slot: 'p1' }],
+  'roadmap.read': [{}],
   'workflows.list': [{}],
   'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
   'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],

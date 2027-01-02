@@ -152,6 +152,7 @@ const WITHOUT_TOOL = [
   'board.preview-import',
   'board.ticket-copy',
   'board.show-ticket-copy',
+  'roadmap.read',
   'workflows.list',
   'workflows.open',
   'workflows.version',

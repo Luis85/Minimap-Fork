@@ -48,6 +48,7 @@ import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
 import { projectKit } from './project-kit'
+import { roadmap } from './roadmap'
 import { feedback } from './feedback'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
@@ -105,6 +106,7 @@ const coreContract = {
   mcpProject,
   settings,
   projectKit,
+  roadmap,
   feedback,
   projectMap,
   autopilot,

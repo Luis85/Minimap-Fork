@@ -101,6 +101,7 @@ export const deviceInputs = Object.freeze({
   'remote.mark-read': remoteSeen,
   'remote.answer-question': remoteAnswer,
   'remote.routines': routineOrder,
+  'roadmap.read': inProject,
   'remote.assign-agent': remoteAssignment,
   'remote.screen': one,
   'remote.input': terminalInput,
