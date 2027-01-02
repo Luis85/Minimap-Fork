@@ -3,6 +3,7 @@
  * Dateien, Modell und Rechte darunter (`draftFor`), hier stehen Ziel, Name und Herkunft.
  */
 export type HandoverPart = 'ask' | 'latest' | 'files'
+export type Reason = 'login' | 'limit' | 'disk'
 export interface DraftEntry {
   id: string
   /** Leer: Der Chat heißt nach seiner ersten Zeile. */
@@ -20,6 +21,10 @@ export interface DraftEntry {
   from?: { title: string; parts: HandoverPart[] } | undefined
   /** Dieser Entwurf ist in einem anderen Fenster offen. */
   elsewhere?: boolean
+  /** Warum der letzte Versuch nicht hinausging; bleibt, bis der Nutzer es behebt oder neu sendet. */
+  refused?: Reason | undefined
+  /** Ein abgebrochener Start hat diesen Worktree schon angelegt. */
+  kept?: string | undefined
   /** Was nach dem Neustart nicht mehr zur Wahl stand. */
   lapsed?: { was: string; now: string } | undefined
 }
@@ -52,7 +57,8 @@ export const handover: Record<'de' | 'en', Record<HandoverPart, string>> = {
     files: 'src/anmeldung/sitzung.ts, src/anmeldung/geraet.ts'
   }
 }
-const KEY = 'neuer-chat:entwuerfe-2'
+const KEY = 'neuer-chat:entwuerfe-3'
+const LAST = 'neuer-chat:letzte-wahl'
 
 let count = 0
 export const entry = (part: Partial<DraftEntry> = {}): DraftEntry => ({
@@ -72,12 +78,23 @@ export const two = (): DraftEntry[] => [
 const more = ['Farben im Dunkeln prüfen', 'Pegel stündlich abrufen', 'Texte kürzen', 'Warnstufen ordnen', 'Karte zeichnen', 'Testdaten erneuern']
 export const eight = (): DraftEntry[] => [...two(), ...more.map((text) => entry({ text }))]
 
+/** Anbieter, Modell, Aufwand und Rechte der letzten Nachricht gelten für den nächsten neuen Chat; Ordner, Art und Ticket nicht. */
+export function remember({ target, model, effort, profile }: DraftEntry): void {
+  localStorage.setItem(LAST, JSON.stringify({ target, model, effort, profile }))
+}
+export const lastChoice = (): Partial<DraftEntry> => JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<DraftEntry>
+
 /** Ein Entwurf ohne Text, Name, Datei und Herkunft ist leer: Er verschwindet beim Schließen. */
 export const isEmpty = ({ text, name, files, from }: DraftEntry): boolean => !text.trim() && !name.trim() && !files.length && !from
 
-export function stored(scene: string): { drafts: DraftEntry[]; open?: string } | undefined {
-  const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { scene: string; drafts: DraftEntry[]; open?: string } | null
+export interface Saved<Chat> {
+  scene: string
+  drafts: DraftEntry[]
+  chats: Chat[]
+  open?: string | undefined
+}
+export function stored<Chat>(scene: string): Saved<Chat> | undefined {
+  const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved<Chat> | null
   return saved?.scene === scene ? saved : undefined
 }
-export const store = (scene: string, drafts: DraftEntry[], open: string | undefined): void =>
-  localStorage.setItem(KEY, JSON.stringify({ scene, drafts, open }))
+export const store = <Chat>(saved: Saved<Chat>): void => localStorage.setItem(KEY, JSON.stringify(saved))

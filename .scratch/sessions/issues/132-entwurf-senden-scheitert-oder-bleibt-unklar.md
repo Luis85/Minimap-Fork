@@ -26,3 +26,4 @@ Zwei Lagen dürfen sich nicht gleich anfühlen: Sicher nicht gesendet heißt, de
 ## Comments
 
 - 2027-01-02, UX Designer: Im selben Entwurf wie 131: [neuer-chat](../prototype/neuer-chat/README.md), Zustände `#abgelehnt` und `#unklar-…`. Antworten des Nutzers stehen aus. Offen ist auch, ob der Grund ein Wort (Pull Request 62) oder ein Satz ist (E403).
+- 2027-01-02, UX Designer: Zweite Runde. „Unklar“ hat jetzt den Ausweg „Nicht erneut senden“, und der Grund einer Ablehnung bleibt am Entwurf stehen, auch nach einem Neustart. Wort oder Satz (E403) ist weiter offen.

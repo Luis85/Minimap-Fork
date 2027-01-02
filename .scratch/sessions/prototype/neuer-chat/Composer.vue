@@ -23,17 +23,17 @@ const messages = useMessages()
 const id = sessionIdFrom(props.entry.id)!
 const draft = useNativeChatStore().draftFor(id)
 type Options = NonNullable<typeof draft.options>
-function fill(): void {
+/** Was im Feld steht, gehört dem Entwurf. Solange er unterwegs ist, bleibt es leer; ein Nachtrag bleibt stehen. */
+if (!props.started && !props.sending) {
   draft.text = props.entry.text
   draft.references = props.entry.files.map((path) => ({ kind: 'file' as const, entry: entryPath(path) }))
 }
-if (!props.started) fill()
 draft.options = { model: props.entry.model, effort: props.entry.effort, profile: props.entry.profile } as Options
 const capabilities = computed((): NativeCapabilities => ({
   version: '1',
   models: models[providerOf(props.entry)],
   profiles: ['read-only', 'approval'],
-  features: { stream: 'confirmed', sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed', skills: 'confirmed' }
+  features: { stream: 'confirmed', sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed', skills: 'confirmed', attachments: 'confirmed' }
 }))
 watch(
   () => [draft.text, draft.references.length, draft.options?.model, draft.options?.effort, draft.options?.profile],
@@ -64,7 +64,7 @@ const canSend = computed(
 const folders = computed(() => [
   { value: 'main', name: phone.folders.main },
   { value: 'worktree', name: phone.folders.worktree },
-  { value: 'suche', name: 'Worktree „suche“' }
+  { value: 'suche', name: props.words.worktree('suche') }
 ])
 const tickets = [
   { value: '', name: props.words.noTicket },
@@ -72,14 +72,7 @@ const tickets = [
   { value: '02', name: '#02 CSV-Export' }
 ]
 const field = useTemplateRef('field')
-defineExpose({
-  focus: () => field.value?.focus(),
-  fill,
-  clear: () => {
-    draft.text = ''
-    draft.references = []
-  }
-})
+defineExpose({ focus: () => field.value?.focus() })
 </script>
 
 <template>
@@ -87,7 +80,6 @@ defineExpose({
     <section v-if="entry.from && !started && !sending" class="herkunft" :aria-label="words.from">
       <p class="quelle">
         <span>{{ words.from }} <strong>{{ entry.from.title }}</strong></span>
-        <button type="button" class="button quiet" @click="emit('change', { from: undefined })">{{ words.without }}</button>
       </p>
       <div class="teile">
         <label v-for="part in parts" :key="part"><input type="checkbox" :checked="entry.from.parts.includes(part)" @change="togglePart(part)" /> {{ partWords[part] }}</label>
@@ -167,12 +159,14 @@ defineExpose({
   padding: 7px 8px 0;
 }
 .ohne {
-  min-height: 28px;
+  height: 28px;
+  min-height: 0;
+  padding-block: 0;
   margin-inline-start: auto;
   font-size: var(--text-s);
 }
 .herkunft {
-  padding: 8px 12px 6px;
+  padding: 9px 14px 7px;
   border: 1px solid var(--line);
   border-radius: var(--radius-l);
   background: var(--surface);
@@ -190,13 +184,17 @@ defineExpose({
 .teile {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-bottom: 6px;
+  gap: 0 16px;
+  margin: 2px 0 4px;
 }
 .teile label {
   display: inline-flex;
+  min-height: 24px;
   align-items: center;
   gap: 6px;
+}
+.teile input {
+  margin: 0;
 }
 .text {
   display: -webkit-box;
