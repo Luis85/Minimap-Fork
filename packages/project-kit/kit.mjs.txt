@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9b15ccc56b282d32f944d56e027d1de77ea869108d3cb9706e03684bc352b917
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1beb244a51157e92995f5eb28b95caf8225478cfe3cdb2669724f351b3ec72b2
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2246,6 +2246,54 @@ const FILE_REASONS = [
 	"failed"
 ];
 
+/** Prüft die Bildmaße eines Profilbilds vor dem Entpacken. Die Dateigröße allein begrenzt den Speicherbedarf nicht. */
+const avatarEdge = 160;
+const frames = /* @__PURE__ */ new Set([
+	192,
+	193,
+	194
+]);
+function smallFrame(view, start, length) {
+	if (length < 11 || length !== 8 + 3 * view.getUint8(start + 7)) return false;
+	const height = view.getUint16(start + 3);
+	const width = view.getUint16(start + 5);
+	return height > 0 && height <= 160 && width > 0 && width <= 160;
+}
+function tableOrMetadata(marker) {
+	return marker === 196 || marker === 219 || marker === 221 || marker === 254 || marker >= 224 && marker <= 239;
+}
+function segmentAt(view, offset) {
+	if (offset + 4 > view.byteLength || view.getUint8(offset) !== 255) return;
+	const start = offset + 2;
+	const length = view.getUint16(start);
+	if (length < 2 || start + length > view.byteLength - 2) return;
+	return {
+		marker: view.getUint8(offset + 1),
+		start,
+		length
+	};
+}
+/** Ab dem Startmarker die Segmente an ihren Längen durchlaufen. Maße nur aus einem einzigen Frame vor den Bilddaten. */
+function compactJpeg(bytes) {
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	if (view.byteLength < 4 || view.getUint16(0) !== 65496 || view.getUint16(view.byteLength - 2) !== 65497) return false;
+	let frame = false;
+	let offset = 2;
+	while (offset < view.byteLength - 2) {
+		const segment = segmentAt(view, offset);
+		if (!segment) return false;
+		const { marker, start, length } = segment;
+		offset = start + length;
+		if (marker === 218) return frame && length >= 8 && offset < view.byteLength - 2;
+		if (frames.has(marker)) {
+			if (frame || !smallFrame(view, start, length)) return false;
+			frame = true;
+		} else if (!tableOrMetadata(marker)) return false;
+	}
+	return false;
+}
+
+/** Profilbilder sind entweder ein bekanntes Motiv oder ein kleines JPEG direkt im Agentenprofil. */
 /** In Leserichtung der Bildtafel. Nur der Name der Vorlage steht im Profil. */
 const agentAvatars = [
 	"nova",
@@ -2259,7 +2307,17 @@ const agentAvatars = [
 	"onyx"
 ];
 const avatarLimit = 12288;
-const uploaded = pipe(string(), maxLength(avatarLimit), startsWith("data:image/jpeg;base64,/9j/"), check((value) => is(pipe(string(), base64()), value.slice(23))));
+const encoded = pipe(string(), base64());
+const dataUrl = pipe(string(), maxLength(avatarLimit), startsWith("data:image/jpeg;base64,/9j/"));
+/** Der Bilddecoder bekommt ausschließlich geprüfte Bytes mit begrenzten Abmessungen. */
+function avatarBytes(value) {
+	if (!is(dataUrl, value)) return;
+	const payload = value.slice(23);
+	if (!is(encoded, payload)) return;
+	const bytes = Uint8Array.from(atob(payload), (char) => char.charCodeAt(0));
+	return compactJpeg(bytes) ? bytes : void 0;
+}
+const uploaded = pipe(dataUrl, check((value) => avatarBytes(value) !== void 0));
 const agentAvatarSchema = union([picklist(agentAvatars), uploaded]);
 
 /**
@@ -9468,6 +9526,7 @@ function readFrontmatter(source, check) {
 	};
 }
 function profileVersion(data) {
+	if (!is(agentProfileSchema.entries.avatar, data["avatar"])) delete data["avatar"];
 	const version = data["schema_version"];
 	if (version === 1) return data["provider"] === "mailbox" ? { reason: "invalid-fields" } : void 0;
 	if (version !== 2) return { reason: "unsupported-version" };
