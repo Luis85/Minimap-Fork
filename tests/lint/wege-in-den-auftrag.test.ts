@@ -135,8 +135,7 @@ const TEXT_WAYS: Readonly<Record<string, Way>> = {
     why: 'zeigt und speichert das Whiteboard im Fenster'
   },
   'src/main/workflow/entries.ts': { by: 'kein Auftrag', why: setup },
-  'src/main/workflow/read.ts': { by: 'kein Auftrag', why: setup },
-  'src/main/workflow/repo-config.ts': { by: 'kein Auftrag', why: setup }
+  'src/main/workflow/read.ts': { by: 'kein Auftrag', why: setup }
 }
 
 /** Wege, die der Zusammenbau als Dienst hineinreicht: Weg → Modul, das fragt. */
