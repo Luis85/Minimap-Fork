@@ -325,9 +325,19 @@ it.each([false, true])(
     if (failRecovery) {
       expect(await next.service.order(root, { kind: 'run', ...next.target })).toEqual({ reason: 'storage' })
       expect((await next.latest())?.status).toBe('storage')
+      // Ein anderer Start erzeugt im selben Takt zuerst eine Liste für das Handy.
+      await next.service.order(root, {
+        kind: 'save',
+        config: { ...daily, name: 'Andere', time: '09:01', prompt: 'Other' }
+      })
+      file.update((data) => {
+        const saved = v.parse(v.looseObject({ rows: v.array(v.unknown()) }), data)
+        return { ...saved, rows: saved.rows.reverse() }
+      })
     }
     await vi.advanceTimersByTimeAsync(120000)
-    expect(next.prompts).toHaveLength(0)
+    expect(next.prompts).toHaveLength(failRecovery ? 1 : 0)
+    if (failRecovery) expect(next.prompts[0]).toContain('Other')
     next.service.dispose()
   }
 )

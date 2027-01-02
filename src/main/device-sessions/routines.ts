@@ -223,7 +223,7 @@ export function createRoutines(parts: Parts) {
     const shown = store.list(rows, root, permitted)
     for (const item of shown.rows) {
       const run = item.runs[0]
-      if (run && unconfirmed(item)) run.status = 'storage'
+      if (run && unconfirmed(item)) item.runs = [{ ...run, status: 'storage' }, ...item.runs.slice(1)]
     }
     return { ...shown, providers: availableProviders(parts, root) }
   }
