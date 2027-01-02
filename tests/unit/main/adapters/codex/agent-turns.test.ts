@@ -478,3 +478,28 @@ it('ohne Programm oder mit zu altem beginnt nichts', async () => {
   const old = programsOver({ find: async () => ({ file: 'codex' }), version: async () => 'codex-cli 0.10.0' })
   expect(await first(codexCalls({ programs: old }))).toEqual([{ kind: 'failure', reason: 'program-incompatible' }])
 })
+
+it('öffnet nach einem Widerruf in der Vorbereitung keinen App Server', async () => {
+  const server = fakeCodexTurnServer({ model: decides({ kind: 'no_reply' }) })
+  let allowed = true
+  const turns = server.turns({
+    async hooksFolders() {
+      allowed = false
+      return []
+    }
+  })
+  const input = turnInput({ capabilityProfile: 'workspace' })
+  const events = await collect(turns.startTurn(input, new AbortController().signal, async () => allowed))
+  expect(events).toEqual([{ kind: 'failure', reason: 'permission-required' }])
+  expect(server.starts).toHaveLength(0)
+})
+
+it('prüft nach dem Öffnen des Threads erneut und sendet nach Widerruf kein turn/start', async () => {
+  const server = fakeCodexTurnServer({ model: decides({ kind: 'no_reply' }) })
+  const allowed = async () => !server.paramsOf('thread/start').length
+  const events = await collect(server.turns().startTurn(turnInput(), new AbortController().signal, allowed))
+  expect(server.paramsOf('thread/start')).toHaveLength(1)
+  expect(server.paramsOf('turn/start')).toHaveLength(0)
+  expect(events.at(-1)).toEqual({ kind: 'failure', reason: 'permission-required' })
+  expect(server.alive()).toBe(0)
+})
