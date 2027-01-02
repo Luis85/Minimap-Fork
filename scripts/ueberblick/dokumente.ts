@@ -1,17 +1,23 @@
 // Die eingecheckten Dokumente unter docs/ueberblick/: Roadmap, Themen und Wochenrückblicke. Reine Auswertung von Text.
 import {
-  HORIZON_HEADINGS,
-  HORIZONS,
   type Reference,
   type Undertaking,
   type UndertakingProblem,
+  fieldAfter,
   readRoadmap,
   undertakingProblems
 } from '../../src/shared/roadmap/parser.ts'
 import { frontmatterField, normalize, readList, scalar, splitMarkdown } from '../../src/shared/workflow/markdown.ts'
 
 export const ORDNER = 'docs/ueberblick'
-export const HORIZONTE = HORIZONS.map((horizon) => HORIZON_HEADINGS[horizon])
+/** Die Überschrift je Abschnitt, wie sie in der Datei steht. */
+const UEBERSCHRIFTEN: Record<Undertaking['horizon'], string> = {
+  now: 'Jetzt',
+  next: 'Danach',
+  later: 'Später',
+  not: 'Nicht'
+}
+export const HORIZONTE = Object.values(UEBERSCHRIFTEN)
 
 /**
  * Was zu einem Vorhaben gehört (`Reference` im Format der Roadmap), mit den deutschen Wörtern, die `--json` nennt:
@@ -89,7 +95,7 @@ export function alsReference(verweis: Verweis): Reference {
 
 const alsVorhaben = (undertaking: Undertaking): Vorhaben => ({
   titel: undertaking.title,
-  horizont: HORIZON_HEADINGS[undertaking.horizon],
+  horizont: UEBERSCHRIFTEN[undertaking.horizon],
   warum: undertaking.why,
   fertigWenn: undertaking.doneWhen,
   entschieden: undertaking.decided,
@@ -100,6 +106,9 @@ const alsVorhaben = (undertaking: Undertaking): Vorhaben => ({
 
 /** Die Vorhaben der Roadmap in ihrer Reihenfolge. Ein unbekannter Abschnitt zählt nicht; das meldet `roadmapBefunde`. */
 export const leseRoadmap = (markdown: string): Vorhaben[] => readRoadmap(markdown).undertakings.map(alsVorhaben)
+
+/** Ein Feld einer Karte mit diesem Namen, gelesen wie eines der Roadmap. */
+export const feld = (block: string, name: string): string => fieldAfter(block, new RegExp(`^\\*\\*${name}:\\*\\*`, 'm'))
 
 export function leseThema(datei: string, markdown: string): Thema {
   const { frontmatter } = splitMarkdown(normalize(markdown))

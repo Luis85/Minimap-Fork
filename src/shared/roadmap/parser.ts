@@ -12,14 +12,14 @@ export const ROADMAP_ENTRY = childEntry(ROOT_ENTRY, 'docs', 'ueberblick', 'roadm
 
 /** Die Abschnitte in ihrer Folge; `not`: was das Projekt bewusst nicht tut. */
 export const HORIZONS = ['now', 'next', 'later', 'not'] as const
-export type Horizon = (typeof HORIZONS)[number]
+type Horizon = (typeof HORIZONS)[number]
 
-/** Die Überschrift je Abschnitt in der Datei. */
-export const HORIZON_HEADINGS: Readonly<Record<Horizon, string>> = {
-  now: 'Jetzt',
-  next: 'Danach',
-  later: 'Später',
-  not: 'Nicht'
+/** Woran der Leser die Überschrift eines Abschnitts erkennt. */
+const HEADINGS: Readonly<Record<Horizon, RegExp>> = {
+  now: /^Jetzt$/,
+  next: /^Danach$/,
+  later: /^Später$/,
+  not: /^Nicht$/
 }
 
 /**
@@ -62,12 +62,13 @@ function referenceOf(text: string): Reference {
   return kind && id ? { kind: kind === 'epic' ? 'epic' : 'without', id } : { kind: 'area', id: text }
 }
 
-/** Der Wert von `**label:** Wert`, bis zum Ende des Absatzes; leer, wenn es das Feld nicht gibt. */
-export function labelledField(block: string, label: string): string {
-  const match = new RegExp(`^\\*\\*${label}:\\*\\*[ \\t]*([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\*\\*|$(?![\\s\\S]))`, 'm').exec(
-    block
-  )
-  return (match?.[1] ?? '').replace(/\s+/g, ' ').trim()
+/** Der Wert hinter einem Feldnamen wie `**Warum:**`, bis zum Ende des Absatzes; leer, wenn es das Feld nicht gibt. */
+export function fieldAfter(block: string, name: RegExp): string {
+  const found = name.exec(block)
+  if (!found) return ''
+  const rest = block.slice(found.index + found[0].length)
+  const end = rest.search(/\n\s*\n|\n\*\*/)
+  return (end < 0 ? rest : rest.slice(0, end)).replace(/\s+/g, ' ').trim()
 }
 
 interface Section {
@@ -85,12 +86,14 @@ function sections(text: string, mark: '##' | '###'): Section[] {
 const undertakingOf = (horizon: Horizon, { title, block }: Section): Undertaking => ({
   title,
   horizon,
-  why: labelledField(block, 'Warum'),
-  doneWhen: labelledField(block, 'Fertig, wenn'),
-  decided: labelledField(block, 'Entschieden'),
-  waitsFor: labelledField(block, 'Wartet auf'),
-  release: labelledField(block, 'Release').replace(/`/g, '').trim(),
-  references: labelledField(block, 'Gehört dazu')
+  why: fieldAfter(block, /^\*\*Warum:\*\*/m),
+  doneWhen: fieldAfter(block, /^\*\*Fertig, wenn:\*\*/m),
+  decided: fieldAfter(block, /^\*\*Entschieden:\*\*/m),
+  waitsFor: fieldAfter(block, /^\*\*Wartet auf:\*\*/m),
+  release: fieldAfter(block, /^\*\*Release:\*\*/m)
+    .replace(/`/g, '')
+    .trim(),
+  references: fieldAfter(block, /^\*\*Gehört dazu:\*\*/m)
     .split(',')
     .map((part) => part.replace(/`/g, '').trim())
     .filter(Boolean)
@@ -101,7 +104,7 @@ const undertakingOf = (horizon: Horizon, { title, block }: Section): Undertaking
 export function readRoadmap(markdown: string): Roadmap {
   const roadmap: Roadmap = { undertakings: [], unknownSections: [] }
   for (const { title, block } of sections(splitMarkdown(normalize(markdown)).body, '##')) {
-    const horizon = HORIZONS.find((name) => HORIZON_HEADINGS[name] === title)
+    const horizon = HORIZONS.find((name) => HEADINGS[name].test(title))
     if (horizon) roadmap.undertakings.push(...sections(block, '###').map((part) => undertakingOf(horizon, part)))
     else roadmap.unknownSections.push(title)
   }
@@ -109,7 +112,7 @@ export function readRoadmap(markdown: string): Roadmap {
 }
 
 /** Ob ein Vorhaben gilt: entschieden mit Tag und Konto, ein Vorschlag, oder die Angabe ist nicht lesbar. */
-export type Decision = { kind: 'decided'; on: string; by: string } | { kind: 'proposed' } | { kind: 'unreadable' }
+type Decision = { kind: 'decided'; on: string; by: string } | { kind: 'proposed' } | { kind: 'unreadable' }
 
 /** Liest `2026-12-24 · Luis85`. */
 export function decisionOf({ decided }: Pick<Undertaking, 'decided'>): Decision {

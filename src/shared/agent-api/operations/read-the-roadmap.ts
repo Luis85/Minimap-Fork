@@ -15,13 +15,7 @@ import { CREDENTIAL_WORDS, defineOperation } from '../define-operation'
  * - `worktrees`: Git konnte die Worktrees nicht nennen; es zählt nur der Hauptordner.
  * - `merged-pull-requests`, `open-pull-requests`: Diese Fassung liest sie nicht; `npm run ueberblick` nennt sie.
  */
-export const MISSING_SOURCES = [
-  'tickets',
-  'some-tickets',
-  'worktrees',
-  'merged-pull-requests',
-  'open-pull-requests'
-] as const
+const MISSING_SOURCES = ['tickets', 'some-tickets', 'worktrees', 'merged-pull-requests', 'open-pull-requests'] as const
 
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /** Ein Feld der Datei; `null`: nicht angegeben. */
