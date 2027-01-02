@@ -25,7 +25,7 @@ async function connected() {
     undefined,
     beginTurn(book)
   )
-  const { service, ticket, latest, publish } = await setup(config, {
+  const { service, ticket, latest, publish, target } = await setup(config, {
     turnsFor: (id) => ({
       current: () => true,
       turns: policy.turns(
@@ -41,7 +41,7 @@ async function connected() {
       )
     })
   })
-  return { file, book, service, ticket, latest, publish }
+  return { file, book, service, ticket, latest, publish, target }
 }
 it('verbindet Ereignis, Protokoll und Agentensession über dieselbe Laufkennung', async () => {
   const { book, service, ticket, latest, publish } = await connected()
@@ -70,6 +70,29 @@ it('meldet einen fehlgeschlagenen Start im Protokoll und erlaubt die Wiederholun
   ticket(root)
   await vi.advanceTimersByTimeAsync(1)
   expect(await latest()).toMatchObject({ status: 'done' })
+  service.dispose()
+  book.dispose()
+})
+
+it('behält nach einem fehlenden Startbeleg den Abstand zum letzten ausgeführten Ereignis', async () => {
+  const { file, book, service, ticket, latest, publish, target } = await connected()
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect((await latest())?.status).toBe('done')
+  // Auch wenn das Protokoll den erfolgreichen Lauf bereits verdrängt hat.
+  for (let attempt = 0; attempt < 10; attempt++) {
+    vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
+    await service.order(root, { kind: 'run', ...target })
+    await vi.advanceTimersByTimeAsync(1)
+    expect((await latest())?.status).toBe('start-storage')
+  }
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(publish).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(60000)
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(publish).toHaveBeenCalledTimes(2)
   service.dispose()
   book.dispose()
 })

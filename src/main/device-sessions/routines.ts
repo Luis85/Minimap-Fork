@@ -63,7 +63,9 @@ export function createRoutines(parts: Parts) {
       return
     }
     if (!row || !run || run.id !== runId) return
-    Object.assign(run, outcome, { ended: Date.now() })
+    const ended = Date.now()
+    Object.assign(run, outcome, { ended })
+    if (outcome.status !== 'start-storage') row.lastFinished = ended
     if (!store.write(rows)) {
       unsaved.add(id)
       changes.emit()
@@ -277,9 +279,9 @@ export function createRoutines(parts: Parts) {
     // Auch verzögert eintreffende Ereignisse aus dem eigenen Lauf dürfen keine Kette starten.
     const now = Date.now()
     const recent = (row.events ?? []).filter((at) => at > now - 3600000)
-    const last = row.runs[0]
-    if (recent.length >= 10 || (last && last.status !== 'start-storage' && now - (last.ended ?? last.started) < 60000))
-      return
+    const last = row.runs.find((run) => run.status !== 'start-storage')
+    const ended = row.lastFinished ?? last?.ended ?? last?.started
+    if (recent.length >= 10 || (ended !== undefined && now - ended < 60000)) return
     const previous = row.events
     row.events = [...recent, now]
     if ('reason' in start(rows, row, name, data)) {

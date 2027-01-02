@@ -9,6 +9,7 @@ const item = v.object({
   day: v.optional(v.string()),
   // Der alte Leser prüft die Konfiguration streng. Er darf die Bindung nicht ignorieren.
   config: v.strictObject({ ...routineRow.entries.config.entries, device: v.optional(v.string()) }),
+  lastFinished: v.optional(v.number()),
   events: v.optional(v.array(v.number()))
 })
 export interface Receipt {
@@ -57,6 +58,7 @@ export function routineStore(file: ProfileDocument, changed: () => void) {
       if (run?.status !== 'running') continue
       run.status = 'interrupted'
       run.ended = Date.now()
+      row.lastFinished = run.ended
       changed = true
     }
     if (changed) write(rows)
