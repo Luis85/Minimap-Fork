@@ -66,7 +66,7 @@ function connect(): void {
   <ModalDialog class="modal-dialog agent-detail" aria-labelledby="agent-title" return-focus @close="emit('close')">
     <header class="dialog-heading">
       <h1 id="agent-title" ref="title" tabindex="-1">
-        <InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
+        <InboxAgentMark :person="row.agent" :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
       </h1>
       <button class="button quiet" :aria-label="words.close" @click="emit('close')"><AppIcon name="close" /></button>
     </header>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxAgentMark from './InboxAgentMark.vue'
 import { listExcerpts } from '../../preview/markdown-message'
 import InboxListTitle from './InboxListTitle.vue'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
@@ -13,7 +14,7 @@ import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { agentStatesByThread, highlight, type ListRow } from '../../agent-inbox/lists'
 import InboxFilters from './InboxFilters.vue'
-import { nameOf, shortTime, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
+import { nameOf, profileOf, shortTime, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useInboxReferences } from '../../composables/use-inbox-references'
 
@@ -70,6 +71,7 @@ function state({ invalid, questions, thread, attention }: InboxRow): 'invalid' |
 function snippet(row: InboxRow) {
   if (!row.latest) return undefined
   return {
+    profile: profileOf(row.latest.from, props.profiles),
     sender: nameOf(row.latest.from, props.profiles, t.value.inbox.owner),
     body: excerpt(row.latest, row.latest.body, t.value.files.writing.actions.image)
   }
@@ -132,7 +134,12 @@ const emptyLabel = computed(() => {
             >{{ item.excerpt.before }}<mark>{{ item.excerpt.match }}</mark>{{ item.excerpt.after }}</span
           >
           <span v-else-if="item.snippet" class="snippet truncate">
-            <b>{{ item.snippet.sender }}:</b> {{ item.snippet.body }}
+            <InboxAgentMark
+              v-if="item.snippet.profile"
+              :id="item.snippet.profile.id"
+              :mailbox="item.snippet.profile.provider === 'mailbox'"
+              :person="item.snippet.profile"
+            /><b>{{ item.snippet.sender }}:</b> {{ item.snippet.body }}
           </span>
           <span v-if="item.row.deferred" class="facts">{{ t.inbox.filters.later }}</span>
           <InboxThreadFacts v-else-if="item.facts" class="facts" v-bind="item.facts" />

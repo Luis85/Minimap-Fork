@@ -3,7 +3,6 @@ import type { InboxGrant } from '../../../shared/agent-inbox/access'
 import type { InboxDiagnostic } from '../../../shared/agent-inbox/model'
 import type { ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
 import {
-  inboxProfileId,
   type InboxProfileOpenResult,
   type InboxProfilePreview,
   type InboxProfileWrite,
@@ -11,7 +10,6 @@ import {
 } from '../../../shared/agent-inbox/profile-edit'
 import type { InboxPreferences } from '../../../shared/agent-inbox/view-memory'
 import {
-  agentMark,
   confirmsSave,
   preparedFields,
   profileCommand,
@@ -59,13 +57,12 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   const fields = ref(requested ? requestedFields(requested) : editableProfile())
   const prep = ref(inputs.initial === 'new' && !inputs.grant)
   const preset = ref<ProfilePreset | ''>('')
-  const mark = ref(requested ? agentMark(requested.actor.slice(6), true) : agentMark('', false))
+  const mark = ref<Marks[string] | null>(null)
   const preview = ref<Extract<InboxProfilePreview, { ok: true }>>()
   const review = ref(false)
   const full = useFullConfirmation((_: true) => save(true))
   const previewOpen = ref(false)
   const canContinue = computed(() => !!fields.value.name.trim() || !!preset.value)
-  const external = computed(() => fields.value.provider === 'mailbox')
   const closeOnSave = !!inputs.editId || inputs.initial === 'new'
   const next = latest()
   let refresh: ReturnType<typeof setTimeout> | undefined
@@ -94,7 +91,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     const prepared = preparedFields(fields.value, preset.value, t.value.inboxProfile.presets)
     if (!prepared) return
     fields.value = prepared
-    mark.value = agentMark(inboxProfileId(prepared.name), external.value)
+    mark.value = null
     prep.value = false
     void services.focus()
   }
@@ -153,7 +150,8 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     }
     fields.value = editableProfile(loaded.profile, profileId)
     prep.value = false
-    mark.value = { ...(services.marks()?.[profileId] ?? agentMark(profileId, loaded.profile?.provider === 'mailbox')) }
+    const stored = services.marks()?.[profileId]
+    mark.value = stored ? { ...stored } : null
     dialog.value = { kind: 'edit', id: profileId, version: loaded.version }
     await services.focus()
   }
@@ -176,7 +174,12 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
       review.value = false
       return
     }
-    services.rememberMarks({ ...services.marks(), [saved.id]: { ...mark.value } })
+    const marks = { ...services.marks() }
+    if (mark.value || marks[saved.id]) {
+      if (mark.value) marks[saved.id] = { ...mark.value }
+      else delete marks[saved.id]
+      services.rememberMarks(marks)
+    }
     if (closeOnSave) services.close()
     else showList()
   }

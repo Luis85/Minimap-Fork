@@ -102,7 +102,7 @@ function time(timestamp: string): string {
     <header class="message-head message-byline">
       <template v-if="!continued"
         ><strong class="who"
-          ><InboxAgentMark v-if="sender" :id="sender.id" :mailbox="sender.provider === 'mailbox'" />{{
+          ><InboxAgentMark v-if="sender" :id="sender.id" :person="sender" :mailbox="sender.provider === 'mailbox'" />{{
             name(message.from)
           }}</strong
         >

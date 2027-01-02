@@ -141,7 +141,7 @@ function write() {
         <tr v-for="row in visible" :key="row.agent.id">
           <td>
             <button type="button" @click="selected = row.agent.id">
-              <InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
+              <InboxAgentMark :person="row.agent" :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
             </button>
             <small>{{ row.agent.description }}</small>
             <small v-if="row.temporary">{{ words.temporary }}</small>

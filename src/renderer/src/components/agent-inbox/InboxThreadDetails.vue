@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxAgentMark from './InboxAgentMark.vue'
 import { computed } from 'vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { useInboxAgents } from '../../stores/inbox-agents'
@@ -19,6 +20,13 @@ const delivery = useInboxDelivery()
 const agents = useInboxAgents()
 const memory = useInboxViewStore()
 const expanded = computed(() => memory.preferences.expanded ?? [])
+const participants = computed(() =>
+  props.row.thread.participants.map((id) => ({
+    id,
+    profile: profileOf(id, props.profiles),
+    name: nameOf(id, props.profiles, t.value.inbox.owner)
+  }))
+)
 const entries = computed(() => [
   ...(delivery.byThread.get(props.row.thread.id) ?? []).map(({ id, recipient, status }) => ({
     key: id,
@@ -49,12 +57,17 @@ function toggle(key: 'rights' | 'metadata' | 'chain', event: Event) {
     </div>
     <h3 class="inbox-detail-heading">{{ t.inbox.labels.participants }}</h3>
     <ul class="participants">
-      <li v-for="participant in row.thread.participants" :key="participant">
-        <span>{{ nameOf(participant, profiles, t.inbox.owner) }}</span>
-        <span v-if="profileOf(participant, profiles)" class="sub">{{
-          profileOf(participant, profiles)?.provider === 'mailbox'
-            ? t.inbox.view.mailbox
-            : t.inbox.involvement[profileOf(participant, profiles)!.activation]
+      <li v-for="{ id, profile, name } in participants" :key="id">
+        <span
+          ><InboxAgentMark
+            v-if="profile"
+            :id="profile.id"
+            :mailbox="profile.provider === 'mailbox'"
+            :person="profile"
+          />{{ name }}</span
+        >
+        <span v-if="profile" class="sub">{{
+          profile.provider === 'mailbox' ? t.inbox.view.mailbox : t.inbox.involvement[profile.activation]
         }}</span>
       </li>
     </ul>
