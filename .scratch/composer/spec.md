@@ -23,10 +23,12 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 1. **Die Antwort gehört zum Composer** (18. Dezember 2026): Eingabe und Verlauf der Antworten darüber sind ein Feature. Darum steht der Chat der nativen Session ([01](issues/01-nativen-chat-im-session-feld-anzeigen.md)) hier und nicht nur die Eingabe.
 2. **Kernthemen ziehen um, Berührungen bleiben verlinkt** (18. Dezember 2026): Tickets, deren Gegenstand der Composer ist, stehen in diesem Bereich. Tickets, die ihn nur berühren, bleiben in ihrem Bereich und sind unten verlinkt.
 3. **Ein Composer und ein Verlauf für Rechner und Handy** (2. Januar 2027): dieselben Komponenten, gesteuert nach Gerät, Ort und Umfeld. Das Plus ist das Menü für den Kontext, mit Projektsuche und Schnellaktionen. Richtung vom Nutzer am Entwurf angenommen ([Plan](specs/ein-composer.md)).
+4. **Nachfragen ist die Vorgabe** (2. Januar 2027): „Bei Unklarem nachfragen“ ist an und lässt sich im Menü abschalten. Der Satz geht mit der ersten Nachricht eines Chats hinaus und danach nur, wenn der Nutzer es ändert.
+5. **Einfache Wörter statt Fachwörter** (2. Januar 2027): überall in der App und im Glossar, zuerst „Platz schaffen“ statt „Verdichten“ ([11](issues/11-einfache-woerter.md)).
 
 ## Pläne
 
-- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 10). Richtung angenommen.
+- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 11). Richtung angenommen.
 
 ## Clickdummy
 
@@ -46,6 +48,7 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 - [08 · Auftrag und Vorgehen](issues/08-auftrag-und-vorgehen.md)
 - [09 · Ein Verlauf für beide Geräte](issues/09-ein-verlauf-fuer-beide-geraete.md)
 - [10 · Kontext im Chat verwalten](issues/10-kontext-im-chat-verwalten.md)
+- [11 · Einfache Wörter statt Fachwörter](issues/11-einfache-woerter.md)
 
 Verwandt, in ihrem Bereich:
 

@@ -52,7 +52,9 @@ Der Plan dazu: [Ein Composer, ein Verlauf](../../../composer/specs/ein-composer.
 - **Auftrag:** Worum geht es, welches Ergebnis, welche Angaben. Eine Wahl bringt ihre Vorgaben mit und höchstens zwei Angaben.
 - **Vorgehen:** „Bei Unklarem nachfragen“ ist an und geht nur mit der ersten Nachricht hinaus, „Erst planen“ nur bei „Etwas bauen“.
 - **Nichts Verstecktes:** „So geht es hinaus“ zeigt den Wortlaut vor dem Senden, „Kontext und Auftrag“ an der Nachricht danach.
-- **Im Chat** zeigt, was der Agent schon hat und wie voll der Kontext ist, mit „Verdichten“ und „In neuem Chat fortsetzen“.
+- **Im Chat** zeigt, was der Agent schon hat und wie voll der Kontext ist, mit „Platz schaffen“ und „In neuem Chat fortsetzen“.
+
+„Platz schaffen“ und „Anleitungen“ hießen bisher „Verdichten“ und „Skills“ (composer/11). Platzhalter und Dateisuche kommen aus der App und sagen noch „Skills“.
 
 ## Abgleich mit dem Composer am Handy
 

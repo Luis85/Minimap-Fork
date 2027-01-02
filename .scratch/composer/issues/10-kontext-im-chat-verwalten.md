@@ -18,7 +18,7 @@ Füllstand, Verdichten und Fortsetzen gibt es schon; hier bekommen sie einen gem
   - Prüfung: standard · Komponententest
 - [ ] „Im Chat“ nennt jeden Eintrag und den Füllstand, den der Anbieter meldet. Meldet er keinen, steht keiner da.
   - Prüfung: critical · Komponententest
-- [ ] „Verdichten“ und „In neuem Chat fortsetzen“ gehen von dort aus.
+- [ ] „Platz schaffen“ und „In neuem Chat fortsetzen“ gehen von dort aus.
   - Prüfung: standard · Komponententest
 
 ## Comments

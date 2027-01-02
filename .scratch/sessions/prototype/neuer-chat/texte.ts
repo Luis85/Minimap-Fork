@@ -10,7 +10,7 @@ export const texts = {
       state: { done: 'erledigt', running: 'läuft', failed: 'gescheitert' }, woken: 'Durch ein Ereignis gestartet', now: 'Arbeitet'
     },
     find: {
-      field: 'Projekt durchsuchen', none: (query: string) => `Nichts passt zu „${query}“.`, recent: 'Im Chat', compact: 'Verdichten', compacted: (from: number, to: number) => `Verdichtet, von ${from} % auf ${to} %`, filled: (n: number) => `${n} % voll`, hits: (n: number) => `${n} Treffer`, all: (n: number) => `Alle ${n} zeigen`,
+      field: 'Projekt durchsuchen', none: (query: string) => `Nichts passt zu „${query}“.`, recent: 'Im Chat', compact: 'Platz schaffen', compacted: (from: number, to: number) => `Platz geschaffen, von ${from} % auf ${to} %`, filled: (n: number) => `${n} % voll`, hits: (n: number) => `${n} Treffer`, all: (n: number) => `Alle ${n} zeigen`,
       kinds: { tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Pull Requests', contexts: 'Arbeitsstände' },
       one: { tickets: 'Ticket', files: 'Datei', pages: 'Dokument', chats: 'Chat', pulls: 'Pull Request', contexts: 'Arbeitsstand' }
     },
@@ -32,7 +32,7 @@ export const texts = {
       kind: 'Worum geht es', free: 'Offen', kinds: { build: 'Etwas bauen', fix: 'Fehler beheben', understand: 'Etwas verstehen', review: 'Etwas prüfen', write: 'Text schreiben' },
       result: 'Ergebnis', results: { change: 'Fertige Änderung', proposal: 'Vorschlag', short: 'Kurze Antwort', list: 'Liste', table: 'Tabelle' },
       more: 'Angabe ergänzen', fields: { happens: 'Was passiert', expected: 'Was soll passieren', audience: 'Für wen', done: 'Fertig, wenn', keep: 'Soll so bleiben', example: 'Beispiel' },
-      ask: 'Bei Unklarem nachfragen', noAsk: 'Ohne Nachfragen', plan: 'Erst planen', skills: 'Skills …',
+      ask: 'Bei Unklarem nachfragen', noAsk: 'Ohne Nachfragen', plan: 'Erst planen', skills: 'Anleitungen …',
       askLine: 'Frag nach, bevor du anfängst, wenn etwas unklar ist.', noAskLine: 'Arbeite ohne Rückfragen weiter.', planLine: 'Zeig zuerst einen Plan und warte auf meine Zustimmung.'
     },
     chats: 'Chats', drafts: 'Entwürfe', draft: 'Entwurf', newChat: 'Neuer Chat', chat: 'Chat', terminal: 'Terminal', name: 'Name des Chats',
@@ -53,7 +53,7 @@ export const texts = {
       state: { done: 'done', running: 'running', failed: 'failed' }, woken: 'Started by an event', now: 'Working'
     },
     find: {
-      field: 'Search project', none: (query: string) => `Nothing matches “${query}”.`, recent: 'In this chat', compact: 'Compact', compacted: (from: number, to: number) => `Compacted, from ${from} % to ${to} %`, filled: (n: number) => `${n} % full`, hits: (n: number) => (n === 1 ? '1 hit' : `${n} hits`), all: (n: number) => `Show all ${n}`,
+      field: 'Search project', none: (query: string) => `Nothing matches “${query}”.`, recent: 'In this chat', compact: 'Make room', compacted: (from: number, to: number) => `Made room, from ${from} % to ${to} %`, filled: (n: number) => `${n} % full`, hits: (n: number) => (n === 1 ? '1 hit' : `${n} hits`), all: (n: number) => `Show all ${n}`,
       kinds: { tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Pull requests', contexts: 'Work contexts' },
       one: { tickets: 'Ticket', files: 'File', pages: 'Document', chats: 'Chat', pulls: 'Pull request', contexts: 'Work context' }
     },

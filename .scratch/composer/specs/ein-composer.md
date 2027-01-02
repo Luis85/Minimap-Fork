@@ -46,7 +46,7 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 | Beispiel zeigen | „Beispiel“ | nur auf Wunsch |
 | Erst fragen | „Bei Unklarem nachfragen“ | an |
 | Erst planen | „Erst planen“ | nur bei „Etwas bauen“ |
-| Kontext sauber halten | „Verdichten“, „In neuem Chat fortsetzen“ | bei „Im Chat“ |
+| Kontext sauber halten | „Platz schaffen“, „In neuem Chat fortsetzen“ | bei „Im Chat“ |
 
 ## Regeln
 
@@ -66,13 +66,11 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 
 ## Offene Fragen
 
-1. **Nutzer:** Gilt „Bei Unklarem nachfragen“ überall als Vorgabe? Empfehlung: ja, im Menü abschaltbar. Der Satz geht nur mit der ersten Nachricht hinaus und wieder, wenn der Nutzer es ändert.
-2. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
-3. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
-4. **Nutzer:** Öffnet der Kreis im Kopf des Handys „Im Chat“ statt „Mehr zum Chat“? Empfehlung: ja, die übrigen Angaben ziehen ins Menü „⋯“.
-5. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
-6. **Nutzer:** Bekommen Fachwörter im Menü einfachere Namen, etwa „Platz schaffen“ statt „Verdichten“? Empfehlung: ja, dann aber überall in der App und im Glossar.
-7. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
+1. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
+2. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
+3. **Nutzer:** Öffnet der Kreis im Kopf des Handys „Im Chat“ statt „Mehr zum Chat“? Empfehlung: ja, die übrigen Angaben ziehen ins Menü „⋯“.
+4. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
+5. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
 
 ## Tickets
 
@@ -82,3 +80,4 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 - [08 · Auftrag und Vorgehen](../issues/08-auftrag-und-vorgehen.md)
 - [09 · Ein Verlauf für beide Geräte](../issues/09-ein-verlauf-fuer-beide-geraete.md)
 - [10 · Kontext im Chat verwalten](../issues/10-kontext-im-chat-verwalten.md)
+- [11 · Einfache Wörter](../issues/11-einfache-woerter.md)
