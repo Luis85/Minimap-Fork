@@ -65,6 +65,7 @@ Die Factory selbst, ihre Einrichtung, Subfactories und Übergaben plant das Deli
 - `src/main/sessions/`, `src/main/terminal/`, `src/main/autopilot/`, `src/main/app/` und `src/main/agents/` ändert gerade Codex (#30, #34, #39, #40). Tickets dort erst nach Absprache.
 - Erreichbar bleibt Minimap nur im lokalen Netz (ADR 0053).
 - Minimap wechselt nie selbst das Konto (ADR 0037).
+- Cloud-Sessions in einem anderen Konto lesen, beantworten oder beenden sagt Minimap nicht zu. Der Solution Architekt fand dafür am 2. Januar 2027 keinen belastbaren Nachweis; live bei den Anbietern geprüft ist es nicht. Der erste Schnitt geht über den gemeinsamen Kanal: Jede Factory arbeitet in ihrem eigenen Konto, und Minimap zeigt ihre Fragen, Antworten und Lieferungen. Die Alternative ist ein gekoppelter eigener Rechner als Worker.
 
 ## Gates
 
