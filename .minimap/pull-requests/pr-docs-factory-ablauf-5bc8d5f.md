@@ -48,7 +48,7 @@ flowchart LR
 Neu angelegt, hier nicht gebaut:
 
 - Baubar: testarchitektur/126 und 131, workflow-board/103 und 104
-- In Triage: remote-control/560, 567 und 571, workflow-board/102, testarchitektur/128, 129 und 133, performance/19, agent-inbox/74
+- In Triage: remote-control/560, 567 und 571, workflow-board/102, testarchitektur/128, 129 und 133, performance/19, agent-inbox/74, dateien/104
 - Wartet auf eine Antwort: remote-control/569
 
 Ergänzt: testarchitektur/115 (Beobachtung), testarchitektur/132 (Belege nach dem Merge).
@@ -74,7 +74,7 @@ Die Tickets workflow-board/101, testarchitektur/127, remote-control/568 und 570 
 
 - Nur Doku, Plan und Tickets; kein Code.
 - Der Befehl zum Nehmen eines Tickets ist in einem Wegwerf-Repository geprobt: Ein zweiter Push mit einem anderen Commit auf denselben Branch wird abgelehnt.
-- `AGENTS.md` verweist mit einem Absatz auf den Ablauf.
+- `AGENTS.md` nennt den Ablauf mit einem Absatz für alle Factories verbindlich.
 
 </details>
 
