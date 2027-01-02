@@ -51,6 +51,10 @@ async function update(action: RoutineOrder['action']) {
   busy.value = false
   if ('reason' in reply) {
     stopping.value = ''
+    if (reply.reason === 'confirmed') {
+      back()
+      loaded.value = false
+    }
     error.value = words.value.problem[reply.reason]
     return
   }
@@ -88,7 +92,10 @@ watch(
   <BottomSheet :title="title" :note="name" steady @close="$emit('close')">
     <div class="px-4 pb-4">
       <div v-if="error" role="alert" class="text-error">
-        {{ error }}<UButton v-if="!editing" variant="ghost" class="min-h-11" @click="load">{{ t.retry }}</UButton>
+        {{ error }}
+        <UButton v-if="!editing" variant="ghost" class="min-h-11" :disabled="busy" @click="load">
+          {{ words.reload }}
+        </UButton>
       </div>
       <p v-if="!loaded && busy" role="status">{{ t.loading }}</p>
       <RoutineForm

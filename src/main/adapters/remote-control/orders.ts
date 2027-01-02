@@ -291,7 +291,7 @@ async function orderRoutines(input: unknown, scope: RequestScope) {
   if (action.kind === 'list') return reply(scope, await order({ project, action }))
   if (!request) return scope.finish(400)
   await deliverOnce(scope, request, async () => {
-    const result = await order({ project, action })
+    const result = await order({ project, action, request })
     // Nur die Quittung merken. Protokolle gibt es ausschließlich mit aktuellen Rechten.
     return 'rows' in result ? { status: 204 } : { status: 200, data: JSON.stringify(result) }
   })

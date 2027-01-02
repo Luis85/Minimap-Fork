@@ -48,7 +48,9 @@ export const routines = {
     failed: 'Fehlgeschlagen oder Antwort nicht verwendbar',
     interrupted: 'Unterbrochen'
   },
+  reload: 'Liste neu laden',
   problem: {
+    confirmed: 'Auftrag bestätigt. Die aktualisierte Liste konnte nicht geladen werden.',
     uncertain: 'Antwort ausstehend. Wiederhole denselben Auftrag, um den Stand zu prüfen.',
     model:
       'Wähle ein installiertes Ollama-Modell mit Werkzeugunterstützung. Bei einem Agenten trägst du es im Profil ein.',

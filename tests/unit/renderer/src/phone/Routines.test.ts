@@ -138,3 +138,37 @@ it('fragt nach einem Abbruch nach und behält die Kennung bis zur Quittung', asy
     ['/routines', { project: order.project, action: { kind: 'list' } }]
   ])
 })
+
+it('lädt nach bestätigtem Speichern nur die ausgefallene Liste neu', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+  narrow()
+  stubResize()
+  const computer = fakeComputer()
+  Object.assign(computer.state, { inbox: true, start: true, control: true })
+  const actions: string[] = []
+  const rows: RoutineRow[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    if (path !== '/routines') return computer.fetch(path, init)
+    const { action }: RoutineOrder = JSON.parse(String(init.body))
+    actions.push(action.kind)
+    if (action.kind === 'save') {
+      rows.push({ id: crypto.randomUUID(), revision: 1, config: action.config, runs: [] })
+      return new Response(null, { status: 204 })
+    }
+    if (actions.at(-2) === 'save') return new Response(null, { status: 503 })
+    return Response.json({ rows })
+  })
+  const page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  await click(page, 'Routinen')
+  await click(page, 'Routine anlegen')
+  await page.get('dialog input').setValue('Tagescheck')
+  await page.get('dialog textarea').setValue('Prüfe den Text')
+  await page.get('dialog form').trigger('submit')
+  await settle()
+  expect(page.get('dialog [role=alert]').text()).toContain('Auftrag bestätigt')
+  expect(page.find('dialog form').exists()).toBe(false)
+  await click(page, 'Liste neu laden')
+  expect(page.get('dialog [data-slot=row]').text()).toContain('Tagescheck')
+  expect(actions).toEqual(['list', 'save', 'list', 'list'])
+})
