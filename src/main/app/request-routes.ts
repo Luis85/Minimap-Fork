@@ -111,6 +111,8 @@ export function routeRequests(built: Built): void {
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
   const explorer = explorerParts({
+    services: window.services,
+    registry,
     files,
     watcher: direct.watcher,
     scopeOf: core.scopeOf,
