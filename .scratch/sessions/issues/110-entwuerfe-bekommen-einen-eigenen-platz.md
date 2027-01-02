@@ -34,4 +34,5 @@ Achtung: `native-sessions.json` liest die App als Ganzes streng (`decodeNative` 
 ## Comments
 
 - 2026-12-28 (Entwurf des Session-Dienstes): Der Entwurf am Handy bleibt auf dem Gerät (E382) und bekommt ein eigenes Ticket im Bereich `remote-control`; dieses Ticket baut nur den Rechner. Der Dienst selbst fasst Entwürfe nicht an.
-- 2026-12-30: Seit remote-control/375 hat jeder Chat eine eigene Datei; `native-sessions.json` ist nur noch der alte Bestand. Ausgangslage und Umzug vor dem Bau neu lesen.
+- 2026-12-29, Architekt: Mit remote-control/375 in #372 liegt jeder Chat in einer eigenen Datei. Die Entwürfe bleiben dabei am Chat und ziehen hier aus den Dateien der Chats um, nicht mehr aus `native-sessions.json`.
+- 2026-12-30: Vor dem Bau Ausgangslage und Umzug anhand der einzelnen Chatdateien neu prüfen.

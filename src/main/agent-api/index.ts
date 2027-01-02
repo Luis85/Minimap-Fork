@@ -1,5 +1,6 @@
 /** Einstieg von src/main/agent-api (agenten-zugriff/07, 14, architecture/108): nur, was andere Ordner brauchen. */
 export type { SessionCommands } from './sessions/commands'
+export { createFeedbackService, type FeedbackService } from './feedback-service'
 export { createAccessRegister, type AccessRegister, type GrantingRegister } from './access-register'
 export { type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 export { callerOfTokens, createCallerOf, minimapAgentCaller, operationsOfRun, tokensFromEnvironment } from './callers'

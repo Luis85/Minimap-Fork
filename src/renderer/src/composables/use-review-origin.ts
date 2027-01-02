@@ -38,7 +38,7 @@ export function useReviewOrigin(
     )
     target?.focus()
   }
-  const loading = computed(() => 'reason' in changes.summary && changes.summary.reason === 'loading')
+  const loading = computed(() => changes.loading)
   const unavailable = ref(false)
   watch([() => props.ticket.path, () => notes.journal] as const, ([path]) => void chat.refresh(path), {
     immediate: true

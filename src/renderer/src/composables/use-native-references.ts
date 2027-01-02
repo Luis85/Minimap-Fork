@@ -37,6 +37,7 @@ export function useNativeReferences(
   props: Input,
   draft: Draft,
   field: Readonly<Ref<HTMLTextAreaElement | null>>,
+  textEdited: () => void,
   sessions?: (range: Query) => boolean
 ) {
   const environment = useEnvironmentStore()
@@ -134,7 +135,7 @@ export function useNativeReferences(
       problem.value = 'outside'
       return false
     }
-    return addReference(draft.references, { kind: 'file', entry })
+    return addReference(draft.references, { kind: 'file', entry }, 'reselect')
   }
   function insertSkill(item: string, range: Query) {
     const at = insertSkillAt(draft, item, range.from, range.to, versions.get(item))
@@ -235,6 +236,8 @@ export function useNativeReferences(
       return
     }
     input.setRangeText(text, from, to, 'end')
+    // setRangeText löst auch beim Ersetzen des ganzen Textes kein input-Ereignis aus.
+    textEdited()
     draft.text = input.value
     draft.references = keepSelectedSkills(draft.references, input.value)
   }

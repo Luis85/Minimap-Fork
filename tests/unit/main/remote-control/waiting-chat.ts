@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import type { RemoteSources } from '@src/main/device-sessions/sources'
 import type { NativeFolders } from '@src/main/ports/native-folders'
+import type { ContextGate } from '@src/main/work-contexts'
 import { startNative } from '@src/main/sessions'
 import { directDevice } from '../adapters/remote-control/paired-device'
 import { root, shared, startable } from './computer'
@@ -10,14 +11,18 @@ import { root, shared, startable } from './computer'
 /** Ein Chat, dessen Auftrag läuft, bei einem Anbieter, der im Lauf nichts annimmt. */
 export async function running(
   sources: Partial<RemoteSources> = {},
-  { folders, profile }: { folders?: NativeFolders; profile?: 'read-only' | 'approval' } = {}
+  {
+    folders,
+    profile,
+    context
+  }: { folders?: NativeFolders; profile?: 'read-only' | 'approval'; context?: ContextGate } = {}
 ) {
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   provider.answer = async () => ({ value: true })
   const begin = provider.start.bind(provider)
   const start = vi.spyOn(provider, 'start')
-  const parts = await shared({ provider, sources, ...(folders && { folders }) })
+  const parts = await shared({ provider, sources, ...(folders && { folders }), ...(context && { context }) })
   const opened = await parts.open(undefined, profile)
   await opened.start()
   const { chat, sessions, host, stock } = parts

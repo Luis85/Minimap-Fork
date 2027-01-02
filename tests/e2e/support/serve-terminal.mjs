@@ -28,6 +28,16 @@ const require = createRequire(import.meta.url)
  */
 export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGINT', 'SIGHUP']
 
+/** Lebt der Prozess noch? @param {number} pid */
+export function alive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const rootWithoutSandbox = process.platform === 'linux' && process.geteuid?.() === 0
 if (rootWithoutSandbox)
   console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
@@ -368,6 +378,11 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
     return {
       text: () => shownText(text),
       exitCode: () => ended.exitCode,
+      /**
+       * Läuft die CLI noch? Nach `close` gilt nur das: Unter Windows meldet node-pty ein Ende erst, wenn seine Leitung
+       * zugeht, und die schließt es dabei selbst (testarchitektur/114).
+       */
+      runs: () => alive(terminal.pid),
       interrupt: () => terminal.write('\x03'),
       /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
       type: (keys) => terminal.write(keys),

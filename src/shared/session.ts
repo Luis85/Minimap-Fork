@@ -205,6 +205,8 @@ export type HistoryEntry =
       images?: number | undefined
       files?: string[] | undefined
       woken?: WokenBy[] | undefined
+      /** Der Chat konnte Arbeitsstände nicht prüfen und ließ Quellen und Übergaben weg. */
+      contextOmitted?: true | undefined
       /** Einträge aus Minimap und die Ansicht am Handy, die der Nutzer anhängte. */
       mentions?: SentItem[] | undefined
     }

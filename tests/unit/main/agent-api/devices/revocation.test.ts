@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { callerScope, createAgentApiGate } from '@src/main/agent-api'
+import { callerScope, createAgentApiGate, type AnyOperationHandler } from '@src/main/agent-api'
 import { sessionsSend } from '@src/shared/agent-api/operations/native-turns'
 import { deviceStock, pairOne } from '@tests/support/device-stock'
 import { deferred } from '@tests/support/deferred'
@@ -56,6 +56,15 @@ it('erreicht die aktive Kern-Erweiterung nur über ihre beiden zugelassenen Kenn
   let extension = 'pull-requests'
   let replace = false
   const run = vi.fn(async () => ({ ok: true, value: { said: 'sichtbar' } }) as const)
+  // Eine laufende Erweiterung gibt immer dasselbe Objekt; ein anderes heißt für das Tor, dass sie gewechselt hat.
+  const handler: AnyOperationHandler = {
+    device: true,
+    scope: async (request) => {
+      if (replace) extension = 'fremd'
+      return callerScope(request)
+    },
+    run
+  }
   const gate = createAgentApiGate({
     devices,
     operations: [] as const,
@@ -64,14 +73,7 @@ it('erreicht die aktive Kern-Erweiterung nur über ihre beiden zugelassenen Kenn
     contributed: {
       operations: names.map((id) => ({ ...echo, id })),
       extensionOf: () => extension,
-      handlerFor: () => ({
-        device: true,
-        scope: async (request) => {
-          if (replace) extension = 'fremd'
-          return callerScope(request)
-        },
-        run
-      }),
+      handlerFor: () => handler,
       onChange: () => ({ dispose() {} }),
       instructionsFor: () => []
     }

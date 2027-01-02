@@ -41,6 +41,55 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   const mainView = useViewStore()
 
   const snapshot = shallowRef<WorkflowSnapshot>()
+  // Der Strom baut Änderungen auf der letzten Meldung auf, nicht auf lokalen Schreibantworten.
+  let received: WorkflowSnapshot | undefined
+  const restored = new Map<string, { hash: string; ticket: Ticket }>()
+  function replaceTicket(next: Ticket) {
+    const current = snapshot.value
+    if (!current) return
+    restored.delete(next.path)
+    snapshot.value = { ...current, tickets: current.tickets.map((one) => (one.path === next.path ? next : one)) }
+  }
+
+  /** Ein neuer Stand kann die Rücknahme vor der Antwort bestätigen oder die Abnahme erst danach melden. */
+  function beginUndo(path: string, hash: string) {
+    const incoming = () => received?.tickets.find((one) => one.path === path)
+    const before = incoming()
+    const root = snapshot.value?.root
+    return (ticket: Ticket) => {
+      if (!snapshot.value || snapshot.value.root !== root || !snapshot.value.tickets.some((one) => one.path === path))
+        return
+      const now = incoming()
+      replaceTicket(ticket)
+      if (now !== before && now?.hash === ticket.hash && now.worktree === ticket.worktree) return
+      restored.set(path, { hash, ticket })
+    }
+  }
+
+  function receive(next: WorkflowSnapshot) {
+    const previous = received
+    received = next
+    if (previous?.root !== next.root) restored.clear()
+    if (!restored.size) {
+      snapshot.value = next
+      return
+    }
+    const missing = new Set(restored.keys())
+    // Unveränderte Einträge bleiben bei applyBoardChange dasselbe Objekt. Eine Änderung an
+    // einem Nachbarticket bestätigt weder die Abnahme noch ihre Rücknahme (workflow-board/99).
+    const unchanged = new Set(previous?.tickets)
+    const tickets = next.tickets.map((ticket) => {
+      const undo = restored.get(ticket.path)
+      if (!undo) return ticket
+      missing.delete(ticket.path)
+      if (ticket.worktree === undo.ticket.worktree && (ticket.hash === undo.hash || unchanged.has(ticket)))
+        return undo.ticket
+      restored.delete(ticket.path)
+      return ticket
+    })
+    for (const path of missing) restored.delete(path)
+    snapshot.value = { ...next, tickets }
+  }
   const config = shallowRef<WorkflowConfig>()
   /** Woher `config` kommt: `.minimap/workflow.json` im Ordner (`repo`) oder diesem Rechner (`local`), workflow-board/41. */
   const configSource = ref<ConfigSource>('local')
@@ -181,6 +230,9 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   return {
     beginAssignment,
     snapshot,
+    receive,
+    beginUndo,
+    replaceTicket,
     config,
     configSource,
     worktreeDefault,
