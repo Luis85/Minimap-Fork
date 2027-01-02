@@ -73,14 +73,22 @@ github:
 
 ## Tickets
 
+Fortsetzung von [kosten/26](https://github.com/Luis85/Minimap-Fork/blob/feature/analytics-mcp/.scratch/kosten/issues/26-werkzeuganalyse.md). Grundlage #64. Reihenfolge der Entwürfe #74 → #75 → #76 → #77 → #78.
+
 ## Von Hand prüfen
 
+Mit `analytics.snapshot` einen Stand anlegen. Mit gleicher Auswahl über `analytics.read` zwischen Tageswerten, Sessions und Vorschauen wechseln. Die Freigabe zurückziehen und den Vorschauabruf wiederholen.
+
 ## Offen
+
+Ein Stand gilt für höchstens fünf Minuten. Bei bereits aggregierten Daten hat das Transkript nur innerhalb desselben Tages und Werkzeugs Vorrang.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
+
+[Technischer Vertrag und Grenzen](https://github.com/Luis85/Minimap-Fork/blob/feature/analytics-mcp/.scratch/kosten/specs/werkzeuganalyse.md)
 
 </details>
 
