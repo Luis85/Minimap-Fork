@@ -253,13 +253,17 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     if (queue.length) return nextChange()
   }
 
+  function waitForChange() {
+    if (state.last) return void end(state.last)
+    return new Promise<void>((resolve) => (wake = resolve))
+  }
+
   async function* elements(source: StreamSource): AsyncGenerator<StreamElement> {
     for (;;) {
       // Bei leerer Schlange ohne weiteres await die nächste Benachrichtigung abonnieren.
       const pending = pendingElement(source)
       const element = pending && (await pending)
-      if (!element && !state.end && state.last) end(state.last)
-      else if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
+      if (!element && !state.end) await waitForChange()
       if (element && parts.allowed) await checkTarget(parts.allowed)
       check()
       if (state.end) {
