@@ -173,7 +173,8 @@ jobs:
           retention-days: 1
 
   # Die Unit-Tests eines Entwurfs (testarchitektur/99): nur die von der Änderung gegen die Basis betroffenen, bei Abhängigkeiten
-  # und Testkonfiguration alle; ohne Coverage. `umfang` legt die Zahl der Teile fest (höchstens drei). Mit Geschichte,
+  # und Testkonfiguration alle; ohne Coverage. `umfang` legt die Zahl der Teile nach den
+  # erreichten Tests fest (höchstens vier, testarchitektur/131). Mit Geschichte,
   # damit die Basis da ist, ohne Inhalte alter Dateien.
   unit-entwurf:
     name: Betroffene Unit-Tests (Linux, ${{ matrix.teil }}/${{ strategy.job-total }})

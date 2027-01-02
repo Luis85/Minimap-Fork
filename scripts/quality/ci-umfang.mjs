@@ -4,8 +4,12 @@
 //
 // git diff --name-only <Basis>...<Stand> | node scripts/quality/ci-umfang.mjs
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { probeOutput, scopeOutput } from '../lib/ci-umfang.mjs'
 import { draftTestOutput } from '../lib/draft-tests.mjs'
+import { gitIn } from '../lib/git-in.mjs'
+import { codeSources } from '../lib/test-reach.mjs'
 
+const root = resolve(import.meta.dirname, '..', '..')
 const files = readFileSync(0, 'utf8')
-process.stdout.write(scopeOutput(files) + probeOutput(files) + draftTestOutput(files))
+process.stdout.write(scopeOutput(files) + probeOutput(files) + draftTestOutput(files, codeSources(gitIn(root), root)))

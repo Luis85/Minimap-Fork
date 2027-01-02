@@ -12,8 +12,8 @@ const sources = [
 const steps = (files: string[], part = '1/1') =>
   draftTestSteps('node', '/r', { files, sources, base: 'origin/main', part })
 const named = (files: string[], part?: string) => steps(files, part).map(({ name }) => name)
-const readers = (files: string[]) =>
-  steps(files)
+const readers = (files: string[], part?: string) =>
+  steps(files, part)
     .find(({ name }) => name.startsWith('Tests, die'))
     ?.args.filter((arg) => arg.endsWith('.test.ts')) ?? []
 
@@ -42,12 +42,12 @@ describe('draftTestSteps', () => {
     const [all] = steps(['src/main/a.ts', file])
     expect(all?.name).toBe('Alle Unit-Tests')
     expect(all?.args).not.toContain('--changed')
-    expect(draftTestParts([file])).toBe(3)
+    expect(draftTestParts([file], [])).toBe(4)
   })
 
   it('fährt ohne Dateiliste alle: Der Umfang ist unbekannt', () => {
     expect(named([])[0]).toBe('Alle Unit-Tests')
-    expect(draftTestParts([])).toBe(3)
+    expect(draftTestParts([], [])).toBe(4)
   })
 
   it('wählt für CSS, Fixtures und Workflows die Tests, die sie lesen, auch über eine Testhilfe', () => {
@@ -59,24 +59,38 @@ describe('draftTestSteps', () => {
     expect(readers(['src/renderer/src/styles/other.css'])).toEqual([])
   })
 
-  it('fährt Leser und Regeltests nur im ersten Teil', () => {
-    const files = ['src/shared/a.ts', 'src/renderer/src/styles/tokens.css']
-    expect(named(files, '1/2')).toHaveLength(3)
-    expect(named(files, '2/2')).toEqual(['Betroffene Unit-Tests'])
+  it('verteilt die Leser auf alle Teile, jeden genau einmal, und fährt die Regeltests nur im letzten', () => {
+    const files = ['src/shared/a.ts', 'src/renderer/src/styles/tokens.css', 'fixtures/workflow-board/b.md']
+    const own = (part: string) => readers(files, part)
+    expect([...own('1/2'), ...own('2/2')].sort()).toEqual(readers(files))
+    expect(own('1/2')).toHaveLength(1)
+    expect(named(files, '1/2')).not.toContain('Regeltests')
+    expect(named(files, '2/2')).toContain('Regeltests')
+    // Mehr Teile als Leser: Der dritte hat keinen und ruft Vitest dafür nicht auf.
+    expect(named(files, '3/3')).toEqual(['Betroffene Unit-Tests', 'Regeltests'])
   })
 })
 
 describe('draftTestParts', () => {
-  it('nimmt einen Teil, drei bei src/shared oder sehr vielen Modulen, nie mehr', () => {
-    const many = (count: number) => Array.from({ length: count }, (_, index) => `src/main/${index}.ts`)
-    expect(draftTestParts(['src/main/a.ts', 'docs/a.md'])).toBe(1)
-    expect(draftTestParts(['src/shared/a.ts'])).toBe(3)
-    expect(draftTestParts(many(100))).toBe(1)
-    expect(draftTestParts(many(2000))).toBe(3)
+  const reaching = (count: number) => [
+    { path: 'src/main/a.ts', text: '' },
+    ...Array.from({ length: count }, (_, index) => ({
+      path: `tests/unit/${index}.test.ts`,
+      text: "import '@src/main/a'"
+    }))
+  ]
+
+  it('richtet sich nach der Zahl der erreichten Tests: einer bis 900, höchstens vier', () => {
+    const parts = (count: number) => draftTestParts(['src/main/a.ts', 'docs/a.md'], reaching(count))
+    expect([0, 900, 901, 1801, 9000].map(parts)).toEqual([1, 1, 2, 3, 4])
+  })
+
+  it('nimmt ohne den Code die meisten Teile: Der Umfang ist unbekannt', () => {
+    expect(draftTestParts(['src/main/a.ts'], null)).toBe(4)
   })
 
   it('schreibt die Teile als Liste für die Matrix', () => {
-    expect(draftTestOutput('src/main/a.ts\r\n')).toBe('unit_teile=[1]\n')
-    expect(draftTestOutput('src/shared/a.ts\n')).toBe('unit_teile=[1,2,3]\n')
+    expect(draftTestOutput('src/main/a.ts\r\n', reaching(3))).toBe('unit_teile=[1]\n')
+    expect(draftTestOutput('src/main/a.ts\n', reaching(1000))).toBe('unit_teile=[1,2]\n')
   })
 })
