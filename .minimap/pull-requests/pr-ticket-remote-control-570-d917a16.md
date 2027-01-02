@@ -82,7 +82,7 @@ flowchart LR
 
 ## Tickets
 
-- `.scratch/remote-control/issues/570-roadmap-fuer-app-und-skript-gleich-lesen.md` · gebaut, Kriterien offen bis zum grünen Lauf
+- `.scratch/remote-control/issues/570-roadmap-fuer-app-und-skript-gleich-lesen.md` · gebaut, alle Kriterien belegt, in „Nachprüfen“
 
 ## Von Hand prüfen
 
@@ -120,7 +120,8 @@ flowchart LR
 - [x] `npm run typecheck`, `npm run quality:change`, `npm run quality:static`, `npm run check:push`
 - [x] Regeltests (`npx vitest run --project lint`): 1.880 grün
 - [x] Unit-Tests der berührten Ordner: 7.155 grün, 5 rot, dieselben auf `main` (Git und SSH dieser Maschine); in der CI sind sie grün
-- [ ] `Entwurf grün` auf dem letzten Commit
+- [x] E2E: die betroffenen in der CI grün, nicht lokal
+- [x] `Entwurf grün` für `ab410ed4a4` ([Lauf](https://github.com/Luis85/Minimap-Fork/actions/runs/53290423713)); danach kamen nur Ticket und Akte dazu
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
