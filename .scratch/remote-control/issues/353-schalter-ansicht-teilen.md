@@ -6,7 +6,7 @@
 
 **Blocked by:** 351
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Meldung: FB-134 · Verwandt: 291 (Ansicht einmal über das Plus anhängen), 252 (Agent sieht die offene Session), 269 (in laufende Session schreiben)
 
@@ -46,3 +46,4 @@ Der Nutzer am 28.12.2026 zur ersten Reihe: „Schalter um aktuelle View zu teile
 - 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“. Gilt mit 351 zusammen.
 - 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.
 - 29.12.2026, Feedback: FB-156 baut darauf auf (443, 444): Kommt man von einer anderen Seite in den Chat, soll deren Ansicht mitgehen. Das Kriterium „Ist die Ansicht der Chat selbst …“ bleibt richtig, 443 ergänzt für diesen Fall die Herkunft.
+- 02.01.2027, Product Manager: Entscheidung des Nutzers: nicht mehr in 0.1.1, sondern im gemeinsamen Eingabefeld für Rechner und Handy (composer/07, Entwurf in Fork-PR 62). **Bitte nicht einzeln bauen.** Die Kriterien hier gelten weiter, bis sie dort stehen; danach schließt der Nutzer dieses Ticket.
