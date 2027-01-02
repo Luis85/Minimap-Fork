@@ -67,6 +67,24 @@ function snapshot(machine: string, writtenAt: string, sessions: TeamSnapshot['se
 
 const ME = { label: 'Luis Laptop', machineId: 'id-luis' }
 
+it('hält Werkzeugzeiten auf diesem Rechner und überträgt sie nur an das lokale Fenster', () => {
+  const row = {
+    day: '2026-12-18',
+    name: 'mcp__minimap__files_read',
+    calls: 2,
+    timed: 1,
+    durationMs: 88,
+    succeeded: 1,
+    failed: 0
+  }
+  const data = costDataOf(input({ usage: [sessionUsage('a', { toolStats: [row] })] }))
+  const shown = v.parse(costs.changed.value, { ...data, revision: 1 })
+  expect(shown.toolStats).toEqual([{ ...row, sessionId: sid('a'), provider: 'claude' }])
+  const text = JSON.stringify(teamSnapshotOf(data, ME, '2026-12-19T10:00:00.000Z'))
+  expect(text).not.toContain('toolStats')
+  expect(text).not.toContain(row.name)
+})
+
 const ownSnapshot = () => teamSnapshotOf(costDataOf(input()), ME, '2026-12-19T10:00:00.000Z')
 
 describe('Dateiname aus dem Hostname (kosten/09)', () => {

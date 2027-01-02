@@ -14,6 +14,7 @@
  * anderen stehen im Stand unter `team`. `machineLabel` und `renameMachine` lesen und ändern seine Bezeichnung.
  */
 import * as v from 'valibot'
+import { toolSessionStatSchema } from '../costs/tool-stats'
 import { sessionIdSchema } from '../brands'
 import type { CostData } from '../costs/cost-data'
 import {
@@ -151,6 +152,7 @@ const data = schemaOf<CostData>()(
     assignment,
     names,
     running: ids,
+    toolStats: v.exactOptional(v.array(toolSessionStatSchema)),
     team: v.exactOptional(team)
   })
 )

@@ -64,6 +64,8 @@ function setUp({
     log: { info: vi.fn(), warn: vi.fn() }
   })
   const parts: CostRequestNeeds = {
+    nativeSessions: { toolStats: vi.fn(() => []) },
+    agentProvider: {},
     costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
     board: {
       read: vi.fn(async () => board),
@@ -128,6 +130,19 @@ describe('Stand der Ansicht „Kosten“', () => {
     expect(data.running).toEqual([sid('a')])
     expect(data.timeZone).toBe('UTC')
     expect(noteLinks).toHaveBeenCalledWith(ROOT, { a: { tickets: [T1], features: ['alpha'], epics: [] } })
+  })
+
+  it('verbindet Werkzeuge des Ordners ohne doppelte Claude-Session und unabhängig von Tokenkosten', async () => {
+    const { route, book, parts } = setUp()
+    const stat = { day: '2026-12-18', name: 'Read', calls: 1, succeeded: 1, failed: 0, timed: 1, durationMs: 43 }
+    book.sessions[0]!.toolStats = [stat]
+    const recorded = { ...stat, provider: 'claude', sessionId: sid('a') }
+    const native = { ...stat, name: 'command', provider: 'codex', sessionId: sid('b') }
+    const read = vi.fn(() => [recorded, native])
+    parts.nativeSessions.toolStats = read
+    const data = await route.call(costs.snapshot, undefined, fakePage(1))
+    expect(read).toHaveBeenCalledWith(ROOT, 'UTC', undefined)
+    expect(data.toolStats).toEqual([recorded, native])
   })
 
   it('zählt die Stände hoch, damit die Oberfläche den neueren nimmt', async () => {

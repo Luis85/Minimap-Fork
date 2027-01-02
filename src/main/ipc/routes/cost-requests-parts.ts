@@ -26,11 +26,14 @@ import type { DialogHost } from '../../ports/host-dialog'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { Sessions } from '../../sessions'
+import type { AgentProvider } from '../../ports/agent-provider'
+import type { NativeSessions, Sessions } from '../../sessions'
 import { workflowConfigOf, type Board } from '../../workflow'
 
 /** Was die Anfragen der Ansicht „Kosten“ aus dem Zusammenbau brauchen (`RouteDependencies`). */
 export interface CostRequestNeeds {
+  nativeSessions: Pick<NativeSessions, 'toolStats'>
+  agentProvider: Pick<AgentProvider, 'sessions'>
   costs: CostParts
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
   list: Pick<Sessions, 'environmentSessions' | 'onListed'>
@@ -55,6 +58,7 @@ function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView &
     // Ein neuer Stand des Boards stößt das Lesen wieder an (`onSnapshot` unten): Unberührte Worktrees gelten weiter.
     boardOf: (environment, root) => parts.board.read(environment, root, undefined, { follows: true }),
     epicLinksOf: (environment) => epicSessions.of(environment),
+    nativeTools: (root, zone) => parts.nativeSessions.toolStats(root, zone, parts.agentProvider.sessions?.localId),
     sessionsOf: (environment) => parts.list.environmentSessions(environment),
     registry: parts.registry,
     scopeOf: parts.scopes.scopeOf,

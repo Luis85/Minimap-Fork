@@ -17,6 +17,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { costs } from '../../shared/contract/costs'
 import { costDataOf, linksOf, type CostData } from '../../shared/costs/cost-data'
+import type { ToolSessionStat } from '../../shared/costs/tool-stats'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
 import type { EpicSessions } from '../../shared/workflow/epic-sessions'
@@ -49,6 +50,7 @@ interface CostViewParts {
   configOf(environment: AbsolutePath): Promise<Pick<WorkflowConfig, 'root' | 'epics'>>
   boardOf(environment: AbsolutePath, root: string): Promise<WorkflowSnapshot>
   epicLinksOf(environment: AbsolutePath): EpicSessions
+  nativeTools?(environment: AbsolutePath, timeZone: string): ToolSessionStat[]
   sessionsOf(environment: AbsolutePath): Promise<Session[]>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
@@ -115,6 +117,11 @@ export function createCostView(parts: CostViewParts) {
     ])
     const data = costDataOf({
       usage: bookRead.sessions,
+      nativeTools: await orElse(
+        async () => parts.nativeTools?.(environment, bookRead.timeZone) ?? [],
+        [],
+        'Werkzeugaufrufe'
+      ),
       book: { state: bookRead.book, ...(bookRead.rebuiltAt === undefined ? {} : { rebuiltAt: bookRead.rebuiltAt }) },
       timeZone: bookRead.timeZone,
       board,
