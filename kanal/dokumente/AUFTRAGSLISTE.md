@@ -56,6 +56,7 @@ Stand 02.01.2027, 12:00 UTC. **Basis: main `a227000502`** (Epics aus #487 und Ro
 | dateien/104 (Grenzen für das Beobachten) | Triage nach dem Merge von Fork #30; dateien/97 ist mit #30 gebaut |
 | dateien/96 | Merge von Fork #30 |
 | remote-control/351, 353, 384, damit auch 352 und 443 | nicht einzeln bauen: Sie gehen im gemeinsamen Eingabefeld auf (Nutzer, 02.01.2027; Fork #62 und #70) |
+| remote-control/572 (Operationen und Ereignisse am Handy nachlesen, Wunsch des Nutzers) | Fork #30 und #45, dann Entwurf; codex-2 bereitet vor |
 | remote-control/366 (Server als Dienst) | 510 |
 | always-on-agents/32, 34 | Entscheidung F1 des Nutzers (Fork #43) |
 | Der ganze Weg am Handy, nach dem Factory-Ziel: remote-control/561, 562, 563, 322, 564 (Reviews und Mergen, Fork #52) | Clickdummy von UX |
