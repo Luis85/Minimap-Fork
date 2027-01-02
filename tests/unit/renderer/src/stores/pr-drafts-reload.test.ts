@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
@@ -106,16 +107,56 @@ it('mischt beim erneuten Öffnen nach einem Schreibkonflikt keinen fremden Text 
   expect(api.native.open).not.toHaveBeenCalled()
 })
 
-it('erhält bei Eingabe während der ersten Abfrage den eigenen Text, ohne die fremde Revision zu übernehmen', async () => {
-  const { api, store, draft } = setup()
+function delayedRead() {
+  const { api, draft, store } = setup()
+  const gate = deferred<void>()
   draft.prompt = ''
-  api.answer(contract.native.composerDraft, () => {
-    draft.prompt = 'Meine Eingabe'
-    return { value: original }
+  let row = original
+  api.answer(contract.native.composerDraft, async ({ change }) => {
+    if (change) {
+      if (change.previous !== row.revision) return { reason: 'busy' }
+      row = change.draft
+    } else await gate.promise
+    return { value: row }
   })
-  await store.restorePrompt(draft)
-  expect(draft.prompt).toBe('Meine Eingabe')
-  expect(draft.revision).toBeUndefined()
+  // Formular und Agentenwahl verwenden denselben Entwurf.
+  const reading = Promise.all([store.restorePrompt(draft), store.restorePrompt(draft)])
+  draft.prompt = 'Meine Eingabe'
+  return { api, draft, store, reading, release: gate.resolve, saved: () => row }
+}
+
+const combined = original.text + '\n\nMeine Eingabe'
+
+it.each(['vor', 'nach'])('verbindet beim ersten Lesen beide Texte (%s der automatischen Sicherung)', async (when) => {
+  const { api, draft, store, reading, release, saved } = delayedRead()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    store.autosave(draft)
+    if (when === 'nach') await vi.advanceTimersByTimeAsync(500)
+    expect(api.native.composerDraft).toHaveBeenCalledOnce()
+    release()
+    await reading
+    await vi.advanceTimersByTimeAsync(500)
+    expect(draft.prompt).toBe(combined)
+    expect(saved()).toMatchObject({ text: combined, revision: draft.revision })
+    expect(draft.error).toBeUndefined()
+  } finally {
+    release()
+    vi.useRealTimers()
+  }
+})
+
+it('sichert beim frühen Absenden den zusammengeführten Text und lässt ihn vor dem Versand prüfen', async () => {
+  const { api, draft, store, reading, release, saved } = delayedRead()
+  const sending = store.submit('new:', { fields })
+  release()
+  await reading
+  expect(await sending).toBeUndefined()
+  expect(api.native.open).not.toHaveBeenCalled()
+  expect(draft.prompt).toBe(combined)
+  expect(saved().text).toBe(combined)
+  expect(await store.submit('new:', { fields })).toBeDefined()
+  expect(api.native.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: combined }))
 })
 
 it('startet den unveränderten alten Text auch bei späterem Speicherfehler nicht', async () => {

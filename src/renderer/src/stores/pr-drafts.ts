@@ -1,3 +1,4 @@
+import { prPromptQueue } from './pr-prompt-queue'
 import { requestClient } from '../pull-requests/client'
 import { useStartTargetsStore } from './start-targets'
 import { defineStore } from 'pinia'
@@ -101,27 +102,17 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       })
     return drafts.get(key)!
   }
-  // Auch eine gescheiterte Sicherung belegt eine eigene Eingabe. Beim nächsten
-  // Öffnen darf eine konkurrierende Fassung nicht in diesen Text geraten.
-  const saves = new WeakMap<PrDraft, Promise<boolean>>()
-  const pristine = (draft: PrDraft) => !draft.revision && !draft.busy && !saves.has(draft)
-  async function restorePrompt(draft: PrDraft) {
-    if (!pristine(draft)) return
-    const before = draft.prompt
+  const { restorePrompt, savePrompt } = prPromptQueue(readPrompt, writePrompt)
+  async function readPrompt(draft: PrDraft) {
+    if (draft.revision || draft.busy) return
     const saved = await api.native.composerDraft({ composer: draft.composer })
-    if ('value' in saved && saved.value && pristine(draft)) {
+    if ('value' in saved && saved.value) {
       const text = saved.value.text
-      if (draft.prompt !== before && draft.prompt !== text) return
       if (saved.value.dispatchUnclear) warnUnclear(draft, text)
       draft.savedPrompt = text
       if (text !== draft.prompt) draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
       draft.revision = saved.value.revision
     }
-  }
-  function savePrompt(draft: PrDraft, submitting = false) {
-    const saved = (saves.get(draft) ?? Promise.resolve()).then(() => writePrompt(draft, submitting)).catch(() => false)
-    saves.set(draft, saved)
-    return saved
   }
   function warnUnclear(draft: PrDraft, text: string) {
     draft.unclearPrompt = text
