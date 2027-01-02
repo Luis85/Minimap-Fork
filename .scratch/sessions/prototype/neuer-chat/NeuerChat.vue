@@ -7,7 +7,6 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
 import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import { sessionIdFrom } from '@src/shared/brands'
-import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import NativeChatIdentity from '@src/renderer/src/components/sessions/NativeChatIdentity.vue'
 import SessionTreeRow from '@src/renderer/src/components/sessions/SessionTreeRow.vue'
@@ -17,7 +16,8 @@ import { asSession, chats as sampleChats, type DraftChat } from '../chat-status/
 import { shown, useDraftWords, type DraftStatus } from '../chat-status/woerter'
 import '../chat-status/status.css'
 import Composer from './Composer.vue'
-import { eight, entry, handover, isEmpty, store, stored, two, type DraftEntry } from './entwuerfe'
+import { remoteText } from '@src/shared/i18n/remote'
+import { eight, entry, isEmpty, providerOf, store, stored, two, withTarget, type DraftEntry } from './entwuerfe'
 import { texts } from './texte'
 
 interface Started extends DraftEntry {
@@ -29,16 +29,19 @@ const { state: scene, isOn } = useClickdummy()
 const language = currentLanguage()
 useDraftWords(language, false)
 const w = texts[language]
+const phone = remoteText(language)
 const now = Date.now()
 const old = sampleChats().slice(0, 8).filter(({ id }) => id !== 'c2')
-const native = useNativeChatStore()
 
 const drafts = ref<DraftEntry[]>([])
 const started = ref<Started[]>([])
 const open = ref<string>()
-const sending = ref(false)
+/** Der laufende Versand: der gerade laufende Schritt, in den Worten der Handyseite. */
+const sending = ref<'folder' | 'agent'>()
+let sendTimers: number[] = []
 const refused = ref<'login' | 'limit' | 'disk'>()
 const removed = ref<{ entry: DraftEntry; at: number }>()
+const notice = ref<string>()
 const aside = computed(() => scene.value === 'seitenleiste')
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
 const current = computed((): DraftEntry | Started | undefined =>
@@ -50,6 +53,9 @@ const focus = () => void nextTick(() => composer.value?.focus())
 function setUp(name: string): void {
   refused.value = undefined
   removed.value = undefined
+  notice.value = undefined
+  sendTimers.forEach(clearTimeout)
+  sending.value = undefined
   started.value = []
   const saved = stored(name)
   if (saved) {
@@ -61,15 +67,24 @@ function setUp(name: string): void {
   const message = 'Baue den Link zum Zurücksetzen in die E-Mail ein.'
   if (name === 'leer' || name === 'seitenleiste') fresh.unshift(entry())
   if (name === 'terminal') fresh.unshift(entry({ kind: 'terminal' }))
-  if (name === 'fortsetzen') fresh.unshift(entry({ from: { title: 'Sitzungsdauer klären', text: handover } }))
+  if (name === 'fortsetzen') fresh.unshift(entry({ from: { title: 'Sitzungsdauer klären', parts: ['ask', 'latest'] } }))
   if (name.startsWith('unklar')) {
-    const one = entry({ text: message, provider: 'codex' })
+    const one = entry({ text: message, target: 'codex' })
     started.value = [{ ...one, state: 'unclear', old: name === 'unklar-beendet' ? 'ended' : name === 'unklar-laeuft' ? 'runs' : 'unknown' }]
     open.value = one.id
   } else open.value = name === 'entwuerfe' ? undefined : fresh[0]?.id
   if (name === 'abgelehnt') refused.value = isOn('limit') ? 'limit' : isOn('platte') ? 'disk' : 'login'
+  if (name === 'zwei-fenster') {
+    fresh[0]!.elsewhere = true
+    open.value = undefined
+  }
+  if (name === 'verfallen') fresh[0]!.lapsed = { was: 'Claude · Arbeit', now: 'Claude · Privat' }
   drafts.value = fresh
   focus()
+  if (name === 'senden') {
+    fresh[0]!.folder = 'worktree'
+    void nextTick(() => send(600_000))
+  }
 }
 watch(scene, setUp, { immediate: true })
 watch([drafts, open], () => store(scene.value, drafts.value, open.value), { deep: true })
@@ -83,6 +98,9 @@ function leave(): void {
 }
 function show(id: string): void {
   if (id === open.value) return
+  // Ein Entwurf gehört einem Fenster: Das holt die App nach vorn, statt ihn zweimal zu öffnen.
+  if (drafts.value.find((one) => one.id === id)?.elsewhere) return void (notice.value = w.otherWindow)
+  notice.value = undefined
   leave()
   open.value = id
   focus()
@@ -100,7 +118,7 @@ function create(): void {
 function change(part: Partial<DraftEntry>): void {
   const one = drafts.value.find(({ id }) => id === open.value)
   if (one) Object.assign(one, part)
-  if (part.provider) refused.value = undefined
+  if (part.target) refused.value = undefined
 }
 function discard(): void {
   const at = drafts.value.findIndex(({ id }) => id === open.value)
@@ -118,27 +136,51 @@ function restore(): void {
   removed.value = undefined
   focus()
 }
-/** Bestätigt: Aus dem Entwurf wird der Chat, an derselben Stelle. */
-function send(): void {
+/** Die Nachricht steht gleich im Verlauf, wie am Handy; erst bestätigt wird der Entwurf zum Chat. */
+function send(ms = 700): void {
   const one = current.value
   if (!one || sending.value) return
   if (running.value) return void composer.value?.clear()
-  sending.value = true
-  window.setTimeout(() => {
-    sending.value = false
-    if (refused.value) return focus()
-    drafts.value = drafts.value.filter((other) => other !== one)
-    started.value = [{ ...one, state: 'running' }, ...started.value]
-    composer.value?.clear()
-    focus()
-    later(one.id)
-  }, 700)
+  removed.value = undefined
+  const wait = one.folder === 'worktree'
+  sending.value = wait ? 'folder' : 'agent'
+  composer.value?.clear()
+  if (wait) sendTimers.push(window.setTimeout(() => (sending.value = 'agent'), ms * 2))
+  sendTimers.push(window.setTimeout(() => settle(one), wait ? ms * 3 : ms))
+}
+function settle(one: DraftEntry): void {
+  sending.value = undefined
+  if (refused.value) return putBack()
+  drafts.value = drafts.value.filter((other) => other !== one)
+  started.value = [{ ...one, state: 'running' }, ...started.value]
+  focus()
+  later(one.id)
+}
+/** Abgebrochen oder abgelehnt: Text, Dateien und Wahl stehen wieder im Feld. */
+function putBack(): void {
+  composer.value?.fill()
+  focus()
+}
+function cancel(): void {
+  sendTimers.forEach(clearTimeout)
+  sendTimers = []
+  sending.value = undefined
+  putBack()
 }
 function later(id: string): void {
   window.setTimeout(() => {
     const chat = started.value.find((one) => one.id === id)
     if (chat) Object.assign(chat, { state: open.value === id ? 'waiting' : 'free', answer: language === 'de' ? 'Ich habe angefangen und melde mich mit einem Plan.' : 'I have started and will come back with a plan.' })
   }, 3500)
+}
+/** Behebt den Grund; gesendet wird danach nur auf Klick, außer der Knopf sagt es selbst. */
+function fix(): void {
+  const reason = refused.value
+  const one = current.value
+  refused.value = undefined
+  if (reason === 'limit' && one) change(withTarget(one, 'codex'))
+  if (reason === 'disk') send()
+  else focus()
 }
 function again(): void {
   const chat = running.value
@@ -147,22 +189,21 @@ function again(): void {
   focus()
   later(chat.id)
 }
-const firstLine = ({ text, files, from }: DraftEntry): string =>
-  text.trim().split('\n')[0] || from?.title || files[0] || w.newChat
+const firstLine = ({ name, text, files, from }: DraftEntry): string =>
+  name.trim() || text.trim().split('\n')[0] || from?.title || files[0] || w.newChat
 /** Was außer Text im Entwurf liegt: seine Herkunft, sonst die Zahl der Dateien. */
-const fileWord = ({ files, from, text }: DraftEntry): string => (from && !text.trim() ? w.fromShort : files.length ? (files.length === 1 ? w.file : w.files(files.length)) : '')
+const fileWord = ({ files, from, text, elsewhere }: DraftEntry): string => (elsewhere ? w.elsewhere : from && !text.trim() ? w.fromShort : files.length ? (files.length === 1 ? w.file : w.files(files.length)) : '')
 const row = (one: DraftChat): TreeRow<Session> => ({
   node: { kind: 'session', key: one.id, session: { ...asSession(one, now), kind: undefined }, title: one.title, children: [] },
   depth: 0, position: 1, siblings: 1
 })
 const list = computed(() => [
-  ...started.value.map((one) => row({ id: one.id, title: firstLine(one), feature: '', state: one.state, ago: 0, last: '', provider: one.provider })),
+  ...started.value.map((one) => row({ id: one.id, title: firstLine(one), feature: '', state: one.state, ago: 0, last: '', provider: providerOf(one) })),
   ...old.map(row)
 ])
 const openRow = (one: TreeRow<Session>) => started.value.some(({ id }) => id === one.node.key) && show(one.node.key)
 const listed = computed(() => drafts.value.filter((one) => !isEmpty(one) || one.id === open.value))
 const identity = (id: string) => sessionIdFrom(id)!
-void native
 </script>
 
 <template>
@@ -191,16 +232,26 @@ void native
     <main v-if="aside" class="haupt"><h1 class="page-title">README.md</h1><p>Beispielprojekt Nordlicht.</p></main>
     <section v-if="current" class="chat" :aria-label="w.newChat">
       <header>
-        <NativeChatIdentity v-if="running" :session-id="identity(current.id)" :title="firstLine(current)" :status="shown(running.state)" :provider-id="current.provider" />
+        <NativeChatIdentity v-if="running" :session-id="identity(current.id)" :title="firstLine(current)" :status="shown(running.state)" :provider-id="providerOf(current)" />
         <template v-else>
-          <h1><AppIcon name="rename" class="small" /> {{ w.newChat }}</h1>
-          <span class="leise">{{ sending ? w.sending : w.draft }}</span>
-          <button v-if="!isEmpty(current)" type="button" class="button quiet ganz-rechts" :disabled="sending" @click="discard">{{ w.discard }}</button>
+          <h1 class="name">
+            <AppIcon name="rename" class="small" />
+            <input :value="current.name" :placeholder="w.newChat" :aria-label="w.name" :readonly="!!sending" maxlength="120" @input="change({ name: ($event.target as HTMLInputElement).value })" @keydown.enter.prevent="focus" />
+          </h1>
+          <span class="leise" role="status">{{ sending ? w.sending : w.draft }}</span>
+          <button v-if="!isEmpty(current)" type="button" class="button quiet ganz-rechts" :disabled="!!sending" @click="discard">{{ w.discard }}</button>
         </template>
         <button type="button" class="icon-button" :class="{ 'ganz-rechts': running || isEmpty(current) }" :aria-label="w.close" :title="w.close" @click="leave">✕</button>
       </header>
       <div class="verlauf" aria-live="polite">
-        <template v-if="running">
+        <template v-if="sending">
+          <p class="eigene">{{ current.text || w.untitled }}</p>
+          <p class="schritt" role="status">
+            <span class="spinner small" aria-hidden="true"></span> {{ phone.startSteps.steps[sending] }}
+            <button type="button" class="button quiet" @click="cancel">{{ w.cancel }}</button>
+          </p>
+        </template>
+        <template v-else-if="running">
           <p class="eigene">{{ current.text || w.untitled }}</p>
           <div v-if="running.state === 'unclear'" class="unklar" role="status">
             <p><strong>{{ w.unclear }}</strong> · {{ running.old === 'ended' ? w.ended : running.old === 'runs' ? w.stillRuns : w.unknown }}</p>
@@ -222,16 +273,20 @@ void native
           :entry="current"
           :words="w"
           :started="!!running"
-          :sending="sending"
+          :sending="!!sending"
           :blocked="running?.state === 'unclear' || running?.state === 'running'"
-          @send="send"
-          @empty="send"
+          @send="send()"
+          @empty="send()"
           @change="change"
         >
           <template #notice>
             <div v-if="refused && !running" class="abgelehnt" role="alert">
               <span><strong>{{ w.notSent }}</strong> · {{ w.reasons[refused] }}</span>
-              <button type="button" class="button" @click="refused === 'limit' ? change({ provider: 'codex' }) : (refused = undefined)">{{ w.fix[refused] }}</button>
+              <button type="button" class="button" @click="fix">{{ w.fix[refused] }}</button>
+            </div>
+            <div v-else-if="current.lapsed && !running" class="abgelehnt" role="alert">
+              <span>{{ phone.startLapse.part(current.lapsed.was, current.lapsed.now) }}</span>
+              <button type="button" class="button" @click="(change({ lapsed: undefined }), focus())">{{ phone.startLapse.accept }}</button>
             </div>
           </template>
         </Composer>
@@ -243,6 +298,7 @@ void native
     <div v-if="removed" class="meldung" role="status">
       {{ w.discarded }} <button type="button" class="button quiet" @click="restore">{{ w.undo }}</button>
     </div>
+    <div v-else-if="notice" class="meldung" role="status">{{ notice }}</div>
   </div>
 </template>
 
@@ -338,6 +394,39 @@ header h1 {
   gap: 6px;
   margin: 0;
   font-size: var(--text-base);
+}
+.name {
+  flex: 0 1 auto;
+  min-width: 90px;
+}
+.name input {
+  field-sizing: content;
+  min-width: 60px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 2px 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 670;
+  background: transparent;
+  border-color: transparent;
+}
+.name input:hover:not(:read-only),
+.name input:focus {
+  border-color: var(--field-line);
+}
+.name input::placeholder {
+  color: var(--text);
+  opacity: 1;
+}
+.schritt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 .ganz-rechts {
   margin-inline-start: auto;

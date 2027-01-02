@@ -1,37 +1,79 @@
 /**
  * Entwürfe ohne Chat, nur im Speicher dieses Browsers. Jeder hat eine eigene Kennung; der Composer der App führt Text,
- * Dateien und Wahl darunter (`draftFor`), hier stehen Ziel und Herkunft.
+ * Dateien, Modell und Rechte darunter (`draftFor`), hier stehen Ziel, Name und Herkunft.
  */
+export type HandoverPart = 'ask' | 'latest' | 'files'
 export interface DraftEntry {
   id: string
-  folder: string
-  provider: 'claude' | 'codex'
+  /** Leer: Der Chat heißt nach seiner ersten Zeile. */
+  name: string
+  folder: 'main' | 'worktree' | 'suche'
+  /** Anbieter und Konto in einer Wahl. */
+  target: TargetId
   kind: 'chat' | 'terminal'
+  ticket: string
   text: string
   files: string[]
-  from?: { title: string; text: string } | undefined
+  model: string
+  effort: string | null
+  profile: 'read-only' | 'approval'
+  from?: { title: string; parts: HandoverPart[] } | undefined
+  /** Dieser Entwurf ist in einem anderen Fenster offen. */
+  elsewhere?: boolean
+  /** Was nach dem Neustart nicht mehr zur Wahl stand. */
+  lapsed?: { was: string; now: string } | undefined
 }
-const KEY = 'neuer-chat:entwuerfe'
+export type TargetId = 'claude:privat' | 'claude:arbeit' | 'codex'
+export const targets: { value: TargetId; name: string; provider: 'claude' | 'codex' }[] = [
+  { value: 'claude:privat', name: 'Claude · Privat', provider: 'claude' },
+  { value: 'claude:arbeit', name: 'Claude · Arbeit', provider: 'claude' },
+  { value: 'codex', name: 'Codex', provider: 'codex' }
+]
+export const providerOf = ({ target }: DraftEntry): 'claude' | 'codex' => targets.find(({ value }) => value === target)!.provider
+/** Je Anbieter Modelle mit ihrem Aufwand; das erste ist die Vorgabe. */
+export const models = {
+  claude: [
+    { id: 'sonnet-5-5', efforts: ['low', 'medium', 'high'], defaultEffort: 'medium', images: true },
+    { id: 'opus-5-5', efforts: ['low', 'medium', 'high'], defaultEffort: 'high', images: true }
+  ],
+  codex: [{ id: 'gpt-5-codex', efforts: ['low', 'medium', 'high'], defaultEffort: 'medium', images: true }]
+}
+const first = (provider: 'claude' | 'codex') => ({ model: models[provider][0]!.id, effort: models[provider][0]!.defaultEffort })
 
-export const handover = `Letzte Nachricht: Wie lange soll eine Anmeldung gültig bleiben?
-
-Letzte Antwort: Vorschlag: 30 Tage auf eigenen Geräten, 12 Stunden auf fremden. Vor dem Ablauf fragt die App einmal nach. Der Wert steht heute an drei Stellen und sollte an eine.
-
-Geänderte Dateien: src/anmeldung/sitzung.ts, src/anmeldung/geraet.ts`
+export const handover: Record<'de' | 'en', Record<HandoverPart, string>> = {
+  de: {
+    ask: 'Wie lange soll eine Anmeldung gültig bleiben?',
+    latest: 'Vorschlag: 30 Tage auf eigenen Geräten, 12 Stunden auf fremden. Vor dem Ablauf fragt die App einmal nach. Der Wert steht heute an drei Stellen und sollte an eine.',
+    files: 'src/anmeldung/sitzung.ts, src/anmeldung/geraet.ts'
+  },
+  en: {
+    ask: 'How long should a sign-in stay valid?',
+    latest: 'Proposal: 30 days on your own devices, 12 hours on others. The app asks once before it expires. The value is in three places today and should be in one.',
+    files: 'src/anmeldung/sitzung.ts, src/anmeldung/geraet.ts'
+  }
+}
+const KEY = 'neuer-chat:entwuerfe-2'
 
 let count = 0
 export const entry = (part: Partial<DraftEntry> = {}): DraftEntry => ({
-  id: `entwurf-${Date.now()}-${count++}`, folder: 'nordlicht', provider: 'claude', kind: 'chat', text: '', files: [], ...part
+  id: `entwurf-${Date.now()}-${count++}`,
+  name: '', folder: 'main', target: 'claude:privat', kind: 'chat', ticket: '', text: '', files: [],
+  ...first(part.target === 'codex' ? 'codex' : 'claude'), profile: 'read-only', ...part
 })
+/** Ein anderer Anbieter bringt sein Modell mit; beim anderen Konto bleibt es. */
+export const withTarget = (one: DraftEntry, target: TargetId): Partial<DraftEntry> => {
+  const provider = providerOf({ ...one, target })
+  return provider === providerOf(one) ? { target } : { target, ...first(provider) }
+}
 export const two = (): DraftEntry[] => [
-  entry({ text: 'Baue den CSV-Export für Berichte. Trennzeichen Semikolon, erste Zeile mit Namen.', files: ['src/export/bericht.ts', 'docs/aufbau.md'] }),
-  entry({ text: 'Warum ist die Suche bei vielen Treffern langsam?', provider: 'codex', folder: 'nordlicht · suche' })
+  entry({ text: 'Baue den CSV-Export für Berichte. Trennzeichen Semikolon, erste Zeile mit Namen.', files: ['src/export/bericht.ts', 'docs/aufbau.md'], ticket: '02' }),
+  entry({ text: 'Warum ist die Suche bei vielen Treffern langsam?', target: 'codex', folder: 'suche' })
 ]
 const more = ['Farben im Dunkeln prüfen', 'Pegel stündlich abrufen', 'Texte kürzen', 'Warnstufen ordnen', 'Karte zeichnen', 'Testdaten erneuern']
 export const eight = (): DraftEntry[] => [...two(), ...more.map((text) => entry({ text }))]
 
-/** Ein Entwurf ohne Text, Datei und Herkunft ist leer: Er verschwindet beim Schließen. */
-export const isEmpty = ({ text, files, from }: DraftEntry): boolean => !text.trim() && !files.length && !from
+/** Ein Entwurf ohne Text, Name, Datei und Herkunft ist leer: Er verschwindet beim Schließen. */
+export const isEmpty = ({ text, name, files, from }: DraftEntry): boolean => !text.trim() && !name.trim() && !files.length && !from
 
 export function stored(scene: string): { drafts: DraftEntry[]; open?: string } | undefined {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { scene: string; drafts: DraftEntry[]; open?: string } | null
