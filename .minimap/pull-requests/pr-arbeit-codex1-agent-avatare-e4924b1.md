@@ -18,7 +18,7 @@ updated_at: "2027-01-02T11:34:21.177Z"
 features:
   - "agent-inbox"
 tickets:
-  - ".scratch/agent-inbox/issues/74-agentenbilder.md"
+  - ".scratch/agent-inbox/issues/76-agentenbilder.md"
 github: null
 ---
 
@@ -38,7 +38,7 @@ Die Bilder helfen, gleichnamige Agenten im Posteingang und in Gruppenchats zu un
 
 ## Tickets
 
-- `.scratch/agent-inbox/issues/74-agentenbilder.md` · Die Anzeige vor jeder Session bleibt bei remote-control/282.
+- `.scratch/agent-inbox/issues/76-agentenbilder.md` · Die Anzeige vor jeder Session bleibt bei remote-control/282.
 
 ## Von Hand prüfen
 

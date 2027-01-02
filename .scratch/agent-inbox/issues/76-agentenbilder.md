@@ -1,4 +1,4 @@
-# 74: Ein Bild für das Agentenprofil wählen
+# 76: Ein Bild für das Agentenprofil wählen
 
 **What to build:** Auf Rechner und Handy kann ich einen Agenten an seinen Initialen, einem von neun Motiven oder einem eigenen Bild erkennen. Meine Auswahl bleibt im Projekt erhalten.
 

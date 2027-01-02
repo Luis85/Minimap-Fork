@@ -27,7 +27,7 @@ Der Nutzer: „Vor jeder session soll der jeweilige session agent avatar stehen.
 
 ## Vorschlag
 
-Agenten ohne eigenes Bild bekommen eines aus Anfangsbuchstabe und einer festen Farbe, die aus ihrer Kennung folgt. Ist im Profil ein Bild gewählt, verwendet die Zeile dieses Bild. Auswahl und Upload sind in [agent-inbox/74](../../agent-inbox/issues/74-agentenbilder.md) beschrieben.
+Agenten ohne eigenes Bild bekommen eines aus Anfangsbuchstabe und einer festen Farbe, die aus ihrer Kennung folgt. Ist im Profil ein Bild gewählt, verwendet die Zeile dieses Bild. Auswahl und Upload sind in [agent-inbox/76](../../agent-inbox/issues/76-agentenbilder.md) beschrieben.
 
 ## Abnahmekriterien
 
