@@ -22,6 +22,15 @@ export const costs = {
     fileName: (day: string) => `werkzeuge-${day}.json`,
     saved: 'JSON gespeichert.'
   },
+  retention: {
+    title: 'Technische Einzelmessungen',
+    hint: 'Verfügbare Aufrufe ohne Inhalte in dieser Umgebung. Die Frist für Vorschauen bleibt bei sieben Tagen. Die ursprünglichen Protokolle bleiben unverändert.',
+    days: 'Tage',
+    forever: 'Ohne Zeitlimit',
+    save: 'Speichern',
+    saved: 'Gespeichert',
+    failed: 'Speichern fehlgeschlagen'
+  },
   details: {
     access:
       'Über analytics.read können Agenten mit Leserecht die Messwerte dieser Umgebung abrufen. Eine Freigabe umfasst auch alle gespeicherten Vorschauen und kann sie an Modellanbieter weitergeben.',

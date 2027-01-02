@@ -109,3 +109,34 @@ it('liest Tageswerte, Sitzungen und Vorschauen desselben Stands über Abschnitts
   recording.share(root, false)
   expect(await read(root, { section: 'previews', snapshot })).toEqual({ reason: 'previews-not-shared' })
 })
+
+it('liefert pro Aufruf nur belegte Beziehungen und entwertet den Stand nach einer Friständerung', async () => {
+  const profile = jsonCosts(memoryAppData().appData, 'posix')
+  const row = {
+    provider: 'claude',
+    sessionId: sid('a'),
+    id: 'a'.repeat(64),
+    actor: 'b'.repeat(64),
+    turn: 'c'.repeat(64),
+    at: Date.now(),
+    name: 'Read',
+    status: 'open' as const,
+    input: 'privat'
+  }
+  const read = createAnalyticsRead({
+    profile,
+    refresh: async () => ({ sessions: [], timeZone: 'UTC' }),
+    native: () => [],
+    calls: async () => [row, { ...row, id: 'b'.repeat(64) }, { ...row, id: 'd'.repeat(64), actor: 'd'.repeat(64) }]
+  })
+  const first = await read(root, { section: 'calls' })
+  if ('reason' in first) throw new Error(first.reason)
+  const { snapshot } = first.value
+  expect(first.value).toMatchObject({ total: 3, retentionDays: 30 })
+  expect(JSON.stringify(first)).not.toContain('privat')
+  expect(await read(root, { section: 'agents', snapshot })).toMatchObject({ value: { total: 3 } })
+  expect(await read(root, { section: 'calls', snapshot, trace: row.id })).toMatchObject({ value: { total: 2 } })
+  profile.setCallRetention(root, 'all')
+  expect(await read(root, { section: 'calls', snapshot })).toEqual({ reason: 'stale-snapshot' })
+  expect(await read(root, { section: 'calls' })).toMatchObject({ value: { retentionDays: 'all' } })
+})

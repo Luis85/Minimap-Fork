@@ -1,4 +1,4 @@
-import { toolDetailsSchema } from '../costs/tool-details'
+import { callRetentionSchema, technicalCallSchema, toolDetailsSchema } from '../costs/tool-details'
 /**
  * Vertrag der Ansicht „Kosten“ (kosten/06, 07). Die Seite meldet sich an
  * (`watch`), holt den Stand (`snapshot`) und folgt dann `changed`, höchstens
@@ -153,6 +153,8 @@ const data = schemaOf<CostData>()(
     assignment,
     names,
     running: ids,
+    toolCalls: v.exactOptional(v.array(technicalCallSchema)),
+    callRetentionDays: v.exactOptional(callRetentionSchema),
     toolStats: v.exactOptional(v.array(toolSessionStatSchema)),
     team: v.exactOptional(team)
   })
@@ -193,6 +195,10 @@ const teamSaved = v.variant('kind', [
 ])
 
 export const costs = {
+  setCallRetention: request('costs.set-call-retention', {
+    in: v.object({ days: callRetentionSchema }),
+    out: v.boolean()
+  }),
   toolDetails: request('costs.tool-details', { in: none, out: toolDetailsSchema }),
   shareToolDetails: request('costs.share-tool-details', {
     in: v.strictObject({ shared: v.boolean() }),

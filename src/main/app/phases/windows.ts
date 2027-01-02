@@ -1,4 +1,4 @@
-import { createAnalyticsRead } from '../../costs'
+import { createAnalyticsRead, technicalCalls } from '../../costs'
 /**
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
@@ -220,6 +220,12 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       }),
       analyticsRead: createAnalyticsRead({
         profile: profile.costs,
+        calls: technicalCalls({
+          profile: profile.costs,
+          native: (root, since) =>
+            late.get('nativeSessions').toolDetails(root, since, agentProvider.sessions?.localId, 'technical'),
+          transcripts: (root, since) => late.get('costs').book.toolDetails(root, since, 'technical')
+        }),
         refresh: (root) => late.get('costs').book.refresh(root),
         native: (root, zone) => late.get('nativeSessions').toolStats(root, zone, agentProvider.sessions?.localId)
       }),

@@ -1,6 +1,7 @@
 /** Werkzeuganalyse. Nur das am Tor geprüfte Ziel bestimmt den Ordner. */
 import * as v from 'valibot'
 import {
+  analyticsTrace,
   analyticsDescribe,
   analyticsSnapshot,
   analyticsRead,
@@ -14,8 +15,21 @@ export interface AnalyticsHandlerParts {
 
 export function analyticsHandlers(
   parts: AnalyticsHandlerParts
-): OperationHandlers<readonly [typeof analyticsRead, typeof analyticsDescribe, typeof analyticsSnapshot]> {
+): OperationHandlers<
+  readonly [typeof analyticsTrace, typeof analyticsRead, typeof analyticsDescribe, typeof analyticsSnapshot]
+> {
   return {
+    'analytics.trace': {
+      scope: callerScope,
+      async run({ input, scope: { environment } }) {
+        if (!parts.analyticsRead) return { reason: 'analytics-unavailable' }
+        const { call, ...rest } = input
+        const answer = await parts.analyticsRead(environment, { ...rest, section: 'calls', trace: call })
+        if ('reason' in answer) return answer
+        const result = v.safeParse(analyticsTrace.output, answer.value)
+        return result.success ? { ok: true, value: result.output } : { reason: 'operation-failed' }
+      }
+    },
     'analytics.describe': {
       scope: callerScope,
       async run() {
@@ -23,9 +37,10 @@ export function analyticsHandlers(
           ok: true,
           value: {
             schema: 'minimap.tool-dataset.v1',
-            sections: ['daily', 'sessions', 'previews'],
+            sections: ['daily', 'sessions', 'calls', 'agents', 'previews'],
             sources: ['Claude transcripts', 'native session journal', 'live tools'],
             limits: [
+              'Partial local sources. Calls use unix ms. Usage belongs to the distinct provider, session, actor and turn. Never sum repeated usage per call.',
               'Daily durations are sums over timed calls. Unknown status = calls - succeeded - failed.',
               'Session usage covers matching Claude sessions only. Whole-session totals can extend beyond the period.',
               'Masked previews require separate sharing, cover at most 500 recent calls in seven days and may be truncated at 2048 characters.'

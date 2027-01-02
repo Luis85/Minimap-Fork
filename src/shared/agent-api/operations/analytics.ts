@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../brands'
 import { bucketSchema } from '../../costs/cost-schema'
 import type { ToolDataset } from '../../costs/tool-dataset'
-import { toolDetailSchema } from '../../costs/tool-details'
+import { technicalCallSchema, callRetentionSchema, toolDetailSchema } from '../../costs/tool-details'
 import { TOOL_GROUPS } from '../../costs/tool-group'
 import { toolSessionStatSchema } from '../../costs/tool-stats'
 import { defineOperation } from '../define-operation'
@@ -20,7 +20,7 @@ const filters = {
 }
 const input = v.strictObject({
   ...filters,
-  section: v.picklist(['daily', 'sessions', 'previews']),
+  section: v.picklist(['daily', 'calls', 'agents', 'sessions', 'previews']),
   offset: v.exactOptional(count),
   snapshot: v.exactOptional(snapshot)
 })
@@ -52,9 +52,25 @@ const page = {
   nextOffset: v.exactOptional(count),
   timeZone: v.pipe(v.string(), v.nonEmpty(), v.maxLength(128)),
   today: v.pipe(v.string(), v.isoDate()),
+  retentionDays: v.exactOptional(callRetentionSchema),
   since: v.exactOptional(count)
 }
+const technical = v.strictObject(technicalCallSchema.entries)
+const agent = v.pick(technical, [
+  'sessionId',
+  'provider',
+  'id',
+  'at',
+  'actor',
+  'parent',
+  'task',
+  'turn',
+  'model',
+  'usage'
+])
 const output = v.variant('section', [
+  v.strictObject({ ...page, section: v.literal('calls'), rows: v.pipe(v.array(technical), v.maxLength(50)) }),
+  v.strictObject({ ...page, section: v.literal('agents'), rows: v.pipe(v.array(agent), v.maxLength(50)) }),
   v.strictObject({
     ...page,
     section: v.literal('daily'),
@@ -75,6 +91,20 @@ const read = {
   needsApp: true,
   reasons
 } as const
+export const analyticsTrace = defineOperation({
+  ...read,
+  id: 'analytics.trace',
+  input: v.strictObject({
+    ...filters,
+    call: snapshot,
+    offset: v.exactOptional(count),
+    snapshot: v.exactOptional(snapshot)
+  }),
+  output: v.strictObject({ ...page, section: v.literal('calls'), rows: v.pipe(v.array(technical), v.maxLength(50)) }),
+  description:
+    'Trace a call id from the calls section and explicit links in the same selection (same actor and turn, or same delegated task). Pass identical filters and snapshot. Order does not prove intent.',
+  example: { call: 'a'.repeat(64) }
+})
 export const analyticsSnapshot = defineOperation({
   ...read,
   id: 'analytics.snapshot',
@@ -107,18 +137,23 @@ export const analyticsRead = defineOperation({
   output,
   reasons,
   description:
-    'Read up to 50 tool analytics rows for your environment. Choose daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
+    'Read up to 50 tool analytics rows for your environment. Choose calls for content-free events, agents for observed actor and turn links per call, daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
   example: { section: 'daily', range: 7 }
 })
 
 export type AnalyticsInput = v.InferOutput<typeof input>
 export type AnalyticsPage = Omit<v.InferInput<typeof output>, 'section' | 'rows'> & {
   section: AnalyticsInput['section']
-  rows: ToolDataset['daily'] | ToolDataset['sessions'] | NonNullable<ToolDataset['previews']>
+  rows:
+    | ToolDataset['calls']
+    | ToolDataset['agents']
+    | ToolDataset['daily']
+    | ToolDataset['sessions']
+    | NonNullable<ToolDataset['previews']>
 }
 
 /** Der Dienst bildet die Seite und prüft beim Lesen Freigabe und Fingerabdruck. */
 export type AnalyticsRead = (
   root: AbsolutePath,
-  input: AnalyticsInput
+  input: AnalyticsInput & { trace?: string }
 ) => Promise<{ ok: true; value: AnalyticsPage } | { reason: keyof typeof reasons }>

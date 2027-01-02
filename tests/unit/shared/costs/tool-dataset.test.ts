@@ -31,6 +31,18 @@ const detail: ToolDetail = {
 const source = emptyCostData({ today: '2027-01-08', timeZone: 'Europe/Berlin', toolStats: [stat] })
 
 describe('Versionierter Werkzeugdatensatz', () => {
+  it('exportiert nur technische Felder der passenden Aufrufe, auch bei zusätzlichen Vorschaufeldern', () => {
+    const call = { ...detail, input: 'privat', result: 'privat', catalog: { hits: ['privat'], total: 1 } }
+    const toolCalls = [call, { ...call, at: at - 1 }, { ...call, name: 'Read' }, { ...call, sessionId: sid('b') }]
+    const dataset = toolDataset(
+      { ...source, toolCalls, callRetentionDays: 'all' },
+      { ...selection, session: 'a', selected: detail.name },
+      undefined
+    )
+    expect(dataset.calls).toEqual([detail])
+    expect(dataset.callCoverage.retentionDays).toBe('all')
+    expect(JSON.stringify(dataset)).not.toContain('privat')
+  })
   it('trennt Tage und gesamte Session, hält interne Texte und andere Sessions heraus', () => {
     const session = costSession('a', {
       own: dayBuckets('main', [old, 50, 5], [day, 7, 5]),

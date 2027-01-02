@@ -104,6 +104,12 @@ it('liefert für die Maskierung nur belegte Details der Umgebung ab Freigabe des
   const root = absolutePath('/a')
   const common = { sessionId, provider: 'fake', turn: 'one', model: 'm', source: 'journal' }
   const open = { ...common, at: 1300, status: 'open', name, id: JSON.stringify(['one', 'b']) }
+  const live = registry.toolDetails(root, 1000, undefined, 'technical')
+  expect(live).toMatchObject([
+    { actor: sessionId, source: 'live', status: 'failed' },
+    { actor: sessionId, source: 'live' }
+  ])
+  expect(JSON.stringify(live)).not.toMatch(/echo a|Ausgabe/)
   expect(registry.toolDetails(root, 1000)).toEqual([
     {
       ...common,

@@ -25,6 +25,6 @@ export interface UsageTranscripts {
    * des vorigen.
    */
   read(scope: UsageScope, previous?: UsageState): Promise<UsageState>
-  /** Nur nach Freigabe. Flüchtige Aufrufe ab `since` (Epoch-ms), vor dem Speichern maskieren. */
-  toolDetails?(scope: UsageScope, since: number): Promise<RawToolDetail[]>
+  /** Technisch ohne Inhalte. Die Vorschau nur nach Freigabe lesen und vor dem Speichern maskieren. */
+  toolDetails?(scope: UsageScope, since: number, mode?: 'technical'): Promise<RawToolDetail[]>
 }

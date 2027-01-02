@@ -7,7 +7,23 @@ export const TOOL_DETAIL_RETENTION_MS = 7 * 86400000
 const stamp = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8640000000000000))
 const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 const preview = v.pipe(v.string(), v.maxLength(2048))
-export const toolDetailSchema = v.strictObject({
+export const callRetentionSchema = v.union([
+  v.literal('all'),
+  v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(3650))
+])
+export type CallRetention = v.InferOutput<typeof callRetentionSchema>
+export const DEFAULT_CALL_RETENTION = 30
+
+/** Verbrauch gilt für die gesamte Nachricht oder den gesamten Lauf, auch bei parallelen Werkzeugen. */
+const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const stepUsage = v.object({
+  scope: v.picklist(['message', 'turn']),
+  input: tokens,
+  output: tokens,
+  cacheRead: v.exactOptional(tokens),
+  cacheWrite: v.exactOptional(tokens)
+})
+export const technicalCallSchema = v.object({
   sessionId: sessionIdSchema,
   provider: toolSessionStatSchema.entries.provider,
   name: toolSessionStatSchema.entries.name,
@@ -20,16 +36,23 @@ export const toolDetailSchema = v.strictObject({
   turn: v.exactOptional(digest),
   model: v.exactOptional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/))),
   wireName: v.exactOptional(toolSessionStatSchema.entries.name),
+  actor: v.exactOptional(digest),
+  parent: v.exactOptional(digest),
+  task: v.exactOptional(digest),
+  usage: v.exactOptional(stepUsage),
+  status: v.picklist(['open', 'failed', 'succeeded'])
+})
+export type TechnicalCall = v.InferOutput<typeof technicalCallSchema>
+export const toolDetailSchema = v.strictObject({
+  ...technicalCallSchema.entries,
   input: v.exactOptional(preview),
   result: v.exactOptional(preview),
-  actor: v.exactOptional(digest),
   catalog: v.exactOptional(
     v.strictObject({
       hits: v.pipe(v.array(v.pipe(v.string(), v.maxLength(128))), v.maxLength(50)),
       total: v.pipe(v.number(), v.safeInteger(), v.minValue(0))
     })
-  ),
-  status: v.picklist(['open', 'failed', 'succeeded'])
+  )
 })
 export const toolDetailsSchema = v.strictObject({
   enabled: v.boolean(),

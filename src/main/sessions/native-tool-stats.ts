@@ -179,17 +179,43 @@ export function liveToolCapture(
   }
 }
 
-/** Nur für die lokale Maskierung. Ohne Zeitpunkt lässt sich die Freigabe für den Aufruf nicht belegen. */
-function detailsOf({ snapshot, history }: NativeEntry['conversation'], since: number, localId?: LocalId) {
+/** Eine Verbrauchsmeldung umfasst den ganzen Auftrag, auch wenn mehrere Werkzeuge liefen. */
+function turnUsage(turn: Turn): RawToolDetail['usage'] {
+  const report = turn.events.findLast((event) => event.kind === 'usage')
+  if (!report) return
+  const cached = report.meter?.cached
+  return {
+    scope: 'turn',
+    input: report.inputTokens,
+    output: report.outputTokens,
+    ...(cached && { cacheRead: cached.read, cacheWrite: cached.written })
+  }
+}
+
+/** Ein laufender Auftrag steht bereits im Journal. So braucht die Analyse keinen zweiten Live-Puffer. */
+function detailsOf(
+  { conversation: { snapshot, history }, parentLink }: NativeEntry,
+  since: number,
+  localId?: LocalId,
+  mode?: 'technical'
+) {
   const session = identity(snapshot, localId)
   const rows: RawToolDetail[] = []
   for (const turn of history) {
+    const usage = mode && turnUsage(turn)
+    const source = mode && snapshot.phase === 'active' && turn === history.at(-1) ? 'live' : 'journal'
     for (const call of callsOf(turn)) {
       const at = call.start ?? call.end
       if (!at || at < since) continue
       rows.push({
-        ...rawCall(session, turn, call, at, 'journal'),
-        ...contentOf(call.tool)
+        ...rawCall(session, turn, call, at, source),
+        ...(mode
+          ? {
+              actor: snapshot.sessionId,
+              ...(parentLink && { parent: parentLink.sessionId, task: parentLink.id }),
+              ...(usage && { usage })
+            }
+          : contentOf(call.tool))
       })
     }
   }
@@ -202,12 +228,10 @@ export function toolsInEnvironment(relations: (root: AbsolutePath) => NativeRepl
       const entries = relations(root)
       return 'reason' in entries ? [] : nativeToolStats(entries.value, timeZone, localId)
     },
-    toolDetails(root: AbsolutePath, since: number, localId?: LocalId): RawToolDetail[] {
+    toolDetails(root: AbsolutePath, since: number, localId?: LocalId, mode?: 'technical'): RawToolDetail[] {
       if (!Number.isSafeInteger(since) || since < 0) return []
       const entries = relations(root)
-      return 'reason' in entries
-        ? []
-        : entries.value.flatMap(({ conversation }) => detailsOf(conversation, since, localId))
+      return 'reason' in entries ? [] : entries.value.flatMap((entry) => detailsOf(entry, since, localId, mode))
     }
   }
 }

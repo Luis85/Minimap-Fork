@@ -7,6 +7,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { CostContext } from '../../costs/cost-totals'
 import { visibleDetails, type ToolGroup } from '../../costs/tool-analysis'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import CostRetention from './CostRetention.vue'
 import CostToolExport from './CostToolExport.vue'
 import CostToolCalls from './CostToolCalls.vue'
 
@@ -72,6 +73,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <CostRetention />
   <section class="tool-details" :aria-label="words.title">
     <div class="cost-section-head">
       <h3>{{ words.title }}</h3>
