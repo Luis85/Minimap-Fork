@@ -105,3 +105,13 @@ it('überschreibt eine spätere Auswahl nicht mit einem noch ladenden Bild', asy
   expect(view.emitted('change')).toEqual([['wave']])
   view.unmount()
 })
+
+it('wechselt die Beschriftung der Bildwahl mit der Sprache', async () => {
+  const view = mount(AgentAvatarPicker, { props })
+  expect(view.get('legend').text()).toBe('Profilbild')
+  await view.setProps({ language: 'en' })
+  expect(view.get('legend').text()).toBe('Profile picture')
+  expect(view.get('.upload').text()).toBe('Choose image')
+  expect(view.get('[aria-label="Initials"]').attributes('aria-pressed')).toBe('true')
+  view.unmount()
+})

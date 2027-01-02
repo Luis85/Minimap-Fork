@@ -68,6 +68,7 @@ function changeTargets() {
     <AgentAvatarPicker
       :name="fields.name"
       :avatar="fields.avatar"
+      :symbol="mark?.symbol"
       :language="currentLanguage()"
       :disabled="busy"
       @busy="emit('avatarBusy', $event)"

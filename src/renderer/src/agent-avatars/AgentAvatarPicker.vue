@@ -5,7 +5,13 @@ import { agentAvatars } from '../../../shared/agent-profiles/avatar'
 import AvatarImage from './AvatarImage.vue'
 import { avatarInitials, makeAvatar, types } from './image'
 
-const props = defineProps<{ name: string; avatar?: string | undefined; language: 'de' | 'en'; disabled?: boolean }>()
+const props = defineProps<{
+  name: string
+  symbol?: string | undefined
+  avatar?: string | undefined
+  language: 'de' | 'en'
+  disabled?: boolean
+}>()
 const emit = defineEmits<{ change: [value: string | undefined]; busy: [value: boolean] }>()
 const words = computed(() => avatarLabels[props.language])
 const initials = computed(() => avatarInitials(props.name))
@@ -44,7 +50,9 @@ async function upload() {
   <fieldset class="avatar-choice" :disabled="disabled">
     <legend>{{ words.label }}</legend>
     <div class="avatar-controls">
-      <span class="avatar-preview" aria-hidden="true"><AvatarImage :avatar="avatar">{{ initials }}</AvatarImage></span>
+      <span class="avatar-preview" aria-hidden="true"
+        ><AvatarImage :avatar="avatar">{{ symbol ?? initials }}</AvatarImage></span
+      >
       <button type="button" class="upload" :disabled="busy" @click="input?.click()">
         {{ busy ? words.busy : words.choose }}
       </button>
@@ -53,7 +61,7 @@ async function upload() {
     <div class="avatar-options">
       <button
         type="button"
-        :aria-pressed="!avatar"
+        :aria-pressed="!avatar && !symbol"
         :aria-label="words.initial"
         :title="words.initial"
         @click="choose()"
