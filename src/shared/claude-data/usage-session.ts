@@ -133,11 +133,20 @@ export function projectFolderKey(name: string, platform: UsageScope['platform'])
  * `originalCwd` aus `worktree-state` in der Umgebung oder einem ihrer
  * Worktrees liegt. Ohne beides entscheidet der Projektordner, in dem sie liegt.
  */
-export function belongsTo(read: SessionRead, { environment, worktrees, platform }: UsageScope): boolean {
+export function belongsTo(read: SessionRead, scope: UsageScope): boolean {
   const files = filesOfSession(read)
   const places = files.flatMap(({ usage }) => [...usage.cwds, ...usage.originalCwds])
+  return matchesUsagePlaces(places, read.main?.mark.path, scope)
+}
+
+/** Gemeinsame Ortsregel für Kostenbuch und einzelne Aufrufe. */
+export function matchesUsagePlaces(
+  places: readonly string[],
+  mainPath: string | undefined,
+  { environment, worktrees, platform }: UsageScope
+): boolean {
   if (places.length) return places.some((cwd) => inEnvironment(environment, cwd, worktrees, platform))
-  const folder = read.main?.mark.path.split(/[\\/]/).at(-2)
+  const folder = mainPath?.split(/[\\/]/).at(-2)
   if (folder === undefined) return false
   const key = projectFolderKey(folder, platform)
   return [environment, ...worktrees].some((path) => projectFolderKey(projectFolderName(path), platform) === key)

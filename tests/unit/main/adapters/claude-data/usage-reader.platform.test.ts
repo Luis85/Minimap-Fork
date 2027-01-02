@@ -276,3 +276,90 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     expect(answers(later, first.scope, alias)).toBe(1)
   })
 })
+
+describe('Freigegebene Einzelansicht der Werkzeuge', () => {
+  const jsonl = (...lines: unknown[]) => lines.map((line) => JSON.stringify(line) + '\n').join('')
+  const at = Date.parse(metricLines.editUse.timestamp)
+
+  it('liest nur die eigenen Werkzeugblöcke der Abzweigung und zählt Subagenten bei ihrer Session', async () => {
+    const { projects, main, write, scope } = setup()
+    const { forkStart, forkCopiedUse, forkCopiedResult, forkUse, forkOk, subagentUse, subagentOk } = metricLines
+    write(main, FORK + '.jsonl', jsonl(forkStart, forkCopiedUse, forkCopiedResult, forkUse, forkUse, forkOk))
+    write(main, FORK + '/subagents/agent-a.jsonl', jsonl(subagentUse, subagentOk))
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const calls = await reader.toolDetails!(scope, at)
+    expect(calls).toHaveLength(2)
+    expect(calls).toContainEqual({
+      id: 'toolu_f1',
+      name: 'Write',
+      sessionId: FORK,
+      at,
+      provider: 'claude',
+      status: 'succeeded',
+      input: { file_path: '/work/demo/src/f.ts', content: 'x' },
+      result: 'x'
+    })
+    expect(calls).toContainEqual(expect.objectContaining({ id: 'toolu_s1', sessionId: FORK, name: 'Edit' }))
+    expect(await reader.toolDetails!(scope, at + 1)).toEqual([])
+  })
+
+  it('beachtet Konten und Arbeitsordner, ordnet Fehler über IDs zu und übergeht nebenstehenden Text', async () => {
+    const { projects, main, write, scope } = setup()
+    const quiet = setup()
+    quiet.write(quiet.main, FORK + '.jsonl', jsonl(metricLines.forkUse))
+    write(main, WORKTREE + '.jsonl', jsonl({ ...metricLines.editUse, cwd: '/fremd' }))
+    const alias = ('0a0b0c0d-' + ORIGIN) as SessionId
+    const call = { type: 'tool_use', id: 'op', name: 'mcp__minimap__call-operation', input: { operation: 'view.show' } }
+    const other = { type: 'text', text: 'privat' }
+    const input = { ...metricLines.editUse, message: { content: [call, other, { ...call, id: 'offen' }] } }
+    const result = { type: 'tool_result', tool_use_id: 'op', content: 'Fehler', is_error: true }
+    const file = write(main, ORIGIN + '.jsonl', jsonl(input, { type: 'user', message: { content: [other, result] } }))
+    appendFileSync(file, JSON.stringify(metricLines.editUse))
+    const reader = usageTranscripts(
+      () => join(projects, '..'),
+      async () => [
+        { folder: join(projects, '..'), localId: () => alias },
+        { folder: join(quiet.projects, '..'), localId: (id: SessionId) => id, silent: true }
+      ]
+    )
+    const calls = await reader.toolDetails!(scope, at)
+    expect(calls).toEqual([
+      {
+        sessionId: alias,
+        id: 'op',
+        at,
+        provider: 'claude',
+        name: 'mcp__minimap__view_show',
+        input: call.input,
+        result: 'Fehler',
+        status: 'failed'
+      },
+      {
+        sessionId: alias,
+        id: 'offen',
+        at,
+        provider: 'claude',
+        name: 'mcp__minimap__view_show',
+        input: call.input,
+        status: 'open'
+      }
+    ])
+    expect(JSON.stringify(await reader.read(scope))).not.toMatch(/privat|view\.show|Fehler/)
+  })
+
+  it('behält die jüngsten 500 Aufrufe aus dem Ende eines großen Transkripts', async () => {
+    const { projects, main, write, scope } = setup()
+    const calls = Array.from({ length: 501 }, (_, index) => ({
+      type: 'assistant',
+      cwd: scope.environment,
+      timestamp: new Date(at + index).toISOString(),
+      message: { content: [{ type: 'tool_use', name: 'Read', id: 'op' + index }] }
+    }))
+    write(main, ORIGIN + '.jsonl', jsonl(metricLines.editUse, 'x'.repeat(4 * 1024 * 1024), ...calls))
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const found = await reader.toolDetails!(scope, at)
+    expect(found).toHaveLength(500)
+    expect(found[0]?.id).toBe('op500')
+    expect(found.at(-1)?.id).toBe('op1')
+  })
+})

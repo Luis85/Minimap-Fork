@@ -34,7 +34,7 @@ const toolId = v.pipe(
   v.regex(/^[a-zA-Z0-9_.:-]{1,256}$/),
   v.check((id) => !Object.hasOwn(Object.prototype, id))
 )
-const toolUseSchema = v.object({
+export const toolUseSchema = v.object({
   type: v.literal('tool_use'),
   id: toolId,
   name: v.pipe(v.string(), v.nonEmpty()),
@@ -43,7 +43,7 @@ const toolUseSchema = v.object({
 })
 
 /** Nur vollständige Zeitstempel mit Zeitzone eignen sich zum Messen einer Dauer. */
-function instant(timestamp: string | undefined): number | undefined {
+export function toolInstant(timestamp: string | undefined): number | undefined {
   if (!timestamp || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/.test(timestamp))
     return undefined
   const ms = Date.parse(timestamp)
@@ -73,10 +73,15 @@ function recordUse(
   addCount(metrics.tools, name)
   if (name === 'Skill') addCount(metrics.skills, input?.skill || UNKNOWN)
   const path = EDIT_TOOLS.has(name) ? input?.file_path || input?.notebook_path : undefined
-  const startedMs = instant(timestamp)
+  const startedMs = toolInstant(timestamp)
   const day = startedMs === undefined ? '' : dayOf(timestamp)
-  const statKey = countCall(metrics, day, safeToolName(shownToolName(name, input)))
+  const statKey = countCall(metrics, day, toolStatName(name, input))
   metrics.pending[id] = { name, statKey, ...(path ? { path } : {}), ...(startedMs !== undefined ? { startedMs } : {}) }
+}
+
+/** Dieselbe Benennung in Tageswerten und der optionalen Einzelansicht. */
+export function toolStatName(name: string, input: unknown): string {
+  return safeToolName(shownToolName(name, input))
 }
 
 /** Der Schlüssel verbindet auch nach einem Neustart das Ergebnis mit dem Tag des Aufrufs. */
@@ -102,7 +107,7 @@ const userSchema = v.object({
   message: v.object({ content: blocks }),
   toolUseResult: orUndefined(v.object({ durationMs: duration }))
 })
-const toolResultSchema = v.object({
+export const toolResultSchema = v.object({
   type: v.literal('tool_result'),
   tool_use_id: toolId,
   is_error: orUndefined(v.boolean()),
@@ -153,7 +158,7 @@ function recordResult(
 
 /** Gleiche Zeitstempel können vom gemeinsamen Schreiben mehrerer Zeilen stammen. */
 function elapsedMs(start: number | undefined, timestamp: string | undefined): number | undefined {
-  const end = instant(timestamp)
+  const end = toolInstant(timestamp)
   return end !== undefined && start !== undefined && end > start ? end - start : undefined
 }
 

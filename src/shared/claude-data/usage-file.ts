@@ -196,10 +196,12 @@ const markPart: UsagePart = (usage, { facts }) => {
   marks.push(mark)
 }
 
+/** Ort und Herkunft ohne Kennzahlen, auch für die getrennte Einzelansicht. */
+export const USAGE_CONTEXT_PARTS: readonly UsagePart[] = [placePart, sessionPart]
+
 /** Die Teile von kosten/02 und die Kennzahlen von kosten/12. */
 const USAGE_PARTS: readonly UsagePart[] = [
-  placePart,
-  sessionPart,
+  ...USAGE_CONTEXT_PARTS,
   tokenPart,
   ...METRIC_PARTS.map(
     (part): UsagePart =>
