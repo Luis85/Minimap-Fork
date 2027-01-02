@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 10:25 UTC. **Basis: main `c0f04f6f29`**, grün (#472, #486 und #479 sind drin). Sobald codex-2 seinen Stand für Fork #30 festlegt, ruhen Merges mit Code, bis #30 in main ist. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Neue Tickets ohne Fork-Nummer stehen in Fork #43.
+Stand 02.01.2027, 10:40 UTC. **Basis: main `a62ceef65c`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). Sobald codex-2 seinen Stand für Fork #30 festlegt, ruhen Merges mit Code, bis #30 in main ist. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Neue Tickets ohne Fork-Nummer stehen in Fork #43.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,9 @@ Stand 02.01.2027, 10:25 UTC. **Basis: main `c0f04f6f29`**, grün (#472, #486 und
 | testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main, Ticket in Fork #43 | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
 | remote-control/568 | Eine beschädigte Belegdatei hält Aufträge mit Anhang nicht mehr dauerhaft auf | main, Ticket in Fork #43 | Linux | frei |
 | workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main, Ticket in Fork #43 | Linux | frei |
+| remote-control/442 | Bilder in PR-Beschreibungen sind am Handy zu sehen, statt nur ein Platzhalter (Meldung des Nutzers) | main | Linux, Blick am Handy durch den Nutzer | frei |
+| remote-control/438 | Befehle der Agenten stehen im Chat lesbar als „Werkzeug: Argument“ (Meldung des Nutzers) | main | Linux | frei |
+| remote-control/448 | Die Fragekarte am Handy behält die Wahl und bleibt bedienbar | main | Linux, zwei Proben am iPhone durch den Nutzer | frei |
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | testarchitektur/131 | Mittelgroße Entwürfe werden nicht mehr rot, nur weil ihr einziger Testteil 20 Minuten überschreitet | main nach Fork #67 (gleiche Dateien), Ticket in Fork #43 | Linux | frei, sobald Fork #67 in main ist |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
@@ -24,11 +27,11 @@ Stand 02.01.2027, 10:25 UTC. **Basis: main `c0f04f6f29`**, grün (#472, #486 und
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| remote-control/570 (Factory-Ziel) | Fork #66, Entwurf; Bericht, unabhängige Durchsicht und voller Lauf fehlen. Kommt erst nach Fork #15 ins Hauptprojekt | Cloud Factory |
+| remote-control/570 (Factory-Ziel) | Fork #66, Entwurf; Bericht, unabhängige Durchsicht und voller Lauf fehlen. Fork #15 ist in main, neues main noch hineinholen | Cloud Factory |
 | testarchitektur/127 | Fork #63 auf a71d8a6431, Entwurf grün; Durchsicht und voller Lauf fehlen | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
-| agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489; Pflichtprüfung und voller Lauf laufen | Cloud Factory |
+| agenten-zugriff/79, knappe Katalogsuche (agent-experience/03) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489; Pflichtprüfung und voller Lauf laufen | Cloud Factory |
 | testarchitektur/132: Unit-Tests der CI in sechs Teilen | Fork #67 auf fb81eca4cd, voller Lauf 53283623076 läuft; danach leitung und das Ja des Nutzers | Cloud Factory |
 | dateien/95 | Steckt vollständig in Fork #30 und kommt mit ihm; Fork #44 bleibt bis dahin offen und unverändert | codex-2 |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
