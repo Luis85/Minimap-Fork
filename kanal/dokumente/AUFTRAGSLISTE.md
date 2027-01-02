@@ -13,6 +13,7 @@ Stand 02.01.2027, 10:25 UTC. **Basis: main `c0f04f6f29`**, grün (#472, #486 und
 | remote-control/568 | Eine beschädigte Belegdatei hält Aufträge mit Anhang nicht mehr dauerhaft auf | main, Ticket in Fork #43 | Linux | frei |
 | workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main, Ticket in Fork #43 | Linux | frei |
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, aber erst nach Fork #30 (ändert src/main/app) |
+| testarchitektur/131 | Mittelgroße Entwürfe werden nicht mehr rot, nur weil ihr einziger Testteil 20 Minuten überschreitet | main nach Fork #67 (gleiche Dateien), Ticket in Fork #43 | Linux | frei, sobald Fork #67 in main ist |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | Reserve für den ersten Durchlauf |
 | kosten/14 | Abzweigungen zählen Prompts und Laufzeit richtig | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
@@ -48,7 +49,6 @@ Stand 02.01.2027, 10:25 UTC. **Basis: main `c0f04f6f29`**, grün (#472, #486 und
 | remote-control/571 (übrige synchrone Schreiber auf langsamer Platte) | 542 und Triage |
 | performance/19 (Start blockiert gut eine Sekunde) | Triage: Vergleich mit dem Stand vor #472; passt zu architecture/121 |
 | testarchitektur/128, 129 (seltene rote Fälle unter Windows und macOS) | Triage; vor den ersten Nutzertests klären |
-| testarchitektur/131 (mittlere Entwürfe nahe an der Zeitgrenze) | Triage; Ticket in Fork #43 |
 | testarchitektur/115 | Triage; höher eingestuft, macht „CI grün“ unter Linux manchmal rot |
 | agent-inbox/74, remote-control/567 | Triage nach dem Merge von Fork #30 |
 | dateien/97 | dateien/96; drei neue Kriterien sind eingetragen |
