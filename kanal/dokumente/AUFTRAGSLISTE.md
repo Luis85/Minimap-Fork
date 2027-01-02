@@ -6,7 +6,6 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
-| remote-control/542 | Die App stockt beim Start vieler Sessions nicht. Vom Nutzer vor die ersten Nutzertests gezogen | main | Linux genügt für Messung und Ursache | frei |
 | remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, src/main/app/ mit codex-1 absprechen |
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main | Linux | frei |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei |
@@ -24,7 +23,8 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| workflow-board/101 (Factory-Ziel) | Fork #56, gebaut, unabhängig geprüft, Befunde behoben, neues main drin; Push und CI stehen aus | Cloud Factory |
+| remote-control/542 | Branch ticket/remote-control-542, seit 02.01., 07:20 UTC | Cloud Factory |
+| workflow-board/101 (Factory-Ziel) | Fork #56 auf 852e9d1e45, unabhängig geprüft, neues main drin; CI läuft, Architekt liest ADR 0074 gegen | Cloud Factory |
 | agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45, neues main drin; Push und CI stehen aus, dann Blick der leitung auf den Merge | Cloud Factory |
 | dateien/95 | Fork #44, gebaut und von leitung geprüft (frei); neues main und CI fehlen, konfliktfrei | umsetzung |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
