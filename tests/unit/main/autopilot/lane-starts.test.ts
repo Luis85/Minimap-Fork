@@ -54,13 +54,13 @@ describe('Die Tickets der Fastlane', () => {
   })
 
   it.each([
-    ['frei', 'ready-for-agent'],
-    ['ungeklärt', 'needs-info']
+    ['frei ist', undefined],
+    ['warten muss', 'later' as const]
   ])(
-    'bekommen den letzten Platz ihres Pull Requests, auch wenn die Folge ein anderes vorzieht, das %s ist',
-    async (_name, status) => {
+    'bekommen den letzten Platz ihres Pull Requests, auch wenn die Folge ein anderes vorzieht, das %s',
+    async (_name, turn) => {
       const { w, state, begin } = waiting(['01', '02'], 2)
-      w.board.tickets = [ticket('01', { status }), ticket('02')]
+      w.board.tickets = [ticket('01'), ticket('02')]
       const read = w.deps.boardOf
       w.deps.boardOf = async (...args) => ({
         ...(await read(...args)),
@@ -74,6 +74,7 @@ describe('Die Tickets der Fastlane', () => {
         limits: new Map([['pr', 1]])
       })
       state.turns.set(path('02'), 'first')
+      if (turn) state.turns.set(path('01'), turn)
       await begin()
       expect(started(w.start)).toEqual([path('02')])
     }

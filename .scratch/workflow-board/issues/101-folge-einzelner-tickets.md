@@ -76,3 +76,9 @@ Regeln:
 - **Beschrieben (P2):** Teilen sich zwei Tickets eines Bereichs eine Nummer, meint der Eintrag beide, auch wenn eines erledigt ist. Das steht jetzt im ADR und in `docs/agents/issue-tracker.md`.
 - **Behoben (P3):** Ordnen verwirft nicht mehr die Merkstände aller Worktrees. Der Skill `ready-for-orchestrator` nennt die Folge.
 - **Offen (P3):** Eine von Hand geschriebene Zeile, die kein Ticket nennt, wird ohne Meldung übersprungen und fällt beim nächsten Ordnen heraus.
+
+**2. Januar 2027, nach der Prüfung durch den Delivery Manager auf `852e9d1e45`:** ein P2, fünf P3.
+
+- **Behoben (P2):** Hatte ein Pull Request nur noch einen freien Platz, bekam ihn das oberste Ticket der Folge, auch wenn ein Ticket der Fastlane wartete. Jetzt geht die Fastlane vor, wie ADR 0074 es sagt.
+- **Behoben (P3):** Ordnet ein Agent, bleiben Einträge, deren Tickets nur ihm verborgen sind. Bereiche über der Grenze des Boards werden in jeder Unicode-Form erkannt. `worktreesUnread` ist beschrieben.
+- **Folgeticket 104 (P3):** Hinweis auf eine unlesbare Folge in der Autopilot-Ansicht; Meldung bei Zeilen, die kein Ticket nennen.
