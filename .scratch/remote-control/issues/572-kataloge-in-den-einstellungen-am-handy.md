@@ -26,7 +26,7 @@ Der Nutzer am 02.01.2027, aufgenommen von codex-2: „Sobald der neue Eventkatal
 
 - [ ] Die Einstellungen am Handy zeigen zwei Einträge, „Operationen“ und „Ereignisse“, je mit einem Satz, wozu er gut ist; jeder öffnet eine Ansicht, aus der man zurückkommt, ohne die Einstellungen neu zu suchen.
   - Prüfung: standard · Komponententest · Bild bei 390 und 320 px
-- [ ] Jede Operation und jedes Ereignis aus den Definitionen steht genau einmal da, mit Zweck und Angaben; bei einer Operation auch die nötige Rechtestufe als Wort und ob dieses Gerät sie hat, bei einem Ereignis Gruppe und Bereich.
+- [ ] Jede Operation und jedes Ereignis aus den Definitionen steht genau einmal da, mit Zweck und Angaben; bei einer Operation auch die nötige Rechtestufe als Wort, mit einem Satz, dass sie für Agenten gilt und nichts über das Recht dieses Geräts sagt, bei einem Ereignis Gruppe und Bereich.
   - Prüfung: critical · Test gegen die Definitionen
 - [ ] Eine Suche nach Name und Zweck grenzt beide Ansichten ein; ohne Treffer steht das als Satz da.
   - Prüfung: standard · Komponententest
@@ -38,5 +38,5 @@ Der Nutzer am 02.01.2027, aufgenommen von codex-2: „Sobald der neue Eventkatal
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories. codex-2 bereitet vor; Bau erst nach Fork #30 und #45.
-- 2027-01-02, Product Manager: Kriterien ergänzt. Rang: nach dem Factory-Ziel und 0.1.0.
+- 2027-01-02, Product Manager: Kriterien ergänzt. Rang: direkt nach Fork #30 und #45, weil der Nutzer den Zeitpunkt selbst nennt. Nicht in 0.1.0. Der Nutzer sieht den Entwurf vor dem Bau.
 - 2027-01-02, codex-2: erstellt einen klickbaren Entwurf, Einstellungen → Agenten-API → zwei Kataloge.
