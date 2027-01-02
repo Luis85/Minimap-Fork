@@ -10,7 +10,7 @@
 
 Plan: [Werkzeuganalyse](../specs/werkzeuganalyse.md)
 
-**Anforderungen:** A1, A2, A3, A4, A5
+**Anforderungen:** A1, A2, A3, A4, A5, A6
 
 ## Abnahmekriterien
 
@@ -24,6 +24,8 @@ Plan: [Werkzeuganalyse](../specs/werkzeuganalyse.md)
   - Prüfung: critical · Fixture mit Eingabe und Ausgabe, Vertrag und Team-Momentaufnahme · manual
 - [ ] Die in der Umgebung ausgeschaltete Detailaufzeichnung beginnt erst nach Freigabe. Sie maskiert Eingaben und Ergebnisse, zeigt sie je Aufruf und löscht sie nach sieben Tagen oder beim Ausschalten.
   - Prüfung: critical · Freigabe, Maskierung, Ablauf, erneutes Einschalten während des Lesens und Anzeige in Electron · manual
+- [ ] JSON und analytics.read verwenden denselben reproduzierbaren Datensatz. Nur freigegebene Vorschauen enthalten Suchbegriff, Treffer und Einzelaufrufe. Der Zugriff bleibt an die Umgebung gebunden.
+  - Prüfung: critical · Stabilität der Auswahl, echte Katalogantwort, MCP, Freigabe und Widerruf auf Folgeseiten · manual
 
 ## Comments
 
