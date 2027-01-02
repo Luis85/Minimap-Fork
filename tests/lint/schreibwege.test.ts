@@ -12,7 +12,7 @@ const ROOT = 'src/main'
 /** Wer selbst schreibt und ersetzt, und warum. */
 const OWN_WAY: Readonly<Record<string, string>> = {
   'adapters/private-file.ts': 'der gemeinsame Weg für Dateien nur für den eigenen Nutzer',
-  'adapters/app-data/json-file.ts': 'der gemeinsame Weg für Bestände, synchron und der Reihe nach',
+  'adapters/app-data/json-file.ts': 'der gemeinsame Weg für Bestände, der Reihe nach; synchron oder mit `updateBehind` nebenher',
   'adapters/app-data/chat-files.ts': 'große Dateien in Stücken, das Ersetzen fragt vorher, ob der Stand noch gilt',
   'adapters/app-data/inbox-host.ts': 'legt Sperren mit fester Kennung an, benennt nur um, was es nicht geben darf',
   'adapters/app-data/inbox-identity.ts': 'legt die Kennung nur an, wenn es noch keine gibt',

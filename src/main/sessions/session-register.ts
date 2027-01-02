@@ -12,12 +12,12 @@ import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
 import { startedRecord, type SessionStart } from './session-start'
 import { mergeRows, savedIds, storedRows } from './stored-rows'
-import { isObservation, saveSchedule } from './save-schedule'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
+import { isObservation, saveSchedule } from './save-schedule'
 
 type Change = Partial<
   Pick<
