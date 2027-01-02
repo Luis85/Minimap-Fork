@@ -216,8 +216,8 @@ export function createCostBook(parts: CostBookParts) {
   }
 
   return {
-    toolDetails: (environment: string, since: number) =>
-      usage.toolDetails?.(scopeOf(environment), since) ?? Promise.resolve([]),
+    toolDetails: (environment: string, since: number, mode?: 'technical') =>
+      usage.toolDetails?.(scopeOf(environment), since, mode) ?? Promise.resolve([]),
     /**
      * Liest weiter, was seit dem gespeicherten Stand in den Transkripten der
      * Umgebung dazukam, speichert es und gibt die Sessions zurück. Wirft nicht.

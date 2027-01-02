@@ -43,9 +43,9 @@ export function usageTranscripts(
 ): UsageTranscripts {
   return {
     read: async (scope, previous) => readUsage(await folders(), scope, previous),
-    toolDetails: async (scope, since) => {
+    toolDetails: async (scope, since, mode) => {
       const places = await projectPlaces(await folders(), scope)
-      return readToolDetails(await sessionFiles(places), scope, since)
+      return readToolDetails(await sessionFiles(places), scope, since, mode)
     }
   }
 }

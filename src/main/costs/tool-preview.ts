@@ -3,7 +3,12 @@ import { catalogResult } from './catalog-result'
 /** Maskieren vor dem Kürzen. Unbekannte Freitexte können weiterhin sensible Angaben enthalten. */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
-import { toolDetailSchema, type RawToolDetail, type ToolDetail } from '../../shared/costs/tool-details'
+import {
+  technicalCallSchema,
+  type TechnicalCall,
+  type RawToolDetail,
+  type ToolDetail
+} from '../../shared/costs/tool-details'
 
 const sensitive =
   /secret|password|passwd|passphrase|api[-_]?key|token|credential|authorization|cookie|private[-_]?key|access[-_]?key|signature/i
@@ -32,6 +37,8 @@ function preview(value: unknown): string {
   return text.length > 2048 ? text.slice(0, 2047) + '…' : text
 }
 
+const digest = (id: string) => createHash('sha256').update(id).digest('hex')
+
 function provenance(raw: RawToolDetail) {
   const { durationMs, durationSource, source, endedAt, model, wireName } = raw
   return {
@@ -41,10 +48,15 @@ function provenance(raw: RawToolDetail) {
     ...(model && { model }),
     ...(source && { source }),
     ...(wireName && { wireName }),
-    ...(raw.turn && { turn: createHash('sha256').update(raw.turn).digest('hex') })
+    ...(raw.turn && { turn: digest(raw.turn) }),
+    ...(raw.actor && { actor: digest(raw.actor) }),
+    ...(raw.parent && { parent: digest(raw.parent) }),
+    ...(raw.task && { task: digest(raw.task) }),
+    ...(raw.usage && { usage: raw.usage })
   }
 }
 
+/** Dieselbe Kennung wie in der Vorschau, ohne Zugriff auf Eingabe oder Ergebnis. */
 const journalId = v.pipe(v.string(), v.parseJson(), v.tuple([v.string(), v.string()]))
 /** Im Claude-Journal ist die tool_use_id um den Turn ergänzt. Im Transkript steht sie allein. */
 function sourceId(raw: RawToolDetail) {
@@ -53,20 +65,19 @@ function sourceId(raw: RawToolDetail) {
   return parsed.success ? parsed.output[1] : raw.id
 }
 
-export function technicalCall(raw: RawToolDetail): ToolDetail | undefined {
+export function technicalCall(raw: RawToolDetail): TechnicalCall | undefined {
   const { provider, sessionId, name, at, status } = raw
   const id = createHash('sha256')
     .update(JSON.stringify([provider, sessionId, sourceId(raw)]))
     .digest('hex')
-  const parsed = v.safeParse(toolDetailSchema, {
+  const parsed = v.safeParse(technicalCallSchema, {
     provider,
     sessionId,
     name,
     at,
     status,
     id,
-    ...provenance(raw),
-    ...(raw.actor && { actor: createHash('sha256').update(raw.actor).digest('hex') })
+    ...provenance(raw)
   })
   return parsed.success ? parsed.output : undefined
 }

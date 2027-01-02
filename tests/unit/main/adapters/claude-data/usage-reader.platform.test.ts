@@ -402,6 +402,33 @@ describe('Freigegebene Einzelansicht der Werkzeuge', () => {
     expect(calls[0]?.actor).toBeUndefined()
   })
 
+  it('ordnet Subagenten über die Startaktion zu und gibt den Verbrauch der Nachricht ohne Inhalte weiter', async () => {
+    const { projects, main, write, scope } = setup()
+    const message = {
+      id: 'msg',
+      usage: { input_tokens: 7, output_tokens: 2 },
+      content: [{ type: 'tool_use', id: 'launch', name: 'Agent', input: 'privat' }]
+    }
+    const result = {
+      type: 'user',
+      toolUseResult: { agentId: 'a' },
+      message: { content: [{ type: 'tool_result', tool_use_id: 'launch', content: 'privat', is_error: false }] }
+    }
+    write(main, FORK + '.jsonl', jsonl({ ...metricLines.forkUse, message }, result))
+    write(main, FORK + '/subagents/agent-a.jsonl', jsonl(metricLines.subagentUse))
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const calls = await reader.toolDetails!(scope, at, 'technical')
+    expect(calls).toContainEqual(
+      expect.objectContaining({
+        actor: FORK,
+        task: 'launch',
+        usage: expect.objectContaining({ scope: 'message', input: 7, output: 2 })
+      })
+    )
+    expect(calls).toContainEqual(expect.objectContaining({ actor: FORK + '/a', parent: FORK, task: 'launch' }))
+    expect(JSON.stringify(calls)).not.toMatch(/privat|"input":"|"result":/)
+  })
+
   it('behält die jüngsten 500 Aufrufe aus dem Ende eines großen Transkripts', async () => {
     const { projects, main, write, scope } = setup()
     const calls = Array.from({ length: 501 }, (_, index) => ({
@@ -414,6 +441,7 @@ describe('Freigegebene Einzelansicht der Werkzeuge', () => {
     const reader = usageTranscripts(() => join(projects, '..'))
     const found = await reader.toolDetails!(scope, at)
     expect(found).toHaveLength(500)
+    expect(await reader.toolDetails!(scope, at, 'technical')).toHaveLength(501)
     expect(found[0]?.id).toBe('op500')
     expect(found.at(-1)?.id).toBe('op1')
   })

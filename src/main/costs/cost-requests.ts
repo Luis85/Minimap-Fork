@@ -1,3 +1,5 @@
+import type { CallRetention } from '../../shared/costs/tool-details'
+import type { CostProfile } from '../ports/cost-profile'
 import type { createToolRecording } from './tool-recording'
 /**
  * Was die Anfragen der Ansicht „Kosten“ tun (kosten/06, 07, 08, 09); die Route reicht nur durch.
@@ -22,6 +24,7 @@ import { createCsvExport, createToolExport } from './csv-export'
 import type { MachineLabels } from './machine-label'
 
 interface CostRequestParts {
+  profile: Pick<CostProfile, 'setCallRetention'>
   recording: ReturnType<typeof createToolRecording>
   costs: Pick<CostParts, 'prices'>
   /** Bezeichnung dieses Rechners für „Für das Team speichern“ (kosten/09). */
@@ -40,6 +43,11 @@ export function createCostRequests(parts: CostRequestParts) {
   const viewOf = () => (view ??= parts.view())
   const files = { dialog: parts.dialog, log: parts.log, today: localToday }
   return {
+    setCallRetention(root: AbsolutePath, days: CallRetention) {
+      const saved = parts.profile.setCallRetention(root, days)
+      if (saved) view?.touch(root)
+      return saved
+    },
     toolDetails: parts.recording.read,
     shareToolDetails: parts.recording.share,
     setToolDetails: parts.recording.set,

@@ -1,7 +1,14 @@
 /** Lokaler JSON-Export der Werkzeugauswahl. Nur benannte Messfelder verlassen die Kostenansicht. */
 import { countsTotal } from '../claude-data/usage-metrics'
 import { dayReader, type UsageBucket } from '../claude-data/usage-sums'
-import { TOOL_DETAIL_RETENTION_MS, type ToolDetail, type ToolDetails } from './tool-details'
+import { parsedOr } from '../util/lenient'
+import {
+  DEFAULT_CALL_RETENTION,
+  technicalCallSchema,
+  TOOL_DETAIL_RETENTION_MS,
+  type ToolDetail,
+  type ToolDetails
+} from './tool-details'
 import { safeToolName } from './tool-stats'
 import { withoutUndefined } from '../util/as-object'
 import { compareText } from '../util/compare'
@@ -15,7 +22,7 @@ export interface ToolDatasetSelection {
   selected: string
 }
 
-type DatasetSource = Pick<CostData, 'today' | 'timeZone' | 'sessions' | 'toolStats'>
+type DatasetSource = Pick<CostData, 'today' | 'timeZone' | 'sessions' | 'toolStats' | 'toolCalls' | 'callRetentionDays'>
 type DayFilter = (day: string) => boolean
 
 function firstDay(today: string, range: ToolDatasetSelection['range']): string | null {
@@ -151,6 +158,10 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
   const days: DayFilter = (day) => fromDay === null || (day >= fromDay && day <= today)
   const daily = dailyRows(data, selection, days)
   const dayOf = dayReader(timeZone)
+  const technical = (data.toolCalls ?? [])
+    .flatMap((call) => parsedOr(technicalCallSchema, call) ?? [])
+    .filter((call) => matchesTool(call, selection) && days(dayOf(new Date(call.at).toISOString())))
+    .sort((a, b) => bySession(a, b) || a.at - b.at || compareText(a.id, b.id) || byFields(a, b))
   const calls = previews?.enabled
     ? previews.calls
         .filter((call) => matchesTool(call, selection) && days(dayOf(new Date(call.at).toISOString())))
@@ -168,6 +179,20 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
     },
     filters: { group, session, selected },
     daily,
+    calls: technical,
+    agents: technical.map(({ sessionId, provider, id, at, actor, parent, task, turn, model, usage }) => ({
+      sessionId,
+      provider,
+      id,
+      at,
+      ...withoutUndefined({ actor, parent, task, turn, model, usage })
+    })),
+    callCoverage: {
+      retentionDays: data.callRetentionDays ?? DEFAULT_CALL_RETENTION,
+      timestampUnit: 'unix-ms',
+      coverage: 'partial-local-sources',
+      usagePer: 'distinct-provider-session-actor-turn'
+    },
     previewCoverage: {
       included: calls !== undefined,
       ...(previews?.enabled && previews.since !== undefined && { since: previews.since }),
@@ -180,7 +205,7 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
       fieldsMayBeMissingOrTruncated: true
     },
     ...(calls && { previews: calls }),
-    sessions: sessionRows(data, daily, days)
+    sessions: sessionRows(data, [...daily, ...technical], days)
   }
 }
 

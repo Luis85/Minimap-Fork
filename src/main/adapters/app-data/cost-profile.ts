@@ -1,4 +1,5 @@
-import { toolDetailsSchema } from '../../../shared/costs/tool-details'
+import { asObject } from '../../../shared/util/as-object'
+import { callRetentionSchema, DEFAULT_CALL_RETENTION, toolDetailsSchema } from '../../../shared/costs/tool-details'
 import * as v from 'valibot'
 import { cleanMachineLabel } from '../../../shared/costs/team-snapshot'
 import { readPriceFile } from '../../../shared/costs/price-file'
@@ -30,6 +31,18 @@ const replace = (data: Data, file: AppFile, value: Record<string, unknown>) =>
 
 export function jsonCosts(data: Data, platform: PathPlatform): CostProfile {
   return {
+    callRetentionDays(root) {
+      const read = data.read(APP_FILES.callRetention)
+      const days = v.safeParse(callRetentionSchema, read.ok ? read.value?.[root] : undefined)
+      return days.success ? days.output : DEFAULT_CALL_RETENTION
+    },
+    setCallRetention(root, days) {
+      return !writeFailure(
+        data.update(APP_FILES.callRetention, (current) => ({ ...asObject(current), [root]: days }), {
+          onCorrupt: 'preserve'
+        })
+      )
+    },
     recordings() {
       const read = data.read(APP_FILES.toolDetails)
       if (!read.ok) throw new Error(read.reason)

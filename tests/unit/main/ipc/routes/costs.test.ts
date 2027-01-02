@@ -125,6 +125,45 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Stand der Ansicht „Kosten“', () => {
+  it('liefert Einzelaufrufe ohne Freigabe und speichert das Zeitfenster nur für die gewählte Umgebung', async () => {
+    const { route, parts, dispose } = setUp()
+    const page = fakePage(1)
+    const at = Date.now()
+    const call = {
+      sessionId: sid('a'),
+      provider: 'codex',
+      id: 'nicht-zeigen',
+      at,
+      name: 'Read',
+      status: 'succeeded',
+      actor: 'nicht-zeigen',
+      parent: 'nicht-zeigen',
+      task: 'nicht-zeigen',
+      turn: 'nicht-zeigen',
+      input: 'nicht-zeigen',
+      result: 'nicht-zeigen',
+      source: 'live'
+    } as const
+    parts.nativeSessions.toolDetails = () => [
+      call,
+      { ...call, at: at - 30 * 86400000, id: 'früher' },
+      { ...call, at: at + 1, id: 'später' }
+    ]
+    const snapshot = () => route.call(costs.snapshot, undefined, page)
+    const first = await snapshot()
+    expect(first.callRetentionDays).toBe(30)
+    expect(first.toolCalls).toHaveLength(1)
+    expect(first.toolCalls?.[0]?.turn).toMatch(/^[a-f0-9]{64}$/)
+    expect(JSON.stringify(first.toolCalls)).not.toContain('nicht-zeigen')
+    expect(await route.call(costs.setCallRetention, { days: 'all' }, page)).toBe(true)
+    expect((await snapshot()).toolCalls).toHaveLength(2)
+    expect(parts.costProfile.callRetentionDays('/other' as AbsolutePath)).toBe(30)
+    expect(parts.costProfile.recordings()).toEqual({})
+    expect(await route.call(costs.setCallRetention, { days: 1 }, page)).toBe(true)
+    vi.setSystemTime(at + 86400000 + 1)
+    expect((await snapshot()).toolCalls).toEqual([])
+    dispose()
+  })
   it('zeichnet nur auf ausdrückliche Wahl für den Ordner des Fensters auf', async () => {
     const { route, parts, dispose } = setUp()
     const page = fakePage(1)

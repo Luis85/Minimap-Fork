@@ -76,6 +76,7 @@ export const APP_FILES = {
   /** Welche Tickets und Features sie dabei meinen, je Umgebung (remote-control/265). */
   boardSessions: 'board-sessions.json',
   prices: 'prices.json',
+  callRetention: 'call-retention.json',
   toolDetails: 'tool-details.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',

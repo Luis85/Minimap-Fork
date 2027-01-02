@@ -245,10 +245,15 @@ flowchart LR
 - Der Eintrag ist gespeichert, bevor ein Prozess entsteht. Ohne Beleg für das Ende bleibt eine Session unklar und gesperrt (Entwurf des Session-Dienstes, E395; prüft: niemand).
 - Je Session schreibt höchstens einer; Beobachter tippen nicht (Treiber 1; prüft: Fälle in `fixtures/session-access/` für Terminals, sonst niemand).
 
+### Werkzeuganalyse
+
+Ein AnalyticsService je Profil stellt pro Umgebung den technischen Lesestand bereit. Der Kern führt die vorhandenen Quellen über die Aufrufkennung zusammen. Das Tor bestimmt die Umgebung und prüft mindestens `see`. Vorschauinhalte erfordern eine separate Freigabe und werden bei jedem Abruf erneut geprüft. Aus demselben Datenvertrag lesen Kostenansicht, JSON-Export und Agenten. Die zugrunde liegenden Sessions, Anbieter und Fachdienste bleiben für ihre Laufzeit zuständig. Keine Teamdaten oder automatische Interpretation. Siehe [Werkzeuganalyse](../.scratch/kosten/specs/werkzeuganalyse.md).
+
 ### Weg dorthin
 
 | Ziel | Heute | Stand | Ticket |
 | --- | --- | --- | --- |
+| Werkzeuganalyse je Umgebung | Lokale Quellen, begrenzte Abdeckung je Anbieter und Lesestand | im Bau | [kosten/26](../.scratch/kosten/issues/26-werkzeuganalyse.md) |
 | Gemeinsame Lebensdauer einer Umgebung | Der [EnvironmentService](../.scratch/architecture/specs/environment-service.md) führt Öffnungsgründe und Sichtbarkeit je Profil. | steht | [architecture/168](../.scratch/architecture/issues/168-environment-service.md), agenten-zugriff/47 und 54 |
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` reicht nur noch weiter; zwei Einmal-Freigaben lesen die Uhr selbst (`extension-flow.ts`, `terminal-focus.ts`) | im Bau | vertrag-und-ipc/04, 05 |
@@ -292,6 +297,8 @@ flowchart LR
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
+
+- 2027-01-02: Gemeinsame Werkzeuganalyse je Profil. Getrennte Fristen für technische Aufrufe und Inhalte erlauben längerfristige Vergleiche bei kurzlebigen Vorschauen (Nutzerentscheidung, kosten/26).
 
 - 2027-01-01: E418 bis E420 legen Öffnungsgründe, Sichtbarkeit und Widerruf fest. Damit beendet das letzte Fenster keine laufende Arbeit. Umgesetzt in architecture/168 ([ADR 0073](adr/0073-environmentservice-je-profil.md), [PR #34](https://github.com/Luis85/Minimap-Fork/pull/34)).
 

@@ -22,6 +22,7 @@ import type { StartedFromPairs } from '../sessions/started-from'
 import type { EpicSessions } from '../workflow/epic-sessions'
 import type { WorkflowEpic, WorkflowSnapshot } from '../workflow/model'
 import { assignCosts, type CostAssignment } from './assignment'
+import type { CallRetention, TechnicalCall } from './tool-details'
 import type { ToolSessionStat } from './tool-stats'
 import type { PriceRead } from './price-file'
 import { PRICES_AS_OF, type PriceEntry } from './prices'
@@ -100,6 +101,9 @@ interface CostTeam {
 type CostBookState = 'stored' | 'unavailable' | 'newer'
 
 export interface CostData {
+  /** Technische Einzelaufrufe der Umgebung, ohne Vorschauen und ohne Teamexport. */
+  toolCalls?: TechnicalCall[]
+  callRetentionDays?: CallRetention
   /** Zählt je Hauptprozess hoch; ein größerer Wert ist neuer (`followValue`). */
   revision: number
   /** Der Basisordner der Features, relativ zur Umgebung (Metazeile). */

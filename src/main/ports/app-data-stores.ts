@@ -91,6 +91,7 @@ const FILES = {
   chatLinks: { grows: 'sessions', chat: 'key' },
   boardSessions: { grows: 'sessions', chat: 'rows' },
   prices: { grows: 'choices', chat: 'none' },
+  callRetention: { grows: 'folders', shared: true, chat: 'none' },
   toolDetails: {
     grows: 'content',
     compact: true,

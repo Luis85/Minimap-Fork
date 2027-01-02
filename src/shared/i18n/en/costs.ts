@@ -16,6 +16,15 @@ export const costs: CostsMessages = {
     fileName: (day: string) => `tools-${day}.json`,
     saved: 'JSON saved.'
   },
+  retention: {
+    title: 'Technical measurements',
+    hint: 'Available calls without content in this environment. Previews still expire after seven days. Original logs remain unchanged.',
+    days: 'Days',
+    forever: 'No time limit',
+    save: 'Save',
+    saved: 'Saved',
+    failed: 'Could not save'
+  },
   details: {
     access:
       'Agents with read access can use analytics.read to read metrics in this environment. Sharing includes all saved previews and may send them to model providers.',

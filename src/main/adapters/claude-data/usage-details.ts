@@ -1,5 +1,5 @@
 /**
- * Freigegebene Einzelansicht für Claude. Liest unabhängig vom Kostenbuch und
+ * Technische Einzelaufrufe und freigegebene Vorschauen für Claude. Liest unabhängig vom Kostenbuch und
  * behält zwischen zwei Aufrufen keine Inhalte. Für große Umgebungen haben die
  * zuletzt geschriebenen Transkripte Vorrang, je Datei das Ende mit ganzen Zeilen.
  */
@@ -21,7 +21,7 @@ import {
   toolUseSchema
 } from '../../../shared/claude-data/usage-metrics-parts'
 import { matchesUsagePlaces, type UsageScope } from '../../../shared/claude-data/usage-session'
-import { dayReader } from '../../../shared/claude-data/usage-sums'
+import { dayReader, type TokenCounts } from '../../../shared/claude-data/usage-sums'
 import { modelKey } from '../../../shared/costs/estimate'
 import { BUILT_IN_PRICES } from '../../../shared/costs/prices'
 import { compareText } from '../../../shared/util/compare'
@@ -90,24 +90,66 @@ const turn = v.pipe(v.string(), v.regex(/^[a-zA-Z0-9_.:-]{1,256}$/))
 const message = v.object({
   type: v.picklist(['assistant', 'user']),
   message: v.object({ content: v.array(v.unknown()), id: orUndefined(turn), model: orUndefined(model) }),
-  toolUseResult: orUndefined(v.object({ durationMs: toolResultSchema.entries.durationMs }))
+  toolUseResult: orUndefined(v.object({ durationMs: toolResultSchema.entries.durationMs, agentId: orUndefined(turn) }))
 })
 const use = v.object({ ...toolUseSchema.entries, input: v.optional(v.unknown()) })
 const result = v.object({ ...toolResultSchema.entries, content: v.optional(v.unknown()) })
 
+type AgentLinks = Map<string, { parent: string; task: string }>
+
+function technicalOrigin(source: Source, id: string | undefined, tokens?: TokenCounts) {
+  const actor = source.file
+  if (!id || !tokens) return { actor }
+  const { input, output, cacheRead, cacheWrite5m, cacheWrite1h } = tokens
+  return {
+    actor,
+    usage: { scope: 'message' as const, input, output, cacheRead, cacheWrite: cacheWrite5m + cacheWrite1h }
+  }
+}
+
 /** Nur Aufruf und zugehöriger Ergebnisblock, nie der übrige Inhalt einer Nachricht. */
-function collector(sessionId: SessionId, since: number, calls: Map<string, RawToolDetail>): UsagePart {
+function collector(
+  source: Source,
+  since: number,
+  calls: Map<string, RawToolDetail>,
+  links: AgentLinks | undefined
+): UsagePart {
+  const { sessionId } = source
   return (_, { json, facts }) => {
     const line = v.safeParse(message, json)
     if (!line.success) return
     const at = toolInstant(facts.timestamp)
     const { content, model, id } = line.output.message
     if (line.output.type === 'user') {
-      const reported = content.length === 1 ? line.output.toolUseResult?.durationMs : undefined
-      for (const block of content) takeResult(calls, block, at, reported)
+      collectResults(source, calls, links, line.output, at)
     } else if (at !== undefined && at >= since) {
-      const origin = { sessionId, at, ...(id && { turn: id }), ...(model && { model }) }
+      const origin = {
+        sessionId,
+        at,
+        ...(links && technicalOrigin(source, id, facts.answer?.tokens)),
+        ...(id && { turn: id }),
+        ...(model && { model })
+      }
       for (const block of content) takeCall(calls, block, origin)
+    }
+  }
+}
+
+function collectResults(
+  source: Source,
+  calls: Map<string, RawToolDetail>,
+  links: AgentLinks | undefined,
+  line: v.InferOutput<typeof message>,
+  at: number | undefined
+) {
+  const { content } = line.message
+  const reported = content.length === 1 ? line.toolUseResult?.durationMs : undefined
+  for (const block of content) {
+    const call = takeResult(calls, block, at, reported)
+    const agent = line.toolUseResult?.agentId
+    if (links && agent && content.length === 1 && call && (call.name === 'Agent' || call.name === 'Task')) {
+      call.task = call.id
+      links.set(usageFileKey(source.sessionId, agent), { parent: source.file, task: call.id })
     }
   }
 }
@@ -115,7 +157,7 @@ function collector(sessionId: SessionId, since: number, calls: Map<string, RawTo
 function takeCall(
   calls: Map<string, RawToolDetail>,
   block: unknown,
-  origin: Pick<RawToolDetail, 'sessionId' | 'at' | 'turn' | 'model'>
+  origin: Pick<RawToolDetail, 'sessionId' | 'at' | 'turn' | 'model' | 'actor' | 'usage'>
 ): void {
   const read = v.safeParse(use, block)
   if (!read.success) return
@@ -140,7 +182,7 @@ function takeResult(
   block: unknown,
   end: number | undefined,
   reported: number | undefined
-): void {
+): RawToolDetail | undefined {
   const read = v.safeParse(result, block)
   if (!read.success) return
   const { tool_use_id, is_error, content, durationMs } = read.output
@@ -150,6 +192,7 @@ function takeResult(
   if (is_error === true) call.status = 'failed'
   if (is_error === false) call.status = 'succeeded'
   recordTiming(call, end, durationMs ?? reported)
+  return call
 }
 
 /** Wie bei den Tageswerten zählt die gemeldete Dauer vor dem beobachteten Abstand. Das Ende bleibt der Ergebniszeitpunkt. */
@@ -169,22 +212,33 @@ function detailsOf(
   text: string,
   context: UsageContext,
   scope: UsageScope,
-  since: number
+  since: number,
+  links: AgentLinks | undefined
 ): RawToolDetail[] {
   const usage = emptyFileUsage()
   const calls = new Map<string, RawToolDetail>()
-  takeUsageLines(usage, text, context, [...USAGE_CONTEXT_PARTS, collector(source.sessionId, since, calls)])
+  const localLinks: AgentLinks | undefined = links && new Map()
+  takeUsageLines(usage, text, context, [...USAGE_CONTEXT_PARTS, collector(source, since, calls, localLinks)])
   const places = [...usage.cwds, ...usage.originalCwds]
   if (!matchesUsagePlaces(places, source.main, scope)) return []
   if (source.file !== source.sessionId) for (const call of calls.values()) call.actor = source.file
+  if (links && localLinks) {
+    for (const [agent, link] of localLinks) links.set(agent, link)
+    for (const call of calls.values()) {
+      delete call.input
+      delete call.result
+    }
+  }
   return [...calls.values()]
 }
 
 export async function readToolDetails(
   sessions: ReadonlyMap<SessionId, SessionFiles>,
   scope: UsageScope,
-  since: number
+  since: number,
+  mode?: 'technical'
 ): Promise<RawToolDetail[]> {
+  const links: AgentLinks | undefined = mode === 'technical' ? new Map() : undefined
   const context = { seen: new Map<string, string>(), dayOf: dayReader(scope.timeZone) }
   const calls: RawToolDetail[] = []
   let remaining = BATCH_BYTES
@@ -193,7 +247,8 @@ export async function readToolDetails(
     const bytes = Math.min(remaining, FILE_BYTES, source.size)
     remaining -= bytes
     const text = await tail(source, bytes).catch(() => '')
-    calls.push(...detailsOf(source, text, { ...context, file: source.file }, scope, since))
+    calls.push(...detailsOf(source, text, { ...context, file: source.file }, scope, since, links))
+    if (links) continue
     calls.sort(
       (a, b) =>
         b.at - a.at ||
@@ -203,5 +258,10 @@ export async function readToolDetails(
     )
     if (calls.length > MAX_CALLS) calls.length = MAX_CALLS
   }
+  if (links)
+    for (const call of calls) {
+      const link = call.actor && links.get(call.actor)
+      if (link) Object.assign(call, link)
+    }
   return calls
 }

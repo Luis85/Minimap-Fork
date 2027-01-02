@@ -7,6 +7,7 @@ import type { BoardConfig } from '../../ports/board-config'
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
+  technicalCalls,
   createCostRequests,
   createToolRecording,
   createCostView,
@@ -59,6 +60,13 @@ function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView &
     // Ein neuer Stand des Boards stößt das Lesen wieder an (`onSnapshot` unten): Unberührte Worktrees gelten weiter.
     boardOf: (environment, root) => parts.board.read(environment, root, undefined, { follows: true }),
     epicLinksOf: (environment) => epicSessions.of(environment),
+    callRetentionDays: (root) => parts.costProfile.callRetentionDays(root),
+    calls: technicalCalls({
+      profile: parts.costProfile,
+      native: (root, since) =>
+        parts.nativeSessions.toolDetails(root, since, parts.agentProvider.sessions?.localId, 'technical'),
+      transcripts: (root, since) => parts.costs.book.toolDetails(root, since, 'technical')
+    }),
     nativeTools: (root, zone) => parts.nativeSessions.toolStats(root, zone, parts.agentProvider.sessions?.localId),
     sessionsOf: (environment) => parts.list.environmentSessions(environment),
     registry: parts.registry,
@@ -98,6 +106,7 @@ export function machineLabelsOf(parts: Pick<CostRequestNeeds, 'costProfile' | 'p
 /** Die Anfragen der Ansicht „Kosten“; die Ansicht entsteht erst mit der ersten, die sie braucht. */
 export function costRequestsOf(parts: CostRequestNeeds, machine: MachineLabels): CostRequests {
   return createCostRequests({
+    profile: parts.costProfile,
     recording: createToolRecording({
       profile: parts.costProfile,
       roots: () => parts.registry.environmentPages().map((item) => item.environment.path),

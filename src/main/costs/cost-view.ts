@@ -1,4 +1,4 @@
-import type { RawToolDetail } from '../../shared/costs/tool-details'
+import type { CallRetention, RawToolDetail, TechnicalCall } from '../../shared/costs/tool-details'
 /**
  * Die Ansicht „Kosten“ im Hauptprozess (kosten/06): baut den Stoff (`CostData`)
  * für den Ordner eines Fensters aus Kostenbuch, Board, Workflow-Konfiguration,
@@ -52,6 +52,8 @@ interface CostViewParts {
   configOf(environment: AbsolutePath): Promise<Pick<WorkflowConfig, 'root' | 'epics'>>
   boardOf(environment: AbsolutePath, root: string): Promise<WorkflowSnapshot>
   epicLinksOf(environment: AbsolutePath): EpicSessions
+  calls?(environment: AbsolutePath): Promise<TechnicalCall[]>
+  callRetentionDays?(environment: AbsolutePath): CallRetention
   nativeTools?(environment: AbsolutePath, timeZone: string): ToolSessionStat[]
   sessionsOf(environment: AbsolutePath): Promise<Session[]>
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -110,12 +112,13 @@ export function createCostView(parts: CostViewParts) {
   async function read(environment: AbsolutePath): Promise<CostData> {
     // Nur das Board braucht die Konfiguration; die Transkripte liest das Kostenbuch derweil schon.
     const configRead = orElse(() => parts.configOf(environment), { root: '', epics: [] }, 'Konfiguration')
-    const [config, bookRead, board, sessions, others] = await Promise.all([
+    const [config, bookRead, board, sessions, others, toolCalls] = await Promise.all([
       configRead,
       parts.book.refresh(environment),
       configRead.then(({ root }) => orElse(() => parts.boardOf(environment, root), emptyBoard(root), 'Board')),
       orElse(() => parts.sessionsOf(environment), [], 'Sessions'),
-      orElse(() => parts.team.others(environment), [], 'Momentaufnahmen')
+      orElse(() => parts.team.others(environment), [], 'Momentaufnahmen'),
+      orElse(async () => parts.calls?.(environment) ?? [], [], 'Technische Einzelaufrufe')
     ])
     const data = costDataOf({
       usage: bookRead.sessions,
@@ -138,7 +141,12 @@ export function createCostView(parts: CostViewParts) {
       )
     })
     parts.book.noteLinks(environment, linksOf(data.assignment))
-    return { ...data, revision: ++revision }
+    return {
+      ...data,
+      toolCalls,
+      ...(parts.callRetentionDays && { callRetentionDays: parts.callRetentionDays(environment) }),
+      revision: ++revision
+    }
   }
 
   /** Der Stand für den Ordner des Fensters; `undefined` ohne Ordner. */

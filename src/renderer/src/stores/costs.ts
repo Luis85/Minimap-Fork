@@ -141,6 +141,7 @@ export const useCostsStore = defineStore('costs', () => {
   }
 
   return {
+    setCallRetention: (days: number | 'all') => api.costs.setCallRetention({ days }),
     shareToolDetails: (shared: boolean) => api.costs.shareToolDetails({ shared }),
     toolDetails: (enabled?: boolean) =>
       enabled === undefined ? api.costs.toolDetails() : api.costs.setToolDetails({ enabled }),

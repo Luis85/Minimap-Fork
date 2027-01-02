@@ -6,13 +6,14 @@ import type { AbsolutePath } from '../../shared/brands'
 import { dayReader } from '../../shared/claude-data/usage-sums'
 import { costSessionOf, toolsOf } from '../../shared/costs/cost-data'
 import { toolDataset, type ToolDataset, type ToolDatasetSelection } from '../../shared/costs/tool-dataset'
-import { TOOL_DETAIL_RETENTION_MS } from '../../shared/costs/tool-details'
+import { type TechnicalCall, TOOL_DETAIL_RETENTION_MS } from '../../shared/costs/tool-details'
 import type { ToolSessionStat } from '../../shared/costs/tool-stats'
 import type { CostProfile } from '../ports/cost-profile'
 import type { CostBookRead } from './cost-book'
 
 interface Parts {
-  profile: Pick<CostProfile, 'recordings'>
+  profile: Pick<CostProfile, 'recordings' | 'callRetentionDays'>
+  calls?(root: AbsolutePath): Promise<TechnicalCall[]>
   refresh(root: AbsolutePath): Promise<Pick<CostBookRead, 'sessions' | 'timeZone'>>
   native(root: AbsolutePath, timeZone: string): ToolSessionStat[]
 }
@@ -24,7 +25,7 @@ const selection = ({ group, session, selected, range }: AnalyticsInput): ToolDat
   selected: selected ?? '',
   range: range ?? 'all'
 })
-type Sample = Pick<AnalyticsPage, 'today' | 'timeZone' | 'rows' | 'since'>
+type Sample = Pick<AnalyticsPage, 'today' | 'timeZone' | 'rows' | 'since' | 'retentionDays'>
 type Stand = {
   key: string
   until: number
@@ -57,6 +58,7 @@ function page(input: AnalyticsInput, snapshot: string, sample: Sample) {
   const value: AnalyticsPage = {
     timeZone,
     today,
+    ...(sample.retentionDays !== undefined && { retentionDays: sample.retentionDays }),
     section: input.section,
     snapshot,
     offset,
@@ -81,9 +83,15 @@ function restore(stand: Stand, profile: Parts['profile'], root: AbsolutePath, fi
 
 async function capture(parts: Parts, root: AbsolutePath, filter: ToolDatasetSelection, key: string): Promise<Stand> {
   const { sessions, timeZone } = await parts.refresh(root)
+  const toolCalls = (await parts.calls?.(root)) ?? []
+  const callRetentionDays = parts.profile.callRetentionDays(root)
   const today = dayReader(timeZone)(new Date().toISOString())
   const toolStats = toolsOf({ usage: sessions, nativeTools: parts.native(root, timeZone) })
-  const data = toolDataset({ today, timeZone, toolStats, sessions: sessions.map(costSessionOf) }, filter, undefined)
+  const data = toolDataset(
+    { today, timeZone, toolStats, toolCalls, callRetentionDays, sessions: sessions.map(costSessionOf) },
+    filter,
+    undefined
+  )
   const shared = sharedRows(parts.profile, root, filter, timeZone, today)
   return {
     key,
@@ -91,6 +99,18 @@ async function capture(parts: Parts, root: AbsolutePath, filter: ToolDatasetSele
     until: Date.now() + 300000,
     ...(shared && { hashes: shared.rows.map((row) => fingerprint([shared.generation, row])) })
   }
+}
+
+function related(calls: TechnicalCall[], id: string) {
+  const seed = calls.find((row) => row.id === id)
+  if (!seed) return []
+  return calls.filter(
+    (row) =>
+      row.id === id ||
+      (row.provider === seed.provider &&
+        ((seed.turn && row.sessionId === seed.sessionId && row.actor === seed.actor && row.turn === seed.turn) ||
+          (seed.task && row.task === seed.task)))
+  )
 }
 
 /** Ein Dienst je Profil. Alle Abschnitte einer Auswahl teilen einen begrenzten Lesestand. */
@@ -106,6 +126,8 @@ export function createAnalyticsRead(parts: Parts): AnalyticsRead {
     if (input.offset && !input.snapshot) return { reason: 'stale-snapshot' }
     const stand = input.snapshot ? stands.get(input.snapshot) : await capture(parts, root, filter, key)
     if (!stand || stand.key !== key) return { reason: 'stale-snapshot' }
+    if (stand.data.callCoverage.retentionDays !== parts.profile.callRetentionDays(root))
+      return { reason: 'stale-snapshot' }
     const snapshot = input.snapshot ?? remember(stands, stand)
     return readStand(parts, root, input, stand, snapshot, filter)
   }
@@ -134,5 +156,6 @@ function readStand(
     if (!restored) return { reason: 'stale-snapshot' }
     return page(input, snapshot, { today, timeZone, ...restored })
   }
-  return page(input, snapshot, { today, timeZone, rows: stand.data[input.section] })
+  const rows = input.trace ? related(stand.data.calls, input.trace) : stand.data[input.section]
+  return page(input, snapshot, { today, timeZone, rows, retentionDays: stand.data.callCoverage.retentionDays })
 }
