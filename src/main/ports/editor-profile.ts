@@ -3,7 +3,8 @@ import type { DraftRead, DraftWrite, DraftWritten } from '../../shared/markdown-
 import type { LocalVersion } from '../../shared/markdown-history'
 
 export interface VersionHistory {
-  read(): LocalVersion[] | undefined
+  /** Nur vor dem Schreiben darf die Ablage ausstehende Löschungen nachholen. */
+  read(mode: 'read' | 'write'): LocalVersion[] | undefined
   load(id: string): string | undefined
   store(previous: LocalVersion[], id: string, text: string): boolean
   commit(previous: LocalVersion[], entries: LocalVersion[]): boolean

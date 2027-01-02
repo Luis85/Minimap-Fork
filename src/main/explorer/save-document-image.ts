@@ -6,6 +6,7 @@ import { isMarkdownName, PREVIEW_IMAGE_BYTES } from '../../shared/explorer'
 import { sniffImageType } from '../../shared/workflow/images'
 import { ticketImageExtensions } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
+import type { CheckWrite } from './write-access'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 interface Request {
@@ -28,7 +29,8 @@ function destination({ path, folder, name }: Request) {
 export async function saveDocumentImage(
   files: EnvironmentFiles,
   root: AbsolutePath,
-  request: Request
+  request: Request,
+  check?: CheckWrite
 ): Promise<OutputOf<typeof preview.saveDocumentImage>> {
   const { path, name, data } = request
   const folder = destination(request)
@@ -39,13 +41,17 @@ export async function saveDocumentImage(
   const kind = await files.kind(root, path)
   if (typeof kind !== 'string') return kind
   if (kind !== 'file') return { reason: 'not-a-file' }
-  const prepared = await files.makeFolder(root, folder, { parents: true })
-  if (typeof prepared !== 'string') return prepared
   for (let n = 1; n <= 1000; n++) {
     const filename = name + (n === 1 ? '' : '-' + n) + '.' + ticketImageExtensions[type]
     const entry = childEntry(folder, filename)
     if (!entry) return { reason: 'invalid' }
-    const saved = await files.createExclusive(root, entry, data)
+    const denied = await check?.(entry)
+    if (denied) return denied
+    if (n === 1) {
+      const prepared = await files.makeFolder(root, folder, { parents: true })
+      if (typeof prepared !== 'string') return prepared
+    }
+    const saved = await files.createExclusive(root, entry, data, undefined, 'atomic')
     if (!('reason' in saved)) return { path: request.folder + '/' + filename }
     if (saved.reason !== 'exists') return saved
   }

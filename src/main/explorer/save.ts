@@ -15,14 +15,9 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 const failed = (message: string): FileSaveResult => ({ ok: false, reason: 'failed', message })
 const changed = (): FileSaveResult => ({ ok: false, reason: 'changed', message: messages().failures.save.changed })
 
-/** Eine seit dem Vergleich gelöschte Markdown-Datei erst nach Bestätigung neu anlegen. */
-function conflicts(
-  files: EnvironmentFiles,
-  entry: EntryPath,
-  before: Uint8Array | undefined,
-  expected: string | null
-): boolean {
-  return before ? files.hash.sha1OfBytes(before) !== expected : expected !== null && isMarkdownName(entry)
+/** Eine seit dem Vergleich gelöschte Datei erst nach Bestätigung neu anlegen. */
+function conflicts(files: EnvironmentFiles, before: Uint8Array | undefined, expected: string | null): boolean {
+  return before ? files.hash.sha1OfBytes(before) !== expected : expected !== null
 }
 
 /** Der erste Zeilenumbruch gibt vor, welcher gilt. Ohne einen: LF (`editorShape`). */
@@ -78,7 +73,7 @@ async function refusal(refusing: Refusing, reason: FileReason): Promise<FileSave
  * Der Pfad und der Text kommen aus der Oberfläche. `expectedHash` ist der Stand,
  * den der Editor geladen hat (SHA-1 der Bytes), `null`: Es sollte keine Datei
  * da sein. Ist die Datei jetzt anders, schreibt die App nur mit `overwrite`.
- * Fehlt sie, entsteht sie neu. Zeilenenden, BOM und letzter Zeilenumbruch
+ * Wurde sie seit dem Laden gelöscht, gilt das auch als Änderung. Zeilenenden, BOM und letzter Zeilenumbruch
  * folgen der Datei (`encodeLike`). Ein Aufruf von `update`, sonst nichts
  * am Port, was den Zustand der Datei liest (außer für die Meldung im Fehlerfall).
  */
@@ -104,7 +99,7 @@ export async function saveFile(
       // Gelesen als UTF-8 ohne Verlust: die Bytes der Datei, auch mit BOM.
       const before = current === undefined ? undefined : Buffer.from(current, 'utf8')
       refused = undefined
-      if (overwrite !== true && conflicts(files, entry, before, expectedHash)) {
+      if (overwrite !== true && conflicts(files, before, expectedHash)) {
         refused = 'changed'
         return undefined
       }
@@ -118,7 +113,7 @@ export async function saveFile(
       previous = current === shaped ? undefined : current
       return shaped
     },
-    { create: true, maxBytes: PREVIEW_TEXT_BYTES }
+    { create: true, atomicCreate: true, maxBytes: PREVIEW_TEXT_BYTES }
   )
   if (refused === 'changed') return changed()
   if (refused === 'too-large') return failed(messages().failures.save.tooLarge)

@@ -209,10 +209,15 @@ describe('saveFile', () => {
     await expect(onDisk(path)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
-  it('legt eine gelöschte Datei an ihrem Pfad neu an', async () => {
+  it('legt auch eine gelöschte Textdatei erst nach Bestätigung neu an', async () => {
     const hash = await load(entryPath('weg.txt'), 'alt')
     await rm(join(environment, 'weg.txt'))
-    expect((await saveFile(environmentFiles, environment, entryPath('weg.txt'), 'neu\n', hash, false)).ok).toBe(true)
+    const path = entryPath('weg.txt')
+    expect(await saveFile(environmentFiles, environment, path, 'neu\n', hash, false)).toMatchObject({
+      reason: 'changed'
+    })
+    await expect(onDisk(path)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect((await saveFile(environmentFiles, environment, path, 'neu\n', hash, true)).ok).toBe(true)
     expect(await onDisk('weg.txt')).toBe('neu\n')
   })
 
@@ -224,7 +229,7 @@ describe('saveFile', () => {
   })
 
   it('meldet einen fehlenden Ordner', async () => {
-    expect(await saveFile(environmentFiles, environment, entryPath('nirgends/x.txt'), 'a', 'x', false)).toMatchObject({
+    expect(await saveFile(environmentFiles, environment, entryPath('nirgends/x.txt'), 'a', null, false)).toMatchObject({
       ok: false,
       reason: 'failed'
     })

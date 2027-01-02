@@ -80,7 +80,8 @@ function runAction(
 ): HistoryReply {
   const { path, action } = request
   const files = history(root)
-  const previous = files.read()
+  const reading = action === 'list' || action === 'open'
+  const previous = files.read(reading ? 'read' : 'write')
   if (!previous) return unavailable
   const selection = selectVersion(files, retain(previous, limits, now), request)
   if ('reason' in selection) return selection
@@ -98,7 +99,7 @@ function runAction(
     if (!entries.includes(entry)) return { reason: 'full' }
     if (!files.store(previous, entry.id, body)) return unavailable
   }
-  if (!files.commit(previous, entries)) return unavailable
+  if (!reading && !files.commit(previous, entries)) return unavailable
   const result = { entries: entries.filter((entry) => entry.path === path) }
   return text === undefined ? result : { ...result, text }
 }
