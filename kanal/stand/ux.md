@@ -1,1 +1,1 @@
-(2027-01-01 19:02 UTC) 129 entschieden und fertig. 130: Vorlage auf ed71b96fe9, wartet auf die Leitung (Aufteilung 116 und 346) und auf ein Wort des Nutzers („Anhalten“ oder „Beenden“). 131 (neuer Chat) wartet auf seine Freigabe.
+(2027-01-02 07:36 UTC) Wieder aktiv. Clickdummy der Roadmap-Ansicht (remote-control/569) auf arbeit/ux-zielbild-session, 4785ab711f, liegt beim Nutzer. Danach Tickets am Handy (314, 560) und Reviews (561 bis 564), jeweils erst nach seinem Ja. sessions/131 bis 137 zurückgestellt.
