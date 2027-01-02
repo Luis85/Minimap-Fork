@@ -13,7 +13,7 @@ branch: "workspace/roadmap-569"
 base: "ticket/remote-control-570"
 worktree: null
 created_at: "2027-01-02T09:52:51.850Z"
-updated_at: "2027-01-02T12:01:10.967Z"
+updated_at: "2027-01-02T13:12:45.819Z"
 github:
   number: 71
   url: "https://github.com/Luis85/Minimap-Fork/pull/71"
@@ -27,36 +27,34 @@ github:
     - "stage:in-development"
     - "claimed"
   milestone: null
-  head_sha: "dd82bc364832791d11f52bf3cbbe118c3ebbd520"
+  head_sha: "ad60bbc62cccd931949bf76a0a863b2cedef582d"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 2
-    failing: 2
+    passing: 12
+    failing: 0
     pending: 0
     skipped: 11
-    failing_names:
-      - "Schnellprüfung / Format, oxlint, fallow und Typprüfung"
-      - "Entwurf grün"
-  additions: 1104
+    failing_names: []
+  additions: 1156
   deletions: 58
   changed_files: 42
-  commits: 5
+  commits: 7
   comments: 0
   closing_issues: []
   created_at: "2027-01-02T11:46:09Z"
-  updated_at: "2027-01-02T12:01:00Z"
+  updated_at: "2027-01-02T13:12:35Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-02T12:01:10.967Z"
+  synced_at: "2027-01-02T13:12:45.819Z"
 features:
   - "remote-control"
 tickets:
@@ -69,56 +67,56 @@ tickets:
 
 ## Worum es geht
 
-[Die Handyansicht in sechs Bildern ansehen](https://github.com/Luis85/Minimap-Fork/pull/71/artifacts/1) · Beispielprojekt Nordlicht, 320 und 390 Pixel breit.
+**Was:** Unter **Backlog → Ansicht → Roadmap** steht oben das nächste Release. Darunter folgen die Vorhaben in der Reihenfolge des Projekts. Die Liste hebt Vorschläge und Wartegründe hervor. „Nicht geplant“ ist zunächst eingeklappt.
 
-**Was:** Unter **Backlog → Ansicht → Roadmap** zeigt das Handy, welche Freigabe für das nächste Release noch fehlt und wie viele Tickets zur Abnahme bereitliegen.
+**Nutzen:** Auf dem Handy sehe ich sofort, welche Freigabe fehlt und wie viele Tickets zur Abnahme anstehen. Ein Tipp zeigt mir Ziel, Entscheidung mit Datum und Person sowie den Ticketstand je Spalte.
 
-**Nutzen:** Die Liste hebt Vorschläge und Wartegründe hervor. Ein Tipp zeigt das Ziel, die Entscheidung mit Datum und Person sowie den Ticketstand. „Nicht geplant“ ist zunächst eingeklappt.
-
-**Outcome:** Wer ein Handy nur zum Lesen koppelt, kann den nächsten Schritt direkt aus den lokalen Projektdateien ablesen. Das funktioniert auch ohne Git und GitHub.
+**Outcome:** Ich kann den Stand auf einem gekoppelten Handy prüfen, auch wenn mein Projekt nur als lokaler Ordner vorliegt. Dafür brauche ich weder Git noch GitHub und keine zusätzlichen Steuerungsrechte.
 
 **Vorhaben:** Mehrere Factories vom Handy steuern
 
+![Nordlicht bei 320 Pixel Breite. Das Release wartet auf die Freigabe der Testversion. Projekte anheften ist ein Vorschlag.](https://raw.githubusercontent.com/Luis85/Minimap-Fork/67ef77a07eee82e1d1e5764ecd9fe3913729b951/roadmap-320.png)
+
+[Sechs Ansichten aus dem Beispielprojekt Nordlicht](https://github.com/Luis85/Minimap-Fork/pull/71/artifacts/1) · mit Release-Details und Hinweisen bei fehlenden Dateien
+
 ## Tickets
 
-- `.scratch/remote-control/issues/569-roadmap-im-backlog-zeigen.md` · gebaut, Nachweise in Prüfung
+- [Remote Control 569 · Die Roadmap im Backlog zeigen](https://github.com/Luis85/Minimap-Fork/blob/workspace/roadmap-569/.scratch/remote-control/issues/569-roadmap-im-backlog-zeigen.md) · gebaut, zur Nachprüfung
 
 ## Von Hand prüfen
 
-- Auf dem eigenen Handy prüfen, ob Wartegrund und Vorschlag schnell zu finden sind. Im Detailblatt die Lesbarkeit längerer Vorhaben beurteilen.
+- Auf einem physischen Handy im Backlog die Roadmap öffnen. Sind Vorschlag und Wartegrund auf Anhieb zu erkennen?
+- Ein Vorhaben mit langem Text öffnen. Bleibt die Entscheidung gut lesbar, und findet man nach dem Schließen zur Zeile zurück?
 
 ## Offen
 
-- Dieser Entwurf baut auf #66 auf. Ticket 569 stammt aus #43. Dort ist die inzwischen getroffene Layoutentscheidung noch offen.
-- Die Ansicht liest den Stand beim Öffnen und bei „Roadmap neu laden“. Ordnen und Freigeben gehören in spätere Schritte.
-- Der Test läuft unter Linux in einer zweiten Electron-Instanz mit Beispieldaten. Ein physisches Handy steht noch aus.
+- Dieser Entwurf baut auf #66 auf. Ticket 569 stammt aus #43. Die Entscheidung für die ruhige Ansicht ist hier im Ticket festgehalten.
+- Die Roadmap liest beim Öffnen und bei „Roadmap neu laden“. Ordnen und Freigeben bleiben spätere Schritte.
+- Im bestehenden PR-Fortschritt kann „Zurück“ beim Nachladen die Leseposition verlieren. Das ließ sich auch auf der Basis von #66 beobachten. Der gemeinsame Nachtest beider Handyabläufe bestand.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
-- Die vorhandene Operation `roadmap.read` liefert die Daten über das Gerätetor. Der Lesezugriff verwendet die Kennung des gewählten Projekts. Beim Projektwechsel wird eine laufende Anfrage abgebrochen.
-- `Release` und `Wartet auf` stehen als eigene Felder am Vorhaben für 0.1.0. Nur der Releaseplan bestimmt den Umfang.
-- Die obere Karte überspringt veröffentlichte und abgesagte Releases. Bei offenen Releases zählen die Spalten dieselben Tickets wie der Fortschrittsbalken. Die Abnahme umfasst alle Prüfspalten. Archivierte offene Tickets fallen heraus.
-- Bei Vorhaben ohne Release zeigen die Details den Bestand einschließlich älterer Tickets. Ein fehlender Releaseplan bleibt sichtbar.
+- Der Rechner liest die Roadmap des gewählten Projekts über `roadmap.read`. Beim Projektwechsel verwirft die Handyseite die vorherige Anfrage.
+- `Release` und `Wartet auf` stehen als eigene Felder am Vorhaben für 0.1.0. Nur der Releaseplan bestimmt dessen Umfang.
+- Bei offenen Releases zählen die Spalten dieselben Tickets wie der Fortschrittsbalken. Die Abnahme umfasst alle Prüfspalten. Abgesagte und veröffentlichte Releases werden bei der Auswahl übersprungen.
+- Bei einem fehlenden Plan nennt die Karte den Grund. Bei einer Teilzählung entfällt der Balken. Für Vorhaben ohne Release zeigen die Details den Bestand einschließlich älterer Tickets.
 
 </details>
 
 ## Prüfung
 
-- 146 gezielte Tests, `check:push` und der gekoppelte Lesedurchlauf mit Nordlicht bei 320 und 390 Pixel Breite bestanden.
-- 28.852 betroffene Unit-Tests bestanden. Sechs von sieben Zeitüberschreitungen bei Tests, die Projektdateien mitlesen, sind in der Wiederholung grün. Die Wartezeit eines Pflichtchecks und die Lastprobe mit 20 Kacheln werden separat geprüft.
-- Die [erste Schnellprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53292854783/job/165042889675) hat einen fehlenden Rückgabewert in `RoadmapView.vue` gefunden. Die Vue-Regel wurde lokal reproduziert und besteht nach der Korrektur.
-
 <details>
-<summary>Checks auf dem letzten Commit</summary>
+<summary>Prüfungen zum Code in ad60bbc62c</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [x] `npm run quality:change -- --base origin/ticket/remote-control-570` · keine neuen Befunde, ohne lokale Coverage
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- [x] [Entwurf grün](https://github.com/Luis85/Minimap-Fork/actions/runs/53296592272) · inklusive aller 343 ausgewählten Linux-E2E-Fälle
+- [x] 146 gezielte Tests in 14 Dateien, darunter die Geräteverbindung, Projektwechsel, alle Ansichten und der Abgleich mit der CLI
+- [x] `npm run check:push`, `npm run quality:static` und `npm run quality:change` gegen die Basis von #66 · keine neuen Befunde, lokale Qualitätsmessung ohne Coverage
+- `npm run check:fast` · 28.852 betroffene Tests bestanden, sieben Zeitüberschreitungen in der separaten Dokumentprüfung in den Nachtests geklärt
+- `node tests/e2e/run.mjs --affected` · lokal 338 von 343 im ersten Lauf, alle fünf weiteren Fälle in Wiederholungen bestanden. Der Scrollfehler bleibt sporadisch.
+- [ ] `CI grün` und vollständige Freigabe nach `DEFINITION_OF_DONE.md` · ausstehend bis zum Wechsel aus dem Entwurf
 
 </details>
 
