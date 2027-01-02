@@ -6,7 +6,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
-| remote-control/570 | Die Roadmap mit Fortschritt lesen, für App und Skript gleich; Vorstufe der Ansicht am Handy. **Factory-Ziel, Vorrang** | main, Ticket in Fork #43 | Linux | frei |
+| remote-control/570 | Die Roadmap mit Fortschritt lesen, für App und Skript gleich; Vorstufe der Ansicht am Handy. **Factory-Ziel, Vorrang** | main mit Fork #15, bis dahin auf caca558350 aufsetzen (ändert scripts/ueberblick); Ticket in Fork #43 | Linux | frei |
 | remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, src/main/app/ mit codex-1 absprechen |
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main | Linux | frei |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei |
