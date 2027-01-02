@@ -6,7 +6,7 @@
 
 **Blocked by:** 19
 
-**Status:** ready-for-human — Luis entscheidet
+**Status:** needs-triage
 
 ## Fragen
 
@@ -24,3 +24,4 @@ Aus `terminal/18`, Punkte 1 und 2, dazu ein Befund aus `terminal/17`:
 ## Comments
 
 - 2026-12-12, Welle 0. Die Entscheidung setzt den Paketlauf aus terminal/19 voraus. Keine automatische Trennung unsichtbarer Sessions und keine neue Speicherwarnung.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Die Messung mit zehn Sessions braucht einen Windows-Rechner mit mindestens 16 GB. Die Notes nennen sie als nicht gemessen. Status bisher: „ready-for-human — Luis entscheidet“.

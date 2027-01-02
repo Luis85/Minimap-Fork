@@ -9,6 +9,7 @@ import { useNativeChatStore } from '../../stores/native-chat'
 import { missingAttachments, queueReady } from '../../sessions/native-queue'
 import NativeQueueControls from './NativeQueueControls.vue'
 import NativeQueueList from './NativeQueueList.vue'
+import NativeQueueRecovery from './NativeQueueRecovery.vue'
 
 const props = defineProps<{
   cwd?: string | undefined
@@ -24,8 +25,31 @@ const retryable = computed(() => actions?.unsaved() && !actions.conflict())
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const { queue } = draft
 const edit = ref<{ id: string; text: string }>()
+const deciding = computed(() => !!actions?.conflict())
+const notice = computed(() => actions?.notice())
+const changingQueue = computed(
+  () => queue.sending || !!edit.value || (!!notice.value && !['kept', 'edited'].includes(notice.value.kind))
+)
+const recoveryLocked = computed(() => props.busy || deciding.value || changingQueue.value)
+function shortName(value: string) {
+  const text = value.trim()
+  const start = Array.from(text).slice(0, 40).join('')
+  return start.length === text.length ? text : start + '…'
+}
+const conflict = computed(() => {
+  const hint = notice.value
+  if (!hint) return t.value.conflict
+  const name = shortName(hint.text)
+  if (hint.kind === 'excess') return t.value.excess(name, hint.count)
+  if (hint.kind === 'changed') return t.value.changed(name, shortName(hint.other))
+  if (hint.kind === 'removed') return t.value.removed(name)
+  return t.value[hint.kind](name) + ' ' + t.value.conflict
+})
 const ready = computed(() => !props.busy && !edit.value && !!actions?.available())
-const active = computed(() => (props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined))
+const showQueue = computed(() => (!draft.review || deciding.value) && queue.items.length > 0)
+const active = computed(() =>
+  !draft.review && props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined
+)
 const missing = computed(() => missingAttachments(draft))
 const canSend = computed(() => ready.value && !!queue.items[0] && queueReady(queue.items[0], draft.options))
 const idle = computed(() => props.snapshot?.phase === 'free')
@@ -33,10 +57,14 @@ const sendLabel = computed(() => (queue.failed ? t.value.retry : t.value.next))
 const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ? t.value.active : t.value.paused))
 </script>
 <template>
-  <div v-if="actions?.conflict()" class="queue controls">
-    <span role="alert">{{ t.conflict }}</span>
-    <button class="button quiet stored small" type="button" @click="actions?.choose(true)">{{ t.stored }}</button>
-    <button class="button quiet local small" type="button" @click="actions?.choose(false)">{{ t.local }}</button>
+  <div v-if="deciding" class="queue controls">
+    <span role="alert">{{ conflict }}</span>
+    <button class="button quiet stored small" type="button" :disabled="changingQueue" @click="actions?.choose(true)">
+      {{ t.stored }}
+    </button>
+    <button class="button quiet local small" type="button" :disabled="changingQueue" @click="actions?.choose(false)">
+      {{ t.local }}
+    </button>
   </div>
   <div v-if="retryable" class="queue controls">
     <span class="problem" role="status">{{ t.unsaved }}</span>
@@ -44,8 +72,9 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
       {{ t.saveAgain }}
     </button>
   </div>
+  <NativeQueueRecovery :queue="queue" :locked="recoveryLocked" />
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
-  <section v-if="!draft.review && queue.items.length" class="queue" :aria-label="t.title">
+  <section v-if="showQueue" class="queue" :aria-label="t.title">
     <div class="controls">
       <strong>{{ t.title }} ({{ queue.items.length }})</strong>
       <span role="status">{{ status }}</span>
@@ -60,13 +89,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
     <NativeQueueList :cwd="cwd" :draft="draft" v-model="edit" />
     <small v-if="queue.waiting">{{ t.hint }}</small>
   </section>
-  <NativeQueueControls
-    v-if="active && !draft.review"
-    :active="active"
-    :draft="draft"
-    :ready="ready"
-    :capabilities="capabilities"
-  />
+  <NativeQueueControls v-if="active" :active="active" :draft="draft" :ready="ready" :capabilities="capabilities" />
 </template>
 <style scoped>
 .queue {

@@ -1,41 +1,10 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
+import { menuTemplate } from '@src/main/adapters/electron/menu-template'
+import { actions, clickedPage, items, noPage, pageOf, state } from './menu-template.testutil'
 import { messagesFor, type Language } from '@src/shared/i18n'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
-import { menuTemplate } from '@src/main/adapters/electron/menu-template'
-import type { MenuActions, MenuState } from '@src/main/ports/menu-host'
-import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { fakePage } from '@tests/fakes/connection'
-
-/** Die Seite des Fensters, in dem geklickt wurde; ohne Fenster keine. */
-const clickedPage = fakePage(7)
-
-/** Die Seite zum Fenster des Klicks, wie `pageOfWindow` in `windows.ts`. */
-const pageOf = (window: unknown): Page | null => (window ? clickedPage : null)
-
-const actions = {
-  toWindow: vi.fn(),
-  run: vi.fn(),
-  setLanguage: vi.fn()
-} satisfies MenuActions
-
-/** Ohne Fenster beim Klick: keine Seite, kein Häkchen. */
-const noPage = { page: null, checked: false }
-
-const state = (language: Language, rest: Partial<MenuState> = {}): MenuState => ({
-  messages: messagesFor(language),
-  language,
-  recording: false,
-  inEnvironment: true,
-  packaged: false,
-  autoSave: false,
-  sidebarCollapsed: false,
-  ...rest
-})
-
-function items(template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] {
-  return template.flatMap((item) => [item, ...items(Array.isArray(item.submenu) ? item.submenu : [])])
-}
+import type { MenuState } from '@src/main/ports/menu-host'
 
 describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
   const all = items(menuTemplate(host, actions, state('de'), pageOf))
@@ -62,6 +31,12 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     // unter macOS Cmd wie bisher, „Ordner öffnen“ mit Cmd+O.
     const mod = host === 'darwin' ? 'Command' : 'Control'
     expect(own.map((item) => [item.label, item.accelerator])).toEqual([
+      ...(host === 'darwin'
+        ? [
+            ['Über Minimap', undefined],
+            ['Nach Updates suchen …', undefined]
+          ]
+        : []),
       ['Neue Session', `${mod}+N`],
       ['Neue Session mit Optionen …', `${mod}+Shift+N`],
       ['Arbeitsstand mit PR anlegen', `${mod}+Alt+N`],
@@ -121,7 +96,13 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Absturzberichte-Ordner öffnen', undefined],
       ['Entwicklerwerkzeuge öffnen', undefined],
       ['Tastenkürzel', host === 'darwin' ? 'Command+/' : 'F1'],
-      ...(host === 'darwin' ? [] : [['Über Minimap', undefined]]),
+      ['Feedback geben …', undefined],
+      ...(host === 'darwin'
+        ? []
+        : [
+            ['Über Minimap', undefined],
+            ['Nach Updates suchen …', undefined]
+          ]),
       ['Protokoll-Ordner öffnen', undefined],
       // Abgesicherter Start (erweiterungen/12, Q23).
       ['Ohne Erweiterungen neu starten', undefined]
@@ -129,7 +110,14 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
   })
 
   it('schaltet im Fenster der Startseite ab, was nur in einer Umgebung geht (U14)', () => {
-    const start = items(menuTemplate(host, actions, state('de', { inEnvironment: false }), pageOf))
+    const start = items(
+      menuTemplate(
+        host,
+        actions,
+        state('de', { inEnvironment: false, updates: { automatic: true, prereleases: false } }),
+        pageOf
+      )
+    )
     const off = start.filter((item) => item.enabled === false).map((item) => item.label)
     expect(off).toEqual([
       'Neue Session',
@@ -340,18 +328,24 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
     }
   )
 
-  it('hat unter Windows eine Hilfe mit Tastenkürzeln, „Über Minimap“, Protokoll und Neustart ohne Erweiterungen, ohne Diagnose', () => {
+  it('hat unter Windows eine Hilfe mit Tastenkürzeln, Feedback, „Über Minimap“, Protokoll und Neustart ohne Erweiterungen', () => {
     const help = menuTemplate('win32', actions, state('de'), pageOf).find((item) => item.role === 'help')!
     expect((help.submenu as MenuItemConstructorOptions[]).map((item) => item.label ?? '—')).toEqual([
       'Tastenkürzel',
       '—',
+      'Feedback geben …',
+      '—',
       'Über Minimap',
+      'Nach Updates suchen …',
+      'Automatisch nach Updates suchen',
+      'Vorabversionen einbeziehen',
       '—',
       'Protokoll-Ordner öffnen',
       '—',
       'Ohne Erweiterungen neu starten'
     ])
-    ;(help.submenu as MenuItemConstructorOptions[])[2]!.click!(undefined as never, undefined, undefined as never)
+    const about = (help.submenu as MenuItemConstructorOptions[]).find(({ id }) => id === 'about')!
+    about.click!(undefined as never, undefined, undefined as never)
     expect(actions.run).toHaveBeenCalledWith(noPage, 'about')
     // Unter macOS steht „Über Minimap“ im App-Menü, nicht doppelt.
     expect(labels('darwin').filter((label) => label === 'Über Minimap')).toHaveLength(1)
@@ -376,6 +370,20 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
       const entry = items(menuTemplate(host, actions, state('de'), pageOf)).find((item) => item.id === 'key-overview')!
       entry.click!(undefined as never, {} as never, undefined as never)
       expect(actions.toWindow).toHaveBeenCalledWith(expect.anything(), 'key-overview')
+    }
+  )
+
+  it.each(['darwin', 'win32', 'linux'] as const)(
+    '„Hilfe → Feedback geben“ geht auf der Startseite ohne Kürzel ans Fenster (%s, release/08)',
+    (host) => {
+      const toWindow = vi.fn()
+      const menus = menuTemplate(host, { ...actions, toWindow }, state('en', { inEnvironment: false }), pageOf)
+      const help = menus.find((item) => item.role === 'help')!.submenu as MenuItemConstructorOptions[]
+      const feedback = help.filter(({ id }) => id === 'give-feedback')
+      expect(feedback).toEqual([expect.objectContaining({ label: 'Give Feedback…', enabled: true })])
+      expect(feedback[0]!.accelerator).toBeUndefined()
+      feedback[0]!.click!(undefined as never, {} as never, undefined as never)
+      expect(toWindow).toHaveBeenCalledExactlyOnceWith({ page: clickedPage, checked: false }, 'give-feedback')
     }
   )
 
@@ -464,10 +472,5 @@ describe('Menü aus dem Befehls-Register (user-interface/05)', () => {
     expect(
       flat(menuTemplate('darwin', actions, state('de'), pageOf)).find(({ id }) => id === 'open-folder')?.accelerator
     ).toBe('Command+O')
-  })
-
-  it('„Über Minimap“ steht unter macOS nur als Rolle im App-Menü', () => {
-    expect(flat(menuTemplate('darwin', actions, state('de'), pageOf)).some(({ id }) => id === 'about')).toBe(false)
-    expect(flat(menuTemplate('win32', actions, state('de'), pageOf)).some(({ id }) => id === 'about')).toBe(true)
   })
 })

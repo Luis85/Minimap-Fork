@@ -4,6 +4,8 @@
 // Shell sind die echten, aber für den Treiber ersetzbar (architecture/47).
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
+import './update-processes'
+import { logoffProbe } from './update-logoff'
 import { observableBrowserHost } from './browser-host'
 import { isolatedRemote } from './remote-host'
 import { compose } from '../../../src/main/app/compose'
@@ -14,6 +16,7 @@ const parts = hostParts()
 compose(
   {
     ...parts,
+    ...logoffProbe(parts),
     // Nie die Fernsteuerung des Nutzers: Sie hätte denselben Port und dieselben Kopplungen (`remote-host.ts`).
     native: { ...parts.native, remote: isolatedRemote },
     browserHost: observableBrowserHost(parts.browserHost),

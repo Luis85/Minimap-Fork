@@ -33,6 +33,7 @@ Wer sie loswerden will, löscht sie dort selbst. Jede Sandbox hat einen neuen Na
 | --- | --- |
 | `events/`, Protokolle, `diagnostics/` | nur angehängt, laufen von selbst ab |
 | `*.corrupt-<Zeit>` | Sicherungen beschädigter Dateien, damit nichts verloren geht |
+| `feedback-drafts.json`, `feedback-drafts.json.corrupt-<Kennung>` | Rückmeldungen, Versandbelege und ausdrücklich bestätigte Sicherungen gelten für das ganze Profil |
 | `agent-inbox/backups/`, `inbox-history-*.json` | Sicherungen unter zufälligem Namen, ohne Zuordnung zu einem Ordner |
 | `inbox-runs/`, `inbox-clients/` | nur Kennungen |
 | `outside-file-sync/backups/` | Sicherungen von Importen unter zufälligem Namen, laufen ab |

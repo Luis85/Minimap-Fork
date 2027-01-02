@@ -285,6 +285,7 @@
       "tests/unit/main/app/agent-lock-reply.real-git.test.ts",
       "tests/unit/main/app/agent-lock.real-git.test.ts",
       "tests/unit/main/app/agent-pause.test.ts",
+      "tests/unit/main/app/serve-inbox*.ts",
       "tests/unit/main/ipc/routes/inbox*.test.ts",
       "tests/unit/renderer/src/plugins/inbox.node.test.ts",
       "tests/unit/renderer/src/agent-inbox/**",

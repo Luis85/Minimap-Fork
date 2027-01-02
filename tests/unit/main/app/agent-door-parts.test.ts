@@ -29,7 +29,7 @@ function setup(
   const gate = createAgentApiGate({
     operations: EXAMPLE_OPERATIONS,
     handlers,
-    access: { check: () => ({ ok: true, level: 'see' }) }
+    access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
   })
   const sessions = createSessionTokens()
   const clients = {
