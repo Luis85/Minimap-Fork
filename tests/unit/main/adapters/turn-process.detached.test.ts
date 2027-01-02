@@ -4,9 +4,9 @@ import { turnProcess } from '@src/main/adapters/turn-process'
 import { psProcesses, type ProcessTable } from '@src/main/adapters/node-pty/process-tree'
 
 const platform = vi.hoisted(() => ({ id: 'linux' }))
-const native = vi.hoisted(() => ({ stat: vi.fn(), getsid: vi.fn(), getpgid: vi.fn() }))
+const native = vi.hoisted(() => ({ stat: vi.fn(), exited: false, getsid: vi.fn(), getpgid: vi.fn() }))
 vi.mock('@src/main/adapters/platform', () => ({ platform }))
-vi.mock('@src/main/adapters/process-exit', () => ({ processExited: () => false }))
+vi.mock('@src/main/adapters/process-exit', () => ({ processExited: () => native.exited }))
 vi.mock('node:fs', () => ({ readFileSync: native.stat }))
 vi.mock('@src/main/adapters/process-start', () => ({
   platformStart: () => 'boot:42',
@@ -38,6 +38,7 @@ function setup() {
   return { host, proc, snapshot, kill, stop: (force = false) => host.stopTerminal!(pid, stamp, force) }
 }
 afterEach(() => {
+  native.exited = false
   platform.id = 'linux'
   vi.useRealTimers()
   vi.resetAllMocks()
@@ -127,4 +128,82 @@ it.each(['2', '0', '?'])('gibt eine Wurzel im Zustand Z mit num_threads=%s nicht
   expect(host.exited(pid)).toBe(false)
   proc.threads = '1'
   expect(host.exited(pid)).toBe(true)
+})
+
+it('begrenzt unter macOS beide Signale bei gleichem Terminalnamen auf belegte Gruppen der eigenen Sitzung', async () => {
+  platform.id = 'darwin'
+  const { stop, kill, snapshot } = setup()
+  const tty = 'ttys010'
+  // Der Gruppenleiter des eigenen Jobs ist bereits weg, das Mitglied bleibt.
+  const job = { ...child, pgid: pid + 3, tty }
+  const foreign = { ...other, tty }
+  const hidden = { ...other, pid: pid + 4, pgid: pid + 4, tty }
+  snapshot.mockResolvedValue([{ ...root, tty }, job, foreign, hidden])
+  native.getsid.mockImplementation((id: number) => {
+    if (id === foreign.pid) return foreign.pid
+    if (id === hidden.pid) return -1
+    return pid
+  })
+  native.getpgid.mockImplementation((id: number) => (id === job.pid ? job.pgid : id))
+  expect(await stop()).toBe(true)
+  expect(kill).toHaveBeenCalledWith({ groups: [pid, job.pgid], pids: [] }, 'SIGHUP')
+  // Die Prozessliste zeigt noch den alten Job, sein Mitglied gehört inzwischen einer anderen Gruppe an.
+  native.getpgid.mockImplementation((id: number) => id)
+  expect(await stop(true)).toBe(true)
+  expect(kill).toHaveBeenLastCalledWith({ groups: [pid], pids: [] })
+})
+
+it('verlangt unter macOS trotz sichtbarem Terminal den Sitzungsnachweis der Wurzel vor jedem Signal', async () => {
+  platform.id = 'darwin'
+  const { stop, kill, snapshot } = setup()
+  snapshot.mockResolvedValue([{ ...root, tty: 'ttys010' }])
+  native.getpgid.mockReturnValue(pid)
+  native.getsid.mockReturnValue(-1)
+  expect(await stop()).toBe(false)
+  expect(kill).not.toHaveBeenCalled()
+  native.getsid.mockReturnValue(pid)
+  expect(await stop()).toBe(true)
+  native.getsid.mockReturnValue(pid + 1)
+  expect(await stop(true)).toBe(false)
+  expect(kill).toHaveBeenCalledTimes(1)
+})
+
+it('behält nach dem Ende der Wurzel einen unbelegten Job im Blick und schont eine neu belegte Gruppe', async () => {
+  vi.useFakeTimers()
+  platform.id = 'darwin'
+  const { host, stop, kill, snapshot } = setup()
+  const tty = 'ttys010'
+  const job = { ...other, tty }
+  snapshot.mockResolvedValue([{ ...root, tty }, job])
+  native.getsid.mockReturnValue(pid)
+  native.getpgid.mockImplementation((id: number) => id)
+  expect(await stop()).toBe(true)
+  expect(kill).toHaveBeenCalledWith({ groups: [pid, job.pgid], pids: [] }, 'SIGHUP')
+  native.exited = true
+  snapshot.mockResolvedValue([job])
+  native.getsid.mockReturnValue(-1)
+  expect(host.terminalPending!(pid, stamp)).toBe(true)
+  await vi.advanceTimersByTimeAsync(600)
+  expect(host.terminalPending!(pid, stamp)).toBe(true)
+  expect(await stop(true)).toBe(false)
+  native.getsid.mockReturnValue(job.pid)
+  expect(await stop(true)).toBe(false)
+  expect(kill).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(600)
+  expect(host.terminalPending!(pid, stamp)).toBe(false)
+})
+
+it('erreicht nach Wegfall der Wurzel vor der nächsten Abfrage noch den belegten eigenen Job', async () => {
+  platform.id = 'darwin'
+  const { stop, kill, snapshot } = setup()
+  const tty = 'ttys010'
+  const job = { ...other, tty }
+  snapshot.mockResolvedValue([{ ...root, tty }, job])
+  native.getsid.mockReturnValue(pid)
+  native.getpgid.mockImplementation((id: number) => id)
+  expect(await stop()).toBe(true)
+  native.exited = true
+  snapshot.mockResolvedValue([{ ...job, tty: '??' }])
+  expect(await stop(true)).toBe(true)
+  expect(kill).toHaveBeenLastCalledWith({ groups: [job.pgid], pids: [] })
 })

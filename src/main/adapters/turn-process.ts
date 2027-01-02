@@ -78,13 +78,42 @@ function replaced(pid: number, stamp: string) {
   return now !== undefined && now !== stamp
 }
 
+/**
+ * macOS kann nach dem Abriss weiter den alten Terminalnamen anzeigen.
+ * Ein lebendes Mitglied belegt Gruppe und Sitzung auch nach Ende des Gruppenleiters.
+ * Ohne Beleg bleibt die Gruppe unter Beobachtung, bekommt aber kein Signal.
+ */
+function darwinGroup(session: number) {
+  try {
+    const system = systemLibrary('/usr/lib/libSystem.B.dylib')
+    const sid = system.func('int getsid(int)')
+    const pgid = system.func('int getpgid(int)')
+    return (rows: ProcessTable, group: number) => {
+      for (const row of rows) {
+        if (row.pgid !== group) continue
+        try {
+          const owner: unknown = sid(row.pid)
+          if (typeof owner === 'number' && owner > 0 && pgid(row.pid) === group) return owner === session
+        } catch {
+          // Ein anderes Mitglied kann die Gruppe noch belegen.
+        }
+      }
+      return undefined
+    }
+  } catch {
+    return () => undefined
+  }
+}
+
 /** Nach SIGHUP kann die PTY fehlen. Dann bleibt nur ihre eigene Gruppe
  * erreichbar, auch wenn zwischen Anfrage und Eskalation wieder ein TTY auftaucht. */
 function previousGroup(system: UnixProcesses, rows: ProcessTable | undefined, pid: number, stamp: string) {
   const root = rows?.find((row) => row.pid === pid)
   if (root?.pgid !== pid) return
   const detached = ['?', '??', '-'].includes(root.tty)
-  if (detached && !leadsSession(pid)) return
+  const check = platform.id === 'darwin' ? darwinGroup(pid) : undefined
+  const needsLeader = detached || !!check
+  if (needsLeader && !leadsSession(pid)) return
   const own = {
     ...system,
     async snapshot() {
@@ -94,8 +123,8 @@ function previousGroup(system: UnixProcesses, rows: ProcessTable | undefined, pi
       return current?.filter((row) => row.pgid === pid && !zombie(row.pid))
     }
   }
-  const valid = () => processExited(pid) || ((!detached || leadsSession(pid)) && startOf(pid) === stamp)
-  return { system: detached ? own : system, detached, valid }
+  const valid = () => processExited(pid) || ((!needsLeader || leadsSession(pid)) && startOf(pid) === stamp)
+  return { system: detached ? own : system, detached, valid, check }
 }
 
 export function turnProcess(): TurnProcess {
@@ -143,7 +172,7 @@ function previousUnix(): Pick<TurnProcess, 'stopTerminal' | 'terminalPending'> {
       const group = previousGroup(system, rows, pid, stamp)
       if (!group || startOf(pid) !== stamp) return false
       if (pending.has(key)) return false
-      const ending = sessionEnding(pid, group.system, rows, group.valid)
+      const ending = sessionEnding(pid, group.system, rows, group.valid, group.check)
       pending.set(key, { ending, detached: group.detached, watching: false })
       // Die letzte Prüfung vor SIGHUP kann den Auftrag noch verwerfen.
       const sent = await ending.started
