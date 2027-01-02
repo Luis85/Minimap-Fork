@@ -6,7 +6,7 @@ const id = v.pipe(v.string(), v.uuid())
 const contextId = v.pipe(v.string(), v.regex(/^(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{64})$/i))
 const operation = v.pipe(v.string(), v.regex(/^[a-zA-Z0-9_.-]{1,120}$/))
 const version = v.pipe(v.string(), v.regex(/^\d[0-9A-Za-z.+-]{0,63}$/))
-export const runtimeProviderSchema = v.picklist(['claude', 'codex', 'gemini', 'ollama'])
+const runtimeProviderSchema = v.picklist(['claude', 'codex', 'gemini', 'ollama'])
 const failure = v.picklist([
   'input',
   'access',
