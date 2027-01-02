@@ -52,7 +52,7 @@ it.each(['Schreibfehler nach Neustart', 'PR', 'erneut', 'geändert', 'Schreibfeh
         references: [],
         events: []
       })
-      expect(sessions.composerDraft(root, composer)).toEqual({ value: draft })
+      expect(sessions.composerDraft(root, composer)).toEqual({ value: { ...draft, dispatchUnclear: true } })
     }
     const newer = { ...draft, revision: 'B', text: 'noch nicht gesendet' }
     if (mode === 'geändert')
@@ -99,6 +99,10 @@ it('behält beim Tippen während des Anbieterstarts nur den neuen Chatentwurf', 
   const next = { ...draft, revision: 'B', text: 'Neue Frage' }
   const start = provider.start.bind(provider)
   vi.spyOn(provider, 'start').mockImplementationOnce((input) => {
+    expect(sessions.composerDraft(root, composer)).toEqual({ value: { ...draft, dispatchUnclear: true } })
+    expect(sessions.composerDraft(root, composer, { previous: 'A', draft: { ...draft, revision: 'C' } })).toEqual({
+      reason: 'busy'
+    })
     expect(sessions.saveDraft(root, { sessionId, previous: 'A', draft: next })).toEqual({ value: true })
     return start(input)
   })
@@ -114,4 +118,58 @@ it('behält beim Tippen während des Anbieterstarts nur den neuen Chatentwurf', 
   expect(found.value.entry.draft).toEqual(next)
   expect(history.drafts!.read(root, composer)).toEqual({ value: undefined })
   expect(service.read.get(sessionId)?.origin.composerRevision).toBe('A')
+})
+
+async function uncertain() {
+  const { appData } = memoryAppData()
+  const { sessions, provider } = open(appData)
+  onTestFinished(() => sessions.dispose())
+  const root = absolutePath('/repo')
+  const composer = 'pr:5'
+  const draft = { text: 'Auftrag', revision: 'A', quote: '', items: [], references: [] }
+  expect(sessions.composerDraft(root, composer, { previous: null, draft })).toEqual({ value: draft })
+  const launch = (revision: string) =>
+    sessions.open(root, undefined, undefined, undefined, undefined, { composer, revision })
+  const opened = await launch('A')
+  if ('reason' in opened) throw Error(opened.reason)
+  const { sessionId } = opened.value.snapshot
+  const found = sessions.find(root, sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  vi.spyOn(provider, 'start').mockResolvedValueOnce({ reason: 'unclear' })
+  await found.value.start({
+    commandId: 'erste',
+    sessionId,
+    prompt: draft.text,
+    references: [],
+    options: { profile: 'read-only', model: 'm', effort: null }
+  })
+  return { sessions, appData, root, composer, draft, launch, provider }
+}
+
+it('kennzeichnet den unbestätigten Versand auch nach einem Neustart ohne den Entwurf zu ändern', async () => {
+  const { sessions, appData, root, composer, draft } = await uncertain()
+  const expected = { value: { ...draft, dispatchUnclear: true } }
+  expect(sessions.composerDraft(root, composer)).toEqual(expected)
+  sessions.dispose()
+  const next = open(appData)
+  onTestFinished(() => next.sessions.dispose())
+  expect(next.sessions.composerDraft(root, composer)).toEqual(expected)
+  expect(next.history.drafts!.read(root, composer)).toEqual({ value: draft })
+})
+
+it('erlaubt bei unbestätigtem Versand nur eine geänderte Eingabe', async () => {
+  const { sessions, root, composer, draft, launch } = await uncertain()
+  const change = (text: string) =>
+    sessions.composerDraft(root, composer, { previous: 'A', draft: { ...draft, revision: 'B', text } })
+  expect(change(' Auftrag\n')).toEqual({ reason: 'busy' })
+  expect(change('Neuer Auftrag')).toHaveProperty('value')
+  expect(sessions.composerDraft(root, composer)).toEqual({ value: { ...draft, revision: 'B', text: 'Neuer Auftrag' } })
+  expect(await launch('B')).toHaveProperty('value')
+})
+
+it('öffnet dieselbe übergebene Revision nicht zweimal', async () => {
+  const { launch, provider } = await uncertain()
+  const spy = vi.spyOn(provider, 'open')
+  expect(await launch('A')).toEqual({ reason: 'busy' })
+  expect(spy).not.toHaveBeenCalled()
 })

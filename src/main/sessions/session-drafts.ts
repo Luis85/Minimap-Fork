@@ -7,6 +7,7 @@ import type { NativeObserver } from './native-observer'
 import type { SaveEntry } from './native-persistence'
 import type { NativeExtras } from './native-extras'
 import type { nativeRegister } from './native-registry'
+type ComposerDraft = NativeDraftWrite['draft'] & { dispatchUnclear?: true }
 const began = (turn: NativeEntry['conversation']['history'][number]) =>
   turn.events.some((event) => event.kind === 'started')
 
@@ -41,23 +42,36 @@ export function sessionDrafts(
   }
   // Verschwindet das Fenster bei einem Schreibfehler, ist der Beleg auch
   // nach einem Neustart noch da. Die bloße Übergabe beweist keinen Start.
-  function confirmed(root: AbsolutePath, composer: string, revision: string) {
-    return sessionRegister?.read.snapshot().records.some(({ id, place, origin }) => {
-      if (place.environment !== root || origin.composer !== composer || origin.firstTurn !== 'sent') return false
-      if (origin.composerRevision && origin.composerRevision !== revision) return false
+  function dispatch(root: AbsolutePath, composer: string, revision: string) {
+    for (const { id, place, origin } of sessionRegister?.read.snapshot().records ?? []) {
+      if (place.environment !== root || origin.composer !== composer || origin.firstTurn !== 'sent') continue
+      if (origin.composerRevision && origin.composerRevision !== revision) continue
       const found = find(root, id)
-      if ('reason' in found) return false
-      const { draft, conversation } = found.value.entry
-      return (origin.composerRevision ?? draft?.revision) === revision && conversation.history.some(began)
-    })
+      const entry = 'value' in found ? found.value.entry : undefined
+      if ((origin.composerRevision ?? entry?.draft?.revision) !== revision) continue
+      return entry?.conversation.history.some(began) ? 'confirmed' : 'unclear'
+    }
+    return undefined
   }
-  function readComposer(root: AbsolutePath, composer: string): NativeReply<NativeEntry['draft']> {
+  function readComposer(root: AbsolutePath, composer: string, report = false): NativeReply<ComposerDraft | undefined> {
     if (!store.drafts) return { value: undefined }
     const read = store.drafts.read(root, composer)
-    if ('reason' in read || !read.value || !confirmed(root, composer, read.value.revision)) return read
+    if ('reason' in read || !read.value) return read
+    const state = dispatch(root, composer, read.value.revision)
+    // Nur das Formular erhält den Hinweis. Die Chatdatei übernimmt weiterhin einen reinen Entwurf.
+    if (report && state === 'unclear') return { value: { ...read.value, dispatchUnclear: true } }
+    if (state !== 'confirmed') return read
     // Ein anderes Fenster kann zwischen Lesen und Löschen eine neue Fassung sichern.
     const cleared = store.drafts.clear(root, composer, read.value.revision)
     return 'reason' in cleared ? cleared : store.drafts.read(root, composer)
+  }
+  function resubmitted(root: AbsolutePath, composer: string, change: Pick<NativeDraftWrite, 'previous' | 'draft'>) {
+    const { previous, draft } = change
+    if (!previous || !dispatch(root, composer, previous)) return false
+    const current = store.drafts?.read(root, composer)
+    return (
+      !current || 'reason' in current || draft.revision === previous || current.value?.text.trim() === draft.text.trim()
+    )
   }
   function write(entry: NativeEntry, input: NativeDraftWrite): NativeReply<true> {
     const composer = originOf(input.sessionId, 'prepared')?.composer
@@ -99,17 +113,18 @@ export function sessionDrafts(
         composer: string,
         change?: Pick<NativeDraftWrite, 'previous' | 'draft'>,
         clear?: string
-      ): NativeReply<NativeDraftWrite['draft'] | null> {
+      ): NativeReply<ComposerDraft | null> {
         if (!store.drafts || disposed()) return { reason: 'storage' }
         if (clear) {
           const result = store.drafts.clear(root, composer, clear)
           return 'reason' in result ? result : { value: null }
         }
         if (change) {
+          if (resubmitted(root, composer, change)) return { reason: 'busy' }
           const saved = store.drafts.write(root, composer, change.previous, change.draft)
           return 'reason' in saved ? saved : { value: change.draft }
         }
-        const result = readComposer(root, composer)
+        const result = readComposer(root, composer, true)
         return 'reason' in result ? result : { value: result.value ?? null }
       },
       saveDraft
