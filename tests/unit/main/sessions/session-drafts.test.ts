@@ -4,52 +4,44 @@ import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { openDraftSessions } from './session-drafts.testutil'
 
-it.each(['Schreibfehler nach Neustart', 'PR', 'erneut', 'geändert', 'Schreibfehler', 'Schreibfehler mit Änderung'])(
-  'löscht nach Start nur die bestätigte Fassung (%s)',
-  async (mode) => {
-    const { appData } = memoryAppData()
-    const { service, history, sessions } = openDraftSessions(appData)
-    let current = sessions
-    onTestFinished(() => current.dispose())
-    const root = absolutePath('/repo')
-    const composer = 'pr:5'
-    const draft = { text: 'Test', revision: 'A', quote: '', items: [], references: [] }
-    expect(sessions.composerDraft(root, composer, { previous: null, draft })).toEqual({ value: draft })
-    const request = mode === 'erneut' ? { composer, restore: true } : { composer, revision: draft.revision }
-    const opened = await sessions.open(root, undefined, undefined, undefined, undefined, request)
-    if ('reason' in opened) throw Error(opened.reason)
-    const { sessionId } = opened.value.snapshot
-    const found = sessions.find(root, sessionId)
-    if ('reason' in found) throw Error(found.reason)
-    if (mode === 'erneut') {
-      expect(service.commands.markFirst(sessionId)).toBe(true)
-      found.value.entry.conversation.history.push({
-        commandId: 'abgerissen',
-        prompt: 'Test',
-        references: [],
-        events: []
-      })
-      expect(sessions.composerDraft(root, composer)).toEqual({ value: { ...draft, dispatchUnclear: true } })
-    }
-    const newer = { ...draft, revision: 'B', text: 'noch nicht gesendet' }
-    if (mode === 'geändert')
-      expect(sessions.composerDraft(root, composer, { previous: 'A', draft: newer })).toEqual({ value: newer })
-    const clear = vi.spyOn(history.drafts!, 'clear')
-    const failed = mode.startsWith('Schreibfehler')
-    if (failed) clear.mockReturnValueOnce({ reason: 'storage' })
-    const send = (commandId: string) =>
-      found.value.start({
-        commandId,
-        sessionId,
-        prompt: 'Test',
-        references: [],
-        options: { profile: 'read-only', model: 'm', effort: null }
-      })
-    expect(await send('jetzt')).toHaveProperty('value')
-    expect(await send('weiter')).toHaveProperty('value')
-    expect(clear).toHaveBeenCalledOnce()
-    if (mode === 'Schreibfehler mit Änderung')
-      expect(sessions.composerDraft(root, composer, { previous: 'A', draft: newer })).toEqual({ value: newer })
+async function prepareDraft(retry: boolean) {
+  const { appData } = memoryAppData()
+  const { service, history, sessions } = openDraftSessions(appData)
+  let current = sessions
+  onTestFinished(() => current.dispose())
+  const root = absolutePath('/repo')
+  const composer = 'pr:5'
+  const draft = { text: 'Test', revision: 'A', quote: '', items: [], references: [] }
+  expect(sessions.composerDraft(root, composer, { previous: null, draft })).toEqual({ value: draft })
+  const request = retry ? { composer, restore: true } : { composer, revision: draft.revision }
+  const opened = await sessions.open(root, undefined, undefined, undefined, undefined, request)
+  if ('reason' in opened) throw Error(opened.reason)
+  const { sessionId } = opened.value.snapshot
+  const found = sessions.find(root, sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  if (retry) {
+    expect(service.commands.markFirst(sessionId)).toBe(true)
+    found.value.entry.conversation.history.push({
+      commandId: 'abgerissen',
+      prompt: 'Test',
+      references: [],
+      events: []
+    })
+    expect(sessions.composerDraft(root, composer)).toEqual({ value: { ...draft, dispatchUnclear: true } })
+  }
+  const newer = { ...draft, revision: 'B', text: 'noch nicht gesendet' }
+  function edit() {
+    expect(sessions.composerDraft(root, composer, { previous: 'A', draft: newer })).toEqual({ value: newer })
+  }
+  const send = (commandId: string) =>
+    found.value.start({
+      commandId,
+      sessionId,
+      prompt: 'Test',
+      references: [],
+      options: { profile: 'read-only', model: 'm', effort: null }
+    })
+  function expectStoredDraft(mode: string) {
     const expected = mode === 'geändert' || mode === 'Schreibfehler mit Änderung' ? newer : null
     if (mode === 'Schreibfehler nach Neustart') {
       sessions.dispose()
@@ -57,6 +49,23 @@ it.each(['Schreibfehler nach Neustart', 'PR', 'erneut', 'geändert', 'Schreibfeh
     }
     expect(current.composerDraft(root, composer)).toEqual({ value: expected })
     expect(history.drafts!.read(root, composer)).toEqual({ value: expected ?? undefined })
+  }
+  return { history, send, edit, expectStoredDraft }
+}
+
+it.each(['Schreibfehler nach Neustart', 'PR', 'erneut', 'geändert', 'Schreibfehler', 'Schreibfehler mit Änderung'])(
+  'löscht nach Start nur die bestätigte Fassung (%s)',
+  async (mode) => {
+    const { history, send, edit, expectStoredDraft } = await prepareDraft(mode === 'erneut')
+    if (mode === 'geändert') edit()
+    const clear = vi.spyOn(history.drafts!, 'clear')
+    const failed = mode.startsWith('Schreibfehler')
+    if (failed) clear.mockReturnValueOnce({ reason: 'storage' })
+    expect(await send('jetzt')).toHaveProperty('value')
+    expect(await send('weiter')).toHaveProperty('value')
+    expect(clear).toHaveBeenCalledOnce()
+    if (mode === 'Schreibfehler mit Änderung') edit()
+    expectStoredDraft(mode)
   }
 )
 
