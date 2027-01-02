@@ -102,7 +102,7 @@ flowchart LR
 <summary>Für Reviewer</summary>
 
 - Format und Rechnung stehen rein in `src/shared/roadmap/` (`parser.ts`, `progress.ts`), aus `scripts/ueberblick/` verschoben und übersetzt. Das Skript gibt den Zahlen nur noch ihre deutschen Namen und rechnet die Pull Requests dazu.
-- Neu im Katalog: `roadmap.read` (Stufe „Sehen“), für Fenster, CLI, Agenten und gekoppelte Geräte derselbe Handler. Gründe: `roadmap-missing`, `roadmap-unreadable`, dazu `outside-scope` und `credential-file`.
+- Neu im Katalog: `roadmap.read` (Stufe „Sehen“), für Fenster, CLI, Agenten und gekoppelte Geräte derselbe Handler. Die feste Liste der Geräte (ADR 0054) bekommt damit einen Eintrag, mit Kopplung und nur für ein offenes Projekt. Gründe: `roadmap-missing`, `roadmap-unreadable`, dazu `outside-scope` und `credential-file`.
 - Gelesen wird über den Dienst `board` und `agentView`: Was Minimaps Datenordner verbirgt, fehlt Agenten auch in den Zahlen.
 - Zwei freiwillige Felder je Vorhaben: **Wartet auf:** und **Release:**. Mit Release zählt dessen Umfang; fehlt die Plandatei, weicht nichts auf die Bereiche aus.
 - Jede Zahl nennt mit `basis`, woher sie stammt. Fehler eines Vorhabens stehen bei ihm unter `problems`.
@@ -117,10 +117,9 @@ flowchart LR
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [x] `npm run typecheck`, `npm run quality:change`, `npm run quality:static`
-- [x] Unit-Tests der berührten Ordner: 21.778 grün, 6 rot, dieselben 6 auf `origin/main` (Git und SSH dieser Maschine)
-- [ ] `npm run check:push`: alles grün bis auf oxlint über alle Dateien, das hier am Speicher abbricht; über die geänderten Dateien ohne Befund
-- [ ] `node tests/e2e/run.mjs --affected`: nicht lokal, läuft in der CI
+- [x] `npm run typecheck`, `npm run quality:change`, `npm run quality:static`, `npm run check:push`
+- [x] Regeltests (`npx vitest run --project lint`): 1.880 grün
+- [x] Unit-Tests der berührten Ordner: 7.155 grün, 5 rot, dieselben auf `main` (Git und SSH dieser Maschine); in der CI sind sie grün
 - [ ] `Entwurf grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
