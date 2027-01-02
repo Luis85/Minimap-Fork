@@ -125,6 +125,8 @@ export function nativeCompactions(
     if (!session.idle() || !session.attached() || state.phase !== 'free') return { reason: 'busy' as const }
     // Die Zustimmung galt nur diesem Auftrag. Inzwischen kann sein Abschluss belegt sein.
     if (again && openUnclear(log())?.id !== retryId) return { reason: 'invalid' as const }
+    const denied = session.refusal()
+    if (denied) return denied
     const id = randomUUID()
     const saved = saveDecision(requestCompaction(decided(again), id, state.contextUsage, now()))
     if ('reason' in saved) return saved
