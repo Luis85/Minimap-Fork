@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 365: Agenten können sich auch am Server wecken lassen
 
 **What to build:** Läuft Minimap als Server ohne Fenster, kann ein Chat dort Ereignisse und Dateien abonnieren und sich zu einer Zeit wecken lassen wie in der App.
@@ -38,3 +42,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und will da
 - 29.12.2026, Projektleitung: Entscheidung des Nutzers: „wir brauchen auch die weckungen am server, keine zwei wege“. Kommt in #372, über dieselbe Stelle wie in der App.
 - 29.12.2026, Umsetzung: **Gebaut** (`af6f81ea80`, noch nicht gepusht). App und Server nehmen Wünsche an derselben Stelle an (`offerToAgents`, `agentWakes`); `served.ts` schaltet sie nicht mehr ab. Laufen beide Freigaben im selben Kern, weckt je Projekt nur die, die am längsten läuft und es offen hat (`wakers.ts`); endet sie, übernimmt die andere. Belege: `server-wakes.test.ts`, drei Fälle: jede Operation am Server ohne App samt Rückfrage am Handy; Neustart und Wechsel App → Server → App, jedes Ereignis, jede Datei und jede Zeit genau einmal; beide zugleich und die Übernahme. Alle 871 Tests der Fernsteuerung grün.
 - **`publish` und `publishWork`:** Das Nachführen bestehender Draft-PRs fehlt am Server nicht, das übernimmt die nicht laufende Freigabe der App im selben Kern (nur gelesen, nicht am Server ausprobiert). Es fehlt das **Anlegen** vom Handy. Ebenso gesperrt sind dort Datei-, Tages- und Ereignisweckung **vom Handy** einzustellen (`wake`, `daily`, `events`). Beides gehört zu 369.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

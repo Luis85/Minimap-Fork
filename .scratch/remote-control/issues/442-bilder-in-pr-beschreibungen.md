@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-155 · Verwandt: 12 (Pull Requests auf dem Handy), 373 (Pull Request sofort aus eigenen Daten), dateien/49 (Bildfreigabe in Dokumenten), native-pull-requests/25 (PR-Beschreibung mit Bild zuerst)
 
@@ -81,3 +81,4 @@ Der Nutzer am 29.12.2026 (a): Fehlende PR-Bilder kommen beim normalen Abgleich p
 - 29.12.2026, Feedback: Entscheidung a eingetragen, zwei Kriterien zum Mitholen ergänzt. native-pull-requests/25 hält die Bilder absichtlich aus normalen Klonen heraus; das bleibt so, nur Minimap holt sie zusätzlich.
 - 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.
 - 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.
+- 01.01.2027, Product Manager: Zum Bau frei, keine Entscheidung offen.

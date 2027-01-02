@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAgentApiGate, type AgentApiGate, type StreamElement } from '@src/main/agent-api'
 import { eventHandlers } from '@src/main/agent-api/events/handlers'
-import { describeEvent, listEvents, type EventSources } from '@src/shared/agent-api/event-catalog'
+import { describeEvent, listEvents, type EventSources } from '@src/shared/contract/events/catalog'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import type { HeldCaller } from '@src/shared/agent-api/caller'
 import type { OperationCatalog } from '@src/shared/agent-api/define-operation'

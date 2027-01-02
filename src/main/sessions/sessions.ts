@@ -56,6 +56,7 @@ export function createSessions({
   isStopping,
   recentEnvironments,
   openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path),
+  chosenEnvironments = openEnvironments,
   pluginSessions,
   enabled = () => true,
   nativeClaudeIds,
@@ -109,9 +110,10 @@ export function createSessions({
     cli
   )
   async function listedSessions(...args: Parameters<typeof fromProvider>) {
+    const listed = sessionRegister?.reports.listing()
     const rows = await fromProvider(...args)
-    if (!sessionRegister || disposed) return rows
-    return rows.map((row) => sessionRegister.project(args[0], row))
+    if (!listed || disposed) return rows
+    return rows.map((row) => listed(args[0], row))
   }
 
   let transcripts: Promise<TranscriptIndex> | undefined
@@ -169,7 +171,7 @@ export function createSessions({
         isStopping,
         () => registry.focusedPage() !== null,
         (id, next) => {
-          sessionRegister?.moved(id, next)
+          sessionRegister?.reports.moved(id, next)
           sessionCleared(id, next)
         }
       )
@@ -333,7 +335,8 @@ export function createSessions({
     if (!enabled() || !hasSubscribers()) return []
     const [read, hidden] = [await readings(), await hiddenSessionIds()]
     const known = recentEnvironments().map(({ path }) => path)
-    const found = await readElsewhere({ open: openFolders(), known, hiddenSessionIds: hidden }, ...read)
+    const open = chosenEnvironments().map(foldersOf)
+    const found = await readElsewhere({ open, known, hiddenSessionIds: hidden }, ...read)
     return enabled() ? found : []
   }
 

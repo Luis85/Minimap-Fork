@@ -1,6 +1,7 @@
 ---
 title: "Workflows"
 description: "Projektabläufe im Canvas als BPMN modellieren, mit Menschen und Agenten ausführen und jeden Schritt bis zur Abnahme verfolgen."
+epic: "autopilot"
 ---
 
 # Workflows

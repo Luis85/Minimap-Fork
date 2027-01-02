@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { listEvents } from '@src/shared/agent-api/event-catalog'
+import { listEvents } from '@src/shared/contract/events/catalog'
 import { EVENT_USES } from '@src/shared/agent-api/operations/look-up-events'
 import { coreEvents } from '@src/shared/contract/events'
 import { CATALOG_END, CATALOG_START, eventCatalog } from '@tests/support/event-catalog'

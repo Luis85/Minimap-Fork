@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { AppFiles, SystemHost } from '../../host'
 import type { ChatPreview, PreviewGuests } from '../../chat-preview'
 import type { StudioToolCalls } from '../../ports/local-tools'
-import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
+import type { ExplorerWatch } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
@@ -129,6 +129,8 @@ export interface RouteDependencies
   openProject: import('../../device-sessions').RemoteSources['openProject']
   /** Bei `minimap serve --remote`: nimmt entgegen, womit das Terminal die Freigabe bedient. */
   serveShare?: import('../../device-sessions').RemoteSources['serveShare']
+  /** `minimap serve --remote` wurde abgelehnt und endet gleich: Dann beginnt auch die Freigabe der Einstellung nicht. */
+  shareRefused?: boolean | undefined
   /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
   aroundUpdate?:
     | Pick<import('../../device-sessions').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
@@ -153,7 +155,10 @@ export interface RouteDependencies
   /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
   commitTurns: CommitTurns
-  routineFile?: import('../../ports/profile-document').ProfileDocument
+  routines?: {
+    file: import('../../ports/profile-document').ProfileDocument
+    signalFor(root: AbsolutePath): AbortSignal
+  }
   isolatedAssistants: import('../../ports/isolated-assistant').IsolatedAssistants
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
@@ -172,7 +177,6 @@ export interface RouteDependencies
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
   imports?: Imports
-  imageNetwork: import('../../ports/image-network').ImageNetwork
   /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
   costs: import('../../costs').CostParts
   gitFiles: GitFiles
@@ -200,7 +204,6 @@ export interface RouteDependencies
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
   updates: import('./updates').UpdateActions
-  previews: PreviewWatch
   /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
   previewFields: PreviewFields
   images: ImageResources
@@ -210,9 +213,6 @@ export interface RouteDependencies
   projectWrites: Serially
   /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
   connectWorkflowRuns(runs: Pick<EnvironmentRuns, 'create' | 'jobs'>): void
-  searches: FileSearch
-  /** Die Textsuche je Fenster (suche/06). */
-  texts: TextSearches
   assistantProvider?: AgentProvider
   /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
   agentProvider: AgentProvider

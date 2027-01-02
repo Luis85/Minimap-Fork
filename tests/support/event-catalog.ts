@@ -2,14 +2,14 @@
  * Der Katalog der Ereignisse für die Doku (erweiterungen/14, architecture/126), erzeugt aus denselben Daten wie
  * `list_events` (`coreEventCatalog` in `src/shared/extension-tools/catalog.ts`: Manifest des Vertrags in JSON Schema,
  * ADR 0014, und das Beispiel aus der Definition), nicht von Hand. Gliederung, Folge und Verwendung sind die von
- * `events.list` (`src/shared/agent-api/event-catalog.ts`, agenten-zugriff/79): Gruppe, Bereich, Name; je Ereignis Name,
+ * `events.list` (`src/shared/contract/events/catalog.ts`, agenten-zugriff/79): Gruppe, Bereich, Name; je Ereignis Name,
  * Satz, Besitzer, Verwendung, Felder der Nutzlast mit Art, ein Beispiel und die Datei, in der es entsteht (`ORIGINS`,
  * `./event-origins.ts`).
  * `tests/unit/main/ipc/event-catalog-doc.test.ts` vergleicht ihn mit `docs/ereignisse.md`;
  * `MINIMAP_EVENTS_DOC=write` schreibt ihn dort hinein.
  */
 import type { JsonSchema } from '@valibot/to-json-schema'
-import { listEvents } from '@src/shared/agent-api/event-catalog'
+import { listEvents } from '@src/shared/contract/events/catalog'
 import { EVENT_USES } from '@src/shared/agent-api/operations/look-up-events'
 import { coreEvents } from '@src/shared/contract/events'
 import { coreEventCatalog, type EventDescription } from '@src/shared/extension-tools/catalog'

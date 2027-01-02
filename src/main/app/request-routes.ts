@@ -42,6 +42,7 @@ interface Built {
   aroundUpdate: RouteDependencies['aroundUpdate']
   openProject: RouteDependencies['openProject']
   serveShare?: RouteDependencies['serveShare']
+  shareRefused?: RouteDependencies['shareRefused']
   agentBranches: RouteDependencies['agentBranches']
   agentWakes: RouteDependencies['agentWakes']
   askForPages: RouteDependencies['askForPages']
@@ -111,18 +112,20 @@ export function routeRequests(built: Built): void {
   const { reviewProfile, boardConfig } = core
   const reviewer = direct.unattendedAccount.of
   const explorer = explorerParts({
+    gate: window.agentApi.gate.forWindow,
+    services: window.services,
+    registry,
     files,
     watcher: direct.watcher,
     scopeOf: core.scopeOf,
     log,
     images: direct.images,
-    previewTickets: core.previewTickets,
-    textSearch: parts.textSearch
+    previewTickets: core.previewTickets
   })
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
-    routineFile: profile.routines,
+    routines: { file: profile.routines, signalFor: window.services.signalFor },
     isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
     commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,
@@ -158,7 +161,6 @@ export function routeRequests(built: Built): void {
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git, reviewer })
     ),
     claimTicket: workflowTicketClaim(work.ticketClaims, direct.autopilot, direct.claudeStatus),
-    imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
     sessionIdOf: work.sessions.sessionIdOfAttachId,
     sessions: work.actions,
@@ -166,6 +168,7 @@ export function routeRequests(built: Built): void {
     aroundUpdate: built.aroundUpdate,
     openProject: built.openProject,
     serveShare: built.serveShare,
+    shareRefused: built.shareRefused,
     agentBranches: built.agentBranches,
     agentWakes: built.agentWakes,
     askForPages: built.askForPages,
@@ -180,7 +183,7 @@ export function routeRequests(built: Built): void {
     },
     worktrees: git.worktrees,
     ...hosted.routes,
-    // Dateien, Vorschau, Suche und Checkout je Fenster.
+    // Dateien und Vorschau je Fenster.
     ...explorer,
     // Der Basisordner kommt vom Board: bei jedem Lesen neu, und einen Wechsel meldet die Umgebung, auch ohne Fenster.
     releases: own(

@@ -2,10 +2,10 @@
  * Anwendungsfall „Ereignisse nachschlagen“ (agenten-zugriff/79, Plan `.scratch/agenten-zugriff/specs/ereigniskatalog.md`):
  * `events.list` nennt jedes Ereignis, geordnet nach Gruppe, Bereich und Name, `events.describe` eines davon ganz. Sehen ist
  * nicht abonnieren: Auch ein gesperrtes Ereignis steht darin, und `use` sagt, was ein Agent damit tun kann. Die Daten
- * kommen aus den Definitionen der Ereignisse (`../event-catalog.ts`).
+ * kommen aus den Definitionen der Ereignisse (`src/shared/contract/events/catalog.ts`).
  */
 import * as v from 'valibot'
-import { EVENT_GROUPS } from '../../contract/events/define'
+import { EVENT_GROUPS } from '../event-groups'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
 
 /**

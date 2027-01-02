@@ -97,4 +97,4 @@ export const projectKitRemove = defineOperation({
 })
 
 /** Die Operationen des Projekt-Kits in der Reihenfolge des Kernkatalogs. */
-export const PROJECT_KIT_OPERATIONS = [projectKitStatus, projectKitPreview, projectKitWrite, projectKitRemove] as const
+export const projectKitOperations = [projectKitStatus, projectKitPreview, projectKitWrite, projectKitRemove] as const

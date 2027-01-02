@@ -9,10 +9,10 @@ import type { GitFiles } from '../ports/git-files'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
-import type { SessionRegister } from './session-register'
+import type { SessionService } from './session-service'
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface SessionSources {
-  sessionRegister?: SessionRegister | undefined
+  sessionRegister?: SessionService | undefined
   headlessRoot?: AbsolutePath | undefined
   enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
@@ -39,6 +39,8 @@ export interface SessionSources {
   recentEnvironments(): readonly { path: AbsolutePath }[]
   /** Jede offene Umgebung, auch ohne Fenster (agenten-zugriff/47); ohne Angabe nur die der Fenster. */
   openEnvironments?(): readonly AbsolutePath[]
+  /** Ebenso, ohne die, die nur ein Client-Token öffnete: Ein Gerät sieht sie nicht als offen. Ohne Angabe alle. */
+  chosenEnvironments?(): readonly AbsolutePath[]
   /**
    * Sessions, die Erweiterungen selbst führen (`ownSessions`, Inbox: ihre Turns), auch aus früheren Läufen. Die Liste
    * zeigt sie nicht (erweiterungen/08).
