@@ -5,6 +5,26 @@ import { createSessionRegister } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 
 afterEach(() => vi.useRealTimers())
+
+it('nennt im Tray bekannte Änderungen, ohne eine ungeprüfte Eingabe aufgrund der letzten Freigabe zu verwerfen', async () => {
+  vi.useFakeTimers()
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
+  let scope = 'eins'
+  const by = vi.fn(async (): Promise<'unsaved-changes' | undefined> => 'unsaved-changes')
+  const work = logoutWork({ now: () => 'not-checked', by }, book, () => scope)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(work.reason()).toBe('unsaved-changes')
+  scope = 'zwei'
+  expect(work.reason()).toBe('not-checked')
+  by.mockResolvedValue(undefined)
+  await work.refresh()
+  expect(work.reason()).toBe('not-checked')
+  work.dispose()
+})
+
 it('ein ruhendes Projekt lässt die Abmeldung durch, eine Änderung macht den bisherigen Stand ungültig', async () => {
   vi.useFakeTimers()
   const book = createSessionRegister(

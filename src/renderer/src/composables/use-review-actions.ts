@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { useIndependentReviewStore } from '../stores/independent-review'
 import type { ExtraChange } from '../../../shared/workflow/extra-changes'
 import type { ExtraChanges } from './use-extra-changes'
@@ -19,14 +19,60 @@ export interface ReviewContext {
   openDiff?: ((item: ExtraChange) => void) | undefined
 }
 
+/** Ab dann sagt die Leiste, dass der Stand noch gelesen wird. */
+const HINT_MS = 500
+/** Ab dann fragt der Dialog: Ändert ein Agent den Worktree laufend, endet das Laden womöglich nie. */
+const LATE_MS = 4000
+
+/** `dropped`: Die Ansicht endete vorher, oder der Mensch wählte „Zurückgeben“. */
+type Waited = 'settled' | 'late' | 'dropped'
+
+/** Ein Klick wartet auf den Stand, höchstens einer zugleich. */
+function standWait(settling: Readonly<Ref<boolean>>) {
+  const waiting = ref(false)
+  const slow = ref(false)
+  let gone = false
+  let finish: ((how: Waited) => void) | undefined
+  function settled() {
+    if (gone) return Promise.resolve<Waited>('dropped')
+    if (!settling.value) return Promise.resolve<Waited>('settled')
+    waiting.value = true
+    return new Promise<Waited>((resolve) => {
+      const hint = setTimeout(() => {
+        slow.value = true
+      }, HINT_MS)
+      const late = setTimeout(() => finish?.('late'), LATE_MS)
+      const stop = watch(settling, () => finish?.('settled'))
+      finish = (how) => {
+        clearTimeout(hint)
+        clearTimeout(late)
+        stop()
+        finish = undefined
+        waiting.value = slow.value = false
+        resolve(how)
+      }
+    })
+  }
+  const drop = () => finish?.('dropped')
+  onScopeDispose(() => {
+    gone = true
+    drop()
+  })
+  return { waiting, slow, settled, drop }
+}
+
 export function useReviewActions(context: ReviewContext) {
   const independent = useIndependentReviewStore()
   const running = computed(() => context.decision.reasons.includes('running') || independent.state?.state === 'running')
   // Solange davon etwas lädt, kann `quickRequest` noch nichts liefern, und die Abnahme fragt über den Dialog.
-  const settling = computed(
-    () => independent.loading || (!!context.changes.details?.head && context.extras?.ready === false)
-  )
-  return { running, settling, quickRequest: () => quickRequest(context, independent.state) }
+  const settling = computed(() => independent.loading || !!context.extras?.loading)
+  const request = () => quickRequest(context, independent.state)
+  /** Die Auswahl des zuletzt vollständig gezeigten Stands; ein erneutes Laden lässt sie stehen. */
+  const offered = shallowRef(request())
+  watch([settling, request] as const, ([loading, current]) => {
+    if (!loading) offered.value = current
+  })
+  return { running, settling, offered, quickRequest: request, ...standWait(settling) }
 }
 
 /** Nur die eindeutige Auswahl darf der Hauptprozess noch einmal zur Schnellabnahme prüfen. */

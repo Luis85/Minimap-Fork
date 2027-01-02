@@ -19,6 +19,7 @@ import { createStudioTool, type StudioTool } from '@src/main/studio'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { STUDIO_REFUSALS } from '@src/shared/studio/studio-refusal'
+import { STUDIO_TOKEN_VARIABLE } from '@src/shared/studio/studio-tool'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
 
@@ -112,6 +113,8 @@ describe('MCP-Server „studio“ nach dem Abschalten (erweiterungen/36, Kriteri
     const running = server({ ...processEnv })
     // Vor dem Abschalten erreicht der Aufruf das Gateway: kein Grund des Gateways selbst.
     expect(await running.call()).not.toMatch(/gateway-/)
+    // Nach dem Einlösen schreibt das Werkzeug die Datei ohne Token neu; vorher träfe das Aufräumen auf dieses Schreiben.
+    await vi.waitFor(async () => expect(await serverEnv(started.config)).toHaveProperty(STUDIO_TOKEN_VARIABLE, ''))
 
     tool.dispose()
     await vi.waitFor(async () => expect(await running.call()).toBe('refused: gateway-gone'))

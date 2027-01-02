@@ -201,7 +201,14 @@ describe('Nachtlauf und Wochenlauf (testarchitektur/105)', () => {
   it('ruft Plattform, Probe und Node 26 nachts und mit allen Systemen, die vollen Unit-Tests wöchentlich', () => {
     const night = jobsOf('electron-e2e.yml')
     expect(night['pruefungen']).toMatchObject({ uses: './.github/workflows/checks.yml', with: { teil: 'nacht' } })
-    expect(condition(night, 'pruefungen')).toBe(condition(night, 'windows'))
+    const all = condition(night, 'pruefungen')
+    expect(all).toContain("inputs.systeme == 'alle'")
+    expect(all).not.toContain("'release'")
+    expect(condition(night, 'macos')).toBe(all)
+    // Beim Release laufen die Checks separat. Nur Windows und die Update-Probe kommen hier dazu.
+    const release = all.replace("inputs.systeme == 'alle'", "(inputs.systeme == 'alle' || inputs.systeme == 'release')")
+    expect(condition(night, 'windows')).toBe(release)
+    expect(condition(night, 'update')).toBe(release)
     const week = jobsOf('flakes.yml')
     expect(week['unit-windows']).toMatchObject({ uses: './.github/workflows/checks.yml', with: { teil: 'windows' } })
     expect(week['unit-macos']).toMatchObject({ uses: './.github/workflows/checks.yml', with: { teil: 'macos' } })

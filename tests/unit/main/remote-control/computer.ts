@@ -4,6 +4,7 @@ import type { RemoteChat, RemoteControl } from '@src/main/ports/remote-control'
 import { remoteShares } from '@src/main/remote-control'
 import { shareSources, type RemoteSources } from '@src/main/device-sessions'
 import { startNative } from '@src/main/sessions'
+import type { ContextGate } from '@src/main/work-contexts'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { HistoryEntry, Session } from '@src/shared/session'
@@ -30,12 +31,16 @@ export const startable: NativeCapabilities = {
 }
 
 /** Ein Rechner, der seine Freigabe noch nicht begonnen hat; `sources` ersetzt einzelne Quellen. */
-export function shareable({ sources: own, ...options }: NativeComputer & { sources?: Partial<RemoteSources> } = {}) {
+export function shareable({
+  sources: own,
+  context,
+  ...options
+}: NativeComputer & { sources?: Partial<RemoteSources>; context?: ContextGate } = {}) {
   const parts = nativeComputer(options)
   const { sessions, sources, stock } = parts
   const server = fakeRemoteShare()
   const host = vi.fn<RemoteControl>(async () => server)
-  const made = shareSources(sessions, Object.assign(sources, { host }, own))
+  const made = shareSources(sessions, Object.assign(sources, { host }, own), context)
   const all = remoteShares(made)
   /** Die Freigabe, wie ein Fenster sie ändert: Geräte über das Tor. */
   const shares = {

@@ -3,6 +3,7 @@
  * des Projekts: Die Laufzeit fragt von selbst bald erneut (AGENT-N2).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@tests/support/deferred'
 import { absolutePath } from '@src/shared/brands'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
@@ -204,6 +205,93 @@ describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', (
     expect(bench.turns).toHaveLength(1)
     expect(await bench.overview()).toMatchObject({ status: 'thinking' })
     expect(await bench.overview()).not.toHaveProperty('halted')
+  })
+
+  it('hält nach dem ersten Versuch sichtbar an, ohne einen bald behobenen Ausfall zu protokollieren', async () => {
+    const { bench } = await opening()
+    await vi.advanceTimersByTimeAsync(1_100)
+    expect(await bench.overview()).toMatchObject(locked)
+    expect(bench.turns).toEqual([])
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(1_900)
+    expect(bench.turns).toHaveLength(1)
+    expect(bench.log.error).not.toHaveBeenCalled()
+  })
+
+  it('meldet eine bleibende Sperre mit mehreren Fenstern erst nach Bestätigung und nur einmal', async () => {
+    const { bench, window } = await opening()
+    await vi.advanceTimersByTimeAsync(1_200)
+    const second = bench.runtime.environmentOpened(ROOT)
+    await vi.advanceTimersByTimeAsync(1_799)
+    expect(bench.log.error).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(bench.log.error.mock.calls).toEqual([['agents.halted', 'delivery-waiting']])
+    window.dispose()
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(bench.log.error).toHaveBeenCalledOnce()
+    second.dispose()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('holt die Nachricht auch ab, wenn die Übersicht die Entsperrung zuerst sieht', async () => {
+    const { bench } = await opening()
+    await vi.advanceTimersByTimeAsync(1_100)
+    bench.state.unsure = false
+    await bench.overview()
+    await vi.advanceTimersByTimeAsync(1_900)
+    expect(bench.turns).toHaveLength(1)
+    expect(bench.log.error).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])(
+    'holt nach einer überholten Absage die Nachricht ohne weiteren Anstoß ab (Stamm bereits offen: %s)',
+    async (alreadyOpen) => {
+      const bench = agentBench()
+      const environment = alreadyOpen ? absolutePath('/projects/demo-worktree') : ROOT
+      if (alreadyOpen) {
+        bench.runtime.environmentOpened(ROOT)
+        await settle()
+      }
+      // Im schon offenen Stamm wartet die Nachricht auf das Fenster ihres Worktrees.
+      bench.write('m1', 'Hier?', 'c1', environment)
+      await settle()
+      expect(bench.turns).toEqual([])
+      bench.state.unsure = true
+      bench.runtime.environmentOpened(environment)
+      await settle()
+      const retry = deferred<{ reason: 'unavailable' }>()
+      bench.chats.rootOf.mockClear().mockReturnValueOnce(retry.promise)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(bench.chats.rootOf).toHaveBeenCalledExactlyOnceWith(environment, 'assistant')
+
+      // Die Übersicht kennt den Stamm schon, während die Wiederholung noch auf ihre Antwort wartet.
+      bench.state.unsure = false
+      expect(await bench.runtime.overview(environment)).toMatchObject([{ id: 'assistant' }])
+      expect(bench.turns).toEqual([])
+      retry.resolve({ reason: 'unavailable' })
+      await vi.advanceTimersByTimeAsync(10 * MINUTE)
+      expect(bench.turns).toHaveLength(1)
+      expect(bench.log.error).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+    }
+  )
+
+  it('wertet die späte Absage des zweiten Fensters nicht als Bestätigung des laufenden Versuchs', async () => {
+    const { bench } = await opening()
+    await vi.advanceTimersByTimeAsync(2_900)
+    const previous = deferred<{ reason: 'unavailable' }>()
+    const confirmation = deferred<typeof ROOT>()
+    bench.chats.rootOf.mockReturnValueOnce(previous.promise).mockReturnValueOnce(confirmation.promise)
+    bench.runtime.environmentOpened(ROOT)
+    await vi.advanceTimersByTimeAsync(100)
+    previous.resolve({ reason: 'unavailable' })
+    await settle()
+    expect(bench.log.error).not.toHaveBeenCalled()
+    bench.state.unsure = false
+    confirmation.resolve(ROOT)
+    await settle()
+    expect(bench.turns).toHaveLength(1)
+    expect(bench.log.error).not.toHaveBeenCalled()
   })
 
   it('nennt bei einer kurzen Sperre und beim gewöhnlichen Öffnen nichts davon', async () => {

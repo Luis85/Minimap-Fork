@@ -17,9 +17,7 @@ function ready() {
   )
 }
 watchEffect(() => {
-  const summary = changes.summary
-  if (recheck.loading || !scope.value || ('reason' in summary && summary.reason === 'loading'))
-    return emit('result', undefined)
+  if (recheck.loading || !scope.value || changes.loading) return emit('result', undefined)
   if (changes.details && !extras.ready && !extras.failed) return emit('result', undefined)
   emit('result', ready())
 })

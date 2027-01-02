@@ -1,0 +1,64 @@
+diff --git a/electron-builder.yml b/electron-builder.yml
+--- a/electron-builder.yml
++++ b/electron-builder.yml
+@@ -31,4 +31,4 @@
+   provider: github
+-  owner: MichaelKayos
+-  repo: Minimap
++  owner: Luis85
++  repo: Minimap-Fork
+ # updateManifest bleibt beim Standard von electron-builder. Ein später eingerichteter
+diff --git a/scripts/lib/check-update-feed.mjs b/scripts/lib/check-update-feed.mjs
+--- a/scripts/lib/check-update-feed.mjs
++++ b/scripts/lib/check-update-feed.mjs
+@@ -14,4 +14,4 @@
+   provider: v.literal('github'),
+-  owner: v.literal('MichaelKayos'),
+-  repo: v.literal('Minimap'),
++  owner: v.literal('Luis85'),
++  repo: v.literal('Minimap-Fork'),
+   host: v.optional(v.literal('github.com')),
+@@ -38,3 +38,3 @@
+     if (!v.is(feed, parse(readFileSync(file, 'utf8'))))
+-      return 'app-update.yml verweist nicht auf GitHub MichaelKayos/Minimap'
++      return 'app-update.yml verweist nicht auf GitHub Luis85/Minimap-Fork'
+   } catch {
+diff --git a/tests/unit/scripts/check-update-feed.test.ts b/tests/unit/scripts/check-update-feed.test.ts
+--- a/tests/unit/scripts/check-update-feed.test.ts
++++ b/tests/unit/scripts/check-update-feed.test.ts
+@@ -8,3 +8,3 @@
+
+-const github = 'provider: github\nowner: MichaelKayos\nrepo: Minimap\nupdaterCacheDirName: minimap-updater\n'
++const github = 'provider: github\nowner: Luis85\nrepo: Minimap-Fork\nupdaterCacheDirName: minimap-updater\n'
+ const release = { minimapRelease: 'github' }
+@@ -53,7 +53,7 @@
+     github.replace('github', 'generic'),
+-    github.replace('MichaelKayos', 'Fork'),
+-    github.replace('Minimap', 'Anderes'),
++    github.replace('Luis85', 'Fork'),
++    github.replace('Minimap-Fork', 'Minimap'),
+     github + 'host: example.org',
+     github + 'protocol: http',
+-    github + 'repo: Minimap',
++    github + 'repo: Minimap-Fork',
+     'provider: ['
+diff --git a/tests/unit/scripts/update-files.test.ts b/tests/unit/scripts/update-files.test.ts
+--- a/tests/unit/scripts/update-files.test.ts
++++ b/tests/unit/scripts/update-files.test.ts
+@@ -39,3 +39,7 @@
+     expect(read('electron-builder.local.yml')).toEqual({ extends: './electron-builder.yml', publish: null })
+-    expect(read('electron-builder.yml').publish).toEqual({ provider: 'github', owner: 'MichaelKayos', repo: 'Minimap' })
++    expect(read('electron-builder.yml').publish).toEqual({
++      provider: 'github',
++      owner: 'Luis85',
++      repo: 'Minimap-Fork'
++    })
+     const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+diff --git a/scripts/package/release-candidate.mjs b/scripts/package/release-candidate.mjs
+--- a/scripts/package/release-candidate.mjs
++++ b/scripts/package/release-candidate.mjs
+@@ -8,2 +8,4 @@
+ try {
++  if (process.env.GITHUB_REPOSITORY !== 'Luis85/Minimap-Fork' || !/^\d+\.\d+\.\d+-beta\.\d+$/.test(version ?? ''))
++    throw new Error('Testfeed nur für Beta-Versionen in Luis85/Minimap-Fork.')
+   if (action === 'validate' && value && version && sha === undefined)

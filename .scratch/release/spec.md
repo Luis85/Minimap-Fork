@@ -34,6 +34,8 @@ Umfang und Kriterien als Release: [releases/plan/0.1.0.md](../releases/plan/0.1.
 | Usability | Externe Nutzer erledigen die Kernaufgabe | [07](issues/07-probe-mit-externen-nutzern.md) |
 | Erstes Release | Altes Profil zieht um, Rückweg ist beschrieben, Pakete sind abgenommen | [09](issues/09-profil-umzug-an-einer-kopie.md), [10](issues/10-rueckweg-und-release-notes.md), [11](issues/11-pakete-abnehmen.md) |
 
+Für 0.1.0 hat der Nutzer am 30.12.2026 davon abgewichen: ohne macOS, ohne Messung mit zehn Sessions, ohne externe Nutzer; der Diagnose-Export ist jetzt [13](issues/13-diagnose-export.md). Es gilt der [Plan 0.1.0](../releases/plan/0.1.0.md).
+
 ## Offene Entscheidungen (Kapitel 14 der Recherche)
 
 1. Preview, stabile lokale Version oder GA? Vorschlag: Early Access.

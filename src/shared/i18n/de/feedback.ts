@@ -1,0 +1,170 @@
+/** Formular und öffentlicher Wortlaut einer Rückmeldung an Minimap (release/08). */
+export const feedback = {
+  heading: 'Feedback geben',
+  drafts: 'Rückmeldungen',
+  create: 'Neue Rückmeldung',
+  untitled: 'Ohne Titel',
+  kind: 'Art',
+  title: 'Titel',
+  description: 'Beschreibung',
+  optional: 'freiwillig',
+  shortenSteps: 'Kürze die Schritte zum Nachstellen, bevor du zu „Idee“ wechselst.',
+  details: 'Angaben zu Minimap',
+  includeVersion: 'Version hinzufügen',
+  includeSystem: 'Betriebssystem hinzufügen',
+  incomplete:
+    'Fülle Titel und Beschreibung aus, um die Vorschau zu öffnen. Auch leere Felder werden im Entwurf gespeichert.',
+  privacy: 'Schreibe nur, was du öffentlich teilen möchtest. Lass private Angaben und Zugangsdaten weg.',
+  draft: 'Entwurf',
+  unclear: 'Unklar',
+  published: 'Veröffentlicht',
+  local: 'Entwürfe bleiben im Profil auf diesem Rechner.',
+  saving: 'Speichert …',
+  sending: 'Sendet …',
+  saved: 'Im Profil gespeichert',
+  notSaved: 'Nicht gespeichert',
+  loading: 'Lädt Rückmeldungen …',
+  retry: 'Erneut versuchen',
+  saveAsNew: 'Als neuen Entwurf sichern',
+  close: 'Schließen',
+  remove: 'Löschen',
+  cancel: 'Abbrechen',
+  confirmRemove: 'Diese Rückmeldung vom Rechner löschen?',
+  keepIssue: 'Das öffentliche Issue bleibt auf GitHub erhalten.',
+  keepUnknown:
+    'Ein bereits veröffentlichtes Issue bleibt auf GitHub öffentlich. Ohne diesen Eintrag kann Minimap nicht mehr danach suchen.',
+  preview: 'Vorschau',
+  previewing: 'Prüft das GitHub-Konto …',
+  publicNote: 'Alle können dieses Issue auf GitHub lesen.',
+  mentions: 'Dein Text enthält eine @Erwähnung. GitHub kann die genannten Personen benachrichtigen.',
+  hiddenCharacters: 'Unsichtbare Zeichen erscheinen hier als ⟦U+…⟧.',
+  literalBrackets: 'Eine eingegebene öffnende Klammer ⟦ erscheint hier als ⟦⟦.',
+  copyOriginal: 'Mit „Text kopieren“ kopierst du den ursprünglichen Wortlaut.',
+  repository: 'Zielprojekt',
+  account: 'GitHub-Konto',
+  edit: 'Weiter bearbeiten',
+  publish: 'Öffentliches Issue erstellen',
+  publishing:
+    'Sendet an GitHub … Du kannst dieses Formular schließen. Beendest du Minimap oder schließt sein Fenster, kann die Bestätigung ausbleiben.',
+  checking: 'Sucht das Issue auf GitHub …',
+  check: 'Issue auf GitHub suchen',
+  unknown: 'GitHub hat das Erstellen nicht bestätigt.',
+  reviewTitle: 'Welches Issue gehört zu deiner Rückmeldung?',
+  selectionChanged: 'Die Liste hat sich geändert. Prüfe die Treffer noch einmal.',
+  notFound: 'Kein passendes Issue gefunden.',
+  issueList: 'Alle Issues auf GitHub ansehen',
+  duplicate:
+    'Auch wenn hier kein passendes Issue steht, kann deine Meldung schon öffentlich sein. Wenn du sie erneut sendest, kann sie doppelt erscheinen.',
+  exact: 'Wortgleicher Text',
+  assigned: 'Schon einer anderen Rückmeldung zugeordnet',
+  foreign: 'Anderes GitHub-Konto',
+  mine: 'Das ist meine Meldung',
+  none: 'Keine davon ist meine',
+  released:
+    'Du kannst den Entwurf wieder bearbeiten. Prüfe vor dem erneuten Senden auf GitHub, ob die Meldung schon da ist. Öffne dann eine neue Vorschau.',
+  prepareBackup: 'Sicherung vorbereiten',
+  restart: 'Sichern und neu beginnen',
+  backupTitle: 'Rückmeldungen sichern und neu beginnen?',
+  backupHelp: 'Du kannst die Datei auch sichern und mit einer leeren Liste neu beginnen.',
+  backupWarning:
+    'Alle Rückmeldungen verschwinden aus der Liste, auch offene Versuche und Belege. Die Sicherung enthält deine privaten Texte.',
+  source: 'Datei mit Rückmeldungen',
+  backupPath: 'Speicherort der Sicherung',
+  moveFile:
+    'Verschiebe die angezeigte Datei selbst an einen sicheren Ort. Sie kann private Texte enthalten. Lade danach die Rückmeldungen erneut.',
+  pendingTitle: 'Formular ohne gesicherte Links schließen?',
+  pendingWarning:
+    'Diese Links sind noch nicht im Profil gespeichert. Beim Beenden gehen sie verloren. Sichere sie am jeweiligen Eintrag oder kopiere sie vorher.',
+  pendingClose: 'Trotzdem schließen',
+  pendingLink:
+    'Mindestens ein Issue-Link ist noch nicht gespeichert. Sichere offene Links an den Rückmeldungen vor dem Beenden.',
+  pendingStay: 'Minimap bleibt offen. Sichere die Links an den Rückmeldungen oder schließe das Formular.',
+  outgoingLength: 'Gesamter Issue-Text',
+  receipt:
+    'Das Issue ist veröffentlicht. Der Link konnte noch nicht im Profil gespeichert werden. Sichere ihn jetzt, ohne erneut zu senden.',
+  lateReceipt:
+    'GitHub hat die Rückmeldung veröffentlicht. Der Link ließ sich nicht speichern. Öffne „Feedback geben“ und sichere den Link vor dem Beenden.',
+  saveLink: 'Link im Profil sichern',
+  copy: 'Text kopieren',
+  copied: 'Text kopiert',
+  copyFailed: 'Die Zwischenablage ist nicht verfügbar. Kopiere den markierten Text im Feld.',
+  manualCopy: 'Text zum Kopieren',
+  tooLong: 'Der Text ist zu lang für ein GitHub-Issue. Kürze ihn vor der Veröffentlichung.',
+  failed: 'Die Rückmeldung konnte nicht verarbeitet werden. Prüfe den gespeicherten Stand und versuche es erneut.',
+  missingUnix:
+    'Das Hilfsprogramm GitHub CLI fehlt. Installiere gh in /usr/local/bin, /opt/homebrew/bin oder /usr/bin. Dort sucht Minimap.',
+  missingWindows:
+    'Das Hilfsprogramm GitHub CLI fehlt. Installiere gh.exe in %ProgramFiles%\\GitHub CLI. Dort sucht Minimap.',
+  removeQuestion: 'Löschen bestätigen',
+  savedDraft: 'Gesicherte Fassung öffnen',
+  overLimit: 'Deine Eingabe ist zu lang zum Speichern. Kürze sie oder kopiere den Text.',
+  unsavedClose: 'Deine Änderungen sind nicht gespeichert. Sichere oder kopiere sie vor dem Schließen.',
+  staysOpen: 'Minimap bleibt offen. Sichere oder kopiere dein Feedback. Zum Verwerfen schließe das Formular.',
+  discard: 'Änderungen verwerfen',
+  discardQuestion: 'Ungesicherte Änderungen wirklich verwerfen?',
+  eligible:
+    'Ein Issue ist ein öffentlicher Eintrag im Zielprojekt (Repository) auf GitHub. Nur die Angaben in dieser Vorschau gehen an GitHub.',
+  loadingDraft: 'Öffnet den Entwurf …',
+  issue: 'Issue',
+  removing: 'Löscht die Rückmeldung …',
+  closing: 'Schließt die Rückmeldung …',
+  unconfirmed:
+    'Minimap konnte den gespeicherten Stand nicht bestätigen. Kopiere den Text und überprüfe die Liste, bevor du ihn erneut sicherst.',
+  retryOpen: 'Rückmeldungen erneut laden',
+  publishedBy: 'Veröffentlicht von',
+  previewAccount: 'Konto in der Vorschau',
+  differentAuthor: (expected: string, actual: string) =>
+    `In der Vorschau stand @${expected}. GitHub hat das Issue unter @${actual} veröffentlicht.`,
+  differentAccount: (login: string) =>
+    `GitHub hat das Issue unter einem anderen Konto veröffentlicht. Beide Konten haben den Anmeldenamen @${login}.`,
+  unknownHelp: 'Suche zuerst nach dem Issue. Minimap sendet nichts von selbst erneut.',
+  preparing: 'Bereitet die Sicherung vor …',
+  backingUp: 'Sichert die Rückmeldungen …',
+  backupChanged: 'Die Datei hat sich geändert. Wähle „Rückmeldungen erneut laden“, um die Liste neu zu lesen.',
+  backupBusy: 'Die Datei ist gerade in Gebrauch. Warte kurz und wähle „Rückmeldungen erneut laden“.',
+  savedDraftChanged: 'Ein anderes Fenster hat den Entwurf geändert. Du siehst jetzt die gespeicherte Fassung.',
+  searchChanged:
+    'Die Zuordnung ist nicht mehr aktuell. Prüfe den Text und die Treffer. Suche erneut auf GitHub, bevor du dich entscheidest.',
+  signedOutSearch:
+    'Für die Suche brauchst du ein GitHub-Konto. Melde dich im Terminal mit „gh auth login --hostname github.com“ an und suche das Issue erneut. Ohne Anmeldung kannst du „Text kopieren“ wählen.',
+  signedOutHelp:
+    'Zum Veröffentlichen brauchst du ein GitHub-Konto. Melde dich im Terminal mit „gh auth login --hostname github.com“ an und öffne die Vorschau erneut. Ohne Anmeldung kannst du „Text kopieren“ wählen.',
+  refresh: 'Liste aktualisieren',
+  errors: {
+    'feedback-storage':
+      'Minimap kann nicht auf das Profil zugreifen. Prüfe Speicherplatz und Schreibrechte und versuche es erneut.',
+    'feedback-corrupt': 'Die Datei mit den Rückmeldungen ist beschädigt. Stelle sie aus einer Sicherung wieder her.',
+    'feedback-newer': 'Die Rückmeldungen stammen aus einer neueren Version. Aktualisiere Minimap.',
+    'feedback-changed':
+      'In einem anderen Fenster hat sich der Entwurf geändert. Sichere deine Eingabe als neuen Entwurf oder kopiere sie.',
+    'feedback-missing': 'Der Entwurf ist nicht mehr vorhanden. Du kannst deinen Text als neuen Entwurf sichern.',
+    'feedback-removed': 'Dieser Eintrag wurde aus dem Profil gelöscht. Du kannst den Text noch kopieren.',
+    'feedback-gone': 'Dieser Eintrag wurde aus dem Profil gelöscht.',
+    'feedback-locked':
+      'Dieser Stand kann nicht mehr geändert werden. Öffne den Eintrag erneut, um den Versandstand zu sehen.',
+    'feedback-busy': 'Ein anderes Fenster bearbeitet den Versand. Warte kurz und öffne den Eintrag erneut.',
+    'feedback-closed':
+      'Die Verbindung zum Formular ist beendet. Kopiere ungesicherten Text, bevor du es wieder öffnest.',
+    'signed-out': 'Es ist kein GitHub-Konto angemeldet.',
+    offline: 'GitHub ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.',
+    'rate-limit': 'Die Anfragegrenze von GitHub ist erreicht. Warte etwas und versuche es später erneut.',
+    forbidden: 'Das GitHub-Konto hat nicht die nötigen Rechte. Prüfe dein Konto und den Zugriff auf das Repository.',
+    unavailable:
+      'GitHub konnte die Anfrage nicht beantworten. Prüfe den Status von GitHub und versuche es später erneut.',
+    'account-changed': 'Das GitHub-Konto hat gewechselt. Prüfe das angemeldete Konto vor dem nächsten Versuch.',
+    'feedback-title': 'Der Titel muss in eine Zeile passen. Entferne die Zeilenumbrüche.',
+    'feedback-send-clock': 'GitHub hat keine gültige Uhrzeit gemeldet. Öffne später eine neue Vorschau.',
+    'feedback-check-clock': 'Die Uhrzeit von GitHub fehlt. Suche erneut, um den Entwurf wieder bearbeiten zu können.',
+    'feedback-wait':
+      'Suche erneut, wenn seit dem Versandversuch laut GitHub mehr als zehn Minuten vergangen sind. Dann kannst du den Entwurf wieder freigeben.',
+    'feedback-package-required':
+      'Nur die ausgelieferte Minimap-App verbindet sich für Feedback mit GitHub. Du kannst deinen Text hier speichern oder kopieren.',
+    expired: 'Diese Bestätigung gilt nicht mehr. Prüfe die Angaben erneut, bevor du fortfährst.'
+  },
+  problem: 'Problem',
+  idea: 'Idee',
+  steps: 'Schritte zum Nachstellen',
+  version: 'Minimap-Version',
+  system: 'Betriebssystem',
+  systems: { linux: 'Linux', win32: 'Windows', darwin: 'macOS' }
+}
