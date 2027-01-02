@@ -40,16 +40,20 @@ export function searchSource<T extends { done: boolean; truncated: boolean }>(
   ended?: AbortSignal
 ): StreamSource<T, T> {
   let run: Disposable | undefined
+  let missed = false
   let latest: { seq: number; value: T } | undefined
   let report: ((change: { seq: number; value: T }) => void) | undefined
   let end: ((how: 'finished') => void) | undefined
   return {
     snapshot() {
-      if (latest) return { seq: latest.seq, value: { ...latest.value, truncated: true } }
+      if (latest) {
+        missed = true
+        return { seq: latest.seq, value: { ...latest.value, truncated: true } }
+      }
       return new Promise<{ seq: number; value: T }>((resolve) => {
         run = start((value) => {
           const seq = (latest?.seq ?? 0) + 1
-          latest = { seq, value }
+          latest = { seq, value: missed ? { ...value, truncated: true } : value }
           if (seq === 1) resolve(latest)
           else report?.(latest)
           if (value.done) end?.('finished')
