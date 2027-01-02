@@ -224,4 +224,10 @@ export interface AppData {
     change: (current: unknown) => unknown,
     options?: { onCorrupt: 'preserve' | 'copy' }
   ): StoredWrite
+  /**
+   * Wie `update`, aber auf die Platte wartet kein Hauptthread (remote-control/542). Bis zur Antwort steht der alte Inhalt in
+   * der Datei, und ein Absturz behält ihn: nur für Änderungen, die danach niemand braucht. Ein `update` dazwischen
+   * geht nie verloren; `change` läuft dann noch einmal mit dem neuen Inhalt und darf darum selbst nichts ändern.
+   */
+  updateBehind?(file: AppFile, change: (current: unknown) => unknown): Promise<StoredWrite>
 }

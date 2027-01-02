@@ -21,6 +21,8 @@ async function measured(halt: (ms: number) => unknown) {
   return { mainMaxDelayMs, ...describePause(rest) }
 }
 
+const frame = (functionName: string) => ({ functionName, scriptId: '1', url: '', lineNumber: 0, columnNumber: 0 })
+
 describe('Längste Pause des Hauptprozesses', () => {
   it('nennt eigene Arbeit mit ihrer Rechenzeit und der Funktion', async () => {
     const pause = await measured(reckonsItself)
@@ -39,7 +41,6 @@ describe('Längste Pause des Hauptprozesses', () => {
   })
 
   it('zählt nur, was in der Pause lief, und sagt es, wenn nichts erfasst ist', () => {
-    const frame = (functionName: string) => ({ functionName, scriptId: '1', url: '', lineNumber: 0, columnNumber: 0 })
     const profile = {
       startTime: 0,
       nodes: [
@@ -51,5 +52,21 @@ describe('Längste Pause des Hauptprozesses', () => {
     }
     expect(describePause({ longest: { from: 10_000, to: 20_000, cpu: 9_000 }, profile }).ran).toEqual(['darin 10 ms'])
     expect(describePause({ longest: { from: 90_000, to: 95_000, cpu: 0 }, profile }).text).toContain('nichts Erfasstes')
+  })
+
+  it('nennt bei fehlenden Stichproben auch, worin der Thread danach stand', () => {
+    const profile = {
+      startTime: 0,
+      nodes: [
+        { id: 1, callFrame: frame('from') },
+        { id: 2, callFrame: frame('fsync') }
+      ],
+      samples: [1, 2, 2],
+      timeDeltas: [0, 180_000, 2_000]
+    }
+    expect(describePause({ longest: { from: 0, to: 182_000, cpu: 1_000 }, profile }).ran).toEqual([
+      'from bis fsync 180 ms',
+      'fsync 2 ms'
+    ])
   })
 })

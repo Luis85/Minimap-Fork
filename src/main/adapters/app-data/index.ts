@@ -11,7 +11,8 @@ import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
 import { readFeedbackFile } from './feedback-file'
 import { prepareFeedbackRestart } from './feedback-recovery'
-import { parseJsonContent, readJsonFileChecked, removeLeftDrafts, writeJsonFile } from './json-file'
+import { draftJsonFile, parseJsonContent, readJsonFileChecked, removeLeftDrafts, writeJsonFile } from './json-file'
+import { updateBehind } from './update-behind'
 import { watchStores } from './store-watch'
 
 /** Die Fassung der Dateien, die diese App schreibt. Eine Datei ohne `version` gilt als Fassung 1. */
@@ -77,7 +78,10 @@ function openLock(path: string): DatabaseSync {
 
 export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLogger): AppData {
   const watch = watchStores(log)
-  const retry = { retryBusy: platform.id === 'win32' }
+  const writing = (file: AppFile) => ({
+    retryBusy: platform.id === 'win32',
+    compact: storeOf(file).compact === true
+  })
 
   /** Ordner, in denen seit dem Start schon aufgeräumt ist. */
   const tidied = new Set<string>()
@@ -151,11 +155,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
       throw new TypeError(`app-data: ${file === APP_FILES.feedbackDrafts ? file : path} must be a JSON object`)
     return attempt(file, 'app-data.write', () => {
       tidy(dirname(path))
-      const bytes = writeJsonFile(
-        path,
-        { version: VERSION, ...value },
-        { ...retry, compact: storeOf(file).compact === true }
-      )
+      const bytes = writeJsonFile(path, { version: VERSION, ...value }, writing(file))
       watch.size(file, 'write', bytes)
       return { ok: true }
     })
@@ -210,6 +210,26 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
         else next[key] = value
         return next
       }),
-    update
+    update,
+    updateBehind: (file, change) =>
+      updateBehind(
+        {
+          path: pathOf(file),
+          during: (action, run) => watch.during(file, action, run),
+          check: (stored) => checkedContent(file, stored),
+          draft(value) {
+            tidy(dirname(pathOf(file)))
+            return draftJsonFile(pathOf(file), { version: VERSION, ...value }, writing(file))
+          },
+          replaced: (bytes) => watch.size(file, 'write', bytes),
+          locked: (run) => transaction(file, pathOf(file), run),
+          failed: (error) =>
+            attempt(file, 'app-data.write', () => {
+              throw error
+            }),
+          now: () => update(file, change)
+        },
+        change
+      )
   }
 }
