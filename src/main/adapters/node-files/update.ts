@@ -62,13 +62,17 @@ const unchanged = (found: TextVersion | undefined): UpdateResult =>
 
 /** Schreibt `next` gegen den gelesenen Stand. `again`: Die Datei änderte sich dazwischen oder entstand. */
 async function writeNext(
-  files: Pick<EnvironmentFiles, 'writeText'>,
+  files: Pick<EnvironmentFiles, 'writeText' | 'createExclusive'>,
   environment: AbsolutePath,
   entry: EntryPath,
   found: TextVersion | undefined,
-  next: string
+  next: string,
+  options: UpdateOptions
 ): Promise<UpdateResult | 'again'> {
-  const written = await files.writeText(environment, entry, next, found ? { version: found.version } : 'absent')
+  const written =
+    !found && options.atomicCreate
+      ? await files.createExclusive(environment, entry, next, undefined, 'atomic')
+      : await files.writeText(environment, entry, next, found ? { version: found.version } : 'absent')
   if ('version' in written) return { text: next, version: written.version, written: true }
   // Der nächste Versuch liest den neuen Stand und prüft `expect` neu.
   return written.reason === 'changed' || written.reason === 'exists' ? 'again' : written
@@ -76,7 +80,7 @@ async function writeNext(
 
 /** Ein Versuch: lesen, rechnen, schreiben. */
 async function attempt(
-  files: Pick<EnvironmentFiles, 'readText' | 'writeText' | 'stat'>,
+  files: Pick<EnvironmentFiles, 'readText' | 'writeText' | 'createExclusive' | 'stat'>,
   environment: AbsolutePath,
   entry: EntryPath,
   change: UpdateChange,
@@ -92,12 +96,12 @@ async function attempt(
   const next = await change(found?.text, found?.version)
   return next === undefined || next === found?.text
     ? unchanged(found)
-    : writeNext(files, environment, entry, found, next)
+    : writeNext(files, environment, entry, found, next, options)
 }
 
 /** Siehe `EnvironmentFiles.update`; ohne Sperre, die hält der Aufrufer. */
 export async function updateText(
-  files: Pick<EnvironmentFiles, 'readText' | 'writeText' | 'stat'>,
+  files: Pick<EnvironmentFiles, 'readText' | 'writeText' | 'createExclusive' | 'stat'>,
   environment: AbsolutePath,
   entry: EntryPath,
   change: UpdateChange<string>,

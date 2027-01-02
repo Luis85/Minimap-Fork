@@ -133,6 +133,8 @@ export type WriteTextResult =
  *   ihr Ordner muss da sein. Ohne `create` und ohne `'absent'`: `missing`.
  */
 export interface UpdateOptions extends TextOptions {
+  /** Bei einer Neuanlage nur atomar veröffentlichen, wie bei `createExclusive` mit `atomic`. */
+  atomicCreate?: boolean | undefined
   expect?: { version: string } | 'absent' | undefined
   create?: boolean | undefined
 }
