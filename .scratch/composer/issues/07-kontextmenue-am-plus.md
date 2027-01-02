@@ -16,7 +16,7 @@ Die Suche nutzt die vorhandenen Quellen des Bereichs [Suche](../../suche/spec.md
 
 - [ ] Die Suche findet Tickets, Dateien, Dokumente, Chats, Pull Requests und Arbeitsstände. Mehrere Treffer lassen sich nacheinander wählen und einzeln entfernen.
   - Prüfung: critical · Komponententest
-- [ ] Die Schnellaktionen richten sich nach dem Umfeld und füllen nur das Feld. Vorhandener Text bleibt.
+- [ ] Die Schnellaktionen richten sich nach dem Umfeld und füllen nur das Feld, auch die heutigen in der rechten Seitenleiste, die noch sofort senden. Vorhandener Text bleibt.
   - Prüfung: critical · Komponententest
 - [ ] Gewähltes erreicht den Agenten strukturiert. Der Hauptprozess prüft Zugriff und Grenzen wie in 02.
   - Prüfung: critical · Test mit Transport-Fake

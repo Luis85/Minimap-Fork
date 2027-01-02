@@ -116,12 +116,11 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 
 ## Offene Fragen
 
-1. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
-2. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
-3. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
-4. **Nutzer:** Heißt „Skill“ in der Oberfläche „Anleitung“? Empfehlung: offen, denn Anbieter, Dateien und Hilfen im Netz sagen „Skill“.
+1. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
+2. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
+3. **Nutzer:** Heißt „Skill“ in der Oberfläche „Anleitung“? Empfehlung: offen, denn Anbieter, Dateien und Hilfen im Netz sagen „Skill“.
 
-Beantwortet: Inbox und Lieferungen ziehen später um (Product Manager, 2. Januar 2027).
+Beantwortet: Schnellaktionen füllen nur das Feld (Nutzer, 2. Januar 2027). Inbox und Lieferungen ziehen später um (Product Manager, 2. Januar 2027).
 
 ## Tickets
 
