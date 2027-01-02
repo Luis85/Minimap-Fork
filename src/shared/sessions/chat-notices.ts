@@ -17,12 +17,12 @@ export const chatNoticeReasons = [
   'corrupt',
   'unsupported-version',
   'incomplete',
-  'receipts-lost',
   'two-versions',
   'older-state',
   'unsure',
   'next-start',
   'copy-left',
+  'receipts-lost',
   'not-imported',
   'not-moved',
   'list-broken'

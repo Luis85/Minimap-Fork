@@ -55,8 +55,6 @@ export const nativeChat = {
     corrupt: (chat: string) => `${chat} is damaged. The file stays as it is.`,
     'unsupported-version': (chat: string) => `${chat} needs a newer version of Minimap.`,
     incomplete: (chat: string) => `${chat}: messages are missing at the end.`,
-    'receipts-lost': (chat: string) =>
-      `${chat}: the records of sent attachments were damaged and are now kept as a separate file. Attachments work again. Check the conversation to see whether an older request arrived.`,
     'two-versions': (chat: string) =>
       `${chat} was also continued in an older version. That version is kept as a separate file.`,
     'older-state': (chat: string) =>
@@ -64,6 +62,8 @@ export const nativeChat = {
     unsure: () => 'Older chats may be missing.',
     'next-start': () => 'Older chats will be imported at the next start.',
     'copy-left': () => 'Deleted. A copy remains in the old chat file.',
+    'receipts-lost': (chat: string) =>
+      `${chat}: the records of sent attachments were damaged and are now kept as a separate file. Attachments work again. Check the conversation to see whether an older request arrived.`,
     'not-imported': () => 'Changes from an older version are still missing. Minimap retries at the next start.',
     'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.',
     'list-broken': () => 'Favorites, groups and order were damaged. An older state applies.'

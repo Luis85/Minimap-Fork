@@ -56,8 +56,6 @@ export const nativeChat = {
     corrupt: (chat: string) => `${chat} ist beschädigt. Die Datei bleibt unverändert liegen.`,
     'unsupported-version': (chat: string) => `${chat} braucht eine neuere Version von Minimap.`,
     incomplete: (chat: string) => `${chat}: Am Ende fehlen Nachrichten.`,
-    'receipts-lost': (chat: string) =>
-      `${chat}: Die Belege für gesendete Anhänge waren beschädigt und liegen jetzt als Datei daneben. Anhänge gehen wieder. Ob ein älterer Auftrag ankam, zeigt der Verlauf.`,
     'two-versions': (chat: string) =>
       `${chat} ging auch in einer älteren Version weiter. Deren Stand liegt als Datei daneben.`,
     'older-state': (chat: string) =>
@@ -65,6 +63,8 @@ export const nativeChat = {
     unsure: () => 'Ältere Chats fehlen vielleicht.',
     'next-start': () => 'Ältere Chats folgen beim nächsten Start.',
     'copy-left': () => 'Gelöscht. In der alten Chatdatei blieb eine Kopie.',
+    'receipts-lost': (chat: string) =>
+      `${chat}: Die Belege für gesendete Anhänge waren beschädigt und liegen jetzt als Datei daneben. Anhänge gehen wieder. Ob ein älterer Auftrag ankam, zeigt der Verlauf.`,
     'not-imported': () => 'Neues aus einer älteren Version fehlt noch. Nächster Versuch beim Start.',
     'not-moved': () =>
       'Chats lassen sich gerade nicht speichern. Der Umzug in eigene Dateien scheiterte; Minimap versucht ihn weiter.',
