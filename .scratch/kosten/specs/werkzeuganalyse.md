@@ -25,6 +25,6 @@ Die Fehlerquote bezieht sich auf Aufrufe mit bekanntem Erfolg oder Fehler. Die m
 
 ## Gates
 
-- G1 und G2 beruhen auf dem Nutzerauftrag und der bestehenden Zählung in kosten/12. Einstieg bei der Lösung. Die Erweiterung betrifft mehrere Anbieter, das lokale Kostenbuch und den Fenstervertrag. Das empfohlene Profil ist deshalb komplex.
+- G1 und G2 beruhen auf dem Nutzerauftrag und der bestehenden Zählung in kosten/12. Einstieg bei der Lösung. Die Erweiterung betrifft mehrere Anbieter, das lokale Kostenbuch und den Fenstervertrag. Der Nutzer hat das Profil komplex und den Einstieg bei der Lösung bestätigt.
 - G3 bis G5 berücksichtigen die [Recherche zur Beobachtbarkeit](../../opentelemetry/research/nutzen-und-eignung/README.md) und die bestehende Kostenansicht. Ein externer Dienst ist für die Auswertung nicht erforderlich.
 - G6 bis G9 werden im [Ticket](../issues/26-werkzeuganalyse.md) und im [Entwurf](https://github.com/Luis85/Minimap-Fork/pull/64) geprüft.

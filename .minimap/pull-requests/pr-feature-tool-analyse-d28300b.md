@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-tool-analyse-d28300b"
 title: "Werkzeugaufrufe und Laufzeiten in Kosten und Analyse auswerten"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2027-01-02T09:47:23.318Z"
@@ -13,7 +13,7 @@ branch: "feature/tool-analyse"
 base: "feature/dateien-94"
 worktree: ".claude/worktrees/feature-tool-analyse"
 created_at: "2027-01-02T09:47:23.318Z"
-updated_at: "2027-01-02T09:48:01.196Z"
+updated_at: "2027-01-02T09:54:35.647Z"
 github:
   number: 64
   url: "https://github.com/Luis85/Minimap-Fork/pull/64"
@@ -24,10 +24,10 @@ github:
   assignees:
     - "Luis85"
   labels:
-    - "stage:design"
+    - "stage:in-development"
     - "claimed"
   milestone: null
-  head_sha: "bd9ff3cfe74436b5c7c3c9e45ec3afdd1594e4fc"
+  head_sha: "f980d363b124bf0fe2be3f3edfe89153a95aebe0"
   head_repository: "Luis85/Minimap-Fork"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,23 +43,23 @@ github:
     pending: 1
     skipped: 0
     failing_names: []
-  additions: 62
+  additions: 104
   deletions: 0
   changed_files: 1
-  commits: 1
+  commits: 2
   comments: 0
   closing_issues: []
   created_at: "2027-01-02T09:47:50Z"
-  updated_at: "2027-01-02T09:47:51Z"
+  updated_at: "2027-01-02T09:54:31Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2027-01-02T09:48:01.196Z"
+  synced_at: "2027-01-02T09:54:35.647Z"
 ---
 
 # Werkzeugaufrufe und Laufzeiten in Kosten und Analyse auswerten
 
-`pr-feature-tool-analyse-d28300b` · [#64](https://github.com/Luis85/Minimap-Fork/pull/64) · Stufe: design
+`pr-feature-tool-analyse-d28300b` · [#64](https://github.com/Luis85/Minimap-Fork/pull/64) · Stufe: in-development
 
 ## Worum es geht
 
@@ -96,6 +96,10 @@ github:
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+## Kommentare
+
+<!-- minimap-pr: pr-feature-tool-analyse-d28300b -->
 
 ## Kommentare
 
