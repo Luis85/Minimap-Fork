@@ -35,6 +35,7 @@ export const besideWays = {
   'abouts.readAtOnce': 'paired',
   'abouts.read': 'paired',
   'abouts.linked': 'paired',
+  'abouts.ofAgent': 'paired',
   'pulls.waiting': 'paired',
   'pulls.sync': 'paired',
   'pulls.readAtOnce': 'paired',
@@ -131,7 +132,8 @@ export function deviceWays(ways: BesideGate, device: () => PairedDevice | undefi
     abouts: {
       readAtOnce: reads('abouts.readAtOnce', abouts.readAtOnce),
       read: reads('abouts.read', abouts.read),
-      linked: reads('abouts.linked', abouts.linked)
+      linked: reads('abouts.linked', abouts.linked),
+      ofAgent: reads('abouts.ofAgent', abouts.ofAgent)
     },
     pulls: {
       waiting: reads('pulls.waiting', pulls.waiting),

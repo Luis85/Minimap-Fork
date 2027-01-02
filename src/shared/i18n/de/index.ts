@@ -55,6 +55,7 @@ import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
+import { feedback } from './feedback'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
@@ -63,6 +64,7 @@ import { coreMessages } from '../../plugins/messages'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
 const coreDe = {
+  feedback,
   nativeChanges,
   nativeTeam,
   nativeMail,
@@ -100,6 +102,8 @@ const coreDe = {
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',
     more: 'Weitere Freigaben',
+    /** Die Zeilen einer langen Frage, die noch zugeklappt sind. */
+    further: (count: number) => `${count} weitere`,
     askAgain: 'Wieder fragen',
     granted: {
       all: 'Alles erlaubt',

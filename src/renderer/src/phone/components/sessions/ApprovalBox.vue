@@ -6,6 +6,7 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { LoaderCircle, Square } from '@lucide/vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
+import FoldedLines from '../../../components/ui/FoldedLines.vue'
 import DiffTable from '../../../components/ui/DiffTable.vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { askWords, heldWords } from '../../chat/ask-words'
@@ -74,7 +75,10 @@ onMounted(() => {
         class="part"
         :label="words.exact.look === 'quote' ? t.approval.byAgent : t[request.kind]"
         :code="words.exact.look === 'code'"
-        ><small v-if="words.exact.look === 'quote'">{{ t.approval.byAgent }}</small>{{ words.exact.text }}</ExactText
+        ><small v-if="words.exact.look === 'quote'">{{ t.approval.byAgent }}</small
+        ><FoldedLines v-if="words.exact.look === 'note'" :text="words.exact.text" /><template v-else>{{
+          words.exact.text
+        }}</template></ExactText
       >
       <p v-if="held" class="held">{{ held }}</p>
       <div class="ways">

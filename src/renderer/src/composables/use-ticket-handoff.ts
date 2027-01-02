@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch, reactive } from 'vue'
 import { api } from '../app/api'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useReviewChatStore } from '../stores/review-chat'
+import { useReturnDraftsStore, type ReturnDraft } from '../stores/return-drafts'
 import { reviewBugs } from '../../../shared/workflow/review-bug'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
 import type { PointEvidence } from '../../../shared/workflow/point-evidence'
@@ -41,9 +42,13 @@ function label(item: HandoffItem) {
   }
 }
 
-export function useTicketHandoff(path: string, notes: () => ReviewNote[], returning: boolean) {
+/** Eine Wahl gilt für die gezeigte Fassung der Notiz, nicht für eine spätere. */
+const choiceKey = (item: HandoffItem) => (item.kind === 'note' ? item.key + ':' + item.note.version : item.key)
+
+export function useTicketHandoff(path: string, notes: () => ReviewNote[], returning: boolean, draft: ReturnDraft) {
   const board = useWorkflowStateStore()
   const chat = useReviewChatStore()
+  const drafts = useReturnDraftsStore()
   const files = shallowRef<PointEvidence[]>([])
   const loading = ref(returning)
   const failed = ref(false)
@@ -51,12 +56,12 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
   const items = computed(() => handoffItems(notes(), bugs, files.value))
   const selected = ref<string[]>([])
   const linked = ref(false)
-  const edited = ref<string>()
   const picked = computed(() => items.value.filter((item) => selected.value.includes(item.key)))
   const task = computed({
-    get: () => edited.value ?? suggest(picked.value),
+    get: () => draft.task ?? suggest(picked.value),
     set: (value: string) => {
-      edited.value = value
+      draft.task = value
+      drafts.edited(path, draft)
     }
   })
   const current = computed(() => {
@@ -69,9 +74,19 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
     items.value.map((item) => ({ ...item, ...label(item), checked: selected.value.includes(item.key) }))
   )
   const preview = computed(() => rows.value.filter((item) => item.checked))
+  function apply(key: string, checked: boolean) {
+    selected.value = chooseItem(items.value, selected.value, key, checked)
+  }
   function choose(key: string, checked: boolean) {
     if (!checked) linked.value = false
-    selected.value = chooseItem(items.value, selected.value, key, checked)
+    // Neu eingereiht: Beim Wiederherstellen gilt die letzte Wahl zuletzt.
+    const item = items.value.find((one) => one.key === key)
+    if (item) {
+      draft.choices.delete(choiceKey(item))
+      draft.choices.set(choiceKey(item), checked)
+      drafts.edited(path, draft)
+    }
+    apply(key, checked)
   }
   function action() {
     const handoff = prepareHandoff(items.value, selected.value, linked.value ? current.value : undefined)
@@ -88,6 +103,11 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
     failed.value = !!result && 'reason' in result
     files.value = result && 'entries' in result ? result.entries : []
     selected.value = items.value.filter((item) => item.selected).map((item) => item.key)
+    const present = new Map(items.value.map((item) => [choiceKey(item), item.key]))
+    for (const [choice, checked] of draft.choices) {
+      const key = present.get(choice)
+      if (key) apply(key, checked)
+    }
     loading.value = false
   }
   if (returning) void load()

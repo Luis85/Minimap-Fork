@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** ready-for-human — braucht einen Windows-Rechner mit mindestens 16 GB
+**Status:** needs-triage
 
 ## Warum ein Sammel-Ticket
 
@@ -28,3 +28,4 @@ Wie in [terminal/17](17-den-ausgelieferten-stand-messen.md) mit den [Messskripte
 - 2026-12-12, Abgleich mit `origin/main` (`324d9e2c`): Die Aufzeichnungen im verlinkten Ordner stammen aus dem Lauf auf dem 8-GB-Rechner in terminal/17. Der zehnminütige Speicherlauf enthält fünf Sessions. Der Messlauf mit zehn Sessions auf dem größeren Windows-Rechner steht aus.
 
 - 2026-12-12, Windows 11 x64, 64 GB, Node 24, Electron 45.7.0, Claude Code 2.1.346, Paket `313e791e6`, 1920 × 1080, isoliertes Profil. Der erste Messaufbau überschritt beim Einstellen der Anzeige die CDP-Frist. Die zehn dafür angelegten Sessions wurden beendet. Wiederholung mit längerer Frist im Messwerkzeug. Zehn eigene Hintergrundsessions ohne Auftrag im eigenen Unterordner, Dienst bereits aktiv. Beim Start 20,76 GiB physisch frei, bei erster Prozessprobe 13,67 GiB freier Zusagespeicher. Vom Öffnen bis zu zehn angehängten, sichtbaren Terminals 105.116 ms unter Nebenlast. Alle 20 Folgeproben zeigten zehn Terminals. Arbeitssatz nach 632 s in MiB: Hauptprozess 172,1 → 257,5, Renderer 172,8 → 167,1, ein PTY-Helfer 150,2 → 147,7. Die Zunahme des Hauptprozesses ist in einem längeren ruhigen Lauf zu prüfen. Alle Mess-Sessions beendet, keine anderen Sessions angefasst. [Bereinigte Prozessproben](../../quality/assets/feinschliff/terminal-19-windows-2026-12-12.jsonl). Start per Messwerkzeug, keine Aufzeichnung der Hauptschleife, kein Kaltstart mit beendetem Dienst. Diese Teilprüfung ersetzt die vollständige Abnahme nicht.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Die Messung mit zehn Sessions braucht einen Windows-Rechner mit mindestens 16 GB. Die Notes nennen sie als nicht gemessen. Status bisher: „ready-for-human — braucht einen Windows-Rechner mit mindestens 16 GB“.

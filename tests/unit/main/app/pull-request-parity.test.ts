@@ -118,7 +118,8 @@ describe('Plattform als Wort', () => {
   it('Einzelheiten liest jeder mit „Sehen“ auf beiden Plattformen, je Aufruf einmal', async () => {
     for (const caller of [codex, ownAgent]) {
       const hub = pullRequestWorld()
-      const seen = { access: { check: () => ({ ok: true, level: 'see' }) as const } }
+      const check = () => ({ ok: true, level: 'see' }) as const
+      const seen = { access: { check, peek: check } }
       const github = gateOf(hub, seen.access as never)
       expect(await github.answer({ operation: 'pull-requests.inspect', caller, input: { id: 'hub' } })).toMatchObject({
         value: { checks: [{ name: 'Bau', state: 'passed' }], login: 'Ada' }

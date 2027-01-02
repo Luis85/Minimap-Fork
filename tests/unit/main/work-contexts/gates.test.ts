@@ -58,7 +58,7 @@ describe('Grundkontext und Wissensquellen auf einem Auftrag (Tickets 58 und 63)'
     expect(await chainGates([base.gate, source.gate]).prepare(sending, draft(0))).toEqual({
       reason: 'permission-required'
     })
-    expect(base.settle).toHaveBeenCalledWith({ reason: 'invalid' })
+    expect(base.settle).toHaveBeenCalledWith({ reason: 'invalid' }, false)
   })
 
   it('prüft die Grenze von 8 Anhängen auf der Endliste, nicht je Gate', async () => {
@@ -66,8 +66,8 @@ describe('Grundkontext und Wissensquellen auf einem Auftrag (Tickets 58 und 63)'
     const source = fakeGate('quelle')
     // 7 eigene Anhänge: Jedes Gate allein bliebe bei 8, beide zusammen ergäben 9.
     expect(await chainGates([base.gate, source.gate]).prepare(sending, draft(7))).toEqual({ reason: 'invalid' })
-    expect(base.settle).toHaveBeenCalledWith({ reason: 'invalid' })
-    expect(source.settle).toHaveBeenCalledWith({ reason: 'invalid' })
+    expect(base.settle).toHaveBeenCalledWith({ reason: 'invalid' }, false)
+    expect(source.settle).toHaveBeenCalledWith({ reason: 'invalid' }, false)
     const fits = await chainGates([base.gate, source.gate]).prepare(sending, draft(6))
     expect(fits).toMatchObject({ draft: { attachments: expect.any(Array) } })
   })

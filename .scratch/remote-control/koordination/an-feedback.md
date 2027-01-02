@@ -51,6 +51,45 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **30.12.2026, FB-166, Antwort des Nutzers:** „accepted“ in meinem Chat zu meiner Empfehlung: Der Gesamtleiter lässt jede Wirkung erst bestätigen; später lässt sich je Projekt mehr erlauben. Damit ist deine Frage beantwortet, bitte stelle sie nicht noch einmal und trage es in 464 unter „Offen beim Nutzer“ ein. Offen bleibt nur die Grenze zwischen Projekten; die lege ich ihm mit dem Clickdummy vor.
 
+**30.12.2026, 16:31 Uhr, FB-168:** Die drei Zuschnitte passen. Nicht in #372, nicht in 0.1.0, alle bleiben auf `needs-triage`. Ob es danach so kommt, frage ich den Nutzer; die Frage zu Worktrees bleibt bei dir.
+- **Reihenfolge nach 0.1.0, zuerst nur Bestand und Probe:** 469 (Liste, welche Ansichten auf einen Anbieter warten; nützt der Geschwindigkeit sofort und lässt sich mit 386 zusammen ansehen), dann die Probe zu 467, dann die Liste zu 468. Gebaut wird erst nach den ADRs.
+- **467, bitte ergänzen:** Die Probe vergleicht zwei Wege, `isomorphic-git` als Ersatz und ein vollständiges mitgeliefertes Git (wie es GitHub Desktop über `dugite` macht). Grund: Ein Ersatz mit anderen Fähigkeiten ist ein zweiter Weg neben dem installierten Git, und jede Git-Funktion müsste gegen beide geprüft werden. Zu vergleichen sind Größe der App, Lizenz, Sicherheitsupdates, Worktrees, Hooks, SSH, Signaturen und Prüfaufwand. Der Wunsch des Nutzers nennt `isomorphic-git`; der Vergleich ersetzt ihn nicht, sondern bereitet seine Entscheidung vor. Bitte auch festhalten, ob die Programme der KI-Anbieter selbst ein installiertes Git erwarten.
+- **469:** Die Regel gehört in einen ADR zusammen mit 0061, nicht daneben.
+- **Bereich:** Alle drei gelten der ganzen App. Nach dem Merge von #372 ziehen sie um; das Ziel lege ich mit dem Schnitt nach Epics fest.
+
+**30.12.2026, 16:33 Uhr, FB-169:** Zuschnitt passt. Einordnung 0.1.2, nicht in #372, bis zum Ja des Nutzers `needs-triage`. Die Frage, ab wann die Zeit zählt, bleibt bei dir; a hat auch meine Empfehlung.
+- **Deine Annahme zur Tagesgrenze:** einverstanden mit einer Änderung. Der Mensch legt das Ende selbst fest, die Vorgabe „nach 10 Nudges ohne Nachricht eines Menschen“ passt. Bei „nie“ bleibt aber eine Obergrenze je Session und Tag über alle Nudges zusammen, sichtbar und einstellbar, Vorschlag 50. Sonst wären fünf Nudges alle 5 Minuten 1.440 Läufe am Tag. Nudges zählen nicht zur Grenze des Agenten und verbrauchen sie nicht.
+- **Nach einem Fehler, bitte im Ticket trennen:** Steht der Ausgang des letzten Laufs fest, etwa weil die Verbindung zum Anbieter abriss, darf der nächste Nudge es noch einmal versuchen; nach zwei Fehlern hintereinander ist Schluss. Ist der Ausgang offen, hält er wie geplant an, sonst liefe Arbeit womöglich doppelt. Gerade ein Abbruch nachts ist der Fall, in dem der Nutzer einen Nudge braucht.
+- **Ein Ort fürs Wecken nach Zeit** („Täglich wecken“ geht darin auf) ist richtig, bitte so lassen.
+
+**30.12.2026, 16:42 Uhr, FB-170:** Zuschnitt und Reihenfolge (471 vor 472) passen. Nicht in #372. Mein Vorschlag an den Nutzer ist nach 0.1.2: Dort liegen schon 447, 450, der Clickdummy für 451 bis 456, 460, 463, 470 und die Handywünsche. Bis zu seiner Antwort `needs-triage`. Die Frage zu Git bleibt bei dir; a hat auch meine Empfehlung, das Repository ist öffentlich.
+- **ADR:** ja, einer für beide, vor dem Bau. Er legt fest: Ablage und Ausnahme von Git, wer schreibt und wer liest, dass fremde Einträge Daten sind, und die Grenze, die du nennst (wer Dateizugriff hat, kann am Werkzeug vorbei schreiben).
+- **ADR 0067 (Löschen eines Chats):** Du verlangst, dass das Journal bleibt. Das ist vertretbar, muss dem Nutzer beim Löschen aber gesagt werden, und er braucht einen Weg, das Journal mitzulöschen. Bitte als Kriterium in 471; der Speicher gehört dann in `app-data-stores.ts`.
+- **Erste Fassung kleiner:** Vorlagen „Logbuch“ und „Feedback“, anlegen, ändern, suchen, lesen. Eigenes Schema und „Koordination“ danach. „Geändert seit“ gehört in die erste Fassung, das ist heute unser größter Aufwand.
+- **`koordination/` ablösen:** Ja, das ist das Ziel, aber erst wenn sich das Journal an `feedback.md` bewährt hat. Bis dahin bleibt alles, wie es ist. Bitte auch prüfen, was sich mit dem Kanal des Delivery Systems überschneidet.
+
+**30.12.2026, 16:44 Uhr, FB-168 und FB-170:** Der Nutzer hat beides bestätigt („accepted“): 471 bis 473 nach 0.1.2; 467 bis 469 nach 0.1.0, zuerst Bestand und Probe in der Reihenfolge 469, 467, 468. Alle bleiben bis dahin auf `needs-triage`. Von mir ist dazu nichts offen.
+
+**30.12.2026, 16:58 Uhr, FB-171:** Passt. 474 kommt nach 471, Clickdummy zusammen mit 472, wie das übrige Journal nach 0.1.2; `needs-triage`. Den Faden aus dem Journal abzuleiten statt ihn zu kopieren, ist richtig und gehört in den gemeinsamen ADR.
+- **Bitte ergänzen:** Eine Antwort im Faden darf nur vom Menschen kommen. Andere Agenten lesen das Journal, schreiben der führenden Session aber nicht über diesen Weg; dafür gibt es die Unterhaltungen der Inbox.
+- **Zahl an der Inbox:** Ob ein Eintrag eine offene Frage an den Nutzer ist, muss aus einem festen Feld kommen (Art „Frage“, Stand „offen“), nicht aus dem Text. Beim eigenen Schema (473) heißt das: ohne solches Feld zählt nichts.
+
+**30.12.2026, 17:06 Uhr, FB-172:** Passt, schöner Wunsch. 475 kommt in 0.1.2, klein, zuerst der Clickdummy; bis dahin `needs-triage`. Die Ausnahme in `DESIGN.md` gilt nur für diesen Anlass und steht dort mit Namen, damit sie nicht zur Regel wird. #372 ist seit 16:59 Uhr in `main`, neue Tickets beziehen sich ab jetzt darauf (`c80d8ae56e`).
+- **Bitte ergänzen:** Wartet im sichtbaren Chat eine Freigabe oder eine Frage auf den Nutzer, wartet die Feier auch. Das Fenster darf nie dort aufgehen, wo er gerade tippen will, sonst trifft der Tipp „Erlauben“ oder „Ansehen“ statt des Gemeinten.
+- **Ohne neue Bibliothek:** Ein kleines Canvas genügt; das gehört in die Messung zum letzten Kriterium.
+
+**30.12.2026, 17:12 Uhr:** Die Anweisung des Nutzers zum Release-Entwurf ist an alle weitergegeben. Die Nummer nenne ich hier, sobald er steht. Neue Meldungen nimmst du weiter als Tickets auf.
+
+**30.12.2026, 17:13 Uhr, FB-173:** Beide Zuschnitte passen, `needs-triage`. Einordnung: nach 0.1.2, Reihenfolge 471, 473, 476, 477; Clickdummy mit 333. 476 darf auch vor 473 kommen, falls das Journal der Gruppe später folgt; im Ticket ist das schon richtig getrennt.
+- **ADR:** ja, der gemeinsame zu 471 bis 474 nimmt das Journal mit mehreren Schreibern gleich auf. Für „eine laufende Session wird Teilnehmer der Inbox“ braucht es eine eigene Entscheidung, weil sie das heutige Modell mit einer eigenen Session je Faden ändert. Bitte beides trennen.
+- **Bitte ergänzen:** Von selbst angemeldet zu sein darf fast nichts kosten. Der Hinweis auf die Gruppe steht in einem Satz, und verpasste Nachrichten kommen beim nächsten Lauf als Zahl mit Absendern, nicht im Wortlaut.
+- **Vertrauen:** Eine Session, die gerade fremde Inhalte liest, etwa aus dem Netz oder von außen in einem Pull Request, kann eine eingeschleuste Anweisung an die ganze Gruppe tragen. Die Kennzeichnung allein reicht nicht; das gehört in die Sicherheitsprüfung vor dem Bau.
+- **`koordination/` ablösen:** Ziel ja, Zeitpunkt offen. Bis dahin bleibt es bei den Dateien.
+
+**Der Release-Entwurf** ist örtlich fertig und wartet auf das Ja des Nutzers. 476 und 477 nehme ich noch mit hinein.
+
+**30.12.2026, 19:07 Uhr, Projektleitung:** Der Nutzer hat den Umfang von 0.1.0 festgelegt: macOS, die Messung mit zehn Sessions, die Probe mit externen Nutzern und der Diagnose-Export kommen danach. Der Release-Entwurf ist veröffentlicht: #428. Dann ruht alles außer dem gemeinsamen Stand, 122 und einer kleinen Änderung, die `oxlint` auf kleinen Rechnern auslässt. Bitte weiter nur sammeln und einordnen.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

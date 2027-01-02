@@ -64,6 +64,36 @@ describe('Native Sessions eines Ordners', () => {
     expect(native.save).not.toHaveBeenCalled()
   })
 
+  it('meldet nur laufende Sessions und unterscheidet den bestätigten Stopp vom Fehlschlag', async () => {
+    const native = work({
+      done: item('/box', 'active'),
+      stuck: item('/box', 'active', true),
+      idle: item('/box'),
+      other: item('/other', 'active')
+    })
+    const outcome = vi.fn()
+    expect(await native.end(inBox, () => true, outcome)).toBe(false)
+    expect(outcome).toHaveBeenCalledTimes(2)
+    expect(outcome).toHaveBeenCalledWith(sid('done'), 'stopped')
+    expect(outcome).toHaveBeenCalledWith(sid('stuck'), 'failed')
+  })
+
+  it('zählt nach Widerruf den ersten Stopp und beginnt keinen weiteren', async () => {
+    const first = item('/box', 'active')
+    const second = item('/box', 'active')
+    let valid = true
+    first.stop.mockImplementationOnce(async () => {
+      valid = false
+      first.snapshot.phase = 'free'
+    })
+    const outcome = vi.fn()
+    expect(await work({ first, second }).end(inBox, () => valid, outcome)).toBe(false)
+    expect(outcome).toHaveBeenCalledExactlyOnceWith(sid('first'), 'stopped')
+    expect(first.close).not.toHaveBeenCalled()
+    expect(second.stop).not.toHaveBeenCalled()
+    expect(second.close).not.toHaveBeenCalled()
+  })
+
   it('schließt mit closeIdle nur freie darin und zählt laufende', async () => {
     const [running, free, other] = [item('/box', 'active'), item('/box/tief'), item('/boxen')]
     const native = work({ running, free, other })

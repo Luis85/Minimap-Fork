@@ -6,6 +6,7 @@ import {
   minimapUninstall,
   nothingLeft,
   nsisGuid,
+  queriedMinimap,
   quietUninstall,
   uninstallEntries,
   uninstallKeyProblems,
@@ -136,4 +137,18 @@ describe('uninstallKeyProblems', () => {
     expect(uninstallKeyProblems(derived, guid)).toEqual([expect.stringContaining(guid)])
     expect(uninstallKeyProblems(undefined, guid)).toEqual([expect.stringContaining(guid)])
   })
+})
+
+it('erkennt nur den fehlenden Zweig auf dem frischen Windows-Runner als leeren Bestand', () => {
+  const missing = {
+    status: 1,
+    stdout: '',
+    stderr: 'ERROR: The system was unable to find the specified registry key or value.'
+  }
+  expect(queriedMinimap(missing)).toBeUndefined()
+  expect(queriedMinimap({ ...missing, status: 0, stdout: output })).toEqual(minimapUninstall(uninstallEntries(output)))
+  expect(() => queriedMinimap({ ...missing, stdout: output })).toThrow()
+  expect(() => queriedMinimap({ ...missing, stderr: missing.stderr + '\r\nAccess denied' })).toThrow()
+  expect(() => queriedMinimap({ ...missing, stderr: 'Access denied' })).toThrow()
+  expect(() => queriedMinimap({ ...missing, error: new Error('reg') })).toThrow('reg')
 })

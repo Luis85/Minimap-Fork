@@ -17,7 +17,7 @@ describe('Ausstehende Verknüpfungen von Ticket und Session', () => {
     ])
     // Für alle Fenster der Umgebung und nach einem Neuladen: dieselbe Liste.
     expect(pendingLinks(env)).toHaveLength(1)
-    expect(forgetLink(env, sid('s1'))).toEqual([])
+    expect(forgetLink(env, { sessionId: sid('s1'), path: '.scratch/a/issues/01-x.md' })).toEqual([])
     expect(pendingLinks(env)).toEqual([])
   })
 
@@ -25,9 +25,9 @@ describe('Ausstehende Verknüpfungen von Ticket und Session', () => {
     const env = environment()
     rememberLink(env, { sessionId: sid('s1'), path: 'a.md' })
     rememberLink(env, { sessionId: sid('s2'), path: 'b.md' })
-    expect(rememberLink(env, { sessionId: sid('s1'), path: 'c.md', stage: 'verify' })).toEqual([
+    expect(rememberLink(env, { sessionId: sid('s1'), path: 'a.md', stage: 'verify' })).toEqual([
       { sessionId: 's2', path: 'b.md' },
-      { sessionId: 's1', path: 'c.md', stage: 'verify' }
+      { sessionId: 's1', path: 'a.md', stage: 'verify' }
     ])
   })
 
@@ -38,13 +38,29 @@ describe('Ausstehende Verknüpfungen von Ticket und Session', () => {
     expect(link).not.toHaveProperty('stage')
   })
 
+  it('behält, dass der Nutzer nur verknüpfen wollte (remote-control/536)', () => {
+    const wish = { sessionId: sid('s1'), path: 'a.md', linked: true as const }
+    expect(rememberLink(environment(), wish)).toEqual([wish])
+  })
+
+  it('merkt sich zu einer Session jedes Ziel einzeln (remote-control/536)', () => {
+    const env = environment()
+    const [first, second] = [
+      { sessionId: sid('s1'), path: 'a.md', stage: 'build' },
+      { sessionId: sid('s1'), path: 'b.md', linked: true as const }
+    ]
+    rememberLink(env, first)
+    expect(rememberLink(env, second)).toEqual([first, second])
+    expect(forgetLink(env, second)).toEqual([first])
+  })
+
   it('trennt die Umgebungen und ignoriert das Vergessen von Unbekanntem', () => {
     const a = environment()
     const b = environment()
     rememberLink(a, { sessionId: sid('s1'), path: 'a.md' })
     expect(pendingLinks(b)).toEqual([])
-    expect(forgetLink(b, sid('s1'))).toEqual([])
-    expect(forgetLink(a, sid('unbekannt'))).toHaveLength(1)
+    expect(forgetLink(b, { sessionId: sid('s1'), path: 'a.md' })).toEqual([])
+    expect(forgetLink(a, { sessionId: sid('unbekannt'), path: 'a.md' })).toHaveLength(1)
   })
 
   it('hält höchstens MAX_PENDING_LINKS; die ältesten fallen weg', () => {

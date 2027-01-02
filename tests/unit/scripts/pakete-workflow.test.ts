@@ -14,6 +14,8 @@ const step = v.object({
   with: v.optional(v.record(v.string(), v.unknown()))
 })
 const job = v.object({
+  concurrency: v.optional(v.unknown()),
+  strategy: v.optional(v.unknown()),
   needs: v.optional(v.union([v.string(), v.array(v.string())])),
   if: v.optional(v.string()),
   uses: v.optional(v.string()),
@@ -47,7 +49,7 @@ describe('Arten des Laufs', () => {
   it('startet nur von Hand, als Test-Build oder Beta-Release, Test-Build als Vorgabe', () => {
     expect(Object.keys(pakete.on)).toEqual(['workflow_dispatch'])
     const { art } = v.parse(choice, pakete.on).workflow_dispatch.inputs
-    expect(art).toEqual({ default: 'Test-Build', options: ['Test-Build', 'Beta-Release'] })
+    expect(art).toEqual({ default: 'Test-Build', options: ['Test-Build', 'Beta-Release', 'Release-Entwurf'] })
   })
 
   it('reicht die Art an ci-version.mjs und prüft nur bei einer Beta, dass der Commit in main liegt', () => {
@@ -100,11 +102,16 @@ describe('Prüfungen je System vor einer Beta (Entscheidungen 23 und 26)', () =>
   } as const
 
   it.each(builds)('%s: wartet nur auf die übergreifenden Prüfungen und die seines Systems', (system) => {
-    expect(needsOf(jobs[system]?.needs)).toEqual(['version', 'pruefungen', ...own[system]])
+    const release = system === 'macos' ? [] : ['release-checks', 'release-e2e']
+    expect(needsOf(jobs[system]?.needs)).toEqual(['version', 'pruefungen', ...own[system], ...release])
     const condition = (jobs[system]?.if ?? '').replaceAll(/\s+/g, ' ')
     const checks = ['pruefungen', ...own[system]].map((job) => `needs.${job}.result == 'success'`).join(' && ')
+    const extra =
+      system === 'macos'
+        ? ''
+        : " || (needs.version.outputs.kind == 'release' && needs.release-checks.result == 'success' && needs.release-e2e.result == 'success')"
     expect(condition).toBe(
-      `!cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' || (${checks}))`
+      `!cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' || (${checks})${extra})`
     )
   })
 
@@ -158,10 +165,10 @@ describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
   const runs = steps.flatMap(({ run }) => (run ? [run] : []))
   const index = (part: string) => runs.findIndex((run) => run.includes(part))
 
-  it('legt nur bei einer Beta nach dem Sammeln an und hängt an allen drei Paket-Jobs', () => {
+  it('verlangt für eine Beta das Sammeln, für den Release-Entwurf beide vollständigen Pakete', () => {
     expect(needsOf(release?.needs)).toEqual(['version', ...builds, 'sammeln'])
     expect(release?.if).toBe(
-      "${{ !cancelled() && needs.version.outputs.kind == 'beta' && needs.sammeln.result == 'success' }}"
+      "!cancelled() && ((needs.version.outputs.kind == 'beta' && needs.sammeln.result == 'success') || (needs.version.outputs.kind == 'release' && needs.windows.result == 'success' && needs.linux.result == 'success'))"
     )
     expect(release?.env).toMatchObject({
       COMMIT: '${{ github.sha }}',
@@ -171,8 +178,15 @@ describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
     })
   })
 
+  it('ordnet Entwürfe derselben Version über alle Branches hinweg ohne laufende Jobs abzubrechen', () => {
+    expect(release?.concurrency).toEqual({
+      group: 'minimap-release-${{ needs.version.outputs.version }}',
+      'cancel-in-progress': false
+    })
+  })
+
   it('bricht vor allem anderen ab, wenn es den Tag gibt, und entscheidet aus allen Releases samt Entwürfen', () => {
-    const check = index('git/ref/tags/v$VERSION')
+    const check = index('git/matching-refs/tags/v$VERSION')
     expect(check).toBeGreaterThanOrEqual(0)
     expect(runs[check]).toContain('gh api "repos/$REPO/releases" --paginate --slurp')
     expect(runs[check]).toContain('release-draft.mjs plan "$RUNNER_TEMP/releases.json" "v$VERSION" "$RUN_ID"')
@@ -186,14 +200,14 @@ describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
 
   it('legt einen neuen Entwurf als Pre-release am Commit an', () => {
     const create = steps.find(({ run }) => run?.startsWith('gh release create'))
-    expect(create?.if).toBe("steps.plan.outputs.mode == 'create'")
+    expect(create?.if).toBe("env.KIND == 'beta' && steps.plan.outputs.mode == 'create'")
     for (const part of ['"v$VERSION"', '--draft', '--prerelease', '--target "$COMMIT"', '--title "$TITLE"'])
       expect(create?.run, part).toContain(part)
   })
 
   it('ergänzt den Entwurf desselben Laufs: alle Dateien ersetzt, Text neu', () => {
     const update = steps.find(({ run }) => run?.includes('gh release upload'))
-    expect(update?.if).toBe("steps.plan.outputs.mode == 'update'")
+    expect(update?.if).toBe("env.KIND == 'beta' && steps.plan.outputs.mode == 'update'")
     expect(update?.run).toContain('gh release upload "v$VERSION" artifacts/release/* --repo "$REPO" --clobber')
     expect(update?.run).toContain('gh release edit "v$VERSION" --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"')
   })
@@ -201,14 +215,15 @@ describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
   it('bescheinigt die Herkunft der vorhandenen Pakete mit einer auf einen Commit festgelegten Action', () => {
     const attest = steps.find(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))
     expect(attest?.uses).toMatch(/@[0-9a-f]{40}$/)
-    expect(attest?.with).toEqual({ 'subject-path': 'artifacts/release/Minimap-*' })
+    expect(attest?.with).toEqual({ 'subject-path': 'artifacts/release/*' })
   })
 
   it('gibt nur diesem Job Schreibrechte', () => {
     expect(pakete.permissions).toEqual({ contents: 'read' })
     expect(release?.permissions).toEqual({ contents: 'write', attestations: 'write', 'id-token': 'write' })
     for (const [name, { permissions }] of Object.entries(jobs))
-      if (name !== 'release') expect(permissions, name).toBeUndefined()
+      if (name === 'release-e2e') expect(permissions).toEqual({ contents: 'read', actions: 'read' })
+      else if (name !== 'release') expect(permissions, name).toBeUndefined()
   })
 })
 
@@ -222,4 +237,49 @@ describe('Sicherheit der Schritte', () => {
   it('setzt keinen Ausdruck in einen run-Schritt, Werte kommen über env', () => {
     for (const { run } of steps) if (run) expect(run).not.toContain('${{')
   })
+})
+
+it('prüft den gewählten Commit und ruft vor beiden Paketen beide Workflows für die Zielsysteme auf', () => {
+  expect(
+    jobs['version']?.steps.some(({ run }) => run?.includes('release-candidate.mjs validate "$SELECTED" "$VERSION"'))
+  ).toBe(true)
+  expect(jobs['release-checks']).toMatchObject({
+    needs: 'version',
+    uses: './.github/workflows/checks.yml',
+    strategy: { 'fail-fast': false, matrix: { teil: ['linux', 'windows'] } },
+    with: { teil: '${{ matrix.teil }}' }
+  })
+  expect(jobs['release-e2e']).toMatchObject({
+    needs: 'version',
+    uses: './.github/workflows/electron-e2e.yml',
+    with: { systeme: 'release' }
+  })
+  const steps = jobs['release']?.steps ?? []
+  const prepared = steps.findIndex(({ run }) => run?.includes('release-candidate.mjs prepare'))
+  const attest = steps.findIndex(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))
+  const plan = steps.findIndex(({ run }) => run?.includes('release-draft.mjs plan'))
+  const draft = steps.findIndex(
+    ({ run, if: when }) => when === "env.KIND == 'release'" && run?.includes('gh release create')
+  )
+  expect(prepared).toBeGreaterThanOrEqual(0)
+  expect(plan).toBeGreaterThan(prepared)
+  expect(steps[plan]?.run).toContain('if [[ "$ref" == "refs/tags/v$VERSION" ]]')
+  expect(steps[plan]?.run).toContain('if [[ "$KIND" == release && "$plan" != mode=create ]]')
+  expect(attest).toBeGreaterThan(plan)
+  expect(draft).toBeGreaterThan(attest)
+  expect(steps[draft]?.run).toContain('--draft --target "$COMMIT"')
+  expect(steps[draft]?.run).toContain('if [[ "$VERSION" == *-* ]]')
+  for (const step of steps) expect(step.run ?? '').not.toMatch(/--verify-tag|git\/refs|git tag|--method POST/)
+})
+
+it('prüft bei Release beide Update-Pakete und vermeidet zusätzliche macOS-Bauten', () => {
+  const e2e = v.parse(workflow, read('electron-e2e.yml')).jobs
+  for (const name of ['windows', 'update']) expect(e2e[name]?.if).toContain("inputs.systeme == 'release'")
+  for (const name of ['macos', 'pruefungen', 'browser']) {
+    expect(e2e[name]?.if).toContain("inputs.systeme == 'alle'")
+    expect(e2e[name]?.if).not.toContain("inputs.systeme == 'release'")
+  }
+  // Linux läuft bei jeder Wahl von `systeme`, die Tests prüft; ausnehmen darf die Bedingung `release` nicht.
+  expect(e2e['linux']?.if).toContain("github.event_name != 'pull_request'")
+  expect(e2e['linux']?.if).not.toMatch(/systeme == |systeme != 'release'/)
 })

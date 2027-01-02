@@ -1,3 +1,4 @@
+/** Startet die GitHub-CLI an festen Orten mit eigener Umgebung und begrenzter Ausgabe. */
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -5,6 +6,7 @@ import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
 import type { PrWatchReason } from '../../../shared/pull-request-watch'
+import { isRecord } from '../../../shared/util/as-object'
 import type { GitHubAsk } from './query'
 /** Ein Aufruf von `gh`; ohne Antwort `undefined`, und `failed` erfährt den Grund, wenn das Programm einen nennt. */
 export type GitHubCall = (
@@ -50,17 +52,67 @@ function cliEnvironment() {
   return env
 }
 
-async function run(path: string, args: string[], signal?: AbortSignal) {
-  const { stdout } = await promisify(execFile)(path, args, {
+export type GhProgram = () => { file: string; before: string[] } | undefined
+
+const installed: GhProgram = () => {
+  const file = executable()
+  return file ? { file, before: [] } : undefined
+}
+
+const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+/** Auch eine Ablehnung gilt nur bei vollständig lesbarer Antwort. */
+function decodeFailure(error: unknown) {
+  if (!isRecord(error)) return
+  // Ein abgeschnittenes UTF-8-Zeichen darf den Grund für den Abbruch nicht verdecken.
+  // Weder stdout noch stderr enthalten dann eine belastbare Antwort.
+  if (error['code'] === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+    error['stdout'] = ''
+    error['stderr'] = ''
+    return
+  }
+  if (Buffer.isBuffer(error['stdout'])) error['stdout'] = strictUtf8.decode(error['stdout'])
+  if (Buffer.isBuffer(error['stderr'])) error['stderr'] = strictUtf8.decode(error['stderr'])
+}
+
+/**
+ * Wirft wie `execFile`. Fehlt das gewählte Programm, gibt es keinen zweiten Suchweg.
+ * Im strengen UTF-8-Modus führen ungültige Bytes zu einem Fehler.
+ */
+export async function runGh(
+  args: string[],
+  signal?: AbortSignal,
+  program: GhProgram = installed,
+  input?: string,
+  decoding: 'utf8' | 'strict-utf8' = 'utf8'
+): Promise<string | undefined> {
+  const selected = program()
+  if (!selected) return
+  const running = promisify(execFile)(selected.file, [...selected.before, ...args], {
     cwd: homedir(),
     windowsHide: true,
     env: cliEnvironment(),
     ...(signal && { signal }),
     timeout: 25000,
     maxBuffer: 2 * 1024 * 1024,
-    encoding: 'utf8'
+    encoding: decoding === 'strict-utf8' ? 'buffer' : 'utf8'
   })
-  return stdout
+  // Schließt gh die Pipe vorzeitig, kann auch nach dem Start noch EPIPE eintreffen.
+  let incomplete = false
+  if (input !== undefined)
+    running.child.stdin
+      ?.on('error', () => {
+        incomplete = true
+      })
+      .end(input)
+  try {
+    const { stdout } = await running
+    if (incomplete) return ''
+    return typeof stdout === 'string' ? stdout : strictUtf8.decode(stdout)
+  } catch (error) {
+    if (decoding === 'strict-utf8') decodeFailure(error)
+    throw error
+  }
 }
 
 /** Authentifizierung und stille Aufträge liefern nur einen Exit-Code, Laufprotokolle reinen Text. */
@@ -79,12 +131,6 @@ export const systemGh: GitHubCall = async (args, signal, failed) => {
     failed?.(told.success ? failureReason(told.output) : 'unavailable')
     return undefined
   }
-}
-
-/** Führt `gh` aus und wirft wie `execFile`; `undefined`, wenn es nicht installiert ist. */
-export async function runGh(args: string[], signal?: AbortSignal): Promise<string | undefined> {
-  const path = executable()
-  return path && run(path, args, signal)
 }
 
 /** Was `execFile` zu einem gescheiterten Aufruf nennt. */

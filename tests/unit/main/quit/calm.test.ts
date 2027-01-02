@@ -17,6 +17,7 @@ function calm() {
     sandboxes: { mayAsk: () => false },
     autopilot: { runs: () => [] as object[], starting: () => 0 },
     workflows: { read: () => ({ value: undefined }) as object },
+    hasProtectedPage: () => false,
     unsaved: async () => false
   }
 }
@@ -72,4 +73,17 @@ it('zählt beendete Läufe und Läufe geschlossener Projekte nicht', async () =>
 it('sieht zuletzt noch einmal nach: Während der Fragen kann ein Chat beginnen', async () => {
   const runningCount = vi.fn(() => 1).mockReturnValueOnce(0)
   expect(await look({ native: { runningCount, outstanding: () => false } })).toBe('chat')
+})
+
+it('wartet auch bei einer geschützten Eingabe auf der Startseite ohne Projekt', async () => {
+  expect(await look({ windows: { environmentPages: () => [] }, hasProtectedPage: () => true })).toBe('unsaved')
+})
+
+it('erkennt eine neue Eingabe während der Rückfragen vor einem stillen Update', async () => {
+  let protectedPage = false
+  const unsaved = async () => {
+    protectedPage = true
+    return false
+  }
+  expect(await look({ unsaved, hasProtectedPage: () => protectedPage })).toBe('unsaved')
 })

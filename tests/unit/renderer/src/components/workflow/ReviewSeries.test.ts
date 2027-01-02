@@ -1,3 +1,5 @@
+import { boardChange } from '@src/shared/workflow/board-change'
+import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { afterEach, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
@@ -15,7 +17,7 @@ import { openBoard, ticket } from './workflow-fixture'
 const a = ticket('02', { stage: 'verify' })
 const b = ticket('03', { stage: 'verify', feature: 'beta' })
 const c = ticket('04', { stage: 'verify' })
-const features = [feature({ epic: 'one' }), feature({ id: 'beta', title: 'Beta', epic: 'two' })]
+const features = [feature({ epic: 'one' }), feature({ id: 'beta', path: '.scratch/beta', title: 'Beta', epic: 'two' })]
 let close: () => void
 afterEach(() => close?.())
 function setup() {
@@ -164,3 +166,123 @@ it('zeigt beim Einzelaufruf des pausierten Serientickets „Prüfung fortsetzen�
   expect(series.running).toBe(true)
   expect(page.get('.series-position').text()).toContain('1 von 2')
 })
+
+async function setupQuickAcceptance() {
+  const { board, series, actions, api, view } = setup()
+  const before = board.snapshot!
+  const accepted = { ...a, status: 'resolved' as const, hash: 'accepted' }
+  const after = { ...before, tickets: [accepted, b, c] }
+  api.streams.stream('board.watch', () => before)
+  useWorkflowBoardStore().follow()
+  await flushPromises()
+  api.answer(workflow.quickAccept, () => ({
+    ticket: accepted,
+    token: crypto.randomUUID(),
+    expiresAt: Date.now() + 15000
+  }))
+  api.answer(workflow.undoQuick, () => ({ ticket: a }))
+  series.start([a, b, c])
+  await flushPromises()
+  return { board, series, actions, api, view, before, after, accepted }
+}
+
+type SeriesState = Awaited<ReturnType<typeof setupQuickAcceptance>>
+
+const updateOrders = ['vor', 'nach', 'vorher andere Änderung', 'nachher andere Änderung'] as const
+
+function boardUpdates({ api, before, after }: SeriesState, when: (typeof updateOrders)[number]) {
+  const unrelated = { ...before, tickets: [a, { ...b, title: 'Neuer Titel' }, c] }
+  const accept = () => api.streams.change('board.watch', boardChange(before, after))
+  const updateB = () => api.streams.change('board.watch', boardChange(before, unrelated))
+  return {
+    beforeUndo() {
+      if (when === 'vor') accept()
+      if (when === 'vorher andere Änderung') updateB()
+    },
+    afterUndo() {
+      if (when === 'nachher andere Änderung') updateB()
+      if (when !== 'vor') accept()
+    }
+  }
+}
+
+async function checkChangesAfterUndo({ api, series, after, accepted }: SeriesState) {
+  // Die nächste Änderung gilt einem anderen Ticket. Die Abnahme steht noch im Strom.
+  const other = { ...after, tickets: [accepted, b, { ...c, status: 'resolved' as const }] }
+  api.streams.change('board.watch', boardChange(after, other))
+  await flushPromises()
+  expect(series.current?.path).toBe(a.path)
+  expect(series.count).toBe(2)
+  const restored = { ...other, tickets: [a, ...other.tickets.slice(1)] }
+  api.streams.change('board.watch', boardChange(other, restored))
+  await flushPromises()
+  expect(series.current?.path).toBe(a.path)
+  expect(series.outcomes).toEqual([])
+  // Eine spätere echte Abnahme mit identischem Inhalt gilt wieder.
+  api.streams.change('board.watch', boardChange(restored, other))
+  await flushPromises()
+  expect(series.current?.path).toBe(b.path)
+  expect(series.count).toBe(1)
+}
+
+it.each(updateOrders)('führt nach Rückgängig zum selben Ticket (Reihenfolge der Meldungen: %s)', async (when) => {
+  const state = await setupQuickAcceptance()
+  const { board, series, actions, view } = state
+  const updates = boardUpdates(state, when)
+  const quick = () =>
+    actions.quick({ path: a.path, hash: a.hash, worktree: '/wt', head: 'b'.repeat(40), runs: ['ok'] }, '')
+  expect(await quick()).toBe(true)
+  updates.beforeUndo()
+  await flushPromises()
+  expect(series.current?.path).toBe(b.path)
+  expect(series.outcomes).toHaveLength(1)
+  expect(await actions.undoQuick()).toBe(true)
+  await flushPromises()
+  updates.afterUndo()
+  await flushPromises()
+  expect(view.view).toEqual({ kind: 'review', path: a.path })
+  expect(series.current?.path).toBe(a.path)
+  expect(series.count).toBe(3)
+  expect(series.outcomes).toEqual([])
+  expect(board.reviewTickets).toContainEqual(a)
+  await checkChangesAfterUndo(state)
+})
+
+it.each(['vor', 'nach'])(
+  'beachtet eine neue fremde Abnahme, wenn das Board die Rücknahme %s der Antwort als einzige Änderung meldet',
+  async (when) => {
+    const { board, series, actions, api } = setup()
+    const before = board.snapshot!
+    const accepted = { ...a, status: 'resolved', hash: 'accepted' }
+    api.streams.stream('board.watch', () => before)
+    useWorkflowBoardStore().follow()
+    await flushPromises()
+    api.answer(workflow.quickAccept, () => ({
+      ticket: accepted,
+      token: crypto.randomUUID(),
+      expiresAt: Date.now() + 15000
+    }))
+    const confirm = () => {
+      const change = boardChange(before, before)
+      change.tickets.changed = [{ ...a }]
+      api.streams.change('board.watch', change)
+    }
+    api.answer(workflow.undoQuick, () => {
+      if (when === 'vor') confirm()
+      return { ticket: a }
+    })
+    series.start([a, b])
+    await flushPromises()
+    await actions.quick({ path: a.path, hash: a.hash, worktree: '/wt', head: 'b'.repeat(40), runs: ['ok'] }, '')
+    await flushPromises()
+    expect(await actions.undoQuick()).toBe(true)
+    if (when === 'nach') confirm()
+    await flushPromises()
+    expect(series.current?.path).toBe(a.path)
+    api.streams.change('board.watch', boardChange(before, { ...before, tickets: [accepted, b, c] }))
+    await flushPromises()
+    expect(series.current?.path).toBe(b.path)
+    expect(series.count).toBe(1)
+    expect(series.outcomes).toEqual([])
+  }
+)

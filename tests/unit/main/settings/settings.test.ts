@@ -37,6 +37,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     // Schlüssel, die jünger sind als die Datei, haben ihre Vorgabe.
     expect(fresh().all()).toEqual({
       ...stored,
+      updateAutomatically: true,
+      updatePrereleases: false,
       gitBar: {},
       projectMapView: {},
       requirementsImport: {},

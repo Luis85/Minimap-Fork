@@ -361,6 +361,7 @@ export function directory(
     }),
     abouts: remoteAbouts({
       ...{ sources, targetOf, chatAt, chatsOf, links, sessions, current, now, named: named.ticket },
+      agents: { projects, remote, owners, knownId },
       pagesOf: async ({ environment, session }) =>
         (await pages.ofChat(environment, session.id)).flatMap(({ page }) => (page.gone ? [] : [page])),
       workOf
@@ -412,10 +413,7 @@ export function directory(
     known: list,
     answerHold: holdsAnswer({ sessions, remote, isHeld: pullSessions.isHeld, current }),
     dispose() {
-      projectsChanged.dispose()
-      waiting.dispose()
-      wakes.dispose()
-      finder.dispose()
+      for (const part of [projectsChanged, waiting, wakes, finder]) part.dispose()
     }
   }
 }

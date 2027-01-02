@@ -21,13 +21,19 @@ async function stands(parts: Parts, folder: AbsolutePath, tickets: string, { kin
   return kind === 'feature' || found.some(({ name }) => name.startsWith(`${number}-`) && name.endsWith('.md'))
 }
 
+/** Je Ziel, ob einer der Worktrees es hat. */
 export async function onlyInWorktree(
   parts: Parts,
   folders: readonly AbsolutePath[],
   tickets: string,
-  target: LinkRef
-): Promise<boolean> {
-  if (!['ticket', 'feature', 'epic'].includes(target.kind)) return false
-  for (const folder of folders) if (await stands(parts, folder, tickets, target)) return true
-  return false
+  targets: readonly LinkRef[]
+): Promise<boolean[]> {
+  const found: boolean[] = []
+  for (const target of targets) {
+    let there = false
+    if (['ticket', 'feature', 'epic'].includes(target.kind))
+      for (const folder of folders) there ||= await stands(parts, folder, tickets, target)
+    found.push(there)
+  }
+  return found
 }

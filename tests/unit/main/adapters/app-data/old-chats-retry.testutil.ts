@@ -1,0 +1,73 @@
+/** remote-control/490: Nach dem Löschen von A liest die frühere App auch die letzte Runde von B. */
+import * as fs from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, expect, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { idOf } from '@src/main/adapters/app-data/chat-text'
+import { dropOldChats } from '@src/main/adapters/app-data/old-chats'
+import { markOf, withTail } from '@src/main/adapters/app-data/native-history-tail'
+import { chat } from './native-history.testutil'
+
+export { fs }
+
+vi.mock('node:fs', async (original) => {
+  const actual = await original<typeof import('node:fs')>()
+  return { ...actual, renameSync: vi.fn(actual.renameSync), writeFileSync: vi.fn(actual.writeFileSync) }
+})
+
+export const actual = await vi.importActual<typeof import('node:fs')>('node:fs')
+let folder: string | undefined
+afterEach(() => {
+  vi.mocked(fs.renameSync).mockReset().mockImplementation(actual.renameSync)
+  vi.mocked(fs.writeFileSync).mockClear()
+  if (folder) fs.rmSync(folder, { recursive: true, force: true })
+  folder = undefined
+})
+
+export function example(version = 1) {
+  folder = fs.mkdtempSync(join(tmpdir(), 'minimap-chat-retry-'))
+  const directory = folder
+  const files = {
+    whole: join(directory, APP_FILES.nativeSessions),
+    tail: join(directory, APP_FILES.nativeSessionsTail)
+  }
+  const gone = chat(0, 1)
+  const kept = chat(1, 1)
+  const newer = chat(1, 2)
+  const entries = [gone, kept]
+  const { conversation } = newer
+  const entry = { ...newer, conversation: { ...conversation, history: conversation.history.slice(1) } }
+  const end = { format: 1, base: markOf(entries), entries: [{ from: 1, entry }] }
+  fs.writeFileSync(files.whole, JSON.stringify({ version: 1, format: 1, entries }))
+  fs.writeFileSync(files.tail, JSON.stringify({ version, ...end }))
+  const drop = () => dropOldChats({ files, ids: [idOf(gone)], retryBusy: false })
+  const read = () => [fs.readFileSync(files.whole, 'utf8'), fs.readFileSync(files.tail, 'utf8')] as const
+  const joined = () => {
+    const data = createAppData((name) => join(directory, name))
+    const whole = data.read(APP_FILES.nativeSessions)
+    const tail = data.read(APP_FILES.nativeSessionsTail)
+    if (!whole.ok || !tail.ok) throw new Error('Bestand nicht lesbar')
+    return withTail(whole.value, tail.value)
+  }
+  return { files, drop, read, joined, gone, newer, directory }
+}
+
+export function interrupted(before: 'whole' | 'tail') {
+  const state = example()
+  const original = state.read()
+  vi.mocked(fs.renameSync).mockImplementation((from, to) => {
+    if (to === state.files[before]) throw Object.assign(new Error('Datei belegt'), { code: 'EBUSY' })
+    actual.renameSync(from, to)
+  })
+  expect(state.drop()).toBe(false)
+  vi.mocked(fs.renameSync).mockImplementation(actual.renameSync)
+  const name = fs.readdirSync(state.directory).find((file) => file.endsWith('.pending'))
+  if (!name) throw new Error('Marke fehlt')
+  const marker = join(state.directory, name)
+  expect(fs.readFileSync(marker, 'utf8')).toBe('')
+  if (before === 'whole') expect(state.read()).toEqual(original)
+  else expect(state.read()[0]).not.toBe(original[0])
+  return { ...state, marker }
+}

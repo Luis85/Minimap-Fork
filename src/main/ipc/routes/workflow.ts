@@ -51,8 +51,8 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     pendingLinks: (_input, sender) => pendingLinks(environmentPathOf(sender)),
     rememberLink: (link, sender) =>
       publishLinks(parts, environmentPathOf(sender), rememberLink(environmentPathOf(sender), link)),
-    forgetLink: ({ sessionId }, sender) =>
-      publishLinks(parts, environmentPathOf(sender), forgetLink(environmentPathOf(sender), sessionId)),
+    forgetLink: (link, sender) =>
+      publishLinks(parts, environmentPathOf(sender), forgetLink(environmentPathOf(sender), link)),
     closedForAgents: (ticket, sender) => closedTicketPart(parts.board.state, files, environmentPathOf(sender), ticket)
   })
 }

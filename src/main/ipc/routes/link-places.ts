@@ -1,8 +1,8 @@
 /** Die Ablagen der Verknüpfungen eines Chats (remote-control/238), zusammengesetzt aus Board, Epics, Pull Requests, Git und Arbeitsständen. */
 import type { AbsolutePath } from '../../../shared/brands'
 import type { ImplOf } from '../../../shared/capabilities'
-import { onlyMarked, sameLink, type LinkKind } from '../../../shared/sessions/chat-links'
-import type { LinkFailure, LinkPlaces, LinkTarget } from '../../ports/chat-links'
+import { onBoard, onlyMarked, sameLink, type LinkKind, type LinkRef } from '../../../shared/sessions/chat-links'
+import type { LinkFailure, LinkOutcomes, LinkPlaces, LinkTarget } from '../../ports/chat-links'
 import { agentView } from '../../ports/data-folder'
 import {
   boardSource,
@@ -24,7 +24,18 @@ export type PlaceParts = Pick<BoardFeaturesParts, 'boardConfig' | 'files' | 'pat
   ContextPlaceParts
 type PullLinks = Pick<ImplOf<'pull-request-sessions', 'main'>, 'known' | 'link' | 'unlink'>
 
+type PlaceChanges<T> = Record<
+  'board' | 'pull-request' | 'epic' | 'work-context',
+  (own: readonly T[]) => Promise<LinkOutcomes>
+>
+
 const unless = (saved: boolean): LinkFailure | undefined => (saved ? undefined : 'unavailable')
+
+async function inTurn<T>(all: readonly T[], change: (one: T) => Promise<boolean>): Promise<LinkOutcomes> {
+  const outcomes: (LinkFailure | undefined)[] = []
+  for (const one of all) outcomes.push(unless(await change(one)))
+  return outcomes
+}
 
 /** Agent und Handy sehen den Datenordner der App nicht: Ein Ziel darin gibt es für sie nicht (agenten-zugriff/65). */
 export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined): LinkPlaces {
@@ -43,19 +54,33 @@ export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined):
     ...(state !== 'open' && { state }),
     sessions
   })
-  async function changePull(
+  /** Ändert die Pull Requests nacheinander; welche es gibt, liest es einmal. */
+  async function changePulls(
     root: AbsolutePath,
-    id: string,
+    targets: readonly LinkRef[],
     change: (offer: PullLinks, id: string) => Promise<{ value: true } | { reason: string }>
-  ): Promise<LinkFailure | undefined> {
+  ): Promise<LinkOutcomes> {
     const offer = pulls()
-    const pull = (await knownPulls(root))?.find(
-      (one) => (one.number === undefined ? one.id : String(one.number)) === id
-    )
-    if (!offer || !pull) return 'unavailable'
-    const changed = await change(offer, pull.id)
-    if ('value' in changed) return undefined
-    return changed.reason === 'busy' || changed.reason === 'conflict' ? changed.reason : 'unavailable'
+    const known = (await knownPulls(root)) ?? []
+    const outcomes: (LinkFailure | undefined)[] = []
+    for (const target of targets) {
+      const pull = known.find((one) => pullTarget(one).id === target.id)
+      const changed = offer && pull ? await change(offer, pull.id) : { reason: 'unavailable' }
+      if ('value' in changed) outcomes.push(undefined)
+      else outcomes.push(changed.reason === 'busy' || changed.reason === 'conflict' ? changed.reason : 'unavailable')
+    }
+    return outcomes
+  }
+  /** Teilt die Ziele nach ihrer Ablage auf; jede bekommt ihre in einem Zug, und jedes Ziel behält seinen Platz. */
+  async function eachPlace<T extends LinkRef>(targets: readonly T[], by: PlaceChanges<T>): Promise<LinkOutcomes> {
+    const outcomes = new Map<T, LinkFailure | undefined>()
+    for (const place of ['board', 'pull-request', 'epic', 'work-context'] as const) {
+      const own = targets.filter(({ kind }) => (onBoard(kind) ? 'board' : kind) === place)
+      if (!own.length) continue
+      const done = await by[place](own)
+      own.forEach((target, at) => outcomes.set(target, done[at]))
+    }
+    return targets.map((target) => outcomes.get(target))
   }
   /** Das Board zum Schreiben, gelesen wie es in den Dateien steht. */
   async function boardOf(root: AbsolutePath) {
@@ -113,26 +138,25 @@ export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined):
       )
       return targets.find((one) => sameLink(one, { kind: 'ticket', id }))?.sessions ?? []
     },
-    async onlyInWorktree(root, target) {
+    async onlyInWorktree(root, targets) {
       const { root: tickets } = await workflowConfigOf(parts, root)
-      return onlyInWorktree(parts, await git.folders(root), tickets, target)
+      return onlyInWorktree(parts, await git.folders(root), tickets, targets)
     },
-    async link(root, target, chat) {
-      if (onlyMarked(target.kind)) return undefined
-      if (target.kind === 'work-context') return unless(await contexts.link(root, target.id, chat))
-      const session = chat.sessionId
-      if (target.kind === 'epic') return unless(epics.link(root, target.id, session).kind === 'saved')
-      if (target.kind === 'pull-request')
-        return changePull(root, target.id, (offer, id) => offer.link({ root, id, session }))
-      return unless(linkOnBoard(...(await boardOf(root)), target, session))
-    },
-    async unlink(root, target, sessions) {
-      if (onlyMarked(target.kind)) return undefined
-      if (target.kind === 'work-context') return unless(await contexts.unlink(root, target.id, sessions))
-      if (target.kind === 'epic') return unless(epics.unlink(root, target.id, sessions).kind === 'saved')
-      if (target.kind === 'pull-request')
-        return changePull(root, target.id, (offer, id) => offer.unlink({ root, id, sessions: [...sessions] }))
-      return unless(await unlinkOnBoard(...(await boardOf(root)), target, sessions))
-    }
+    link: (root, wishes, chat) =>
+      eachPlace(wishes, {
+        board: async (own) => linkOnBoard(...(await boardOf(root)), own, chat.sessionId).map(unless),
+        'pull-request': (own) =>
+          changePulls(root, own, (offer, id) => offer.link({ root, id, session: chat.sessionId })),
+        epic: async (own) => own.map(({ id }) => unless(epics.link(root, id, chat.sessionId).kind === 'saved')),
+        'work-context': (own) => inTurn(own, ({ id }) => contexts.link(root, id, chat))
+      }),
+    unlink: (root, targets, sessions) =>
+      eachPlace(targets, {
+        board: async (own) => (await unlinkOnBoard(...(await boardOf(root)), own, sessions)).map(unless),
+        'pull-request': (own) =>
+          changePulls(root, own, (offer, id) => offer.unlink({ root, id, sessions: [...sessions] })),
+        epic: async (own) => own.map(({ id }) => unless(epics.unlink(root, id, sessions).kind === 'saved')),
+        'work-context': (own) => inTurn(own, ({ id }) => contexts.unlink(root, id, sessions))
+      })
   }
 }

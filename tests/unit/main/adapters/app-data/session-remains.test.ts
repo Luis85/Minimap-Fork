@@ -47,6 +47,10 @@ const STORED = {
   chatOrder: { order: [row(GONE), row(KEPT)] },
   nativeOwnerOptions: { format: 1, sessions: both({ turn: null, options }) },
   nativeAllowedBy: { format: 1, sessions: both('geraet') },
+  nativeCommandReceipts: {
+    format: 1,
+    sessions: both([{ commandId: 'eins', submittedAt: 123, digest: 'c'.repeat(64) }])
+  },
   nativeAutomations: { format: 1, jobs: [job(GONE, JOBS[0]), job(KEPT, JOBS[1])] }
 } as const
 const files = (without: readonly (keyof typeof STORED)[] = []) =>
@@ -75,6 +79,10 @@ describe('Mit dem gelöschten Chat', () => {
     expect(text(memory)).not.toContain(GONE)
     for (const name of Object.keys(STORED) as (keyof typeof STORED)[])
       expect(JSON.stringify(memory.files.get(APP_FILES[name])), name).toContain(KEPT)
+    expect(memory.files.get(APP_FILES.nativeCommandReceipts)).toEqual({
+      format: 1,
+      sessions: { [KEPT]: [{ commandId: 'eins', submittedAt: 123, digest: 'c'.repeat(64) }] }
+    })
     expect(memory.files.get(APP_FILES.nativeAllowedBy)).toEqual({ format: 1, sessions: { [KEPT]: 'geraet' } })
   })
 

@@ -5,6 +5,7 @@
 import './impact'
 import './profile'
 import { azurePortsE2E } from './azure-cli'
+import { feedbackE2E } from './feedback-cli'
 import { observableBrowserHost } from './browser-host'
 import { emptyProviders } from './empty-provider'
 import { isolatedRemote } from './remote-host'
@@ -79,13 +80,19 @@ else
     {
       ...parts,
       native,
+      github: { ...parts.github, feedback: feedbackE2E },
       profile: (file, log, paths) =>
         parts.profile(
           (...path) =>
             isolated &&
-            ['native-chats', 'native-sessions.json', 'native-sessions-tail.json', 'layouts.json'].includes(
-              path[0] ?? ''
-            )
+            [
+              'native-chats',
+              'native-sessions.json',
+              'native-sessions-tail.json',
+              'native-owner-options.json',
+              'native-command-receipts.json',
+              'layouts.json'
+            ].includes(path[0] ?? '')
               ? file(isolated + path[0])
               : file(...path),
           log,

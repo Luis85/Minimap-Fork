@@ -39,7 +39,7 @@ export function scopeOutput(text) {
  * Label `alle-systeme`.
  */
 const PLATFORM = [
-  /^electron-builder\.yml$/,
+  /^electron-builder(?:\.local)?\.yml$/,
   /^native\//,
   /^scripts\/(native|package)\//,
   /^src\/main\/adapters\/(node-pty|platform)\//,

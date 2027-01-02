@@ -19,3 +19,7 @@ Ursache offen. Es kann an der Last auf dem Runner liegen oder daran, dass unter 
 - [ ] Liegt es am Test, wartet er auf einen beobachtbaren Zustand; die Frist wird nicht verlängert.
 
 ## Comments
+
+2026-12-29: Zum zweiten Mal rot, gleiche Stelle: Lauf 52633098176 im Fork, Commit `e4fecf1c9a`, „Windows / Electron (1/3)“. `terminal.exitCode` blieb nach `terminal.close()` 30 Sekunden leer; einzeln mit Trace wiederholt grün (6,7 s). Die Ursache ist weiter offen.
+
+Verdacht nach dem Lesen von `node-pty` 1.x (`windowsTerminal.js`, `windowsPtyAgent.js`), nicht nachgestellt: Nach `kill()` hängt die Meldung `exit` unter Windows am Schließen der Leitung und nicht am Prozess. Der Test fragt jetzt nach dem Prozess der CLI selbst; die Frist bleibt 30 Sekunden. Bleibt er wieder rot, lief der Prozess wirklich weiter, und der Fehler liegt in der App.

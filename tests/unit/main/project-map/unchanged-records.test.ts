@@ -85,3 +85,13 @@ it('jedes Lesen der Karte trägt in der Aufzeichnung einen Namen', async () => {
   await map.next()
   expect(names).toEqual(['project-map.read'])
 })
+
+it('ein Durchgang gilt erst mit seinem ausgelieferten Bild als abgewartet, auch auf einem langsamen Rechner', async () => {
+  const { files, change } = setup()
+  const map = await followedMap(files, trees, undefined, 60)
+  onTestFinished(map.stop)
+  await map.next()
+  await change(trees['feature/pr-b'], 'pr-b')
+  await map.next()
+  expect(map.shown()).toContain('Neu')
+})

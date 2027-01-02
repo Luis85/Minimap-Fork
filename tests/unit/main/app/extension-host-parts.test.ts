@@ -8,7 +8,9 @@ import { createContributedOperations } from '@src/main/agent-api'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
-import { fakeConnection } from '@tests/fakes/connection'
+import { app } from '@src/shared/contract/app'
+import { useLanguage } from '@src/shared/i18n/current'
+import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { EXTENSION_API_CALLS } from '@src/shared/extension-api/base-calls'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { probeManifest } from '@tests/support/user-probe'
@@ -33,6 +35,9 @@ function built(
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
   const relaunch = vi.fn()
   const quit = vi.fn()
+  const isAsking = vi.fn(() => false)
+  const isQuitting = vi.fn(() => false)
+  const page = fakePage(7)
   const parts: ExtensionHostAppParts = {
     ipc: { start, onConnection: vi.fn() } as unknown as ExtensionHostAppParts['ipc'],
     safeMode: false,
@@ -89,7 +94,10 @@ function built(
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
-    registry: { environmentPages: () => open.map((path) => ({ environment: { path } })) as never },
+    registry: {
+      focusedPage: () => page,
+      environmentPages: () => open.map((path) => ({ environment: { path } })) as never
+    },
     userExtensions,
     settings: {
       get: ((key: string) => (key === 'pluginSwitches' ? switchesOff(switchList.off) : [])) as never,
@@ -108,7 +116,7 @@ function built(
     broadcast: vi.fn(),
     localEvents: local,
     log: { error: vi.fn(), info: vi.fn() },
-    quit: () => ({ request: quit }),
+    quit: () => ({ request: quit, isAsking, isQuitting }),
     mcpEndpoint: { mount }
   })
   return {
@@ -118,6 +126,9 @@ function built(
     start,
     relaunch,
     quit,
+    isAsking,
+    isQuitting,
+    page,
     development,
     register,
     events,
@@ -221,10 +232,46 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await made.shutdown()
     expect(relaunch).not.toHaveBeenCalled()
     made.host.restart(true)
+    made.host.restart(false) // Eine zweite Anforderung darf den gefragten Modus nicht überschreiben.
     expect(quit).toHaveBeenCalledTimes(1)
     expect(relaunch).not.toHaveBeenCalled()
     await made.shutdown()
     expect(relaunch).toHaveBeenCalledWith(true)
+  })
+
+  it.each(['Neustart', 'Rückfrage', 'Beenden'])(
+    'erklärt bei laufendem Vorgang (%s) im Fenster, warum der abgesicherte Start ausbleibt',
+    async (state) => {
+      const { made, page, quit, isAsking, isQuitting, relaunch } = built()
+      if (state === 'Neustart') made.host.restart(false)
+      if (state === 'Rückfrage') isAsking.mockReturnValue(true)
+      if (state === 'Beenden') isQuitting.mockReturnValue(true)
+      made.host.restart(true)
+      expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
+        message:
+          state === 'Beenden'
+            ? 'Minimap wird gerade beendet.'
+            : 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.',
+        calm: true
+      })
+      expect(quit).toHaveBeenCalledTimes(state === 'Neustart' ? 1 : 0)
+      await made.shutdown()
+      if (state === 'Neustart') expect(relaunch).toHaveBeenCalledExactlyOnceWith(false)
+      else expect(relaunch).not.toHaveBeenCalled()
+    }
+  )
+
+  it('bietet nach beschlossenem Neustart auch auf Englisch keinen Abbruch an', ({ onTestFinished }) => {
+    const { made, page, isQuitting } = built()
+    useLanguage('en')
+    onTestFinished(() => useLanguage('de'))
+    made.host.restart(false)
+    isQuitting.mockReturnValue(true)
+    made.host.restart(true)
+    expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
+      message: 'Minimap is quitting.',
+      calm: true
+    })
   })
 
   it('bricht die Rückfrage das Beenden ab, ist der Neustart nicht mehr vorgemerkt', async () => {
