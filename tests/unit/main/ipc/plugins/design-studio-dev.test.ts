@@ -1,5 +1,12 @@
 /** Die Route des Dev-Browsers (agent-driven-interactions/61): Antwort des Fensters und Einstieg des Nutzers. */
-import { describe, expect, it, vi } from 'vitest'
+import { createAgentApiGate } from '@src/main/agent-api'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { studioCallOperations } from '@src/shared/plugins/design-studio/operations'
+import { testStudioCalls } from '@tests/fakes/studio-calls'
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { routeStudioDev } from '@src/main/ipc/plugins/design-studio/studio-dev'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { AbsolutePath } from '@src/shared/brands'
@@ -14,19 +21,41 @@ const target = { prototypeId: 'pr-01m9fht620fjwa6c2v', source: { kind: 'file' as
 
 function setUp(environment: AbsolutePath | undefined) {
   const shown = vi.fn()
-  const sessionTarget = vi.fn(async () => target)
+  const sessionsOf = vi.fn(async () => [])
+  const studioProfile = jsonStudio(memoryAppData().appData)
+  studioProfile.assignments.assign(env, target.prototypeId, session)
+  const files = memoryFiles({
+    ['.minimap/studio/prototypes/' + target.prototypeId + '.json']: JSON.stringify({
+      schema_version: 1,
+      id: target.prototypeId,
+      name: 'Demo',
+      created_at: '2026-12-10T08:41:12Z',
+      source: target.source
+    })
+  })
   const adopt = vi.fn(async () => ({ reason: 'changed' as const }))
   const harness = routeHarness<Page>((router) => {
-    const resultWay = () => ({ kind: 'file' as const, reason: 'not-studio-started' as const })
-    routeStudioDev(
-      router,
-      () => ({ devViews: { shown }, devSources: { sessionTarget }, resultWay, checks: { adopt } }),
-      {
-        environmentOf: () => (environment ? ({ path: environment } as never) : null)
-      }
-    )
+    const scopes = createConnectionScopes(vi.fn())
+    onTestFinished(() => scopes.dispose())
+    const { scopeOf } = scopes
+    const handlers = testStudioCalls({
+      files,
+      studioProfile,
+      sessionsOf,
+      scopeOf
+    })
+    const gate = createAgentApiGate({
+      operations: studioCallOperations,
+      handlers,
+      access: { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
+    })
+    routeStudioDev(router, () => ({ devViews: { shown }, checks: { adopt } }), {
+      gate: gate.forWindow,
+      scopeOf,
+      registry: { environmentOf: () => (environment ? { path: environment, name: environment } : null) }
+    })
   })
-  return { harness, shown, sessionTarget, adopt }
+  return { harness, shown, sessionsOf, adopt }
 }
 
 describe('Route studio-dev (agent-driven-interactions/61)', () => {
@@ -37,10 +66,10 @@ describe('Route studio-dev (agent-driven-interactions/61)', () => {
       ...target,
       via: { kind: 'file', reason: 'not-studio-started' }
     })
-    expect(open.sessionTarget).toHaveBeenCalledWith(env, session)
+    expect(open.sessionsOf).toHaveBeenCalledWith(env)
     const none = setUp(undefined)
     expect(await none.harness.call(studioDev.target, { session }, page)).toEqual({ reason: 'no-environment' })
-    expect(none.sessionTarget).not.toHaveBeenCalled()
+    expect(none.sessionsOf).not.toHaveBeenCalled()
   })
 
   it('gibt die Antwort des Fensters mit dem Absender weiter; eine fremde Ansicht-Kennung wird abgewiesen', async () => {
