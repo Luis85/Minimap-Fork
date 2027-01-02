@@ -16,7 +16,7 @@ const turn = () => new Promise((resolve) => setImmediate(resolve))
 /** Eine Datei im Speicher, deren Sichern nebenher erst endet, wenn der Test die Platte freigibt. */
 function setup() {
   let content: Record<string, unknown> | undefined
-  let waiting: (() => void)[] = []
+  const waiting: (() => void)[] = []
   const write = (next: Record<string, unknown> | undefined): StoredWrite => {
     if (!next) return { ok: false, reason: 'unchanged' }
     content = structuredClone(next)
