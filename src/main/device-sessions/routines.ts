@@ -140,7 +140,7 @@ export function createRoutines(parts: Parts) {
   function recordStart(rows: StoredRoutine[], row: StoredRoutine, run: RoutineRun, day?: string, receipt?: Receipt) {
     const previous = row.runs
     const previousDay = row.day
-    const retryAt = row.retryAt
+    const { retryAt, retryMinutes } = row
     if (day) {
       if (row.day !== day) delete row.retryMinutes
       row.day = day
@@ -155,6 +155,7 @@ export function createRoutines(parts: Parts) {
       // Bei einem weiteren Treffer im selben Takt keinen ungestarteten Lauf mitschreiben.
       row.runs = previous
       if (retryAt !== undefined) row.retryAt = retryAt
+      if (retryMinutes !== undefined) row.retryMinutes = retryMinutes
       if (previousDay) row.day = previousDay
       else delete row.day
       return false
@@ -304,6 +305,8 @@ export function createRoutines(parts: Parts) {
   }
   function schedule(rows: StoredRoutine[], row: StoredRoutine, day: string, time: string, now: number) {
     if (row.day === day && row.retryAt !== undefined) {
+      // Auch bei einem Schreibfehler der Wiederherstellung ist der vorige Ausgang ungewiss.
+      if (row.runs[0]?.status === 'running') return
       if (now >= row.retryAt && time >= row.config.time && !active.has(row.id)) start(rows, row, 'daily', '', day)
       return
     }

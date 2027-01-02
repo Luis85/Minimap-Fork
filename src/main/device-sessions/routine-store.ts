@@ -69,6 +69,9 @@ export function routineStore(file: ProfileDocument, changed: () => void) {
     for (const row of rows) {
       const run = row.runs[0]
       if (run?.status !== 'running') continue
+      // Ein manueller Lauf kann bereits erfolgreich gewesen sein. Den offenen Tagesversuch nicht nachholen.
+      delete row.retryAt
+      delete row.retryMinutes
       run.status = 'interrupted'
       run.ended = Date.now()
       row.lastFinished = run.ended
