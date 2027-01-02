@@ -25,6 +25,16 @@ interface ResolvedEntry<T extends ScopeTicket = Ticket> extends ScopeEntry {
   readonly tickets: readonly T[]
 }
 
+/**
+ * Findet ein Ticket unter `<bereich>/NN`. Wie bei `Blocked by`: Tragen zwei Dateien dieselbe Nummer, gilt die erste. Für
+ * mehrere Einträge einmal geordnet: Ein großer Umfang gegen ein großes Board wären sonst Millionen Vergleiche.
+ */
+function ticketFinder<T extends ScopeTicket>(tickets: readonly T[], wanted: number): (id: string) => T | undefined {
+  if (wanted < 2) return (id) => tickets.find((ticket) => ticketEntry(ticket).id === id)
+  const byId = new Map(tickets.toReversed().map((ticket) => [ticketEntry(ticket).id, ticket]))
+  return (id) => byId.get(id)
+}
+
 /** Löst die Einträge in ihrer Reihenfolge auf; ein Epic umfasst die Features mit `epic: "<id>"` in ihrer `spec.md`. */
 export function resolveEntries<T extends ScopeTicket>(
   entries: readonly ScopeEntry[],
@@ -32,13 +42,10 @@ export function resolveEntries<T extends ScopeTicket>(
 ): ResolvedEntry<T>[] {
   const ticketsIn = (features: ReadonlySet<string>): T[] =>
     board.tickets.filter((ticket) => features.has(ticket.feature))
+  const ticketOf = ticketFinder(board.tickets, entries.length)
   return entries.map(({ kind, id }) => {
     if (kind === 'ticket') {
-      // Wie bei `Blocked by`: Tragen zwei Dateien dieselbe Nummer, gilt die erste. Geteilt wird die Kennung nur einmal:
-      // Ein großer Umfang gegen ein großes Board sind Millionen Vergleiche.
-      const slash = id.lastIndexOf('/')
-      const [feature, number] = [id.slice(0, slash), id.slice(slash + 1)]
-      const ticket = board.tickets.find((one) => one.number === number && one.feature === feature)
+      const ticket = ticketOf(id)
       return { kind, id, found: !!ticket, tickets: ticket ? [ticket] : [] }
     }
     const members = board.features.filter((feature) => (kind === 'epic' ? feature.epic : feature.id) === id)
@@ -121,7 +128,14 @@ export function releaseProgress(
   board: ReleaseBoard<ScopeTicket>
 ): (TicketProgress & { readonly missing: number }) | ShippedProgress {
   if (release.status === 'released') return { shipped: new Set(release.shipped).size }
-  const entries = resolveEntries(release.scope, board)
+  return scopeProgress(resolveEntries(release.scope, board), board)
+}
+
+/** Der Fortschritt über einen schon aufgelösten Umfang. */
+export function scopeProgress(
+  entries: readonly ResolvedEntry<ScopeTicket>[],
+  board: Pick<ReleaseBoard, 'features'>
+): TicketProgress & { readonly missing: number } {
   return { ...countProgress(ticketsOf(entries), board), missing: entries.filter(({ found }) => !found).length }
 }
 

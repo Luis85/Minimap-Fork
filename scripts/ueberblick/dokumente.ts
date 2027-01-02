@@ -133,6 +133,7 @@ interface Bestand {
 
 const FEHLER: Record<UndertakingProblem['kind'], (value: string) => string> = {
   'title-missing': () => 'ohne Titel',
+  'title-repeated': () => 'Titel steht schon weiter oben',
   'why-missing': () => 'ohne „Warum“',
   'done-when-missing': () => 'ohne „Fertig, wenn“',
   'decision-unreadable': (value) => `„Entschieden“ braucht Tag und Konto wie „2026-12-24 · name“: ${value}`,

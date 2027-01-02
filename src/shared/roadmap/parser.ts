@@ -33,7 +33,11 @@ export type Reference =
 
 /** Ein Vorhaben, wie es dasteht; ein Feld ohne Angabe ist leer, geraten wird nichts. */
 export interface Undertaking {
+  /** Aus dem Titel, im Dokument eindeutig und unabhängig vom Platz: bei gleichem Titel bekommt das zweite ein `-2`. */
+  id: string
   title: string
+  /** Ein Vorhaben weiter oben heißt schon so; ein Pull Request fände nur jenes. */
+  repeated: boolean
   horizon: Horizon
   why: string
   doneWhen: string
@@ -56,7 +60,7 @@ export interface Roadmap {
 function referenceOf(text: string): Reference {
   if (text === 'alle') return { kind: 'all' }
   if (text === 'bugs') return { kind: 'bugs' }
-  const pullRequest = /^#(\d+)$/.exec(text)
+  const pullRequest = /^#(\d{1,9})$/.exec(text)
   if (pullRequest) return { kind: 'pull-request', number: Number(pullRequest[1]) }
   const [, kind, id] = /^(epic|ohne):(.+)$/.exec(text) ?? []
   return kind && id ? { kind: kind === 'epic' ? 'epic' : 'without', id } : { kind: 'area', id: text }
@@ -83,7 +87,9 @@ function sections(text: string, mark: '##' | '###'): Section[] {
     .map((part) => ({ title: (part.split('\n', 1)[0] ?? '').trim(), block: part.slice(part.indexOf('\n') + 1) }))
 }
 
-const undertakingOf = (horizon: Horizon, { title, block }: Section): Undertaking => ({
+type Read = Omit<Undertaking, 'id' | 'repeated'>
+
+const undertakingOf = (horizon: Horizon, { title, block }: Section): Read => ({
   title,
   horizon,
   why: fieldAfter(block, /^\*\*Warum:\*\*/m),
@@ -100,15 +106,37 @@ const undertakingOf = (horizon: Horizon, { title, block }: Section): Undertaking
     .map(referenceOf)
 })
 
+/** Gibt jedem Vorhaben seine Kennung. Groß und klein zählt nicht, wie bei der Zeile „Vorhaben“ eines Pull Requests. */
+function identified(read: readonly Read[]): Undertaking[] {
+  const titles = new Set<string>()
+  const ids = new Set(read.map(({ title }) => title.toLowerCase()))
+  const next = new Map<string, number>()
+  return read.map((undertaking) => {
+    const title = undertaking.title.toLowerCase()
+    const repeated = titles.has(title)
+    titles.add(title)
+    let id = title
+    if (repeated) {
+      let count = next.get(title) ?? 2
+      while (ids.has(`${title}-${count}`)) count++
+      next.set(title, count + 1)
+      id = `${title}-${count}`
+      ids.add(id)
+    }
+    return { ...undertaking, id, repeated }
+  })
+}
+
 /** Liest die Roadmap. Jeder Text ergibt eine; was an einem Vorhaben fehlt oder nicht stimmt, sagt `undertakingProblems`. */
 export function readRoadmap(markdown: string): Roadmap {
-  const roadmap: Roadmap = { undertakings: [], unknownSections: [] }
+  const read: Read[] = []
+  const unknownSections: string[] = []
   for (const { title, block } of sections(splitMarkdown(normalize(markdown)).body, '##')) {
     const horizon = HORIZONS.find((name) => HEADINGS[name].test(title))
-    if (horizon) roadmap.undertakings.push(...sections(block, '###').map((part) => undertakingOf(horizon, part)))
-    else roadmap.unknownSections.push(title)
+    if (horizon) read.push(...sections(block, '###').map((part) => undertakingOf(horizon, part)))
+    else unknownSections.push(title)
   }
-  return roadmap
+  return { undertakings: identified(read), unknownSections }
 }
 
 /** Ob ein Vorhaben gilt: entschieden mit Tag und Konto, ein Vorschlag, oder die Angabe ist nicht lesbar. */
@@ -124,6 +152,7 @@ export function decisionOf({ decided }: Pick<Undertaking, 'decided'>): Decision 
 /** Was an einem Vorhaben nicht stimmt, in der Reihenfolge, in der es geprüft wird. */
 export const PROBLEMS = [
   'title-missing',
+  'title-repeated',
   'why-missing',
   'done-when-missing',
   'decision-unreadable',
@@ -153,9 +182,10 @@ function referenceProblems(reference: Reference, { epics, areas }: KnownNames): 
 
 /** Die Fehler eines Vorhabens; ohne `known` (das Board ist nicht lesbar) bleiben seine Verweise ungeprüft. */
 export function undertakingProblems(undertaking: Undertaking, known: KnownNames | undefined): UndertakingProblem[] {
-  const { title, why, doneWhen, decided, horizon, references, release } = undertaking
+  const { title, why, doneWhen, decided, horizon, references, release, repeated } = undertaking
   const problems: UndertakingProblem[] = []
   if (!title) problems.push({ kind: 'title-missing' })
+  else if (repeated) problems.push({ kind: 'title-repeated' })
   if (!why) problems.push({ kind: 'why-missing' })
   if (!doneWhen && horizon !== 'not') problems.push({ kind: 'done-when-missing' })
   if (decisionOf(undertaking).kind === 'unreadable') problems.push({ kind: 'decision-unreadable', value: decided })

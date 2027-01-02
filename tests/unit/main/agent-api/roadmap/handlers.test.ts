@@ -6,33 +6,56 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { roadmapHandlers } from '@src/main/agent-api/roadmap/handlers'
 import { roadmapRead } from '@src/shared/agent-api/operations/read-the-roadmap'
+import * as progress from '@src/shared/roadmap/progress'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { codex, owner, ownAgent, U } from '@tests/support/agent-api-example'
 import { ROADMAP_PROJECT } from '@tests/support/roadmap-project'
 
 const ROADMAP = 'docs/ueberblick/roadmap.md'
+const PLAN = '.scratch/releases/plan/0.1.0.md'
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
 
-function setup(files: Record<string, string>) {
-  const memory = memoryFiles(files)
+/** `reading` sieht jede gelesene Datei zuerst und darf statt ihr einen Grund geben. */
+type Reading = (entry: string) => { reason: 'credential-file' | 'outside' } | undefined
+
+function setup(files: Record<string, string>, reading: Reading = () => undefined) {
+  const stored = memoryFiles(files)
+  const memory: typeof stored = {
+    ...stored,
+    readText: async (environment, entry, options) => reading(entry) ?? stored.readText(environment, entry, options)
+  }
+  /** Was ein Gerät gerade hat; ein Test nimmt es ihm mitten im Lesen. */
+  const held = { paired: true, project: true, shared: true, window: true }
+  const changed = new Set<() => void>()
+  const lose = (what: keyof typeof held) => {
+    held[what] = false
+    for (const listener of changed) listener()
+  }
   const allowed = () => ({ ok: true as const, level: 'see' as const })
   const gate = createAgentApiGate({
     operations: [roadmapRead],
     handlers: roadmapHandlers({ services: servicesOf(boardServicesOver(boardParts(memory))), files: memory }),
     access: { check: allowed, peek: allowed, onChange: () => ({ dispose: () => {} }) },
     devices: {
-      recognize: (token) => (token === 'telefon' ? { id: 'handy', control: false, start: false } : undefined),
-      onChange: () => () => {}
+      recognize: (token) =>
+        token === 'telefon' && held.paired ? { id: 'handy', control: false, start: false } : undefined,
+      onChange: (listener) => {
+        changed.add(listener)
+        return () => changed.delete(listener)
+      }
     }
   })
   const phone = gate.forDevice('telefon', {
     session: () => undefined,
-    project: (id) => (id === PROJECT ? U : undefined),
-    hasWindow: () => true
+    project: (id) => (id === PROJECT && held.project ? U : undefined),
+    allowed: async () => held.shared,
+    hasWindow: () => held.window
   })
   return {
+    lose,
     ask: (caller = codex) => gate.answer({ operation: 'roadmap.read', caller, input: {} }),
+    abortable: (signal: AbortSignal) => gate.answer({ operation: 'roadmap.read', caller: codex, input: {}, signal }),
     window: () => gate.forWindow.answer({ operation: 'roadmap.read', caller: owner, input: {} }),
     phone: (project = PROJECT) => phone.call('roadmap.read', { project })
   }
@@ -186,4 +209,88 @@ it('lässt bei vielen Vorhaben zwischendurch anderes an die Reihe', async () => 
   expect(undertakingsIn(await ask())).toHaveLength(20)
   asking = false
   expect(turns).toBeGreaterThanOrEqual(20)
+})
+
+describe('Was fehlt oder zu ist', () => {
+  it('nennt some-tickets, sobald das Board eine Datei nicht lesen kann', async () => {
+    const whole = await setup(ROADMAP_PROJECT).ask()
+    expect(whole).not.toMatchObject({ value: { missingSources: expect.arrayContaining(['some-tickets']) } })
+    const torn = { ...ROADMAP_PROJECT, '.scratch/alpha/issues/03-kaputt.md': '# 03: Kaputt\0' }
+    expect(await setup(torn).ask()).toMatchObject({
+      value: { missingSources: ['some-tickets', 'worktrees', 'merged-pull-requests', 'open-pull-requests'] }
+    })
+  })
+
+  it('bleibt bei credential-file, wenn die Roadmap in der Liste der Zugangsdaten steht', async () => {
+    const { ask } = setup(ROADMAP_PROJECT, (entry) => (entry === ROADMAP ? { reason: 'credential-file' } : undefined))
+    expect(await ask()).toEqual({ reason: 'credential-file' })
+  })
+
+  it('sagt nur dem Fenster, dass die Plandatei da ist, aber hinausführt', async () => {
+    const { ask, window } = setup(ROADMAP_PROJECT, (entry) => (entry === PLAN ? { reason: 'outside' } : undefined))
+    const reasonOf = (answer: unknown) => undertakingsIn(answer)[0]
+    expect(reasonOf(await window())).toMatchObject({ progress: { reason: 'unreadable' } })
+    expect(reasonOf(await ask())).toMatchObject({ progress: { reason: 'missing' } })
+  })
+})
+
+describe('Fällt einem Gerät während des Lesens etwas weg, bekommt es nur den Grund', () => {
+  it.each([
+    ['die Kopplung', 'paired', 'access-revoked'],
+    ['das Projekt', 'project', 'outside-scope'],
+    ['die Freigabe des Projekts', 'shared', 'outside-scope'],
+    ['das Fenster', 'window', 'no-window']
+  ] as const)('%s', async (_name, what, reason) => {
+    let read = false
+    const made = setup(ROADMAP_PROJECT, (entry) => {
+      // Erst bei der letzten Datei: Die Antwort ist da schon fast fertig.
+      if (entry === PLAN) {
+        read = true
+        made.lose(what)
+      }
+      return undefined
+    })
+    expect(await made.phone()).toEqual({ reason })
+    expect(read).toBe(true)
+  })
+})
+
+describe('Grenzen der Arbeit', () => {
+  const many = (count: number, field: string) =>
+    withRoadmap(`## Jetzt\n\n${Array.from({ length: count }, (_, at) => `### Nr. ${at}\n\n${field}\n`).join('\n')}`)
+
+  it('nimmt 200 Vorhaben an und sagt darüber too-many-undertakings, ohne das Board zu lesen', async () => {
+    expect(undertakingsIn(await setup(many(200, '')).ask())).toHaveLength(200)
+    const seen: string[] = []
+    const over = setup(many(201, ''), (entry) => void seen.push(entry))
+    expect(await over.ask()).toEqual({ reason: 'too-many-undertakings' })
+    expect(seen).toEqual([ROADMAP])
+  })
+
+  it('liest und rechnet ein Release einmal, auch wenn viele Vorhaben es nennen', async () => {
+    let plans = 0
+    const { ask } = setup(many(30, '**Release:** 0.1.0'), (entry) => void (entry === PLAN && plans++))
+    const counted = vi.spyOn(progress, 'undertakingProgress')
+    onTestFinished(() => counted.mockRestore())
+    const shown = undertakingsIn(await ask())
+    expect(shown).toHaveLength(30)
+    for (const one of shown) expect(one).toMatchObject({ progress: { basis: 'release', done: 1, total: 2 } })
+    expect(plans).toBe(1)
+    expect(counted).toHaveBeenCalledTimes(1)
+  })
+
+  it('hört auf, sobald niemand mehr auf die Antwort wartet', async () => {
+    const stopped = new AbortController()
+    const plans: string[] = []
+    const fields = Array.from({ length: 9 }, (_, at) => `### Nr. ${at}\n\n**Release:** 0.${at}.0\n`).join('\n')
+    const { abortable } = setup(withRoadmap(`## Jetzt\n\n${fields}`), (entry) => {
+      if (entry.startsWith('.scratch/releases/plan/')) {
+        plans.push(entry)
+        stopped.abort()
+      }
+      return undefined
+    })
+    expect(await abortable(stopped.signal)).not.toHaveProperty('value')
+    expect(plans).toHaveLength(1)
+  })
 })

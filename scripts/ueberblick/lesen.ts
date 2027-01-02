@@ -4,6 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
+import { MAX_RELEASE_BYTES } from '../../src/shared/releases/change.ts'
 import { planEntry } from '../../src/shared/releases/folder.ts'
 import { readRelease } from '../../src/shared/releases/read.ts'
 import { isReleaseVersion, releaseFileName } from '../../src/shared/releases/version.ts'
@@ -96,6 +97,17 @@ export async function leseBereiche(root: string, basis: string) {
   return { bereiche: alle.map(({ bereich }) => bereich), tickets: alle.flatMap(({ tickets }) => tickets) }
 }
 
+/** Eine Plandatei mit derselben Obergrenze wie in der App; nur eine, die es nicht gibt, „fehlt“. */
+async function lesePlan(pfad: string, version: string): Promise<ReleasePlan> {
+  try {
+    const inhalt = await readFile(pfad)
+    if (inhalt.length > MAX_RELEASE_BYTES) return { state: 'unreadable' }
+    return readRelease(releaseFileName(version), inhalt.toString('utf8'))
+  } catch (fehler) {
+    return { state: fehler instanceof Error && 'code' in fehler && fehler.code === 'ENOENT' ? 'missing' : 'unreadable' }
+  }
+}
+
 /** Die Plandateien der Releases, die Vorhaben nennen; eine ungültige Version hat keine. */
 export async function lesePlaene(
   root: string,
@@ -105,9 +117,7 @@ export async function lesePlaene(
   const versionen = new Set(roadmap.flatMap(({ release }) => (isReleaseVersion(release) ? [release] : [])))
   const gelesen = [...versionen].map(async (version) => {
     const datei = planEntry(basis, version)
-    const inhalt = datei && (await text(join(root, datei)))
-    const plan: ReleasePlan =
-      inhalt === undefined ? { state: 'missing' } : readRelease(releaseFileName(version), inhalt)
+    const plan: ReleasePlan = datei ? await lesePlan(join(root, datei), version) : { state: 'missing' }
     return [version, plan] as const
   })
   return new Map(await Promise.all(gelesen))

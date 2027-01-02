@@ -7,6 +7,7 @@
  */
 import type * as v from 'valibot'
 import type { roadmapRead } from '../../../shared/agent-api/operations/read-the-roadmap'
+import { isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { MAX_RELEASE_BYTES } from '../../../shared/releases/change'
 import { planEntry } from '../../../shared/releases/folder'
@@ -22,7 +23,12 @@ import {
   type Roadmap,
   type Undertaking
 } from '../../../shared/roadmap/parser'
-import { undertakingProgress, type ProgressBoard, type ReleasePlan } from '../../../shared/roadmap/progress'
+import {
+  undertakingProgress,
+  type Progress,
+  type ProgressBoard,
+  type ReleasePlan
+} from '../../../shared/roadmap/progress'
 import type { BoardTickets } from '../../ports/board-tickets'
 import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -40,6 +46,8 @@ type Reading = Awaited<ReturnType<BoardTickets['read']>>
 
 /** Größer ist keine Roadmap, die jemand liest. */
 const MAX_ROADMAP_BYTES = 256 * 1024
+/** So viele Vorhaben rechnet eine Antwort höchstens; die Roadmap von Minimap hat 16. */
+const MAX_UNDERTAKINGS = 200
 /** So lange rechnet der Hauptprozess am Stück, dann kommt anderes an die Reihe. */
 const SLICE_MS = 10
 
@@ -57,12 +65,15 @@ async function readPlan(
   files: RoadmapHandlerParts['files'],
   environment: AbsolutePath,
   root: string,
-  version: string
+  version: string,
+  /** Nur der Besitzer erfährt, dass ein Verweis hinausführt. */
+  owner: boolean
 ): Promise<ReleasePlan> {
   const entry = planEntry(root, version)
   const read = entry && (await files.readText(environment, entry, { maxBytes: MAX_RELEASE_BYTES }))
+  if (!read) return { state: 'missing' }
   // Außerhalb liegt für einen Agenten auch, was ihm verborgen ist: Es gibt die Datei für ihn nicht.
-  if (!read || ('reason' in read && (read.reason === 'missing' || read.reason === 'outside')))
+  if ('reason' in read && (read.reason === 'missing' || (read.reason === 'outside' && !owner)))
     return { state: 'missing' }
   return 'reason' in read ? { state: 'unreadable' } : readRelease(releaseFileName(version), read.text)
 }
@@ -84,8 +95,9 @@ const shownUndertaking = (
   known: KnownNames | undefined,
   progress: Shown['progress']
 ): Shown => {
-  const { title, why, doneWhen, waitsFor, release, references } = undertaking
+  const { id, title, why, doneWhen, waitsFor, release, references } = undertaking
   return {
+    id,
     title,
     why: why || null,
     doneWhen: doneWhen || null,
@@ -99,27 +111,38 @@ const shownUndertaking = (
 }
 
 export function roadmapHandlers({ services, files: given }: RoadmapHandlerParts) {
-  /** Die Abschnitte mit ihren Vorhaben; zwischen zwei Vorhaben kommt der Hauptprozess zu anderem. */
+  /** Die Abschnitte mit ihren Vorhaben; zwischen zwei Vorhaben kommt anderes an die Reihe. `undefined`: abgebrochen. */
   async function sectionsOf(
     { undertakings }: Roadmap,
     { config, snapshot }: Reading,
-    planOf: (version: string) => Promise<ReleasePlan>
-  ): Promise<Answer['sections']> {
+    planOf: (version: string) => Promise<ReleasePlan>,
+    signal: AbortSignal
+  ): Promise<Answer['sections'] | undefined> {
     const sections: Answer['sections'] = HORIZONS.map((horizon) => ({ horizon, undertakings: [] }))
     const readable = !snapshot.problem
     const board: ProgressBoard = { config, areas: snapshot.features, tickets: snapshot.tickets }
     const known = readable
       ? { epics: new Set(config.epics.map(({ id }) => id)), areas: new Set(snapshot.features.map(({ id }) => id)) }
       : undefined
-    const plans = new Map<string, ReleasePlan>()
+    /** Je Version einmal: Viele Vorhaben dürfen dasselbe Release nennen. */
+    const ofRelease = new Map<string, Progress>()
     const breathe = createBreather()
-    for (const undertaking of undertakings) {
-      const { horizon, release } = undertaking
-      if (readable && isReleaseVersion(release) && !plans.has(release)) plans.set(release, await planOf(release))
+    async function progressOf(undertaking: Undertaking): Promise<Shown['progress']> {
+      const { release } = undertaking
+      if (!readable) return { basis: 'tickets-unavailable' }
+      const counted = ofRelease.get(release)
+      if (counted) return counted
+      const plan = isReleaseVersion(release) ? await planOf(release) : undefined
       await breathe()
-      const progress = readable
-        ? undertakingProgress(undertaking, board, plans.get(release))
-        : ({ basis: 'tickets-unavailable' } as const)
+      const progress = undertakingProgress(undertaking, board, plan)
+      if (plan) ofRelease.set(release, progress)
+      return progress
+    }
+    for (const undertaking of undertakings) {
+      await breathe()
+      if (signal.aborted) return undefined
+      const { horizon } = undertaking
+      const progress = await progressOf(undertaking)
       sections
         .find((section) => section.horizon === horizon)
         ?.undertakings.push(shownUndertaking(undertaking, known, progress))
@@ -130,7 +153,7 @@ export function roadmapHandlers({ services, files: given }: RoadmapHandlerParts)
   const read: OperationHandler<typeof roadmapRead> = {
     device: true,
     scope: callerScope,
-    run: ({ caller, scope: { environment } }) =>
+    run: ({ caller, scope: { environment }, signal }) =>
       services.use('board', { caller, environment }, async (tickets) => {
         const files = agentView(given, caller)
         const found = await files.readText(environment, ROADMAP_ENTRY, { maxBytes: MAX_ROADMAP_BYTES })
@@ -142,12 +165,16 @@ export function roadmapHandlers({ services, files: given }: RoadmapHandlerParts)
           return { reason: 'roadmap-unreadable', detail: { file: { reason, entry: ROADMAP_ENTRY } } }
         }
         const roadmap = readRoadmap(found.text)
+        if (roadmap.undertakings.length > MAX_UNDERTAKINGS) return { reason: 'too-many-undertakings' }
         const board = await tickets.read(environment)
-        const planOf = (version: string) => readPlan(files, environment, board.config.root, version)
+        const planOf = (version: string) => readPlan(files, environment, board.config.root, version, isOwner(caller))
+        const sections = await sectionsOf(roadmap, board, planOf, signal)
+        // Niemand wartet mehr darauf; das Tor gibt seinen eigenen Grund.
+        if (!sections) return { reason: 'operation-failed' }
         return {
           ok: true,
           value: {
-            sections: await sectionsOf(roadmap, board, planOf),
+            sections,
             unknownSections: roadmap.unknownSections,
             missingSources: missingSources(board)
           }

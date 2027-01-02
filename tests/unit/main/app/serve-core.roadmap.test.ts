@@ -30,12 +30,12 @@ interface Counted {
   }
 }
 
-function project(): string {
+function project(more: Record<string, string> = {}): string {
   const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-roadmap-')))
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
   // Mit eigener Konfiguration: Ohne nennt jeder Weg die Spalten in seiner Sprache.
   const config = { ...workflowDefaults('de'), epics: [{ id: 'start', title: 'Start', description: '', features: [] }] }
-  const files = { ...ROADMAP_PROJECT, '.minimap/workflow.json': configText(config, false, {}) }
+  const files = { ...ROADMAP_PROJECT, '.minimap/workflow.json': configText(config, false, {}), ...more }
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, path)), { recursive: true })
     writeFileSync(join(folder, path), text)
@@ -77,4 +77,14 @@ it('nennt im Ordner ohne Git dieselben Zahlen wie das Skript und schreibt nichts
   }
   expect(counted.get('Erstes Release')).toMatchObject({ basis: 'release', done: 1, total: 2, missing: 1 })
   expect(await contentsOf(folder)).toEqual(before)
+})
+
+it('weist eine Plandatei über 1 MB auf beiden Wegen als unlesbar ab', { timeout: 30_000 }, async () => {
+  const plan = '.scratch/releases/plan/0.1.0.md'
+  const folder = project({ [plan]: `${ROADMAP_PROJECT[plan]}${'x'.repeat(1_000_000)}` })
+  const { ask } = await serveFolders([folder], { level: 'see' })
+  const sections = (await ask(folder, ['roadmap', 'read'])).result['sections'] as { undertakings: Counted[] }[]
+  expect(sections[0]?.undertakings[0]?.progress).toEqual({ basis: 'release-unavailable', reason: 'unreadable' })
+  const script = (await byScript(folder)).find(({ vorhaben }) => vorhaben.release === '0.1.0')
+  expect(script).toMatchObject({ umfang: { grund: 'unlesbar' }, spalten: [] })
 })

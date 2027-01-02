@@ -235,6 +235,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'kit-foreign': 'kit not from Minimap',
   'roadmap-missing': 'no roadmap',
   'roadmap-unreadable': 'roadmap not readable',
+  'too-many-undertakings': 'too many undertakings',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

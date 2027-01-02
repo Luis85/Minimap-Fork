@@ -242,6 +242,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'kit-foreign': 'Kit nicht von Minimap',
   'roadmap-missing': 'keine Roadmap',
   'roadmap-unreadable': 'Roadmap nicht lesbar',
+  'too-many-undertakings': 'zu viele Vorhaben',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

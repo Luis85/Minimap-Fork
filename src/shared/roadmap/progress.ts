@@ -5,8 +5,9 @@
  */
 import type { ReadRelease } from '../releases/model'
 import {
+  countedTickets,
   releaseEntries,
-  releaseProgress,
+  scopeProgress,
   ticketsOf,
   type ScopeTicket,
   type ShippedProgress,
@@ -103,7 +104,8 @@ export type ReleasePlan = ReadRelease | { state: 'missing' } | { state: 'unreada
 /**
  * Die Zahlen eines Vorhabens mit ihrer Herkunft:
  * - `release`: der Umfang des genannten Release; `missing` Einträge darin gibt es auf dem Board nicht, `partly`: Ein Teil
- *   der Plandatei ist ungültig und zählt nicht. Nur hier ist ein Anteil aussagekräftig.
+ *   der Plandatei ist ungültig und zählt nicht. Nur hier ist ein Anteil aussagekräftig. `without` wirkt hier nicht: Was
+ *   zum Release gehört, sagt allein seine Plandatei.
  * - `shipped`: Das Release ist veröffentlicht, die Zahl steht fest.
  * - `release-unavailable`: Es nennt ein Release, dessen Umfang sich nicht lesen ließ. Die Bereiche zählen dann nicht
  *   ersatzweise, sonst sähe eine andere Zahl aus wie die des Release.
@@ -133,12 +135,20 @@ function releaseCounts(
   const plan = planOf(version, planned)
   if ('reason' in plan) return { basis: 'release-unavailable', reason: plan.reason }
   const board = { features: areas, tickets, epics: config.epics }
-  const columns = countColumns(ticketsOf(releaseEntries(plan.release, board)), config)
-  const progress = releaseProgress(plan.release, board)
   const partly = plan.state === 'partly-invalid'
-  return 'shipped' in progress
-    ? { basis: 'shipped', columns, partly, ...progress }
-    : { basis: 'release', columns, partly, ...progress }
+  // Einmal aufgelöst, für Spalten und Fortschritt.
+  const entries = releaseEntries(plan.release, board)
+  const own = ticketsOf(entries)
+  if (plan.release.status === 'released')
+    return {
+      basis: 'shipped',
+      columns: countColumns(own, config),
+      partly,
+      shipped: new Set(plan.release.shipped).size
+    }
+  // Verworfenes steht nur unter `discarded`: So ergeben die Spalten zusammen `total`.
+  const columns = countColumns(countedTickets(own, board), config)
+  return { basis: 'release', columns, partly, ...scopeProgress(entries, board) }
 }
 
 /** Die Verweise, die Tickets meinen; ein Pull Request ist keines, und `without` nimmt nur weg. */

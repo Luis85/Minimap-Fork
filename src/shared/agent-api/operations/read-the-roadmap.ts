@@ -40,6 +40,8 @@ const progress = v.variant('basis', [
 ])
 
 const undertaking = v.strictObject({
+  /** Aus dem Titel, im Dokument eindeutig; er bleibt, wenn das Vorhaben den Platz wechselt. */
+  id: v.string(),
   title: v.string(),
   why: field,
   doneWhen: field,
@@ -53,7 +55,7 @@ const undertaking = v.strictObject({
   references: v.array(
     v.variant('kind', [
       v.strictObject({ kind: v.picklist(['epic', 'area', 'without']), id: v.string() }),
-      v.strictObject({ kind: v.literal('pull-request'), number: v.number() }),
+      v.strictObject({ kind: v.literal('pull-request'), number: count }),
       v.strictObject({ kind: v.picklist(['all', 'bugs']) })
     ])
   ),
@@ -78,7 +80,9 @@ export const roadmapRead = defineOperation({
     /** Das Projekt hat keine Roadmap. */
     'roadmap-missing': 'absent',
     /** Sie ist da, lässt sich aber nicht als Text lesen; die Einzelheit nennt den Grund. */
-    'roadmap-unreadable': 'other'
+    'roadmap-unreadable': 'other',
+    /** Mehr Vorhaben, als Minimap auf einmal rechnet (`MAX_UNDERTAKINGS`). */
+    'too-many-undertakings': 'other'
   },
   description:
     `The roadmap of your environment (${ROADMAP_ENTRY}) with the progress of each undertaking, in the sections now, ` +
@@ -87,8 +91,9 @@ export const roadmapRead = defineOperation({
     '"release" counts the scope of the release it names ("missing" entries are not on the board, "partly": part of the ' +
     'plan file is invalid and not counted), "shipped" is the fixed number of a published release, "references" counts all ' +
     'tickets of the epics and areas it points to, old ones included, so it is no measure of how far the undertaking is. ' +
-    '"release-unavailable": it names a release whose plan file could not be used. "problems" names what is wrong with one ' +
+    'With a release, a "without" reference has no effect. "release-unavailable": it names a release whose plan file could not be used. "problems" names what is wrong with one ' +
     'undertaking; the others stay readable. "missingSources" says what the numbers leave out. Writes nothing. ' +
+    'too-many-undertakings: the file names more than 200. ' +
     'roadmap-missing: the project has no roadmap. roadmap-unreadable: the file is not readable text or is too large; ' +
     `"detail.file" says why. outside-scope: the file is not inside this environment. ${CREDENTIAL_WORDS}`
 })

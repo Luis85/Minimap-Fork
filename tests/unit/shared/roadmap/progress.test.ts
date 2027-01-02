@@ -81,9 +81,9 @@ describe('Mit Release', () => {
       missing: 1,
       partly: false,
       columns: [
-        { title: 'Inbox', role: 'triage', count: 1 },
+        // Ohne das Verworfene: Zusammen ergeben sie `total`.
         { title: 'Verify', role: 'review', count: 1 },
-        { title: 'Closed', role: 'done', count: 2 }
+        { title: 'Closed', role: 'done', count: 1 }
       ]
     })
   })

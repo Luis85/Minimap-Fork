@@ -38,6 +38,7 @@ nichts.
 `
 const known = { epics: new Set(['start']), areas: new Set(['suche', 'doku']) }
 const undertaking: Undertaking = {
+  ...{ id: 'suche', repeated: false },
   ...{ title: 'Suche', horizon: 'now', why: 'Finden.', doneWhen: 'Da.', decided: '', waitsFor: '', release: '' },
   references: []
 }
@@ -46,6 +47,8 @@ describe('Lesen', () => {
   it('nimmt jedes Feld und jeden Verweis, in der Folge der Datei', () => {
     const { undertakings, unknownSections } = readRoadmap(roadmap)
     expect(undertakings[0]).toEqual({
+      id: 'suche',
+      repeated: false,
       title: 'Suche',
       horizon: 'next',
       why: 'Man findet nichts.',
@@ -78,6 +81,32 @@ describe('Lesen', () => {
     expect(readRoadmap('')).toEqual({ undertakings: [], unknownSections: [] })
     expect(readRoadmap(roadmap.replace(/\n/g, '\r\n'))).toEqual(readRoadmap(roadmap))
   })
+})
+
+describe('Kennung', () => {
+  const idsOf = (...titles: string[]) =>
+    readRoadmap(`## Jetzt\n\n${titles.map((title) => `### ${title}\n`).join('\n')}`).undertakings.map(({ id }) => id)
+
+  it('kommt aus dem Titel und bleibt, wenn das Vorhaben den Platz wechselt', () => {
+    expect(idsOf('Suche', 'Paket')).toEqual(['suche', 'paket'])
+    expect(idsOf('Paket', 'Suche')).toEqual(['paket', 'suche'])
+  })
+
+  it('ist auch bei gleichen Titeln eindeutig, selbst wenn ein anderer schon so heißt', () => {
+    expect(idsOf('Suche', 'suche', 'Suche', 'Suche-2')).toEqual(['suche', 'suche-3', 'suche-4', 'suche-2'])
+  })
+
+  it('der zweite gleiche Titel ist ein Fehler des zweiten Vorhabens', () => {
+    const [first, second] = readRoadmap('## Jetzt\n\n### Suche\n\n### SUCHE\n').undertakings
+    const kinds = (one: Undertaking | undefined) => one && undertakingProblems(one, known).map(({ kind }) => kind)
+    expect(kinds(first)).not.toContain('title-repeated')
+    expect(kinds(second)).toContain('title-repeated')
+  })
+})
+
+it('liest eine unmögliche Nummer eines Pull Requests nicht als Zahl', () => {
+  const [one] = readRoadmap(`## Jetzt\n\n### A\n\n**Gehört dazu:** #${'9'.repeat(400)}\n`).undertakings
+  expect(one?.references).toEqual([{ kind: 'area', id: `#${'9'.repeat(400)}` }])
 })
 
 describe('Entscheidung', () => {
