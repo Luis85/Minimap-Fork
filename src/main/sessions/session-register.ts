@@ -2,6 +2,7 @@
  * Das Session-Register eines Profils. Kennungen von Anbietern sind Suchschlüssel, keine neuen Sessions.
  * Die Datei enthält weder PTY-Ausgabe noch Nachrichten. Nur der letzte Stand einer Runde wird geschrieben.
  */
+import { terminalStop } from './registered-terminal'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence } from './session-retention'
 import { randomUUID } from 'node:crypto'
@@ -12,7 +13,7 @@ import { asObject } from '../../shared/util/as-object'
 import { type ProcessProof, owner, processState, exitedSession, runningElsewhere, turnOwners } from './session-owners'
 import { backgroundStart, startedRecord, type SessionChange, type SessionStart } from './session-start'
 import { registeredTerminal } from './registered-terminal'
-import { starterCurrent, mergeRows, savedIds, restoreAll } from './stored-rows'
+import { abandoned, mayHandOver, maySettle, starterCurrent, mergeRows, savedIds, restoreAll } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import { sessionProjection } from './session-projection'
 import { createStateSource } from '../page/state-source'
@@ -137,7 +138,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     oldest = retentionFloor(records.values())
   }
 
-  function flush(force = false, claim?: SessionId, settling?: SessionRecord) {
+  function flush(force = false, claim?: SessionId, settling?: SessionRecord, handover?: SessionRecord) {
     scheduled = false
     if (!writable) return false
     if (!force && !dirty.size && !compact) return true
@@ -149,17 +150,10 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
       const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover }, claim)
+      if (handover && !mayHandOver(next.groups, handover)) return undefined
       if (settling) {
-        const { id, place } = settling
-        const saved = next.groups.get(place.environment)?.known.get(id)
-        if (
-          saved?.row.seq !== records.get(id)?.seq ||
-          saved?.row.lifecycle !== 'ended' ||
-          next.refused.some((r) => r.id === id)
-        )
-          return undefined
-        const old = asObject(saved.raw)
-        if (typeof old['seq'] === 'number' && old['seq'] > settling.seq) return undefined
+        const id = settling.id
+        if (!maySettle(next, settling, records.get(id)?.seq)) return undefined
         if (processState(value['sessionOwners'], settling, file.turnProcess, processes.get(id)) === 'running')
           return undefined
       }
@@ -330,22 +324,22 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     },
     providerEnded,
     previousTerminal(row: SessionRecord) {
-      const host = file.turnProcess
-      if (
-        row.kind !== 'terminal' ||
-        row.holder !== 'core' ||
-        !row.own ||
-        !row.backend.terminalId ||
-        !host?.stopTerminal
-      )
-        return
       const saved = file.read()
-      if (!saved.ok) return
-      const proof = owner(saved.value?.['sessionOwners'], row)
-      const stamp = proof?.start?.stamp
-      if (!proof || !stamp || proof.pid === host.pid) return
-      return (force: boolean) => host.stopTerminal!(proof.pid, stamp, force)
+      return saved.ok ? terminalStop(row, file.turnProcess, owner(saved.value?.['sessionOwners'], row)) : undefined
     },
+    markFirst(id: SessionId) {
+      const row = get(id)
+      if (row?.origin.firstTurn !== 'prepared') return true
+      const next = publish({ ...row, origin: { ...row.origin, firstTurn: 'sent' } }, true, true)
+      if (flush(true, undefined, undefined, next) === true) {
+        changes.emit(next)
+        return true
+      }
+      index(row)
+      dirty.delete(id)
+      return false
+    },
+    abandoned: (row: SessionRecord) => abandoned(file, row, FORMAT),
     processState(row: SessionRecord) {
       const saved = file.read()
       if (!saved.ok || unread.has(row.id)) return 'unavailable'
