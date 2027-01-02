@@ -237,3 +237,17 @@ Was darunter liegt: Verknüpfen über CLI und MCP mit jeder Ablehnung (`tests/un
 3. Aufklappen → 70 Tickets, offene zuerst; eines antippen → sein Text; „Zurück“ → dieselbe Stelle der offenen Liste.
 4. Ein Agent erledigt ein Ticket in der Datei → „25 von 70 gebaut“, ohne Neuladen.
 5. Ein Ticket lösen → „25 von 69 gebaut“, in der Akte fehlt es; das Fenster am Rechner nennt dieselbe Zahl.
+
+## 13. Die Roadmap lesen
+
+Datei: `roadmap-am-handy-lesen.e2e.mjs`
+
+- **Auslöser:** Unterwegs will der Nutzer wissen, welche Freigabe für das nächste Release noch fehlt.
+- **Ergebnis:** Er sieht die offenen Abnahmen getrennt von geschlossenen Tickets, den Wartegrund und die Vorschläge. Auf Tipp erfährt er, wer wann entschieden hat.
+- **Grenzen:** Lokale Roadmap, Releaseplan und Tickets, Kopplung, HTTPS und Handyseite. Das Handy hat nur Leserechte.
+
+### Journey: Die Roadmap zeigt, worauf das Release wartet und wer es beschlossen hat
+
+1. Nordlicht öffnen und das Handy ohne weitere Rechte koppeln.
+2. Backlog → Roadmap bei 320 px → ein Ticket geschlossen, eines zur Abnahme, Wartegrund und ein Vorschlag.
+3. Das Release antippen → Datum und Person der Entscheidung. Die Roadmap-Datei bleibt gleich.
