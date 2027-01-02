@@ -11,7 +11,8 @@ import {
   orderedForBoard,
   parseTicketOrder,
   TICKET_ORDER_PATH,
-  ticketOrderText
+  ticketOrderText,
+  withOthersKept
 } from '../../shared/workflow/ticket-order'
 import type { BoardTickets, OrderSave } from '../ports/board-tickets'
 import type { EnvironmentFiles, UpdateResult } from '../ports/environment-files'
@@ -28,6 +29,8 @@ export async function readTicketOrder(files: EnvironmentFiles, environment: Abso
 interface SaveOrderParts {
   files: EnvironmentFiles
   read: BoardTickets['read']
+  /** Das Board ohne das, was dem Aufrufer verborgen ist, wie es der Besitzer sieht; fehlt, wenn er selbst alles sieht. */
+  readWhole?: BoardTickets['read'] | undefined
 }
 
 /** Schreibt genau über den Stand `before`; der Ordner `.minimap` entsteht mit der ersten Folge. */
@@ -47,9 +50,18 @@ async function write(
   })
 }
 
+function ordered(
+  wanted: readonly string[],
+  { snapshot, worktreesKnown, configKnown }: Awaited<ReturnType<BoardTickets['read']>>
+) {
+  // Ohne die Konfiguration steht der Ordner der Tickets nicht fest: Dann sagt keines der gelesenen, was erledigt ist.
+  const board = configKnown ? snapshot : { ...snapshot, tickets: [] }
+  return orderedForBoard(wanted, board, worktreesKnown && configKnown)
+}
+
 /** Siehe `BoardTickets.saveOrder`; der Aufrufer lässt je Umgebung nur eines zugleich laufen. */
 export async function saveTicketOrder(
-  { files, read }: SaveOrderParts,
+  { files, read, readWhole }: SaveOrderParts,
   environment: AbsolutePath,
   wanted: readonly string[],
   revision: string
@@ -57,10 +69,11 @@ export async function saveTicketOrder(
   const before = await readTicketOrder(files, environment)
   if (before.problem) return { kind: 'unreadable' }
   if (before.revision !== revision) return { kind: 'changed' }
-  const { snapshot, worktreesKnown, configKnown } = await read(environment)
-  // Ohne die Konfiguration steht der Ordner der Tickets nicht fest: Dann sagt keines der gelesenen, was erledigt ist.
-  const board = configKnown ? snapshot : { ...snapshot, tickets: [] }
-  const { kept, dropped } = orderedForBoard(wanted, board, worktreesKnown && configKnown)
+  const own = ordered(wanted, await read(environment))
+  const { kept, dropped } =
+    readWhole && own.dropped.length
+      ? withOthersKept(wanted, before.tickets, own, ordered(wanted, await readWhole(environment)))
+      : own
   // Ändert jemand außerhalb von Minimap die Datei bis hierher, merkt es `expect`.
   const result = writeOutcome(await write(files, environment, kept, before), TICKET_ORDER_PATH)
   if (result.kind === 'saved') return { kind: 'saved', order: { tickets: kept, revision: result.version }, dropped }

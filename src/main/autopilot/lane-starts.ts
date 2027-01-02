@@ -31,7 +31,10 @@ export function laneStarts(turnOf: TurnOf, plan: IncrementPlan | undefined) {
       const skip = excluded(starts)
       return queue.pickable.some(({ ticket }) => !skip.has(ticket.path) && isFirst(ticket.path))
     },
-    /** Die Grenze je Pull Request (`limitQueue`); `leads`: Einem Ticket der Fastlane nimmt nur ihre Arbeit den Platz. */
+    /**
+     * Die Grenze je Pull Request (`limitQueue`); `leads`: Einem Ticket der Fastlane nimmt nur ihre Arbeit den
+     * Platz, und es bekommt ihn vor den übrigen, gleich was die Folge einzelner Tickets sagt (ADR 0074).
+     */
     limit(
       queue: AutopilotQueue,
       leads: boolean,
@@ -39,7 +42,15 @@ export function laneStarts(turnOf: TurnOf, plan: IncrementPlan | undefined) {
       checking?: string
     ): AutopilotQueue {
       if (!leads) return limitQueue(queue, plan, runs, starting, checking)
-      return limitQueue(queue, plan, runs.filter(ofLane), new Set([...starting].filter(isFirst)), checking)
+      const behind = (path: string) => Number(!isFirst(path))
+      const pickable = [...queue.pickable].sort((a, b) => behind(a.ticket.path) - behind(b.ticket.path))
+      return limitQueue(
+        { ...queue, pickable },
+        plan,
+        runs.filter(ofLane),
+        new Set([...starting].filter(isFirst)),
+        checking
+      )
     },
     /** Was jetzt startet, vorn zuerst, und was mit einem freien Platz starten könnte. */
     next(facts: WatchFacts, { sessions, runs }: { sessions: readonly Session[]; runs: readonly AutopilotRun[] }) {

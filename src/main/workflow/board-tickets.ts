@@ -37,6 +37,8 @@ export interface BoardTicketsParts extends BoardWriteParts {
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Wie Ordner verglichen werden: Ein Aufrufer ohne Fenster kann die Umgebung anders schreiben als ihr Fenster. */
   pathPlatform: PathPlatform
+  /** Nur für einen Aufrufer, dem etwas verborgen ist (`createAgentBoard`): das Board, wie es der Besitzer liest. */
+  readWhole?: BoardTickets['read'] | undefined
 }
 
 /**
@@ -78,7 +80,7 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
     async saveOrder(environment, tickets, revision) {
       const folder = knownFolder(parts, environment)
       const result = await board.state.serially(queueKey(folder, TICKET_ORDER_PATH), () =>
-        saveTicketOrder({ files: parts.files, read }, folder, tickets, revision)
+        saveTicketOrder({ files: parts.files, read, readWhole: parts.readWhole }, folder, tickets, revision)
       )
       // Auch ohne Schreiben: Wer dem Board folgt, sieht dann den Stand, an dem es lag. Kein Ticket hat sich geändert.
       board.watch.ticketsSame(folder)

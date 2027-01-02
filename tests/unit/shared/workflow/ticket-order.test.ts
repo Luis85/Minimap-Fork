@@ -2,7 +2,13 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
-import { orderedForBoard, orderRank, parseTicketOrder, ticketOrderText } from '@src/shared/workflow/ticket-order'
+import {
+  orderedForBoard,
+  orderRank,
+  parseTicketOrder,
+  ticketOrderText,
+  withOthersKept
+} from '@src/shared/workflow/ticket-order'
 import { ticket as buildTicket } from '../../builders'
 
 const text = (value: unknown) => JSON.stringify(value)
@@ -139,10 +145,29 @@ describe('Was beim Ordnen in die Datei kommt', () => {
     ['die Datei des Tickets unlesbar ist', { unreadable: ['.scratch/a/issues/01-t.md'] }, true],
     ['das Board unlesbar ist', { problem: 'unreadable' as const }, true],
     ['das Board nicht alle Tickets dieses Bereichs zeigt', { truncated: { features: false, ticketsOf: ['a'] } }, true],
+    [
+      'das Board nicht alle Tickets eines Bereichs in anderer Unicode-Form zeigt',
+      { truncated: { features: false, ticketsOf: ['\u00fcber'] } },
+      true,
+      'u\u0308ber/01'
+    ],
     ['das Board nicht alle Bereiche zeigt', { truncated: { features: true, ticketsOf: [] } }, true],
     ['ein Worktree nicht ganz lesbar war', { worktreesUnread: true }, true],
     ['die Worktrees unbekannt sind', {}, false]
-  ])('nichts geht verloren, solange %s', (_name, fields, complete) => {
-    expect(orderedForBoard(['a/01'], board(fields), complete)).toEqual({ kept: ['a/01'], dropped: [] })
+  ] as [string, Partial<WorkflowSnapshot>, boolean, string?][])(
+    'nichts geht verloren, solange %s',
+    (_name, fields, complete, entry = 'a/01') => {
+      expect(orderedForBoard([entry], board(fields), complete)).toEqual({ kept: [entry], dropped: [] })
+    }
+  )
+
+  it('was nur dem Ordnenden verborgen ist, bleibt; was er neu errät, zählt als fehlend', () => {
+    const wanted = ['a/01', 'zu/1', 'zu/02', 'weg/01']
+    const own = { kept: ['a/01'] }
+    const whole = { kept: ['a/01', 'zu/01', 'zu/02'] }
+    expect(withOthersKept(wanted, ['zu/01', 'weg/01'], own, whole)).toEqual({
+      kept: ['a/01', 'zu/1'],
+      dropped: ['zu/02', 'weg/01']
+    })
   })
 })

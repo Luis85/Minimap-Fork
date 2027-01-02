@@ -53,6 +53,32 @@ describe('Die Tickets der Fastlane', () => {
     expect(started(w.start)).toEqual([path('03')])
   })
 
+  it.each([
+    ['frei', 'ready-for-agent'],
+    ['ungeklärt', 'needs-info']
+  ])(
+    'bekommen den letzten Platz ihres Pull Requests, auch wenn die Folge ein anderes vorzieht, das %s ist',
+    async (_name, status) => {
+      const { w, state, begin } = waiting(['01', '02'], 2)
+      w.board.tickets = [ticket('01', { status }), ticket('02')]
+      const read = w.deps.boardOf
+      w.deps.boardOf = async (...args) => ({
+        ...(await read(...args)),
+        ticketOrder: { tickets: ['f/01'], revision: 'r' }
+      })
+      const binding = { id: 'pr', head: 'a'.repeat(40), branch: 'topic/pr', contextId: 'pr' }
+      const paths = [path('01'), path('02')]
+      w.deps.increments = async () => ({
+        managed: new Set(paths),
+        ready: new Map(paths.map((one) => [one, { binding, link: async () => true }])),
+        limits: new Map([['pr', 1]])
+      })
+      state.turns.set(path('02'), 'first')
+      await begin()
+      expect(started(w.start)).toEqual([path('02')])
+    }
+  )
+
   it('laufen nebeneinander, so viele der Autopilot erlaubt', async () => {
     const { w, state, begin } = waiting(['01', '02', '03', '04'], 2)
     for (const number of ['02', '03', '04']) state.turns.set(path(number), 'first')

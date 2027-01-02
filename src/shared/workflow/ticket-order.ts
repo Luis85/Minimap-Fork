@@ -95,13 +95,36 @@ export function orderedForBoard(
   const open = new Set(tickets.filter((ticket) => !finished(ticket)).map(keyOf))
   const over = new Set(tickets.map(keyOf))
   const unread = new Set(unreadable.flatMap((path) => ticketLocation(path) ?? []).map(keyOf))
+  const cut = new Set(truncated?.ticketsOf.map((feature) => feature.normalize('NFC')))
   const unsure = !complete || !!worktreesUnread || !!problem || !!truncated?.features
   const stays = (entry: string): boolean => {
     const key = entryKey(entry)
     if (open.has(key) || unread.has(key)) return true
     if (over.has(key)) return false
-    return unsure || !!truncated?.ticketsOf.includes(entry.slice(0, entry.lastIndexOf('/')))
+    return unsure || cut.has(entry.slice(0, entry.lastIndexOf('/')).normalize('NFC'))
   }
-  const entries = unique(wanted)
+  return parted(unique(wanted), stays)
+}
+
+function parted(entries: readonly string[], stays: (entry: string) => boolean) {
   return { kept: entries.filter(stays), dropped: entries.filter((entry) => !stays(entry)) }
+}
+
+/**
+ * Ordnet jemand, der nicht alle Tickets sieht, entscheidet über das, was schon in der Folge stand (`before`), das ganze
+ * Board: Ein Eintrag, dessen Ticket nur ihm verborgen ist, gehört einem anderen und bleibt. Was er neu hineinstellt,
+ * zählt nur, wenn er es selbst sieht; so erfährt er nicht, was es sonst noch gibt.
+ */
+export function withOthersKept(
+  wanted: readonly string[],
+  before: readonly string[],
+  own: { kept: readonly string[] },
+  whole: { kept: readonly string[] }
+): { kept: string[]; dropped: string[] } {
+  const keys = (entries: readonly string[]) => new Set(entries.map(entryKey))
+  const [had, seen, there] = [keys(before), keys(own.kept), keys(whole.kept)]
+  return parted(unique(wanted), (entry) => {
+    const key = entryKey(entry)
+    return seen.has(key) || (had.has(key) && there.has(key))
+  })
 }
