@@ -83,3 +83,39 @@ it('sichert den Text über den Session-Dienst und behält bei einem Konflikt die
   expect(first(open()).draft).toEqual(draft('neu'))
   sessions.dispose()
 })
+
+it('liest den Composer nach Neustart und löscht nur die tatsächlich abgeschickte Fassung', () => {
+  const { open, entry } = setup()
+  const root = entry.environment
+  const start = () => testNativeSessions(open(), fakeNativeProvider('wait'), fakeNativeFolders())
+  const firstWindow = start()
+  const key = 'new:projekt'
+  const firstText = { previous: null, draft: draft('A') }
+  expect(firstWindow.composerDraft(root, key)).toEqual({ value: null })
+  expect(firstWindow.composerDraft(root, key, firstText)).toEqual({ value: draft('A') })
+  firstWindow.dispose()
+  expect(firstWindow.composerDraft(root, key)).toEqual({ reason: 'storage' })
+
+  const next = start()
+  expect(next.composerDraft(root, key)).toEqual({ value: draft('A') })
+  expect(next.composerDraft(root, key, { previous: 'A', draft: draft('B') })).toEqual({ value: draft('B') })
+  expect(next.composerDraft(root, key, firstText)).toEqual({ reason: 'busy' })
+  next.composerDraft(root, key, undefined, 'A')
+  expect(next.composerDraft(root, key)).toEqual({ value: draft('B') })
+  expect(next.composerDraft(root, key, undefined, 'B')).toEqual({ value: null })
+  expect(next.composerDraft(root, key)).toEqual({ value: null })
+  next.dispose()
+})
+
+it('meldet Lese- und Löschfehler am Composer, ohne einen leeren Entwurf vorzutäuschen', () => {
+  const { appData, entry } = setup()
+  const history = withNativeDrafts(memoryHistory(appData), {
+    ...appData,
+    read: () => ({ ok: false, reason: 'io' }),
+    update: () => ({ ok: false, reason: 'io' })
+  })
+  const sessions = testNativeSessions(history, fakeNativeProvider('wait'), fakeNativeFolders())
+  expect(sessions.composerDraft(entry.environment, 'new:')).toEqual({ reason: 'storage' })
+  expect(sessions.composerDraft(entry.environment, 'new:', undefined, 'A')).toEqual({ reason: 'storage' })
+  sessions.dispose()
+})
