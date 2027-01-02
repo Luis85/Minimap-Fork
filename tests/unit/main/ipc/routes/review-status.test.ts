@@ -15,6 +15,7 @@ import { createSettings } from '@src/main/settings'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { fakePage } from '@tests/fakes/connection'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fileWindowGate } from '@tests/fakes/file-window-gate'
 import { routeHarness } from '@tests/support/route-harness'
 
 let home: string
@@ -31,15 +32,15 @@ async function project(name: string) {
   await mkdir(folder, { recursive: true })
   const appData = createAppData((file) => join(home, 'local', file))
   const log = { error: vi.fn(), info: vi.fn() }
+  const editor = jsonEditor(appData)
   const parts: Parameters<typeof routePreview>[1] = {
     files,
-    editor: jsonEditor(appData),
+    editor,
+    gate: fileWindowGate({ files, editor, host: 'win32' }),
     log,
     settings: createSettings({ store: jsonSettings(appData), broadcast: vi.fn(), log }),
     scopeOf: createConnectionScopes(log.error).scopeOf,
     host: 'win32',
-    imageNetwork: async () => ({ reason: 'blocked' as const }),
-    previews: { showPreview: vi.fn(), showAgain: vi.fn(), begin: vi.fn(), shownIn: vi.fn() },
     system: {
       dialog: {
         message: vi.fn(),

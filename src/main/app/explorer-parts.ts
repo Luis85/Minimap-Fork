@@ -3,15 +3,23 @@
  * (dateien/95). Die Wächter von Branch und Checkout besitzt die feste Erweiterung Git (architecture/130).
  */
 import { createExplorerWatch, createPreviewWatch, type FileWatchingOf } from '../explorer'
-import { windowServices, type WindowServiceParts } from '../ipc/routes/agent-operations'
+import { fileWatchFolder } from '../../shared/agent-api/operations/watch-files'
+import {
+  followWindow,
+  windowServices,
+  type WindowServiceParts,
+  type AgentOperationParts
+} from '../ipc/routes/agent-operations'
 import { createEnvironmentFile } from '../environment'
 
 type PreviewParts = Parameters<typeof createPreviewWatch>[0]
 type WatchParts = WindowServiceParts &
+  AgentOperationParts &
   Parameters<typeof createEnvironmentFile>[0] &
   Pick<PreviewParts, 'images'> & { previewTickets: PreviewParts['tickets'] }
 
 export function explorerParts({
+  gate,
   services,
   registry,
   files,
@@ -21,6 +29,7 @@ export function explorerParts({
   images,
   previewTickets
 }: WatchParts) {
+  const follow = followWindow({ gate, registry, scopeOf }, fileWatchFolder)
   const inWindow = windowServices({ services, registry })
   const watchingOf: FileWatchingOf = (page, signal) => {
     const here = inWindow(page)
@@ -28,7 +37,12 @@ export function explorerParts({
     return 'reason' in service ? undefined : service
   }
   return {
-    explorers: createExplorerWatch({ watchingOf, scopeOf }),
+    explorers: createExplorerWatch({
+      scopeOf,
+      watchingOf: (page) => ({
+        folder: (folder, on) => follow({ folder }, page, on, () => on({ folder }))
+      })
+    }),
     environmentFile: createEnvironmentFile({ files, watcher, scopeOf, log }),
     previews: createPreviewWatch({ watchingOf, images, scopeOf, tickets: previewTickets })
   }

@@ -6,6 +6,12 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { PaneId } from '../../shared/pane'
 
+import type { Disposable } from './disposable'
+import type { PreviewRead } from './file-watching'
+
+/** Folgt dem Dateiinhalt mit der Sicht des Aufrufers bis zum Wechsel des Feldes. */
+export type FollowFile = (entry: EntryPath, on: (preview: PreviewRead) => void) => Disposable
+
 /** Welche Datei die Vorschau eines Feldes zeigt. */
 interface ShownFile {
   /** Der Ordner, aus dem sie kommt: die Umgebung oder ein Worktree. */
@@ -23,9 +29,9 @@ interface PreviewField {
   /** Beginnt eine Anfrage; die Funktion sagt nach dem Warten, ob das Feld inzwischen anderes meldete. */
   begin(): () => boolean
   /** Liest neu, was das Feld zeigt; eine laufende Anfrage (`begin`) gilt weiter. */
-  showAgain(): void
+  showAgain(follow?: FollowFile): void
   /** Zeigt ab jetzt diese Datei und folgt ihr; mit `undefined` zeigt das Feld keine Vorschau mehr. */
-  show(file: ShownFile | undefined): void
+  show(file: ShownFile | undefined, follow?: FollowFile): void
 }
 
 export interface PreviewFields {

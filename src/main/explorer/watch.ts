@@ -1,5 +1,5 @@
 /**
- * Die Ordner, die der Explorer eines Fensters gerade zeigt: je Ordner ein Abonnement beim Dienst der Umgebung
+ * Die Ordner, die der Explorer eines Fensters gerade zeigt: je Ordner ein Abonnement am Tor
  * (`file-watching.ts`, dateien/95). Hier steht nur, was am Fenster hängt: seine Menge aufgeklappter Ordner, der Zähler
  * seiner Stände und das Ende mit ihm.
  */
@@ -23,34 +23,29 @@ export function fileWatchingIn(watchingOf: FileWatchingOf, page: WindowConnectio
   return { watching: watchingOf(page, ending.signal), release: () => ending.abort() }
 }
 
+type FoldersOf = (page: WindowConnection) => Pick<FileWatching, 'folder'>
+
 /** Die Ordner, die ein Fenster gerade zeigt. Sie enden mit ihm. */
 class ExplorerOfWindow implements Disposable {
   private readonly shown = new Map<EntryPath, Disposable>()
-  /** Der Dienst der Umgebung, die das Fenster zeigt. */
-  private service?: { environment: AbsolutePath; watching: FileWatching | undefined; release(): void }
+  private environment?: AbsolutePath
   /**
    * Ein Zähler für alle Ordner des Fensters, nicht je Ordner: So wächst er auch für
    * einen Ordner, der zugeklappt und wieder aufgeklappt wird und dabei neu beginnt (architecture/82).
    */
   private revision = 0
 
-  private readonly watchingOf: FileWatchingOf
+  private readonly watchingOf: FoldersOf
   private readonly contents: WindowConnection
-  constructor(watchingOf: FileWatchingOf, contents: WindowConnection) {
+  constructor(watchingOf: FoldersOf, contents: WindowConnection) {
     this.watchingOf = watchingOf
     this.contents = contents
   }
 
-  private watchingIn(environment: AbsolutePath): FileWatching | undefined {
-    if (this.service?.environment !== environment) {
-      this.dispose()
-      this.service = { environment, ...fileWatchingIn(this.watchingOf, this.contents) }
-    }
-    return this.service?.watching
-  }
-
   show(environment: AbsolutePath, folders: readonly EntryPath[]): void {
-    const watching = this.watchingIn(environment)
+    if (this.environment !== environment) this.dispose()
+    this.environment = environment
+    const watching = this.watchingOf(this.contents)
     const wanted = new Set(folders)
     for (const [folder, following] of this.shown) {
       if (wanted.has(folder)) continue
@@ -59,23 +54,22 @@ class ExplorerOfWindow implements Disposable {
     }
     for (const folder of wanted) {
       if (this.shown.has(folder)) continue
-      const following = watching?.folder(folder, (listing) =>
+      const following = watching.folder(folder, (listing) =>
         publish(this.contents, explorer.listing, { ...listing, revision: ++this.revision })
       )
-      if (following) this.shown.set(folder, following)
+      this.shown.set(folder, following)
     }
   }
 
   dispose(): void {
     for (const following of this.shown.values()) following.dispose()
     this.shown.clear()
-    this.service?.release()
-    delete this.service
+    delete this.environment
   }
 }
 
 interface ExplorerWatchParts {
-  watchingOf: FileWatchingOf
+  watchingOf: FoldersOf
   scopeOf: ScopeOf
 }
 

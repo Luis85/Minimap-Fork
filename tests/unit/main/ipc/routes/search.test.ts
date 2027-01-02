@@ -6,6 +6,7 @@ import type { FileSearch, TextSearches } from '@src/main/ports/searches'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { routeSearch } from '@src/main/ipc/routes/search'
+import { fileWindowGate } from '@tests/fakes/file-window-gate'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 import { servicesOf } from '@tests/fakes/agent-board'
@@ -29,24 +30,28 @@ function route() {
     textSearch: { create }
   })
   const harness = routeHarness((router) =>
-    routeSearch(router, { files: memoryFiles({}), registry, services, scopeOf: scopes.scopeOf, log })
+    routeSearch(router, {
+      gate: fileWindowGate({ files: memoryFiles({}), services }),
+      registry,
+      scopeOf: scopes.scopeOf
+    })
   )
   return { harness, texts, files, scopes, page, home, create, end, registry }
 }
 
-it('startet die Textsuche im Ordner des Fensters und gibt nach dem letzten Stück die Umgebung frei', () => {
+it('startet die Textsuche im Ordner des Fensters und gibt nach dem letzten Stück die Umgebung frei', async () => {
   const { harness, texts, page, create, end } = route()
   harness.send(search.textStart, input, page)
-  expect(create).toHaveBeenCalledExactlyOnceWith(root)
+  await vi.waitFor(() => expect(create).toHaveBeenCalledExactlyOnceWith(root))
   const [, request, emit] = texts.mock.calls[0]!
   expect(request).toEqual(input)
   const chunk = { searchId: 4, matches: [], done: false, truncated: false }
   emit(chunk)
-  expect(page.send).toHaveBeenCalledWith(search.text.channel, chunk)
+  await vi.waitFor(() => expect(page.send).toHaveBeenCalledWith(search.text.channel, chunk))
   expect(end).not.toHaveBeenCalled()
   emit({ ...chunk, done: true })
-  expect(page.send).toHaveBeenLastCalledWith(search.text.channel, { ...chunk, done: true })
-  expect(end).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(page.send).toHaveBeenLastCalledWith(search.text.channel, { ...chunk, done: true }))
+  await vi.waitFor(() => expect(end).toHaveBeenCalledOnce())
 })
 
 it('startet auf der Startseite keine Suche', () => {
@@ -65,13 +70,14 @@ it('weist eine leere oder zu lange Eingabe ab, bevor eine Suche startet', () => 
   expect(harness.log).toHaveBeenCalledTimes(2)
 })
 
-it('hält die Textsuche auch nach dem Wechsel auf die Startseite unabhängig von der Liste an', () => {
+it('hält die Textsuche auch nach dem Wechsel auf die Startseite unabhängig von der Liste an', async () => {
   const { harness, texts, files, page, registry, end } = route()
   harness.send(search.textStart, input, page)
   harness.send(search.start, 3, page)
   const chunk = { searchId: 3, files: ['a.md'], done: false, truncated: false, unreadable: 0 }
+  await vi.waitFor(() => expect(files).toHaveBeenCalledOnce())
   files.mock.calls[0]![2](chunk)
-  expect(page.send).toHaveBeenCalledWith(search.files.channel, chunk)
+  await vi.waitFor(() => expect(page.send).toHaveBeenCalledWith(search.files.channel, chunk))
   registry.environmentOf = () => null
   harness.send(search.textStop, undefined, page)
   expect(texts.mock.results[0]!.value.dispose).toHaveBeenCalledOnce()
@@ -79,13 +85,16 @@ it('hält die Textsuche auch nach dem Wechsel auf die Startseite unabhängig von
   expect(end).not.toHaveBeenCalled()
   harness.send(search.stop, undefined, page)
   expect(files.mock.results[0]!.value.dispose).toHaveBeenCalledOnce()
-  expect(end).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(end).toHaveBeenCalledOnce())
 })
 
-it('ersetzt nur die Suche desselben Fensters und beendet beim Neuladen dessen neue Suche', () => {
+it('ersetzt nur die Suche desselben Fensters und beendet beim Neuladen dessen neue Suche', async () => {
   const { harness, texts, page, scopes, end } = route()
   const other = fakePage(3)
-  for (const sender of [page, other, page]) harness.send(search.textStart, input, sender)
+  for (const [index, sender] of [page, other, page].entries()) {
+    harness.send(search.textStart, input, sender)
+    await vi.waitFor(() => expect(texts).toHaveBeenCalledTimes(index + 1))
+  }
   const [first, second, third] = texts.mock.results.map((result) => result.value.dispose)
   expect(first).toHaveBeenCalledOnce()
   expect(second).not.toHaveBeenCalled()
@@ -95,5 +104,26 @@ it('ersetzt nur die Suche desselben Fensters und beendet beim Neuladen dessen ne
   expect(second).not.toHaveBeenCalled()
   scopes.endScopeOf(other)
   expect(second).toHaveBeenCalledOnce()
-  expect(end).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(end).toHaveBeenCalledOnce())
+})
+
+it('bestellt die Liste am Tor als Fenster ab, auch wenn der erste Stand noch aussteht', () => {
+  const page = fakePage(7)
+  const registry = { environmentOf: () => ({ path: root, name: 'minimap' }) }
+  const scopes = createConnectionScopes(vi.fn())
+  const subscribe = vi.fn(async () => ({ reason: 'outside-scope' as const }))
+  const gate = { subscribe, answer: vi.fn() }
+  const harness = routeHarness((router) => routeSearch(router, { registry, gate, scopeOf: scopes.scopeOf }))
+  harness.send(search.start, 12, page)
+  expect(subscribe).toHaveBeenCalledWith(
+    expect.objectContaining({
+      operation: 'files.search',
+      input: { searchId: 12 },
+      caller: { kind: 'owner', environment: root, window: page.id }
+    })
+  )
+  harness.send(search.stop, undefined, page)
+  expect(subscribe).toHaveBeenCalledWith(
+    expect.objectContaining({ signal: expect.objectContaining({ aborted: true }) })
+  )
 })

@@ -19,6 +19,7 @@ import { isMarkdownName, isHtmlFile, type FilePreview, type PreviewUpdate } from
 import { framed } from '../../shared/preview-frame'
 import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
+import type { FollowFile } from '../ports/preview-fields'
 import type { PreviewRead } from '../ports/file-watching'
 import { previewImages, readPreview } from './preview'
 import type { ImageResources } from '../page/image-resources'
@@ -127,6 +128,7 @@ interface ShownPreview {
   entry: EntryPath
   /** Als Fassung eines Tickets eingerichtet (`board.show-ticket-copy`), nicht als Datei eines Worktrees. */
   ticketCopy: boolean
+  follow: FollowFile | undefined
   close(): void
 }
 
@@ -171,12 +173,13 @@ export function createPreviewWatch({ watchingOf, images, scopeOf, tickets }: Pre
     slot: PaneId,
     entry: EntryPath | undefined,
     contents: WindowConnection,
-    ticketCopy = false
+    ticketCopy = false,
+    follow?: FollowFile
   ): void {
     const { slots } = nextTurn(contents, slot).window
     slots.get(slot)?.close()
     slots.delete(slot)
-    if (entry !== undefined) slots.set(slot, watched(environmentPath, slot, entry, contents, ticketCopy))
+    if (entry !== undefined) slots.set(slot, watched(environmentPath, slot, entry, contents, ticketCopy, follow))
   }
 
   /** Beginnt den Wächter eines Felds. */
@@ -185,23 +188,27 @@ export function createPreviewWatch({ watchingOf, images, scopeOf, tickets }: Pre
     slot: PaneId,
     entry: EntryPath,
     contents: WindowConnection,
-    ticketCopy: boolean
+    ticketCopy: boolean,
+    follow: FollowFile | undefined
   ): ShownPreview {
     const updates = framedUpdates(tickets, { environmentPath, slot, entry }, (preview) => {
       const update: PreviewUpdate = { slot, path: entry, preview }
       publish(contents, contract.update, update)
     })
     const shown = previewImages(images.forPage(contents), environmentPath)
-    const { watching, release } = fileWatchingIn(watchingOf, contents)
-    const following = watching?.file(entry, (read) => updates.show(shown.show(entry, entry, read)), environmentPath)
+    const show = (read: PreviewRead) => updates.show(shown.show(entry, entry, read))
+    // Bei einer Worktree-Kopie bestimmt der Kern den abweichenden Ordner.
+    const worktree = follow ? undefined : fileWatchingIn(watchingOf, contents)
+    const following = follow ? follow(entry, show) : worktree?.watching?.file(entry, show, environmentPath)
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
     return {
       root: environmentPath,
       entry,
       ticketCopy,
+      follow,
       close: () => {
         following?.dispose()
-        release()
+        worktree?.release()
         shown.dispose()
         updates.dispose()
       }
@@ -212,12 +219,12 @@ export function createPreviewWatch({ watchingOf, images, scopeOf, tickets }: Pre
    * Liest neu, was dieses Feld zeigt, und meldet es noch einmal. Zählt nicht als Meldung des Feldes: Was das Fenster gerade
    * selbst sucht (`begin`), gilt danach weiter.
    */
-  function showAgain(contents: WindowConnection, slot: PaneId): void {
+  function showAgain(contents: WindowConnection, slot: PaneId, follow?: FollowFile): void {
     const slots = previews.find(scopeOf(contents))?.slots
     const shown = slots?.get(slot)
     if (!slots || !shown) return
     shown.close()
-    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy))
+    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy, follow ?? shown.follow))
   }
 
   /** Welche Datei die Vorschau dieses Feldes gerade zeigt und aus welchem Ordner. */

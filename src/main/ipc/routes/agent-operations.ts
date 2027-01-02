@@ -247,6 +247,46 @@ export function windowChanges<Op extends AgentStream>(parts: AgentOperationParts
   }
 }
 
+/**
+ * Abonnement eines Fensters bis zum Abbestellen (dateien/97). Der Besitzer des Abos beendet es mit der Seite. Was nach
+ * einem Wechsel von Seite oder Umgebung eintrifft, darf nicht mehr hinaus, auch kein Fehler.
+ */
+export function followWindow<Op extends AgentStream>(parts: AgentOperationParts, operation: Op) {
+  type Element = v.InferOutput<Op['snapshot']> | v.InferOutput<Op['change']>
+  return (
+    input: v.InferInput<Op['input']>,
+    sender: WindowConnection,
+    each: (element: Element) => void,
+    refused: () => void
+  ): Disposable => {
+    const stop = new AbortController()
+    const scope = parts.scopeOf(sender)
+    const environment = parts.registry.environmentOf(sender)?.path
+    const live = () => !stop.signal.aborted && scope.alive && parts.registry.environmentOf(sender)?.path === environment
+    async function forward() {
+      const stream = await windowStream(parts, sender, operation.id, input, stop.signal)
+      if ('reason' in stream) {
+        if (live()) refused()
+        return
+      }
+      for await (const item of stream) {
+        if (!live()) return
+        if (!holds(stream)) continue
+        if ('reason' in item) return refused()
+        if ('ended' in item) return
+        each(('snapshot' in item ? item.snapshot : item.change) as Element)
+      }
+    }
+    const dispose = () => stop.abort()
+    void forward()
+      .catch(() => {
+        if (live()) refused()
+      })
+      .finally(dispose)
+    return { dispose }
+  }
+}
+
 export interface WindowServiceParts {
   services: Pick<EnvironmentServices, 'use' | 'until'>
   registry: Pick<WindowRegistry, 'environmentOf'>

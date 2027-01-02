@@ -12,9 +12,13 @@ import { fakeFileWatcher, type FakeFileWatcher, type FakeWatch } from '../../../
 /** Der Wächter, von Hand bedient; je Test neu. */
 let fake: FakeFileWatcher
 
-import { watchingOf } from '@tests/fakes/file-watching-services'
+import { fileWatchingServices } from '@tests/fakes/file-watching-services'
+import { fileWindowGate } from '@tests/fakes/file-window-gate'
+import { explorerParts } from '@src/main/app/explorer-parts'
+import { createImageResources } from '@src/main/page/image-resources'
+import { createPreviewTickets } from '@src/main/explorer'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { createExplorerWatch, type ExplorerWatch } from '@src/main/explorer/watch'
+import type { ExplorerWatch } from '@src/main/explorer/watch'
 
 /** Unter Last (Windows-Runner der CI, Unit-Tests über elf Minuten) reichte die Vorgabe von 1 s nicht. */
 const settle = { timeout: 5_000 }
@@ -25,11 +29,22 @@ const scopes = createConnectionScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
 
 /** Der Explorer eines Falls; das Dateisystem und der Wächter sind beim Bau fest. */
-const explorerOf = (files: EnvironmentFiles): ExplorerWatch['showExplorerFolders'] =>
-  createExplorerWatch({
-    watchingOf: watchingOf({ files, watcher: fake, log }, () => environment),
-    scopeOf: scopes.scopeOf
-  }).showExplorerFolders
+const explorerOf = (files: EnvironmentFiles): ExplorerWatch['showExplorerFolders'] => {
+  const registry = { environmentOf: () => ({ path: environment, name: 'Test' }) }
+  const { scopeOf } = scopes
+  const services = fileWatchingServices({ files, watcher: fake, log })
+  return explorerParts({
+    files,
+    watcher: fake,
+    log,
+    services,
+    registry,
+    scopeOf,
+    gate: fileWindowGate({ files, services }),
+    images: createImageResources({ files, registry, scopeOf, rootsOf: () => [] }),
+    previewTickets: createPreviewTickets()
+  }).explorers.showExplorerFolders
+}
 
 let show: ExplorerWatch['showExplorerFolders']
 
