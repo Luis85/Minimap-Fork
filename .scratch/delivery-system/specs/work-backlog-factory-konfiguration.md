@@ -23,6 +23,8 @@ Beide Wege stehen bei der Einrichtung gleichwertig zur Wahl. Die Betriebsart bes
 
 **Speichern** hält den Entwurf fest. Die Vorschau zeigt für `export/17`, wer übernehmen dürfte, was eine andere Factory sehen könnte und wo eine Antwort ankommt. **Aktivieren** bestätigt die Konfiguration. Das Teilen der Unterlagen und die Veröffentlichung des Drafts auf GitHub bestätigst du getrennt am Ticket. [Beide Wege am selben Beispiel](work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten)
 
+**Vorschau bei geschlossenem Tablet.** Für den Verbund zeigt Minimap den [gemeinsamen Ort der Vergabe](work-backlog-factory-anspruch.md), die freigegebene Reihenfolge und die Rechte je Repository. Die Vorschau unterscheidet „Leitung offline · 2 Aufträge freigegeben“ und „Kanal nicht erreichbar · keine neue Übernahme“. Ein neuer Repository-Eintrag hat zunächst nur Leserecht.
+
 ### Nordlicht mit eigener Ausführung
 
 | Einstellung | Nordlicht | Wirkung |
