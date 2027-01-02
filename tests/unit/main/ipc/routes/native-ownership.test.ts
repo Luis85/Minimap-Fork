@@ -299,15 +299,25 @@ it('weist einen überholten Reviewentwurf auch vor dem ersten Anbieteraufruf ab'
   expect(start).not.toHaveBeenCalled()
 })
 
-it('trennt die Entwürfe zweier Fenster auch beim gleichen PR', async () => {
-  const { sessions, a, b, call, scopes } = setup()
+it('bindet die Fassung beim Öffnen und Sichern an dasselbe PR-Formular', async () => {
+  const { sessions, a, call } = setup()
   const save = vi.spyOn(sessions, 'composerDraft').mockReturnValue({ value: null })
-  for (const page of [a, b, a, b]) await call(native.composerDraft, { composer: 'pr:5' }, page)
-  const keys = save.mock.calls.map(([, key]) => key)
-  expect(keys[0]).not.toBe(keys[1])
-  expect(keys.slice(2)).toEqual(keys.slice(0, 2))
+  const open = vi.spyOn(sessions, 'open')
+  const composer = 'pr:5'
+  await call(native.composerDraft, { composer }, a)
+  await call(native.open, { providerId: 'fake', composer, revision: 'A' }, a)
+  expect(save.mock.calls[0]?.[1]).toBe(composer)
+  expect(open.mock.calls[0]?.[5]).toMatchObject({ composer, revision: 'A' })
+})
+
+it('behält den Entwurfsschlüssel nach Neuladen und Schließen vor dem nächsten Formularaufruf', async () => {
+  const { sessions, a, b, call, scopes } = setup()
+  const read = vi.spyOn(sessions, 'composerDraft').mockReturnValue({ value: null })
+  const composer = 'pr:5'
+  await call(native.composerDraft, { composer }, a)
+  scopes.endScopeOf(a, 'reload')
+  scopes.scopeOf(a)
   scopes.endScopeOf(a)
-  scopes.endScopeOf(b, 'reload')
-  await call(native.composerDraft, { composer: 'pr:5' }, b)
-  expect(save.mock.calls.at(-1)?.[1]).toBe(keys[1])
+  await call(native.composerDraft, { composer }, b)
+  expect(read.mock.calls.map(([, key]) => key)).toEqual([composer, composer])
 })
