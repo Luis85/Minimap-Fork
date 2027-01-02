@@ -7,6 +7,7 @@ import { nativeSessionId } from '../../shared/sessions/native-values'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import { uncertainStart } from './native-commands'
+import type { sessionDrafts } from './session-drafts'
 import type { Registry } from './native-registry'
 import type { NativeEntry, NativeSeed } from './native-store'
 import type { SessionService } from './session-service'
@@ -64,6 +65,8 @@ export async function reserveNative(
   }
 }
 interface Opening {
+  folder: string
+  prepare: ReturnType<typeof sessionDrafts>['prepare']
   ticket: Reservation
   service: Pick<SessionService, 'commands'> | undefined
   root: AbsolutePath
@@ -78,6 +81,8 @@ interface Opening {
 }
 
 export async function openRegistered({
+  folder,
+  prepare,
   ticket: { id, writer, request, starter, firstTurn },
   service,
   root,
@@ -90,6 +95,8 @@ export async function openRegistered({
   abandon,
   register
 }: Opening): Promise<Reply> {
+  const preparation = prepare(firstTurn, { root, cwd, folder, providerId: provider.id, accountId })
+  if (preparation?.previous) return { value: preparation.previous }
   const start = service?.commands.begin({
     handle: id,
     provider: provider.id,
@@ -138,7 +145,7 @@ export async function openRegistered({
       writer.release(true)
       start?.uncertain()
     } else service?.commands.remove(id)
-  }
+  } else preparation?.remember?.(result.value.snapshot)
   return result
 }
 
