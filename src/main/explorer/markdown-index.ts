@@ -175,9 +175,9 @@ export const createMarkdownIndexes =
       const documents: Document[] = []
       const hidden: EntryPath[] = []
       for (const doc of snapshot.documents) {
-        if (signal.aborted) return { snapshot: empty }
         if (closed(doc.path)) hidden.push(doc.path)
         else if (!(await credentials(doc.path))) documents.push(doc)
+        if (signal.aborted) return { snapshot: empty }
       }
       return {
         snapshot: { documents, files: snapshot.files.filter((file) => !closed(file)), truncated: snapshot.truncated },
