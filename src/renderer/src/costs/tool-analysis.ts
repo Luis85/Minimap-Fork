@@ -1,5 +1,5 @@
 /** Lokale Werkzeuganalyse in der Kostenübersicht (kosten/26), unabhängig von Tokens und Preisen. */
-import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
+import { matchesTool, type ToolGroup } from '../../../shared/costs/tool-group'
 import type { ToolSessionStat } from '../../../shared/costs/tool-stats'
 import type { ToolDetail } from '../../../shared/costs/tool-details'
 import { dayReader } from '../../../shared/claude-data/usage-sums'
@@ -10,13 +10,7 @@ import { DAY_MS, lastDays } from './day-history'
 import type { CostRange } from './range'
 import { durationWord, formatCount } from './format'
 
-export const TOOL_GROUPS = ['all', 'minimap', 'mcp', 'ordinary'] as const
-export type ToolGroup = (typeof TOOL_GROUPS)[number]
-
-export function toolGroup(name: string): Exclude<ToolGroup, 'all'> {
-  if (name.startsWith(SESSION_SERVER_PREFIX)) return 'minimap'
-  return name.startsWith('mcp__') ? 'mcp' : 'ordinary'
-}
+export { TOOL_GROUPS, toolGroup, type ToolGroup } from '../../../shared/costs/tool-group'
 
 /** Nur Sitzungen mit Aufrufen im Zeitraum, auch wenn sie in der Kostenliste fehlen. */
 export function toolSessions(stats: readonly ToolSessionStat[]) {
@@ -129,9 +123,7 @@ export function visibleDetails(calls: readonly ToolDetail[], { context, group, s
   return calls
     .filter(
       (call) =>
-        (!session || call.sessionId === session) &&
-        (!selected || call.name === selected) &&
-        (group === 'all' || toolGroup(call.name) === group) &&
+        matchesTool(call, { group, session, selected }) &&
         (!context.days || context.days(day(new Date(call.at).toISOString())))
     )
     .sort((a, b) => b.at - a.at)
