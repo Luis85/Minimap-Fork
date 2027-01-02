@@ -18,18 +18,21 @@ import type { Session } from '@src/shared/session'
 import { asSession, chats as sampleChats } from '../chat-status/daten'
 import { shown, useDraftWords, type DraftStatus } from '../chat-status/woerter'
 import '../chat-status/status.css'
+import { briefText, filledFields, isPlain, newBrief, withKind } from './auftrag'
 import Composer from './Composer.vue'
 import Liste from './Liste.vue'
-import Nachricht from './Nachricht.vue'
+import Verlauf, { type Carried, type Row } from './Verlauf.vue'
+import { UMFELDER, type UmfeldId } from './einsatz'
 import { eight, entry, isEmpty, lastChoice, providerOf, remember, store, stored, two, withTarget, type DraftEntry, type Reason } from './entwuerfe'
 import { texts } from './texte'
 
-type Carried = Pick<DraftEntry, 'from' | 'files' | 'ticket'>
 interface Chat extends DraftEntry {
   state: DraftStatus
   ago: number
   old?: 'ended' | 'runs' | 'unknown' | undefined
-  messages: { own: boolean; text: string; carried?: Carried | undefined }[]
+  messages: Row[]
+  /** So viel Prozent des Kontexts sind belegt. */
+  filled: number
 }
 type Step = 'folder' | 'agent'
 const { state: scene, isOn } = useClickdummy()
@@ -52,6 +55,14 @@ const timers = new Map<string, number[]>()
 let failing: Reason | undefined
 const elsewhere = ref<string>()
 const aside = computed(() => scene.value === 'seitenleiste')
+const phoneSized = computed(() => scene.value.startsWith('handy'))
+/** Was der Nutzer vor sich hat, wenn er beginnt; daraus kommen Vorschläge, Ticket und „Was ich gerade sehe“. */
+const around = computed((): UmfeldId => ({ ticket: 'ticket', 'handy-menue': 'ticket', seitenleiste: 'datei', aenderungen: 'aenderungen' } as Record<string, UmfeldId>)[scene.value] ?? 'projekt')
+function begin(part: Partial<DraftEntry> = {}): DraftEntry {
+  const spot = UMFELDER[around.value]
+  return entry({ around: around.value, ticket: 'ticket' in spot ? spot.ticket : '', brief: newBrief({ seen: 'seen' in spot ? spot.seen : undefined }), ...part })
+}
+const begins = ['leer', 'seitenleiste', 'ticket', 'aenderungen', 'menue', 'handy', 'handy-menue', 'auftrag', 'suche']
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
 const list = useTemplateRef<InstanceType<typeof Liste>>('list')
 const next = useTemplateRef<HTMLButtonElement>('next')
@@ -62,9 +73,9 @@ const current = computed((): DraftEntry | undefined => draft.value ?? chat.value
 const step = computed(() => (open.value ? sends.get(open.value) : undefined))
 const sendingIds = computed(() => new Set(sends.keys()))
 const listed = computed(() => drafts.value.filter((one) => !isEmpty(one) || one.id === open.value))
-const firstLine = ({ name, text, files, from }: DraftEntry): string =>
-  name.trim() || text.trim().split('\n')[0] || from?.title || files[0] || w.newChat
-const carriedBy = ({ from, files, ticket }: DraftEntry): Carried => ({ from, files: [...files], ticket })
+const firstLine = ({ name, text, files, from, brief }: DraftEntry): string =>
+  name.trim() || text.trim().split('\n')[0] || filledFields(brief)[0]?.[1] || from?.title || files[0] || w.newChat
+const carriedBy = ({ from, files, ticket, brief }: DraftEntry): Carried => ({ from, files: [...files], ticket, items: [...brief.items], extra: isPlain(brief) ? '' : briefText(brief, w.brief) })
 const focus = () => void nextTick(() => composer.value?.focus())
 
 const samples = (): Chat[] =>
@@ -75,8 +86,44 @@ const samples = (): Chat[] =>
       ...entry({ id: one.id, name: one.title, target: one.provider === 'codex' ? 'codex' : 'claude:privat', text: one.title }),
       state: one.state,
       ago: one.ago,
-      messages: [{ own: false, text: one.last }]
+      filled: 11,
+      messages: [{ kind: 'answer', text: one.last }]
     }))
+
+const longChat = (): Chat => ({
+  ...entry({ id: 'lang', name: 'Anmeldung erneuern' }),
+  state: 'running',
+  ago: 0,
+  filled: 34,
+  messages: [
+    { kind: 'own', text: 'Die Anmeldung soll 30 Tage halten, aber nur auf eigenen Geräten.', carried: { from: undefined, files: ['src/anmeldung/sitzung.ts', 'src/anmeldung/geraet.ts'], ticket: '01', items: ['Pull Request #12 Anmeldung erneuern'], extra: 'Fertig, wenn: Die App fragt auf fremden Geräten jedes Mal.\nErgebnis: Fertige Änderung\nFrag nach, bevor du anfängst, wenn etwas unklar ist.' } },
+    { kind: 'work', steps: [{ text: 'src/anmeldung/sitzung.ts', state: 'done' }, { text: 'src/anmeldung/geraet.ts', state: 'done' }, { text: 'npm test', state: 'failed' }] },
+    { kind: 'answer', text: 'Die Dauer stand an drei Stellen, jetzt an einer. Ein Test scheitert noch: Er erwartet 12 Stunden auf allen Geräten.\n\nSoll ich den Test an die neue Regel anpassen?' },
+    { kind: 'own', text: 'Ja, bitte.' },
+    { kind: 'wake' },
+    { kind: 'work', steps: [{ text: 'sitzung.test.ts', state: 'done' }, { text: 'npm test', state: 'running' }] }
+  ]
+})
+/** Was der Chat bisher bekam, für Zähler und Menü. */
+const inside = computed(() => {
+  const given = chat.value?.messages.flatMap((one) => (one.kind === 'own' && one.carried ? [one.carried] : [])) ?? []
+  const items = given.flatMap(({ items: some = [], ticket }) => [...(ticket ? [`${w.find.one.tickets} #${ticket}`] : []), ...some])
+  return { files: [...new Set(given.flatMap(({ files }) => files))], items: [...new Set(items)] }
+})
+function quote(text: string): void {
+  const field = chat.value && fields.draftFor(identity(chat.value.id))
+  if (!field) return
+  field.text = [field.text.trim(), text.replace(/^/gm, '> ') + '\n\n'].filter(Boolean).join('\n\n')
+  focus()
+}
+function fork(): void {
+  const title = chat.value && firstLine(chat.value)
+  if (!title) return
+  const fresh = entry({ ...lastChoice(), from: { title, parts: ['ask', 'latest'] } })
+  drafts.value = [fresh, ...drafts.value]
+  open.value = fresh.id
+  focus()
+}
 
 function setUp(name: string): void {
   for (const all of timers.values()) all.forEach(clearTimeout)
@@ -92,8 +139,9 @@ function setUp(name: string): void {
     return focus()
   }
   chats.value = samples()
-  const fresh = isOn('viele') ? eight() : ['leer', 'seitenleiste', 'terminal'].includes(name) ? [] : two()
-  if (name === 'leer' || name === 'seitenleiste') fresh.unshift(entry())
+  const fresh = isOn('viele') ? eight() : [...begins, 'terminal'].includes(name) ? [] : two()
+  if (begins.includes(name)) fresh.unshift(begin())
+  if (name === 'auftrag') Object.assign(fresh[0]!, { text: 'Der Download bricht ab.', brief: withKind(newBrief(), 'fix') })
   if (name === 'terminal') fresh.unshift(entry({ kind: 'terminal' }))
   if (name === 'fortsetzen') fresh.unshift(entry({ from: { title: 'Sitzungsdauer klären', parts: ['ask', 'latest'] } }))
   if (name === 'abgelehnt') fresh[0]!.refused = failing
@@ -102,10 +150,14 @@ function setUp(name: string): void {
   if (name === 'senden') fresh[0]!.folder = 'worktree'
   drafts.value = fresh
   open.value = ['entwuerfe', 'zwei-fenster'].includes(name) ? undefined : fresh[0]?.id
+  if (name.endsWith('verlauf')) {
+    chats.value.unshift(longChat())
+    open.value = 'lang'
+  }
   if (name.startsWith('unklar')) {
     const one = entry({ text: 'Baue den Link zum Zurücksetzen in die E-Mail ein.', target: 'codex' })
     const old = name === 'unklar-beendet' ? 'ended' : name === 'unklar-laeuft' ? 'runs' : 'unknown'
-    chats.value.unshift({ ...one, state: 'unclear', ago: 0, old, messages: [{ own: true, text: one.text, carried: carriedBy(one) }] })
+    chats.value.unshift({ ...one, state: 'unclear', ago: 0, old, filled: 2, messages: [{ kind: 'own', text: one.text, carried: carriedBy(one) }] })
     open.value = one.id
   }
   focus()
@@ -140,12 +192,12 @@ function show(id: string): void {
 function create(): void {
   if (draft.value && isEmpty(draft.value)) return focus()
   leave()
-  const fresh = entry(lastChoice())
+  const fresh = begin(lastChoice())
   drafts.value = [fresh, ...drafts.value]
   open.value = fresh.id
   focus()
 }
-const change = (part: Partial<DraftEntry>): void => void (draft.value && Object.assign(draft.value, part))
+const change = (part: Partial<DraftEntry>): void => void (current.value && Object.assign(current.value, part))
 function discard(id: string): void {
   const one = drafts.value.find((other) => other.id === id)
   if (!one || sends.has(id)) return
@@ -186,8 +238,8 @@ function settle(one: DraftEntry): void {
   timers.delete(one.id)
   remember(one)
   drafts.value = drafts.value.filter((other) => other.id !== one.id)
-  const begun = one.text.trim() || one.files.length || one.from
-  chats.value = [{ ...one, state: 'running', ago: 0, messages: begun ? [{ own: true, text: one.text, carried: carriedBy(one) }] : [] }, ...chats.value]
+  const begun = one.text.trim() || one.files.length || one.from || filledFields(one.brief).length
+  chats.value = [{ ...one, brief: newBrief(), state: 'running', ago: 0, filled: 2, messages: begun ? [{ kind: 'own', text: one.text, carried: carriedBy(one) }] : [] }, ...chats.value]
   answer(one.id)
 }
 /** Abgelehnt oder abgebrochen: Text, Dateien und Wahl stehen wieder im Feld, ein Nachtrag darunter. */
@@ -225,7 +277,8 @@ function answer(id: string): void {
     const one = chats.value.find((other) => other.id === id)
     if (!one || one.state !== 'running') return
     one.state = open.value === id ? 'waiting' : 'free'
-    one.messages.push({ own: false, text: language === 'de' ? 'Ich habe angefangen und melde mich mit einem Plan.' : 'I have started and will come back with a plan.' })
+    one.filled += 3
+    one.messages.push({ kind: 'answer', text: language === 'de' ? 'Ich habe angefangen und melde mich mit einem Plan.' : 'I have started and will come back with a plan.' })
   }, 3500)
 }
 /** Im begonnenen Chat: die nächste Nachricht, im Verlauf sofort zu sehen. */
@@ -234,7 +287,8 @@ function follow(): void {
   const field = one && fields.draftFor(identity(one.id))
   if (!one || !field) return
   const files = field.references.flatMap((ref) => (ref.kind === 'file' ? [String(ref.entry)] : []))
-  one.messages.push({ own: true, text: field.text, carried: { files, from: undefined, ticket: '' } })
+  one.messages.push({ kind: 'own', text: field.text, carried: { ...carriedBy({ ...one, ticket: '', from: undefined }), files } })
+  one.brief = newBrief()
   one.state = 'running'
   field.text = ''
   field.references = []
@@ -283,6 +337,7 @@ const spoken = computed(() => {
 </script>
 
 <template>
+  <div class="schirm" :class="{ geraet: phoneSized }">
   <div class="fenster" :class="{ aside, offen: current }">
     <Liste
       ref="list"
@@ -300,7 +355,7 @@ const spoken = computed(() => {
       @restore="restore"
     />
     <main v-if="aside" class="haupt"><h1 class="page-title">README.md</h1><p>Beispielprojekt Nordlicht.</p></main>
-    <component :is="aside ? 'section' : 'main'" v-if="current" class="chat" :aria-label="firstLine(current)">
+    <component :is="aside ? 'section' : 'main'" v-if="current" class="chat native-chat" :aria-label="firstLine(current)">
       <header>
         <button type="button" class="icon-button zurueck" :aria-label="w.back" :title="w.back" @click="close"><AppIcon name="back" /></button>
         <div v-if="chat && terminal" class="terminal-kopf">
@@ -321,19 +376,16 @@ const spoken = computed(() => {
           <button type="button" class="icon-button schliessen" :aria-label="w.close" :title="w.close" @click="close"><AppIcon name="close" /></button>
         </span>
       </header>
-      <div v-if="terminal" class="konsole">&gt; claude<template v-for="(one, index) in chat!.messages" :key="index"><br />{{ one.own ? '> ' : '' }}{{ one.text }}</template></div>
+      <div v-if="terminal" class="konsole">&gt; claude<template v-for="(one, index) in chat!.messages" :key="index"><br />{{ one.kind === 'own' ? '> ' : '' }}{{ 'text' in one ? one.text : '' }}</template></div>
       <div v-else class="verlauf">
         <template v-if="draft && step">
-          <Nachricht :text="draft.text" :carried="draft" :words="w" />
+          <Verlauf :rows="[{ kind: 'own', text: draft.text, carried: carriedBy(draft) }]" :words="w" :touch="phoneSized" :running="false" />
           <p class="schritt">
             <span class="spinner small" aria-hidden="true"></span> {{ phone.startSteps.steps[step] }}
             <button type="button" class="button quiet" @click="cancel">{{ w.cancel }}</button>
           </p>
         </template>
-        <template v-for="(one, index) in chat?.messages" :key="index">
-          <Nachricht v-if="one.own" :text="one.text" :carried="one.carried" :words="w" />
-          <p v-else class="antwort">{{ one.text }}</p>
-        </template>
+        <Verlauf v-if="chat" :rows="chat.messages" :words="w" :touch="phoneSized" :running="chat.state === 'running'" @quote="quote" @fork="fork" />
         <div v-if="chat?.state === 'unclear'" class="unklar">
           <p><strong>{{ w.unclear }}</strong> · {{ oldWord }}</p>
           <div class="knoepfe">
@@ -355,6 +407,13 @@ const spoken = computed(() => {
           :started="!!chat"
           :sending="!!step"
           :blocked="chat?.state === 'unclear'"
+          :device="phoneSized ? 'handy' : 'rechner'"
+          :menu-open="scene.includes('menue') || scene === 'suche'"
+          :typed="scene === 'suche' ? 'csv' : ''"
+          :inside="inside"
+          :filled="chat?.filled ?? 0"
+          @compact="chat && (chat.filled = 6)"
+          @fork="fork"
           @send="chat ? follow() : send(current.id)"
           @empty="send(current.id)"
           @change="change"
@@ -380,15 +439,27 @@ const spoken = computed(() => {
     </main>
     <p class="visually-hidden" role="status">{{ spoken }}</p>
   </div>
+  </div>
 </template>
 
 <style scoped>
+.schirm {
+  height: 100vh;
+  container: schirm / inline-size;
+}
+/* Ein Handy mit 390 px, damit der Entwurf am Rechner zu sehen ist; am Handy selbst füllt es den Schirm. */
+.schirm.geraet {
+  width: min(390px, 100vw);
+  height: min(844px, 100vh);
+  margin: auto;
+  outline: 1px solid var(--line-strong);
+}
 .fenster {
   position: relative;
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  height: 100vh;
+  height: 100%;
   background: var(--base);
 }
 .fenster.aside {
@@ -493,10 +564,6 @@ header h1 {
 .unten {
   padding-top: 4px;
 }
-.antwort {
-  margin: 8px 0 14px;
-  overflow-wrap: anywhere;
-}
 .konsole {
   grid-row: 2 / 4;
   padding: 14px 16px;
@@ -561,7 +628,7 @@ header h1 {
   place-items: center;
 }
 /* Schmal ist entweder die Liste oder der Chat zu sehen; der Pfeil führt zurück. */
-@media (max-width: 760px) {
+@container schirm (max-width: 760px) {
   .fenster,
   .fenster.aside {
     grid-template-columns: minmax(0, 1fr);

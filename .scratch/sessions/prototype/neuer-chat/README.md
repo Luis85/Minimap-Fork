@@ -1,10 +1,15 @@
-# Clickdummy: Neuer Chat bis zum ersten Senden (sessions/131 und 132)
+# Clickdummy: Ein Composer und ein Verlauf für Rechner und Handy (composer/05, sessions/131 und 132)
 
 `npm run clickdummy -- sessions/neuer-chat`, als eine Datei `npm run clickdummy:build -- sessions/neuer-chat`. Entwurf zu sessions/112 und 111, Pull Request 62 im Fork.
 
 ## Durchklicken
 
 - `#leer`: schreiben und mit Enter senden. Nach dem ersten Senden wird der Entwurf an derselben Stelle zum Chat. Vorher noch einmal „Neuer Chat“: Ist das Feld leer, geht der Fokus dorthin; steht etwas darin, öffnet sich ein zweiter Entwurf.
+- `#menue`, `#suche`: das Kontextmenü am Plus mit Projektsuche und Schnellaktionen; `#handy-menue` am Handy.
+- `#auftrag`: „Fehler beheben“ mit zwei Angaben. Im Menü unter „So geht es hinaus“ steht der ganze Text.
+- `#ticket`, `#aenderungen`, `#seitenleiste`: Das Umfeld bestimmt Vorschläge, Schnellaktionen und was schon mitgeht.
+- `#verlauf`, `#handy-verlauf`: derselbe Verlauf an beiden Geräten. Ein Klick neben das Feld zeigt den Composer in Ruhe.
+- `#handy`: derselbe Composer mit 390 px. Enter beginnt dort eine neue Zeile.
 - `#entwuerfe`: zwei Entwürfe in der Liste. Neu laden ersetzt den Neustart, Entwürfe und begonnene Chats sind dann noch da.
 - `#senden`: der Versand bleibt stehen. Inzwischen den zweiten Entwurf öffnen, einen Nachtrag schreiben oder abbrechen.
 - `#fortsetzen`, `#seitenleiste`, `#terminal`: die anderen Einstiege, immer derselbe Composer.
@@ -15,6 +20,8 @@
 - Dazu mit `&`: `viele` (acht Entwürfe), `lang=en`.
 
 ## Echt und erfunden
+
+Plus-Menü und Angaben setzt der Entwurf von außen in den Composer der App ein; im Bau gehören sie hinein. Die Projektsuche sucht in erfundenen Daten.
 
 Echt sind der Composer samt Dateien, Rechten, Modell, Aufwand und Tasten, die Zeilen der Chatliste und der Kopf des Chats. Die Statuswörter kommen aus [chat-status](../chat-status/README.md), Startschritte, Ordnernamen und die verfallene Wahl wörtlich von der Handyseite. Neu sind die Gruppe „Entwürfe“, die Zeile über dem Feld, die Vorschau der Übergabe und die Meldungen; ihre Wörter stehen in [texte.ts](texte.ts) auf Deutsch und Englisch. Erfunden sind Chats, Antworten, Anmeldung und die Terminalfläche; gespeichert wird nur im Browser.
 
@@ -36,16 +43,27 @@ Echt sind der Composer samt Dateien, Rechten, Modell, Aufwand und Tasten, die Ze
 - **Unklar:** „Ankunft unklar“ und was über den alten Prozess bekannt ist. Läuft er noch, lässt er sich nur beenden; erst danach geht „Erneut senden“, daneben „Nicht erneut senden“. Minimap sendet nie von selbst.
 - **Nach dem Start** stehen Ordner, Anbieter, Art und Ticket fest; die Zeile verschwindet.
 
+## Kontextmenü am Plus
+
+Der Plan dazu: [Ein Composer, ein Verlauf](../../../composer/specs/ein-composer.md). Kurz:
+
+- **Oben die Suche** über Tickets, Dateien, Dokumente, Chats, Pull Requests und Arbeitsstände; mehrere Treffer nacheinander.
+- **Schnellaktionen** passen zur Lage und füllen das Feld. Senden bleibt beim Nutzer.
+- **Auftrag:** Worum geht es, welches Ergebnis, welche Angaben. Eine Wahl bringt ihre Vorgaben mit und höchstens zwei Angaben.
+- **Vorgehen:** „Bei Unklarem nachfragen“ ist an, „Erst planen“ nur bei „Etwas bauen“.
+- **Nichts Verstecktes:** „So geht es hinaus“ zeigt den Wortlaut vor dem Senden, „Kontext und Auftrag“ an der Nachricht danach.
+- **Im Chat** zeigt, was der Agent schon hat und wie voll der Kontext ist, mit „Verdichten“ und „In neuem Chat fortsetzen“.
+
 ## Abgleich mit dem Composer am Handy
 
 Vorbild sind `PhoneComposer.vue`, `ComposerDock.vue` und `components/start/` unter `src/renderer/src/phone/`.
 
 - **Übernommen:** Ort über dem Text im selben Rahmen, Rechte und Modell darunter, Abweichungen hervorgehoben, Nachricht sofort im Verlauf mit Startschritt und „Abbrechen“, Zustimmung bei verfallener Wahl, Häkchen für die Übergabe, dieselben Wörter.
-- **Bleibt verschieden:** Enter sendet am Rechner und macht am Handy eine neue Zeile. Das Handy kennt heute nur einen Entwurf je Ort; mehrere dort sind ein eigenes Ticket.
+- **Bleibt verschieden:** Enter sendet am Rechner und macht am Handy eine neue Zeile. Das Handy kennt heute nur einen Entwurf je Ort.
 
 ## Durchsicht mit Impeccable
 
-Zwei unabhängige Durchsichten der Fassung davor: 23 von 40 Punkten, ein schwerer Befund (der Versand sperrte alle Entwürfe) und zehn wichtige. Die Befunde am Entwurf sind in dieser Fassung behoben, neu bewertet wurde sie nicht. Vier Befunde betreffen Bausteine der App und gehören in eigene Tickets:
+Zwei unabhängige Durchsichten der Fassung davor: 23 von 40 Punkten, ein schwerer Befund (der Versand sperrte alle Entwürfe) und zehn wichtige. Die Befunde am Entwurf sind in dieser Fassung behoben, neu bewertet wurde sie nicht. Plus-Menü, Handy und Verlauf kamen danach dazu und sind noch nicht durchgesehen. Vier Befunde betreffen Bausteine der App und gehören in eigene Tickets:
 
 - Bei 380 px bricht die Modellwahl im Composer um.
 - „unklar“ und „braucht dich“ haben dieselbe Farbe; nur das Wort trennt sie.
@@ -54,8 +72,8 @@ Zwei unabhängige Durchsichten der Fassung davor: 23 von 40 Punkten, ein schwere
 
 ## Nicht dabei
 
-Die Wahl des Agenten (133), Vorlagen, Arbeitsstand, Bilder aus dem Fenster und der Entwurf am Handy. Die Zeile über dem Feld hat Platz für den Agenten.
+Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon, Rückfragen und Freigaben im Verlauf. Die Zeile über dem Feld hat Platz für den Agenten.
 
 ## Geprüft
 
-Mit Playwright durchgeklickt, 66 Prüfungen: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf bei 380, 600 und 700 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.
+Mit Playwright durchgeklickt, 116 Prüfungen: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.

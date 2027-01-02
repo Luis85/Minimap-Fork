@@ -4,6 +4,36 @@
  */
 export const texts = {
   de: {
+    copy: 'Kopieren', quote: 'Zitieren', fork: 'In neuem Chat fortsetzen',
+    work: {
+      done: (n: number) => (n === 1 ? '1 Schritt erledigt' : `${n} Schritte erledigt`), failed: (n: number) => `${n} gescheitert`, running: (n: number) => (n === 1 ? '1 läuft noch' : `${n} laufen noch`),
+      state: { done: 'erledigt', running: 'läuft', failed: 'gescheitert' }, woken: 'Durch ein Ereignis gestartet', now: 'Arbeitet'
+    },
+    find: {
+      field: 'Projekt durchsuchen', none: (query: string) => `Nichts passt zu „${query}“.`, recent: 'Im Chat', compact: 'Verdichten', filled: (n: number) => `${n} % belegt`,
+      kinds: { tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Pull Requests', contexts: 'Arbeitsstände' },
+      one: { tickets: 'Ticket', files: 'Datei', pages: 'Dokument', chats: 'Chat', pulls: 'Pull Request', contexts: 'Arbeitsstand' }
+    },
+    quick: {
+      title: 'Schnellaktionen',
+      status: { name: 'Stand zeigen', text: 'Wo steht das Projekt gerade? Nenne, was fertig ist, was läuft und was auf mich wartet.' },
+      next: { name: 'Nächster Schritt', text: 'Was ist der sinnvollste nächste Schritt, und warum?' },
+      simple: { name: 'Einfacher erklären', text: 'Erkläre das noch einmal in einfachen Worten, ohne Fachbegriffe.' },
+      sum: { name: 'Zusammenfassen', text: 'Fasse das Wichtigste in höchstens fünf Sätzen zusammen.' },
+      ticket: { name: 'Als Ticket festhalten', text: 'Halte das Ergebnis als Ticket fest, mit klaren Abnahmekriterien.' },
+      split: { name: 'In Schritte teilen', text: 'Teile das in kleine Schritte, die sich einzeln prüfen lassen.' },
+      risks: { name: 'Risiken zeigen', text: 'Was kann hier schiefgehen? Sortiere nach Folgen für die Nutzer.' }
+    },
+    remove: (what: string) => `Entfernen: ${what}`, outgoing: 'So geht es hinaus', readOnly: 'Der Agent darf nur lesen', allow: 'Mit Freigabe ändern', starters: 'Worum geht es?',
+    brief: {
+      open: 'Kontext und Auftrag', back: 'Zurück', chosen: 'Gewählt', give: 'Mitgeben', task: 'Auftrag', way: 'Vorgehen',
+      files: 'Datei oder Bild vom Rechner …', filesTouch: 'Datei oder Bild …', seen: 'Was ich gerade sehe', given: 'Aus Minimap',
+      kind: 'Worum geht es', free: 'Offen', kinds: { build: 'Etwas bauen', fix: 'Fehler beheben', understand: 'Etwas verstehen', review: 'Etwas prüfen', write: 'Text schreiben' },
+      result: 'Ergebnis', results: { change: 'Fertige Änderung', proposal: 'Vorschlag', short: 'Kurze Antwort', list: 'Liste', table: 'Tabelle' },
+      more: 'Angabe ergänzen', fields: { happens: 'Was passiert', expected: 'Was soll passieren', audience: 'Für wen', done: 'Fertig, wenn', keep: 'Soll so bleiben', example: 'Beispiel' },
+      ask: 'Bei Unklarem nachfragen', noAsk: 'Ohne Nachfragen', plan: 'Erst planen', skills: 'Skills …',
+      askLine: 'Frag nach, bevor du anfängst, wenn etwas unklar ist.', planLine: 'Zeig zuerst einen Plan und warte auf meine Zustimmung.'
+    },
     chats: 'Chats', drafts: 'Entwürfe', draft: 'Entwurf', newChat: 'Neuer Chat', chat: 'Chat', terminal: 'Terminal', name: 'Name des Chats',
     discard: 'Verwerfen', undo: 'Rückgängig', close: 'Schließen', back: 'Zurück zur Liste', more: (n: number) => `${n} weitere`, fewer: 'Weniger', discardOne: (title: string) => `Verwerfen: ${title}`, discardedOne: (title: string) => `Verworfen: ${title}`, worktree: (name: string) => `Worktree „${name}“`,
     target: 'Anbieter und Konto', kind: 'Art', ticket: 'Ticket', noTicket: 'Ohne Ticket', startEmpty: 'Ohne Nachricht starten',
@@ -16,6 +46,36 @@ export const texts = {
     elsewhere: 'anderes Fenster', otherWindow: 'Anderes Fenster ist vorn'
   },
   en: {
+    copy: 'Copy', quote: 'Quote', fork: 'Continue in new chat',
+    work: {
+      done: (n: number) => (n === 1 ? '1 step done' : `${n} steps done`), failed: (n: number) => `${n} failed`, running: (n: number) => `${n} still running`,
+      state: { done: 'done', running: 'running', failed: 'failed' }, woken: 'Started by an event', now: 'Working'
+    },
+    find: {
+      field: 'Search project', none: (query: string) => `Nothing matches “${query}”.`, recent: 'In this chat', compact: 'Compact', filled: (n: number) => `${n} % used`,
+      kinds: { tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Pull requests', contexts: 'Work contexts' },
+      one: { tickets: 'Ticket', files: 'File', pages: 'Document', chats: 'Chat', pulls: 'Pull request', contexts: 'Work context' }
+    },
+    quick: {
+      title: 'Quick actions',
+      status: { name: 'Show status', text: 'Where does the project stand? Name what is done, what is running and what waits for me.' },
+      next: { name: 'Next step', text: 'What is the most useful next step, and why?' },
+      simple: { name: 'Explain simply', text: 'Explain that again in plain words, without jargon.' },
+      sum: { name: 'Summarise', text: 'Summarise the essentials in five sentences at most.' },
+      ticket: { name: 'Save as ticket', text: 'Record the result as a ticket with clear acceptance criteria.' },
+      split: { name: 'Split into steps', text: 'Split this into small steps that can be checked one by one.' },
+      risks: { name: 'Show risks', text: 'What can go wrong here? Sort by the effect on users.' }
+    },
+    remove: (what: string) => `Remove: ${what}`, outgoing: 'What gets sent', readOnly: 'The agent may only read', allow: 'Change with approval', starters: 'What is it about?',
+    brief: {
+      open: 'Context and task', back: 'Back', chosen: 'Chosen', give: 'Include', task: 'Task', way: 'Approach',
+      files: 'File or image from computer …', filesTouch: 'File or image …', seen: 'What I am looking at', given: 'From Minimap',
+      kind: 'What is it about', free: 'Open', kinds: { build: 'Build something', fix: 'Fix a bug', understand: 'Understand something', review: 'Review something', write: 'Write text' },
+      result: 'Result', results: { change: 'Finished change', proposal: 'Proposal', short: 'Short answer', list: 'List', table: 'Table' },
+      more: 'Add a detail', fields: { happens: 'What happens', expected: 'What should happen', audience: 'For whom', done: 'Done when', keep: 'Keep as is', example: 'Example' },
+      ask: 'Ask when unclear', noAsk: 'Without questions', plan: 'Plan first', skills: 'Skills …',
+      askLine: 'If anything is unclear, ask before you start.', planLine: 'Show a plan first and wait for my approval.'
+    },
     chats: 'Chats', drafts: 'Drafts', draft: 'Draft', newChat: 'New chat', chat: 'Chat', terminal: 'Terminal', name: 'Chat name',
     discard: 'Discard', undo: 'Undo', close: 'Close', back: 'Back to list', more: (n: number) => `${n} more`, fewer: 'Less', discardOne: (title: string) => `Discard: ${title}`, discardedOne: (title: string) => `Discarded: ${title}`, worktree: (name: string) => `Worktree “${name}”`,
     target: 'Provider and account', kind: 'Type', ticket: 'Ticket', noTicket: 'No ticket', startEmpty: 'Start without a message',

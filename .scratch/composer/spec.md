@@ -23,6 +23,10 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 1. **Die Antwort gehört zum Composer** (18. Dezember 2026): Eingabe und Verlauf der Antworten darüber sind ein Feature. Darum steht der Chat der nativen Session ([01](issues/01-nativen-chat-im-session-feld-anzeigen.md)) hier und nicht nur die Eingabe.
 2. **Kernthemen ziehen um, Berührungen bleiben verlinkt** (18. Dezember 2026): Tickets, deren Gegenstand der Composer ist, stehen in diesem Bereich. Tickets, die ihn nur berühren, bleiben in ihrem Bereich und sind unten verlinkt.
 
+## Pläne
+
+- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 10). Entwurf, wartet auf den Nutzer.
+
 ## Clickdummy
 
 [Aktueller Stand](prototype/aktueller-stand/README.md): der echte Chat einer Agenten-Session und der echte Chat der Inbox mit Beispieldaten, auf der Clickdummy-Werkbank ([04](issues/04-clickdummy-aktueller-stand.md)).
@@ -35,6 +39,12 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 - [02 · Dateien, Zeilen und Skills als Auftragskontext übergeben](issues/02-dateien-zeilen-und-skills-als-auftragskontext-uebergeben.md) (früher native-agent-sessions/11)
 - [03 · Profil-Composer und Standardaufgaben gegen die native Session prüfen](issues/03-profil-composer.md) (früher agents-actors-and-personas/57)
 - [04 · Clickdummy des aktuellen Stands](issues/04-clickdummy-aktueller-stand.md)
+- [05 · Entwurf: Ein Composer, ein Verlauf](issues/05-entwurf-ein-composer-ein-verlauf.md)
+- [06 · Ein Composer nach Gerät, Ort und Umfeld](issues/06-ein-composer-nach-geraet-ort-und-umfeld.md)
+- [07 · Kontextmenü am Plus](issues/07-kontextmenue-am-plus.md)
+- [08 · Auftrag und Vorgehen](issues/08-auftrag-und-vorgehen.md)
+- [09 · Ein Verlauf für beide Geräte](issues/09-ein-verlauf-fuer-beide-geraete.md)
+- [10 · Kontext im Chat verwalten](issues/10-kontext-im-chat-verwalten.md)
 
 Verwandt, in ihrem Bereich:
 

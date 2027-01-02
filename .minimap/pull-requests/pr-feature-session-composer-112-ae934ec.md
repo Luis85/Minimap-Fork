@@ -92,3 +92,4 @@ Die vier Fragen betreffen die Oberfläche. Der Unterbau kann unabhängig davon b
 ## Kommentare
 
 - 2027-01-02, UX Designer: Klickbarer Entwurf zu den vier Fragen, mit Abgleich zum Handy: [neuer-chat](../../.scratch/sessions/prototype/neuer-chat/README.md). Offen für den Nutzer: die vier Antworten und ob der Ablehnungsgrund ein Wort oder ein Satz ist (E403).
+- 2027-01-02, UX Designer: Der Entwurf zeigt jetzt auch das Kontextmenü am Plus, denselben Composer am Handy und einen gemeinsamen Verlauf. Plan: [Ein Composer, ein Verlauf](../../.scratch/composer/specs/ein-composer.md), Tickets composer/05 bis 10. Gebaut wird das nicht in diesem PR.

@@ -1,0 +1,51 @@
+/**
+ * Was der eine Composer wo anbietet (composer/05), nach dem Vorbild von `phone/composer/composer-places.ts`: reine Daten.
+ * Zwei Achsen: das Gerät bestimmt Form und Tasten, der Ort den Inhalt. Dazu das Umfeld: was der Nutzer gerade vor sich hat.
+ */
+import type { KindId } from './auftrag'
+
+export interface Geraet {
+  /** Was Enter tut. Am Handy hat die Bildschirmtastatur keine zweite Taste für eine neue Zeile. */
+  enter: 'send' | 'line'
+  /** Ziele von mindestens 44 px; in Ruhe eine Kapsel mit einer Zeile. */
+  touch: boolean
+}
+export const GERAETE = {
+  rechner: { enter: 'send', touch: false },
+  handy: { enter: 'line', touch: true }
+} as const satisfies Record<string, Geraet>
+
+export interface Ort {
+  /** Ordner, Anbieter, Art und Ticket stehen zur Wahl. */
+  place: boolean
+  /** Vorschläge über dem leeren Feld. */
+  starters: boolean
+  /** Der Chat hat schon Kontext: Er steht als Zähler über dem Feld und im Menü. */
+  inside: boolean
+  /** Die Gruppen im Menü am Plus, in dieser Reihenfolge. */
+  menu: readonly ('give' | 'brief' | 'way')[]
+}
+export const ORTE = {
+  neu: { place: true, starters: true, inside: false, menu: ['give', 'brief', 'way'] },
+  chat: { place: false, starters: false, inside: true, menu: ['give', 'brief', 'way'] }
+} as const satisfies Record<string, Ort>
+
+export interface Umfeld {
+  /** Was offen ist; geht als „Was ich gerade sehe“ mit. */
+  seen?: string
+  ticket?: string
+  /** Die passendsten Aufträge zuerst; der Rest steht im Menü. */
+  kinds: readonly KindId[]
+  /** Fertige Aufträge für genau diese Lage; sie füllen das Feld, senden tut der Nutzer. */
+  quick: readonly QuickId[]
+}
+export type QuickId = 'status' | 'next' | 'simple' | 'sum' | 'ticket' | 'split' | 'risks'
+/** In einem begonnenen Chat geht es um die letzte Antwort, egal wo er begann. */
+export const QUICK_IN_CHAT: readonly QuickId[] = ['simple', 'sum', 'next', 'ticket']
+export const UMFELDER = {
+  projekt: { kinds: ['build', 'fix', 'understand', 'write'], quick: ['status', 'next'] },
+  ticket: { ticket: '02', seen: 'Ticket #02 CSV-Export', kinds: ['build', 'understand', 'review'], quick: ['split', 'simple', 'risks'] },
+  datei: { seen: 'README.md', kinds: ['understand', 'write', 'review'], quick: ['sum', 'simple'] },
+  aenderungen: { seen: 'Änderungen an der Anmeldung', kinds: ['review', 'fix', 'understand'], quick: ['sum', 'risks'] }
+} as const satisfies Record<string, Umfeld>
+export type UmfeldId = keyof typeof UMFELDER
