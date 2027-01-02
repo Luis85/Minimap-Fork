@@ -3,12 +3,13 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { it, expect } from 'vitest'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
-import { started, useComposeFolder } from './compose-fakes'
+import { run, started, useComposeFolder } from './compose-fakes'
 import { project, serveFolders } from './serve-core.board.testutil'
 
 useComposeFolder()
 
 const id = 'pr-01m9fht620fjwa6c2v'
+const handoff = 'ho-01m9j8wh4r6m9wcn36'
 const verbs = ['prototypes', 'notes', 'handoffs'] as const
 const source = ['design-studio', 'resolve-source', '--id', id]
 const target = ['design-studio', 'dev-target', '--session', 'unbekannt']
@@ -16,6 +17,17 @@ const target = ['design-studio', 'dev-target', '--session', 'unbekannt']
 function withStudio() {
   const folder = project()
   cpSync(join(process.cwd(), 'fixtures/design-studio/studio'), join(folder, '.minimap/studio'), { recursive: true })
+  const record = {
+    id: handoff,
+    prototype: 'pr-01m9fh5nt0garhjtdh',
+    session: 'auftrag',
+    notes: ['an-01m9j631vryj1tbam6'],
+    state: 'sent',
+    path: '.minimap/studio/handoffs/' + handoff + '.md',
+    where: 'window',
+    updatedAt: '2026-12-12T10:00:00.000Z'
+  }
+  writeFileSync(join(run.folder, 'studio-handoffs.json'), JSON.stringify({ [folder]: { [handoff]: record } }))
   return folder
 }
 
@@ -45,6 +57,8 @@ it('liefert drei getrennte Anfangsstände und folgt Änderungen nur im zugehöri
       const snapshot = (await stream.next(1)).result['snapshot']
       expect(snapshot).toMatchObject({ [verb]: expect.any(Array) })
       expect((await empty.next(1)).result['snapshot']).toMatchObject({ [verb]: [] })
+      if (verb === 'handoffs')
+        expect(snapshot).toMatchObject({ handoffs: [{ id: handoff, state: 'sent' }], files: [{ id: handoff }] })
       if (verb === 'notes')
         expect(snapshot).toMatchObject({
           notes: expect.arrayContaining([expect.objectContaining({ kind: 'editable' })])
@@ -90,6 +104,7 @@ it('liefert die Anfangsstände auch über call-operation ohne laufendes Abonneme
     const command = 'read-' + verb
     const reply = await ask(folder, ['design-studio', command])
     expect(reply).toMatchObject({ ok: true, result: { [verb]: expect.any(Array) } })
+    if (verb === 'handoffs') expect(reply.result).toMatchObject({ files: [{ id: handoff }] })
     expect(await call('design-studio.' + command)).toEqual(reply)
   }
 }, 20000)

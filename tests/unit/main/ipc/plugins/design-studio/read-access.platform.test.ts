@@ -65,6 +65,19 @@ function setup(world: DataFolderWorld) {
   return { access, gate, watcher }
 }
 
+function example(operation: string) {
+  if (operation === 'design-studio.resolve-source') return { id }
+  if (operation === 'design-studio.dev-target') return { session }
+  return {}
+}
+
+function checkVisible(reply: unknown, operation: string, open: boolean) {
+  const printed = JSON.stringify(reply)
+  expect(printed, operation).not.toContain('token=probe')
+  if (open && !operation.endsWith('handoffs')) expect(printed, operation).toContain(SECRET_TEXT)
+  if (!open) expect(printed, operation).not.toContain(SECRET_TEXT)
+}
+
 it.each([codex, ownAgent])(
   'prüft Stufe, Datenordner und Ende der Beobachtung bei $kind',
   async (identity) => {
@@ -77,13 +90,7 @@ it.each([codex, ownAgent])(
       const before = await contentsOf(world.root)
       for (const op of studioOperations) {
         const operation = op.id
-        const input =
-          operation === 'design-studio.resolve-source'
-            ? { id }
-            : operation === 'design-studio.dev-target'
-              ? { session }
-              : {}
-        const request = { operation, input, caller }
+        const request = { operation, input: example(operation), caller }
         const run = () =>
           isStream(op) ? firstOf((signal) => gate.subscribe({ ...request, signal })) : gate.answer(request)
         access.grant(holderOf(caller), environment, 'view')
@@ -93,11 +100,7 @@ it.each([codex, ownAgent])(
         }
         expect(await run(), operation).toMatchObject({ reason: 'access-pending' })
         access.grant(holderOf(caller), environment, 'see')
-        const reply = await run()
-        const printed = JSON.stringify(reply)
-        expect(printed, operation).not.toContain('token=probe')
-        if (open && !operation.endsWith('handoffs')) expect(printed, operation).toContain(SECRET_TEXT)
-        if (!open) expect(printed, operation).not.toContain(SECRET_TEXT)
+        checkVisible(await run(), operation, open)
       }
       expect(await contentsOf(world.root)).toEqual(before)
       expect(watcher.watches.filter((one) => !one.closed)).toEqual([])
