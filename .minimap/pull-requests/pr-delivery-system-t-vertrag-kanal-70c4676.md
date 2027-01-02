@@ -13,7 +13,7 @@ claim:
 blocked_by: []
 arbeitsstand: null
 branch: "delivery-system/t-vertrag-kanal-und-factories"
-base: "delivery-system/uebernahme-main"
+base: "main"
 worktree: null
 created_at: "2027-01-01T20:29:21.919Z"
 updated_at: "2027-01-01T20:29:21.919Z"
@@ -38,7 +38,7 @@ github: null
 
 - `.scratch/delivery-system/issues/25-kanalformat-als-vertrag.md` · Nachprüfen
 - `.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md` · Nachprüfen
-- Die Tickets 36 bis 47 und ihre Pläne kommen als Entwurf mit, daran ist nichts gebaut.
+- Die Tickets 36 bis 48 und ihre Pläne kommen als Entwurf mit, daran ist nichts gebaut.
 
 ## Von Hand prüfen
 
@@ -47,7 +47,7 @@ github: null
 ## Offen
 
 - Nicht mit echten Sessions in zwei Cloud-Konten erprobt.
-- Baut auf #42 auf und wird danach gemergt. Dessen CI ist rot, weil `src/main/device-sessions/directory.ts` auf `main` eine Zeile zu lang ist.
+- Windows und macOS sind für diesen Stand noch nicht geprüft, das macht die volle CI vor dem Merge.
 
 ## Änderungen
 

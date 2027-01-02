@@ -11,7 +11,7 @@ Zwei Cloud-Sessions in zwei Konten nehmen sich je ein kleines echtes Ticket und 
 ## Voraussetzungen
 
 1. #472 ist in `main` des Hauptprojekts, und `main` im Fork steht auf demselben Commit.
-2. #42 und #50 sind geprüft und in `main`, sonst fehlen den Sessions Anleitung und Befehl. Ohne sie nennt die Liste als Basis den geprüften Commit von #50.
+2. Basis ist `main` mit #472. #42 und #50 müssen dafür nicht in `main` sein: Der Startprompt holt die Anleitung fest aus dem geprüften Commit `79fcdc2763`, den Befehl aus dem Branch des Kanals. So zeigen die Entwürfe nur ihr Ticket.
 3. Beide Konten haben Schreibrecht im Fork und die Cloud-Umgebung „Minimap“, nicht „Default“.
 4. Der Nutzer gibt in beiden Sessions Start und Kontingent frei.
 
