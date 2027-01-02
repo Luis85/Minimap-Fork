@@ -47,3 +47,4 @@ Die Factory selbst, ihre Übergaben und ihre Rechte; das steht in `delivery-syst
 
 - 01.01.2027, Product Manager: Aus 565 getrennt, weil es auf die Factory in Minimap wartet und 565 allein schon nützt.
 - 01.01.2027, Product Manager: Umgestellt auf mehrere Repositorys je Factory. Der Nutzer laut Orchestrator: „eine factory muss aber mehrere repos kennen, ansonsten können wir unser aktuelles minimap szenario nicht nachbauen und ausführen.“
+- 02.01.2027, Product Manager: Vorschlag des Solution Architekten, noch nicht beschlossen: Die Factory hält je Repository nur dessen ID aus 565 und die Rolle. Welche Factories ein Repository benutzen, wird daraus abgeleitet und nicht doppelt gespeichert.
