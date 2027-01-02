@@ -1,0 +1,19 @@
+// Clickdummy composer/05 auf der echten Handyseite von Remote Control: Rahmen, Kopf, Liste und Reiter von dort, Composer und
+// Verlauf aus `sessions/neuer-chat`. Gebaut mit `node .scratch/composer/prototype/handy/build.mjs`: Nuxt UI kennt die Werkbank nicht.
+import { mountClickdummy } from '@clickdummy/kit'
+
+await mountClickdummy({
+  root: () => import('./Handy.vue'),
+  states: {
+    liste: 'Chatliste',
+    neu: 'Neuer Chat aus der Liste',
+    chat: 'Chat, Composer in Ruhe',
+    schreiben: 'Chat, beim Schreiben',
+    menue: 'Kontextmenü im Chat',
+    suche: 'Projektsuche',
+    auftrag: 'Auftrag mit Angaben',
+    pull: 'Pull Request mit Composer'
+  },
+  hint: 'Unten in der Liste beginnt ein neuer Chat. Im Chat öffnen das Plus, die Zähler und der Kreis oben rechts den Kontext. Der dritte Reiter zeigt denselben Composer an einem Pull Request.',
+  language: 'de'
+})

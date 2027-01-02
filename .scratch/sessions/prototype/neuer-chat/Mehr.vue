@@ -152,7 +152,7 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
 </script>
 
 <template>
-  <NativePopover :anchor="anchor" :width="330" @dismiss="emit('dismiss')">
+  <NativePopover :anchor="anchor" :width="touch ? 560 : 330" @dismiss="emit('dismiss')">
     <div class="mehr" :class="{ touch }" role="dialog" :aria-label="b.open" @keydown="keys">
       <label v-if="level === 'main'" class="suche">
         <Search aria-hidden="true" />
@@ -244,7 +244,13 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
   font-size: var(--text-s);
   border-radius: 14px;
 }
+.touch .schnell {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 .touch .schnell .button {
+  flex: none;
   height: 44px;
   border-radius: 22px;
 }

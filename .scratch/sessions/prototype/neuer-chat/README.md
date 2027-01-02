@@ -9,7 +9,7 @@
 - `#auftrag`: „Fehler beheben“ mit zwei Angaben. Im Menü unter „So geht es hinaus“ steht der ganze Text.
 - `#ticket`, `#aenderungen`, `#seitenleiste`: Das Umfeld bestimmt Vorschläge, Schnellaktionen und was schon mitgeht.
 - `#verlauf`, `#handy-verlauf`: derselbe Verlauf an beiden Geräten. Ein Klick neben das Feld zeigt den Composer in Ruhe.
-- `#handy`: derselbe Composer mit 390 px. Enter beginnt dort eine neue Zeile.
+- `#handy`: derselbe Composer mit 390 px. Enter beginnt dort eine neue Zeile. In der echten Handyseite von Remote Control: [handy](../../../composer/prototype/handy/README.md).
 - `#entwuerfe`: zwei Entwürfe in der Liste. Neu laden ersetzt den Neustart, Entwürfe und begonnene Chats sind dann noch da.
 - `#senden`: der Versand bleibt stehen. Inzwischen den zweiten Entwurf öffnen, einen Nachtrag schreiben oder abbrechen.
 - `#fortsetzen`, `#seitenleiste`, `#terminal`: die anderen Einstiege, immer derselbe Composer.

@@ -1,6 +1,6 @@
 # Ein Composer, ein Verlauf
 
-**Stand:** Entwurf vom 2. Januar 2027, wartet auf die Entscheidung des Nutzers. Clickdummy: [neuer-chat](../../sessions/prototype/neuer-chat/README.md).
+**Stand:** Entwurf vom 2. Januar 2027, wartet auf die Entscheidung des Nutzers. Clickdummys: [Rechner](../../sessions/prototype/neuer-chat/README.md) und [Handyseite](../prototype/handy/README.md), beide aus denselben Dateien.
 
 ## Ziel
 
@@ -65,7 +65,8 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 1. **Nutzer:** Gilt „Bei Unklarem nachfragen“ überall als Vorgabe? Empfehlung: ja, im Menü abschaltbar. Jede Nachricht trägt dann einen Satz mehr, auch kurze im laufenden Chat.
 2. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
 3. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
-4. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
+4. **Nutzer:** Öffnet der Kreis im Kopf des Handys „Im Chat“ statt „Mehr zum Chat“? Empfehlung: ja, die übrigen Angaben ziehen ins Menü „⋯“.
+5. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
 
 ## Tickets
 

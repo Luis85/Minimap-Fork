@@ -83,7 +83,7 @@ const catalog = {
 }
 const field = useTemplateRef('field')
 const focus = () => field.value?.focus()
-defineExpose({ focus })
+defineExpose({ focus, showInside: () => showInside() })
 
 const machine = computed(() => GERAETE[props.device])
 const place = computed(() => ORTE[props.started ? 'chat' : 'neu'])
@@ -204,7 +204,7 @@ watch(
       <span>{{ words.readOnly }}</span>
       <button type="button" class="button" @click="(allow(), focus())">{{ words.allow }}</button>
     </div>
-    <div v-if="starters" class="anfaenge" role="group" :aria-label="words.starters">
+    <div v-if="starters" class="anfaenge vorschlaege" role="group" :aria-label="words.starters">
       <button v-for="kind in around.kinds" :key="kind" type="button" class="button" @click="start(kind)">{{ words.brief.kinds[kind] }}</button>
     </div>
     <div v-if="place.inside && counters.length" class="anfaenge">
@@ -389,8 +389,8 @@ watch(
 .touch .anfaenge {
   flex-wrap: nowrap;
   overflow-x: auto;
-  margin-inline: -20px;
-  padding-inline: 20px;
+  margin-inline: calc(-1 * var(--rand, 20px));
+  padding-inline: var(--rand, 20px);
   scrollbar-width: none;
 }
 .touch .anfaenge .button {
@@ -422,10 +422,20 @@ watch(
 .touch .ziel :deep(.wahl) {
   height: 44px;
 }
+.touch .ziel {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.touch .ziel :deep(.wahl) {
+  flex: none;
+}
 .touch .rahmen {
   border-radius: 24px;
 }
 .touch .rahmen :deep(:is(.editor textarea, .angabe textarea)) {
+  min-height: 44px;
+  padding-block: 10px;
   font-size: 16px;
 }
 .touch .rahmen :deep(.actions > .button),
@@ -444,7 +454,7 @@ watch(
  * dasteht; am Handy immer, denn dort zählt die Höhe.
  */
 .composer:is(.touch, .ruht):not(:focus-within, .offen) {
-  & :is(.ziel, .sperre) {
+  & :is(.ziel, .sperre, .vorschlaege) {
     display: none;
   }
   & .rahmen {
@@ -474,6 +484,8 @@ watch(
     min-width: 0;
   }
   & .rahmen :deep(.editor textarea::placeholder) {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   & .rahmen :deep(.editor textarea) {
@@ -485,6 +497,9 @@ watch(
     width: 36px;
     height: 36px;
   }
+}
+.composer.touch:not(:focus-within, .offen) .rahmen :deep(.editor textarea) {
+  height: 44px;
 }
 .composer.touch:not(:focus-within, .offen) .rahmen :deep(:is(.add, .send)) {
   width: 44px;

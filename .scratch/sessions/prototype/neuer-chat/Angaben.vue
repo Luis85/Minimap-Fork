@@ -20,7 +20,7 @@ const chips = computed(() => {
   const { brief } = props
   return [
     brief.kind && { key: 'kind', label: b.value.kinds[brief.kind], off: withKind(brief, undefined) },
-    brief.result && { key: 'result', label: `${b.value.result}: ${b.value.results[brief.result]}`, off: { ...brief, result: undefined } },
+    brief.result && { key: 'result', label: b.value.results[brief.result], off: { ...brief, result: undefined } },
     brief.plan && { key: 'plan', label: b.value.plan, off: { ...brief, plan: false } },
     !brief.ask && { key: 'ask', label: b.value.noAsk, off: { ...brief, ask: true } },
     brief.seen && { key: 'seen', label: brief.seen, off: { ...brief, seen: undefined } },
