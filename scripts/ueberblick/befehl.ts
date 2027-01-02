@@ -266,16 +266,31 @@ async function zeigeEpic(root: string, haupt: Haupt, { id, zielgruppe }: EpicWah
 
 const BEFEHLE = ['stand', 'neu', 'entscheidungen', 'kurz', 'pruefen', 'epic']
 
-export async function ueberblick(args: string[], root: string): Promise<Ergebnis> {
+interface Auftrag {
+  befehl: string
+  id: string | undefined
+  zielgruppe: Zielgruppe
+  werte: Werte
+}
+
+/** Was der Aufruf verlangt, oder der Satz, warum er nicht gilt. Nur `epic` nimmt ein zweites Wort. */
+function auftragAus(args: string[]): Auftrag | string {
   const gelesen = lies(args)
   const [befehl = 'stand', ...rest] = gelesen?.positionals ?? []
   const erlaubt = befehl === 'epic' ? 1 : 0
-  if (!gelesen || rest.length > erlaubt || !BEFEHLE.includes(befehl)) return falsch('Das verstehe ich nicht.')
+  if (!gelesen || rest.length > erlaubt || !BEFEHLE.includes(befehl)) return 'Das verstehe ich nicht.'
   const { seit, woche, fuer = 'auftraggeber', json = false } = gelesen.values
-  if (!istZielgruppe(fuer)) return falsch(`Die Zielgruppe „${fuer}“ gibt es nicht.`)
+  if (!istZielgruppe(fuer)) return `Die Zielgruppe „${fuer}“ gibt es nicht.`
+  return { befehl, id: rest[0], zielgruppe: fuer, werte: { seit, woche, json } }
+}
+
+export async function ueberblick(args: string[], root: string): Promise<Ergebnis> {
+  const auftrag = auftragAus(args)
+  if (typeof auftrag === 'string') return falsch(auftrag)
   const haupt = await hauptzweig(root)
   if (!haupt) return { out: '', err: 'Hier gibt es kein Git-Repository mit Commits.', exitCode: 1 }
-  if (befehl === 'pruefen') return pruefe(root, haupt, json)
-  if (befehl === 'epic') return zeigeEpic(root, haupt, { id: rest[0], zielgruppe: fuer }, { seit, json })
-  return zeige(root, haupt, befehl, { seit, woche, json })
+  const { befehl, werte } = auftrag
+  if (befehl === 'pruefen') return pruefe(root, haupt, werte.json)
+  if (befehl === 'epic') return zeigeEpic(root, haupt, auftrag, werte)
+  return zeige(root, haupt, befehl, werte)
 }

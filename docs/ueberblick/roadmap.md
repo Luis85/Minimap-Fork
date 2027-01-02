@@ -4,6 +4,26 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 ## Jetzt
 
+### Mehrere Factories vom Handy steuern
+
+**Warum:** Wer unterwegs ist, soll Arbeit eingeben, ordnen und freigeben können. Eine Main-Factory entwirft und ordnet, andere Factories setzen um und fragen nur, wenn etwas zu entscheiden ist.
+
+**Fertig, wenn:** Minimap ist einmal vollständig mit Minimap weiterentwickelt, mit dem Handy und zwei Factories in der Cloud.
+
+**Entschieden:** 2027-01-01 · Luis85
+
+**Gehört dazu:** `epic:delivery-system`, `agenten-zugriff`
+
+### Erstes Release 0.1.0
+
+**Warum:** Bisher gibt es nur Betas. Erst mit einem Release zeigt sich, ob Minimap anderen hilft. Es wartet auf die Freigabe durch den Besitzer des Hauptprojekts und geht danach vor.
+
+**Fertig, wenn:** 0.1.0 ist vollständig aus Minimap heraus veröffentlicht und lässt sich unter Windows und Linux installieren.
+
+**Entschieden:** 2027-01-01 · Luis85
+
+**Gehört dazu:** `epic:releasing-and-publishing`, #428
+
 ### Minimap rund machen
 
 **Warum:** Wer Minimap baut, soll gern damit arbeiten. Erst wenn es im eigenen Alltag trägt, lohnt es sich, Fremde einzuladen.
@@ -13,6 +33,28 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 **Entschieden:** 2026-12-24 · Luis85
 
 **Gehört dazu:** `bugs`, `ohne:testarchitektur`
+
+## Danach
+
+### Der ganze Weg am Handy
+
+**Warum:** Von der Idee bis zur Wirkung soll jeder Schritt in Minimap gehen. Alles, was dabei entsteht, liegt zuerst lokal. GitHub ist ein Zusatz zum Abgleichen, nie die Voraussetzung.
+
+**Fertig, wenn:** Eine Änderung ist am Handy von der Idee bis zum veröffentlichten Release gegangen, in einem Projekt ohne GitHub.
+
+**Entschieden:** 2027-01-01 · Luis85
+
+**Gehört dazu:** `remote-control`, `native-pull-requests`, `releases`
+
+### Erste Nutzertests
+
+**Warum:** Ob Fremde zurechtkommen, ist bisher nur vermutet. Wenige beobachtete Tests zeigen, was zuerst besser werden muss.
+
+**Fertig, wenn:** Jemand, der Minimap nicht kennt, startet ohne Hilfe die erste Session und erkennt, welcher Chat ihn braucht.
+
+**Entschieden:** 2027-01-01 · Luis85
+
+**Gehört dazu:** `user-experience`
 
 ### Gebautes abnehmen
 
@@ -24,27 +66,15 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Gehört dazu:** `alle`
 
-### Von unterwegs weiterarbeiten
+### Am Handy weiterarbeiten
 
-**Warum:** Lange Läufe enden oft, wenn niemand am Rechner sitzt. Laufende Sessions lassen sich schon vom Handy bedienen, neue dort noch nicht starten.
+**Warum:** Angefangenes soll auf jedem Gerät weitergehen, und was Agenten tun, soll am Handy verständlich sein.
 
-**Fertig, wenn:** Vom Handy aus ist zu sehen, was wartet, und eine Antwort ist möglich.
+**Fertig, wenn:** Die Tickets aus dem Plan 0.1.2 sind gebaut und abgenommen.
 
-**Entschieden:** 2026-12-26 · Luis85
+**Entschieden:** 2027-01-01 · Luis85
 
-**Gehört dazu:** #306, #358
-
-## Danach
-
-### Erster öffentlicher Release
-
-**Warum:** Bisher gibt es nur Betas. Erst mit einem Release zeigt sich, ob Minimap fremden Nutzern hilft.
-
-**Fertig, wenn:** Jemand, der Minimap nicht kennt, installiert es ohne Hilfe und startet die erste Session.
-
-**Entschieden:** 2026-12-24 · Luis85
-
-**Gehört dazu:** `epic:releasing-and-publishing`
+**Gehört dazu:** `remote-control`
 
 ### Minimap gibt Agenten ihre Rechte
 
@@ -92,6 +122,16 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Gehört dazu:** `studio-ecs`, #331, #163
 
+### Lebendige Whiteboards
+
+**Warum:** Ein Systemdiagramm soll zeigen, wie sich ein System verhält. Knoten reagieren auf Ereignisse, ändern ihren Zustand und geben Ereignisse weiter, in der ersten Version nur auf ihrem Board.
+
+**Fertig, wenn:** Ein Knoten wechselt sichtbar seinen Zustand, wenn im Projekt etwas geschieht.
+
+**Entschieden:** 2026-12-29 · Luis85
+
+**Gehört dazu:** `whiteboard-canvas`
+
 ### Mit anderen zusammen arbeiten
 
 **Warum:** Teams teilen heute nur die Dateien im Repository. Was darüber hinaus nötig ist, ist nicht entschieden.
@@ -108,8 +148,8 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Entschieden:** 2026-12-24 · Luis85
 
-### Sessions in der Cloud
+### Eine eigene Cloud von Minimap
 
-**Warum:** In Version 1 läuft alles auf dem eigenen Rechner (PRODUCT.md). Danach ist es wieder offen.
+**Warum:** Minimap läuft auf dem eigenen Rechner und betreibt keinen Dienst dafür. Sessions in der Cloud laufen über die Konten des Nutzers bei seinen Anbietern.
 
-**Entschieden:** 2026-12-24 · Luis85
+**Entschieden:** 2027-01-01 · Luis85
