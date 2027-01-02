@@ -5,6 +5,8 @@
  * Antworten anderer Dateien kommen hier nicht an (Regeln aus kosten/02).
  */
 import * as v from 'valibot'
+import { shownToolName } from '../agent-api/session-tools'
+import { safeToolName, type ToolStat } from '../costs/tool-stats'
 import { orUndefined } from '../util/lenient'
 import { MARKERS, type Json } from './transcript-lines'
 import type { UsageFacts } from './usage-line'
@@ -17,7 +19,7 @@ interface MetricLine {
   facts: UsageFacts
 }
 
-type MetricPart = (metrics: FileMetrics, line: MetricLine) => void
+type MetricPart = (metrics: FileMetrics, line: MetricLine, dayOf: (timestamp: string | undefined) => string) => void
 
 const text = orUndefined(v.string())
 const count = orUndefined(v.pipe(v.number(), v.minValue(0)))
@@ -26,55 +28,113 @@ const blocks = orUndefined(v.array(v.unknown()))
 /** Werkzeuge, die Dateien ändern; NotebookEdit nennt den Pfad `notebook_path`. */
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 
-const assistantSchema = v.object({ type: v.literal('assistant'), message: v.object({ id: text, content: blocks }) })
+const assistantSchema = v.object({ type: v.literal('assistant'), message: v.object({ content: blocks }) })
+const toolId = v.pipe(
+  v.string(),
+  v.regex(/^[a-zA-Z0-9_.:-]{1,256}$/),
+  v.check((id) => !Object.hasOwn(Object.prototype, id))
+)
 const toolUseSchema = v.object({
   type: v.literal('tool_use'),
-  id: v.pipe(v.string(), v.nonEmpty()),
+  id: toolId,
   name: v.pipe(v.string(), v.nonEmpty()),
-  // Von der Eingabe nur der Pfad und der Name des Skills.
-  input: orUndefined(v.object({ file_path: text, notebook_path: text, skill: text }))
+  // Aus operation wird nur der im Katalog bekannte Werkzeugname übernommen.
+  input: orUndefined(v.object({ file_path: text, notebook_path: text, skill: text, operation: text }))
 })
 
-/** Werkzeugaufrufe je Name und Skills, jeder `tool_use` einer Antwort einmal. */
-const toolUsePart: MetricPart = (metrics, { json }) => {
+/** Nur vollständige Zeitstempel mit Zeitzone eignen sich zum Messen einer Dauer. */
+function instant(timestamp: string | undefined): number | undefined {
+  if (!timestamp || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/.test(timestamp))
+    return undefined
+  const ms = Date.parse(timestamp)
+  return Number.isFinite(ms) ? ms : undefined
+}
+
+/** Werkzeugaufrufe und Skills, jeder Aufruf auch über mehrere Lesestücke hinweg einmal. */
+const toolUsePart: MetricPart = (metrics, { json, facts }, dayOf) => {
   const line = v.safeParse(assistantSchema, json)
   if (!line.success) return
-  const { id: messageId = '', content = [] } = line.output.message
-  if (metrics.current?.messageId !== messageId) metrics.current = { messageId, toolUseIds: [] }
-  const counted = metrics.current.toolUseIds
-  for (const block of content) {
+  metrics.analysis ??= { stats: {}, settled: {} }
+  const { stats, settled } = metrics.analysis
+  for (const block of line.output.message.content ?? []) {
     const use = v.safeParse(toolUseSchema, block)
-    if (!use.success || counted.includes(use.output.id)) continue
+    if (!use.success) continue
     const { id, name, input } = use.output
-    counted.push(id)
+    if (metrics.pending[id] || settled[id]) continue
     addCount(metrics.tools, name)
     if (name === 'Skill') addCount(metrics.skills, input?.skill || UNKNOWN)
     const path = EDIT_TOOLS.has(name) ? input?.file_path || input?.notebook_path : undefined
-    metrics.pending[id] = path ? { name, path } : { name }
+    const shown = safeToolName(shownToolName(name, input))
+    const startedMs = instant(facts.timestamp)
+    const day = startedMs === undefined ? '' : dayOf(facts.timestamp)
+    const statKey = day + ':' + shown
+    const stat = (stats[statKey] ??= { name: shown, day, calls: 0, succeeded: 0, failed: 0, timed: 0, durationMs: 0 })
+    stat.calls += 1
+    metrics.pending[id] = {
+      name,
+      statKey,
+      ...(path ? { path } : {}),
+      ...(startedMs !== undefined ? { startedMs } : {})
+    }
   }
 }
 
-const userSchema = v.object({ type: v.literal('user'), message: v.object({ content: orUndefined(v.unknown()) }) })
+const duration = orUndefined(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+const userSchema = v.object({
+  type: v.literal('user'),
+  message: v.object({ content: blocks }),
+  toolUseResult: orUndefined(v.object({ durationMs: duration }))
+})
 const toolResultSchema = v.object({
   type: v.literal('tool_result'),
-  tool_use_id: v.string(),
-  is_error: orUndefined(v.boolean())
+  tool_use_id: toolId,
+  is_error: orUndefined(v.boolean()),
+  durationMs: duration
 })
 
-/** Fehler je Werkzeug, und geänderte Pfade, wenn die Änderung gelang. */
-const toolResultPart: MetricPart = (metrics, { json }) => {
+function finish(stat: ToolStat, error: boolean | undefined, elapsed: number | undefined): void {
+  if (error === true) stat.failed += 1
+  if (error === false) stat.succeeded += 1
+  if (elapsed !== undefined && elapsed >= 0 && Number.isSafeInteger(stat.durationMs + elapsed)) {
+    stat.timed += 1
+    stat.durationMs += elapsed
+  }
+}
+
+/** Fehler je Werkzeug und geänderte Pfade. Nur ein einzelner Block darf die Dauer der Zeile übernehmen. */
+const toolResultPart: MetricPart = (metrics, { json, facts }) => {
   const line = v.safeParse(userSchema, json)
-  const content = line.success ? line.output.message.content : undefined
-  if (!Array.isArray(content)) return
+  if (!line.success) return
+  const content = line.output.message.content ?? []
+  const reported = content.length === 1 ? line.output.toolUseResult?.durationMs : undefined
   for (const block of content) {
     const result = v.safeParse(toolResultSchema, block)
     if (!result.success) continue
-    const id = result.output.tool_use_id
-    const call = metrics.pending[id]
-    delete metrics.pending[id]
-    if (result.output.is_error === true) addCount(metrics.failedTools, call?.name ?? UNKNOWN)
-    else if (call?.path && !metrics.changedPaths.includes(call.path)) metrics.changedPaths.push(call.path)
+    recordResult(metrics, result.output, facts.timestamp, result.output.durationMs ?? reported)
   }
+}
+
+function recordResult(
+  metrics: FileMetrics,
+  result: v.InferOutput<typeof toolResultSchema>,
+  timestamp: string | undefined,
+  reported: number | undefined
+): void {
+  const { tool_use_id: id, is_error: error } = result
+  if (metrics.analysis?.settled[id]) return
+  const call = metrics.pending[id]
+  if (error === true) addCount(metrics.failedTools, call?.name ?? UNKNOWN)
+  else if (error === false && call?.path && !metrics.changedPaths.includes(call.path))
+    metrics.changedPaths.push(call.path)
+  if (!call) return
+  delete metrics.pending[id]
+  if (!metrics.analysis) return
+  metrics.analysis.settled[id] = true
+  const stat = call.statKey && metrics.analysis.stats[call.statKey]
+  const end = instant(timestamp)
+  const span =
+    end !== undefined && call.startedMs !== undefined && end > call.startedMs ? end - call.startedMs : undefined
+  if (stat) finish(stat, error, reported ?? span)
 }
 
 const promptSchema = v.object({

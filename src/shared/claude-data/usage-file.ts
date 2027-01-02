@@ -15,7 +15,7 @@ import { addBucket, type UsageBuckets } from './usage-sums'
  * Ein Stand von `cost-state` (kosten/02). Die Zeile hat keinen Zeitstempel; `at` ist der der letzten Antwort
  * davor, auch einer kopierten (fehlt vor der ersten). Mit `reported` die Zeilen und Zeiten aus kosten/12.
  */
-interface CostMark {
+export interface CostMark {
   at?: string
   cost: CostState
   reported?: ReportedMetrics
@@ -196,16 +196,6 @@ const markPart: UsagePart = (usage, { facts }) => {
   marks.push(mark)
 }
 
-/**
- * Der Stand des Ursprungs, als die Abzweigung entstand: die letzte `cost-state` des Ursprungs bis zur letzten
- * kopierten Antwort. `undefined`, wenn das nicht bekannt ist; dann enthält der Betrag der Abzweigung den Ursprung.
- */
-export function originAtFork(fork: FileUsage, origin: FileUsage | undefined): CostMark | undefined {
-  const point = fork.copiedUntil === undefined ? Number.NaN : Date.parse(fork.copiedUntil)
-  if (Number.isNaN(point)) return undefined
-  return origin?.costMarks?.findLast((mark) => mark.at === undefined || Date.parse(mark.at) <= point)
-}
-
 /** Die Teile von kosten/02 und die Kennzahlen von kosten/12. */
 const USAGE_PARTS: readonly UsagePart[] = [
   placePart,
@@ -213,8 +203,8 @@ const USAGE_PARTS: readonly UsagePart[] = [
   tokenPart,
   ...METRIC_PARTS.map(
     (part): UsagePart =>
-      (usage, line) =>
-        part(usage.metrics, line)
+      (usage, line, { dayOf }) =>
+        part(usage.metrics, line, dayOf)
   ),
   markPart
 ]

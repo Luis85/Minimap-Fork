@@ -25,12 +25,15 @@
  * auch kopierte user- und system-Zeilen nicht mehr (`copiesEnded`, kosten/12).
  * Einträge einer anderen Form (ohne `format`: Form 1) gelten, werden aber beim
  * nächsten Lesen aus ihrem Transkript neu gelesen; ist es gelöscht, bleibt der
- * Eintrag, wie er ist.
+ * Eintrag, wie er ist. Dasselbe gilt in Form 3 je Datei, der die Tageswerte
+ * der Werkzeuge noch fehlen (kosten/26). Die Form bleibt gleich, damit die
+ * Änderungen neben dem Bestand beim Umstieg weiter gelten.
  */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../../shared/brands'
 import type { FileRead, SessionRead } from '../../../shared/claude-data/usage-session'
+import { toolStatSchema } from '../../../shared/costs/tool-stats'
 import { folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { isRecord } from '../../../shared/util/as-object'
 import type { AppFile } from '../../ports/app-data'
@@ -101,8 +104,16 @@ const metricsSchema = v.object({
   worktree: v.boolean(),
   worktreePaths: strings,
   reported: v.exactOptional(reportedMetricsSchema),
-  pending: v.record(v.string(), v.object({ name: v.string(), path: optionalString })),
-  current: v.exactOptional(v.object({ messageId: v.string(), toolUseIds: strings }))
+  pending: v.record(
+    v.string(),
+    v.object({ name: v.string(), path: optionalString, statKey: optionalString, startedMs: optionalCount })
+  ),
+  analysis: v.exactOptional(
+    v.object({
+      stats: v.record(v.string(), toolStatSchema),
+      settled: v.record(v.string(), v.literal(true))
+    })
+  )
 })
 
 const fileReadSchema = v.object({
@@ -176,7 +187,7 @@ export function readCostBookFile(
   const older = stored['format'] !== COST_BOOK_FORMAT
   for (const [id, raw] of Object.entries(sessions)) {
     const read = sessionReadOf(raw)
-    if (read && read.sessionId === id) content.sessions[id] = older ? toReread(read) : read
+    if (read && read.sessionId === id) content.sessions[id] = toReread(read, older)
     else dropped = true
   }
   content.links = linksOf(stored['links'])
@@ -190,9 +201,10 @@ export function costBookValue(environment: string, content: CostBookContent): Re
   return { format: COST_BOOK_FORMAT, environment, ...content }
 }
 
-/** Eine fremde Kennung lässt den Leser jede noch vorhandene Datei der Session von vorn lesen. */
-function toReread(read: SessionRead): SessionRead {
-  const stale = (file: FileRead): FileRead => ({ ...file, mark: { ...file.mark, identity: '' } })
+/** Die leere Kennung erzwingt das erneute Lesen und macht den neuen Stand für `changedSessions` sichtbar. */
+function toReread(read: SessionRead, older: boolean): SessionRead {
+  const stale = (file: FileRead): FileRead =>
+    older || !file.usage.metrics.analysis ? { ...file, mark: { ...file.mark, identity: '' } } : file
   const subagents = Object.fromEntries(Object.entries(read.subagents).map(([id, file]) => [id, stale(file)]))
   return { ...read, ...(read.main ? { main: stale(read.main) } : {}), subagents }
 }
