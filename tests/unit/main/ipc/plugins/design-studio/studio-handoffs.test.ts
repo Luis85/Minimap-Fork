@@ -15,6 +15,7 @@ import type { HandoffsSnapshot } from '@src/shared/studio/handoff'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
+import { deferred } from '@tests/support/deferred'
 import { routeHarness } from '@tests/support/route-harness'
 
 const fixtures = join(__dirname, '../../../../../../fixtures/design-studio/studio')
@@ -46,15 +47,14 @@ describe('Route der Aufträge', () => {
   const scopes = createConnectionScopes(vi.fn())
   let routes: { dispose(): void } | undefined
 
-  function setUp() {
+  function setUp(studioProfile = jsonStudio(memoryAppData()), files = environmentFiles) {
     return routeHarness<Page>((router) => {
-      const studioProfile = jsonStudio(memoryAppData())
       routes = routeStudioHandoffs(router, {
-        files: environmentFiles,
+        files,
         watcher,
         scopeOf: scopes.scopeOf,
         studioProfile,
-        ...studioReadGate({ files: environmentFiles, watcher, studioProfile, scopeOf: scopes.scopeOf }),
+        ...studioReadGate({ files, watcher, studioProfile, scopeOf: scopes.scopeOf }),
         registry: { environmentOf: () => (env ? ({ path: env } as never) : null) },
         // Die Session läuft: Der Auftrag wartet, getippt wird nichts.
         sessions: {
@@ -95,6 +95,39 @@ describe('Route der Aufträge', () => {
   afterEach(async () => {
     routes?.dispose()
     await rm(directory, { recursive: true, force: true })
+  })
+
+  it('meldet beim ersten Zeigen erst den Stand mit gelesener Auftragsdatei', async () => {
+    const studioProfile = jsonStudio(memoryAppData())
+    const request = 'ho-01m9j8wh4r6m9wcn36'
+    const path = '.minimap/studio/handoffs/' + request + '.md'
+    await mkdir(join(env!, '.minimap/studio/handoffs'), { recursive: true })
+    await cp(join(fixtures, 'handoffs', request + '.md'), join(env!, path))
+    studioProfile.journal.put(env!, {
+      id: request,
+      prototype,
+      session,
+      notes: [note],
+      state: 'sent',
+      path,
+      where: 'window',
+      updatedAt: '2026-12-12T10:00:00.000Z'
+    })
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const route = setUp(studioProfile, {
+      ...environmentFiles,
+      async readText(...args) {
+        entered.resolve()
+        await release.promise
+        return environmentFiles.readText(...args)
+      }
+    })
+    await route.call(studioHandoffs.show, undefined, page)
+    await entered.promise
+    await route.call(studioHandoffs.show, undefined, page)
+    release.resolve()
+    await vi.waitFor(() => expect(snapshots()[0]?.files).toMatchObject([{ id: request, result: expect.anything() }]))
   })
 
   it('legt an, meldet „Wartet“ an das Fenster und hält zurück', async () => {

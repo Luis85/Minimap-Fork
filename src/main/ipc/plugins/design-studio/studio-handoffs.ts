@@ -103,7 +103,9 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     shown.set(root, (shown.get(root) ?? 0) + 1)
     results.show(root)
     let revision = 0
-    const refresh = async () => send({ revision: ++revision, handoffs: queue.of(root), files: results.views(root) })
+    const refresh = async () => {
+      if (results.ready(root)) send({ revision: ++revision, handoffs: queue.of(root), files: results.views(root) })
+    }
     void refresh()
     return {
       refresh,

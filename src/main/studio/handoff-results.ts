@@ -87,7 +87,7 @@ async function markInReview(files: EnvironmentFiles, environment: AbsolutePath, 
 class HandoffsOfEnvironment implements Disposable {
   private watches = new Map<AbsolutePath, FileWatch>()
   private closed = false
-  private shown: HandoffView[] = []
+  private shown?: HandoffView[]
   /** Aufträge, deren Hash sich nicht setzen ließ (`changed`), mit der Zahl der Versuche; das Nachsehen liest dann neu. */
   private readonly hashFailures = new Map<string, number>()
   private readonly reader: ReturnType<typeof createHandoffReader>
@@ -130,7 +130,7 @@ class HandoffsOfEnvironment implements Disposable {
     void this.snapshot.refresh()
   }
 
-  get views(): HandoffView[] {
+  get views(): HandoffView[] | undefined {
     return this.shown
   }
 
@@ -260,6 +260,8 @@ export function createHandoffResults(parts: HandoffResultsParts) {
   return {
     /** Ein Fenster zeigt die Aufträge dieser Umgebung. */
     show: (environment: AbsolutePath): void => void of(environment),
+    /** Erst der erste gelesene Stand unterscheidet einen leeren Ordner von einem noch ungelesenen. */
+    ready: (environment: AbsolutePath): boolean => environments.get(environment)?.views !== undefined,
     /** Was in den Dateien der Aufträge steht, wie zuletzt gelesen. */
     views: (environment: AbsolutePath): HandoffView[] => environments.get(environment)?.views ?? [],
     /** Das Journal hat sich geändert: gesammelt neu lesen. */

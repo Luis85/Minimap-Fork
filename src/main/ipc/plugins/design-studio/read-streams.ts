@@ -168,6 +168,7 @@ function handoffReader(
   } = parts
   let revision = 0
   function publish() {
+    if (!results.ready(environment)) return
     send({
       revision: ++revision,
       handoffs:

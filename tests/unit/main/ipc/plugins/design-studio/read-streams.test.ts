@@ -13,6 +13,7 @@ import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { sid } from '@tests/fakes/session-id'
 import { dataFolderWorld, contentsOf } from '@tests/files/data-folder-world'
 import { codex } from '@tests/support/agent-api-example'
+import { deferred } from '@tests/support/deferred'
 import { readStream, firstOf } from '@tests/support/stream-reader'
 
 const prototype = 'pr-01m9fh5nt0garhjtdh'
@@ -49,7 +50,7 @@ async function setup(stored: Record<string, string>) {
   const gate = createAgentApiGate({ operations: studioStreamOperations, handlers, access })
   const subscribe = (operation: string) => (signal: AbortSignal) =>
     gate.subscribe({ caller, operation, input: {}, signal })
-  return { studioProfile, watcher, reads, environment, subscribe }
+  return { files, studioProfile, watcher, reads, environment, subscribe }
 }
 
 it('meldet einen neuen Clickdummy ohne den Prototyp umzuschreiben und endet beim Schließen der Umgebung', async () => {
@@ -75,9 +76,9 @@ it('meldet einen neuen Clickdummy ohne den Prototyp umzuschreiben und endet beim
   expect(watcher.watches.filter((one) => !one.closed)).toEqual([])
 })
 
-it('liest ein Ergebnis ohne Journal oder Rückmeldung zu ändern', async () => {
+it('wartet bei gleichzeitiger Aktualisierung auf die erste Auftragsdatei und ändert weder Journal noch Rückmeldung', async () => {
   const path = '.minimap/studio/handoffs/' + id + '.md'
-  const { studioProfile, watcher, environment, subscribe } = await setup({
+  const { files, reads, studioProfile, watcher, environment, subscribe } = await setup({
     [path]: await read('handoffs/' + id + '.md'),
     ['.minimap/studio/notes/' + note + '.md']: await read('notes/' + note + '.md')
   })
@@ -94,7 +95,26 @@ it('liest ein Ergebnis ohne Journal oder Rückmeldung zu ändern', async () => {
   })
   const before = await contentsOf(environment)
   const patch = vi.spyOn(journal, 'patch')
-  expect(await firstOf(subscribe('design-studio.handoffs'))).toMatchObject({
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const guarded = files.guarded!
+  files.guarded = (...args) => {
+    const view = guarded(...args)
+    return {
+      ...view,
+      async readText(...args) {
+        entered.resolve()
+        await release.promise
+        return view.readText(...args)
+      }
+    }
+  }
+  const first = firstOf(subscribe('design-studio.handoffs'))
+  await entered.promise
+  const refresh = reads.refresh(environment, 'handoffs')
+  release.resolve()
+  await refresh
+  expect(await first).toMatchObject({
     snapshot: { handoffs: [{ id }], files: [{ result: expect.anything() }] }
   })
   expect(patch).not.toHaveBeenCalled()
