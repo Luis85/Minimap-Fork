@@ -1,3 +1,4 @@
+import { untilAborted } from '../../shared/util/until-aborted'
 /** Ordnerschutz für unbeaufsichtigte Routinen mit Schreibrechten (ADR 0024). */
 import type { AbsolutePath } from '../../shared/brands'
 import type { RoutineConfig } from '../../shared/remote/routines'
@@ -14,7 +15,18 @@ export async function withRoutineCheckout(
 ): Promise<Outcome> {
   if (signal.aborted) return { status: 'interrupted' }
   if ((profile ?? 'read-only') === 'read-only') return run()
-  const claim = await folders.claimWriter(root, root, { kind: 'automatic' })
+  const pending = folders.claimWriter(root, root, { kind: 'automatic', claimSignal: signal })
+  const claim = await untilAborted(pending, signal, undefined)
+  if (!claim) {
+    // Eine bereits unterwegs befindliche Zusage gehört weiterhin diesem Auftrag.
+    void pending.then(
+      (late) => {
+        if ('value' in late) late.value.dispose()
+      },
+      () => {}
+    )
+    return signal.aborted ? { status: 'interrupted' } : { status: 'failed' }
+  }
   if ('reason' in claim) return { status: 'blocked' }
   try {
     if (signal.aborted) return { status: 'interrupted' }

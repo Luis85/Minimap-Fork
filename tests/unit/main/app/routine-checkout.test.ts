@@ -133,3 +133,37 @@ it('reserviert beim Lesen keinen Ordner und gibt ihn nach einem erfolgreichen Sc
   await reading
   expect(dispose).toHaveBeenCalledOnce()
 })
+
+it('löst beim Abbruch die bereits eingetragene Reservierung während der zweiten Ordnerprüfung', async () => {
+  const entered = deferred<void>()
+  const finish = deferred<string>()
+  const dispose = vi.fn()
+  let calls = 0
+  const folders = createNativeFolders({
+    platform: 'posix',
+    realPath: async (path) => path,
+    directoryId: async (path) => {
+      if (++calls !== 2) return path
+      entered.resolve()
+      return finish.promise
+    },
+    linked: async () => [],
+    reserve: () => ({ dispose }),
+    occupied: async () => () => false
+  })
+  const control = new AbortController()
+  const run = vi.fn(async () => ({ status: 'done' }) as const)
+  const claim = withRoutineCheckout(folders, root, 'full', control.signal, run)
+  await entered.promise
+  control.abort()
+  await new Promise((resolve) => setImmediate(resolve))
+  expect(dispose).toHaveBeenCalledOnce()
+  expect(await claim).toEqual({ status: 'interrupted' })
+  const chat = await folders.claimWriter(root, root, { kind: 'chat' })
+  if ('reason' in chat) throw Error(chat.reason)
+  finish.resolve(root)
+  await new Promise((resolve) => setImmediate(resolve))
+  expect(dispose).toHaveBeenCalledOnce()
+  expect(run).not.toHaveBeenCalled()
+  chat.value.dispose()
+})
