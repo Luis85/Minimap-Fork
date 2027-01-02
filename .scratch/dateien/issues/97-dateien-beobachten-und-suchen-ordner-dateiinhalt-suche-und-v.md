@@ -37,6 +37,8 @@ Einträge (4): `explorer.showFolders`, `search.start`, `search.textStart`, `prev
 
 ## Comments
 
+- 2027-01-02 (#55). Die [Typprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53227649261/job/164833134653) meldete `TS2379` und `TS2740` für die Fensterhilfe. Sie braucht den vollständigen Dateiport für die Bildressourcen.
+
 - 2027-01-02 (#55). Die [erste Schnellprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53226260684/job/164828608953) meldete `Unused exports (2)` und `Boundary violations (2)`. Die zwei nur im Katalog benötigten Exporte sind jetzt lokal. Die Tests bauen Vorschau und Explorer über dieselbe Fensterhilfe auf. Die lokale Prüfung `quality:change` meldet danach keinen neuen gesicherten Befund.
 
 - 2027-01-02 (Dienstprüfung vor dem Bau, #55). Ordner, Dateiliste und Textsuche lesen ab `see` als Strom. Abmelden ersetzt die beiden Stoppeinträge. `preview.show` gehört nach E121 zu D2 mit `navigate`, `view` und Ergebnis. Ohne Fenster gilt `no-window`. Wie bei Git und Ticketkopien darf nur das Fenster ein Feld neu belegen, andere Aufrufer dürfen dieselbe Datei aktualisieren. Inhalt nach Pfad kommt separat ab `see` als Ergebnis und als Strom (E126).

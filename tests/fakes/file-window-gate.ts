@@ -45,8 +45,8 @@ export function fileWindowGate({ files, services = servicesOf({}), editor, previ
 
 /** Die tatsächliche Verbindung von Vorschaufeldern und Explorer mit dem Tor eines Fensters. */
 export function fileWindow(
-  parts: Pick<Parameters<typeof explorerParts>[0], 'files' | 'watcher' | 'log' | 'services' | 'scopeOf' | 'registry'> &
-    Pick<Parts, 'editor' | 'host'> & {
+  parts: Pick<Parameters<typeof explorerParts>[0], 'watcher' | 'log' | 'scopeOf' | 'registry'> &
+    Pick<Parts, 'files' | 'editor' | 'host'> & {
       registry: Parameters<typeof createPreviewFields>[0]['registry']
       services: ReturnType<typeof servicesOf>
     }

@@ -35,6 +35,8 @@ Einträge (11): `explorer.linkTarget`, `explorer.existingFiles`, `preview.review
 
 ## Comments
 
+- 2027-01-02 (#55). Die [Typprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53227649261/job/164833134653) meldete `TS2379` und `TS2740` für die Fensterhilfe. Sie braucht den vollständigen Dateiport für die Bildressourcen.
+
 - 2027-01-02 (#55). Die [erste Schnellprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53226260684/job/164828608953) meldete `Unused exports (2)` und `Boundary violations (2)`. Die zwei nur im Katalog benötigten Exporte sind jetzt lokal. Die Tests bauen Vorschau und Explorer über dieselbe Fensterhilfe auf. Die lokale Prüfung `quality:change` meldet danach keinen neuen gesicherten Befund.
 
 - 2027-01-02 (Dienstprüfung vor dem Bau, #55). Alle elf Einträge aus D1 lesen ab `see` und antworten als Ergebnis. Entwürfe der Dokumentprüfung und die einmalige Bildfreigabe bleiben dem Besitzer vorbehalten. Der Index aus 96 gehört der Umgebung und filtert geschützte Verweise auch im Linkkontext. Die Sammelabfrage `existingFiles` bewahrt die Reihenfolge und gibt für unzugängliche Ziele je Eintrag `null` zurück. Bilder gehen als Base64 durch die Tür, deren Antwortgrenze von 4 MiB auch hier gilt.
