@@ -150,7 +150,11 @@ export function createAnalyticsRead(parts: Parts): AnalyticsRead {
       if (!restored) return { reason: 'stale-snapshot' }
       return page(input, snapshot, { today, timeZone, ...restored })
     }
-    const rows = input.trace ? related(stand.data.calls, input.trace) : stand.data[input.section]
+    const rows = input.searchId
+      ? stand.data.searches.filter((call) => call.id === input.searchId)
+      : input.trace
+        ? related(stand.data.calls, input.trace)
+        : stand.data[input.section]
     return page(input, snapshot, { today, timeZone, rows, retentionDays: stand.data.callCoverage.retentionDays })
   }
 }

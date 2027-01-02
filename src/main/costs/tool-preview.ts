@@ -1,5 +1,6 @@
 import { compareText } from '../../shared/util/compare'
 import { catalogResult } from './catalog-result'
+import { isCatalogSearch, knownSearch, searchFacts } from '../../shared/costs/search-facts'
 /** Maskieren vor dem Kürzen. Unbekannte Freitexte können weiterhin sensible Angaben enthalten. */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
@@ -56,7 +57,7 @@ function provenance(raw: RawToolDetail) {
   }
 }
 
-/** Dieselbe Kennung wie in der Vorschau, ohne Zugriff auf Eingabe oder Ergebnis. */
+/** Dieselbe Kennung wie in der Vorschau, ohne Inhalt der Eingabe oder des Ergebnisses. */
 const journalId = v.pipe(v.string(), v.parseJson(), v.tuple([v.string(), v.string()]))
 /** Im Claude-Journal ist die tool_use_id um den Turn ergänzt. Im Transkript steht sie allein. */
 function sourceId(raw: RawToolDetail) {
@@ -70,7 +71,12 @@ export function technicalCall(raw: RawToolDetail): TechnicalCall | undefined {
   const id = createHash('sha256')
     .update(JSON.stringify([provider, sessionId, sourceId(raw)]))
     .digest('hex')
+  const search =
+    status !== 'failed' &&
+    isCatalogSearch(name) &&
+    (raw.search ? knownSearch(raw.search) : searchFacts(name, raw.result))
   const parsed = v.safeParse(technicalCallSchema, {
+    ...(search && { search }),
     provider,
     sessionId,
     name,
@@ -82,14 +88,22 @@ export function technicalCall(raw: RawToolDetail): TechnicalCall | undefined {
   return parsed.success ? parsed.output : undefined
 }
 
+const knownQuery = v.strictObject({ query: v.literal('token usage') })
+function maskedInput(raw: RawToolDetail) {
+  if (isCatalogSearch(raw.name) && v.is(knownQuery, raw.input)) return '{"query":"token usage"}'
+  return preview(raw.input)
+}
+
 function masked(raw: RawToolDetail): ToolDetail | undefined {
   const call = technicalCall(raw)
   if (!call) return
-  const catalog = catalogResult(raw)
+  // Den vollständigen technischen Katalog nicht ins Vorschauprofil kopieren.
+  const { search, ...fields } = call
+  const catalog = catalogResult(raw, search)
   return {
-    ...call,
+    ...fields,
     ...(catalog && { catalog }),
-    ...(raw.input !== undefined && { input: preview(raw.input) }),
+    ...(raw.input !== undefined && { input: maskedInput(raw) }),
     ...(raw.name !== 'mcp__minimap__analytics_read' && raw.result !== undefined && { result: preview(raw.result) })
   }
 }

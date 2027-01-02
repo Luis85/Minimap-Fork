@@ -21,7 +21,7 @@ const filters = {
 }
 const input = v.strictObject({
   ...filters,
-  section: v.picklist(['daily', 'calls', 'agents', 'spans', 'sessions', 'previews']),
+  section: v.picklist(['daily', 'calls', 'searches', 'agents', 'spans', 'sessions', 'previews']),
   offset: v.exactOptional(count),
   snapshot: v.exactOptional(snapshot)
 })
@@ -70,6 +70,7 @@ const agent = v.pick(technical, [
   'usage'
 ])
 const output = v.variant('section', [
+  v.strictObject({ ...page, section: v.literal('searches'), rows: v.pipe(v.array(technical), v.maxLength(50)) }),
   v.strictObject({ ...page, section: v.literal('spans'), rows: v.pipe(v.array(runtimeSpanSchema), v.maxLength(50)) }),
   v.strictObject({ ...page, section: v.literal('calls'), rows: v.pipe(v.array(technical), v.maxLength(50)) }),
   v.strictObject({ ...page, section: v.literal('agents'), rows: v.pipe(v.array(agent), v.maxLength(50)) }),
@@ -93,6 +94,20 @@ const read = {
   needsApp: true,
   reasons
 } as const
+export const catalogAt = defineOperation({
+  ...read,
+  id: 'catalog.at',
+  input: v.strictObject({ ...filters, call: snapshot, snapshot: v.exactOptional(snapshot) }),
+  output: v.strictObject({
+    snapshot,
+    call: snapshot,
+    version: v.exactOptional(v.string()),
+    available: v.exactOptional(v.array(identifier))
+  }),
+  description:
+    'Look up operations visible at a recorded catalog search. Supply its call id and the same filters and snapshot. Missing available means no compatible evidence. Visibility does not imply authorization.',
+  example: { call: 'a'.repeat(64) }
+})
 export const analyticsTrace = defineOperation({
   ...read,
   id: 'analytics.trace',
@@ -139,7 +154,7 @@ export const analyticsRead = defineOperation({
   output,
   reasons,
   description:
-    'Read up to 50 tool analytics rows for your environment. Choose spans for observed app and harness timings, calls for content-free events, agents for observed actor and turn links per call, daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
+    'Read up to 50 tool analytics rows for your environment. Choose searches for observed catalog ranks and results (join masked query by preview id if shared), spans for observed app and harness timings, calls for content-free events, agents for observed actor and turn links per call, daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
   example: { section: 'daily', range: 7 }
 })
 
@@ -158,5 +173,5 @@ export type AnalyticsPage = Omit<v.InferInput<typeof output>, 'section' | 'rows'
 /** Der Dienst bildet die Seite und prüft beim Lesen Freigabe und Fingerabdruck. */
 export type AnalyticsRead = (
   root: AbsolutePath,
-  input: AnalyticsInput & { trace?: string }
+  input: AnalyticsInput & { trace?: string; searchId?: string }
 ) => Promise<{ ok: true; value: AnalyticsPage } | { reason: keyof typeof reasons }>

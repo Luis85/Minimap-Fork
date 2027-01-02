@@ -1,6 +1,7 @@
 /** Werkzeuganalyse. Nur das am Tor geprüfte Ziel bestimmt den Ordner. */
 import * as v from 'valibot'
 import {
+  catalogAt,
   analyticsTrace,
   analyticsDescribe,
   analyticsSnapshot,
@@ -16,9 +17,32 @@ export interface AnalyticsHandlerParts {
 export function analyticsHandlers(
   parts: AnalyticsHandlerParts
 ): OperationHandlers<
-  readonly [typeof analyticsTrace, typeof analyticsRead, typeof analyticsDescribe, typeof analyticsSnapshot]
+  readonly [
+    typeof catalogAt,
+    typeof analyticsTrace,
+    typeof analyticsRead,
+    typeof analyticsDescribe,
+    typeof analyticsSnapshot
+  ]
 > {
   return {
+    'catalog.at': {
+      scope: callerScope,
+      async run({ input, scope: { environment } }) {
+        if (!parts.analyticsRead) return { reason: 'analytics-unavailable' }
+        const { call, ...rest } = input
+        const answer = await parts.analyticsRead(environment, { ...rest, section: 'searches', searchId: call })
+        if ('reason' in answer) return answer
+        const found = v.safeParse(analyticsRead.output, answer.value)
+        if (!found.success || found.output.section !== 'searches') return { reason: 'operation-failed' }
+        const row = found.output.rows.find((item) => item.id === call)
+        const { version, available } = row?.search ?? {}
+        return {
+          ok: true,
+          value: { call, snapshot: found.output.snapshot, ...(version && available && { version, available }) }
+        }
+      }
+    },
     'analytics.trace': {
       scope: callerScope,
       async run({ input, scope: { environment } }) {
@@ -37,11 +61,12 @@ export function analyticsHandlers(
           ok: true,
           value: {
             schema: 'minimap.tool-dataset.v1',
-            sections: ['daily', 'sessions', 'calls', 'agents', 'spans', 'previews'],
+            sections: ['daily', 'sessions', 'calls', 'agents', 'searches', 'spans', 'previews'],
             sources: ['Claude transcripts', 'native session journal', 'live tools'],
             limits: [
               'Partial local sources. Calls use unix ms. Usage belongs to the distinct provider, session, actor and turn. Never sum repeated usage per call.',
               'App and harness spans may overlap, including API and its child operation. Session and date filters apply to spans. The profile keeps at most 2048.',
+              'Search ranks without scores reflect response order only. Missing search facts are not zero results. Follow-up does not prove selection.',
               'Daily durations are sums over timed calls. Unknown status = calls - succeeded - failed.',
               'Session usage covers matching Claude sessions only. Whole-session totals can extend beyond the period.',
               'Masked previews require separate sharing, cover at most 500 recent calls in seven days and may be truncated at 2048 characters.'

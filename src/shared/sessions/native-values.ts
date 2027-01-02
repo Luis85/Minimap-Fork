@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { searchFactsSchema } from '../costs/tool-details'
 import { toolStatSchema } from '../costs/tool-stats'
 import { sessionIdSchema } from '../brands'
 import { renameStored } from '../util/rename-stored'
@@ -60,6 +61,7 @@ export const tool = v.strictObject({
   /** Bestätigter Werkzeugname ohne Eingaben. Alte Journale lassen ihn weg. Ein Rückstieg auf eine
    * Version mit älterem strengen Schema kann Einträge mit diesem Feld unlesbar machen. */
   name: v.optional(toolStatSchema.entries.name),
+  search: v.optional(searchFactsSchema),
   observedAt: v.optional(sequence),
   durationMs: v.optional(sequence),
   exploration: v.optional(v.picklist(['read', 'search'])),

@@ -225,6 +225,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   ...skillExamples({ id: 'review', version: '1' }),
   'workflows.import-draft': { text: '<a/>', file: 'b.bpmn', id: 'b', mappings: [] },
   'analytics.trace': { call: 'a'.repeat(64) },
+  'catalog.at': { call: 'a'.repeat(64) },
   'analytics.read': { section: 'daily' },
   'analytics.snapshot': {},
   'analytics.describe': {},

@@ -13,6 +13,7 @@
  * Unterstrich, der Name einer Operation immer einen (`toolNameOf`).
  */
 import * as v from 'valibot'
+import { searchIndex, visibility } from './search-index'
 import { inputBreach } from '../interactions/reasons'
 import { replyBytes } from '../mcp/tool-content'
 import { asObject } from '../util/as-object'
@@ -87,7 +88,7 @@ const FIXED_TOOLS: readonly AgentApiTool[] = [
       type: 'object',
       ...jsonSchema(
         envelopeWith(
-          v.object({ operations: v.array(record), more: v.array(v.string()) }),
+          v.object({ operations: v.array(record), more: v.array(v.string()), index: searchIndex }),
           v.picklist(AGENT_API_REASONS)
         )
       )
@@ -120,7 +121,7 @@ function score({ id, description }: AgentOperation, words: readonly string[]): n
 }
 
 /** Die passenden Operationen, die besten zuerst; bei Gleichstand in der Folge des Katalogs. */
-function search(available: OperationCatalog, query: string) {
+function search(catalog: OperationCatalog, available: OperationCatalog, query: string) {
   const words = [...new Set(query.toLowerCase().split(/\s+/))]
   const found = available
     .map((operation) => ({ operation, score: score(operation, words) }))
@@ -128,16 +129,22 @@ function search(available: OperationCatalog, query: string) {
     .toSorted((one, other) => other.score - one.score)
   const operations: object[] = []
   const more: string[] = []
+  const ranks: number[] = []
   let room = SEARCH_MAX_BYTES
-  for (const { operation } of found) {
+  for (const [position, { operation }] of found.entries()) {
     const hit = { ...catalogEntryOf(operation), ...publishedSchemasOf(operation) }
     const bytes = replyBytes({ text: '', structured: hit })
     if (operations.length < SEARCH_HITS && bytes <= room) {
       operations.push(hit)
+      ranks.push(position + 1)
       room -= bytes
     } else more.push(operation.id)
   }
-  return { operations, more }
+  return {
+    operations,
+    more,
+    index: { ...visibility(catalog, available), ranks, scores: found.map((hit) => hit.score) }
+  }
 }
 
 type Seen = OperationCatalog | Extract<AgentApiAnswer, { reason: string }>
@@ -168,7 +175,7 @@ async function answerSearch(input: unknown, face: ToolFace): Promise<AgentApiAns
   const read = v.safeParse(searchInput, input)
   if (!read.success) return invalid(read.issues)
   const seen = await face.available()
-  return 'reason' in seen ? seen : { ok: true, value: search(seen, read.output.query) }
+  return 'reason' in seen ? seen : { ok: true, value: search(face.operations, seen, read.output.query) }
 }
 
 /** Fragt das Tor; ein Strom ist über MCP eine Operation, die es nicht gibt. */

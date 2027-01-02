@@ -23,6 +23,24 @@ const stepUsage = v.object({
   cacheRead: v.exactOptional(tokens),
   cacheWrite: v.exactOptional(tokens)
 })
+const operation = v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))
+export const searchFactsSchema = v.object({
+  total: v.pipe(tokens, v.maxValue(8192)),
+  hits: v.pipe(
+    v.array(
+      v.object({
+        id: operation,
+        rank: v.pipe(tokens, v.minValue(1)),
+        withSchema: v.boolean(),
+        score: v.exactOptional(tokens)
+      })
+    ),
+    v.maxLength(8192)
+  ),
+  version: v.exactOptional(v.pipe(v.string(), v.regex(/^v1-[a-f0-9]{16}$/))),
+  available: v.exactOptional(v.pipe(v.array(operation), v.maxLength(8192)))
+})
+export type SearchFacts = v.InferOutput<typeof searchFactsSchema>
 export const technicalCallSchema = v.object({
   sessionId: sessionIdSchema,
   provider: toolSessionStatSchema.entries.provider,
@@ -40,6 +58,7 @@ export const technicalCallSchema = v.object({
   parent: v.exactOptional(digest),
   task: v.exactOptional(digest),
   usage: v.exactOptional(stepUsage),
+  search: v.exactOptional(searchFactsSchema),
   status: v.picklist(['open', 'failed', 'succeeded'])
 })
 export type TechnicalCall = v.InferOutput<typeof technicalCallSchema>

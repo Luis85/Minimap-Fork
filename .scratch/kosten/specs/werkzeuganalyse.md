@@ -109,3 +109,9 @@ Die technische Auswahl liest vorhandene Verläufe unabhängig von Vorschauen. Si
 `analytics.read` mit `section=spans` liefert beobachtete Messintervalle. Die Messung endet beim Abschluss einer Operation oder beim Ende der beobachteten Phase. Die Dauer stammt aus der monotonen Uhr. Ein Intervall kann weitere Intervalle enthalten und überlappen. Ihre Summe ergibt daher keine Gesamtlaufzeit. Versionsfelder stehen nur bei bekanntem Wert zur Verfügung. Derselbe Zeitbereich und die Sessionauswahl gelten für Laufzeiten, die Werkzeuggruppe und der Werkzeugname nur für Werkzeugdaten.
 
 Maximal 2048 Intervalle liegen im lokalen Profil. Das Zeitfenster der Umgebung gilt zusätzlich. Ein separater Autopilot-Prozess misst im Arbeitsspeicher. Er überschreibt keine Messungen der laufenden App.
+
+### Katalog
+
+`analytics.read` mit `section=searches` nennt die beobachteten Suchen. Unter `search` stehen Gesamtzahl, bekannte Treffer, Rang und Schemaumfang. Eine fehlende Antwort belegt keine leere Trefferliste. Bei früheren Antworten ohne Punktzahl bezeichnet der Rang die Reihenfolge der beiden Antwortlisten. Neue Antworten enthalten die Bewertungszahlen der Suche sowie einen Index mit der damaligen Sicht. `catalog.at` erhält die Aufrufkennung als `call`, dieselben Filter und den Snapshot. Fehlt `available`, war die Sicht nicht kompatibel oder unbekannt. Die Sichtbarkeit allein belegt keine Ausführungsberechtigung.
+
+Den maskierten Suchtext gibt es weiterhin nur in der separat freigegebenen Vorschau mit derselben Kennung. Ein Aufruf nach einer Suche ist ein Folgeereignis. Eine bewusste Auswahl oder die Relevanz der Antwort ist damit nicht bewiesen.

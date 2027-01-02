@@ -24,6 +24,7 @@ import { matchesUsagePlaces, type UsageScope } from '../../../shared/claude-data
 import { dayReader, type TokenCounts } from '../../../shared/claude-data/usage-sums'
 import { modelKey } from '../../../shared/costs/estimate'
 import { BUILT_IN_PRICES } from '../../../shared/costs/prices'
+import { searchFacts } from '../../../shared/costs/search-facts'
 import { compareText } from '../../../shared/util/compare'
 import { orUndefined } from '../../../shared/util/lenient'
 import type { RawToolDetail } from '../../../shared/costs/tool-details'
@@ -214,6 +215,8 @@ function detailsOf(
   if (links && localLinks) {
     for (const [agent, link] of localLinks) links.set(agent, link)
     for (const call of calls.values()) {
+      const search = call.status !== 'failed' && searchFacts(call.name, call.result)
+      if (search) call.search = search
       delete call.input
       delete call.result
     }

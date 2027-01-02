@@ -228,6 +228,7 @@ const WITHOUT_TOOL = [
   'project-kit.write',
   'project-kit.remove',
   'analytics.trace',
+  'catalog.at',
   'analytics.read',
   'analytics.snapshot',
   'analytics.describe',
