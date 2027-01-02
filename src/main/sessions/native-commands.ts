@@ -114,6 +114,18 @@ export function acceptsPlan(entry: NativeEntry, draft: NativeDraft) {
     draft.prompt === remainingSteps(plan)
   )
 }
+/** Nur derselbe Auftrag darf die alte Bestätigung erhalten, auch nach einem Fensterwechsel. */
+function repeatedTurn(
+  entry: NativeEntry,
+  turn: Conversation['history'][number],
+  draft: SubmittedDraft
+): NativeReply<Conversation> {
+  const match = matchCommand(entry, turn, draft)
+  if (match === 'other') return { reason: 'wrong-request' }
+  // Ohne Beleg ging er vielleicht schon hinaus. Nur wer im Verlauf nachsieht, darf ihn neu schicken.
+  const isConfirmed = match === 'same' && turn.events.some((event) => event.kind === 'started')
+  return isConfirmed ? { value: entry.conversation } : { reason: 'unclear' }
+}
 /** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
 export function checkCommand(entry: NativeEntry, draft: SubmittedDraft): NativeReply<Conversation> | undefined {
   const { commandId: id, after, options, expectedSequence } = draft
@@ -122,13 +134,7 @@ export function checkCommand(entry: NativeEntry, draft: SubmittedDraft): NativeR
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
-  // Nur derselbe Auftrag darf die alte Bestätigung erhalten, auch nach einem Fensterwechsel.
-  const match = turn && matchCommand(entry, turn, draft)
-  if (match === 'other') return { reason: 'wrong-request' }
-  // Steht er im Verlauf, ging er vielleicht schon hinaus. Nur wer nachsieht, darf ihn neu schicken.
-  if (match === 'unproven') return { reason: 'unclear' }
-  if (turn)
-    return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
+  if (turn) return repeatedTurn(entry, turn, draft)
   // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.
   if (expectedSequence !== undefined && expectedSequence !== entry.conversation.snapshot.sequence)
     return { reason: 'busy' }
