@@ -37,6 +37,7 @@ beforeAll(async () => {
   await writeFile(join(page, 'assets', 'index-1.js'), 'export {}')
   await writeFile(join(page, 'assets', 'index-1.css'), 'body{}')
   await writeFile(join(page, 'assets', 'inter.woff2'), 'schrift')
+  await writeFile(join(page, 'assets', 'agents.webp'), 'bilder')
   await writeFile(join(page, 'assets', 'index-1.js.map'), '{}')
   await writeFile(join(folder, 'geheim.js'), 'geheim')
   const keys = await identity(folder, ['127.0.0.1'])
@@ -103,7 +104,7 @@ describe('Handyseite vom lokalen Server', () => {
 
   it('liefert Skript, Stil und Schrift des Baus mit ihrer Art', async () => {
     const kinds = await Promise.all(
-      ['/assets/index-1.js', '/assets/index-1.css', '/assets/inter.woff2'].map(async (path) => {
+      ['/assets/index-1.js', '/assets/index-1.css', '/assets/inter.woff2', '/assets/agents.webp'].map(async (path) => {
         const { status, headers } = await get(path)
         return [status, headers['content-type']]
       })
@@ -111,7 +112,8 @@ describe('Handyseite vom lokalen Server', () => {
     expect(kinds).toEqual([
       [200, 'text/javascript; charset=utf-8'],
       [200, 'text/css; charset=utf-8'],
-      [200, 'font/woff2']
+      [200, 'font/woff2'],
+      [200, 'image/webp']
     ])
   })
 
