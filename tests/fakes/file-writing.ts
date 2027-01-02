@@ -1,21 +1,19 @@
 /** Echte Schreibdienste mit einem Profil im Speicher und ersetzbarem Papierkorb (dateien/94). */
 import { jsonEditor } from '@src/main/adapters/app-data/editor-profile'
-import { createFileWriting } from '@src/main/explorer/file-writing'
+import { createFileWriting } from '@src/main/explorer'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { createSettings } from '@src/main/settings'
+import { settingDefaults } from '@src/shared/settings'
 import { memoryAppData } from './app-data'
-import { memorySettings } from './settings-store'
 
 type Options = Partial<Pick<Parameters<typeof createFileWriting>[0], 'editor' | 'trash'>>
 
 export function writingOver(files: EnvironmentFiles, options: Options = {}) {
-  const log = { error: () => {}, info: () => {} }
   return createFileWriting({
     files,
     editor: jsonEditor(memoryAppData().appData),
-    settings: createSettings({ store: memorySettings(), broadcast: () => {}, log }),
+    settings: { get: (key) => settingDefaults()[key] },
     trash: async () => {},
-    log,
+    log: { error: () => {} },
     ...options
   })
 }
