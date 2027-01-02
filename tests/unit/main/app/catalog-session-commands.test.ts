@@ -1,6 +1,9 @@
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { parse } from 'valibot'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { testSessionRegister } from '@tests/fakes/session-service'
 import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
 import { absolutePath } from '@src/shared/brands'
@@ -14,8 +17,9 @@ import { sid } from '@tests/fakes/session-id'
 
 const root = absolutePath('/repo')
 function setup(mode: 'complete' | 'wait' = 'complete') {
-  const update = vi.fn<Parameters<typeof testSessionRegister>[0]['update']>(() => ({ ok: true }))
-  const book = testSessionRegister({ read: () => ({ ok: true, value: undefined }), update }, { error: vi.fn() })
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const update = vi.fn(file.update)
+  const book = testSessionRegister({ ...file, update }, { error: vi.fn() })
   const provider = fakeNativeProvider(mode)
   const folders = createNativeFolders({
     platform: 'posix',
@@ -26,7 +30,9 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     reserve: () => ({ dispose: vi.fn() })
   })
   const accountStop = vi.fn<() => 'account-off' | undefined>()
-  const native = testSessions(nativeAppData(), provider, folders, undefined, undefined, book.ownership, [], {
+  const data = nativeAppData()
+  const save = vi.spyOn(data, 'update')
+  const native = testSessions(data, provider, folders, undefined, undefined, book.ownership, [], {
     sessionRegister: book,
     accountStop
   })
@@ -82,7 +88,9 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
       new AbortController().signal
     )
   return {
+    file,
     update,
+    save,
     provider,
     needsApproval,
     stop,
@@ -261,3 +269,47 @@ it('sperrt den Start, wenn der Anbieter keine verlässliche Antwort liefert', as
   await launch().catch(() => undefined)
   expect(book.read.snapshot().records).toMatchObject([{ lifecycle: 'unclear' }])
 })
+
+it('meldet nach sicherer Ablehnung und fehlgeschlagenem Schließen keinen leeren Chat als Erfolg', async () => {
+  const { launch, start, provider } = setup()
+  start.mockResolvedValueOnce({ reason: 'permission-required' })
+  vi.spyOn(provider, 'close').mockResolvedValueOnce({ reason: 'busy' })
+  const begin = () => launch(undefined, { request: 'eins' })
+  expect(await begin()).toHaveProperty('reason')
+  expect(await begin()).toHaveProperty('reason')
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it.each([false, true])(
+  'lässt dieselbe Anfrage nach vorübergehend voller Platte wieder zu (frisches Profil: %s)',
+  async (fresh) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const { launch, start, provider, update, file, save } = setup()
+    if (!fresh) {
+      expect(await launch()).toHaveProperty('value.session')
+      start.mockClear()
+    }
+    const open = provider.open.bind(provider)
+    vi.spyOn(provider, 'open').mockImplementationOnce(async (...args) => {
+      save.mockReturnValue({ ok: false, reason: 'io' })
+      update.mockReturnValue({ ok: false, reason: 'io' })
+      return open(...args)
+    })
+    const begin = () => launch(undefined, { request: 'eins' })
+    expect(await begin()).toHaveProperty('reason')
+    expect(start).not.toHaveBeenCalled()
+    save.mockRestore()
+    update.mockImplementation(file.update)
+    if (fresh) {
+      // Der erste Schreibversuch musste das Profil noch umziehen. Dessen Wiederholung hat eine eigene Pause.
+      expect(await begin()).toHaveProperty('reason')
+      expect(start).not.toHaveBeenCalled()
+      vi.setSystemTime(Date.now() + 60_000)
+    }
+    expect(await begin()).toHaveProperty('value.session')
+    expect(start).toHaveBeenCalledOnce()
+  }
+)

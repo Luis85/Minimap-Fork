@@ -13,10 +13,20 @@ export function pendingTickets(records: readonly SessionRecord[], root: Absolute
   })
 }
 
+function sameDraft(saved: SessionRecord['origin'], input: SessionRecord['origin']) {
+  return (
+    !!input.composer &&
+    !!input.composerRevision &&
+    saved.composer === input.composer &&
+    saved.composerRevision === input.composerRevision
+  )
+}
+
 /** Dieselbe Belegung beim Planen und bei der endgültigen Übergabe unter der Profilsperre. */
 export function occupiesStart(row: SessionRecord, input: Pick<SessionStart, 'origin' | 'place'> | undefined) {
   if (!input?.origin || row.place.environment !== input.place.environment) return false
   if (input.origin.firstTurn && input.origin.request && input.origin.request === row.origin.request) return true
+  if (sameDraft(row.origin, input.origin)) return true
   if (!input.origin.starter) return false
   if (!pendingStart(row) && !(row.origin.starter === 'autopilot' && row.lifecycle === 'live')) return false
   return (

@@ -70,7 +70,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
   resume(): Promise<NativeReply<Conversation>>
   claim(write: boolean, attended: boolean): Promise<NativeReply<Disposable>>
   release(): void
-  markFirst?: ((id: NativeDraft['sessionId']) => boolean) | undefined
+  markFirst?: ((id: NativeDraft['sessionId'], revision?: string) => boolean) | undefined
   save(): NativeReply<true>
   lost(): void
   persist(): NativeReply<Conversation>
@@ -197,7 +197,8 @@ export function nativeTurns({
   function saveBeforeStart(sessionId: NativeDraft['sessionId']): NativeReply<true> {
     const saved = save()
     if ('reason' in saved) return saved
-    if (entry.conversation.history.length === 1 && markFirst && !markFirst(sessionId)) return { reason: 'storage' }
+    if (entry.conversation.history.length === 1 && markFirst && !markFirst(sessionId, entry.draft?.revision))
+      return { reason: 'storage' }
     return saved
   }
   async function send(

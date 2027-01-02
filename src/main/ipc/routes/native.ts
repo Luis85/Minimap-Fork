@@ -237,7 +237,7 @@ export function routeNative(
       return within(page, (root) => {
         const composer =
           typeof input !== 'string' && 'composer' in input
-            ? { composer: input.composer, restore: input.restore }
+            ? { composer: input.composer, restore: input.restore, revision: input.revision }
             : undefined
         const open = () => nativeStarts.open(sessions, root, folder, id, undefined, undefined, composer)
         return remote?.operations

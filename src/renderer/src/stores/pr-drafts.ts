@@ -1,3 +1,4 @@
+import { prPrompts, savedRevision, type PrPrompt } from './pr-prompt'
 import { requestClient } from '../pull-requests/client'
 import { useStartTargetsStore } from './start-targets'
 import { defineStore } from 'pinia'
@@ -53,10 +54,9 @@ function sameReview(review: NonNullable<Submission['review']>, inspection: PrIns
 function reviewPrompt(prompt: string, review: NonNullable<Submission['review']>) {
   return [prompt.trim(), review.head + ' → ' + review.base, review.diff].filter(Boolean).join('\n\n')
 }
-interface PrDraft {
+interface PrDraft extends PrPrompt {
   links: NewLink[]
   reuse?: string | undefined
-  prompt: string
   title: string
   description: string
   branch: string
@@ -67,14 +67,10 @@ interface PrDraft {
   provider: string
   /** Das Konto der schon geöffneten Session: Sie bleibt darin, auch wenn das Standardkonto wechselt. */
   instance?: string
-  busy: boolean
-  error?: 'context' | 'create' | 'session' | 'checkout' | 'unknown' | 'conflict' | 'agent' | undefined
   /** Neben dieser beschädigten Akte entstand kein Pull Request (E298); `error` ist dann `create`. */
   damage?: PrDamage | undefined
   context?: string
   created?: PullRequest
-  composer: string
-  revision?: string
   session?: SessionId
   submitted?: boolean
 }
@@ -99,32 +95,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       })
     return drafts.get(key)!
   }
-  async function restorePrompt(draft: PrDraft) {
-    if (draft.revision || draft.busy) return
-    const saved = await api.native.composerDraft({ composer: draft.composer })
-    if ('value' in saved && saved.value && !draft.revision) {
-      const text = saved.value.text
-      if (text !== draft.prompt) draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
-      draft.revision = saved.value.revision
-    }
-  }
-  const pending = new WeakMap<PrDraft, Promise<boolean>>()
-  function savePrompt(draft: PrDraft) {
-    const saved = (pending.get(draft) ?? Promise.resolve()).then(() => writePrompt(draft)).catch(() => false)
-    pending.set(draft, saved)
-    return saved
-  }
-  async function writePrompt(draft: PrDraft) {
-    const text = draft.prompt
-    const revision = crypto.randomUUID()
-    const saved = await api.native.composerDraft({
-      composer: draft.composer,
-      change: { previous: draft.revision ?? null, draft: { revision, text, quote: '', items: [], references: [] } }
-    })
-    if ('reason' in saved) return false
-    draft.revision = revision
-    return draft.prompt === text
-  }
+  const { restorePrompt, savePrompt, warnUnclear } = prPrompts()
   const timers = new WeakMap<PrDraft, ReturnType<typeof setTimeout>>()
   function autosave(draft: PrDraft) {
     clearTimeout(timers.get(draft))
@@ -136,7 +107,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   function persist(draft: PrDraft) {
     if (draft.busy || draft.submitted || drafts.get(draft.composer) !== draft) return
     void savePrompt(draft).then((ok) => {
-      if (!ok && !draft.busy) draft.error = 'session'
+      if (!ok && !draft.busy) draft.error ??= 'session'
     })
   }
   async function active(id: string) {
@@ -201,7 +172,12 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const folder = folders.value.find((item) => sameFolder(item.path, path, pathPlatformFor(api.host.id)))
     if (!folder || (folder.busy && draft.approval)) return
     if (draft.session) return draft.session
-    const reply = await api.native.open({ folder: folder.key, providerId, composer: draft.composer })
+    const reply = await api.native.open({
+      folder: folder.key,
+      providerId,
+      composer: draft.composer,
+      revision: savedRevision(draft)
+    })
     if ('reason' in reply) return
     draft.session = reply.value.snapshot.sessionId
     draft.instance = providerId
@@ -332,19 +308,23 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     return { id: pr.contextId, path: pr.worktree, pr }
   }
   function finish(key: string, draft: PrDraft) {
-    if (draft.revision)
-      void api.native.composerDraft({ composer: draft.composer, clear: draft.revision }).catch(() => undefined)
+    const revision = savedRevision(draft)
+    if (revision) void api.native.composerDraft({ composer: draft.composer, clear: revision }).catch(() => undefined)
     drafts.delete(key)
   }
   async function submit(key: string, input: Submission) {
     const draft = get(key)
     if (!canSubmit(draft, input)) return
+    if (draft.unclearPrompt?.trim() === draft.prompt.trim()) {
+      warnUnclear(draft, draft.prompt)
+      return
+    }
     draft.busy = true
     draft.error = undefined
     draft.damage = undefined
     try {
-      if (!(await savePrompt(draft))) {
-        draft.error = 'session'
+      if (!(await savePrompt(draft, true))) {
+        draft.error ??= 'session'
         return
       }
       const resolved = await target(draft, input)
@@ -354,7 +334,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       }
       const { id, path, pr } = resolved
       if (!(await start(draft, id, path, pr, input.review))) {
-        draft.error = 'session'
+        draft.error = draft.submitted ? 'unknown' : 'session'
         return
       }
       if (pr) selected.set(id, pr.id)

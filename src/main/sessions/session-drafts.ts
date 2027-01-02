@@ -7,6 +7,10 @@ import type { NativeObserver } from './native-observer'
 import type { SaveEntry } from './native-persistence'
 import type { NativeExtras } from './native-extras'
 import type { nativeRegister } from './native-registry'
+type ComposerDraft = NativeDraftWrite['draft'] & { dispatchUnclear?: true }
+const began = (turn: NativeEntry['conversation']['history'][number]) =>
+  turn.events.some((event) => event.kind === 'started')
+
 export function sessionDrafts(
   store: NativeHistory,
   sessionRegister: NativeExtras['sessionRegister'],
@@ -16,20 +20,61 @@ export function sessionDrafts(
   disposed: () => boolean
 ) {
   // Erst ein bestätigter Start löst die Kopie des Entwurfs vor der Session ab.
-  function composerOf(id: SessionId, phase: 'prepared' | 'sent') {
+  function originOf(id: SessionId, phase: 'prepared' | 'sent') {
     const origin = sessionRegister?.read.get(id)?.origin
-    return origin?.firstTurn === phase ? origin.composer : undefined
+    return origin?.firstTurn === phase ? origin : undefined
   }
   const started: NativeObserver = ({ environment }, event) => {
     if (event.kind !== 'started' || !store.drafts) return
-    const composer = composerOf(event.sessionId, 'sent')
-    if (!composer) return
+    const origin = originOf(event.sessionId, 'sent')
+    if (!origin?.composer) return
+    // Bei „Erneut senden“ ist der abgerissene Auftrag noch im Verlauf. Die
+    // Revision, nicht die Zahl der Aufträge, schützt einen neueren Entwurf.
     const item = find(environment, event.sessionId)
-    if ('value' in item && item.value.entry.draft && item.value.entry.conversation.history.length === 1)
-      store.drafts.clear(environment, composer, item.value.entry.draft.revision)
+    if ('reason' in item) return
+    const {
+      conversation: { history },
+      draft
+    } = item.value.entry
+    if (history.some((turn, index) => index < history.length - 1 && began(turn))) return
+    const revision = origin.composerRevision ?? draft?.revision
+    if (revision) store.drafts.clear(environment, origin.composer, revision)
+  }
+  // Verschwindet das Fenster bei einem Schreibfehler, ist der Beleg auch
+  // nach einem Neustart noch da. Die bloße Übergabe beweist keinen Start.
+  function dispatch(root: AbsolutePath, composer: string, revision: string) {
+    for (const { id, place, origin } of sessionRegister?.read.snapshot().records ?? []) {
+      if (place.environment !== root || origin.composer !== composer || origin.firstTurn !== 'sent') continue
+      if (origin.composerRevision && origin.composerRevision !== revision) continue
+      const found = find(root, id)
+      const entry = 'value' in found ? found.value.entry : undefined
+      if ((origin.composerRevision ?? entry?.draft?.revision) !== revision) continue
+      return entry?.conversation.history.some(began) ? 'confirmed' : 'unclear'
+    }
+    return undefined
+  }
+  function readComposer(root: AbsolutePath, composer: string, report = false): NativeReply<ComposerDraft | undefined> {
+    if (!store.drafts) return { value: undefined }
+    const read = store.drafts.read(root, composer)
+    if ('reason' in read || !read.value) return read
+    const state = dispatch(root, composer, read.value.revision)
+    // Nur das Formular erhält den Hinweis. Die Chatdatei übernimmt weiterhin einen reinen Entwurf.
+    if (report && state === 'unclear') return { value: { ...read.value, dispatchUnclear: true } }
+    if (state !== 'confirmed') return read
+    // Ein anderes Fenster kann zwischen Lesen und Löschen eine neue Fassung sichern.
+    const cleared = store.drafts.clear(root, composer, read.value.revision)
+    return 'reason' in cleared ? cleared : store.drafts.read(root, composer)
+  }
+  function resubmitted(root: AbsolutePath, composer: string, change: Pick<NativeDraftWrite, 'previous' | 'draft'>) {
+    const { previous, draft } = change
+    if (!previous || !dispatch(root, composer, previous)) return false
+    const current = store.drafts?.read(root, composer)
+    return (
+      !current || 'reason' in current || draft.revision === previous || current.value?.text.trim() === draft.text.trim()
+    )
   }
   function write(entry: NativeEntry, input: NativeDraftWrite): NativeReply<true> {
-    const composer = composerOf(input.sessionId, 'prepared')
+    const composer = originOf(input.sessionId, 'prepared')?.composer
     return composer && store.drafts
       ? store.drafts.write(entry.environment, composer, input.previous, input.draft)
       : (store.drafts?.save(entry, input.previous) ?? save(entry))
@@ -54,8 +99,8 @@ export function sessionDrafts(
       return !history.length && sessionRegister?.read.get(snapshot.sessionId)?.origin.firstTurn === 'prepared'
     },
     restore(root: AbsolutePath, firstTurn?: import('./native-opening').FirstTurn) {
-      return typeof firstTurn === 'object' && firstTurn.restore && store.drafts
-        ? store.drafts.read(root, firstTurn.composer)
+      return typeof firstTurn === 'object' && firstTurn.restore
+        ? readComposer(root, firstTurn.composer)
         : { value: undefined }
     },
     commands: {
@@ -68,17 +113,18 @@ export function sessionDrafts(
         composer: string,
         change?: Pick<NativeDraftWrite, 'previous' | 'draft'>,
         clear?: string
-      ): NativeReply<NativeDraftWrite['draft'] | null> {
+      ): NativeReply<ComposerDraft | null> {
         if (!store.drafts || disposed()) return { reason: 'storage' }
         if (clear) {
           const result = store.drafts.clear(root, composer, clear)
           return 'reason' in result ? result : { value: null }
         }
         if (change) {
+          if (resubmitted(root, composer, change)) return { reason: 'busy' }
           const saved = store.drafts.write(root, composer, change.previous, change.draft)
           return 'reason' in saved ? saved : { value: change.draft }
         }
-        const result = store.drafts.read(root, composer)
+        const result = readComposer(root, composer, true)
         return 'reason' in result ? result : { value: result.value ?? null }
       },
       saveDraft

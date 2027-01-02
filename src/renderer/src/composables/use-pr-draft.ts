@@ -17,3 +17,13 @@ export function usePrDraft(key: () => string) {
   )
   return draft
 }
+
+/** Bei unklarem Versand darf derselbe Text auch nach Zurücktippen nicht erneut hinaus. */
+export function usePrDispatch(draft: ReturnType<typeof usePrDraft>) {
+  const blocked = computed(() => draft.value.unclearPrompt?.trim() === draft.value.prompt.trim())
+  const error = computed(() => {
+    if (blocked.value) return 'dispatchUnclear' as const
+    return draft.value.error === 'dispatchUnclear' ? undefined : draft.value.error
+  })
+  return { blocked, error }
+}

@@ -216,6 +216,7 @@ export const native = {
         providerId,
         folder: v.optional(identifier),
         composer: identifier,
+        revision: v.optional(identifier),
         restore: v.optional(v.boolean())
       })
     ]),
@@ -251,7 +252,7 @@ export const native = {
       clear: v.optional(identifier),
       change: v.optional(v.strictObject({ previous: v.nullable(identifier), draft: savedDraft }))
     }),
-    out: reply(v.nullable(savedDraft))
+    out: reply(v.nullable(v.strictObject({ ...savedDraft.entries, dispatchUnclear: v.exactOptional(v.literal(true)) })))
   }),
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
   saveHistory: request('native.save-history', { in: sessionId, out: accepted }),

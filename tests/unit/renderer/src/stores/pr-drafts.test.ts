@@ -240,7 +240,12 @@ describe('Aufträge am PR', () => {
     expect(api.workContexts.create).not.toHaveBeenCalled()
     const result = await store.submit('new:', { fields })
     expect(result?.pr?.id).toBe('local')
-    expect(api.native.open).toHaveBeenCalledWith({ providerId: 'codex', folder: 'wt', composer: expect.any(String) })
+    expect(api.native.open).toHaveBeenCalledWith({
+      providerId: 'codex',
+      folder: 'wt',
+      composer: expect.any(String),
+      revision: expect.any(String)
+    })
     expect(links.choose).toHaveBeenCalledWith(sessionId, id)
     expect(requestClient(api).change).toHaveBeenCalledWith({
       revision: 1,
@@ -265,7 +270,8 @@ describe('Aufträge am PR', () => {
     expect(api.native.open).toHaveBeenLastCalledWith({
       providerId: 'claude:arbeit',
       folder: 'wt',
-      composer: expect.any(String)
+      composer: expect.any(String),
+      revision: expect.any(String)
     })
     expect(vi.mocked(api.native.capabilities).mock.calls).toEqual([['claude:arbeit'], ['claude:arbeit']])
   })
@@ -342,4 +348,36 @@ describe('Review ohne eigene PR-Arbeitskopie', () => {
       expect.objectContaining({ prompt: expect.stringContaining('Auswahl') })
     )
   })
+})
+
+it('übergibt die gesicherte Fassung dem Kern vor dem Start', async () => {
+  const { api, store, draft } = setup()
+  expect(await store.submit('new:', { fields })).toBeDefined()
+  expect(draft.revision).toBeTruthy()
+  expect(api.native.open).toHaveBeenCalledWith(expect.objectContaining({ revision: draft.revision }))
+})
+
+it('startet bei nicht beschreibbarer Entwurfsdatei mit dem aktuellen Text', async () => {
+  const { api, store } = setup()
+  api.answer(contract.native.composerDraft, () => ({ reason: 'storage' }))
+  expect(await store.submit('new:', { fields })).toBeDefined()
+  expect(api.native.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: 'CSV' }))
+})
+
+it('startet bei einer konkurrierenden Fassung nicht', async () => {
+  const { api, store } = setup()
+  api.answer(contract.native.composerDraft, () => ({ reason: 'busy' }))
+  expect(await store.submit('new:', { fields })).toBeUndefined()
+  expect(api.native.open).not.toHaveBeenCalled()
+})
+
+it('verwirft bei einem Speicherfehler keine inzwischen geänderte Eingabe', async () => {
+  const { api, store, draft } = setup()
+  api.answer(contract.native.composerDraft, () => {
+    draft.prompt = 'Neu'
+    return { reason: 'storage' }
+  })
+  expect(await store.submit('new:', { fields })).toBeUndefined()
+  expect(api.native.open).not.toHaveBeenCalled()
+  expect(draft.prompt).toBe('Neu')
 })

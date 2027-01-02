@@ -327,10 +327,12 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       const saved = file.read()
       return saved.ok ? terminalStop(row, file.turnProcess, owner(saved.value?.['sessionOwners'], row)) : undefined
     },
-    markFirst(id: SessionId) {
+    markFirst(id: SessionId, revision?: string) {
       const row = get(id)
       if (row?.origin.firstTurn !== 'prepared') return true
-      const next = publish({ ...row, origin: { ...row.origin, firstTurn: 'sent' } }, true, true)
+      const origin = { ...row.origin, firstTurn: 'sent' as const }
+      if (origin.composer && revision) origin.composerRevision ??= revision
+      const next = publish({ ...row, origin }, true, true)
       if (flush(true, undefined, undefined, next) === true) {
         changes.emit(next)
         return true

@@ -83,6 +83,8 @@ export type RestOfChats = (
 
 /** Der Speicher der Chats, je Chat einer (remote-control/375). `value` heißt: Es liegt sicher auf der Platte. */
 export interface NativeHistory {
+  /** Beim Laden stand der Entwurf in der Chatdatei selbst, auch bei einer abweichenden internen Fassung. */
+  draftInChat?(id: SessionId): boolean
   drafts?: {
     read(root: NativeEntry['environment'], composer: string): NativeReply<NativeEntry['draft']>
     write(
