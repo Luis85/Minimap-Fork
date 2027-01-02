@@ -19,7 +19,7 @@ afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose()
 })
 
-async function session(provider: ReturnType<typeof fakeNativeProvider>, data = nativeAppData()) {
+async function session(provider: ReturnType<typeof fakeNativeProvider>, data = nativeAppData(), allows = () => true) {
   const ownership = createSessionOwnership()
   const source = vi.spyOn(provider, 'open')
   const registry = createNativeSessions(
@@ -27,7 +27,7 @@ async function session(provider: ReturnType<typeof fakeNativeProvider>, data = n
     provider,
     fakeNativeFolders(),
     undefined,
-    undefined,
+    allows,
     ownership
   )
   disposers.push(() => registry.dispose())
@@ -44,9 +44,9 @@ async function session(provider: ReturnType<typeof fakeNativeProvider>, data = n
 }
 
 /** Ein beendeter Lauf mit Messung, danach frei für einen Auftrag. */
-async function measured(compaction?: FakeCompaction) {
+async function measured(compaction?: FakeCompaction, allows?: () => boolean) {
   const provider = fakeNativeProvider('wait', 'fake', compaction)
-  const setup = await session(provider)
+  const setup = await session(provider, undefined, allows)
   const { item, sessionId } = setup
   await item.start({ commandId: 'one', sessionId, prompt: 'Test', references: [], options })
   if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
@@ -251,3 +251,26 @@ it.each(['Anbieter', 'Nutzer'])('sendet keine überholte Wiederholung nach Klär
   expect(compact).toHaveBeenCalledOnce()
   expect(item.compactions()).toEqual(resolved)
 })
+
+it.each([false, true])(
+  'beachtet den Rechteentzug bei der letzten Fähigkeitsabfrage (Wiederholung: %s)',
+  async (again) => {
+    let allowed = true
+    const { item, provider } = await measured(again ? 'unclear' : 'complete', () => allowed)
+    if (again) expect(await item.compact()).toEqual({ reason: 'unclear' })
+    const before = item.compactions()
+    const send = vi.spyOn(provider, 'compact' as never)
+    const capabilities = provider.capabilities.bind(provider)
+    vi.spyOn(provider, 'capabilities')
+      .mockImplementationOnce(capabilities)
+      .mockImplementationOnce((...args) => {
+        allowed = false
+        return capabilities(...args)
+      })
+    const reply = await item.compact(again)
+    expect(allowed).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    expect(reply).toEqual({ reason: 'permission-required' })
+    expect(item.compactions()).toEqual(before)
+  }
+)
