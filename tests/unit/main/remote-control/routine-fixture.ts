@@ -23,7 +23,12 @@ export function first(reply: RoutineReply) {
   if (!('rows' in reply) || !reply.rows[0]) throw new Error(JSON.stringify(reply))
   return reply.rows[0]
 }
-export async function setup(settings = config, options: Partial<Parameters<typeof createRoutines>[0]> = {}) {
+export async function setup(
+  settings = config,
+  options: Partial<Parameters<typeof createRoutines>[0]> = {},
+  existing = false,
+  owner = 'phone'
+) {
   vi.useFakeTimers()
   let content: Record<string, unknown> | undefined
   let fail = false
@@ -78,11 +83,13 @@ export async function setup(settings = config, options: Partial<Parameters<typeo
       path: typeof root,
       action: Parameters<typeof raw.order>[1],
       allowed = () => true,
-      device = 'phone',
+      device = owner,
       request?: string
     ) => raw.order(path, action, allowed, device, request)
   }
-  const { id, revision } = first(await service.order(root, { kind: 'save', config: settings }))
+  const { id, revision } = first(
+    await service.order(root, existing ? { kind: 'list' } : { kind: 'save', config: settings })
+  )
   const target = { id, revision }
   const latest = async () => first(await service.order(root, { kind: 'list' })).runs[0]
   const ticket = (environment: string) =>
