@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Blocked by:** 565
+
 **Status:** needs-triage
 
 Meldung: FB-098 · Verwandt: 138 (Abos), 236 (Git-Ereignisse), 238 (Verknüpfungen), 239 (Abos auf Verknüpfungen), 142, native-pull-requests/17, workflows/71
@@ -34,11 +36,11 @@ Der Nutzer: „ich möchte auch repo forks im gleichen projekt verwalten kann. Z
 
 ## Abnahmekriterien
 
-- [ ] Am Projekt lassen sich Forks verknüpfen, ansehen und lösen. Ein Repository, das nicht zum Verbund gehört, nicht erreichbar ist oder schon verknüpft ist, wird mit Grund abgelehnt.
+- [ ] Lauschen lässt sich auf Forks und Originale aus der Liste in 565. Ein Repository, das nicht zum Verbund gehört oder nicht erreichbar ist, wird mit Grund abgelehnt.
   - Prüfung: standard · Unit- und Komponententest · Nutzer
 - [ ] Verknüpfen und Lösen darf nur ein Mensch mit dem Recht zu steuern; der Rechner prüft es. Ein Agent kann die Liste lesen, aber nicht ändern.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Die Verknüpfung gehört zum Projekt auf diesem Rechner und übersteht einen Neustart. Sie ändert keine versionierte Datei, kein Git-Remote und nichts auf GitHub.
+- [ ] Was ein Agent hört, gehört zu diesem Rechner und übersteht einen Neustart. Es ändert kein Git-Remote und nichts auf GitHub.
   - Prüfung: critical · Unit-Test
 - [ ] Ein Agent abonniert die Ereignisse eines verknüpften Forks und wird geweckt, wenn dort eines eintritt. Für neue Commits muss er einen Branch nennen, wie bei 236.
   - Prüfung: standard · Test am Hauptprozess je Ereignis · Nutzer
@@ -65,3 +67,4 @@ Pull Requests des Forks im Backlog, Abgleich oder Merge zwischen Fork und Urspru
 - 27.12.2026, Feedback: An die Projektleitung: Der größte Teil liegt am Rechner, nicht am Handy. Vielleicht gehört das Ticket nach `native-pull-requests` oder `workflows`; ich habe es hier angelegt, weil ich nur hier Nummern vergebe. Ob es eine eigene Entscheidung (ADR) braucht, etwa zur Herkunft in Ereignissen, bitte vor dem Bau klären. Bisher ist festgehalten, dass Forks nichts auslösen.
 - 27.12.2026, Projektleitung: Angenommen, aber noch nicht freigegeben. Ereignisse und Pull Requests am Rechner baut #369 gerade um, darum erst danach. Es bleibt hier, bis es dran ist. Vor dem Bau braucht es ein ADR zur Herkunft in Ereignissen und dazu, dass Forks weiter nichts von selbst auslösen; das kritische Kriterium zu Autopiloten bleibt auch dann.
 - 27.12.2026, Entscheidung des Nutzers: **Beides.** Verknüpfen lassen sich Forks des eigenen Repositorys, eigene wie fremde, und das Original, wenn das Projekt selbst ein Fork ist. Die Kriterien gelten für beide Richtungen; die Tests decken beide ab.
+- 01.01.2027, Product Manager: Setzt jetzt auf 565 auf. Dort entsteht die Liste der Repositorys, hier bleibt nur das Lauschen. Das Kriterium zur Ablage ist darum auf das Lauschen begrenzt.
