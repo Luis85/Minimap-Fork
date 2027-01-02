@@ -46,7 +46,7 @@ const REASONS: Record<CompactionBlock, NativeReason> = {
 }
 
 function compactionHistory(entry: NativeEntry, session: CompactionSession, now: () => number) {
-  // Ohne Abschluss bleibt der gespeicherte Auftrag offen, auch wenn der Chat regulär schließt.
+  // Ohne Beleg bleibt der gespeicherte Auftrag offen, auch wenn Minimap beendet wird.
   // Die Anzeige kennt den unklaren Ausgang schon vor der bestätigten Wiederanbindung.
   let interrupted = pendingCompaction(entry) ? restoredCompactions(entry.compactions, now()) : undefined
   const log = (): CompactionLog => interrupted ?? entry.compactions ?? []
@@ -67,11 +67,11 @@ function compactionHistory(entry: NativeEntry, session: CompactionSession, now: 
     return saved
   }
 
-  // Spätere Beobachtungen bleiben im Protokoll. Nur der Auftrag ohne eigenen Abschluss
-  // bleibt auf der Platte offen, bis derselbe Anbieter einen neuen Lauf annimmt oder wir ihn neu anbinden.
-  function remember(next: CompactionLog, started = false) {
+  // Spätere Beobachtungen bleiben im Protokoll. Ein neuer Lauf oder das bestätigte Chatende
+  // belegt, dass der alte Auftrag nicht mehr schreibt. Sein Ergebnis bleibt dabei ungewiss.
+  function remember(next: CompactionLog, released = false) {
     const pending = entry.compactions?.find((item) => item.state === 'requested')
-    if (!started && pending && next.some((item) => item.id === pending.id && item.state === 'uncertain')) {
+    if (!released && pending && next.some((item) => item.id === pending.id && item.state === 'uncertain')) {
       interrupted = next
       entry.compactions = next.map((item) => (item.id === pending.id ? pending : item))
     } else {
@@ -96,8 +96,8 @@ export function nativeCompactions(
   function note(event: NativeEvent, previous: NativeSnapshot, next: NativeSnapshot): CompactionDone | undefined {
     const before = log()
     const step = noteCompaction(before, event, previous, next, now())
-    const continued = event.kind === 'started' && pendingCompaction(entry)
-    if (continued || step.log !== before) remember(step.log, continued)
+    const released = (event.kind === 'started' || event.kind === 'closed') && pendingCompaction(entry)
+    if (released || step.log !== before) remember(step.log, released)
     return step.done
   }
 

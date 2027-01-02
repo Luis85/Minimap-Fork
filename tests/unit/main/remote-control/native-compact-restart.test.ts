@@ -7,7 +7,7 @@ import { confirmedSession } from '@tests/fakes/session-service'
 import { root, shareable } from './computer'
 import { register } from './interrupted-native'
 
-type Stop = 'lost' | 'closed' | 'shutdown' | 'unclear' | 'crash' | 'late'
+type Stop = 'lost' | 'closed' | 'refused' | 'confirmed' | 'login' | 'shutdown' | 'unclear' | 'crash' | 'late'
 async function interrupt(mode: FakeCompaction, stop?: Stop) {
   const data = nativeAppData()
   const file = storedFile(data, APP_FILES.sessionRegister)
@@ -28,7 +28,20 @@ async function interrupt(mode: FakeCompaction, stop?: Stop) {
     vi.spyOn(provider, 'close').mockResolvedValue({ reason: 'unclear' })
     provider.report(sessionId, { kind: 'connection-lost' })
   }
-  if (stop === 'closed') expect(await found.value.close()).toEqual({ value: true })
+  if (stop === 'refused') {
+    vi.spyOn(provider, 'close').mockResolvedValue({ reason: 'unclear' })
+    expect(await found.value.close()).toEqual({ reason: 'unclear' })
+  }
+  if (stop === 'closed') {
+    expect(await found.value.close()).toEqual({ value: true })
+    expect(found.value.unconfirmed()).toBe(false)
+  }
+  if (stop === 'login') expect(await found.value.acceptLogin()).toHaveProperty('value')
+  if (stop === 'confirmed') {
+    const requestId = found.value.entry.compactions?.[0]?.id
+    expect(requestId).toBeDefined()
+    provider.report(sessionId, { kind: 'compacted', outcome: 'completed', requestId })
+  }
   if (stop === 'shutdown') first.sessions.dispose()
   before.shutdown()
   return { data, file, sessionId }
@@ -48,8 +61,32 @@ async function restart(mode: FakeCompaction, state = 'vollständig', stop?: Stop
   return { data, sessions: later.sessions, item: again.value, next, sessionId, resume, compact }
 }
 
-// Auch das reguläre Schließen des Chats oder der App belegt keinen Abschluss der Verdichtung.
-for (const stop of ['crash', 'lost', 'closed', 'shutdown', 'unclear', 'late'] as const) {
+it.each(['silent', 'unclear'] as const)('akzeptiert das bestätigte Chatende beim Anmeldewechsel (%s)', async (mode) => {
+  await interrupt(mode, 'login')
+})
+
+for (const state of ['vollständig', 'weg']) {
+  it.each(['silent', 'unclear'] as const)(
+    'gibt den Chat nach bestätigtem Schließen frei, ohne den Verdichtungserfolg zu behaupten (' + state + ', %s)',
+    async (mode) => {
+      const { item, next, compact } = await restart(mode, state, 'closed')
+      expect(await item.resume()).toHaveProperty('value')
+      expect(item.compactions()).toMatchObject({ value: [{ state: 'uncertain' }] })
+      expect(compact).not.toHaveBeenCalled()
+      next.shutdown()
+    }
+  )
+  it('übernimmt einen nachgereichten Beleg für denselben Auftrag (' + state + ')', async () => {
+    const { item, next, compact } = await restart('unclear', state, 'confirmed')
+    expect(await item.resume()).toHaveProperty('value')
+    expect(item.compactions()).toMatchObject({ value: [{ state: 'completed', trigger: 'requested' }] })
+    expect(compact).not.toHaveBeenCalled()
+    next.shutdown()
+  })
+}
+
+// Weder das Schließen der App noch ein unbestätigter Versuch, den Chat zu schließen, ist ein Beleg.
+for (const stop of ['crash', 'lost', 'refused', 'shutdown', 'unclear', 'late'] as const) {
   it.each(['vollständig', 'weg', 'unlesbar'])(
     'verlangt nach Kernende beim Verdichten einmal ein Ja (' + stop + ', Register: %s)',
     async (state) => {
