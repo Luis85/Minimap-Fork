@@ -6,11 +6,10 @@ Stand 02.01.2027, 10:40 UTC. **Basis: main `a62ceef65c`** (Epics aus #487 und Ro
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
-| remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, aber erst nach Fork #30 (ändert src/main/app) |
-| remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main | Linux | frei, aber erst nach Fork #30 (ändert src/main/app) |
+| remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Voraussetzung für 366 im Plan 0.1.1; ob 510 selbst dazukommt, fragt produkt den Nutzer | main | Linux zuerst, Nachweis auch macOS und Windows | frei, aber erst nach Fork #30 (ändert src/main/app) |
+| remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Im Plan für 0.1.1 (Fork #68) | main | Linux | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei, aber erst nach Fork #30 (ändert src/main/terminal) |
 | testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main, Ticket in Fork #43 | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
-| remote-control/568 | Eine beschädigte Belegdatei hält Aufträge mit Anhang nicht mehr dauerhaft auf | main, Ticket in Fork #43 | Linux | frei |
 | workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main, Ticket in Fork #43 | Linux | frei |
 | remote-control/442 | Bilder in PR-Beschreibungen sind am Handy zu sehen, statt nur ein Platzhalter (Meldung des Nutzers) | main | Linux, Blick am Handy durch den Nutzer | frei |
 | remote-control/438 | Befehle der Agenten stehen im Chat lesbar als „Werkzeug: Argument“ (Meldung des Nutzers) | main | Linux | frei |
@@ -28,7 +27,8 @@ Stand 02.01.2027, 10:40 UTC. **Basis: main `a62ceef65c`** (Epics aus #487 und Ro
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
 | remote-control/570 (Factory-Ziel) | Fork #66, Entwurf; Bericht, unabhängige Durchsicht und voller Lauf fehlen. Fork #15 ist in main, neues main noch hineinholen | Cloud Factory |
-| testarchitektur/127 | Fork #63 auf a71d8a6431, Entwurf grün; Durchsicht und voller Lauf fehlen | Cloud Factory |
+| remote-control/568 | Branch ticket/remote-control-568, seit 02.01., 10:36 UTC | Cloud Factory |
+| testarchitektur/127 | Fork #63 auf 7c020b80e9, unabhängige Durchsicht läuft; Messung unter macOS unvollständig, voller Lauf fehlt | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
 | agenten-zugriff/79, knappe Katalogsuche (agent-experience/03) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489; Pflichtprüfung und voller Lauf laufen | Cloud Factory |
