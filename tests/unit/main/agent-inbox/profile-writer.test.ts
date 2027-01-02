@@ -59,6 +59,36 @@ describe('Agentenprofile schreiben', () => {
     expect(read).toMatchObject({ profile: { avatar: 'wave' } })
   })
 
+  it.each([1, 2])('bewahrt ein unbekanntes Bild in Version %i bis zur Wahl von Initialen', async (version) => {
+    const id = 'code-pruefer'
+    const initial = version === 1 ? fields : { ...fields, provider: 'claude-code' }
+    expect(await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: initial })).toEqual({ ok: true, id })
+    const line = 'avatar: "zehntes" # neue Vorlage'
+    const source = (await readFile(profile, 'utf8')).replace('name:', line + '\nname:')
+    expect(source).toContain('schema_version: ' + version)
+    await writeFile(profile, source)
+    const edit = async (changed: InboxProfileFields) => {
+      const opened = await readAgentProfile(environmentFiles, root, id)
+      if ('reason' in opened) throw new Error(opened.reason)
+      expect(opened.profile?.body).toBe(fields.body)
+      expect(opened.profile).not.toHaveProperty('avatar')
+      const command = { kind: 'edit', id, version: opened.version, fields: changed }
+      const preview = await previewInboxProfile(environmentFiles, root, command)
+      if ('reason' in preview) throw new Error(preview.reason)
+      expect(await saveInboxProfile(environmentFiles, root, command)).toEqual({ ok: true, id })
+      expect(await readFile(profile, 'utf8')).toBe(preview.markdown)
+      return preview.markdown
+    }
+    const changed = { ...fields, description: 'Neu' }
+    const kept = await edit(changed)
+    expect(kept).toContain('description: Neu')
+    expect(kept).toContain(line)
+    const removed = await edit({ ...changed, removeAvatar: true })
+    expect(removed).not.toContain('avatar:')
+    expect(removed).not.toContain('removeAvatar')
+    expect(removed).toContain(fields.body)
+  })
+
   // Dieselbe Regel wie KIT-24: Fremde Felder des Kopfs schrieb `stringify` neu.
   it.each(costlyValues(60_000))(
     'ändert ein Profil neben Fremdem, ohne es neu zu schreiben: %s',

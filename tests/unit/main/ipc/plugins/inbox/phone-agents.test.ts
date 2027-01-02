@@ -79,6 +79,10 @@ it('behält beim Bildwechsel die Rollenfreigabe und entfernt das Bild auch aus d
   expect(next.review).toBeUndefined()
   delete next.fields.avatar
   expect(await save({ kind: 'edit', id, version: next.version, fields: next.fields })).toEqual({ value: { id } })
+  const unchanged = await open(id)
+  expect(unchanged.fields.avatar).toBe(avatar)
+  const fields = { ...next.fields, removeAvatar: true }
+  expect(await save({ kind: 'edit', id, version: unchanged.version, fields })).toEqual({ value: { id } })
   expect(await bench.textOf(id)).not.toContain('avatar:')
   expect((await open(id)).review).toBeUndefined()
 })
