@@ -104,7 +104,7 @@ describe('Übergabe einer wartenden Nachricht', () => {
     expect(sessions.isDeleted(sessionId)).toBe(true)
   })
 
-  it('fragt nach, statt einen Auftrag mit verlorenem Beleg als abgelehnt neu zu schicken (remote-control/568)', async () => {
+  it('schickt einen Auftrag mit verlorenem Beleg nicht noch einmal: begonnen gilt er als angekommen, sonst fragt es nach (remote-control/568, 580)', async () => {
     const { item, send, runs, provider } = await waiting({ files: [{ name: 'notiz.txt', text: 'Inhalt' }] })
     const known = await provider.capabilities()
     if ('reason' in known) throw Error(known.reason)
@@ -112,6 +112,8 @@ describe('Übergabe einer wartenden Nachricht', () => {
     vi.spyOn(provider, 'capabilities').mockResolvedValue({ value: { ...known.value, features } })
     expect(await send('a', undefined)).toBe('sent')
     delete item.entry.commandReceipts
+    expect(await send('a', undefined)).toBe('sent')
+    item.entry.conversation.history.at(-1)!.events = []
     expect(await send('a', undefined)).toBe('unclear')
     expect(runs()).toBe(1)
   })

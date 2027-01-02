@@ -10,6 +10,7 @@ import type { Mentioned, Mentions } from './mentions'
 import { mayOrder } from './order-right'
 import { optionsFor } from './run-options'
 import type { NativeItem } from './sources'
+import { hasBegun, turnOf } from './turns'
 import type { StartWaiting, WaitingOutcome } from './waiting-messages'
 
 interface Order {
@@ -41,6 +42,16 @@ function outcomeOf(reason: NativeReason): WaitingOutcome {
   return reason === 'unsupported' || reason === 'invalid' ? 'unsuited' : 'declined'
 }
 
+/**
+ * Was der Verlauf über einen Auftrag sagt, der schon unter dieser Kennung dort steht (remote-control/580): Er ging
+ * vielleicht hinaus, auch wenn eine Wiederholung ihm nicht mehr gleicht, etwa nach einem neuen Titel. Jede Absage gäbe ihm
+ * eine neue Kennung und damit einen zweiten Start.
+ */
+function knownOutcome(item: NativeItem, commandId: string): WaitingOutcome | undefined {
+  if (!turnOf(item, commandId)) return undefined
+  return hasBegun(item, commandId) ? 'sent' : 'unclear'
+}
+
 /** Nach einem Fehler darf auch ein Chat weitergehen, den dieser Fehler beendete; sonst nur, wenn es jemand wählt. */
 const mayReopen = ({ lastRun }: NativeItem['snapshot'], after: string | undefined): boolean =>
   after === undefined || lastRun?.result.kind === 'failed'
@@ -65,6 +76,8 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
     (await order.mentions?.resolve(item.entry.environment, attached?.mentions)) ?? { value: { items: [] } }
   return async (commandId, after) => {
     if (!authorized()) return 'revoked'
+    const known = knownOutcome(item, commandId)
+    if (known) return known
     if (!mayOrder(item, approves)) return 'forbidden'
     if (!current() || (await held()) || !(await pathsAllowed())) return 'refused'
     const options = await optionsFor(item, sessions)
@@ -110,7 +123,9 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
       }
     )
     if (!('reason' in started)) return 'sent'
-    const outcome = outcomeOf(started.reason)
+    // Auch ein Fehler nach der Übergabe lässt ihn im Verlauf stehen.
+    const isOpen = knownOutcome(item, commandId) === 'unclear'
+    const outcome = isOpen ? 'unclear' : outcomeOf(started.reason)
     return outcome !== 'unclear' && !mayOrder(item, approves) ? 'forbidden' : outcome
   }
 }
