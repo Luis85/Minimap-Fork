@@ -13,12 +13,13 @@ function checkout() {
   const previousWriter = vi.fn(async (_path: string) => false)
   const rows: ReturnType<typeof session>[] = []
   const dispose = vi.fn()
+  const reserve = vi.fn(() => ({ dispose }))
   const folders = createNativeFolders({
     platform: 'posix',
     realPath: async (path) => path,
     directoryId: async (path) => path,
     linked: async () => [],
-    reserve: () => ({ dispose }),
+    reserve,
     previousWriter,
     occupied: nativeOccupancy('posix', () => ({ environmentSessions: async () => rows }), {
       isStartingIn: () => false,
@@ -27,7 +28,7 @@ function checkout() {
     })
   })
   const chat = () => folders.claimWriter(root, root, { kind: 'chat', attended: true, canShare: () => true })
-  return { folders, previousWriter, rows, dispose, chat }
+  return { folders, previousWriter, rows, dispose, chat, reserve }
 }
 
 it.each(['workspace', 'full'] as const)(
@@ -89,8 +90,8 @@ it('hält auch beim Abbruch den Ordner bis zum Ende der Schreibarbeit gegen Chat
   next.value.dispose()
 })
 
-it('beginnt nach Abbruch während der Reservierung nicht mehr und gibt den Ordner zurück', async () => {
-  const { folders, previousWriter, dispose } = checkout()
+it('reserviert nach Abbruch während der Belegungsprüfung keinen Ordner mehr', async () => {
+  const { folders, previousWriter, dispose, reserve } = checkout()
   const control = new AbortController()
   previousWriter.mockImplementationOnce(async () => {
     control.abort()
@@ -99,6 +100,22 @@ it('beginnt nach Abbruch während der Reservierung nicht mehr und gibt den Ordne
   const run = vi.fn(async () => ({ status: 'done' }) as const)
   const result = await withRoutineCheckout(folders, root, 'workspace', control.signal, run)
   expect(result).toEqual({ status: 'interrupted' })
+  await new Promise((resolve) => setImmediate(resolve))
+  expect(run).not.toHaveBeenCalled()
+  expect(reserve).not.toHaveBeenCalled()
+  expect(dispose).not.toHaveBeenCalled()
+})
+
+it('gibt eine nach dem Abbruch eintreffende Reservierung genau einmal frei', async () => {
+  const dispose = vi.fn()
+  const granted = deferred<{ value: { dispose: () => void } }>()
+  const control = new AbortController()
+  const run = vi.fn(async () => ({ status: 'done' }) as const)
+  const claim = withRoutineCheckout({ claimWriter: () => granted.promise }, root, 'workspace', control.signal, run)
+  control.abort()
+  expect(await claim).toEqual({ status: 'interrupted' })
+  granted.resolve({ value: { dispose } })
+  await new Promise((resolve) => setImmediate(resolve))
   expect(run).not.toHaveBeenCalled()
   expect(dispose).toHaveBeenCalledOnce()
 })
