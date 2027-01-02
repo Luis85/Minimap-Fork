@@ -171,6 +171,18 @@ async function setup() {
     handlers: agentApiHandlers({
       // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
       sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
+      analyticsRead: async (_, input) => ({
+        ok: true,
+        value: {
+          section: input.section,
+          offset: 0,
+          total: 0,
+          snapshot: 'a'.repeat(64),
+          today: '2027-01-02',
+          timeZone: 'UTC',
+          rows: []
+        }
+      }),
       views: windows.views,
       shownFiles: clearShownFiles(windows.views),
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,

@@ -1,3 +1,4 @@
+import { analyticsHandlers, type AnalyticsHandlerParts } from './analytics'
 import { preflightHandlers } from './sessions/preflight'
 import { turnHandlers } from './sessions/turns'
 import { sessionCommands } from './sessions/commands'
@@ -81,7 +82,8 @@ import { workflowSteerHandlers } from './workflows/steer-handlers'
  * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42),
  * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11).
  */
-export type AgentApiHandlerParts = ViewHandlerParts &
+export type AgentApiHandlerParts = AnalyticsHandlerParts &
+  ViewHandlerParts &
   ShowHandlerParts &
   EcsHandlerParts &
   CoreHandlerParts &
@@ -180,6 +182,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...assignAgentHandler(),
       ...checkDeviceHandlers(parts),
       ...accessRequestDeviceHandlers(parts),
+      ...analyticsHandlers(parts),
       ...fileReadHandlers(parts),
       ...fileWriteHandlers(parts),
       ...fileWatchHandlers(parts),

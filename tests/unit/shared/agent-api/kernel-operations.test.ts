@@ -203,6 +203,7 @@ describe('Kernoperationen (agenten-zugriff/14)', () => {
       'project-kit.preview',
       'project-kit.write',
       'project-kit.remove',
+      'analytics.read',
       'files.link-target',
       'files.existing-files',
       'files.review-source',

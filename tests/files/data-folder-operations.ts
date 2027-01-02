@@ -273,6 +273,7 @@ export const record = 'value' in recorded ? recorded.value : ''
 
 /** Je Operation des Kerns ihre Angabe; mehrere Arten (`kind`, `scope`) bekommen je eine Zeile `<id>#<art>`. */
 export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
+  'analytics.read': none({ section: 'daily' }),
   'view.windows': none(),
   'view.show': { files: 'own' },
   'view.capture': { files: 'own' },
