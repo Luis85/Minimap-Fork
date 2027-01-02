@@ -377,7 +377,7 @@ export function createNativeSessions(
     mailProviders: Array.from(providers.values()),
     permittedOptions,
     claudeIds,
-    toolStats: toolsInEnvironment(relations),
+    ...toolsInEnvironment(relations),
     list,
     discover,
     inventory,

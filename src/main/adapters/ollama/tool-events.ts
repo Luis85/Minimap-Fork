@@ -59,10 +59,12 @@ export function runningTool(
   const name = registeredName(call.name, source)
   const exploration = reads[call.name]
   const action = exploration ? 'read' : writes.has(call.name) ? 'file' : 'other'
-  // Wie bei Claude nennt ein MCP-Ereignis nur das Werkzeug, auch wenn die Eingabe ein Feld „path“ hat.
+  // Der Chat zeigt den Namen aus dem Register. Nur die Statistik braucht zusätzlich den Server.
   const target =
     action === 'other'
-      ? name
+      ? source
+        ? call.name
+        : 'unknown'
       : call.name === 'search'
         ? argument(call, 'pattern')
         : (argument(call, 'path') ?? call.name)

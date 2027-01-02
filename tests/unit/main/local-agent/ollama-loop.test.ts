@@ -63,7 +63,12 @@ describe('Minimaps eigene Werkzeuge in der Schleife (G12)', () => {
     expect(sources.calls).toEqual([{ source: 'extensions', name: 'validate_manifest', input: {} }])
     expect(toolMessage(fake)).toMatchObject({ role: 'tool', content: expect.stringContaining('"valid":true') })
     expect(record.events.filter((event) => event.kind === 'tool').at(-1)).toMatchObject({
-      tool: { action: 'other', target: 'validate_manifest', status: 'completed' }
+      tool: {
+        action: 'other',
+        target: 'validate_manifest',
+        name: 'mcp__minimap__validate_manifest',
+        status: 'completed'
+      }
     })
   })
 

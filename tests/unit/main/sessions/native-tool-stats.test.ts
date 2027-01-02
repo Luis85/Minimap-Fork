@@ -64,3 +64,74 @@ it.each(['ollama', 'claude'])('liest aus alten Zielen von %s keine vermeintliche
   ])
   registry.dispose()
 })
+
+it('liefert für die Maskierung nur belegte Details der Umgebung ab Freigabe des Aufrufs', async () => {
+  const { registry, sessionId, send, emit, item } = await setup()
+  const runId = await send()
+  const event = { kind: 'tool', runId, sessionId } as const
+  const command = {
+    action: 'command',
+    actionId: parse(actionId, 'a'),
+    target: 'echo a',
+    name: 'Bash',
+    provenance: 'provider',
+    observedAt: 1000
+  } as const
+  const finished = {
+    ...command,
+    status: 'completed',
+    exitCode: 1,
+    output: { text: 'Ausgabe', truncated: false },
+    observedAt: 1200
+  } as const
+  emit({ ...event, sequence: 3, tool: { ...command, status: 'running' } })
+  emit({ ...event, sequence: 4, tool: finished })
+  emit({ ...event, sequence: 5, tool: finished })
+  const name = 'mcp__minimap__view_show'
+  emit({
+    ...event,
+    sequence: 6,
+    tool: {
+      actionId: parse(actionId, 'b'),
+      action: 'other',
+      provenance: 'provider',
+      status: 'interrupted',
+      name,
+      target: 'view_show',
+      observedAt: 1300
+    }
+  })
+  const root = absolutePath('/a')
+  const common = { sessionId, provider: 'fake' }
+  const open = { ...common, at: 1300, status: 'open', name, id: JSON.stringify(['one', 'b']) }
+  expect(registry.toolDetails(root, 1000)).toEqual([
+    {
+      ...common,
+      at: 1000,
+      name: 'Bash',
+      status: 'failed',
+      input: 'echo a',
+      result: { text: 'Ausgabe', exitCode: 1 },
+      id: JSON.stringify(['one', 'a'])
+    },
+    open
+  ])
+  expect(registry.toolDetails(root, 1001)).toEqual([open])
+  expect(registry.toolDetails(absolutePath('/a/other'), 1000)).toEqual([])
+  expect(registry.toolStats(root, 'UTC')).not.toContainEqual(expect.objectContaining({ input: expect.anything() }))
+  const turn = item.entry.conversation.history[0]!
+  delete turn.observed
+  turn.events.push({
+    ...event,
+    sequence: 7,
+    tool: {
+      actionId: parse(actionId, 'c'),
+      action: 'file',
+      provenance: 'provider',
+      status: 'completed',
+      target: 'ohne Zeit'
+    }
+  })
+  expect(registry.toolDetails(root, 1001)).toEqual([open])
+  registry.dispose()
+})

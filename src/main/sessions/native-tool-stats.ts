@@ -1,13 +1,16 @@
 /** Werkzeugstatistik aus dem geladenen Chatjournal. Je Auftrag zählt jede Aktionskennung nur einmal,
- * auch bei mehreren Dateipfaden oder Zwischenständen. Inhalte und Ziele bleiben im Journal. */
+ * auch bei mehreren Dateipfaden oder Zwischenständen. Nur die gesonderte Detailabfrage nach
+ * Freigabe liefert Inhalte zur Maskierung im Hauptprozess. */
 import { isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { RawToolDetail } from '../../shared/costs/tool-details'
 import { dayReader } from '../../shared/claude-data/usage-sums'
 import { mergeToolStats, safeToolName, type ToolSessionStat, type ToolStat } from '../../shared/costs/tool-stats'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeEntry } from './native-store'
 
+type LocalId = (account: string, id: SessionId) => SessionId
 type Turn = NativeEntry['conversation']['history'][number]
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 type Call = { tool: Tool; start?: number | undefined; end?: number | undefined }
@@ -44,33 +47,44 @@ function calendarDay(at: number | undefined, dayOf: ReturnType<typeof dayReader>
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''
 }
 
+function outcome(tool: Tool): RawToolDetail['status'] {
+  if (tool.status === 'failed') return 'failed'
+  if (tool.status !== 'completed') return 'open'
+  return tool.exitCode ? 'failed' : 'succeeded'
+}
+
 function statOf({ tool, start, end }: Call, dayOf: ReturnType<typeof dayReader>, provider: string): ToolStat {
-  const known = tool.status === 'completed' || tool.status === 'failed'
-  const failed = tool.status === 'failed' || (tool.status === 'completed' && !!tool.exitCode)
-  const elapsed = known && start !== undefined && end !== undefined && end >= start ? end - start : undefined
+  const status = outcome(tool)
+  const elapsed =
+    status !== 'open' && start !== undefined && end !== undefined && end >= start ? end - start : undefined
   const duration = tool.durationMs ?? elapsed
   return {
     day: calendarDay(start ?? end, dayOf),
     name: nameOf(tool, provider),
     calls: 1,
-    failed: Number(failed),
-    succeeded: Number(known && !failed),
+    failed: Number(status === 'failed'),
+    succeeded: Number(status === 'succeeded'),
     timed: Number(duration !== undefined),
     durationMs: duration ?? 0
   }
 }
 
 /** Dieselbe lokale Claude-Kennung wie im Kostenbuch, auch bei mehreren Konten. */
+function identity({ providerId, sessionId }: NativeEntry['conversation']['snapshot'], localId?: LocalId) {
+  return {
+    provider: safeToolName(providerOfInstance(providerId)),
+    sessionId: localId && isClaudeInstance(providerId) ? localId(providerId, sessionId) : sessionId
+  }
+}
+
 export function nativeToolStats(
   entries: readonly NativeEntry[],
   timeZone: string,
-  localId: (account: string, id: SessionId) => SessionId = (_account, id) => id
+  localId?: LocalId
 ): ToolSessionStat[] {
   const dayOf = dayReader(timeZone)
   return entries.flatMap(({ conversation: { snapshot, history } }) => {
-    const { providerId } = snapshot
-    const provider = safeToolName(providerOfInstance(providerId))
-    const sessionId = isClaudeInstance(providerId) ? localId(providerId, snapshot.sessionId) : snapshot.sessionId
+    const { provider, sessionId } = identity(snapshot, localId)
     const rows: ToolStat[] = []
     for (const turn of history) {
       for (const call of callsOf(turn)) rows.push(statOf(call, dayOf, provider))
@@ -79,9 +93,50 @@ export function nativeToolStats(
   })
 }
 
+function contentOf({ target, output, exitCode, name }: Tool) {
+  // Bei MCP steht als Ziel oft nur der Werkzeugname. Er belegt keine Eingabe.
+  const input = target === name || name?.startsWith('mcp__') ? undefined : target
+  const text = output?.text
+  const result = exitCode === undefined ? text : { exitCode, ...(text !== undefined && { text }) }
+  return {
+    ...(input !== undefined && { input }),
+    ...(result !== undefined && { result })
+  }
+}
+
+/** Nur für die lokale Maskierung. Ohne Zeitpunkt lässt sich die Freigabe für den Aufruf nicht belegen. */
+function detailsOf({ snapshot, history }: NativeEntry['conversation'], since: number, localId?: LocalId) {
+  const session = identity(snapshot, localId)
+  const rows: RawToolDetail[] = []
+  for (const turn of history) {
+    for (const { start, end, tool } of callsOf(turn)) {
+      const at = start ?? end
+      if (!at || at < since) continue
+      rows.push({
+        ...session,
+        id: JSON.stringify([turn.commandId, tool.actionId]),
+        at,
+        name: nameOf(tool, session.provider),
+        status: outcome(tool),
+        ...contentOf(tool)
+      })
+    }
+  }
+  return rows
+}
+
 export function toolsInEnvironment(relations: (root: AbsolutePath) => NativeReply<NativeEntry[]>) {
-  return (root: AbsolutePath, timeZone: string, localId?: (account: string, id: SessionId) => SessionId) => {
-    const entries = relations(root)
-    return 'reason' in entries ? [] : nativeToolStats(entries.value, timeZone, localId)
+  return {
+    toolStats(root: AbsolutePath, timeZone: string, localId?: LocalId) {
+      const entries = relations(root)
+      return 'reason' in entries ? [] : nativeToolStats(entries.value, timeZone, localId)
+    },
+    toolDetails(root: AbsolutePath, since: number, localId?: LocalId): RawToolDetail[] {
+      if (!Number.isSafeInteger(since) || since < 0) return []
+      const entries = relations(root)
+      return 'reason' in entries
+        ? []
+        : entries.value.flatMap(({ conversation }) => detailsOf(conversation, since, localId))
+    }
   }
 }
