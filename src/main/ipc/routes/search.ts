@@ -23,7 +23,7 @@ class Subscription implements Disposable {
   }
 }
 
-function windowSearch({ scopeOf }: AgentOperationParts) {
+function windowSearch({ scopeOf, registry }: AgentOperationParts) {
   const running = new WindowPart<Subscription>()
   return {
     stop: (_input: unknown, sender: WindowConnection) => running.find(scopeOf(sender))?.dispose(),
@@ -32,7 +32,7 @@ function windowSearch({ scopeOf }: AgentOperationParts) {
       if (!window.alive) return
       const subscription = running.of(window, () => new Subscription())
       subscription.dispose()
-      subscription.current = run()
+      if (registry.environmentOf(sender)) subscription.current = run()
     }
   }
 }
