@@ -46,6 +46,7 @@ Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; 
 
 - [Vom Konto bis zur laufenden Factory](specs/work-backlog-factory-reise.md) verbindet beide Betriebsarten mit den Tickets 37 bis 46. [Ein CSV-Auftrag im Vergleich](specs/work-backlog-factory-uebergaben.md) zeigt Übernahme, Rückfrage und Ergebnis.
 - [Work Backlog Factory](specs/work-backlog-factory.md) beschreibt den Weg vom Wunsch bis zur Abnahme. [Konfiguration](specs/work-backlog-factory-konfiguration.md), [Ablauf](specs/work-backlog-factory-ablauf.md) und [Software-Design](specs/work-backlog-factory-architektur.md) ergänzen die Pläne für Einrichtung und Kanal.
+- [Wer übernimmt, wenn das Tablet zu ist?](specs/work-backlog-factory-anspruch.md) beschreibt die Vergabe an genau eine Factory und die [Gegenproben mit Git](specs/work-backlog-factory-anspruch-pruefung.md).
 - [Factory am Backlog](specs/factory-am-backlog.md): Delivery System vom Handy aus einrichten, beobachten, pausieren und ändern. Entscheidungen F1 bis F5 getroffen; Tickets 12 bis 19, dazu 05.
 - [Kanal in der Inbox](specs/kanal-in-der-inbox.md): der Kanal je Factory in Minimaps Inbox, einstellbar, für Sessions außerhalb weiter über Git. Entscheidung K1 getroffen; Tickets 25 bis 30.
 

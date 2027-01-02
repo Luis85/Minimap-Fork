@@ -20,6 +20,8 @@ Eine Ebene reicht: Subfactories haben hier keine eigenen Subfactories, die Minim
 
 - [ ] Greifen zwei Subfactories zugleich nach derselben Arbeit, bekommt sie genau eine. Die andere nimmt die nächste.
   - Prüfung: critical · Test gegen echtes Git mit zwei Klonen
+- [ ] Bei [geschlossenem Tablet](../specs/work-backlog-factory-anspruch.md) arbeiten die Subfactories die freigegebene Liste selbstständig ab. Sie lassen den Schritt mit einer offenen Entscheidung warten. Ohne erreichbaren Kanal beginnen sie keine neue geteilte Arbeit.
+  - Prüfung: critical · Zwei freigegebene Aufträge und einen gesperrten anbieten, Leitung trennen, Frage stellen, Kanal trennen, wieder verbinden · manual
 - [ ] Jedes Ticket in Arbeit nennt genau eine verantwortliche Factory.
   - Prüfung: critical · Test
 - [ ] Nichts verlangt von einer Subfactory, Worker, Modelle oder innere Schritte offenzulegen.

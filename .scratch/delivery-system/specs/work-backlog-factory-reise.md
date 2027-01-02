@@ -68,7 +68,7 @@ Ein [einzelner entfernter Worker](../issues/39-entfernte-worker-nehmen-vom-stape
 
 - **A1** · muss · Im Work Backlog lassen sich Orchestrator und Inbox einrichten. Für die Ausführung stehen eigene Worker oder verbundene Subfactories zur Wahl. · Quelle: Nutzeraufträge und R5, 01.01.2027
 - **A2** · muss · Der Orchestrator der ausführenden Factory startet Agents und Worker im bestätigten Umfang. · Quelle: Auftrag des Nutzers, 01.01.2027
-- **A3** · muss · Freie Ausführende können die nächste geeignete Arbeit abrufen. Die Auswahl folgt der bestätigten Reihenfolge. Genau eine Factory übernimmt jeden Auftrag. · Quelle: Nutzerauftrag, 01.01.2027
+- **A3** · muss · Eine freie Factory übernimmt die nächste passende Arbeit in der bestätigten Reihenfolge. Im Verbund gilt das auch bei geschlossener Main-Factory, solange der gemeinsame Kanal erreichbar ist. Auf eine offene Entscheidung wartet der betroffene Schritt. · Quelle: Nutzerauftrag, 01.01.2027, [R7](#entscheidungen)
 - **A4** · muss · Eine Main-Factory ohne Worker führt mehrere Subfactories, jede mit eigenem Konto, lokal oder in der Cloud. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
 - **A5** · muss · Aus dem Chat entstehen Tickets mit lokalem Draft. Der Draft bündelt Dokumente, Epics, Features, Tickets, Artefakte, Designs und Konzepte für die Lieferung. · Quelle: Nutzerauftrag, 01.01.2027
 - **A6** · muss · Die Factory meldet den geprüften PR zur Review und begleitet die menschlichen Entscheidungen bis zum Merge in `main`. · Quelle: Auftrag des Nutzers, 01.01.2027
@@ -96,13 +96,16 @@ Ein [einzelner entfernter Worker](../issues/39-entfernte-worker-nehmen-vom-stape
 
 - **R1 · Verbund** · Subfactories gehören von Beginn an zum Entwurf.
 - **R2 · Einsatz im Verbund** · Zwei Cloud-Sessions in zwei weiteren Konten führen je eine Factory.
+- **R3 · Merge im Verbund** · Laut [Entscheidung im parallelen Entwurf](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.scratch/delivery-system/specs/work-backlog-factory-reise.md#entscheidungen) holt die Main-Factory das Ja des Menschen zu genau diesem Commit ein. Eine Subfactory liefert bis zur Meldung. Die Vergabe selbst erteilt keine Merge-Freigabe.
 - **R5 · Gleichwertige Betriebsarten** · „Beide Betriebsarten sind gleichwertig und sollen dieselben Übergaben verwenden.“ Nutzerentscheidung vom 01.01.2027. [Der gemeinsame Ablauf](work-backlog-factory-uebergaben.md) gilt für beide. Der lokale Weg ist eigenständig.
+- **R7 · Tablet geschlossen** · „Selbstständig das nächste freigegebene Ticket übernehmen. Bei offenen Entscheidungen warten sie.“ Nutzerentscheidung vom 02.01.2027. [Der Ablauf](work-backlog-factory-anspruch.md) setzt einen erreichbaren gemeinsamen Kanal voraus.
+
+Die Kennungen gelten je Planfassung. Im [Parallelentwurf T](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.scratch/delivery-system/specs/work-backlog-factory-reise.md) bezeichnet R5 den Cloud-Durchlauf und A12 die Repositorys des Projekts. Hier in S stehen beide für die gleichwertigen Betriebsarten.
 
 ## Offene Entscheidungen
 
 | Nr. | Frage | Empfehlung | Was dagegen spricht | Hält auf |
 | --- | --- | --- | --- | --- |
-| R3 | Wer darf nach Abnahme künftig in `main` mergen? | Zuerst der Mensch mit einem Klick, später nach den Regeln aus [F1](factory-am-backlog.md#entscheidungen) | Jeder PR wartet auf den Menschen | 42 |
 | R4 | Heißt der 1. Release weiter 0.1.0 und wartet auf dieses Ziel? | 0.1.0 wie geplant als Vorabversion fertigstellen, den 1. Release mit diesem Ziel abnehmen | Zwei Veröffentlichungen machen mehr Arbeit als eine | 46, Umfang von 0.1.0 |
 
 ## Gates
@@ -111,6 +114,6 @@ Ein [einzelner entfernter Worker](../issues/39-entfernte-worker-nehmen-vom-stape
 | --- | --- | --- | --- | --- |
 | G1 | – | offen | – | Den Weg vom Konto bis zur Abnahme in beiden Betriebsarten bestätigen. |
 | G2 | – | offen | – | Ziel an einer echten Idee durchspielen. |
-| G3 | – | offen | – | R3 und R4 klären. R1, R2 und R5 sind festgehalten. |
+| G3 | – | offen | – | R4 klären und den Umfang beider Betriebsarten abstimmen. |
 | G4 | – | offen | – | Clickdummy der Konfiguration. |
-| G5 | – | offen | – | Start, Anspruch und Rechte entfernter Worker unabhängig geprüft. |
+| G5 | – | offen | – | [Wiederanlauf, Paketbindung und Schreibrechte](work-backlog-factory-anspruch-pruefung.md#was-noch-zu-belegen-ist) unabhängig prüfen. |

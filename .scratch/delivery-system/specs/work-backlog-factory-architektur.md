@@ -60,7 +60,7 @@ Eingaben aus der [Teamdatei](../issues/13-teamdatei-mit-ort-und-rechten.md) kön
 | Eingang und Auftrag | Factory, Quelle, dauerhafte Nachrichten-ID, Faden, Absender, Art, Bezug, Auftrags-ID, Anforderungsrevision. Ein neuer Wunsch kann erst eine Klärung haben. Mehrere Eingänge können danach denselben Auftrag ergänzen. |
 | Ticket und Draft | Das Ticket im Feature führt Kriterien, Spalte, Blockaden und Belege. Die lokale PR-Akte im eigenen Branch führt ID, Basis, Arbeitskopie und den Ticketpfad. Ein neuer Einzelauftrag bindet einen Ticketpfad an eine lokale PR-ID. Ein ausdrücklich gebildetes Paket referenziert die vorhandenen Paare und die gemeinsame Lieferung. Eine externe Nummer ist optional. |
 | Übergabe | Stabile Auftrags-ID, auftraggebende Factory, freigegebene Empfänger, beteiligte Ticket- und Draft-IDs, Übergabefassung, Basis, Workflow- und Kriterienfassung. Eine Neuvergabe ersetzt die alte Fassung und behält die Auftrags-ID. |
-| Anspruch | Projekt, Auftrag, Übergabefassung, ausführende Factory, bestätigter Nachweis, Zustand. Höchstens ein aktiver Anspruch je Ticket, auch in einem Paket. Lokal können beide Factory-IDs gleich sein. |
+| Anspruch | Projekt, Auftrag, Übergabefassung, zuständige Factory, Koordinator, gültiger Übernahmeversuch, Beleg und Zustand. Höchstens ein aktiver Anspruch je Ticket, auch im Paket. Lokal kann dieselbe Factory beide Rollen ausüben. |
 | Rückfrage | Auftrag, Frage-ID, wartender Schritt, zuständiger Empfänger und bestätigte Antwort. Transport und Gerät ändern diese Kennungen nicht. |
 | Kriterium und Quelle | Kriterium mit lokaler Kennung, erwartetem Verhalten und prüfbarem Beispiel. Herkunft über Dokument, Abschnitt und Fassung oder die bestätigte Antwort auf eine Frage. Die Kriterienfassung gilt gemeinsam für Umsetzung, Prüfung und Abnahme. |
 | Lauf und Einsatz | Auftrag, Workflow-Fassung, Lauf-ID, Schritt, Versuch, Agentenprofil mit Revision, Session-ID, Workspace, erwarteter Arbeitsstand, zulässige Aktionen und Schreibgeneration. Ein Lauf hat viele Einsätze, ein Platz höchstens einen aktiven Einsatz. |
@@ -90,7 +90,7 @@ Der **Anspruch** gibt einer Factory die Verantwortung für ein Ticket oder Paket
 - Die Meldung zur Review bezieht sich zusätzlich auf Basis, Lieferstand und Kriterienfassung. Eine zweite Zustellung zeigt dieselbe Meldung. Ändert sich einer dieser Bezüge, braucht der Mensch ein aktuelles Urteil.
 - Unbekannte Vertragsfassungen oder widersprüchliche Daten unter derselben Kennung bleiben sichtbar und lösen keine Übernahme aus. Der Abgleich bewahrt den letzten bestätigten Stand.
 
-**Technisch offen.** Lokal entscheidet der Projektkoordinator. Für eine gemeinsame Vergabe über Git ist der [Anspruch am Ticket im Entwurf zu PR 43](https://github.com/Luis85/Minimap-Fork/blob/fe52c16a1bee00bd8a5d07f5892477077e4739f6/docs/factory-ablauf.md#4-nehmen) ein Kandidat. Ein Branch für das erste Ticket beweist allein weder die vollständige Paketbindung noch den Ausschluss eines zweiten Autopiloten. Vor einer Umsetzung muss [Ticket 44](../issues/44-uebergaben-zwischen-factories.md) beide Fälle nachweisen. Ohne eindeutigen Nachweis wartet der Auftrag.
+**Vergabe bei geschlossenem Tablet.** Die [Vergaberegel für Ticket 44](work-backlog-factory-anspruch.md#welcher-versuch-zählt) bindet das ganze Paket mit einem Übergang. Der lokale Koordinator speichert ihn im Projekt. Im Verbund nutzen die Subfactories die bestätigte Reihenfolge im gemeinsamen Kanal. Der [Vergleich mit der Branch-Regel](work-backlog-factory-anspruch-pruefung.md#was-git-allein-entscheidet) zeigt, weshalb die Bestätigung eines einzelnen Pushs nicht genügt. Die technische Durchsetzung an allen Startwegen ist offen.
 
 **Versionswechsel.** Neue Aufträge erhalten die neu aktivierte Fassung. Laufende behalten ihre geprüfte Fassung. Gegen aktuelle Rechte wird vor jedem Schritt erneut geprüft. Bei Entzug hält der betroffene Schritt an. Umstellen eines laufenden Auftrags erfordert eine sichtbare Übergabe mit Zuordnung der alten und neuen Schritte.
 
@@ -237,6 +237,7 @@ Rangänderungen, Pause und Übernahme sind autorisierte Befehle. Nach dem Speich
 ## Vor dem Bau nachweisen
 
 - **Bestand und Rechte.** Wie reserviert der lokale Koordinator Ticketpfade über Worktrees hinweg? Wie erkennt er ein vorhandenes Paar und sperrt unvollständige Anlagen für andere Starter?
+- **Vergabe.** Alle [Startwege und Altansprüche](work-backlog-factory-anspruch.md#wer-tatsächlich-schreiben-darf) abgleichen. Herkunft der Einträge, ununterbrochene Reihenfolge und Ausschluss eines zweiten Koordinators bei ungewissem Start nachweisen.
 - **Übergabe.** Wie wird ein Schreibrecht je unterstütztem Anbieter tatsächlich beendet? Bis zum Nachweis startet keine zweite schreibende Session.
 - **Prüfstand.** Wie bleiben Produktänderung und Kriterien unter demselben Prüfbezug überprüfbar, auch wenn Belege anschließend ins Ticket geschrieben werden?
 - **Veröffentlichung.** Die Vorschau muss die tatsächlich übertragenen Commits und Dateien zeigen. Private Journalinhalte und fremde Aufträge dürfen nicht mitgehen. Nach unklarer Netzantwort erst den vorhandenen Draft suchen, bevor ein weiterer Versuch zugelassen wird.
