@@ -39,6 +39,7 @@ flowchart LR
   A --> U[älterer Auftrag kommt noch einmal: unklar, kein neuer Start]
   L -->|gerade gesperrt| B[bleibt liegen]
   L -->|neuere Fassung| B
+  B --> U
 ```
 
 **Vorhaben:** neben der Roadmap
@@ -53,8 +54,10 @@ flowchart LR
 
 ## Offen
 
-- Ist die ältere gemeinsame Datei `native-command-receipts.json` beschädigt, scheitern Anhänge in Chats ohne eigene Belegdatei weiter. Ein bestehender Test hält das fest; Vorschlag: eigenes Ticket.
-- Ist die Belegdatei beim Start nur gesperrt, gilt ein wiederholter älterer Auftrag wie bisher als anderer Auftrag, nicht als unklar.
+- Ist nur die ältere gemeinsame Belegdatei `native-command-receipts.json` beschädigt, scheitern Anhänge in Chats ohne eigene Belegdatei weiter.
+- Mit dem Session-Dienst (#30) reicht das Sichern eine Kopie weiter; der Vermerk am laufenden Chat geht dort verloren und kommt erst beim nächsten Laden wieder. Der Weg vom Handy nach einem Neustart ist davon nicht berührt.
+- Beginnt der Umzug der Chats in eigene Dateien von vorn, löscht er auch aufgehobene Dateien. #30 ändert dieselbe Stelle, darum erst danach.
+- Agenten lesen bei unklarem Ausgang nur „nicht verfügbar“.
 - Der Hinweis gilt für den laufenden Start. Endet Minimap, bevor ihn jemand sieht, steht es nur noch im Ordner.
 - Nur unter Linux geprüft; E2E lokal nicht gelaufen.
 
@@ -66,8 +69,9 @@ flowchart LR
 - `chat-command-receipts.ts` legt beim Laden und beim Sichern nur beschädigten Inhalt beiseite, als `<Chat>.receipts.<Prüfwert>.defekt` wie die übrigen Abschriften in `native-chats/`.
 - Der Port `ChatFiles` bekommt `setAside`: ein Umbenennen in einem Zug, damit die Bytes erhalten bleiben. Abschreiben über Text verlöre ungültiges UTF-8.
 - Die `.defekt`-Datei ist zugleich der Vermerk für spätere Starts. Es gibt kein neues Feld in den Formaten, ältere Fassungen lesen alles weiter.
-- `matchCommand` (vorher `sameCommand`) kennt `unproven`; `checkCommand` antwortet dann `unclear` statt `wrong-request`. Das zählt am Handy: Eine wartende Nachricht galt mit `wrong-request` als abgelehnt und ging später unter neuer Kennung von selbst noch einmal los.
+- `matchCommand` (vorher `sameCommand`) kennt `unproven`; `checkCommand` antwortet dann `unclear` statt `wrong-request`, auch bei gesperrter Datei, neuerer Fassung und beschädigtem Altbestand. Das zählt am Handy: Eine wartende Nachricht galt mit `wrong-request` als abgelehnt und ging später unter neuer Kennung von selbst noch einmal los.
 - Geht die Datei im laufenden Chat kaputt, schreibt Minimap die noch bekannten Belege neu; auch ältere Aufträge bleiben dann bestätigt.
+- Liegt die eigene Datei beiseite, hält auch ein beschädigter Altbestand (`native-command-receipts.json`) Anhänge dieses Chats nicht mehr auf.
 - Neuer Hinweis `receipts-lost` auf dem vorhandenen Weg (`chatNoticeReasons`): im Fenster mit Name, am Handy nur als Zahl.
 
 </details>
@@ -79,7 +83,7 @@ flowchart LR
 
 - [x] `npm run typecheck`, `npm run quality:change`, `npm run quality:static`
 - [x] Alle Regeltests: 1879 grün
-- [x] Betroffene Unit-Tests: 40595 grün, 88 rot; die roten Dateien einzeln auf `main` mit denselben roten Fällen (Git und Rechte dieser Maschine); gelaufen vor dem Merge von `main`, danach die berührten Tests
+- [x] Unit-Tests von `sessions`, `app-data` und `remote-control`: 2551 grün. Alle betroffenen liefen auf einem früheren Stand: 40595 grün, 88 rot, dieselben 88 auf `main` (Git und Rechte dieser Maschine)
 - [x] `npm run check:push`
 - [ ] `node tests/e2e/run.mjs --affected`: nicht lokal, läuft in der CI
 - [ ] `Entwurf grün` auf dem letzten Commit
