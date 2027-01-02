@@ -4,7 +4,7 @@ schema_version: 1
 applies_to:
   - prepare-pr-review
   - prove-pr-done
-updated: 2026-12-20
+updated: 2027-01-02
 ---
 
 # Definition of Done
@@ -20,4 +20,5 @@ Ein Pull Request ist fertig, wenn jede Regel unten auf seinem letzten Commit erf
 - Texte der Oberfläche kommen nur aus den Katalogen `src/shared/i18n/de/` und `src/shared/i18n/en/`.
 - Neue oder geänderte Logik hat Unit-Tests; ein geänderter Ablauf mit Nutzerauslöser hat eine E2E-Journey nach `docs/e2e-teststrategie.md`.
 - Die Beschreibung des PRs nennt Änderung, Tickets, Prüfung und was von Hand zu prüfen ist.
+- Tickets, Beschreibung und Akte des PRs passen zum letzten Commit; wer mergt, prüft das unmittelbar davor noch einmal.
 - Der Branch liegt nicht hinter seiner Basis.
