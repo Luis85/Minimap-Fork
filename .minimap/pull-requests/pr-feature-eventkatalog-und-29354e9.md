@@ -80,7 +80,7 @@ flowchart LR
 ## Tickets
 
 - `.scratch/agenten-zugriff/issues/79-eventkatalog-events-list-und-events-describe.md` · gebaut, Nachprüfen
-- agent-experience/03 „Die Suche im Katalog antwortet knapp“ (auf `main` noch `.scratch/remote-control/issues/460-katalogsuche-antwortet-knapp.md`) · gebaut; Häkchen nach dem Merge von #15, die Belege stehen unter „Prüfung“
+- agent-experience/03 „Die Suche im Katalog antwortet knapp“ (`.scratch/agent-experience/issues/03-katalogsuche-antwortet-knapp.md`) · gebaut, Nachprüfen
 - `.scratch/agenten-zugriff/issues/84-session-ended-kommt-bei-abonnenten-nie-an.md` · neu angelegter Fehler, offen
 
 ## Von Hand prüfen
@@ -103,7 +103,7 @@ flowchart LR
 <summary>Für Reviewer</summary>
 
 - `src/shared/contract/events/define.ts`: `inGroup` gibt jeder Liste ihre Gruppe; ohne sie scheitert der Typ. Die Diffs der Ereignisdateien sind sonst nur Einrückung.
-- `src/shared/agent-api/event-catalog.ts` (neu): der Katalog aus den Definitionen; `docs/ereignisse.md` entsteht mit derselben Folge.
+- `src/shared/contract/events/catalog.ts` (neu): der Katalog aus den Definitionen; `docs/ereignisse.md` entsteht mit derselben Folge.
 - `src/shared/agent-api/operations/look-up-events.ts` (neu): `events.list` und `events.describe`, Stufe „Ansicht“, ohne eigenes MCP-Werkzeug.
 - `connectExtensions` reicht zusätzlich die laufenden Nutzer-Erweiterungen je Umgebung herein, mit derselben Regel, nach der sie Ereignisse senden dürfen. Ein Aufrufer sieht keine fremder Projekte.
 - `src/shared/agent-api/catalog-search.ts` (neu): die Suche mit `total`, `next`, `near` und `skip`.
@@ -153,7 +153,7 @@ Die Suchen sind gewählt (je Bereich das Wort, dazu übliche Paare wie „create
 - [ ] `npm run check:fast -- --changed origin/main`: nicht Exit 0. 42.516 Fälle bestanden, 83 rot: 79 davon genauso auf unverändertem `main` auf diesem Rechner (Git 2.43, kein `ssh-keygen`, Nutzer root, darunter drei in `serve-core.checks.test.ts`), 4 der Oberfläche nur unter Last, einzeln grün. `oxlint` brach dort mangels Speicher ab, in `check:push` ist es grün; zwei Typfehler in Tests sind behoben
 - [ ] `node tests/e2e/run.mjs --affected` (die ganze erste Stufe, vor dem Merge): 278 bestanden, 6 rot. Nach dem Merge ohne Rootrechte sind 4 davon grün; `eigene-komponente-beantworten` und `dev-browser-fassung` sind auf unverändertem `main` hier genauso rot
 - [ ] `Entwurf grün`
-- [ ] `CI grün` auf dem letzten Commit
+- [x] `CI grün` auf 4058a3ce77 (Hauptprojekt #489, Lauf 53283794014)
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
