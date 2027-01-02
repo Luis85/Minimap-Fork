@@ -6,7 +6,7 @@
 
 **Blocked by:** –
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Verwandt: 313, 350, 516 (Last und Halte des Hauptprozesses), 538
 
