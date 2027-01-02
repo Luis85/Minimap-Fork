@@ -7,7 +7,7 @@
 // `--write` trägt die Zeiten der ersten Stufe (`fake*-result.json`) in tests/e2e/timings.json ein, nach denen
 // tests/e2e/parallel.mjs und `run.mjs --shard` die Teile bilden: je Datei der Median aus der bisherigen Zeit und allen
 // Messungen (testarchitektur/70). `--fresh` lässt die bisherigen Zeiten weg, etwa wenn sie von einem anderen Rechner stammen.
-// Danach nennt das Skript, wie weit sich die drei Teile der CI verschieben; unter GitHub Actions schreibt es
+// Danach nennt das Skript, wie weit sich die drei Linux-Teile der CI verschieben; unter GitHub Actions schreibt es
 // `shift` (in Prozent), `propose` (`true` über SHIFT_LIMIT) und die Sekunden je Teil (`before`, `after`, etwa
 // `159,162,157`) nach `$GITHUB_OUTPUT`; scripts/nachtlauf/zeiten-melden.mjs meldet sie als Issue.
 import { appendFile, readdir, readFile, stat, writeFile } from 'node:fs/promises'
@@ -15,7 +15,7 @@ import { basename, join, resolve } from 'node:path'
 import { SHIFT_LIMIT, stageSpecs, timingShift } from '../lib/e2e-plan.mjs'
 import { fileTimings, parseTimings, slowestTests, specTimings } from '../lib/e2e-timings.mjs'
 
-/** So viele Teile hat die Fake-Stufe in der CI (electron-e2e-plattform.yml, `--shard=<i>/3`). */
+/** So viele Teile hat die Fake-Stufe in der CI unter Linux, woher die Zeiten stammen (electron-e2e-plattform.yml). */
 const CI_PARTS = 3
 
 const args = process.argv.slice(2)

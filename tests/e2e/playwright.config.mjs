@@ -51,5 +51,10 @@ export default defineConfig({
   outputDir:
     process.env.MINIMAP_E2E_OUTPUT ?? join(process.env.MINIMAP_E2E_ARTIFACTS ?? join(root, 'artifacts'), 'playwright'),
   // result.json prüft run.mjs gegen die Fallliste derselben Auswahl (--list): Jeder Fall ist bestanden, nur test.fixme nicht.
-  reporter: [['list'], ['json', { outputFile: join(root, 'result.json') }]]
+  // Ein gescheiterter Fall steht mit Schritt und Meldung sofort im Protokoll und nicht noch einmal am Ende: Bricht die CI
+  // den Lauf an der Zeitgrenze ab, kommt das Ende nie (testarchitektur/127).
+  reporter: [
+    ['list', { printFailuresInline: true }],
+    ['json', { outputFile: join(root, 'result.json') }]
+  ]
 })

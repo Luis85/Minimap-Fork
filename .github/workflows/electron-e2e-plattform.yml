@@ -6,11 +6,12 @@ name: Electron E2E je System
 # Gruppe des Aufrufers. Ein eigener
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
-# Zuerst baut der Job build die Testbuilds einmal (infrastructure/21). Die Fake-Stufe läuft danach in drei Teilen, geteilt
-# nach den Zeiten in tests/e2e/timings.json; außer nachts mit `fail-fast`: Ein roter Teil bricht die anderen ab. Nachts
-# laufen alle Teile zu Ende, damit „Nachtlauf melden“ jeden roten Fall sieht und kein abgebrochener Teil als eigener Fall
+# Zuerst baut der Job build die Testbuilds einmal (infrastructure/21). Die Fake-Stufe läuft danach unter Linux in drei Teilen,
+# unter Windows und macOS in vier, geteilt nach den Zeiten in tests/e2e/timings.json. Vier, weil die Suite dort rund
+# 1900 s braucht: Auch drei gleich lange Teile kämen der Grenze von 12 Minuten zu nahe (testarchitektur/127). Außer nachts
+# mit `fail-fast`: Ein roter Teil bricht die anderen ab. Nachts laufen alle Teile zu Ende, damit „Nachtlauf melden“ jeden roten Fall sieht und kein abgebrochener Teil als eigener Fall
 # zählt (testarchitektur/86). Die weiteren Stufen,
-# die README-Screenshots und das Paket starten nur nach drei grünen Teilen (kein `!cancelled()`).
+# die README-Screenshots und das Paket starten nur, wenn alle Teile grün sind (kein `!cancelled()`).
 # `auswahl: affected` (Entwürfe, testarchitektur/65): nur die Spec-Dateien der Fake-Stufe, die der Diff gegen `basis` berührt,
 # ohne Treffer der Kern, in so vielen Teilen, wie ihre Zeit braucht (scripts/quality/e2e-auswahl.mjs, höchstens drei, nie
 # ein leerer); die weiteren Stufen und das Paket nicht. `alle` (Vorgabe) fährt alles wie bisher.
@@ -69,7 +70,7 @@ jobs:
     name: Testbuild
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout }}
-    # Die Teile der Fake-Stufe; ohne Auswahl (`alle`) leer, die Matrix nimmt dann drei.
+    # Die Teile der Fake-Stufe; ohne Auswahl (`alle`) leer, die Matrix nimmt dann die Zahl des Systems.
     outputs:
       teile: ${{ steps.auswahl.outputs.teile }}
       dateien: ${{ steps.auswahl.outputs.dateien }}
@@ -111,7 +112,7 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name != 'schedule' }}
       matrix:
-        shard: ${{ fromJSON(needs.build.outputs.teile || '[1, 2, 3]') }}
+        shard: ${{ fromJSON(needs.build.outputs.teile || (inputs.platform == 'linux' && '[1, 2, 3]' || '[1, 2, 3, 4]')) }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout }}
     env:
@@ -141,8 +142,9 @@ jobs:
         env:
           STUFE: ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }}
           TEIL: ${{ matrix.shard }}
+          TEILE: ${{ strategy.job-total }}
           MINIMAP_SCREENSHOT_OUTPUT_DIR: ${{ runner.temp }}/minimap-readme-screenshots
-        run: node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/3"
+        run: node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/$TEILE"
       # Die Dateien aus dem Job build, nach Zeit auf die Teile verteilt; leer heißt die ganze Stufe.
       - name: Prüfe die betroffenen Specs
         if: inputs.auswahl == 'affected'

@@ -64,7 +64,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      # Nur die drei Teile, nicht `-stages`: Deren Berichte gehören zu anderen Stufen.
+      # Nur die drei Teile unter Linux, nicht `-stages`: Deren Berichte gehören zu anderen Stufen.
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           github-token: ${{ github.token }}

@@ -14,7 +14,7 @@ name: Electron E2E
 #   startet ein Pull Request hier keinen Job.
 # Vor einem Beta-Release ruft pakete.yml nicht diesen Workflow, sondern electron-e2e-plattform.yml je System selbst auf
 # (release-workflow/07): Jedes Paket wartet nur auf den Strang seines Systems.
-# Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
+# Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei (Linux) oder vier Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
 on:
   # pakete.yml wählt release für Linux und Windows. Die Prüfungen aus checks.yml laufen dort bereits.
