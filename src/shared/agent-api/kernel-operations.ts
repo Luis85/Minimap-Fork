@@ -20,13 +20,7 @@
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
-import {
-  sessionsAnswer,
-  sessionsSend,
-  sessionsSteer,
-  sessionsInterrupt,
-  sessionsTimeline
-} from './operations/native-turns'
+import { NATIVE_TURN_OPERATIONS } from './operations/native-turns'
 import { NATIVE_PREFLIGHT_OPERATIONS } from './operations/native-preflight'
 import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
@@ -413,11 +407,7 @@ export const KERNEL_OPERATIONS = [
   sessionsWatch,
   sessionsStart,
   sessionsEnd,
-  sessionsSend,
-  sessionsSteer,
-  sessionsInterrupt,
-  sessionsTimeline,
-  sessionsAnswer,
+  ...NATIVE_TURN_OPERATIONS,
   ...NATIVE_PREFLIGHT_OPERATIONS,
   sessionsRename,
   ...REMOTE_OPERATIONS

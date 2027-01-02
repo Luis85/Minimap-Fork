@@ -21,7 +21,7 @@ import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useNativeContinuationStore } from '../stores/native-continuation'
 import { queueActions } from './use-native-draft'
 import { useConversation } from './use-native-conversation'
-import { useNativeText } from './use-native-text'
+import { useNativeInput, useNativeText } from './use-native-text'
 
 export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const store = useNativeChatStore()
@@ -62,32 +62,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     },
     { flush: 'sync' }
   )
-  // Der Verbindungsabbruch entwertet den Klick vor dem Start. Nach dem Start
-  // zählt für jeden Teil der Eingabe auch eine Änderung zurück zum alten Wortlaut.
-  const nextInput = latest()
-  // Der Beobachter erfasst auch Änderungen aus dem Store. Eine erneute Wahl
-  // ohne Wertwechsel melden Textfeld und Zitat zusätzlich selbst.
-  const edits = { text: 0, quote: 0 }
-  function edited(part: keyof typeof edits) {
-    edits[part]++
-  }
-  watch(
-    [() => draft.text, () => draft.quote, feed.observing],
-    ([text, quote, observing], [oldText, oldQuote]) => {
-      if (text !== oldText) edited('text')
-      if (quote !== oldQuote) edited('quote')
-      if (observing) nextInput()
-    },
-    { flush: 'sync' }
+  const { nextInput, edited, trackInput } = useNativeInput(
+    draft,
+    feed.observing,
+    () => !disposed && store.existing(sessionId) === draft
   )
-  function trackInput(message: Parameters<typeof messages.consume>[1]) {
-    const current = nextInput()
-    const { text, quote } = edits
-    return () => {
-      if (disposed || !current() || store.existing(sessionId) !== draft) return
-      messages.consume(draft, message, { text: text === edits.text, quote: quote === edits.quote })
-    }
-  }
   const available = () => connected() && !busy.value && !queue.sending
   const canSend = computed(
     () =>
