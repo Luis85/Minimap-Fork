@@ -1,33 +1,16 @@
 /** Vertrag für den Bereich Explorer. */
 import * as v from 'valibot'
-import type { ExplorerListing } from '../explorer'
+import { targetOutput, checkedPaths, checkedFiles, listing } from '../file-list-schemas'
+export { MAX_CHECKED_FILES } from '../file-list-schemas'
 import type { DeleteOutcome } from '../explorer-delete'
 import { FILE_REASONS } from '../file-problem'
 import { event, message, request, schemaOf } from './define'
-import { MAX_SHOWN_FOLDERS, entry, filledEntry, revision } from './values'
+import { MAX_SHOWN_FOLDERS, entry, filledEntry } from './values'
 
 /** So viele Einträge löscht ein Aufruf höchstens. */
 const MAX_DELETED = 10_000
-/** So viele Einträge prüft `existingFiles` höchstens, die Kandidaten einer Zeile im Terminal. */
-export const MAX_CHECKED_FILES = 64
 /** Der Name der Session in „In … einfügen“; die Oberfläche kürzt ihn vorher. */
 const MAX_INSERT_TITLE = 200
-
-export const listing = schemaOf<ExplorerListing>()(
-  v.object({
-    folder: v.string(),
-    revision,
-    entries: v.exactOptional(
-      v.array(
-        v.object({
-          name: v.string(),
-          kind: v.picklist(['folder', 'file']),
-          link: v.exactOptional(v.picklist(['inside', 'outside', 'broken']))
-        })
-      )
-    )
-  })
-)
 
 const deleteOutcomes = schemaOf<DeleteOutcome[]>()(
   v.array(
@@ -50,7 +33,7 @@ export const explorer = {
   linkTarget: request('explorer.link-target', {
     in: entry,
     reads: true,
-    out: v.nullable(v.object({ path: v.string(), kind: v.picklist(['folder', 'file']) }))
+    out: targetOutput
   }),
   /**
    * Die Ordner, die der Explorer gerade zeigt, relativ zur Umgebung. Für jeden
@@ -125,8 +108,8 @@ export const explorer = {
    * einer außerhalb der Umgebung sind `null`.
    */
   existingFiles: request('explorer.existing-files', {
-    in: v.pipe(v.array(filledEntry), v.maxLength(MAX_CHECKED_FILES)),
-    out: v.array(v.nullable(filledEntry)),
+    in: checkedPaths,
+    out: checkedFiles,
     reads: true
   }),
   /**

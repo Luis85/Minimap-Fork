@@ -1,8 +1,10 @@
 /** Dateien und Verweise der eigenen Umgebung lesen (dateien/93), mit den Schemas der Vorschau und der Suche. */
 import * as v from 'valibot'
-import { explorer } from '../../contract/explorer'
-import { preview } from '../../contract/preview'
-import { search } from '../../contract/search'
+import { entry, filledPath, filledEntry } from '../../file-values'
+import { targetOutput, checkedPaths, checkedFiles } from '../../file-list-schemas'
+import { reviewVersion, markdownVersion } from '../../file-preview-schemas'
+import { reviewPath, reviewList } from '../../review-notes'
+import { excerptInput, excerptOutput, linksOutput, suggestionsOutput } from '../../file-search-schemas'
 import { PREVIEW_IMAGE_BYTES } from '../../explorer'
 import { defineOperation } from '../define-operation'
 
@@ -11,16 +13,16 @@ const read = { useCase: 'read-files', access: 'see', effect: 'read', needsApp: t
 export const filesLinkTarget = defineOperation({
   ...read,
   id: 'files.link-target',
-  input: v.strictObject({ path: explorer.linkTarget.input }),
-  output: explorer.linkTarget.output,
+  input: v.strictObject({ path: entry }),
+  output: targetOutput,
   description: 'Resolve a relative path to a file or folder in your environment. Returns null if missing.'
 })
 
 export const filesExistingFiles = defineOperation({
   ...read,
   id: 'files.existing-files',
-  input: v.strictObject({ paths: explorer.existingFiles.input }),
-  output: explorer.existingFiles.output,
+  input: v.strictObject({ paths: checkedPaths }),
+  output: checkedFiles,
   description:
     'Check relative paths in order. Each result is the path as spelled on disk or null for a missing, inaccessible or non-file entry.'
 })
@@ -28,8 +30,8 @@ export const filesExistingFiles = defineOperation({
 export const filesReviewSource = defineOperation({
   ...read,
   id: 'files.review-source',
-  input: preview.reviewSource.input,
-  output: preview.reviewSource.output,
+  input: reviewVersion,
+  output: v.nullable(v.string()),
   description:
     'Read Markdown text if its SHA-256 after LF normalization matches version, otherwise null. Only the owner sees drafts.'
 })
@@ -37,16 +39,16 @@ export const filesReviewSource = defineOperation({
 export const filesReviewCurrent = defineOperation({
   ...read,
   id: 'files.review-current',
-  input: preview.reviewCurrent.input,
-  output: preview.reviewCurrent.output,
+  input: reviewVersion,
+  output: v.boolean(),
   description: 'Whether files.review-source would return text for this Markdown path and version.'
 })
 
 export const filesMarkdownCurrent = defineOperation({
   ...read,
   id: 'files.markdown-current',
-  input: v.strictObject(preview.markdownCurrent.input.entries),
-  output: preview.markdownCurrent.output,
+  input: v.strictObject(markdownVersion.entries),
+  output: v.boolean(),
   description:
     'Whether the bytes of a Markdown file on disk still have the SHA-1 in expectedHash, including any byte order mark.'
 })
@@ -62,7 +64,7 @@ const imageReasons = { 'too-large': 'other', type: 'other', failed: 'other' } as
 export const filesExternalImage = defineOperation({
   ...read,
   id: 'files.external-image',
-  input: v.strictObject({ ...preview.externalImage.input.entries, once: v.optional(v.boolean(), false) }),
+  input: v.strictObject({ address: filledPath, once: v.optional(v.boolean(), false) }),
   output: v.union([image, v.strictObject({ redirect: v.string() })]),
   reasons: { ...imageReasons, approval: 'other', blocked: 'other' },
   description:
@@ -72,7 +74,7 @@ export const filesExternalImage = defineOperation({
 export const filesDocumentImage = defineOperation({
   ...read,
   id: 'files.document-image',
-  input: v.strictObject({ path: preview.documentImage.input }),
+  input: v.strictObject({ path: filledEntry }),
   output: image,
   reasons: { ...imageReasons, missing: 'absent', 'not-a-file': 'other' },
   description:
@@ -82,8 +84,8 @@ export const filesDocumentImage = defineOperation({
 export const filesReviewNotes = defineOperation({
   ...read,
   id: 'files.review-notes',
-  input: v.strictObject({ path: v.pipe(preview.reviewNotes.input, v.brand('EntryPath')) }),
-  output: preview.reviewNotes.output,
+  input: v.strictObject({ path: v.pipe(reviewPath, v.brand('EntryPath')) }),
+  output: reviewList,
   description:
     'List the review notes for a document by relative path, with their versions and the number of unreadable notes.'
 })
@@ -91,8 +93,8 @@ export const filesReviewNotes = defineOperation({
 export const filesLinkExcerpt = defineOperation({
   ...read,
   id: 'files.link-excerpt',
-  input: v.strictObject(search.linkExcerpt.input.entries),
-  output: search.linkExcerpt.output,
+  input: v.strictObject(excerptInput.entries),
+  output: excerptOutput,
   description:
     'Preview a relative path. For a file, choose a heading or a range of lines starting at one. For a folder, list up to eight names.'
 })
@@ -100,8 +102,8 @@ export const filesLinkExcerpt = defineOperation({
 export const filesMarkdownLinks = defineOperation({
   ...read,
   id: 'files.markdown-links',
-  input: v.strictObject({ path: search.markdownLinks.input }),
-  output: search.markdownLinks.output,
+  input: v.strictObject({ path: filledEntry }),
+  output: linksOutput,
   description: 'List incoming and outgoing Markdown links for one document by relative path in the environment index.'
 })
 
@@ -109,7 +111,7 @@ export const filesMarkdownSuggestions = defineOperation({
   ...read,
   id: 'files.markdown-suggestions',
   input: v.strictObject({}),
-  output: search.markdownSuggestions.output,
+  output: suggestionsOutput,
   description:
     'Find Markdown link targets in the environment index, including documents, their headings and other files.'
 })

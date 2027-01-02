@@ -1,9 +1,9 @@
 /** Ordner und Dateien einer Umgebung verfolgen und durchsuchen (dateien/97). Nur die Anzeige im Feld braucht ein Fenster. */
 import * as v from 'valibot'
-import { listing } from '../../contract/explorer'
-import { previewRead } from '../../contract/preview'
-import { fileSearchChunk, textSearchChunk, textSearchStart } from '../../contract/search'
-import { entry, filledEntry, paneId, requestId } from '../../contract/values'
+import { listing } from '../../file-list-schemas'
+import { previewRead } from '../../file-preview-schemas'
+import { fileSearchChunk, textSearchChunk, textSearchStart } from '../../file-search-schemas'
+import { entry, filledEntry, paneId, requestId } from '../../file-values'
 import { CREDENTIAL_WORDS, defineOperation } from '../define-operation'
 import { windowReferenceSchema } from '../view'
 

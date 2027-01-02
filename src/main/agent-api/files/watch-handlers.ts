@@ -1,5 +1,5 @@
 /** Ordner, Dateien und Suchläufe am Tor (dateien/97). Jeder Strom hält seinen Dienst und ist ein eigener Abonnent. */
-import type { CallerInEnvironment } from '../../../shared/agent-api/caller'
+import { isOwner, type CallerInEnvironment } from '../../../shared/agent-api/caller'
 import type { fileWatches } from '../../../shared/agent-api/operations/watch-files'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import type { FileSearchChunk } from '../../../shared/explorer'
@@ -63,10 +63,9 @@ export function fileWatchHandlers({
    * Tor den Grund. Auch nach dieser Probe liest der Dienst jeden Stand über die Sicht des Aufrufers.
    */
   async function refused({ caller, environment }: Target, path: EntryPath) {
-    const probe =
-      caller.kind === 'owner'
-        ? await files.stat(environment, path)
-        : await projectFileView(files, caller).readBytes(environment, path, 0, { mode: 'start' })
+    const probe = isOwner(caller)
+      ? await files.stat(environment, path)
+      : await projectFileView(files, caller).readBytes(environment, path, 0, { mode: 'start' })
     if (!('reason' in probe)) return
     if (probe.reason === 'outside') return { reason: 'outside-scope' } as const
     if (probe.reason === 'credential-file') return { reason: probe.reason } as const
@@ -125,15 +124,23 @@ export function fileWatchHandlers({
     'files.show-preview': {
       async scope({ caller, input: { slot, window } }) {
         const { environment } = caller
-        const field = fieldOf(environment, slot, caller.kind === 'owner' ? (caller.window ?? window) : window)
+        const field = fieldOf(
+          environment,
+          slot,
+          isOwner(caller) && 'window' in caller ? (caller.window ?? window) : window
+        )
         return 'reason' in field ? field : { environment, pageIncluded: field.included }
       },
       async run({ caller, signal, scope: { environment }, input: { slot, window, path } }) {
-        const field = fieldOf(environment, slot, caller.kind === 'owner' ? (caller.window ?? window) : window)
+        const field = fieldOf(
+          environment,
+          slot,
+          isOwner(caller) && 'window' in caller ? (caller.window ?? window) : window
+        )
         if ('reason' in field) return field
         const target = { caller, environment }
         const follow = followInField(services, target)
-        if (caller.kind === 'owner') {
+        if (isOwner(caller)) {
           field.show(path === undefined ? undefined : { root: environment, entry: path, ticketCopy: false }, follow)
         } else {
           // Ein Editor würde fremden Inhalt unter dem bisherigen Namen speichern. Nur dasselbe Feld neu lesen,
