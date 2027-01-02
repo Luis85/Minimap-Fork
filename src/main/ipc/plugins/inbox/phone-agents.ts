@@ -108,9 +108,10 @@ export function phoneAgents(parts: AgentParts): ImplOf<'agent-profiles', 'main'>
       return {
         value: {
           inbox: inbox.id,
-          agents: profiles.map(({ id, name, description, provider, activation, capabilityProfile }) => ({
+          agents: profiles.map(({ id, name, avatar, description, provider, activation, capabilityProfile }) => ({
             id,
             name,
+            ...(avatar && { avatar }),
             description: description ?? '',
             provider,
             activation,

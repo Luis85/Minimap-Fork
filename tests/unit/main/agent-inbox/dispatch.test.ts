@@ -49,8 +49,9 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     await bind(false)
     await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
   })
+  const file = (...names: string[]) => absolutePath(join(root, 'data', ...names))
   async function bind(repository: boolean) {
-    const host = inboxHost((...names) => absolutePath(join(root, 'data', ...names)))
+    const host = inboxHost(file)
     coordinator = createInboxCoordinator({
       host,
       desktop: true,
@@ -73,9 +74,7 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     await coordinator.dispose()
     await rm(root, { recursive: true, force: true })
   })
-  const authority = () =>
-    createInboxAccess(jsonInbox(createAppData((...names) => absolutePath(join(root, 'data', ...names)))), coordinator)
-      .roles
+  const authority = () => createInboxAccess(jsonInbox(createAppData(file)), coordinator).roles
   const dispatch = () =>
     createInboxDispatch(
       coordinator,
@@ -145,7 +144,6 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
         else yield { kind: 'result', decision: { kind: 'reply', body: 'Geprüft' } }
       }
     })
-    const file = (...names: string[]) => absolutePath(join(root, 'data', ...names))
     const data = jsonInbox(createAppData(file))
     const access = createInboxAccess(data, coordinator)
     const managed = createManagedInbox({
@@ -163,12 +161,8 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
       lease: async (_, work) => (busy ? undefined : work())
     })
     coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, managed }).handle)
-    const service = new DeliveryEngine(
-      root,
-      journal,
-      { ...runtime, managed, dispatch: dispatch(), now: Date.now },
-      () => {}
-    )
+    const parts = { ...runtime, managed, dispatch: dispatch(), now: Date.now }
+    const service = new DeliveryEngine(root, journal, parts, () => {})
     engines.push(service)
     await service.initialize()
     service.resume()
@@ -308,12 +302,18 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     { timeout: 60000 },
     async () => {
       await profile()
+      const path = join(root, '.minimap', 'agents', 'reviewer.md')
+      const previous = await readFile(path, 'utf8')
+      const avatar = 'data:image/jpeg;base64,/9j/2Q=='
+      await writeFile(path, previous.replace('name:', 'avatar: ' + avatar + '\nname:'))
       const post = await publish()
-      const file = (...names: string[]) => absolutePath(join(root, 'data', ...names))
       let open: InboxConnection | undefined
       const reports: unknown[] = []
       const service = await engine(async (input) => {
         if (!input.managedMcp) throw new Error('Kein Auftrag')
+        // Ein Wechsel des Bildes gehört weder in den Auftrag noch zur laufenden Freigabe.
+        expect(JSON.stringify(input)).not.toContain(avatar)
+        await writeFile(path, previous)
         const identity = await clientIdentity(file, inboxId, undefined, input.managedMcp.handle)
         if ('reason' in identity) throw new Error('Kein temporärer Nachweis')
         reports.push(await clientIdentity(file, inboxId, undefined, input.managedMcp.handle))

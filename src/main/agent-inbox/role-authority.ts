@@ -17,6 +17,13 @@ const unavailable = { reason: 'unavailable' } as const
 const changed = { reason: 'changed' } as const
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
+// Die Darstellung gehört weder zur freigegebenen Rolle noch zum Beleg einer laufenden Zustellung.
+export function executionProfile(profile: AgentProfile) {
+  const role = { ...profile }
+  delete role.avatar
+  return role
+}
+
 type TemplateOf = (root: AbsolutePath, id: string) => Promise<string | undefined>
 function known(data: InboxProfile, inboxId: string, id: string): { before?: RoleBaseline } | typeof unavailable {
   const item = data.role(inboxId, id)
@@ -32,7 +39,7 @@ export function createRoleAuthority(data: InboxProfile, templateOf?: TemplateOf)
   async function baseline(root: AbsolutePath, item: AgentProfile): Promise<RoleBaseline | undefined> {
     const profile = v.safeParse(agentProfileSchema, item)
     if (!profile.success) return
-    const value = profile.output
+    const value = executionProfile(profile.output)
     const template = value.template ? await templateOf?.(root, value.template) : undefined
     return { profile: value, template, fingerprint: digest([value, template]) }
   }

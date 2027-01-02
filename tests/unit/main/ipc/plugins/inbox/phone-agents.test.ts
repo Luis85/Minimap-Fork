@@ -61,3 +61,23 @@ it('überschreibt keine Fassung, die inzwischen jemand anderes schrieb', async (
   expect(await bench.textOf('reviewer')).toContain('Prüferin')
   expect(await bench.agents.read({ root: bench.root, id: 'weg' })).toEqual({ reason: 'missing' })
 })
+
+it('behält beim Bildwechsel die Rollenfreigabe und entfernt das Bild auch aus dem Dateikopf', async () => {
+  const id = 'tester'
+  expect(await save({ kind: 'new', fields: { ...fresh, avatar: 'nova' } })).toEqual({ value: { id } })
+  expect(await bench.textOf(id)).toContain('avatar: nova')
+  const first = await open(id)
+  expect(first.fields.avatar).toBe('nova')
+  expect(await bench.agents.approve({ root: bench.root, id, token: first.review!.token })).toEqual({ value: true })
+  const avatar = 'data:image/jpeg;base64,/9j/2Q=='
+  const edit = { kind: 'edit' as const, id, version: first.version, fields: { ...first.fields, avatar } }
+  expect(await save(edit)).toEqual({ value: { id } })
+  expect((await team()).agents.find((agent) => agent.id === id)?.avatar).toBe(avatar)
+  const next = await open(id)
+  expect(next.fields.avatar).toBe(avatar)
+  expect(next.review).toBeUndefined()
+  delete next.fields.avatar
+  expect(await save({ kind: 'edit', id, version: next.version, fields: next.fields })).toEqual({ value: { id } })
+  expect(await bench.textOf(id)).not.toContain('avatar:')
+  expect((await open(id)).review).toBeUndefined()
+})

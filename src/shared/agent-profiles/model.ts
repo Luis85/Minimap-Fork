@@ -3,6 +3,7 @@
  * (erweiterungen/08, Entscheidung des Nutzers): Workflows und Autopilot lesen sie auch ohne Inbox; die Inbox
  * schreibt und zeigt sie. Format und Felder stehen, wie sie unter der Inbox standen.
  */
+import { agentAvatarSchema } from './avatar'
 import * as v from 'valibot'
 import { capabilityProfileSchema } from '../agent-provider'
 
@@ -24,6 +25,7 @@ const schemaVersion = v.optional(v.literal(2))
 export const agentProfileSchema = v.object({
   id: profileIdSchema,
   name,
+  avatar: v.optional(agentAvatarSchema),
   description: v.optional(v.fallback(text(1_000), ''), ''),
   schemaVersion,
   capabilities: v.optional(v.pipe(v.array(profileIdSchema), v.maxLength(100), v.check(unique))),
@@ -46,6 +48,7 @@ export const profileDocumentSchema = v.looseObject({
   schema_version: v.literal(2),
   id: profileIdSchema,
   name: profile.name,
+  avatar: profile.avatar,
   description: v.optional(v.pipe(v.string(), v.maxLength(1000))),
   provider: v.picklist(profileProviders),
   capabilities: profile.capabilities,

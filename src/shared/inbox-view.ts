@@ -2,6 +2,7 @@
  * Unterhaltungen der Inbox, wie sie außerhalb ihrer Erweiterung zu sehen sind (remote-control/80): Zeile, geöffnete
  * Unterhaltung und was sich darin tun lässt. Die Inbox füllt es (`inbox-chats`), *Remote Control* reicht es weiter.
  */
+import { agentAvatarSchema } from './agent-profiles/avatar'
 import * as v from 'valibot'
 
 /** Warum eine Unterhaltung dich braucht. `approval`: Ein Agent wartet auf den Start. `account`: Sein Konto ist nicht bereit. */
@@ -22,6 +23,7 @@ export type InboxAsk = v.InferOutput<typeof inboxAsks>
 export const inboxContact = v.object({
   address: v.string(),
   name: v.string(),
+  avatar: v.exactOptional(agentAvatarSchema),
   role: v.exactOptional(v.string()),
   /** Er liest nur und ändert nichts im Projekt. */
   readOnly: v.exactOptional(v.literal(true))
@@ -55,6 +57,8 @@ export const inboxMessageView = v.object({
   id: v.string(),
   /** Der Name des Absenders; fehlt bei dir. */
   from: v.exactOptional(v.string()),
+  /** Agentenadresse zur eindeutigen Zuordnung bei gleichen Namen. */
+  fromAddress: v.exactOptional(v.string()),
   at: v.number(),
   body: v.string(),
   /** Der Text ist gekürzt. */

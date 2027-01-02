@@ -1,3 +1,4 @@
+import { executionProfile } from './role-authority'
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -28,7 +29,7 @@ export function createInboxDispatch(
   access: Access,
   files: EnvironmentFiles
 ) {
-  const profileHash = (item: DispatchSource) => files.hash.sha256OfText(JSON.stringify(item.profile))
+  const profileHash = (item: DispatchSource) => files.hash.sha256OfText(JSON.stringify(executionProfile(item.profile)))
 
   async function outstanding(context: AbsolutePath) {
     const resolved = await coordinator.resolve(context)
@@ -170,7 +171,7 @@ export function createInboxDispatch(
     const current = scan.result.profiles.find((item) => item.id === row.recipient)
     if (!current || !scan.result.complete) return false
     return (
-      files.hash.sha256OfText(JSON.stringify(current)) === row.managed.profileHash &&
+      files.hash.sha256OfText(JSON.stringify(executionProfile(current))) === row.managed.profileHash &&
       access.roles.allowed(row.managed.inboxId, context, current)
     )
   }

@@ -41,6 +41,22 @@ describe('Agentenprofile schreiben', () => {
     await rm(temp, { recursive: true, force: true })
   })
 
+  it('weist fremde Bildquellen zurück und zählt das Bild zur Größenbegrenzung des Profils', async () => {
+    const plain = { ...fields, activation: 'manual' }
+    const save = (avatar: string, body = '') =>
+      saveInboxProfile(environmentFiles, root, {
+        kind: 'new',
+        fields: { ...plain, body, avatar }
+      })
+    expect(await save('https://example.org/foto.jpg')).toEqual({ reason: 'invalid-fields' })
+    expect(await save('data:image/jpeg;base64,/9j/' + 'A'.repeat(8192), 'a'.repeat(60_000))).toEqual({
+      reason: 'too-large'
+    })
+    expect(await save('wave', 'a'.repeat(60_000))).toEqual({ ok: true, id: 'code-pruefer' })
+    const read = await readAgentProfile(environmentFiles, root, 'code-pruefer')
+    expect(read).toMatchObject({ profile: { avatar: 'wave' } })
+  })
+
   // Dieselbe Regel wie KIT-24: Fremde Felder des Kopfs schrieb `stringify` neu.
   it.each(costlyValues(60_000))(
     'ändert ein Profil neben Fremdem, ohne es neu zu schreiben: %s',

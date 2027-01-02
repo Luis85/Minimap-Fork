@@ -11,6 +11,7 @@ const { name, provider, activation, capabilityProfile } = agentProfileSchema.ent
 export const agentGlance = v.object({
   id: profileIdSchema,
   name,
+  avatar: agentProfileSchema.entries.avatar,
   description: v.string(),
   provider,
   activation,

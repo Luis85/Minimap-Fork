@@ -32,9 +32,10 @@ export async function openInbox({ coordinator, model }: InboxSources, context: A
 
 type Profile = InboxSnapshot['profiles'][number]
 const rests = ({ activation, provider }: Profile): boolean => provider !== 'mailbox' && activation === 'disabled'
-const contactOf = ({ id, name, description, provider, capabilityProfile }: Profile): InboxContact => ({
+const contactOf = ({ id, name, avatar, description, provider, capabilityProfile }: Profile): InboxContact => ({
   address: `agent:${id}`,
   name,
+  ...(avatar && { avatar }),
   ...(description && { role: description.slice(0, 120) }),
   // Ein Postfach führt Minimap nicht aus; was sein Programm darf, weiß es nicht.
   ...(provider !== 'mailbox' && capabilityProfile === 'read-only' && { readOnly: true as const })

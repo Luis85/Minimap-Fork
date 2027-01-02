@@ -37,6 +37,7 @@ function headFor(
     schema_version: previous['schema_version'] ?? (fields.provider ? 2 : 1),
     id,
     name: fields.name,
+    avatar: fields.avatar,
     description: fields.description,
     provider,
     capabilities: fields.capabilities ?? previous['capabilities'],
