@@ -57,7 +57,7 @@ Zustand und Rechte bleiben, wo sie heute sind: im Store der Interaktionen und im
 
 Eine Nachricht geht in den Chat, oder sie hat genau ein anderes Ziel: eigene Antwort, Rückfrage oder Abzweig. Ein neues Ziel ersetzt das alte. Der Entwurf liegt solange beiseite und gehört zum Chat, nicht zum Fenster; was zum Ziel getippt wurde, bleibt beim Abbrechen stehen. „Zurücknehmen“ ist die volle Umkehr von „Senden“, mit Dateien, Rückmeldungen und dem Stand der Karte.
 
-Am Handy schließt das Schreiben ein offenes Feld der Reihe, weil es dort den Verlauf verdeckt (Vorschlag aus der dritten Durchsicht).
+Am Handy schließt das Schreiben ein offenes Feld der Reihe, weil es dort den Verlauf verdeckt (Nutzer, 2. Januar 2027).
 
 ## Was vom Handy kommt
 

@@ -24,5 +24,7 @@ Füllstand, Verdichten und Fortsetzen gibt es schon; hier bekommen sie einen gem
   - Prüfung: critical · Komponententest
 - [ ] „Kontext“ zeigt den Füllstand, den der Anbieter meldet, mit „Platz schaffen“ und „In neuem Chat fortsetzen“. Meldet er keinen, steht keiner da. Der Kreis im Kopf am Handy und die Anzeige im Composer am Rechner sind entfernt.
   - Prüfung: critical · Komponententest
+- [ ] Am Handy schließt das Schreiben ein offenes Feld der Reihe, am Rechner bleibt es offen.
+  - Prüfung: standard · Komponententest
 
 ## Comments

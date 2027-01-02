@@ -28,6 +28,7 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 6. **Kein „Pull Request“ in der Oberfläche** (2. Januar 2027): Das Wort steht nur noch dort, wo es um GitHub selbst geht. Es heißt „Lieferung“ ([11](issues/11-einfache-woerter.md)).
 7. **Was am Chat hängt, hat ein eigenes Feld** (2. Januar 2027): Ein Zähler öffnet direkt über sich genau seine Art und bleibt markiert. Das Plus ist nur dafür da, etwas mitzugeben.
 8. **Entscheidungen und Clickdummys gehören in den gemeinsamen Chat** (2. Januar 2027): als Karten im Verlauf, mit dem Composer als einzigem Schreibfeld, am Rechner und am Handy.
+9. **Am Handy schließt das Schreiben ein offenes Feld der Reihe** (Nutzer, 2. Januar 2027), weil es dort den Verlauf verdeckt. Am Rechner bleibt es offen.
 
 ## Pläne
 
