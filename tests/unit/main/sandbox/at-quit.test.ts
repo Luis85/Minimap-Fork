@@ -4,12 +4,14 @@ import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSandboxesAtQuit, createSandboxOrphans } from '@src/main/sandbox'
+import { createSandboxOrphans } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { cwdMatches, pathPlatformFor } from '@src/shared/path-containment'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import type { QuitSandboxChoice } from '@src/shared/sandbox/quitting'
+import { deferred } from '@tests/support/deferred'
 import { session } from '@tests/unit/builders'
 import { agent, changed, deletionIn, snapshot, tempPlace } from './deletion.testutil'
+import { sandboxAtQuit } from './at-quit.testutil'
 
 let root: AbsolutePath
 let temp: string
@@ -17,56 +19,7 @@ let clean: () => Promise<void>
 beforeEach(async () => ({ root, temp, clean } = await tempPlace()))
 afterEach(() => clean())
 
-function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
-  const target = deletionIn(root)
-  const calls: string[] = []
-  const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[], elsewhere: '' }
-  const refused = vi.fn(async (_name: string, _reason: string) => {})
-  const quitting = createSandboxesAtQuit({
-    all: () => all(),
-    changesOf: (path) => changesOf(path),
-    workOf: target.workOf,
-    deletion: target,
-    insideOf: async (path) => (folder) =>
-      [path, `${path}.worktrees`, ...(state.elsewhere ? [state.elsewhere] : [])].some((one) =>
-        cwdMatches(one, folder, pathPlatformFor(process.platform))
-      ),
-    closeIdle: (path) => target.workers.closeIdle([path]),
-    keeping: {
-      choosePlace: target.keeping.choosePlace,
-      move: (...given) => (calls.push('verschieben'), target.keeping.move(...given))
-    },
-    platform: pathPlatformFor(process.platform),
-    present: () => state.present,
-    isOrphan: (path) => state.orphans.includes(path),
-    restarting: () => state.restarting,
-    closeWindows: async () => (calls.push('fenster'), state.closes),
-    refused,
-    showMoving: (names) => void calls.push(`zeigt ${names.length}`),
-    moved: () => void calls.push('liste'),
-    limits
-  })
-  let all = target.all
-  let changesOf = (path: AbsolutePath) => target.work.changes(path)
-  const answer = async (choices: Record<string, QuitSandboxChoice>) =>
-    quitting.choosePlaces(
-      Object.entries(choices).map(([id, choice]) => ({ id, choice })),
-      null
-    )
-  const look = async (running: Parameters<Awaited<ReturnType<typeof quitting.look>>>[0] = []) =>
-    (await quitting.look())(running)
-  return {
-    ...target,
-    state,
-    calls,
-    refused,
-    quitting,
-    look,
-    answer,
-    listWith: (list: typeof all) => (all = list),
-    countWith: (count: typeof changesOf) => (changesOf = count)
-  }
-}
+const setup = (limits?: { lookMs: number; removeMs: number }) => sandboxAtQuit(root, limits)
 const idOf = (path: string) => path.slice(-6)
 const change = (target: ReturnType<typeof setup>) => (target.work.changes = async () => changed(3))
 
@@ -304,6 +257,7 @@ describe('Löschen in den Schritten des Beendens', () => {
 })
 
 describe('Behalten beim Beenden', () => {
+  const effects = () => ({ session: vi.fn(), sandbox: vi.fn(), notify: vi.fn(), moveCancelled: vi.fn() })
   async function chosen(target: ReturnType<typeof setup>, count = 1) {
     const place = join(temp, 'projekte')
     await mkdir(place, { recursive: true })
@@ -322,7 +276,9 @@ describe('Behalten beim Beenden', () => {
     expect(placed).toBe(true)
     expect(target.chooseFolder).toHaveBeenCalledTimes(2)
     expect(target.calls).toEqual([])
-    expect(await target.quitting.moveKept(Symbol())).toBe(true)
+    const report = effects()
+    expect(await target.quitting.moveKept(Symbol(), undefined, report)).toBe(true)
+    expect(report.moveCancelled).not.toHaveBeenCalled()
     expect(target.calls).toEqual([
       'fenster',
       'zeigt 2',
@@ -415,7 +371,9 @@ describe('Behalten beim Beenden', () => {
     const target = setup()
     const { paths } = await chosen(target)
     target.forget.mockImplementationOnce(async () => (target.quitting.stopMoving(), true))
-    expect(await target.quitting.moveKept(Symbol())).toBe(false)
+    const report = effects()
+    expect(await target.quitting.moveKept(Symbol(), undefined, report)).toBe(false)
+    expect(report.moveCancelled).toHaveBeenCalledOnce()
     expect(target.refused).not.toHaveBeenCalled()
     expect(existsSync(paths[0]!)).toBe(false)
     expect(target.calls).toContain('liste')
@@ -432,15 +390,96 @@ describe('Behalten beim Beenden', () => {
       await new Promise<void>((resolve) => (release = resolve))
       return target.forget
     })
-    const moving = target.quitting.moveKept(Symbol())
+    const report = effects()
+    const moving = target.quitting.moveKept(Symbol(), undefined, report)
     await started
     target.quitting.sessionEnds()
     const ended = target.quitting.shutdown()
     release()
     expect(await moving).toBe(false)
+    expect(report.moveCancelled).not.toHaveBeenCalled()
     target.quitting.confirm()
     await ended
     expect(target.refused).not.toHaveBeenCalled()
     expect(existsSync(paths[0]!)).toBe(true)
   })
+})
+
+it('öffnet nach dem Widerruf im ersten Ordnerdialog keinen weiteren Dialog', async () => {
+  const target = setup()
+  const paths = [await target.sandbox(), await target.sandbox()]
+  change(target)
+  await target.look()
+  let valid = true
+  target.chooseFolder.mockImplementation(async () => {
+    valid = false
+    return temp
+  })
+  const answers = paths.map((path) => ({ id: idOf(path), choice: 'keep' as const }))
+  expect(await target.quitting.choosePlaces(answers, null, () => valid)).toBe(false)
+  expect(target.chooseFolder).toHaveBeenCalledOnce()
+  expect(target.refused).not.toHaveBeenCalled()
+})
+
+it('lässt nach Widerruf während der Umzugsvorbereitung beide Quellen unangetastet', async () => {
+  const target = setup()
+  const paths = [await target.sandbox(), await target.sandbox()]
+  change(target)
+  await target.look()
+  target.chooseFolder.mockResolvedValue(temp)
+  await target.answer(Object.fromEntries(paths.map((path) => [idOf(path), 'keep'])))
+  let valid = true
+  target.planData.mockImplementationOnce(async () => {
+    valid = false
+    return target.forget
+  })
+  expect(await target.quitting.moveKept(Symbol(), () => valid)).toBe(false)
+  expect(paths.map(existsSync)).toEqual([true, true])
+  expect(target.refused).not.toHaveBeenCalled()
+  expect(target.calls.filter((call) => call === 'verschieben')).toHaveLength(1)
+})
+
+it('überschreibt mit einer überholten Liste keine neue Rückfrage', async () => {
+  const target = setup()
+  const path = await target.sandbox()
+  change(target)
+  let valid = true
+  const list = deferred<Awaited<ReturnType<typeof target.all>>>()
+  target.listWith(() => list.promise)
+  const previous = target.quitting.look(() => valid)
+  valid = false
+  target.listWith(target.all)
+  await target.look()
+  list.resolve([])
+  const stale = await previous
+  expect(stale([]).rows).toEqual([])
+  expect(await target.answer({ [idOf(path)]: 'keep' })).toBe(false)
+  expect(target.chooseFolder).toHaveBeenCalledOnce()
+})
+
+it('nimmt nach abgebrochenem Kernende nur die neue Zustimmung an', async () => {
+  const target = setup()
+  const path = await target.sandbox()
+  change(target)
+  await target.look()
+  const opened = deferred<void>()
+  const pending = deferred<string>()
+  target.chooseFolder.mockImplementationOnce(() => {
+    opened.resolve()
+    return pending.promise
+  })
+  const stale = target.answer({ [idOf(path)]: 'keep' })
+  await opened.promise
+  target.quitting.sessionEnds()
+  target.quitting.withdraw()
+  await target.look()
+  const accepted = await target.answer({ [idOf(path)]: 'remove' })
+  pending.resolve(temp)
+  expect(await stale).toBe(false)
+  expect(accepted).toBe(true)
+  expect(await target.quitting.moveKept(Symbol())).toBe(true)
+  expect(target.calls).not.toContain('verschieben')
+  target.quitting.confirm()
+  await target.quitting.shutdown()
+  expect(existsSync(path)).toBe(false)
 })

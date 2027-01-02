@@ -204,6 +204,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
       grantJournalFile: headless ? undefined : parts.grantJournalFile(appFiles),
       deviceJournal: headless ? undefined : parts.deviceJournal(appFiles, log),
+      feedback: headless ? undefined : base.feedback,
       deviceFile: headless ? undefined : parts.deviceFile(appFiles),
       certificateFile: headless ? undefined : parts.certificateFile(appFiles),
       canonicalPath: (path) => parts.canonicalPath(path),
@@ -276,7 +277,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
             folder
           )
       },
-      restarting: () => late.get('hosted').restarting(),
+      restarting: () => late.get('hosted').restarting() || late.get('updates').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },
     () => ({

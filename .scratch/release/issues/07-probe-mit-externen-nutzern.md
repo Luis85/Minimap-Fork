@@ -17,3 +17,4 @@
 ## Comments
 
 - 2026-12-10, angelegt aus der Produktrecherche vom 2026-12-10, Kapitel 8 (Gate „Usability“) und 10 (Validierungsplan). Für eine Preview empfohlen, vor einem breiten Release Pflicht.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Die Probe mit externen Nutzern folgt nach dem Early Access.

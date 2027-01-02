@@ -95,8 +95,10 @@ export function moveChats(
   const names = files.names()
   if ('reason' in names) return names
   const kept = new Set([...chats.keys()].map((id) => wholeName(chatName(id))))
+  // Die Startbelege sind vom Journal getrennt. Auch ein neuer Anlauf muss sie noch lesen können.
   for (const name of names.value)
-    if (isOwnName(name) && !kept.has(name) && 'reason' in files.remove(name)) return FAILED
+    if (isOwnName(name) && !name.endsWith('.receipts.json') && !kept.has(name) && 'reason' in files.remove(name))
+      return FAILED
   const stand = { old: stamp, seen, gone: [], leaving: [] }
   const written = writeStand(files, stand)
   return 'reason' in written ? written : { value: { chats, stand } }

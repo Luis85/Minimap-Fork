@@ -4,7 +4,7 @@ import { shownReferences } from '../../sessions/shown-native-references'
 import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
+import { editQueued, removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ cwd?: string | undefined; draft: Draft }>()
@@ -27,14 +27,18 @@ function reason(item: Draft['queue']['items'][number]) {
   if (missingAttachments(item)) return t.value.missing
   if (requiresChoice(item, props.draft.options)) return t.value.choose
 }
+// Eine laufende Bearbeitung bleibt beim Bestätigen der vorigen Fassung im selben Feld.
+function editorKey(item: Draft['queue']['items'][number]) {
+  return item.editorKey ?? item.id
+}
 function begin(id: string, text: string) {
   queue.waiting = null
   edit.value = { id, text }
 }
 function apply() {
-  const item = queue.items.find((row) => row.id === edit.value?.id)
+  const item = queue.items.find((row) => editorKey(row) === edit.value?.id)
   if (item && edit.value?.text.trim()) {
-    item.text = edit.value.text
+    editQueued(queue, item, edit.value.text)
     item.references = keepSelectedSkills(item.references, item.text)
   }
   edit.value = undefined
@@ -42,11 +46,11 @@ function apply() {
 </script>
 <template>
   <ol>
-    <li v-for="(item, index) in queue.items" :key="item.id">
+    <li v-for="(item, index) in queue.items" :key="editorKey(item)">
       <div>{{ summary(item) }}</div>
       <div v-if="reason(item)" role="status">{{ reason(item) }}</div>
       <blockquote v-if="item.quote">{{ item.quote }}</blockquote>
-      <template v-if="edit && edit.id === item.id">
+      <template v-if="edit && edit.id === editorKey(item)">
         <textarea
           v-model="edit.text"
           rows="3"
@@ -64,7 +68,7 @@ function apply() {
       <template v-else>
         <p>{{ item.text }}</p>
         <NativeQueueMove :draft="draft" :index="index" :locked="locked" :recover="!!reason(item)" />
-        <button type="button" class="button quiet edit" :disabled="locked" @click="begin(item.id, item.text)">
+        <button type="button" class="button quiet edit" :disabled="locked" @click="begin(editorKey(item), item.text)">
           {{ t.edit }}
         </button>
         <button type="button" class="button quiet remove" :disabled="locked" @click="removeQueued(draft, index)">

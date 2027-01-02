@@ -51,6 +51,7 @@ import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { located } from './data-folder-events'
+import { FEEDBACK_ROWS } from './data-folder-feedback'
 import { modelStand, projectFiles } from './data-folder-project'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
@@ -71,10 +72,7 @@ export const succeeded = (answer: unknown): string => {
   return failed ? '' : SECRET_NAME
 }
 
-interface GateWorld {
-  environment: AbsolutePath
-  files: EnvironmentFiles
-}
+type GateWorld = { environment: AbsolutePath; files: EnvironmentFiles }
 
 /** Das Tor über Dateien der Welt; ein offenes Fenster der Umgebung nimmt jede Aktion an, `shown` hält sie fest. */
 export function gateOver({ environment, files }: GateWorld, more: Partial<AgentApiHandlerParts> = {}) {
@@ -266,7 +264,6 @@ const byPlace = (operation: string, input: object = {}, stored?: Readonly<Record
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 32)
 export const record = 'value' in recorded ? recorded.value : ''
-const example = (id: string): unknown => catalogue(id).example ?? {}
 
 /** Je Operation des Kerns ihre Angabe; mehrere Arten (`kind`, `scope`) bekommen je eine Zeile `<id>#<art>`. */
 export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
@@ -283,7 +280,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'ecs.inspect': byPlace('ecs.inspect', { id: 'studio:model' }),
   'ecs.edit': byPlace('ecs.edit', { version: 1, expected: { revision: 1, version: '' }, gap: 30 }),
   'ecs.simulate': none({ top: 95, second: 64, keyed: true }),
-  'ecs.explain': none(example('ecs.explain')),
+  'ecs.explain': none(catalogue('ecs.explain').example ?? {}),
   'ecs.replay': none({ record }),
   'autopilots.events': none(),
   'autopilots.list': byPlace('autopilots.list'),
@@ -347,6 +344,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  ...FEEDBACK_ROWS,
   ...deviceRows(none),
   ...{ 'events.subscribe': followed(), 'events.list': none(), 'events.describe': none({ name: 'ticket.moved' }) },
   ...PROJECT_KIT_ROWS
