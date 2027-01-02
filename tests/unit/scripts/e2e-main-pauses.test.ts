@@ -21,6 +21,8 @@ async function measured(halt: (ms: number) => unknown) {
   return { mainMaxDelayMs, ...describePause(rest) }
 }
 
+const frame = (functionName: string) => ({ functionName, scriptId: '1', url: '', lineNumber: 0, columnNumber: 0 })
+
 describe('Längste Pause des Hauptprozesses', () => {
   it('nennt eigene Arbeit mit ihrer Rechenzeit und der Funktion', async () => {
     const pause = await measured(reckonsItself)
@@ -39,7 +41,6 @@ describe('Längste Pause des Hauptprozesses', () => {
   })
 
   it('zählt nur, was in der Pause lief, und sagt es, wenn nichts erfasst ist', () => {
-    const frame = (functionName: string) => ({ functionName, scriptId: '1', url: '', lineNumber: 0, columnNumber: 0 })
     const profile = {
       startTime: 0,
       nodes: [
@@ -54,10 +55,12 @@ describe('Längste Pause des Hauptprozesses', () => {
   })
 
   it('nennt bei fehlenden Stichproben auch, worin der Thread danach stand', () => {
-    const node = (id: number, functionName: string) => ({ id, callFrame: { functionName, url: '', lineNumber: 0 } })
     const profile = {
       startTime: 0,
-      nodes: [node(1, 'from'), node(2, 'fsync')],
+      nodes: [
+        { id: 1, callFrame: frame('from') },
+        { id: 2, callFrame: frame('fsync') }
+      ],
       samples: [1, 2, 2],
       timeDeltas: [0, 180_000, 2_000]
     }

@@ -1,6 +1,5 @@
 /** Ändern, ohne dass der Hauptthread auf die Platte wartet (remote-control/542): nichts geht verloren, nichts bleibt liegen. */
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import fs from 'node:fs'
+import fs, { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -89,7 +88,7 @@ describe('Ändern neben dem Hauptthread', () => {
   it('meldet einen Fehler der Platte als Grund', async () => {
     writeFileSync(join(folder, 'datei'), '')
     const error = vi.fn()
-    const log = { error, info: vi.fn(), warn: vi.fn() }
+    const log = { error, info: vi.fn(), warn: vi.fn(), debug: vi.fn() }
     const data = createAppData((file) => join(folder, 'datei', file), log)
     expect(await data.updateBehind!(FILE, plus('neu'))).toEqual({ ok: false, reason: 'io' })
     expect(error).toHaveBeenCalledOnce()
