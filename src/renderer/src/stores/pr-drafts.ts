@@ -178,7 +178,10 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       composer: draft.composer,
       revision: savedRevision(draft)
     })
-    if ('reason' in reply) return
+    if ('reason' in reply) {
+      if (reply.reason === 'busy' && savedRevision(draft)) draft.error = 'preparedBusy'
+      return
+    }
     draft.session = reply.value.snapshot.sessionId
     draft.instance = providerId
     return draft.session
@@ -335,7 +338,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       }
       const { id, path, pr } = resolved
       if (!(await start(draft, id, path, pr, input.review))) {
-        draft.error = draft.submitted ? 'unknown' : 'session'
+        draft.error ??= draft.submitted ? 'unknown' : 'session'
         return
       }
       if (pr) selected.set(id, pr.id)
