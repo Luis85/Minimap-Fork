@@ -6,7 +6,7 @@ import { listInbox as fetchInbox, readInboxChat as fetchChat } from '../api/inbo
 import { avatarsFor } from '../api/avatars'
 import type { Send } from '../api/sessions'
 
-export async function listAgents(send: Send) {
+export async function listAgentsWithPhotos(send: Send) {
   const fill = avatarsFor(send, 'agents')
   const list = await fetchAgents(send)
   if (!Array.isArray(list)) return list
@@ -15,7 +15,7 @@ export async function listAgents(send: Send) {
   return projects
 }
 
-export async function listInbox(send: Send) {
+export async function listInboxWithPhotos(send: Send) {
   const fill = avatarsFor(send, 'inbox')
   const list = await fetchInbox(send)
   if ('projects' in list) {
@@ -25,7 +25,7 @@ export async function listInbox(send: Send) {
   return list
 }
 
-export async function readInboxChat(send: Send, id: string, left: AbortSignal) {
+export async function readChatWithPhotos(send: Send, id: string, left: AbortSignal) {
   const fill = avatarsFor(send, 'inbox')
   const chat = await fetchChat(send, id, left)
   if ('contacts' in chat) {

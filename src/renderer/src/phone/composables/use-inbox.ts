@@ -14,7 +14,7 @@ import {
   storePlaces,
   type AgentPlacement
 } from '../defaults-store'
-import { listInbox } from './use-contact-avatars'
+import { listInboxWithPhotos } from './use-contact-avatars'
 import { needsYou } from '../inbox/inbox-list'
 import { useConnection } from './use-connection'
 import { useNotifications } from './use-notifications'
@@ -33,7 +33,7 @@ export function useInbox(shown: () => boolean) {
   const active = (): boolean => paired.value && device.value.inbox
 
   async function load(): Promise<void> {
-    const read = await listInbox(send)
+    const read = await listInboxWithPhotos(send)
     if (!active()) return
     failed.value = 'reason' in read
     if ('reason' in read) return
