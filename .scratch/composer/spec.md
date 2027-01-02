@@ -22,6 +22,20 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 
 1. **Die Antwort gehört zum Composer** (18. Dezember 2026): Eingabe und Verlauf der Antworten darüber sind ein Feature. Darum steht der Chat der nativen Session ([01](issues/01-nativen-chat-im-session-feld-anzeigen.md)) hier und nicht nur die Eingabe.
 2. **Kernthemen ziehen um, Berührungen bleiben verlinkt** (18. Dezember 2026): Tickets, deren Gegenstand der Composer ist, stehen in diesem Bereich. Tickets, die ihn nur berühren, bleiben in ihrem Bereich und sind unten verlinkt.
+3. **Ein Composer und ein Verlauf für Rechner und Handy** (2. Januar 2027): dieselben Komponenten, gesteuert nach Gerät, Ort und Umfeld. Das Plus ist das Menü für den Kontext, mit Projektsuche und Schnellaktionen. Richtung vom Nutzer am Entwurf angenommen ([Plan](specs/ein-composer.md)).
+4. **Nachfragen ist die Vorgabe** (2. Januar 2027): „Bei Unklarem nachfragen“ ist an und lässt sich im Menü abschalten. Der Satz geht mit der ersten Nachricht eines Chats hinaus und danach nur, wenn der Nutzer es ändert.
+5. **Einfache Wörter statt Fachwörter** (2. Januar 2027): überall in der App und im Glossar, zuerst „Platz schaffen“ statt „Verdichten“ ([11](issues/11-einfache-woerter.md)).
+6. **Kein „Pull Request“ in der Oberfläche** (2. Januar 2027): Das Wort steht nur noch dort, wo es um GitHub selbst geht. Es heißt „Lieferung“ ([11](issues/11-einfache-woerter.md)).
+7. **Was am Chat hängt, hat ein eigenes Feld** (2. Januar 2027): Ein Zähler öffnet direkt über sich genau seine Art und bleibt markiert. Das Plus ist nur dafür da, etwas mitzugeben.
+8. **Entscheidungen und Clickdummys gehören in den gemeinsamen Chat** (2. Januar 2027): als Karten im Verlauf, mit dem Composer als einzigem Schreibfeld, am Rechner und am Handy.
+9. **Am Handy schließt das Schreiben ein offenes Feld der Reihe** (Nutzer, 2. Januar 2027), weil es dort den Verlauf verdeckt. Am Rechner bleibt es offen.
+10. **Schnellaktionen füllen nur das Feld** (Nutzer, 2. Januar 2027); senden muss der Nutzer selbst. Die heutigen in der rechten Seitenleiste, die sofort senden, gleichen sich an. Daumen und „Bring mich auf Stand“ senden weiter sofort.
+11. **„Skill“ behält seinen Namen** (Nutzer, 2. Januar 2027): Anbieter, Dateien und Hilfen im Netz sagen es auch so. Die Ausnahme von Entscheidung 5.
+12. **Ein Auftrag ändert keine Rechte** (Nutzer, 2. Januar 2027): „Etwas bauen“ bleibt bei „Nur lesen“. Der Hinweis „Der Agent darf nur lesen“ trägt den Knopf „Mit Freigabe ändern“.
+
+## Pläne
+
+- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 13). Richtung angenommen.
 
 ## Clickdummy
 
@@ -35,6 +49,15 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 - [02 · Dateien, Zeilen und Skills als Auftragskontext übergeben](issues/02-dateien-zeilen-und-skills-als-auftragskontext-uebergeben.md) (früher native-agent-sessions/11)
 - [03 · Profil-Composer und Standardaufgaben gegen die native Session prüfen](issues/03-profil-composer.md) (früher agents-actors-and-personas/57)
 - [04 · Clickdummy des aktuellen Stands](issues/04-clickdummy-aktueller-stand.md)
+- [05 · Entwurf: Ein Composer, ein Verlauf](issues/05-entwurf-ein-composer-ein-verlauf.md)
+- [06 · Ein Composer nach Gerät, Ort und Umfeld](issues/06-ein-composer-nach-geraet-ort-und-umfeld.md)
+- [07 · Kontextmenü am Plus](issues/07-kontextmenue-am-plus.md)
+- [08 · Auftrag und Vorgehen](issues/08-auftrag-und-vorgehen.md)
+- [09 · Ein Verlauf für beide Geräte](issues/09-ein-verlauf-fuer-beide-geraete.md)
+- [10 · Kontext im Chat verwalten](issues/10-kontext-im-chat-verwalten.md)
+- [11 · Einfache Wörter statt Fachwörter](issues/11-einfache-woerter.md)
+- [12 · Entscheidungen im gemeinsamen Verlauf](issues/12-entscheidungen-im-gemeinsamen-verlauf.md)
+- [13 · Clickdummys im Chat](issues/13-clickdummys-im-chat.md)
 
 Verwandt, in ihrem Bereich:
 

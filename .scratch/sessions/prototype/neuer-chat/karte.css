@@ -1,0 +1,70 @@
+/* Entscheidung und Clickdummy im Verlauf: ruhig wie eine Antwort, mit einem Rahmen, weil man etwas darin tut. */
+.karte {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+}
+header svg {
+  flex: none;
+  color: var(--muted);
+}
+header strong {
+  overflow-wrap: anywhere;
+}
+header span {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.ergebnis {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+fieldset {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+label {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+input[type='radio'] {
+  flex: none;
+  margin: 0;
+}
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.knoepfe .button {
+  height: 28px;
+  min-height: 0;
+  padding: 0 11px;
+  font-size: var(--text-s);
+}
+:global(.touch .karte label) {
+  min-height: 44px;
+}
+:global(.touch .karte .knoepfe .button) {
+  height: 44px;
+  font-size: var(--text-m);
+}

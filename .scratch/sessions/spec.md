@@ -15,6 +15,7 @@ Der Bereich sammelt die Tickets mehrerer früherer Features. Jedes Ticket nennt 
 - [Minimap – Spezifikation v1](specs/session-app.md) (früher `session-app`): Minimap zeigt die lokalen Claude-Code-Sessions einer Umgebung, startet neue und stellt jede in einem eingebetteten Terminal samt Datei-Explorer dar.
 - [Herkunft einer Session](specs/herkunft.md) (früher `herkunft`): Jede Session zeigt, aus welcher Oberfläche sie gestartet wurde: App, VS Code oder CLI, in Raster, Kopfzeile, Auswahl und Umschalter.
 - [Einzeilige Kopfzeile und Fußzeile eines Feldes](specs/fusszeile.md): Angaben der Session wie die Statuszeile von Claude Code unter dem Terminal (Ticket 65).
+- [Chats verständlich machen](specs/ux-chats.md): Entwürfe des UX Designers zum Zielbild der Session, in drei Maßnahmen (Tickets 129 bis 137).
 
 Dazu:
 
