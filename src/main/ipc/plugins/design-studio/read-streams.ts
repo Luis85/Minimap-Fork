@@ -3,6 +3,7 @@
 import * as v from 'valibot'
 import { isOwner, type CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { Failed } from '../../../../shared/failure'
 import { LANGUAGES, messagesFor } from '../../../../shared/i18n'
 import {
   studioHandoffs,
@@ -146,7 +147,7 @@ function sharedSource<T extends { revision: number }>(
       return {
         async snapshot() {
           await ready
-          if (!current) throw new Error('Studio: Lesen fehlgeschlagen')
+          if (!current) throw new Failed('unexpected')
           return current
         },
         onEnd: (end) =>

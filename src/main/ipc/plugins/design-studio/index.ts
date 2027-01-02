@@ -34,7 +34,6 @@ import type { StudioToolCalls } from '../../../ports/local-tools'
 import type { LocalToolHost } from '../../../ports/studio-tool'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Sessions } from '../../../sessions'
-import type { Views } from '../../../view'
 import type { Terminals } from '../../../terminal'
 import { activeMarking, createEcsModel, createHandoffsPending, studioSessionTools } from '../../../studio'
 import type { FolderLog } from '../../../diagnostics'
@@ -44,7 +43,7 @@ import { createIdeaGuidance } from './guidance'
 import type { AgentOperationParts } from '../../routes/agent-operations'
 import { routeStudioAreas } from './routes'
 import { createStudioReads, studioStreams } from './read-streams'
-import { studioCalls } from './read-calls'
+import { studioCalls, type StudioWindows } from './read-calls'
 import { studioHandlers } from './read-once'
 import { browserTabsOf } from './sources'
 import { createAppStudioTool } from './tool'
@@ -60,7 +59,7 @@ interface DesignStudioPorts {
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface StudioCore {
   agentGate: AgentOperationParts['gate']
-  views: Pick<Views, 'windowFor' | 'snapshotOf'>
+  views: StudioWindows
   studioInventory?: ReturnType<typeof import('../../../page/runtime-inventory').createRuntimeInventory>['read']
   ports: DesignStudioPorts
   studioProfile: StudioProfile

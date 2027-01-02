@@ -24,16 +24,21 @@ import {
   type StudioSources,
   type StudioTool
 } from '../../../studio'
-import type { Views } from '../../../view'
+import type { WhichWindow } from '../../../../shared/agent-api/which-window'
 import type { HandlersOf } from '../core-operations'
 
 type Checks = Pick<CheckApprovals, 'state' | 'onChange'>
+export interface StudioWindows {
+  windowFor(environment: AbsolutePath, windowId?: string): WhichWindow
+  snapshotOf(windowId: string): { included: boolean } | undefined
+}
+
 interface Parts {
   files: EnvironmentFiles
   studioProfile: Pick<StudioProfile, 'assignments' | 'sessions'>
   sessions: Pick<Sessions, 'environmentSessions'>
   registry: Pick<WindowRegistry, 'environmentPages'>
-  views: Pick<Views, 'windowFor' | 'snapshotOf'>
+  views: StudioWindows
   scopeOf: ScopeOf
   studioTool: { resultWay: StudioTool['resultWay']; checks: Checks }
 }

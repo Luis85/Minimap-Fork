@@ -225,6 +225,9 @@
           "src/main/ipc/sender.ts",
           "src/main/ipc/router.ts",
           "src/main/ipc/frame-server.ts",
+          // Gemeinsamer Fensterzugang zum Tor für Kern-Erweiterungen und Routen (design-studio/30).
+          "src/main/ipc/routes/agent-operations.ts",
+          "src/main/ipc/routes/gate-answers.ts",
           "src/main/ipc/routes/window.ts"
         ]
       },
@@ -384,7 +387,18 @@
       // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
       {
         "from": "design-studio",
-        "allow": ["chat-preview", "diagnostics", "host", "page", "sessions", "studio", "terminal", "plugin-host"]
+        // Handler am öffentlichen Eingang der Agenten-API, wie bei den Interaktionsseiten.
+        "allow": [
+          "agent-api",
+          "chat-preview",
+          "diagnostics",
+          "host",
+          "page",
+          "sessions",
+          "studio",
+          "terminal",
+          "plugin-host"
+        ]
       },
       // Die Assistenten: ihre Logik, das Studio, das sie nutzen (Designsystem der Ideen, Hash der Leitlinien), und der
       // Host der Teile.
