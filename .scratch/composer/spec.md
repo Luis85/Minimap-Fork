@@ -30,6 +30,7 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 8. **Entscheidungen und Clickdummys gehören in den gemeinsamen Chat** (2. Januar 2027): als Karten im Verlauf, mit dem Composer als einzigem Schreibfeld, am Rechner und am Handy.
 9. **Am Handy schließt das Schreiben ein offenes Feld der Reihe** (Nutzer, 2. Januar 2027), weil es dort den Verlauf verdeckt. Am Rechner bleibt es offen.
 10. **Schnellaktionen füllen nur das Feld** (Nutzer, 2. Januar 2027); senden muss der Nutzer selbst. Die heutigen in der rechten Seitenleiste, die sofort senden, gleichen sich an. Daumen und „Bring mich auf Stand“ senden weiter sofort.
+11. **„Skill“ behält seinen Namen** (Nutzer, 2. Januar 2027): Anbieter, Dateien und Hilfen im Netz sagen es auch so. Die Ausnahme von Entscheidung 5.
 
 ## Pläne
 

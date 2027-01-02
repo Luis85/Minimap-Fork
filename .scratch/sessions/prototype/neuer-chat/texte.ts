@@ -48,7 +48,7 @@ export const texts = {
       kind: 'Worum geht es', free: 'Offen', kinds: { build: 'Etwas bauen', fix: 'Fehler beheben', understand: 'Etwas verstehen', review: 'Etwas prüfen', write: 'Text schreiben' },
       result: 'Ergebnis', results: { change: 'Fertige Änderung', proposal: 'Vorschlag', short: 'Kurze Antwort', list: 'Liste', table: 'Tabelle' },
       more: 'Angabe ergänzen', fields: { happens: 'Was passiert', expected: 'Was soll passieren', audience: 'Für wen', done: 'Fertig, wenn', keep: 'Soll so bleiben', example: 'Beispiel' },
-      ask: 'Bei Unklarem nachfragen', noAsk: 'Ohne Nachfragen', plan: 'Erst planen', skills: 'Anleitungen …',
+      ask: 'Bei Unklarem nachfragen', noAsk: 'Ohne Nachfragen', plan: 'Erst planen', skills: 'Skills …',
       askLine: 'Frag nach, bevor du anfängst, wenn etwas unklar ist.', noAskLine: 'Arbeite ohne Rückfragen weiter.', planLine: 'Zeig zuerst einen Plan und warte auf meine Zustimmung.'
     },
     chats: 'Chats', drafts: 'Entwürfe', draft: 'Entwurf', newChat: 'Neuer Chat', chat: 'Chat', terminal: 'Terminal', name: 'Name des Chats',

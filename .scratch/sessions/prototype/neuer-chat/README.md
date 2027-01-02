@@ -60,7 +60,7 @@ Was am Chat hängt, steht nicht im Plus, sondern in der Reihe über dem Feld: Ei
 
 **Kein „Pull Request“:** Der Entwurf sagt „Lieferung“ (Nutzer, 2. Januar 2027).
 
-„Platz schaffen“ und „Anleitungen“ hießen bisher „Verdichten“ und „Skills“ (composer/11). Platzhalter und Dateisuche kommen aus der App und sagen noch „Skills“.
+„Platz schaffen“ hieß bisher „Verdichten“ (composer/11). „Skills“ behält seinen Namen (Nutzer, 2. Januar 2027).
 
 ## Abgleich mit dem Composer am Handy
 
