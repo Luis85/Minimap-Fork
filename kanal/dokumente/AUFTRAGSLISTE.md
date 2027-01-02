@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 12:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
+Stand 02.01.2027, 12:55 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -11,12 +11,10 @@ Stand 02.01.2027, 12:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei, aber erst nach Fork #30 (ändert src/main/terminal) |
 | testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
 | remote-control/573 | Das Handy zeigt keinen Chat aus einem am Rechner geschlossenen Projekt mehr, auch wenn sein letzter Auftrag unklar ist | main nach Fork #30, Ticket in Fork #72 | Linux | frei, sobald Fork #30 in main ist |
-| workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main | Linux | frei |
 | remote-control/442 | Bilder in PR-Beschreibungen sind am Handy zu sehen, statt nur ein Platzhalter (Meldung des Nutzers) | main | Linux, Blick am Handy durch den Nutzer | frei |
 | remote-control/438 | Befehle der Agenten stehen im Chat lesbar als „Werkzeug: Argument“ (Meldung des Nutzers) | main | Linux | frei |
 | remote-control/448 | Die Fragekarte am Handy behält die Wahl und bleibt bedienbar | main | Linux, zwei Proben am iPhone durch den Nutzer | frei |
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, aber erst nach Fork #30 (ändert src/main/app) |
-| testarchitektur/131 | Mittelgroße Entwürfe werden nicht mehr rot, nur weil ihr einziger Testteil 20 Minuten überschreitet | main | Linux | frei |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
 | remote-control/574 bis 576, als ein Paket | Kleine Nacharbeiten zum Session-Dienst: Zahl am Handy, Ausweg bei unlesbarem Entwurf, Doppelklick | main nach Fork #30, Tickets in Fork #72 | Linux | frei, sobald Fork #30 in main ist |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | Reserve für den ersten Durchlauf |
@@ -28,9 +26,11 @@ Stand 02.01.2027, 12:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| remote-control/570 (Factory-Ziel) | Fork #66, Entwurf; Bericht, unabhängige Durchsicht und voller Lauf fehlen. Fork #15 ist in main, neues main noch hineinholen | Cloud Factory |
+| remote-control/570 (Factory-Ziel) | Fork #66 auf aa316978a1, gebaut, Entwurf grün auf dem Commit davor; unabhängige Durchsicht läuft. Merge nach Fork #30, #45 und #56 | Cloud Factory |
 | remote-control/568 | Branch ticket/remote-control-568, seit 02.01., 10:36 UTC | Cloud Factory |
-| testarchitektur/127 | Fork #63 auf d71b05e049, Entwurf grün, Durchsicht erledigt; bei leitung. Voller Lauf nach den Läufen von Fork #30, Messung unter macOS offen | Cloud Factory |
+| testarchitektur/131 | Branch ticket/testarchitektur-131, örtlich ganz grün. Entwurfs-PR nach den drei Läufen von Fork #30 | Cloud Factory |
+| workflow-board/103 | Branch ticket/workflow-board-103, seit 02.01., 12:55 UTC | Cloud Factory |
+| testarchitektur/127 | Fork #63 auf d71b05e049, von leitung inhaltlich frei. Nach Fork #30: voller Lauf mit macOS, dann das Ja des Nutzers | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #30 und danach Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
 | agenten-zugriff/79, knappe Katalogsuche (agent-experience/03) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489 ganz grün; Tickets auf docs/tickets-zu-489. Wartet auf Fork #30, dann neu abgleichen | Cloud Factory |
