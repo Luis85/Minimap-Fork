@@ -221,8 +221,8 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
     const used = [vi.spyOn(WindowPart.prototype, 'of'), vi.spyOn(WindowPart.prototype, 'find')]
     const partsOf = async (shell: ReturnType<typeof fakeShell>): Promise<Set<unknown>> => {
       for (const spy of used) spy.mockClear()
-      const page = { id: 7 }
-      started.environmentPages = [fakePage(page.id)]
+      const page = fakePage(7)
+      started.environmentPages = [page]
       shell.send(explorer.showFolders.channel, page, [])
       shell.send(preview.show.channel, page, { slot: 'p1' })
       // Der Kanal als Text: Der Test übersetzt auch ohne die Kern-Erweiterung Canvas (erweiterungen/22).
