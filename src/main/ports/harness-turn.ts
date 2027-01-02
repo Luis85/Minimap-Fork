@@ -91,33 +91,36 @@ export function harnessTurn(
     let wait: OpenRuntimeSpan | undefined
     let failure: ReturnType<typeof runtimeFailure> | undefined
     let bound = false
+    function observe(event: TurnEvent) {
+      switch (event.kind) {
+        case 'started':
+          adapter?.finish()
+          wait ??= runtimeSpans?.start(scope, { kind: 'model-wait', ...metadata, parentId: session?.id })
+          break
+        case 'failure':
+          failure = runtimeFailure(event.reason)
+          break
+        case 'permission-required':
+          failure = 'access'
+          break
+        case 'usage':
+          break
+        case 'result':
+        case 'text-delta':
+          wait?.finish()
+          break
+        case 'session-bound':
+          bound = true
+          break
+      }
+    }
     let reason: SessionEndReason = 'connection-lost'
     try {
       for await (const event of turns.startTurn(input, signal, mayStart)) {
         if (reason !== 'failed') {
           reason = signal.aborted ? 'stopped' : resultOf(event, input.session, source, bound)
         }
-        switch (event.kind) {
-          case 'started':
-            adapter?.finish()
-            wait ??= runtimeSpans?.start(scope, { kind: 'model-wait', ...metadata, parentId: session?.id })
-            break
-          case 'failure':
-            failure = runtimeFailure(event.reason)
-            break
-          case 'permission-required':
-            failure = 'access'
-            break
-          case 'usage':
-            break
-          case 'result':
-          case 'text-delta':
-            wait?.finish()
-            break
-          case 'session-bound':
-            bound = true
-            break
-        }
+        observe(event)
         yield event
       }
     } catch (error) {

@@ -192,6 +192,11 @@ function turnUsage(turn: Turn): RawToolDetail['usage'] {
   }
 }
 
+function turnOrigin(turn: Turn, actor: string, parentLink: NativeEntry['parentLink']) {
+  const usage = turnUsage(turn)
+  return { actor, ...(parentLink && { parent: parentLink.sessionId, task: parentLink.id }), ...(usage && { usage }) }
+}
+
 /** Ein laufender Auftrag steht bereits im Journal. So braucht die Analyse keinen zweiten Live-Puffer. */
 function detailsOf(
   { conversation: { snapshot, history }, parentLink }: NativeEntry,
@@ -202,20 +207,14 @@ function detailsOf(
   const session = identity(snapshot, localId)
   const rows: RawToolDetail[] = []
   for (const turn of history) {
-    const usage = mode && turnUsage(turn)
+    const origin = mode && turnOrigin(turn, snapshot.sessionId, parentLink)
     const source = mode && snapshot.phase === 'active' && turn === history.at(-1) ? 'live' : 'journal'
     for (const call of callsOf(turn)) {
       const at = call.start ?? call.end
       if (!at || at < since) continue
       rows.push({
         ...rawCall(session, turn, call, at, source),
-        ...(mode
-          ? {
-              actor: snapshot.sessionId,
-              ...(parentLink && { parent: parentLink.sessionId, task: parentLink.id }),
-              ...(usage && { usage })
-            }
-          : contentOf(call.tool))
+        ...(origin ?? contentOf(call.tool))
       })
     }
   }
