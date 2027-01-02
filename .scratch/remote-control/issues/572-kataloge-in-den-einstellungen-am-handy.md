@@ -12,7 +12,7 @@ Verwandt: agenten-zugriff/79 (Eventkatalog), agent-experience/03 (knappe Suche),
 
 ## Anlass
 
-Wunsch des Nutzers, aufgenommen von codex-2 am 02.01.2027: nach Aufnahme des Eventkatalogs in `main` zwei Links zum Selbststudium in den Einstellungen von Remote Control am Handy. Gemeint sind der Operationskatalog und der Ereigniskatalog der Agenten.
+Der Nutzer am 02.01.2027, aufgenommen von codex-2: „Sobald der neue Eventkatalog für Agenten auf Main ist möchte ich dem User im remote control mobile beide Kataloge zum selbststudium zur verfügung stellen. In den Settings sollen links zu den Katalogen sein.“ Gemeint sind der Operationskatalog und der Ereigniskatalog der Agenten.
 
 **Nutzen:** Der Nutzer versteht unterwegs, was seine Agenten in Minimap dürfen und worauf sie reagieren können.
 
