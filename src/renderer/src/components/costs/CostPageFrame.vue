@@ -2,7 +2,7 @@
 /**
  * Der Rahmen jeder Kostenseite (kosten/06, 07): Kopf mit Zurück-Link, Zeitraum und dem CSV-Knopf
  * für den Umfang der Seite, die ruhigen Hinweise, Laden und Fehler, „nicht gefunden“ und der
- * leere Zeitraum; sonst der Inhalt (Slot). Der Zurück-Link führt dorthin, woher man kam, sonst
+ * leere Zeitraum. Die lokale Werkzeuganalyse (Slot analysis) bleibt auch ohne Tokens sichtbar; sonst der Inhalt (Slot). Der Zurück-Link führt dorthin, woher man kam, sonst
  * eine Ebene hinauf (`costsBackLink`). Die Seite rechnet ihr Modell selbst aus `store.context`.
  */
 import { computed } from 'vue'
@@ -40,7 +40,7 @@ const props = defineProps<{
   prices?: boolean
 }>()
 const emit = defineEmits<{ back: [] }>()
-defineSlots<{ title?(): unknown; meta?(): unknown; actions?(): unknown; default?(): unknown }>()
+defineSlots<{ title?(): unknown; meta?(): unknown; actions?(): unknown; analysis?(): unknown; default?(): unknown }>()
 
 const store = useCostsStore()
 const view = useViewStore()
@@ -115,13 +115,16 @@ function exportCsv(): void {
       </div>
       <LoadingNotice v-else-if="!store.context" :label="t.costs.page.loading" />
       <template v-else-if="!found" />
-      <CostEmptyRange
-        v-else-if="empty"
-        :range="store.range"
-        :last-active-day="lastActiveDay"
-        @show-all="store.range = 'all'"
-      />
-      <slot v-else />
+      <template v-else>
+        <slot name="analysis" />
+        <CostEmptyRange
+          v-if="empty"
+          :range="store.range"
+          :last-active-day="lastActiveDay"
+          @show-all="store.range = 'all'"
+        />
+        <slot v-else />
+      </template>
     </div>
   </section>
 </template>

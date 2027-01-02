@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Die Übersicht „Kosten“ (kosten/06, Variante A des Klick-Dummys): die Summe des Ordners mit
+ * Die Übersicht „Kosten“ (kosten/06, Variante A des Klick-Dummys): die lokale Werkzeuganalyse (kosten/26), die Summe des Ordners mit
  * ihrer Einordnung, der Verlauf je Tag, die Features, „Ohne Ticket“, die teuersten Sessions und
  * die Aufschlüsselungen. Jede Zeile führt zu ihrer Kostenseite (kosten/07). Nur hier gibt es
  * „Preise konfigurieren“ und „Für das Team speichern“ (kosten/09): Nur dieser Klick schreibt die Momentaufnahme;
@@ -18,6 +18,7 @@ import CostDayHistory from './CostDayHistory.vue'
 import CostFeatureList from './CostFeatureList.vue'
 import CostPageFrame from './CostPageFrame.vue'
 import CostSum from './CostSum.vue'
+import CostToolAnalysis from './CostToolAnalysis.vue'
 import CostTopSessions from './CostTopSessions.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -72,6 +73,9 @@ const tools = computed(() => (overview.value ? toolRows(overview.value.total.sum
       >
         <AppIcon name="rename" /> {{ store.machineLabel }}
       </button>
+    </template>
+    <template #analysis>
+      <CostToolAnalysis v-if="store.context && !store.machines" :context="store.context" />
     </template>
     <template v-if="overview">
       <CostSum :total="overview.total" />

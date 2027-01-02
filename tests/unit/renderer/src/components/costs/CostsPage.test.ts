@@ -11,6 +11,7 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { sid } from '@tests/fakes/session-id'
 import { folderData, teamFolderData } from '@tests/fakes/cost-folder'
 import { session } from '@tests/unit/builders'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -201,5 +202,59 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     await wrapper.get('[data-cost-people]').findAll('button')[1]!.trigger('click')
     expect(wrapper.get('[data-cost-people]').text()).toContain('Only me')
     expect(wrapper.get('.meta').text()).toContain('Team sessions (2 computers)')
+  })
+})
+
+describe('Lokale Werkzeuganalyse (kosten/26)', () => {
+  const stat = {
+    sessionId: sid('native'),
+    provider: 'codex',
+    day: '2027-03-01',
+    name: 'mcp__minimap__read',
+    calls: 2,
+    failed: 1,
+    succeeded: 1,
+    timed: 2,
+    durationMs: 200
+  }
+  it('bleibt ohne Tokens erreichbar und filtert Verlauf, Gruppe, Session und Zeitraum', async () => {
+    const { wrapper } = await mountPage(
+      folderData({
+        today: stat.day,
+        toolStats: [
+          stat,
+          { ...stat, sessionId: sid('other'), name: 'Read', day: '2027-02-20' },
+          { ...stat, name: 'mcp__docs__read', day: '' }
+        ]
+      })
+    )
+    expect(wrapper.find('.cost-empty').exists()).toBe(true)
+    const panel = wrapper.get('.tool-analysis')
+    await panel.get('h2 button').trigger('click')
+    const compare = () => panel.get('table[aria-label="Aufrufe nach Werkzeug"]')
+    const trend = () => panel.get('table[aria-label="Tagesverlauf"]')
+    expect(compare().text()).toContain('Read')
+    expect(compare().text()).not.toContain('mcp__docs')
+    expect(trend().text()).toContain('20. Februar')
+    await compare().get('button').trigger('click')
+    expect(trend().findAll('tbody tr')).toHaveLength(2)
+    await panel.get('select').setValue('other')
+    expect(compare().text()).not.toContain('minimap')
+    expect(trend().text()).toContain('20. Februar')
+    await wrapper.findAll('.cost-range button')[0]!.trigger('click')
+    expect(plain(trend().text())).toContain('50 %')
+    expect(trend().text()).toContain('100 ms')
+    await wrapper.get('.cost-empty button').trigger('click')
+    await panel.findAll('.segmented button')[2]!.trigger('click')
+    expect(compare().text()).toContain('mcp__docs')
+    expect(compare().text()).not.toContain('mcp__minimap')
+    expect(trend().text()).toContain('Ohne Datum')
+  })
+  it('benennt fehlende lokale Daten auf Englisch und blendet die Analyse im Team aus', async () => {
+    const { wrapper } = await mountPage(teamFolderData(), 'en')
+    await wrapper.get('.tool-analysis h2 button').trigger('click')
+    expect(wrapper.get('.tool-analysis').text()).toContain('No local tool calls')
+    await wrapper.get('[data-cost-people]').findAll('button')[1]!.trigger('click')
+    expect(wrapper.find('.tool-analysis').exists()).toBe(false)
   })
 })

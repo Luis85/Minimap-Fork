@@ -14,6 +14,30 @@ export const costs = {
     team: (machines: number) => `Sessions des Teams (${machines} Rechner)`,
     customPrices: 'eigene Preise'
   },
+  analysis: {
+    title: 'Werkzeuganalyse',
+    group: 'Werkzeuggruppe',
+    groups: { all: 'Alle', minimap: 'Minimap MCP', mcp: 'Andere MCP', ordinary: 'Ohne MCP' },
+    sessions: 'Alle Sessions',
+    tools: 'Alle Werkzeuge',
+    compare: 'Aufrufe nach Werkzeug',
+    trend: 'Tagesverlauf',
+    day: 'Tag',
+    results: 'Bekannte Ergebnisse',
+    gaps: 'Lücken zeigen fehlende Messwerte, kurze Striche auch gemessene Nullen. Die Skalen reichen von null bis zum angegebenen Wert.',
+    undated: 'Ohne Datum',
+    unknown: 'Ausgang offen',
+    succeeded: 'Erfolgreich',
+    rate: 'Fehlerquote',
+    timed: 'Gemessen',
+    average: 'Ø Dauer',
+    elapsed: 'Gesamtdauer',
+    milliseconds: (value: string) => `${value} ms`,
+    belowMs: '< 1 ms',
+    empty: 'Keine lokalen Werkzeugaufrufe für diese Auswahl.',
+    note: 'Die Fehlerquote zählt nur bekannte technische Ergebnisse. Gemessene Zeiten können Wartezeit enthalten und sich überschneiden. Ein Strich in der Tabelle bedeutet, dass Daten fehlen.',
+    period: 'Es zählt der Tag des Aufrufs. Aufrufe ohne Datum erscheinen nur unter „Alles“.'
+  },
   range: {
     label: 'Zeitraum',
     /** Die Wahl im Kopf. */
