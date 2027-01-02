@@ -3,7 +3,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { ROADMAP_ENTRY } from '../../../../../shared/roadmap/parser'
 import LoadingNotice from '../../../components/ui/LoadingNotice.vue'
-import { readRoadmap } from '../../api/roadmap'
+import { fetchRoadmap } from '../../api/roadmap'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -20,7 +20,7 @@ const t = useRemoteText()
 const words = computed(() => t.value.pulls.roadmap)
 const projectId = computed(() => (paired.value ? projects.chosenId.value : undefined))
 const chosen = computed(() => projectId.value && project.value)
-const roadmap = shallowRef<Awaited<ReturnType<typeof readRoadmap>>>()
+const roadmap = shallowRef<Awaited<ReturnType<typeof fetchRoadmap>>>()
 const loading = ref(false)
 const reload = ref(0)
 const header = computed(() => ({
@@ -43,7 +43,7 @@ watch(
     if (!id) return
     const request = new AbortController()
     cleanup(() => request.abort())
-    const answer = await readRoadmap(send, id, request.signal)
+    const answer = await fetchRoadmap(send, id, request.signal)
     if (request.signal.aborted) return
     roadmap.value = answer
     loading.value = false

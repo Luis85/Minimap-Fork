@@ -6,6 +6,6 @@ import { read, type Send, type Unread } from './sessions'
 
 export type { Roadmap } from '../../../../shared/remote/roadmap'
 
-export async function readRoadmap(send: Send, project: string, left: AbortSignal): Promise<RemoteRoadmap | Unread> {
+export async function fetchRoadmap(send: Send, project: string, left: AbortSignal): Promise<RemoteRoadmap | Unread> {
   return read(remoteRoadmap, await patient(() => send(remoteItems.roadmap + project, undefined, left)))
 }
