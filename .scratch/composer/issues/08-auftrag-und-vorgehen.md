@@ -22,5 +22,7 @@ Die Texte an den Agenten kommen aus dem Katalog der Prompttexte und lassen sich 
   - Prüfung: critical · Komponententest
 - [ ] Nach dem Senden gelten wieder die Vorgaben.
   - Prüfung: standard · Komponententest
+- [ ] Kein Auftrag ändert die Rechte. Passt „Nur lesen“ nicht zum Auftrag, steht es da, mit dem Knopf „Mit Freigabe ändern“.
+  - Prüfung: critical · Komponententest
 
 ## Comments
