@@ -9,8 +9,8 @@ name: Electron E2E je System
 # Zuerst baut der Job build die Testbuilds einmal (infrastructure/21). Die Fake-Stufe läuft danach unter Linux in drei Teilen,
 # unter Windows und macOS in vier, geteilt nach den Zeiten in tests/e2e/timings.json. Vier, weil die Suite dort rund
 # 1900 s braucht: Auch drei gleich lange Teile kämen der Grenze von 12 Minuten zu nahe (testarchitektur/127). Außer nachts
-# mit `fail-fast`: Ein roter Teil bricht die anderen ab. Nachts laufen alle Teile zu Ende, damit „Nachtlauf melden“ jeden roten Fall sieht und kein abgebrochener Teil als eigener Fall
-# zählt (testarchitektur/86). Die weiteren Stufen,
+# mit `fail-fast`: Ein roter Teil bricht die anderen ab. Nachts laufen alle Teile zu Ende, damit „Nachtlauf melden“ jeden
+# roten Fall sieht und kein abgebrochener Teil als eigener Fall zählt (testarchitektur/86). Die weiteren Stufen,
 # die README-Screenshots und das Paket starten nur, wenn alle Teile grün sind (kein `!cancelled()`).
 # `auswahl: affected` (Entwürfe, testarchitektur/65): nur die Spec-Dateien der Fake-Stufe, die der Diff gegen `basis` berührt,
 # ohne Treffer der Kern, in so vielen Teilen, wie ihre Zeit braucht (scripts/quality/e2e-auswahl.mjs, höchstens drei, nie

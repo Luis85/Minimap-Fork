@@ -59,3 +59,10 @@ Gemessen kostet ein Push auf einen Entwurf rund 90 Runner-Minuten, ein bereiter 
 - Die vollen Unit-Tests unter Windows und macOS und der Flake-Lauf laufen wöchentlich, die Unit-Tests zusätzlich vor einem Release. Ein Fehler, den nur ein nicht als plattformabhängig erkannter Test zeigt, fällt damit bis zu eine Woche später auf.
 - `CI grün` ist entgegen dem Nachtrag zu infrastructure/23 bisher keine Pflichtprüfung im Ruleset von `main`. Das soll es werden (testarchitektur/107).
 - Stryker läuft nachts, ohne Schwelle (testarchitektur/106). Das löst die Festlegung „nicht in der CI“ aus testing/103 ab.
+
+## Nachtrag 2027-01-02: vier Teile unter Windows und macOS (testarchitektur/127)
+
+Der dritte Teil der Fake-Stufe endete unter Windows und macOS wiederholt an der Grenze des Schritts von zwölf Minuten. Zwei Ursachen: Die Zeiten in `tests/e2e/timings.json` kannten sieben neue Spec-Dateien nicht und hielten sie für kurz, und die Suite braucht dort zusammen rund 1900 s, also auch gleichmäßig auf drei Teile verteilt über 600 s. Darum fährt sie unter Windows und macOS in vier Teilen, unter Linux weiter in drei, geteilt nach nachgezogenen Zeiten aus Linux. Die Grenze bleibt.
+
+- Eigene Zeiten je System gibt es nicht: Das Verhältnis der Dateien zueinander ist fast gleich, und sie lösten das Problem allein nicht.
+- Ein Nachtlauf belegt unter macOS einen Runner mehr. Warten Teile auf einen freien, zählt das zu den 35 Minuten des Jobs, nicht zu den zwölf des Schritts.
