@@ -1,4 +1,3 @@
-import { fakePage } from '@tests/fakes/connection'
 /**
  * Der Zusammenbau, zweiter Teil (architecture/64): Protokoll, Rechte der Seiten und zwei
  * Aufrufe von `compose` nebeneinander. Die Ersatzteile stehen in `compose-fakes.ts`.
