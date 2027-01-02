@@ -8,6 +8,7 @@ import { corePluginsWithContract, type CorePluginsWithContract } from '../../../
 import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
 import { azureDevOpsMain } from './azure-devops'
 import { canvasMain } from './canvas'
+import { checksMain } from './checks'
 import type { MainPartsById, PortsOf } from './define'
 import { diagramsMain } from './diagrams'
 import { designStudioMain } from './design-studio'
@@ -33,6 +34,7 @@ export function mainPlugins(traces: TracePorts, sealedGit: Parameters<typeof git
     inbox: inboxMain,
     canvas: canvasMain,
     diagrams: diagramsMain,
+    checks: checksMain,
     worktrees: worktreesMain,
     interactions: interactionsMain,
     'pull-requests': pullRequestsMain,

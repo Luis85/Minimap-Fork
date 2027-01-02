@@ -14,30 +14,33 @@ import { nativeSessionId as sessionId } from '../../shared/sessions/native-value
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
-import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { availableDecisions } from './native-recovery'
-import { fileContent } from './native-context'
+import { fileContent, type ContextFiles } from './native-context'
 import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
-import { nativeFolderWork } from './native-folder-work'
+import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
+import { nativeFolderWork, nativeStop } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
+import { unattendedChats } from './native-unattended'
+import { chatNotices } from './chat-notices'
+import { chatRemains } from './chat-remains'
+import { createStateSource } from '../page/state-source'
 import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
-type Registry = Map<SessionId, NativeConversation>
 export function createNativeSessions(
   store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
-  files: (Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>) | undefined,
+  files: ContextFiles | undefined,
   allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
   ownership: SessionOwnership,
   others: NativeAgentProvider[] = [],
@@ -47,6 +50,7 @@ export function createNativeSessions(
     readFolderFacts,
     sessions,
     sessionRegister,
+    remains = [],
     promptText,
     laterProvider,
     accountStop
@@ -55,22 +59,37 @@ export function createNativeSessions(
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
+  const allowed: typeof allows = (root, use, cwd) => !disposed && !!allows?.(root, use, cwd)
   const access = nativeAccess(allows, accountStop, () => disposed, providerFor)
   const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
-  let loaded: NativeReply<Registry> | undefined
   let disposed = false
+  const held = nativeRegister(store, { restore: (entry) => restore(entry), isClosed: () => disposed })
+  const { registry, active, find, isDeleted, holds } = held
+  const unattended = unattendedChats(held.present)
+  const deletions = createStateSource()
+  store.clearRest(chatRemains({ remains, register: sessionRegister, providerFor }))
 
-  const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
+  const { save, saveAll, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
   observers.observe(logs.observe)
-  function write(): NativeReply<true> {
-    if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    const keep = logs.enabled()
-    return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
+  function write(entry: NativeEntry): NativeReply<true> {
+    return held.write(entry, () => retainTimings(entry, logs.enabled()))
+  }
+  /** Nimmt schon aus dem Register genommene Chats auch aus dem Speicher, alle zusammen oder keinen. */
+  function remove(items: readonly NativeConversation[]): NativeReply<true> {
+    if (disposed) return { reason: 'storage' }
+    const gone = items.map(({ snapshot }) => snapshot)
+    const threads = gone.map(({ sessionId: id, providerId, threadId }) => [id, { providerId, threadId }] as const)
+    const ids = gone.map(({ sessionId }) => sessionId)
+    const removed = store.remove(ids, Object.fromEntries(threads))
+    if ('reason' in removed) return removed
+    for (const { entry } of items) discard(entry)
+    deletions.emit()
+    return removed
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
-    overview.tracked(createNativeConversation(...args))
+    overview.tracked(unattended.follow(createNativeConversation(...args)))
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
@@ -91,34 +110,19 @@ export function createNativeSessions(
       observers.notify,
       sessions
     )
-  function registry(): NativeReply<Registry> {
-    if (loaded) return loaded
-    const read = store.load()
-    if ('reason' in read) return read
-    const value: Registry = new Map()
-    for (const entry of read.value) value.set(entry.conversation.snapshot.sessionId, restore(entry))
-    loaded = { value }
-    return loaded
-  }
-
+  const notices = chatNotices(store)
   const overview = nativeOverview(
-    () => {
-      const all = registry()
-      return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
-    },
-    save,
+    () => entriesIn(registry()),
+    (entry) => save(entry),
     unsaved,
-    sessionRegister
+    sessionRegister,
+    notices.of
   )
 
-  // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
+  const forgetThread = (provider: NativeAgentProvider | undefined, snapshot: NativeSnapshot) =>
+    provider?.forget?.(snapshot.sessionId, snapshot.threadId)
   const changed = (root: AbsolutePath) => overview.changed(root)
-  const forgotten = (id: SessionId, item: NativeConversation) => {
-    sessionRegister?.forget(id)
-    const { providerId, threadId } = item.entry.conversation.snapshot
-    void providerFor(providerId)?.forget?.(id, threadId)
-  }
-  const shelf = nativeArchive(registry, save, changed, forgotten)
+  const shelf = nativeArchive(registry, ({ entry }) => save(entry), remove, changed)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -128,13 +132,6 @@ export function createNativeSessions(
     const all = registry()
     if ('reason' in all) return all
     return { value: Array.from(all.value.values(), (item) => item.entry).filter((entry) => entry.environment === root) }
-  }
-
-  function find(root: AbsolutePath, id: SessionId): NativeReply<NativeConversation> {
-    const all = registry()
-    if ('reason' in all) return all
-    const found = all.value.get(id)
-    return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
   }
 
   async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
@@ -162,8 +159,7 @@ export function createNativeSessions(
     const item = found.value
     const provider = providerFor(item.snapshot.providerId)
     if (!provider?.discover) return { reason: 'unsupported' }
-    const allowed = accessFor(provider.id)
-    const permitted = () => allowed(root, item.entry.cwd)
+    const permitted = () => accessFor(provider.id)(root, item.entry.cwd)
     if (!permitted()) return { reason: 'permission-required' }
     const all = registry()
     if ('reason' in all) return all
@@ -183,7 +179,7 @@ export function createNativeSessions(
     if ((entry.draft?.revision ?? null) !== input.previous) return { reason: 'busy' }
     const previous = entry.draft
     entry.draft = input.draft
-    const result = save()
+    const result = save(entry)
     if ('reason' in result) entry.draft = previous
     else if (previous?.items.length || previous?.plan || previous?.review) overview.changed(root)
     return result
@@ -210,8 +206,6 @@ export function createNativeSessions(
     }
   }
 
-  const forgetThread = (provider: NativeAgentProvider, snapshot: NativeSnapshot) =>
-    provider.forget?.(snapshot.sessionId, snapshot.threadId)
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
   async function abandon(provider: NativeAgentProvider, snapshot: NativeSnapshot) {
     await provider.close(snapshot.sessionId)
@@ -293,9 +287,11 @@ export function createNativeSessions(
       return { reason: 'busy' }
     }
     all.set(id, item)
-    const saved = save()
+    const saved = save(item.entry)
     if ('reason' in saved) {
       all.delete(id)
+      // Sofort: Das Schließen dauert, und inzwischen versuchte es die Sicherung noch einmal.
+      discard(item.entry)
       await item.close()
       await forgetThread(provider, snapshot)
       discard(item.entry)
@@ -341,23 +337,17 @@ export function createNativeSessions(
       lease.value.dispose()
     }
   }
-  function active(root?: AbsolutePath) {
-    if (!loaded || 'reason' in loaded) return []
-    return [...loaded.value.values()].filter((item) => item.running() && (!root || root === item.entry.environment))
-  }
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
-  async function stop(root?: AbsolutePath) {
-    await Promise.allSettled(active(root).map((item) => item.stop()))
-  }
+  const stop = nativeStop(active)
   function shutdown() {
     return runningCount() ? stop().then(logs.flush) : logs.flush()
   }
   function dispose() {
-    history.flushHistory()
+    history.dispose()
     disposed = true
-    if (loaded && 'value' in loaded) for (const item of loaded.value.values()) item.dispose()
+    for (const item of held.present()) item.dispose()
   }
   return {
     name: 'native.stop',
@@ -372,16 +362,11 @@ export function createNativeSessions(
       return 'reason' in found ? found : startNative(found.value, draft, options)
     },
     observe: observers.observe,
-    review: independentReview(
-      providerFor,
-      files,
-      (root, use, cwd) => !disposed && !!allows?.(root, use, cwd),
-      promptText,
-      sessionRegister
-    ),
+    review: independentReview(providerFor, files, allowed, promptText, sessionRegister),
     shutdown,
     stop,
     runningCount,
+    ...unattended.commands,
     ...history,
     refusal: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd = root) => refusalFor(id)(root, cwd),
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId'], options?: Pick<ProviderUse, 'existing'>) =>
@@ -398,8 +383,19 @@ export function createNativeSessions(
     ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
+    isDeleted,
+    /** Nach jedem Löschen; was dazugehört, verschwindet kurz danach. */
+    onDeleted: (listener: () => void) => deletions.on(listener),
+    holds,
+    allowing: () => allowingIn(registry()),
     ...shelf,
-    inFolders: nativeFolderWork(registry, save, changed, forgotten, { list: folders.list, restore }),
+    inFolders: nativeFolderWork(
+      registry,
+      { saveAll: (items) => saveAll(items.map((item) => item.entry)), remove },
+      changed,
+      { list: folders.list, restore },
+      notices.mayHideIn
+    ),
     fork,
     saveDraft,
     open,
@@ -414,7 +410,9 @@ export function createNativeSessions(
     /** Warum das Konto im Projekt nicht gilt, sonst nichts (mehrere-konten/23). */
     accountStop: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd: AbsolutePath) =>
       accountStop?.(root, id, cwd),
-    saveLinks: () => save(),
+    /** Sichert die Chats, an deren Einträgen andere etwas änderten. */
+    saveLinks: (...entries: NativeEntry[]) => saveAll(entries),
+    notices,
     dispose,
     folders: folders.list
   }

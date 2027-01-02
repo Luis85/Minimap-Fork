@@ -1,10 +1,18 @@
 ---
 title: "Agent Inbox"
 description: "Persistente, dateibasierte Chats für Menschen und Agenten mit gezielter Aktivierung, Delegation und Rückfragen."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Agent Inbox
+
+## Nachrichten im Projekt teilen
+
+[Entwurf für die optionale Verteilung über Git](specs/git-messages.md). Nur ausdrücklich markierte Nachrichten gelangen in den Branch **messages**.
+
+## Nachrichten zwischen Sessions und Wecken
+
+[Übersicht](specs/session-nachrichten.md): was gebaut ist, welches Ticket den Rest liefert und welche zwei Lücken bleiben.
 
 ## Gemeinsame Navigation mit Agents
 

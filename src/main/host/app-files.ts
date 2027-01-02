@@ -33,6 +33,8 @@ export function createAppFiles(folders: AppFolders) {
     bundled: (...parts: string[]): string => join(appPath, ...parts),
     /** Die Vorlage des Projekt-Kits (geteilte-domaene/11): ein Text, den die App liest, aber nie startet. */
     kitTemplate: (): AbsolutePath => absolutePath(join(appPath, 'packages', 'project-kit', 'kit.mjs.txt')),
+    /** Der Ordner der App selbst, mit ihrem gebauten Code und ihren Paketen. */
+    programFolder: (): string => appPath,
     /** Der Ordner der Protokolle. */
     logFolder: (): string => logs,
     info: (): AppInfo => ({ version, packaged, runtime })

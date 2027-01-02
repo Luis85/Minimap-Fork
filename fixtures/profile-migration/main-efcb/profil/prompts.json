@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "texts": {
+    "commit.suggest": {
+      "de": {
+        "text": "Fasse knapp zusammen, ä.",
+        "base": "frühere Vorgabe"
+      },
+      "en": {
+        "text": "Be brief.",
+        "base": "former"
+      }
+    }
+  }
+}

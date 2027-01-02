@@ -20,6 +20,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 import { noShow, noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, ownAgent } from '@tests/support/agent-api-example'
+import { noChats } from '@tests/fakes/own-chat'
 
 const U = absolutePath('/u')
 const clientId = v.parse(clientIdSchema, 'codex-1')
@@ -40,7 +41,13 @@ function setup() {
     windowOpen: vi.fn(() => false),
     openEnvironments: vi.fn((): AbsolutePath[] => [])
   }
-  const parts = { views: noViews, capture: fakeWindowCapture().capture, ecsModel: noEcsModel, autopilots: noProposals }
+  const parts = {
+    views: noViews,
+    capture: fakeWindowCapture().capture,
+    ecsModel: noEcsModel,
+    autopilots: noProposals,
+    chats: noChats
+  }
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({ ...noShow, ...parts, core, services: noServices, catalog: noCatalog }),

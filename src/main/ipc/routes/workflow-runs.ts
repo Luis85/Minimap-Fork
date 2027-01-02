@@ -35,12 +35,16 @@ export function routeWorkflowRuns(router: AppRouter, operations: AgentOperationP
     deactivate: inEnvironment(starts.deactivate),
     catchUp: inEnvironment(starts.catchUp),
     list: inEnvironment(reading.list),
+    older: inEnvironment(reading.older),
+    one: inEnvironment(reading.one),
     agents: inEnvironment(reading.agents),
     preview: inEnvironment(reading.preview),
     testService: inEnvironment(starts.testService),
     start: inEnvironment(starts.start),
     control: inEnvironment(steerWorkflowRun(operations)),
     grant: inEnvironment(rights.grant),
+    requests: inEnvironment(rights.requests),
+    decide: inEnvironment(rights.decide),
     revoke: inEnvironment(rights.revoke),
     saveSecret: inEnvironment(rights.saveSecret)
   })

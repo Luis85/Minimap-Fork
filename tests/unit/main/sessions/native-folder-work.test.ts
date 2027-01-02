@@ -33,7 +33,6 @@ function work(
 ) {
   const all = new Map<SessionId, ReturnType<typeof item>>(Object.entries(items).map(([id, one]) => [sid(id), one]))
   const save = vi.fn(() => saved)
-  const forgotten = vi.fn()
   const changed = vi.fn()
   const renewal = {
     list: async (root: string) => ({ value: [{ key: `neu ${root}`, path: absolutePath(root), busy: false }] }),
@@ -42,9 +41,14 @@ function work(
   return {
     all,
     save,
-    forgotten,
     changed,
-    ...nativeFolderWork(() => ({ value: all }), save, changed, forgotten, renewal)
+    ...nativeFolderWork(
+      () => ({ value: all }),
+      { saveAll: save, remove: save },
+      changed,
+      renewal,
+      () => false
+    )
   }
 }
 const inBox = (folder: string) => folder === '/box' || folder.startsWith('/box/')
@@ -60,6 +64,36 @@ describe('Native Sessions eines Ordners', () => {
     expect(native.save).not.toHaveBeenCalled()
   })
 
+  it('meldet nur laufende Sessions und unterscheidet den bestätigten Stopp vom Fehlschlag', async () => {
+    const native = work({
+      done: item('/box', 'active'),
+      stuck: item('/box', 'active', true),
+      idle: item('/box'),
+      other: item('/other', 'active')
+    })
+    const outcome = vi.fn()
+    expect(await native.end(inBox, () => true, outcome)).toBe(false)
+    expect(outcome).toHaveBeenCalledTimes(2)
+    expect(outcome).toHaveBeenCalledWith(sid('done'), 'stopped')
+    expect(outcome).toHaveBeenCalledWith(sid('stuck'), 'failed')
+  })
+
+  it('zählt nach Widerruf den ersten Stopp und beginnt keinen weiteren', async () => {
+    const first = item('/box', 'active')
+    const second = item('/box', 'active')
+    let valid = true
+    first.stop.mockImplementationOnce(async () => {
+      valid = false
+      first.snapshot.phase = 'free'
+    })
+    const outcome = vi.fn()
+    expect(await work({ first, second }).end(inBox, () => valid, outcome)).toBe(false)
+    expect(outcome).toHaveBeenCalledExactlyOnceWith(sid('first'), 'stopped')
+    expect(first.close).not.toHaveBeenCalled()
+    expect(second.stop).not.toHaveBeenCalled()
+    expect(second.close).not.toHaveBeenCalled()
+  })
+
   it('schließt mit closeIdle nur freie darin und zählt laufende', async () => {
     const [running, free, other] = [item('/box', 'active'), item('/box/tief'), item('/boxen')]
     const native = work({ running, free, other })
@@ -72,11 +106,24 @@ describe('Native Sessions eines Ordners', () => {
   it('zählt Entwürfe mit Inhalt darin, leere und die anderer Ordner nicht (ADR 0048, Entscheidung 9)', () => {
     const items = { a: draft('/box', 'Idee'), b: draft('/box/tief', ' '), c: draft('/boxen', 'x'), d: item('/box') }
     expect(work(items).draftsIn(inBox)).toBe(1)
-    const broken = nativeFolderWork(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn(), vi.fn(), {
-      list: vi.fn(),
-      restore: vi.fn()
-    })
+    const broken = nativeFolderWork(
+      () => ({ reason: 'corrupt' }),
+      { saveAll: vi.fn(), remove: vi.fn() },
+      vi.fn(),
+      { list: vi.fn(), restore: vi.fn() },
+      () => false
+    )
     expect(broken.draftsIn(inBox)).toEqual({ reason: 'unreadable' })
+    // Ein beschädigter Chat darin kann einen Entwurf haben: Nicht lesbar ist nicht keiner (remote-control/382).
+    const damaged = nativeFolderWork(
+      () => ({ value: new Map() }),
+      { saveAll: vi.fn(), remove: vi.fn() },
+      vi.fn(),
+      { list: vi.fn(), restore: vi.fn() },
+      (inside) => inside('/box/tief')
+    )
+    expect(damaged.draftsIn(inBox)).toEqual({ reason: 'unreadable' })
+    expect(damaged.draftsIn((folder) => folder === '/boxen')).toBe(0)
   })
 
   it('meldet eine Session, die nicht aufhört', async () => {
@@ -89,11 +136,9 @@ describe('Native Sessions eines Ordners', () => {
     expect(native.forget(inBox)).toEqual({ value: true })
     expect([...native.all.keys()]).toEqual([sid('c')])
     expect(native.save).toHaveBeenCalledTimes(1)
-    expect(native.forgotten).toHaveBeenCalledTimes(2)
     const failing = work(items(), { reason: 'storage' })
     expect(failing.forget(inBox)).toEqual({ reason: 'storage' })
     expect(failing.all.size).toBe(3)
-    expect(failing.forgotten).not.toHaveBeenCalled()
   })
 
   describe('beim Behalten', () => {
@@ -112,7 +157,6 @@ describe('Native Sessions eines Ordners', () => {
         folder: 'neu /neu'
       })
       expect(written.dispose).toHaveBeenCalledTimes(1)
-      expect(native.forgotten).toHaveBeenCalledExactlyOnceWith(sid('empty'), empty)
       expect(native.changed).toHaveBeenCalledWith('/neu')
     })
 

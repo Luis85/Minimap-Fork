@@ -15,8 +15,26 @@ const matrix = [
   ['pull-requests.list', 'project', 'paired', undefined],
   ['pull-requests.inspect', 'project', 'paired', undefined],
   ['remote.projects', 'profile', 'paired', undefined],
+  ['remote.grants', 'project', 'control', undefined],
+  ['remote.decide-grant', 'project', 'control', undefined],
+  ['remote.checks', 'project', 'paired', undefined],
+  ['remote.check-content', 'project', 'control', undefined],
+  ['remote.check-document', 'project', 'paired', undefined],
+  ['remote.order-check', 'project', 'control', undefined],
+  ['remote.save-check-group', 'project', 'control', undefined],
+  ['remote.access-requests', 'project', 'control', undefined],
+  ['remote.decide-access', 'project', 'control', undefined],
+  ['remote.arrange-pull', 'project', 'control', undefined],
+  ['remote.change-pull-check', 'project', 'control', undefined],
+  ['remote.link-pull-tickets', 'project', 'control', undefined],
+  ['remote.rank-backlog', 'project', 'control', undefined],
+  ['remote.report-view', 'profile', 'paired', undefined],
+  ['remote.mark-read', 'read', 'paired', undefined],
+  ['remote.answer-question', 'session', 'control', undefined],
+  ['remote.routines', 'project', 'both', undefined],
+  ['remote.assign-agent', 'session', 'control', undefined],
   ['remote.screen', 'session', 'paired', undefined],
-  ['remote.input', 'session', 'paired', 'prompt'],
+  ['remote.input', 'session', 'control', 'prompt'],
   ['remote.input', 'session', 'control', 'key'],
   ['remote.input', 'session', 'control', 'text'],
   ['sessions.answer', 'session', 'control', undefined],
@@ -35,6 +53,17 @@ const rights = [
 const session = absolutePath('/session')
 const project = absolutePath('/project')
 
+const targets = {
+  session: (id: string) => (id === 'S' ? session : undefined),
+  project: (id: string) => (id === 'P' ? project : undefined),
+  hasWindow: () => true
+}
+const environments = { profile: undefined, project, session, read: session }
+
+function permits(right: (typeof matrix)[number][2], control: boolean, start: boolean) {
+  return { paired: true, both: control && start, control, start, either: control || start }[right]
+}
+
 describe('Geräte am Tor (agenten-zugriff/49)', () => {
   it('prüft genau die feste Liste, jede Operation mit und ohne ihre Rechte', () => {
     expect(new Set(deviceOperations)).toEqual(new Set(matrix.map(([name]) => name)))
@@ -43,12 +72,7 @@ describe('Geräte am Tor (agenten-zugriff/49)', () => {
 
   it.each(matrix)('%s auf %s mit Recht %s (Fall %#)', (operation, target, right, kind) => {
     const input = { session: 'S', project: 'P', kind }
-    const environment = target === 'profile' ? undefined : target === 'project' ? project : session
-    const targets = {
-      session: (id: string) => (id === 'S' ? session : undefined),
-      project: (id: string) => (id === 'P' ? project : undefined),
-      hasWindow: () => true
-    }
+    const environment = environments[target]
     for (const { control, start } of rights) {
       const device = { id: 'A', control, start }
       const admit = createAdmission(
@@ -59,7 +83,7 @@ describe('Geräte am Tor (agenten-zugriff/49)', () => {
         Date.now
       )
       expect(admit('weg', targets, operation, input)).toEqual({ reason: 'no-caller' })
-      const allows = { paired: true, control, start, either: control || start }[right]
+      const allows = permits(right, control, start)
       const result = admit('A', targets, operation, input)
       if (!allows) {
         expect(result).toEqual({ reason: 'no-access' })

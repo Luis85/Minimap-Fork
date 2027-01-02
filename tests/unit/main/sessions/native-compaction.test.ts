@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryChatFiles, memoryHistory, savedChats } from '@tests/fakes/native-history'
 import { afterEach, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
@@ -7,7 +7,6 @@ import type { NativeHappening } from '@src/shared/work-contexts/native-facts'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider, type FakeCompaction } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
-import { APP_FILES } from '@src/main/ports/app-data'
 
 // Native Verdichtung an der Session (M15, Ticket 71): Auftrag nur bei nachgewiesener Fähigkeit,
 // eindeutig zugeordnet, nie wiederholt; das Protokoll übersteht den Neustart.
@@ -24,7 +23,7 @@ async function session(provider: ReturnType<typeof fakeNativeProvider>, data = n
   const ownership = createSessionOwnership()
   const source = vi.spyOn(provider, 'open')
   const registry = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     provider,
     fakeNativeFolders(),
     undefined,
@@ -182,7 +181,7 @@ it('behält Protokoll, Zeitpunkt, Herkunft und Werte über den Neustart; ein off
   expect(await silent.item.compact()).toHaveProperty('value')
   expect(silent.registry.flushHistory(root)).toBe(true)
   const again = createNativeSessions(
-    jsonNativeHistory(silent.data),
+    memoryHistory(silent.data),
     fakeNativeProvider('wait', 'fake', 'complete'),
     fakeNativeFolders()
   )
@@ -207,7 +206,7 @@ it('behält eine beobachtete Verdichtung mit Vorher- und Nachherwert über den N
   // Die Folgemessung wird nur verzögert gesichert; der Neustart danach muss sie trotzdem kennen.
   emit({ ...run, kind: 'context-usage', usage: { ...usage, used: 120 }, sequence: 5 })
   expect(registry.flushHistory(root)).toBe(true)
-  const again = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
+  const again = createNativeSessions(memoryHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
   disposers.push(() => again.dispose())
   const found = again.find(root, sessionId)
   if ('reason' in found) throw Error(found.reason)
@@ -221,12 +220,14 @@ it('behält eine beobachtete Verdichtung mit Vorher- und Nachherwert über den N
 it('verwirft ein unlesbares Protokoll, ohne das Register unlesbar zu machen', async () => {
   const setup = await session(fakeNativeProvider('complete'))
   expect(setup.registry.flushHistory(root)).toBe(true)
-  setup.data.update(APP_FILES.nativeSessions, (value) => {
-    const file = value as { entries: { compactions?: unknown }[] }
-    for (const entry of file.entries) entry.compactions = [{ id: '', state: 'kaputt' }]
-    return file
-  })
-  const again = createNativeSessions(jsonNativeHistory(setup.data), fakeNativeProvider('complete'), fakeNativeFolders())
+  const files = memoryChatFiles(setup.data)
+  const names = files.names()
+  const name = 'value' in names ? names.value.find((one) => /^\w{40}\.json$/.test(one)) : undefined
+  const text = files.read(name!)
+  if ('reason' in text) throw Error(text.reason)
+  files.write(name!, text.value!.replace('"entry":{', '"entry":{"compactions":[{"id":"","state":"kaputt"}],'))
+  expect(savedChats(setup.data)).toContain('kaputt')
+  const again = createNativeSessions(memoryHistory(setup.data), fakeNativeProvider('complete'), fakeNativeFolders())
   disposers.push(() => again.dispose())
   const found = again.find(root, setup.sessionId)
   if ('reason' in found) throw Error(found.reason)

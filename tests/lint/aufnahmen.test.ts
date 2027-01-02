@@ -222,7 +222,7 @@ const reviewed = [
   'preview/TableTools.vue (Teleport)',
   'preview/TaskProgress.vue (Teleport)',
   // Bereits erfasste Terminal- und Sessionfelder.
-  'sessions/NativeCodeCopy.vue (Teleport)',
+  'sessions/CodeCopy.vue (Teleport)',
   'terminal/ShellTerminal.vue (Teleport)',
   'terminal/TerminalPane.vue (Teleport)',
   // Auswahlen im Dialog oder im bereits erfassten Bereich.
@@ -250,7 +250,8 @@ const reviewed = [
 
 it('jede weitere schwebende Fläche meldet sich an oder verwendet eine erfasste Hülle', { timeout: 30_000 }, () => {
   const shared = globSync('**/*.css', { cwd: root }).flatMap((file) => fixedSelectors(read(file)))
-  const files = globSync('**/*.vue', { cwd: root })
+  // Die Handyseite läuft als eigenes Bündel im Browser des Geräts, nie im Fenster der App: Eine Aufnahme zeigt sie nicht.
+  const files = globSync('**/*.vue', { cwd: root }).filter((file) => !/^phone[\\/]/.test(file))
   const results = files.flatMap((file) => {
     const text = read(file)
     return unreported(file.replaceAll('\\', '/').replace(/^components\//, ''), text, shared)

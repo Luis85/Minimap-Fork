@@ -7,7 +7,7 @@
 import type { HistoryRead } from '../../ports/agent-session-data'
 import { basename, dirname, join } from 'node:path'
 import { transcriptPaths } from './transcript-paths'
-import { readHistoryFile } from './history'
+import { followHistory } from './history'
 import type { FileWatcher, WatchRule } from '../../ports/file-watcher'
 import type { Logger } from '../../ports/logger'
 import type { TranscriptChange, TranscriptIndex, TranscriptSummary } from '../../ports/claude-data'
@@ -77,6 +77,18 @@ function rewritten(previous: WatchedStats, stats: WatchedStats): boolean {
   return previous.dev !== stats.dev || previous.ino !== stats.ino || stats.size < previous.size
 }
 
+/** Das Ergebnis zu `file`, gelesen nur, wenn `known` keines hat; ein Fehlschlag bleibt nicht. */
+function keptUntilChange<T>(known: Map<string, Promise<T>>, file: string, read: () => Promise<T>): Promise<T> {
+  const before = known.get(file)
+  if (before) return before
+  const reading = read()
+  known.set(file, reading)
+  reading.catch(() => {
+    if (known.get(file) === reading) known.delete(file)
+  })
+  return reading
+}
+
 /**
  * Wo solche Dateien liegen können: Tiefe 0 die Projekte, 1 die Transkripte und
  * die Ordner der Sessions, 2 darin, 3 in `subagents/`.
@@ -115,18 +127,27 @@ export async function watchTranscripts(
   const jobs = new Map<string, Promise<TranscriptJob>>()
   /**
    * Der Verlauf, nach Pfad des Transkripts, mit dem Stand der Datei beim Lesen.
-   * Eine Änderung der Datei verwirft ihn, auch bevor der Wächter sie meldet: Die
+   * Eine Änderung der Datei liest ihn weiter, auch bevor der Wächter sie meldet: Die
    * Liste der Sessions sieht die neue Änderungszeit schon über das SDK, und kommt
    * die Meldung danach, fragt das Fenster nicht noch einmal (testing/27).
    * Nur die zuletzt gelesenen bleiben (A10): Ein Verlauf kann viele MB groß sein.
    */
-  const histories = new RecentCache<string, { mark: string | undefined; history: Promise<HistoryRead> }>(HISTORIES_KEPT)
+  const histories = new RecentCache<
+    string,
+    { mark: string; history: Promise<HistoryRead>; readOn: ReturnType<typeof followHistory> }
+  >(HISTORIES_KEPT)
   /** Die Dateien der Subagents mit dem, was zuletzt zu lesen war, nach der ID der Session. */
   const subagents = new Map<string, Map<string, SubagentFile>>()
   /** Liest die Gegenprobe aus einem Transkript nach, nach dessen Pfad. */
   const endingReaders = new Map<string, () => Promise<Endings>>()
   /** Liest die Starts mit `claude --bg` aus einem Transkript, nach dessen Pfad. */
   const startReaders = new Map<string, () => Promise<StartedSession[]>>()
+  /**
+   * Was beide zuletzt fanden, bis der Wächter eine Änderung meldet: Jede Liste fragt danach für alle Sessions, und schon das
+   * Nachsehen öffnet je Transkript die Datei (remote-control/313).
+   */
+  const endingsRead = new Map<string, Promise<Endings>>()
+  const startsRead = new Map<string, Promise<StartedSession[]>>()
   /** Woher ein Transkript kommt, nach dessen Pfad. Die erste Zeile ändert sich nicht. */
   const origins = new Map<string, DerivedFrom>()
 
@@ -155,7 +176,8 @@ export async function watchTranscripts(
   /** Was aus der Datei gelesen war, gilt nach einer Änderung nicht mehr. */
   function forgetRead(file: string): void {
     summaries.delete(file)
-    histories.delete(file)
+    endingsRead.delete(file)
+    startsRead.delete(file)
   }
 
   /** Starts, Herkunft und Job neu lesen, wenn die Datei ersetzt, gekürzt oder entfernt wurde. */
@@ -179,6 +201,7 @@ export async function watchTranscripts(
 
   function removeTranscript(sessionId: SessionId, file: string): TranscriptChange {
     forgetRead(file)
+    histories.delete(file)
     forgetStarts(file)
     endingReaders.delete(file)
     paths.remove(sessionId, file)
@@ -216,7 +239,7 @@ export async function watchTranscripts(
     const read = transcriptFiles.map((file) => {
       const readEndings = endingReaders.get(file) ?? followEndings(file)
       endingReaders.set(file, readEndings)
-      return readEndings()
+      return keptUntilChange(endingsRead, file, readEndings)
     })
     for (const endings of await Promise.all(read)) {
       for (const [id, ending] of endings) addEnding(merged, id, ending)
@@ -255,8 +278,9 @@ export async function watchTranscripts(
       return paths.history(sessionId, authorize, (file, handle, mark) => {
         const cached = histories.get(file)
         if (cached?.mark === mark) return cached.history
-        const history = readHistoryFile(handle)
-        histories.set(file, { mark, history })
+        const readOn = cached?.readOn ?? followHistory()
+        const history = readOn(handle)
+        histories.set(file, { mark, history, readOn })
         return history
       })
     },
@@ -276,7 +300,7 @@ export async function watchTranscripts(
         .map((file) => {
           const readStarts = startReaders.get(file) ?? followStarts(file)
           startReaders.set(file, readStarts)
-          return readStarts()
+          return keptUntilChange(startsRead, file, readStarts)
         })
       return (await Promise.all(read)).flat()
     },

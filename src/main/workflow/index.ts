@@ -17,6 +17,7 @@ export { createReviewReadings, type ReviewReadingParts, type ReviewSources } fro
 export { createReviewWriting, type ReviewWritingParts } from './review-writing'
 export { createAssignments } from './assignment'
 export { createReviewNotes } from './review-notes'
+export { withTicketSessions } from './board-sessions'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
 export { createAgentBoard, withoutClosedLinks } from './agent-board'
 export { createBoardDecisions, type BoardDecisionsParts } from './board-decisions'
@@ -29,7 +30,14 @@ export { createTicketEventSource } from './ticket-events'
 export { workflowDefaults } from './config-store'
 export { ticketImageToOpen } from './images'
 export { createTicketImages } from './ticket-images'
-export { localTemplates, localTemplatesFolder, publishLinks, workflowConfigOf, workflowState } from './follow'
+export {
+  localTemplates,
+  localTemplatesFolder,
+  publishLinks,
+  revisedConfig,
+  workflowConfigOf,
+  workflowState
+} from './follow'
 export { checkRoot, resolveRoot } from './read'
 export { readRepoConfig, writeRepoConfig } from './repo-config'
 export {
@@ -45,4 +53,6 @@ export { setFeatureMark } from './write-marks'
 export { fastlaneFeature } from './fastlane-feature'
 export { writeTicket } from './write-ticket'
 export { closedTicketPart } from './closed-ticket'
+export { boardSource, boardTargets, linkOnBoard, unlinkOnBoard } from './session-links'
+export { backlogRanking } from './rank-backlog'
 export { copyOfTicket } from './worktree-board'

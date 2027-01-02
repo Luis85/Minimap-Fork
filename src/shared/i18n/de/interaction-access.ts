@@ -1,3 +1,5 @@
+import { retentionChoice } from './page-retention'
+
 /** Aktivierung der Entscheidungen (agent-driven-interactions/10): Vorgabe für alle Ordner und Wahl dieses Ordners. */
 export const interactionAccess = {
   /** Die Einstellung in der Liste der Erweiterungen. */
@@ -14,6 +16,16 @@ export const interactionAccess = {
     inactive: 'Inaktiv',
     unsupported: 'Nicht unterstützt',
     unsaved: 'Nicht gespeichert'
+  },
+  /** Wie lange Berichte und Seiten bleiben (remote-control/256). */
+  retention: {
+    label: 'Berichte und Seiten aufbewahren',
+    choice: retentionChoice,
+    question: (count: number): string =>
+      count === 1
+        ? 'Eine Seite ist älter und wird jetzt gelöscht.'
+        : `${count} Seiten sind älter und werden jetzt gelöscht.`,
+    confirm: (count: number): string => (count === 1 ? 'Seite löschen' : `${count} Seiten löschen`)
   },
   /** Die Dateien, die eine eigene Seite als Kopie braucht, im Rahmen der Frage (Ticket 10, gebaut in 09). */
   files: {

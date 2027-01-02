@@ -8,7 +8,7 @@ import { useWorkContextsStore } from '../stores/work-contexts'
 import { useWorkContextEventsStore } from '../stores/work-context-events'
 import { usePullRequestsStore } from '../stores/pull-requests'
 
-type Page = 'gitControlCenter' | 'githubControlCenter' | 'harnessDetails'
+type Page = 'gitControlCenter' | 'githubControlCenter' | 'harnessDetails' | 'checkDurations'
 type Landing = 'session' | 'search' | 'file'
 interface Target {
   landing: Landing

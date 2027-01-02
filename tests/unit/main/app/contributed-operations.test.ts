@@ -96,7 +96,7 @@ function app({ failing = false } = {}) {
   const gate = createAgentApiGate({
     operations: [echo] as const,
     handlers: { 'demo.echo': { scope: callerScope, run: async () => ({ ok: true, value: { said: '' } }) } },
-    access: { check },
+    access: { check, peek: check },
     contributed
   })
   const turn = (state: 'on' | 'off') => settings.set('pluginSwitches', { probe: state })

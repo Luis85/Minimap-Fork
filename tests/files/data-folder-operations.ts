@@ -3,7 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
-import { deviceRows, deviceAnswer, probeDevices } from './data-folder-device'
+import { deviceRows, deviceAnswer, probeDevices, deviceParts } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
 import { expect, vi } from 'vitest'
@@ -17,16 +17,16 @@ import {
 import { routeExtensionApi, type ExtensionApiParts } from '../../src/main/ipc/routes/extension-api'
 import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
-import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
+import { createAutopilotProposals } from '../../src/main/workflows'
 import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
 import { workflowRunRows } from './data-folder-workflow-runs'
 import { nativeRows } from './data-folder-native'
 import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
-import { holderKey, holderOf, type Caller } from '../../src/shared/agent-api/caller'
+import { holderKey, holderOf, type HeldCaller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
 import { KERNEL_OPERATIONS } from '../../src/shared/agent-api/kernel-operations'
-import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
 import { extensionApi } from '../../src/shared/contract/extension-api'
 import { readTicket } from '../../src/shared/workflow/markdown'
 import type { Connection } from '../../src/main/ports/connection'
@@ -38,7 +38,6 @@ import { memoryAppData } from '../fakes/app-data'
 import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
-import { memoryFiles } from '../fakes/memory-files'
 import { answerRow, timelineRow } from './data-folder-timeline'
 import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
@@ -51,12 +50,14 @@ import { readyRunServiceOver } from '../support/run-services'
 import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
-import { done, workflow } from '../support/autopilot-world'
 import { located } from './data-folder-events'
+import { FEEDBACK_ROWS } from './data-folder-feedback'
+import { modelStand, projectFiles } from './data-folder-project'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
-import { extensionSettingsParts } from '../support/extension-settings'
+import { noChats } from '@tests/fakes/own-chat'
+import { extensionSettingsParts, PROBE_SETTINGS } from '../support/extension-settings'
 
 /** Die Aufrufer, die das Tor kennt. */
 const GATE_CALLERS = ['minimap-agent', 'external'] as const
@@ -71,10 +72,7 @@ export const succeeded = (answer: unknown): string => {
   return failed ? '' : SECRET_NAME
 }
 
-interface GateWorld {
-  environment: AbsolutePath
-  files: EnvironmentFiles
-}
+type GateWorld = { environment: AbsolutePath; files: EnvironmentFiles }
 
 /** Das Tor über Dateien der Welt; ein offenes Fenster der Umgebung nimmt jede Aktion an, `shown` hält sie fest. */
 export function gateOver({ environment, files }: GateWorld, more: Partial<AgentApiHandlerParts> = {}) {
@@ -114,6 +112,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       nameOf: () => 'Codex',
       ecsModel: () => createEcsModel(files, { activeRule: () => undefined, selectRule: () => ({ ok: true }) as never }),
       autopilots: { proposals: () => proposals, nameOf: () => 'Codex' },
+      chats: noChats,
       core: {
         ...windowlessCore(() => [
           { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
@@ -129,7 +128,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform,
         log: { error: () => {} }
       }),
-      granting: { grant: () => ({ reason: 'no-request' }), preGrant: () => ({ ok: true }) },
+      ...deviceParts,
       clientTokens: {
         platform: 'posix',
         tokens: {
@@ -145,6 +144,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
   const streams = new Set<string>(KERNEL_OPERATIONS.filter(isStream).map(({ id }) => id))
   const onlyDevice = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'device' ? [id] : [])))
   const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
+  const onlyRuns = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'own-runs' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
     // „Nur der Mensch“ antwortet allein dem Fenster; ein Agent käme gar nicht bis zu einer Datei.
     if (onlyHuman.has(operation)) {
@@ -155,7 +155,10 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       const reply = await deviceAnswer(gate, environment, operation, input, streams.has(operation))
       return { answer: reply, shown }
     }
-    const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
+    // Zum eigenen Chat fragt nur ein eigener Lauf; einen fremden Client weist schon das Tor ab.
+    const asks: HeldCaller = { ...(kind === 'external' && !onlyRuns.has(operation) ? codex : ownAgent), environment }
+    const run = { provider: 'claude', workdir: environment, runId: 'lauf' } as const
+    const caller: HeldCaller = onlyRuns.has(operation) && asks.kind === 'minimap-agent' ? { ...asks, run } : asks
     readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: holderKey(holderOf(caller)) } })
     // Ein Strom sagt mit seinem Stand, was er nennt; Änderungen liest er auf demselben Weg.
     if (streams.has(operation))
@@ -181,29 +184,6 @@ const named = (operation: string, inputOf: (path: string) => object): ProbeEntry
       return operation === 'sessions.send' || operation === 'sessions.steer' ? [told, succeeded(told.answer)] : told
     }
   }
-}
-
-/** Die Dateien einer Bibliothek mit einem Workflow und dem Produktmodell, wie die App sie schreibt. */
-async function projectFiles(): Promise<Record<string, string>> {
-  const files = memoryFiles({})
-  const root = absolutePath('/projekt')
-  const library = createWorkflowLibrary(files, root)
-  const trigger = { trigger: { kind: 'event', event: 'ticket.moved', where: { to: 'done' } } }
-  const draft = done(await library.create({ file: `${SECRET_NAME}.bpmn`, definition: workflow(SECRET_NAME, trigger) }))
-  done(await library.publish({ file: draft.file, revision: draft.revision, version: '1' }))
-  const model = createEcsModel(files, { activeRule: () => undefined, selectRule: () => ({ ok: true }) as never })
-  await model.setGap(root, { expected: null, gap: 20 })
-  return Object.fromEntries([...files.contents()].map(([path, data]) => [path, new TextDecoder().decode(data)]))
-}
-
-/** Der Stand des Produktmodells, wie ihn der Besitzer liest; die Änderung braucht ihn. */
-async function modelStand({ environment, files }: DataFolderWorld) {
-  const { dataFolder: _rule, ...raw } = files
-  const read = await createEcsModel(raw, {
-    activeRule: () => undefined,
-    selectRule: () => ({ ok: true }) as never
-  }).read(environment)
-  return 'reason' in read ? null : read.expected
 }
 
 /** Eine Operation, die feste Orte der Umgebung liest oder schreibt. */
@@ -284,7 +264,6 @@ const byPlace = (operation: string, input: object = {}, stored?: Readonly<Record
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 32)
 export const record = 'value' in recorded ? recorded.value : ''
-const example = (id: string): unknown => catalogue(id).example ?? {}
 
 /** Je Operation des Kerns ihre Angabe; mehrere Arten (`kind`, `scope`) bekommen je eine Zeile `<id>#<art>`. */
 export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
@@ -301,7 +280,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'ecs.inspect': byPlace('ecs.inspect', { id: 'studio:model' }),
   'ecs.edit': byPlace('ecs.edit', { version: 1, expected: { revision: 1, version: '' }, gap: 30 }),
   'ecs.simulate': none({ top: 95, second: 64, keyed: true }),
-  'ecs.explain': none(example('ecs.explain')),
+  'ecs.explain': none(catalogue('ecs.explain').example ?? {}),
   'ecs.replay': none({ record }),
   'autopilots.events': none(),
   'autopilots.list': byPlace('autopilots.list'),
@@ -311,6 +290,18 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     trigger: { event: 'ticket.moved', where: { to: 'done' } }
   }),
   'autopilots.withdraw': none({ proposal: 'gibt-es-nicht' }),
+  'chat.rename': none({ name: 'Projektleitung' }),
+  'chat.branch': none({ task: 'Export bauen' }),
+  // Der Handler reicht den Pfad nur weiter; die Regel prüft `event-wakes.test.ts`.
+  'chat.subscribe': { files: 'own' },
+  'chat.subscriptions': none(),
+  'chat.unsubscribe': none(),
+  'chat.schedule': none({ minutes: 30, reason: 'Nachsehen' }),
+  'chat.scheduled': none(),
+  'chat.unschedule': none(),
+  'chat.request-pages': none(),
+  // Der Handler reicht die Kennung nur weiter; die Regel prüft `link-places.test.ts`.
+  'chat.links': none(),
   'board.watch-config': byPlace(
     'board.watch-config',
     {},
@@ -329,6 +320,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
   'core.status': none(),
+  ...{ 'core.start-recording': none(), 'core.stop-recording': none(), 'core.recording': none() },
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
   'sessions.send': byName('sessions.send', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
@@ -352,25 +344,29 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
-  'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
+  ...FEEDBACK_ROWS,
   ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
-export const ANSWERED = ['not-found', 'missing', 'no-previous-view', 'not-loaded', 'unknown-client', 'no-request']
+export const ANSWERED = [
+  'gone',
+  'not-found',
+  'missing',
+  'no-previous-view',
+  'not-loaded',
+  'unknown-client',
+  'no-request',
+  'no-own-chat',
+  'unavailable'
+]
 
 const window = fakePage(1)
 const host = fakeConnection('extension-host-1', 'extension-host')
 
 const extension = 'probe'
-
-/** Eine Einstellung im Projektordner, mit einer Vorgabe, die nichts verrät, und eine für alle Ordner im Profil. */
-const WERT = {
-  wert: { kind: 'text', scope: 'folder', default: '', title: 'wert' },
-  zahl: { kind: 'number', scope: 'app', default: 0, title: 'zahl' }
-} as const
 
 /** Die Routen der API v1 über Dateien der Welt; Board, Vorlagen und Git lesen wie im Zusammenbau. */
 export function extensionApiOver(world: GateWorld, more: Partial<ExtensionApiParts> = {}) {
@@ -389,7 +385,7 @@ export function extensionApiOver(world: GateWorld, more: Partial<ExtensionApiPar
     git: { state: async () => ({ reason: 'failed' }) },
     commands: { run: vi.fn() },
     extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
-    settings: extensionSettingsParts([{ id: extension, settings: WERT }], { files }),
+    settings: extensionSettingsParts([{ id: extension, settings: PROBE_SETTINGS }], { files }),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
     ...more
   }

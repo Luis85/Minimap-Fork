@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Chatbaum: umhängen, zuklappen, Karte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<style>
+/* Farben und Maße der Handyseite (src/renderer/src/styles/tokens.css, SessionRow.vue, MapNode.vue), Stand 27.12.2026. */
+:root {
+  color-scheme: dark;
+  --base: #111419; --surface: #1a1f27; --hover: #242c36; --line: #2b333e; --edge: #45536b; --text: #ebeff5; --high: #fff;
+  --muted: #a4afbf; --accent: #b7ceff; --selected: #23344e; --amber: #f0bf78; --green: #83d6af; --blue: #a2bfff; --red: #ffa9ac;
+  --primary: #c3d6ff; --on-primary: #17233a;
+}
+:root.hell {
+  color-scheme: light;
+  --base: #f6f8fb; --surface: #fff; --hover: #e4e9f1; --line: #d5dce6; --edge: #7e899a; --text: #1a1f27; --high: #0c0f13;
+  --muted: #53606f; --accent: #355484; --selected: #dfe9ff; --amber: #7d5200; --green: #1f6b48; --blue: #2d549c; --red: #a3262c;
+  --primary: #355484; --on-primary: #fff;
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; color: var(--text); background: var(--base); font: 15px/1.4 Inter, system-ui, -apple-system, sans-serif; overflow-wrap: anywhere; }
+button, input, textarea, select { margin: 0; color: inherit; font: inherit; }
+button { padding: 0; text-align: left; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+svg.i { display: block; flex: none; width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+#app { display: flex; flex-direction: column; max-width: 560px; height: 100dvh; margin: 0 auto; }
+/* Nicht Teil der App. */
+#proto { display: flex; flex: none; gap: 6px; padding: 4px 12px; border-bottom: 1px dashed var(--edge); }
+#proto button { flex: 1; min-height: 44px; color: var(--muted); font-size: 13px; text-align: center; }
+#view { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+header { display: flex; flex: none; gap: 4px; align-items: center; min-height: 56px; padding: 6px 8px; }
+header.root { padding-left: 16px; }
+header div { flex: 1; }
+h1 { margin: 0; overflow: hidden; color: var(--high); font-size: 18px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+header p { margin: 0; color: var(--muted); font-size: 14px; }
+.icon { display: grid; flex: none; place-items: center; min-width: 44px; height: 44px; border-radius: 10px; }
+.icon[aria-pressed='true'] { color: var(--accent); background: var(--selected); }
+.scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- Liste ---------- */
+.rows { padding: 0 8px 120px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tree { margin-bottom: 6px; }
+.row { position: relative; display: flex; align-items: center; border-radius: 9px; }
+.row .rail { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.open { flex: 1; min-height: 56px; padding: 8px 4px 8px 12px; border-radius: 9px; }
+.open b { display: -webkit-box; overflow: hidden; font-weight: 600; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; margin-top: 2px; color: var(--muted); font-size: 14px; }
+.meta svg.i { width: 14px; height: 14px; }
+.meta > span { display: inline-flex; gap: 4px; align-items: center; }
+.state { font-weight: 600; white-space: nowrap; }
+.needs { color: var(--amber); } .run { color: var(--blue); } .free { color: var(--green); } .ended, .archived { color: var(--muted); }
+.fold { display: flex; flex-wrap: wrap; align-items: center; margin-left: 12px; }
+.fold button { display: flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 10px 0 0; color: var(--muted); font-size: 14px; }
+.fold button.needs { color: var(--amber); font-weight: 600; }
+.lifted { visibility: hidden; }
+.moving .row, .moving .fold { transition: transform 0.18s ease-out; }
+.into > .open { background: var(--selected); box-shadow: inset 0 0 0 2px var(--accent); }
+#slot { position: absolute; right: 8px; border: 1px dashed var(--accent); border-radius: 12px; opacity: 0.7; pointer-events: none; transition: top 0.18s ease-out, left 0.18s ease-out; }
+#ghost { position: fixed; z-index: 5; pointer-events: none; transition: margin-left 0.15s; }
+#ghost .row { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--accent), 0 10px 28px rgb(0 0 0 / 60%); }
+#ghost.in { margin-left: 22px; }
+#ghost.in .row { margin-right: 22px; }
+#ghost.in #hint { right: 34px; }
+#hint { position: absolute; z-index: 1; right: 12px; bottom: calc(100% - 11px); padding: 0 10px; color: var(--on-primary); font-size: 13px; font-weight: 600; line-height: 22px; background: var(--primary); border-radius: 99px; }
+@media (prefers-reduced-motion: reduce) { .moving .row, .moving .fold, #slot, #ghost { transition: none; } }
+
+/* ---------- Karte ---------- */
+.area { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.map { position: relative; margin: 16px 16px 90px; }
+.map > svg { position: absolute; top: 0; left: 0; overflow: visible; fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.map path.here { stroke: var(--accent); stroke-width: 2.5; }
+.map path.shared { stroke-dasharray: 4 4; }
+.node { position: absolute; display: flex; flex-direction: column; gap: 4px; width: 168px; height: 112px; padding: 8px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; }
+.node b { display: -webkit-box; overflow: hidden; color: var(--high); font-size: 14px; font-weight: 600; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.node small { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.node .state { margin-top: auto; font-size: 12px; }
+.node.gone { background: var(--base); border-style: dashed; }
+.node.gone b { color: var(--muted); }
+.node[aria-current] { border-color: var(--accent); border-style: solid; background: var(--selected); }
+.item { position: absolute; display: flex; gap: 8px; align-items: center; width: 152px; height: 44px; padding: 0 8px; font-size: 12px; line-height: 1.2; background: var(--base); border: 1px solid var(--edge); border-radius: 22px; }
+.item svg.i { width: 16px; height: 16px; color: var(--muted); }
+.item span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.item em { display: block; color: var(--muted); font-style: normal; }
+.item[aria-pressed='true'] { background: var(--selected); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.item[aria-pressed='true'] svg.i { color: var(--accent); }
+
+/* ---------- Eingabefeld ---------- */
+.dock { flex: none; padding: 4px 12px max(6px, env(safe-area-inset-bottom)); }
+.to { margin: 0 6px 4px; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.to b { color: var(--text); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 6px; }
+.chips button { display: flex; gap: 6px; align-items: center; max-width: 100%; min-height: 36px; padding: 0 10px; font-size: 13px; background: var(--selected); border-radius: 18px; }
+.chips svg.i { width: 14px; height: 14px; }
+.field { display: flex; align-items: center; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 27px; }
+.field input { flex: 1; height: 44px; padding: 0 12px; font-size: 16px; background: none; border: 0; outline: none; }
+.field .icon { border-radius: 22px; }
+.field .icon small { font-size: 12px; }
+.count { display: flex; gap: 3px; align-items: center; padding: 0 6px; }
+.go { width: 44px; color: var(--on-primary); background: var(--primary); }
+.plain { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 52px; color: var(--muted); }
+
+/* ---------- Chat, Blätter, Knöpfe ---------- */
+.talk { padding: 4px 16px 24px; }
+.from { display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--accent); font-size: 14px; }
+.me { width: fit-content; max-width: 85%; margin: 10px 0 14px auto; padding: 9px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.btn { display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; font-weight: 600; border: 1px solid var(--edge); border-radius: 10px; }
+.btn.main { color: var(--on-primary); background: var(--primary); border-color: transparent; }
+.btn.wide { width: 100%; }
+#shade { position: fixed; z-index: 6; inset: 0; background: rgb(0 0 0 / 55%); }
+#sheet { position: fixed; z-index: 7; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; max-width: 560px; max-height: 88dvh; margin: 0 auto; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-radius: 18px 18px 0 0; }
+#sheet.full { top: 0; max-height: none; border-radius: 0; }
+#sheet > div { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+#sheet h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+.act { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 50px; padding: 6px 0; border-top: 1px solid var(--line); }
+.act svg.i { color: var(--muted); }
+.act small { display: block; color: var(--muted); font-size: 13px; }
+.act[disabled] { color: var(--muted); cursor: default; }
+label.f { display: block; margin-top: 14px; color: var(--muted); font-size: 14px; }
+label.f input, label.f textarea, label.f select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 10px 12px; color: var(--text); font-size: 16px; line-height: 1.4; background: var(--base); border: 1px solid var(--edge); border-radius: 10px; }
+label.f textarea { min-height: 170px; resize: none; }
+label.c { display: flex; gap: 12px; align-items: center; min-height: 46px; border-top: 1px solid var(--line); }
+label.c input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+label.c small { display: block; color: var(--amber); }
+.note { color: var(--muted); font-size: 14px; }
+#toast { position: fixed; z-index: 8; right: 12px; bottom: 84px; left: 12px; display: flex; gap: 10px; align-items: center; max-width: 536px; margin: 0 auto; padding: 4px 6px 4px 14px; color: var(--text); background: var(--hover); border: 1px solid var(--edge); border-radius: 12px; }
+#toast span { flex: 1; padding: 8px 0; font-size: 14px; }
+#toast button { flex: none; min-height: 44px; padding: 0 12px; color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="proto" role="group" aria-label="Prototyp"><button data-p="big"></button><button data-p="light"></button><button data-p="reset">Neu beginnen</button></div>
+  <main id="view"></main>
+</div>
+<div id="ghost" hidden></div>
+<div id="shade" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" hidden></section>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict'
+/* Clickdummy zu remote-control/281, 286, 248, 309 und 249. Alles erfunden, nichts wird gespeichert oder gesendet. */
+
+// ---------- Beispiel ----------
+/** `origin`: woraus der Chat entstand. `up`: wohin ihn jemand hängte; fehlt es, steht er bei seinem Ursprung. */
+const chat = (id, title, state, age, gist, origin = null, more = {}) => ({ id, title, state, age, gist, origin, links: [], ...more })
+const LINKS = {
+  p212: { kind: 'pr', name: '#212 Archivsuche', on: '' },
+  p219: { kind: 'pr', name: '#219 Trefferliste', on: 'auf #212' },
+  t14: { kind: 'ticket', name: 'suche/14 Treffer gruppieren', on: '' },
+  p230: { kind: 'pr', name: '#230 Rechnung als PDF', on: '' }
+}
+function sample(big) {
+  const all = [
+    chat('leitung', 'Projektleitung Nordlicht', 'free', '4 Min.', 'Als Nächstes kommt die Suche, danach die Rechnungen.'),
+    chat('suche', 'Suche im Archiv schneller machen', 'run', 'jetzt', 'Der neue Index ist gebaut, ich messe gerade.', null, { links: ['p212', 't14'] }),
+    chat('index', 'Welcher Index passt?', 'free', '20 Min.', 'Ein Trigramm-Index reicht für diese Datenmenge.', 'suche'),
+    chat('mess', 'Messung mit großen Archiven', 'needs', '2 Min.', 'Darf ich das Archiv von 2019 mitmessen?', 'index'),
+    chat('mess2', 'Messung wiederholen', 'free', '1 Std.', 'Drei Läufe, die Werte schwanken um 4 Prozent.', 'mess'),
+    chat('treffer', 'Trefferliste übersichtlicher', 'free', '35 Min.', 'Treffer stehen jetzt nach Jahr zusammen.', 'suche', { links: ['p219', 't14'] }),
+    chat('alt', 'Erster Versuch mit Volltext', 'archived', '3 Tage', 'Zu langsam, wir nehmen einen anderen Weg.', 'suche'),
+    chat('leer', 'Was steht bei null Treffern?', 'ended', 'gestern', 'Ein Vorschlag und der Weg zurück.', 'treffer'),
+    chat('rechnung', 'Rechnungen als PDF', 'free', '2 Std.', 'Die Vorlage ist fertig, es fehlt das Logo.', null, { links: ['p230'] }),
+    chat('logo', 'Logo in Druckqualität', 'free', '2 Std.', 'Die SVG-Fassung ist scharf genug.', 'rechnung'),
+    chat('impressum', 'Tippfehler im Impressum', 'free', 'gestern', 'Behoben und veröffentlicht.')
+  ]
+  if (big) {
+    const words = ['Texte prüfen', 'Hinweis bei langsamer Verbindung und sehr alten Geräten', 'Farben vergleichen', 'Test ergänzen', 'Zweite Meinung']
+    for (let n = 1; n <= 19; n++) {
+      const origin = n % 5 === 1 ? null : n % 5 === 2 || n % 5 === 4 ? `x${n - (n % 5) + 1}` : `x${n - 1}`
+      all.push(chat(`x${n}`, `${words[n % 5]} ${n}`, n === 8 ? 'needs' : 'free', `${n} Std.`, 'Erledigt, nichts offen.', origin))
+    }
+  }
+  return all
+}
+const S = { big: false, light: matchMedia('(prefers-color-scheme: light)').matches, links: true }
+function reset() {
+  Object.assign(S, { chats: sample(S.big), folded: new Set(), view: 'list', id: 'suche', sel: 'suche', ctx: {}, texts: {}, prs: {}, undo: null })
+}
+reset()
+
+// ---------- Baum ----------
+const byId = (id) => S.chats.find((c) => c.id === id)
+const above = (c) => (c.up !== undefined ? c.up : c.origin)
+/** Der nächste Chat darüber, den die Liste zeigt: Archiviertes steht nur auf der Karte. */
+function shownAbove(c) {
+  let id = above(c)
+  while (id && byId(id).state === 'archived') id = above(byId(id))
+  return id
+}
+const listed = () => S.chats.filter((c) => c.state !== 'archived')
+const kids = (id) => listed().filter((c) => shownAbove(c) === id)
+const under = (id) => kids(id).flatMap((c) => [c, ...under(c.id)])
+const allUnder = (id) => S.chats.filter((c) => above(c) === id).flatMap((c) => [c, ...allUnder(c.id)])
+const isBelow = (c, id) => { for (let at = above(c); at; at = above(byId(at))) if (at === id) return true; return false }
+const rootOf = (c) => (above(c) ? rootOf(byId(above(c))) : c)
+const byHand = (c) => c.up !== undefined
+const chats = (n) => `${n} ${n === 1 ? 'Chat' : 'Chats'}`
+
+/** Hängt um; alles darunter geht von selbst mit. `before`: steht danach vor diesem, sonst als Letzter. */
+function move(id, to, before, text) {
+  const c = byId(id)
+  const was = { chats: S.chats.map((one) => ({ ...one })), folded: new Set(S.folded) }
+  if (to !== shownAbove(c)) {
+    if (to === c.origin) delete c.up
+    else c.up = to
+  }
+  S.folded.delete(to)
+  const rest = S.chats.filter((one) => one !== c)
+  const at = before ? rest.findIndex((one) => one.id === before) : rest.length
+  S.chats = rest.toSpliced(at, 0, c)
+  S.undo = was
+  draw()
+  toast(text, true)
+}
+const withKids = (c) => `„${c.title}“${allUnder(c.id).length ? ` mit ${chats(allUnder(c.id).length)} darunter` : ''}`
+
+// ---------- Bausteine ----------
+const ICONS = {
+  back: '<path d="m12 19-7-7 7-7M19 12H5"/>', dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  map: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/>',
+  pr: '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7M6 9v12"/>', ticket: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', send: '<path d="M12 19V5M5 12l7-7 7 7"/>', down: '<path d="m6 9 6 6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', up: '<path d="m18 15-6-6-6 6"/>',
+  into: '<path d="m15 10 5 5-5 5"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>', out: '<path d="m9 14-5-5 5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', split: '<path d="M16 3h5v5M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.2-2.9L3 3M15 9l6-6"/>', hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.500V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-6-2.300L2.400 16a2 2 0 0 1 2.800-2.800L7 15"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>', link: '<path d="M10 13a5 5 0 0 0 7.500.5l3-3a5 5 0 0 0-7-7l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'
+}
+function icon(name) {
+  const box = document.createElement('div')
+  box.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`
+  return box.firstChild
+}
+/** `el('button.icon', { onclick }, …Kinder)` */
+function el(tag, props = {}, ...children) {
+  const [name, ...classes] = tag.split('.')
+  const node = document.createElement(name)
+  node.className = classes.join(' ')
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value)
+    else if (key === 'css') Object.assign(node.style, value)
+    else if (key === 'value') node.value = value
+    else node.setAttribute(key, value === true ? '' : value)
+  }
+  node.append(...children.flat().filter((one) => one !== null && one !== undefined && one !== false))
+  return node
+}
+const $ = (query) => document.querySelector(query)
+const STATE = { needs: 'braucht dich', run: 'arbeitet', free: 'frei', ended: 'Beendet', archived: 'Archiviert' }
+const state = ({ state: s }) => el(`span.state.${s}`, {}, STATE[s])
+const px = (n) => `${n}px`
+
+let toastTimer
+function toast(text, undo) {
+  clearTimeout(toastTimer)
+  $('#toast').replaceChildren(el('span', {}, text), ...(undo ? [el('button', { onclick: takeBack }, 'Rückgängig')] : []))
+  $('#toast').hidden = false
+  toastTimer = setTimeout(() => ($('#toast').hidden = true), undo ? 9000 : 4000)
+}
+function takeBack() {
+  if (S.undo) Object.assign(S, S.undo, { undo: null })
+  draw()
+  toast('Rückgängig gemacht')
+}
+
+// ---------- Blätter ----------
+function sheet(title, body, full) {
+  const close = el('button.icon', { 'aria-label': 'Schließen', onclick: closeSheet }, icon('x'))
+  $('#sheet').className = full ? 'full' : ''
+  $('#sheet').replaceChildren(el('header.root', {}, el('div', {}, el('h2', {}, title)), close), el('div', {}, ...body))
+  $('#toast').hidden = true
+  $('#sheet').hidden = $('#shade').hidden = false
+  close.focus({ preventScroll: true })
+}
+function closeSheet() { $('#sheet').hidden = $('#shade').hidden = true }
+$('#shade').addEventListener('click', closeSheet)
+document.addEventListener('keydown', ({ key }) => key === 'Escape' && closeSheet())
+const act = (name, label, run, hint) =>
+  el('button.act', { onclick: () => { closeSheet(); run() } }, icon(name), el('span', {}, label, hint && el('small', {}, hint)))
+
+function menu(c) {
+  const parent = shownAbove(c)
+  const origin = c.origin && byId(c.origin)
+  const folded = S.folded.has(c.id)
+  sheet(c.title, [
+    under(c.id).length && act(folded ? 'down' : 'up', folded ? 'Aufklappen' : 'Zuklappen', () => fold(c.id)),
+    act('into', 'Unterordnen …', () => pick(c)),
+    parent && act('out', 'Lösen', () => move(c.id, null, undefined, `${withKids(c)} steht für sich`), 'Steht danach für sich'),
+    byHand(c) && origin && act('split', 'An den Ursprung zurück', () => home(c), `Unter „${origin.title}“`),
+    act('info', 'Mehr zum Chat', () => about(c))
+  ])
+}
+function home(c) {
+  const was = { chats: S.chats.map((one) => ({ ...one })) }
+  delete c.up
+  // Hing sein Ursprung inzwischen unter ihm, stünde er unter sich selbst.
+  if (isLoop(c)) { Object.assign(S, was); return toast('Geht nicht: Sein Ursprung steht jetzt unter ihm') }
+  S.undo = was
+  draw()
+  toast(`${withKids(c)} steht wieder beim Ursprung`, true)
+}
+function isLoop(c) {
+  const seen = new Set()
+  for (let at = c.id; at; at = above(byId(at))) { if (seen.has(at)) return true; seen.add(at) }
+  return false
+}
+function pick(c) {
+  const line = (one, depth) => {
+    const own = one === c || isBelow(one, c.id)
+    const now = shownAbove(c) === one.id
+    const why = own ? (one === c ? 'Dieser Chat selbst' : 'Sein eigener Zweig') : now ? 'Hier steht er schon' : ''
+    const row = el('button.act', { disabled: own || now, css: { paddingLeft: px(Math.min(depth, 4) * 14) }, onclick: () => { closeSheet(); move(c.id, one.id, undefined, `${withKids(c)} steht unter „${one.title}“`) } }, el('span', {}, one.title, why && el('small', {}, why)))
+    return [row, ...kids(one.id).flatMap((kid) => line(kid, depth + 1))]
+  }
+  sheet('Unterordnen unter', [el('p.note', {}, withKids(c)), ...kids(null).flatMap((one) => line(one, 0))])
+}
+function about(c) {
+  const parent = above(c) && byId(above(c))
+  const fact = (name, text, hint) => el('div.act', {}, el('span', {}, el('small', {}, name), text, hint && el('small', {}, hint)))
+  sheet('Mehr zum Chat', [
+    fact('Chat', c.title),
+    fact('Entstanden aus', c.origin ? byId(c.origin).title : 'Selbst begonnen', c.origin && 'Kennt das Gespräch bis dahin'),
+    fact('Steht unter', parent ? parent.title : 'Keinem, er steht für sich', byHand(c) ? 'Von Hand geordnet. Am Gespräch ändert das nichts.' : ''),
+    c.links.length && fact('Verknüpft mit', c.links.map((id) => LINKS[id].name).join(', '))
+  ])
+}
+function fold(id) {
+  if (!S.folded.delete(id)) S.folded.add(id)
+  draw()
+}
+
+// ---------- Liste ----------
+const STEP = 16
+const indent = (depth) => Math.min(depth, 4) * STEP
+function rowOf(c, depth) {
+  const parent = shownAbove(c)
+  const placed = byHand(c) && parent
+  const pulls = c.links.filter((id) => LINKS[id].kind === 'pr').map((id) => LINKS[id].name.split(' ')[0])
+  return el('div.row', { 'data-id': c.id, css: { paddingLeft: px(indent(depth)) } },
+    ...Array.from({ length: Math.min(depth, 4) }, (_, at) => el('i.rail', { css: { left: px(at * STEP + 9) } })),
+    el('button.open', { onclick: () => go('chat', c.id) },
+      el('b', {}, c.title),
+      el('span.meta', {}, state(c), el('span', {}, c.age), pulls.length > 0 && el('span', {}, pulls.join(', ')),
+        depth > 4 && el('span', {}, `Ebene ${depth + 1}`),
+        placed && el('span', {}, icon('hand'), 'eingeordnet'),
+        parent && !placed && el('span.sr', {}, `Zweig von ${byId(parent).title}`))),
+    !depth && allUnder(c.id).length > 0 && el('button.icon.count', { 'aria-label': `Mindmap, ${chats(allUnder(c.id).length + 1)}`, onclick: () => go('map', c.id) }, icon('map'), String(allUnder(c.id).length)),
+    el('button.icon', { 'aria-label': `Mehr zu ${c.title}`, onclick: () => menu(c) }, icon('dots')))
+}
+function foldLine(c, depth) {
+  const hidden = under(c.id)
+  const asks = hidden.filter((one) => one.state === 'needs')
+  return el('div.fold', { css: { paddingLeft: px(indent(depth)) } },
+    el('button', { 'aria-expanded': 'false', onclick: () => fold(c.id) }, icon('right'), `${chats(hidden.length)} zugeklappt`),
+    asks[0] && el('button.needs', { onclick: () => go('chat', asks[0].id) }, asks.length > 1 ? `${asks.length} brauchen dich` : `„${asks[0].title}“ braucht dich`))
+}
+function branch(c, depth) {
+  const inner = kids(c.id)
+  if (!inner.length) return [rowOf(c, depth)]
+  if (S.folded.has(c.id)) return [rowOf(c, depth), foldLine(c, depth)]
+  return [rowOf(c, depth), ...inner.flatMap((kid) => branch(kid, depth + 1))]
+}
+function listView() {
+  const asks = listed().filter((c) => c.state === 'needs').length
+  return [
+    el('header.root', {}, el('div', {}, el('h1', {}, 'Chats'), el('p', {}, `Nordlicht · ${chats(listed().length)} · ${asks} ${asks === 1 ? 'braucht' : 'brauchen'} dich`))),
+    el('div.scroll', { id: 'scroll' }, el('div.rows', { id: 'rows' }, ...kids(null).map((c) => el('div.tree', {}, ...branch(c, 0)))))
+  ]
+}
+
+// ---------- Ziehen ----------
+/* Die Geste aus dem Clickdummy des Backlogs (318): Immer ist genau eine Lücke offen, in die die Karte fällt. Wer über der
+   Mitte einer Zeile kurz stillhält, ordnet unter. Gerechnet wird mit den Plätzen beim Anheben, nie mit den rutschenden Zeilen. */
+const PRESS = 450, STILL = 8, CALM = 10, DWELL = 500, RIM = 64, FAST = 11, TREE = 6
+let press, drag, spent = false
+const rowAt = (id) => $(`.row[data-id="${id}"]`)
+document.addEventListener('pointerdown', (event) => {
+  if (press || drag) return cancel()
+  spent = false
+  const open = event.target.closest?.('.open')
+  if (!open || !event.isPrimary || event.button) return
+  const id = open.parentElement.dataset.id
+  const { pointerId, clientX: x, clientY: y } = event
+  press = { pointerId, x, y, timer: setTimeout(() => { press = undefined; spent = true; lift(id, pointerId, y) }, PRESS) }
+})
+document.addEventListener('pointermove', (event) => {
+  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > STILL) release()
+  if (drag?.pointer === event.pointerId) { drag.y = event.clientY; drag.moved ||= Math.abs(drag.y - drag.from) > STILL }
+})
+// Von Anfang an angemeldet: Einen späteren Zuhörer fragt iOS nicht mehr, bevor es rollt.
+document.addEventListener('touchmove', (event) => { if (drag && event.cancelable) event.preventDefault() }, { passive: false })
+document.addEventListener('pointerup', () => { release(); if (drag) drop() })
+document.addEventListener('pointercancel', cancel)
+document.addEventListener('visibilitychange', cancel)
+document.addEventListener('contextmenu', (event) => { if (press || drag || spent) event.preventDefault() })
+document.addEventListener('click', (event) => { if (!spent) return; spent = false; event.preventDefault(); event.stopPropagation() }, true)
+function release() { clearTimeout(press?.timer); press = undefined }
+function lift(id, pointer, y) {
+  $('#toast').hidden = true
+  const c = byId(id), row = rowAt(id), box = row.getBoundingClientRect(), list = $('#scroll'), more = allUnder(id).length
+  const zero = list.getBoundingClientRect().top - list.scrollTop
+  const gone = new Set([id, ...under(id).map((one) => one.id)])
+  const rows = []
+  let end = $('#rows .row').getBoundingClientRect().top - zero
+  let home = 0
+  for (const one of document.querySelectorAll('#rows .row')) {
+    // Die Zeile „n Chats zugeklappt“ gehört zu dem Chat darüber.
+    const parts = one.nextElementSibling?.matches('.fold') ? [one, one.nextElementSibling] : [one]
+    if (gone.has(one.dataset.id)) {
+      if (one === row) home = rows.length
+      for (const part of parts) part.classList.add('lifted')
+      continue
+    }
+    const depth = depthOf(one.dataset.id)
+    if (rows.length && !depth) end += TREE
+    const height = parts.reduce((sum, part) => sum + part.offsetHeight, 0)
+    rows.push({ id: one.dataset.id, row: one, parts, depth, top: end, height, was: one.getBoundingClientRect().top - zero })
+    end += height
+  }
+  const pad = parseFloat(row.style.paddingLeft)
+  const card = row.cloneNode(true)
+  card.classList.remove('lifted')
+  card.removeAttribute('data-id')
+  card.style.paddingLeft = 0
+  card.querySelectorAll('.rail').forEach((rail) => rail.remove())
+  if (more) card.querySelector('.meta').append(el('span', {}, `+ ${more} darunter`))
+  const ghost = $('#ghost')
+  Object.assign(ghost.style, { left: px(box.left + pad), width: px(box.width - pad) })
+  ghost.replaceChildren(el('div', { id: 'hint', hidden: true }), card)
+  ghost.hidden = false
+  const slot = el('div', { id: 'slot', css: { height: px(box.height - 6) } })
+  list.append(slot)
+  const next = kids(shownAbove(c)).filter((one) => !gone.has(one.id) || one === c)
+  drag = { id, pointer, y, from: y, moved: false, grip: y - box.top, size: box.height, rows, end, slot, home: { gap: home, to: shownAbove(c), before: next[next.indexOf(c) + 1]?.id } }
+  tick()
+  // Erst nach dem ersten Aufrücken: Beim Anheben selbst soll nichts zucken.
+  void list.offsetHeight
+  list.classList.add('moving')
+}
+function end() {
+  cancelAnimationFrame(drag?.frame)
+  drag = undefined
+  $('#ghost').hidden = true
+  $('#ghost').replaceChildren()
+  draw()
+}
+function cancel() { release(); if (drag) end() }
+function drop() {
+  const { id, plan, home } = drag
+  end()
+  if (plan.to === home.to && plan.before === home.before) return
+  const c = byId(id)
+  move(id, plan.to, plan.before, plan.to === home.to ? `${withKids(c)} verschoben` : plan.to ? `${withKids(c)} steht unter „${byId(plan.to).title}“` : `${withKids(c)} steht für sich`)
+}
+/** Was Loslassen gerade täte; `top` ist die Oberkante der Karte in der Liste. */
+function planAt(top, now) {
+  const { rows, end: last, home, id } = drag
+  if (!drag.moved) return home
+  const over = rows.findIndex((one) => top >= one.top && top < one.top + one.height)
+  const part = over < 0 ? 0 : (top - rows[over].top) / rows[over].height
+  if (drag.into !== over || part <= 0.12 || part >= 0.88) {
+    drag.into = undefined
+    if (part > 0.25 && part < 0.75) {
+      if (drag.aim !== over || Math.abs(drag.y - drag.calm) > CALM) Object.assign(drag, { aim: over, calm: drag.y, since: now })
+      if (now - drag.since >= DWELL) drag.into = over
+    } else drag.aim = undefined
+  }
+  if (drag.into !== undefined) {
+    const to = rows[over].id
+    return { gap: over + 1, into: true, to, before: kids(to).find((one) => one.id !== id)?.id }
+  }
+  const edges = [...rows.map((one) => one.top), last]
+  const gap = edges.reduce((best, edge, at) => (Math.abs(edge - top) < Math.abs(edges[best] - top) ? at : best), 0)
+  // Zurück am alten Platz bleibt er auf seiner Ebene; erst deutlich darunter rückt er heraus.
+  if (gap === home.gap && top < edges[gap] + 2 * CALM) return home
+  const prev = rows[gap - 1], next = rows[gap]
+  // Zwischen zwei Ebenen entscheidet, von welcher Seite die Karte kommt.
+  if (prev && prev.depth > (next?.depth ?? 0) && top < edges[gap]) return { gap, to: shownAbove(byId(prev.id)) }
+  return next ? { gap, to: shownAbove(byId(next.id)), before: next.id } : { gap, to: null }
+}
+const depthOf = (id) => (id ? depthOf(shownAbove(byId(id))) + 1 : -1)
+function tick(now = performance.now()) {
+  if (!drag) return
+  const list = $('#scroll'), box = list.getBoundingClientRect()
+  const { y, rows, size, slot, home } = drag
+  const push = y < box.top + RIM ? (y - box.top - RIM) / RIM : y > box.bottom - RIM ? (y - box.bottom + RIM) / RIM : 0
+  if (drag.moved) list.scrollTop += Math.max(-1, Math.min(1, push)) * FAST
+  const plan = (drag.plan = planAt(y - drag.grip - box.top + list.scrollTop, now))
+  rows.forEach((one, at) => {
+    for (const part of one.parts) part.style.transform = `translateY(${one.top - one.was + (at >= plan.gap ? size : 0)}px)`
+    one.row.classList.toggle('into', at === drag.into)
+  })
+  slot.style.top = px((rows[plan.gap]?.top ?? drag.end) + 3)
+  slot.style.left = px(8 + indent(depthOf(plan.to) + 1))
+  const hint = $('#hint')
+  hint.hidden = plan.to === home.to
+  hint.textContent = plan.to ? 'Unterordnen' : 'Herauslösen'
+  $('#ghost').className = drag.into === undefined ? '' : 'in'
+  $('#ghost').style.top = px(y - drag.grip)
+  drag.frame = requestAnimationFrame(tick)
+}
+
+// ---------- Karte ----------
+const NODE = { w: 168, h: 112 }, ITEM = 44, GAP = 34, SPACE = 14
+function layout(root) {
+  const places = new Map(), items = new Map(), lines = []
+  const inner = (id) => S.chats.filter((c) => above(c) === id)
+  // Ein Ziel steht einmal da, beim ersten Chat, der es nennt.
+  const own = new Map()
+  for (const c of [root, ...allUnder(root.id)]) for (const id of S.links ? c.links : []) if (!own.has(id)) own.set(id, c.id)
+  const mine = (c) => [...own].filter(([, at]) => at === c.id).map(([id]) => id)
+  const tall = (c) => NODE.h + mine(c).length * (ITEM + 6)
+  const span = (c) => Math.max(tall(c), inner(c.id).reduce((sum, one) => sum + span(one) + SPACE, -SPACE))
+  function put(c, column, top) {
+    const height = span(c), x = column * (NODE.w + GAP), y = top + (height - tall(c)) / 2
+    places.set(c.id, { x, y })
+    mine(c).forEach((id, at) => items.set(id, { x: x + 16, y: y + NODE.h + 6 + at * (ITEM + 6) }))
+    const below = inner(c.id)
+    let next = top + (height - below.reduce((sum, one) => sum + span(one) + SPACE, -SPACE)) / 2
+    for (const one of below) {
+      put(one, column + 1, next)
+      const to = places.get(one.id), y1 = y + NODE.h / 2, y2 = to.y + NODE.h / 2, x1 = x + NODE.w
+      lines.push({ from: c.id, to: one.id, d: `M${x1} ${y1}C${x1 + 20} ${y1} ${to.x - 20} ${y2} ${to.x} ${y2}` })
+      next += span(one) + SPACE
+    }
+  }
+  put(root, 0, 0)
+  for (const [id, at] of items) for (const [chatId, spot] of places) {
+    if (!byId(chatId).links.includes(id)) continue
+    if (own.get(id) === chatId) lines.push({ d: `M${spot.x + 8} ${spot.y + NODE.h - 8}V${at.y + ITEM / 2}H${at.x}` })
+    else lines.push({ shared: true, d: `M${at.x + 152} ${at.y + ITEM / 2}C${at.x + 180} ${at.y + ITEM / 2} ${spot.x - 26} ${spot.y + NODE.h - 14} ${spot.x} ${spot.y + NODE.h - 14}` })
+  }
+  const width = Math.max(...[...places.values()].map(({ x }) => x + NODE.w))
+  return { places, items, lines, width, height: span(root) }
+}
+function mapView() {
+  const root = rootOf(byId(S.sel))
+  const all = [root, ...allUnder(root.id)]
+  const { places, items, lines, width, height } = layout(root)
+  const path = new Set()
+  for (let at = S.sel; at; at = above(byId(at))) path.add(at)
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('width', width); svg.setAttribute('height', height); svg.setAttribute('aria-hidden', 'true')
+  for (const line of lines) {
+    const one = document.createElementNS(svg.namespaceURI, 'path')
+    one.setAttribute('d', line.d)
+    one.setAttribute('class', line.shared ? 'shared' : path.has(line.from) && path.has(line.to) ? 'here' : '')
+    svg.append(one)
+  }
+  const context = S.ctx[S.sel] ?? []
+  const nodes = all.map((c) => {
+    const { x, y } = places.get(c.id), gone = c.state === 'archived' || c.state === 'ended'
+    return el(`button.node${gone ? '.gone' : ''}`, { 'data-node': c.id, 'aria-current': c.id === S.sel ? 'true' : undefined, css: { left: px(x), top: px(y) }, onclick: () => (S.sel === c.id ? go('chat', c.id) : select(c.id)) },
+      el('b', {}, c.title), el('small', {}, c.gist), state(c))
+  })
+  const things = [...items].map(([id, { x, y }]) => {
+    const { kind, name, on } = LINKS[id]
+    return el('button.item', { 'data-item': id, 'aria-pressed': String(context.includes(id)), 'aria-label': `${name}${on ? `, baut ${on} auf` : ''}, als Kontext`, css: { left: px(x), top: px(y) }, onclick: () => attach(id) }, icon(kind), el('span', {}, name, on && el('em', {}, on)))
+  })
+  return [
+    el('header', {}, el('button.icon', { 'aria-label': 'Zurück', onclick: () => go('list') }, icon('back')),
+      el('div', {}, el('h1', {}, root.title), el('p', {}, chats(all.length))),
+      el('button.icon', { 'aria-label': 'Verknüpftes zeigen', 'aria-pressed': String(S.links), onclick: () => { S.links = !S.links; draw() } }, icon('link'))),
+    el('div.area', { id: 'area' }, el('div.map', { css: { width: px(width), height: px(height) } }, svg, ...nodes, ...things)),
+    dock(byId(S.sel), true)
+  ]
+}
+function select(id) { S.sel = id; draw() }
+/** Der Kontext gehört zu dem Chat, für den man ihn wählte. */
+function attach(id) {
+  const now = S.ctx[S.sel] ?? []
+  if (byId(S.sel).state === 'archived') return toast('Archivierte Chats sind nur zum Lesen')
+  S.ctx[S.sel] = now.includes(id) ? now.filter((one) => one !== id) : [...now, id]
+  draw()
+}
+function center() {
+  const area = $('#area'), node = $(`[data-node="${S.sel}"]`)
+  if (!area || !node) return
+  area.scrollLeft = node.offsetLeft + 100 - area.clientWidth / 2
+  area.scrollTop = node.offsetTop + 72 - area.clientHeight / 2
+}
+
+// ---------- Eingabefeld und Chat ----------
+function dock(c, onMap) {
+  if (c.state === 'archived') return el('div.dock', {}, el('div.plain', {}, el('span', {}, 'Archiviert, nur zum Lesen'), el('button.btn', { onclick: () => { c.state = 'ended'; draw(); toast(`„${c.title}“ ist wiederhergestellt`) } }, 'Wiederherstellen')))
+  const context = S.ctx[c.id] ?? []
+  const input = el('input', { value: S.texts[c.id] ?? '', placeholder: 'Nachricht', 'aria-label': `Nachricht an ${c.title}`, enterkeyhint: 'send', autocomplete: 'off', oninput: () => (S.texts[c.id] = input.value), onkeydown: ({ key }) => key === 'Enter' && send() })
+  function send() {
+    if (!input.value.trim()) return input.focus()
+    const what = context.map((id) => LINKS[id].name.split(' ')[0]).join(', ')
+    S.texts[c.id] = ''; S.ctx[c.id] = []
+    draw()
+    toast(`An „${c.title}“ gesendet${what ? `, mit ${what}` : ''}`)
+  }
+  const size = allUnder(rootOf(c).id).length + 1
+  return el('div.dock', {},
+    onMap && el('p.to', {}, 'An ', el('b', {}, c.title)),
+    context.length > 0 && el('div.chips', {}, ...context.map((id) => el('button', { 'aria-label': `${LINKS[id].name} entfernen`, onclick: () => { S.ctx[c.id] = context.filter((one) => one !== id); draw() } }, icon(LINKS[id].kind), LINKS[id].name, icon('x')))),
+    el('div.field', {}, input,
+      onMap ? el('button.icon', { 'aria-label': `Zum Chat ${c.title}`, onclick: () => go('chat', c.id) }, icon('chat')) : size > 1 && el('button.icon', { 'aria-label': `Mindmap, ${chats(size)}`, onclick: () => go('map', c.id) }, icon('map')),
+      !onMap && el('button.icon', { 'aria-label': 'PR erstellen', onclick: () => pullSheet(c) }, icon('pr')),
+      el('button.icon.go', { 'aria-label': 'Senden', onclick: send }, icon('send'))))
+}
+function chatView() {
+  const c = byId(S.id)
+  const origin = c.origin && byId(c.origin)
+  return [
+    el('header', {}, el('button.icon', { 'aria-label': 'Zurück', onclick: () => go('list') }, icon('back')),
+      el('div', {}, el('h1', {}, c.title), el('p', {}, state(c))),
+      el('button.icon', { 'aria-label': 'Mehr', onclick: () => menu(c) }, icon('dots'))),
+    el('div.scroll', {}, el('div.talk', {},
+      origin && el('button.from', { onclick: () => go('chat', origin.id) }, icon('split'), `aus „${origin.title}“`),
+      el('p.me', {}, 'Wie weit bist du?'), el('p', {}, c.gist), el('p.note', {}, 'Beispiel. Die Unterhaltung ist hier nicht nachgebaut.'))),
+    dock(c)
+  ]
+}
+
+// ---------- PR erstellen ----------
+function pullSheet(c) {
+  const draft = (S.prs[c.id] ??= {
+    title: c.title,
+    body: `${c.gist}\n\n- Index neu aufgebaut\n- Treffer nach Jahr gruppiert\n- Tests für leere Suche ergänzt\n\nGehört zu suche/14.`,
+    base: 'main',
+    files: [['src/suche/index.ts', true], ['src/suche/treffer.ts', true], ['tests/suche.test.ts', true], ['package.json', false, 'Vielleicht nicht aus diesem Chat']]
+  })
+  const known = c.links.find((id) => LINKS[id].kind === 'pr')
+  const input = (key, tag = 'input') => el(tag, { value: draft[key], oninput: ({ target }) => (draft[key] = target.value) })
+  const base = el('select', { onchange: ({ target }) => (draft.base = target.value) }, el('option', { value: 'main' }, 'main'), known && el('option', { value: 'pr' }, `${LINKS[known].name} (baut darauf auf)`))
+  base.value = draft.base
+  const count = el('p.note', {})
+  const tell = () => (count.textContent = `${draft.files.filter(([, on]) => on).length} von ${draft.files.length} Dateien ausgewählt`)
+  tell()
+  sheet('Pull Request erstellen', [
+    known && el('button.act', { onclick: () => toast(`Öffnet ${LINKS[known].name}`) }, icon('pr'), el('span', {}, LINKS[known].name, el('small', {}, 'Gibt es schon zu diesem Chat. Hier entsteht ein weiterer.'))),
+    el('label.f', {}, 'Titel', input('title')),
+    el('label.f', {}, 'Beschreibung', input('body', 'textarea')),
+    el('label.f', {}, 'Basis', base),
+    el('div', { css: { marginTop: '16px' } }, count, ...draft.files.map((file) => el('label.c', {}, el('input', { type: 'checkbox', checked: file[1], onchange: ({ target }) => { file[1] = target.checked; tell() } }), el('span', {}, file[0], file[2] && el('small', {}, file[2]))))),
+    el('p.note', {}, 'Neuer Branch: archiv-suche-schneller. Geht als Entwurf an nordlicht/archiv, öffentlich.'),
+    el('button.btn.main.wide', { onclick: () => { closeSheet(); delete S.prs[c.id]; toast('Beispiel: Der Entwurf wäre jetzt angelegt') } }, 'Entwurf anlegen')
+  ], true)
+}
+document.addEventListener('focusin', ({ target }) => {
+  // Erst wenn die Tastatur steht: das Feld mit der Schreibmarke in Sicht holen.
+  if (target.closest?.('#sheet') && target.matches('input:not([type=checkbox])')) setTimeout(() => target.scrollIntoView({ block: 'center' }), 320)
+})
+
+// ---------- Rahmen ----------
+function go(view, id) {
+  $('#toast').hidden = true
+  if (S.view === 'list') S.top = $('#scroll')?.scrollTop
+  S.view = view
+  if (id) S.id = S.sel = id
+  draw()
+  if (view === 'map') center()
+  if (view === 'list') $('#scroll').scrollTop = S.top ?? 0
+}
+function draw() {
+  const keep = ['#scroll', '#area'].map((query) => [query, $(query)?.scrollTop, $(query)?.scrollLeft])
+  document.documentElement.classList.toggle('hell', S.light)
+  $('[data-p=big]').textContent = S.big ? 'Beispiel: 30 Chats' : 'Beispiel: 11 Chats'
+  $('[data-p=light]').textContent = S.light ? 'Hell' : 'Dunkel'
+  $('#view').replaceChildren(...{ list: listView, map: mapView, chat: chatView }[S.view]())
+  for (const [query, top, left] of keep) if ($(query) && top !== undefined) { $(query).scrollTop = top; $(query).scrollLeft = left }
+}
+$('#proto').addEventListener('click', ({ target }) => {
+  const what = target.dataset.p
+  if (what === 'light') S.light = !S.light
+  if (what === 'big') S.big = !S.big
+  if (what === 'big' || what === 'reset') { reset(); $('#toast').hidden = true }
+  if (what) draw()
+})
+draw()
+</script>
+</body>
+</html>

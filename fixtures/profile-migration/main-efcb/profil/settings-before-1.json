@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "markdownSelection": false,
+  "markdownLinkPreview": false,
+  "markdownShortCode": false,
+  "markdownDoubleClick": false,
+  "markdownHistory": {
+    "enabled": true,
+    "days": 90,
+    "perFile": 20,
+    "mib": 100
+  },
+  "markdownReader": {
+    "font": "serif",
+    "size": 17,
+    "width": "narrow",
+    "leading": "relaxed",
+    "metadata": true,
+    "theme": "paper"
+  },
+  "autoSave": true,
+  "language": "de",
+  "ribbonExpanded": true,
+  "ribbonOrder": [
+    "features",
+    "sessions"
+  ],
+  "ribbonHidden": [
+    "inbox"
+  ],
+  "defaultProvider": "gemini",
+  "preferredSessionKind": "native",
+  "providerActions": {
+    "provider-first": {
+      "instanceId": "claude",
+      "kind": "native"
+    },
+    "provider-second": "dialog"
+  },
+  "setupAutoOffer": false
+}

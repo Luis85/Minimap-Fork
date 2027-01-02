@@ -37,6 +37,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     // Schlüssel, die jünger sind als die Datei, haben ihre Vorgabe.
     expect(fresh().all()).toEqual({
       ...stored,
+      updateAutomatically: true,
+      updatePrereleases: false,
       gitBar: {},
       projectMapView: {},
       requirementsImport: {},
@@ -57,6 +59,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       sessionTreeGrouping: {},
       studioDesignSystemsCollapsed: {},
       worktreeSections: {},
+      remoteControlAutoStart: false,
       agentApiAccess: {},
       credentialFiles: credentialFilesDefault(),
       nativeCompanions: {},
@@ -82,6 +85,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpServerMinimap: true,
       interactionsDefault: false,
       interactionsSkill: false,
+      interactionsRetention: 'session',
       pullRequestsAtOnce: 3,
       pullRequestsInterval: 5,
       ollamaPort: 11434,

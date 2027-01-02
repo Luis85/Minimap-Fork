@@ -1,7 +1,7 @@
 ---
 title: "Canvas als Whiteboard"
 description: "Bestehende und neue JSON-Canvas-Dateien im vertrauten Editor bearbeiten."
-epic: "whiteboards"
+epic: "minimap-studio"
 ---
 
 # Canvas als Whiteboard
@@ -118,6 +118,7 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [32 · Freigegebene Übergaben genau einmal ausführen](issues/32-automatische-uebergabe.md)
 - [33 · Terminal, Desktop und Browser als Rahmen](issues/33-fensterrahmen.md)
 - [34 · Whiteboard als PNG oder PDF exportieren](issues/34-export.md)
+- [35 · Idee: Whiteboards, auf denen sich Agenten voll ausdrücken können](issues/35-whiteboards-fuer-agenten.md)
 
 [Abgleich mit dem Produktstudio](specs/produktstudio.md)
 

@@ -18,7 +18,9 @@ const remembered = v.object({
   prepared: orUndefined(v.literal(false))
 })
 
-const approval = v.object({ commands: v.array(v.string()) })
+const commands = v.array(v.string())
+/** `commands` ist die zuletzt erlaubte Liste: Eine ältere Fassung kennt nur sie und fragt nach den anderen neu. */
+const approval = v.object({ commands, others: v.fallback(v.optional(v.array(commands), []), []) })
 export function jsonWorktrees(data: Pick<AppData, 'read' | 'setKey'>): WorktreeProfile {
   function write(file: typeof APP_FILES.worktrees | typeof APP_FILES.worktreeSetup, root: string, value: unknown) {
     return data.setKey(file, root, value).ok
@@ -38,12 +40,15 @@ export function jsonWorktrees(data: Pick<AppData, 'read' | 'setKey'>): WorktreeP
       )
     },
     save: (root, value) => write(APP_FILES.worktrees, root, value),
-    commands(root) {
+    approvals(root) {
       const read = usableContent(data.read(APP_FILES.worktreeSetup))
       if (read.reason) return 'unavailable'
       const parsed = v.safeParse(approval, read.value?.[root])
-      return parsed.success ? parsed.output.commands : undefined
+      return parsed.success ? [parsed.output.commands, ...parsed.output.others] : []
     },
-    approve: (root, commands) => write(APP_FILES.worktreeSetup, root, commands && { commands: [...commands] })
+    saveApprovals(root, [latest, ...others]) {
+      const value = latest && { commands: latest, ...(others.length && { others }) }
+      return write(APP_FILES.worktreeSetup, root, value)
+    }
   }
 }

@@ -316,6 +316,8 @@ describe('Worktrees (worktree-management/12)', () => {
     const { states } = await board(feedsOf(ENV).for(owner))
     const copy = watcher.at('/wt/alpha/.scratch')!
     expect(copy.rule).toEqual({ depth: 2 })
+    // Getrennt vom Wächter des Hauptordners, sonst stockt die App, wenn Worktrees verschwinden (performance/17).
+    expect(watcher.anchored).toEqual(['/wt/alpha'])
     expect(titles(states()[0]!)).toEqual(['im Worktree'])
     worktrees.length = 0
     parts.board.watch.worktreesChanged(OTHER)
@@ -324,6 +326,7 @@ describe('Worktrees (worktree-management/12)', () => {
     parts.board.watch.worktreesChanged(ENV)
     await vi.advanceTimersByTimeAsync(COLLECT)
     expect(copy.closed).toBe(true)
+    expect(watcher.anchored).toEqual([])
     expect(titles(states().at(-1)!)).toEqual(['eins'])
   })
 })

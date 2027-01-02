@@ -108,6 +108,7 @@ export const agentAccess = {
     ways: {
       'window-card': 'Anfrage im Fenster',
       'window-list': 'im Fenster',
+      phone: 'Anfrage am Handy',
       settings: 'Einstellungen',
       'cli-create': 'Terminal, minimap token create',
       'cli-grant': 'Terminal, minimap token grant',

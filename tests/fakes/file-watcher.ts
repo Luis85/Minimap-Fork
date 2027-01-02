@@ -22,6 +22,8 @@ export interface FakeWatch extends FileWatch {
 export interface FakeFileWatcher extends FileWatcher {
   /** Alle Beobachtungen in der Reihenfolge ihres Beginns, auch die beendeten. */
   readonly watches: FakeWatch[]
+  /** Die gerade angemeldeten Wurzeln (`anchor`), je Anmeldung eine. */
+  readonly anchored: string[]
   /** Die jüngste laufende Beobachtung dieser Wurzel (Pfadtrenner gleich welcher Art). */
   at(root: string): FakeWatch | undefined
 }
@@ -38,8 +40,14 @@ const slashed = (path: string): string => path.replace(/\\/g, '/')
 
 export function fakeFileWatcher({ ready = true }: FakeOptions = {}): FakeFileWatcher {
   const watches: FakeWatch[] = []
+  const anchored: string[] = []
   return {
     watches,
+    anchored,
+    anchor(root) {
+      anchored.push(root)
+      return { dispose: () => void anchored.splice(anchored.indexOf(root), 1) }
+    },
     at: (root) => watches.findLast((watch) => !watch.closed && slashed(watch.root) === slashed(root)),
     watch(root, rule, on) {
       let closed = false

@@ -4,6 +4,7 @@ import { sessionsStart } from '../../../shared/agent-api/operations/manage-sessi
 import { providersCapabilities, providersConnection } from '../../../shared/agent-api/operations/native-preflight'
 import { deviceConnections } from '../../../shared/agent-api/operations/remote-projects'
 import { remoteOffer, remoteStarted } from '../../../shared/remote'
+import { asking, withoutRequest } from '../../../shared/remote/device-rights'
 import { callerScope, type OperationHandlers } from '../gate'
 
 export const deviceStartOperations = [
@@ -31,7 +32,8 @@ export const deviceStartHandlers: OperationHandlers<typeof deviceStartOperations
     ...atDevice,
     async run({ device, input }) {
       const value = await device?.targets.starts?.capabilities(input.project)
-      return value ? { ok: true, value } : { reason: 'no-window' }
+      if (!device || !value) return { reason: 'no-window' }
+      return { ok: true, value: device.caller.control ? value : asking(value) }
     }
   },
   'sessions.start': {
@@ -43,11 +45,16 @@ export const deviceStartHandlers: OperationHandlers<typeof deviceStartOperations
       if (source && device.targets.allowed && !(await device.targets.allowed('session', source.session))) {
         return { ok: true, value: { reason: 'no-history' } }
       }
-      const authorized = () => !signal.aborted && !device.recheck() && (device.current?.() ?? true)
+      // „Alles erlauben“ erteilt jede Freigabe im Voraus: Dafür braucht das Gerät beide Rechte (remote-control/138, E329).
+      const permits = () => order.profile !== 'allow-all' || device.controls()
+      const authorized = () => !signal.aborted && !device.recheck() && permits() && (device.current?.() ?? true)
+      if (!permits()) return { ok: true, value: { reason: 'right' } }
       if (!authorized()) return { reason: 'access-revoked' }
       // Auch eine Ablehnung kann den Namen eines bereits angelegten Branches enthalten.
-      const value = await device.targets.starts.start(order, authorized)
-      return { ok: true, value }
+      const { onProgress, cancelled, caller } = device
+      const value = await device.targets.starts.start(order, authorized, onProgress, cancelled, caller.id)
+      if ('reason' in value || device.caller.control) return { ok: true, value }
+      return { ok: true, value: { ...value, row: withoutRequest(value.row) } }
     }
   }
 }

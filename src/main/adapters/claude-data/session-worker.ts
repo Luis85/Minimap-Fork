@@ -1,5 +1,5 @@
 /**
- * Der Worker eines weiteren Kontos (mehrere-konten/03, R1): ruft das Agent SDK in seiner eigenen Umgebung auf, in der
+ * Der Worker eines Kontos (mehrere-konten/03, R1): ruft das Agent SDK in seiner eigenen Umgebung auf, in der
  * `CLAUDE_CONFIG_DIR` auf den Ordner des Kontos zeigt. Er hält keinen Zustand und beantwortet jede Anfrage einzeln.
  */
 import { parentPort } from 'node:worker_threads'

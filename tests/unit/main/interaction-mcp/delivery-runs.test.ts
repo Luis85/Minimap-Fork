@@ -2,7 +2,7 @@
 // Provider: zwei gleichzeitige Warteaufrufe, App hart beendet während eines Wartens, geordnetes Beenden. Der
 // Agent ist der Prüfstand (`harness.ts`), der Speicher der Ersatz aus 06.
 // Ein neuer Lauf derselben Session holt gespeicherte Antworten mit seinem eigenen Token ab; der Controller
-// selbst startet nie einen Lauf (das entscheidet `delivery-resume.ts` mit Erlaubnis).
+// selbst startet nie einen Lauf (das entscheidet `device-sessions/answer-delivery.ts`).
 import { afterEach, describe, expect, it } from 'vitest'
 import { createStoredController, type StoredController } from '@src/main/interaction-mcp'
 import type { AbsolutePath } from '@src/shared/brands'

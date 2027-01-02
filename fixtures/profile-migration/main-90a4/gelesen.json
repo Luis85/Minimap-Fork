@@ -1,0 +1,3481 @@
+{
+  "herkunft": {
+    "00000000-0000-4000-8000-000000000002": "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000003": "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000022": "00000000-0000-4000-8000-000000000021"
+  },
+  "automatisch": {
+    "00000000-0000-4000-8000-000000000003": true,
+    "00000000-0000-4000-8000-000000000004": true,
+    "00000000-0000-4000-8000-000000000022": true
+  },
+  "codexGespraeche": {
+    "00000000-0000-4000-8000-000000000005": {
+      "instanceId": "codex",
+      "conversation": "00000000-0000-4000-8000-000000000105"
+    },
+    "00000000-0000-4000-8000-000000000006": {
+      "instanceId": "codex",
+      "conversation": "00000000-0000-4000-8000-000000000106"
+    }
+  },
+  "neueSession": {
+    "A": {
+      "folder": "Unterordner ä",
+      "providerId": "claude",
+      "model": "opus",
+      "effort": "high",
+      "profile": "read-only"
+    },
+    "B": {
+      "folder": "",
+      "providerId": "gemini",
+      "profile": "workspace"
+    }
+  },
+  "chats": {
+    "00000000-0000-4000-8000-000000000011": {
+      "title": "Übersicht planen",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 12,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-11"
+      ],
+      "profile": "workspace",
+      "draft": "Entwurf im Chat: übrig",
+      "queue": [
+        "wartender Auftrag"
+      ],
+      "contextUsed": 100,
+      "turns": [
+        {
+          "prompt": "Frage 0 zu Übersicht planen",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        },
+        {
+          "prompt": "Frage 1 zu Übersicht planen",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000012": {
+      "title": "Werkzeug prüfen",
+      "cwd": "{{ordner:werkzeug}}",
+      "phase": "ended",
+      "sequence": 6,
+      "provider": [
+        "claude",
+        "konto-claude",
+        "faden-12"
+      ],
+      "profile": "workspace",
+      "parent": "00000000-0000-4000-8000-000000000011",
+      "contextUsed": 100,
+      "turns": [
+        {
+          "prompt": "Frage 0 zu Werkzeug prüfen",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000013": {
+      "title": "Im Worktree",
+      "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+      "phase": "free",
+      "sequence": 6,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-13"
+      ],
+      "profile": "workspace",
+      "refusals": 1,
+      "contextUsed": 100,
+      "turns": [
+        {
+          "prompt": "Frage 0 zu Im Worktree",
+          "references": 1,
+          "text": "Antwort ä",
+          "tools": [
+            "npm test"
+          ]
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000014": {
+      "title": "Leer",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 0,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-14"
+      ],
+      "contextUsed": 100,
+      "turns": []
+    },
+    "00000000-0000-4000-8000-000000000015": {
+      "title": "Alles erlaubt",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "phase": "free",
+      "sequence": 5,
+      "provider": [
+        "claude:00000000-0000-4000-8000-000000001001",
+        "arbeit",
+        "faden-15"
+      ],
+      "profile": "full",
+      "archived": true,
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "approval"
+      },
+      "turns": [
+        {
+          "prompt": "Baue es",
+          "text": "Angefangen",
+          "tools": []
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000016": {
+      "title": "Lief beim Beenden",
+      "cwd": "{{ordner:werkzeug}}",
+      "phase": "active",
+      "sequence": 3,
+      "provider": [
+        "codex",
+        "konto-codex",
+        "faden-16"
+      ],
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "workspace"
+      },
+      "turns": [
+        {
+          "prompt": "Prüfe",
+          "text": "Ich prüfe",
+          "tools": []
+        }
+      ]
+    }
+  },
+  "chatAuftraege": {
+    "00000000-0000-4000-8000-000000000201": {
+      "confirmed": true,
+      "root": "{{ordner:Projekt Übersicht}}",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "folder": "haupt",
+      "providerId": "codex",
+      "accountId": "konto-codex",
+      "job": {
+        "sessionId": "00000000-0000-4000-8000-000000000011",
+        "id": "00000000-0000-4000-8000-000000000201",
+        "revision": 1,
+        "config": {
+          "instruction": "Täglich prüfen",
+          "minutes": 1440,
+          "kind": "agent",
+          "providerId": "codex",
+          "accountId": "konto-codex",
+          "model": "gpt-5.5",
+          "profile": "read-only"
+        },
+        "enabled": false,
+        "next": 4070908800000
+      }
+    },
+    "00000000-0000-4000-8000-000000000202": {
+      "confirmed": true,
+      "root": "{{ordner:Projekt Übersicht}}",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "folder": "haupt",
+      "providerId": "codex",
+      "accountId": "konto-codex",
+      "job": {
+        "sessionId": "00000000-0000-4000-8000-000000000011",
+        "id": "00000000-0000-4000-8000-000000000202",
+        "revision": 1,
+        "config": {
+          "instruction": "Offene Tickets",
+          "minutes": 60,
+          "kind": "tickets"
+        },
+        "enabled": false,
+        "next": 4070908800000
+      }
+    }
+  },
+  "umgebungen": {
+    "{{ordner:Projekt Übersicht}}": 1796893200002,
+    "{{ordner:werkzeug}}": 1796893200001
+  },
+  "zuletzt": {
+    "A": [
+      {
+        "kind": "session",
+        "id": "00000000-0000-4000-8000-000000000002",
+        "openedAt": 1796893200002
+      },
+      {
+        "kind": "file",
+        "id": "Notizen/Übersicht.md",
+        "openedAt": 1796893200001
+      }
+    ],
+    "B": [
+      {
+        "kind": "session",
+        "id": "00000000-0000-4000-8000-000000000001",
+        "openedAt": 1796893200002
+      },
+      {
+        "kind": "file",
+        "id": "README.md",
+        "openedAt": 1796893200001
+      }
+    ]
+  },
+  "dateiEntwuerfe": {
+    "A Notizen/Übersicht.md": {
+      "draft": {
+        "text": "# Entwurf\nnoch nicht gespeichert: äöü",
+        "baseText": "vorher",
+        "baseHash": "356d7d6c69a67f281e1d25da179f0ee4e21b50d85487352ce04398a921defc61",
+        "revision": "e86829cd-e143-4003-91bb-a93ba562625a"
+      }
+    },
+    "A README.md": {
+      "draft": {
+        "text": "zweiter",
+        "baseText": "vorher",
+        "baseHash": "356d7d6c69a67f281e1d25da179f0ee4e21b50d85487352ce04398a921defc61",
+        "revision": "bb40e9d8-e2b2-447c-9cbb-447b50fe9e53"
+      }
+    },
+    "B README.md": {
+      "draft": {
+        "text": "dritter",
+        "baseText": "vorher",
+        "baseHash": "356d7d6c69a67f281e1d25da179f0ee4e21b50d85487352ce04398a921defc61",
+        "revision": "1e60569a-0df6-4d68-a280-174e7609469a"
+      }
+    }
+  },
+  "dateiVersionen": {
+    "A": [
+      {
+        "id": "00000000-0000-4000-8000-000000000902",
+        "path": "Notizen/Übersicht.md",
+        "at": 1796893200902,
+        "bytes": 5,
+        "kind": "named",
+        "name": "Vor dem Umbau",
+        "text": "Stand 00000000-0000-4000-8000-000000000902"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "path": "Notizen/Übersicht.md",
+        "at": 1796893200901,
+        "bytes": 5,
+        "kind": "automatic",
+        "name": null,
+        "text": "Stand 00000000-0000-4000-8000-000000000901"
+      }
+    ],
+    "B": [
+      {
+        "id": "00000000-0000-4000-8000-000000000902",
+        "path": "Notizen/Übersicht.md",
+        "at": 1796893200902,
+        "bytes": 5,
+        "kind": "named",
+        "name": "Vor dem Umbau",
+        "text": "Stand 00000000-0000-4000-8000-000000000902"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "path": "Notizen/Übersicht.md",
+        "at": 1796893200901,
+        "bytes": 5,
+        "kind": "automatic",
+        "name": null,
+        "text": "Stand 00000000-0000-4000-8000-000000000901"
+      }
+    ]
+  },
+  "pruefAbschluesse": {
+    "A 00000000-0000-4000-8000-000000000401": true,
+    "B 00000000-0000-4000-8000-000000000402": true
+  },
+  "fenster": {
+    "A": {
+      "width": 1200,
+      "height": 800,
+      "maximized": false,
+      "x": 20,
+      "y": 20
+    },
+    "B": {
+      "width": 1200,
+      "height": 800,
+      "maximized": true,
+      "x": 10,
+      "y": 20
+    }
+  },
+  "anordnungen": {
+    "A": {
+      "tabs": {
+        "version": 2,
+        "tabs": [
+          {
+            "kind": "loose",
+            "view": {
+              "kind": "page",
+              "page": {
+                "kind": "grid"
+              }
+            }
+          },
+          {
+            "kind": "kept",
+            "view": {
+              "kind": "layout",
+              "layout": {
+                "root": {
+                  "kind": "pane",
+                  "content": {
+                    "kind": "file",
+                    "path": "Notizen/Übersicht.md"
+                  }
+                },
+                "active": 0
+              }
+            }
+          },
+          {
+            "kind": "workspace",
+            "layout": {
+              "root": {
+                "kind": "pane"
+              },
+              "active": 0
+            },
+            "number": 2
+          },
+          {
+            "kind": "saved",
+            "workspace": "00000000-0000-4000-8000-000000000303"
+          }
+        ],
+        "front": 1,
+        "workspace": 2
+      }
+    },
+    "B": {
+      "tabs": {
+        "version": 2,
+        "tabs": [
+          {
+            "kind": "loose",
+            "view": {
+              "kind": "page",
+              "page": {
+                "kind": "grid"
+              }
+            }
+          },
+          {
+            "kind": "workspace",
+            "layout": {
+              "root": {
+                "kind": "pane",
+                "content": {
+                  "kind": "file",
+                  "path": "README.md"
+                }
+              },
+              "active": 0,
+              "fixed": true
+            }
+          }
+        ],
+        "front": 0,
+        "workspace": 1
+      },
+      "legacy": true
+    }
+  },
+  "arbeitsstaende": {
+    "A": {
+      "ok": true,
+      "library": {
+        "presets": [
+          {
+            "id": "00000000-0000-4000-8000-000000000302",
+            "name": "Prüfen",
+            "layout": {
+              "root": {
+                "kind": "split",
+                "direction": "column",
+                "children": [
+                  {
+                    "kind": "pane"
+                  },
+                  {
+                    "kind": "pane"
+                  }
+                ],
+                "shares": [
+                  50,
+                  50
+                ]
+              },
+              "active": 0,
+              "durable": true
+            }
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000301",
+            "name": "Zwei übereinander",
+            "layout": {
+              "root": {
+                "kind": "split",
+                "direction": "column",
+                "children": [
+                  {
+                    "kind": "pane"
+                  },
+                  {
+                    "kind": "pane"
+                  }
+                ],
+                "shares": [
+                  50,
+                  50
+                ]
+              },
+              "active": 0,
+              "durable": true
+            }
+          }
+        ],
+        "views": [
+          {
+            "id": "00000000-0000-4000-8000-000000000303",
+            "name": "Meine Ansicht",
+            "layout": {
+              "root": {
+                "kind": "split",
+                "direction": "row",
+                "children": [
+                  {
+                    "kind": "pane",
+                    "content": {
+                      "kind": "file",
+                      "path": "Notizen/Übersicht.md"
+                    }
+                  },
+                  {
+                    "kind": "pane",
+                    "content": {
+                      "kind": "session",
+                      "id": "00000000-0000-4000-8000-000000000011",
+                      "reading": false
+                    }
+                  }
+                ],
+                "shares": [
+                  60,
+                  40
+                ]
+              },
+              "active": 1
+            }
+          }
+        ],
+        "draft": {
+          "id": "00000000-0000-4000-8000-000000000305",
+          "name": "Arbeitsstand",
+          "presetId": "00000000-0000-4000-8000-000000000301",
+          "initial": {
+            "root": {
+              "kind": "split",
+              "direction": "column",
+              "children": [
+                {
+                  "kind": "pane"
+                },
+                {
+                  "kind": "pane"
+                }
+              ],
+              "shares": [
+                50,
+                50
+              ]
+            },
+            "active": 0,
+            "durable": true
+          },
+          "layout": {
+            "root": {
+              "kind": "split",
+              "direction": "row",
+              "children": [
+                {
+                  "kind": "pane",
+                  "content": {
+                    "kind": "file",
+                    "path": "Notizen/Übersicht.md"
+                  }
+                },
+                {
+                  "kind": "pane",
+                  "content": {
+                    "kind": "session",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "reading": false
+                  }
+                }
+              ],
+              "shares": [
+                60,
+                40
+              ]
+            },
+            "active": 1
+          }
+        },
+        "active": "00000000-0000-4000-8000-000000000305"
+      }
+    },
+    "B": {
+      "ok": true,
+      "library": {
+        "presets": [
+          {
+            "id": "00000000-0000-4000-8000-000000000302",
+            "name": "Prüfen",
+            "layout": {
+              "root": {
+                "kind": "split",
+                "direction": "column",
+                "children": [
+                  {
+                    "kind": "pane"
+                  },
+                  {
+                    "kind": "pane"
+                  }
+                ],
+                "shares": [
+                  50,
+                  50
+                ]
+              },
+              "active": 0,
+              "durable": true
+            }
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000301",
+            "name": "Zwei übereinander",
+            "layout": {
+              "root": {
+                "kind": "split",
+                "direction": "column",
+                "children": [
+                  {
+                    "kind": "pane"
+                  },
+                  {
+                    "kind": "pane"
+                  }
+                ],
+                "shares": [
+                  50,
+                  50
+                ]
+              },
+              "active": 0,
+              "durable": true
+            }
+          }
+        ],
+        "views": [
+          {
+            "id": "00000000-0000-4000-8000-000000000304",
+            "name": "Werkzeug",
+            "layout": {
+              "root": {
+                "kind": "split",
+                "direction": "column",
+                "children": [
+                  {
+                    "kind": "pane"
+                  },
+                  {
+                    "kind": "pane"
+                  }
+                ],
+                "shares": [
+                  50,
+                  50
+                ]
+              },
+              "active": 0,
+              "durable": true
+            }
+          }
+        ],
+        "draft": null,
+        "active": "00000000-0000-4000-8000-000000000304"
+      }
+    }
+  },
+  "browserTabs": {
+    "A": {
+      "tabs": [
+        {
+          "source": {
+            "kind": "file",
+            "path": "Entwürfe/start.html"
+          },
+          "viewport": {
+            "preset": "fit"
+          }
+        },
+        {
+          "source": {
+            "kind": "url",
+            "origin": "http://localhost:5173",
+            "route": "/"
+          },
+          "viewport": {
+            "preset": "mobile"
+          }
+        }
+      ],
+      "active": 1,
+      "draft": {
+        "tab": {
+          "source": {
+            "kind": "file",
+            "path": "Entwürfe/start.html"
+          },
+          "viewport": {
+            "preset": "fit"
+          }
+        },
+        "text": "Kommentar, noch offen"
+      }
+    },
+    "B": {
+      "tabs": [
+        {
+          "source": {
+            "kind": "file",
+            "path": "a.html"
+          },
+          "viewport": {
+            "preset": "custom",
+            "width": 800,
+            "height": 600
+          }
+        }
+      ],
+      "active": 0,
+      "draft": null
+    }
+  },
+  "ordnerregeln": {
+    "{{ordner:Projekt Übersicht}}": {
+      "trusted": true,
+      "instances": [
+        "claude",
+        "codex"
+      ],
+      "kinds": [
+        "native"
+      ],
+      "readOnly": true,
+      "autonomous": false
+    },
+    "{{ordner:werkzeug}}": {
+      "trusted": false
+    }
+  },
+  "anbieter": {
+    "A": {
+      "primary": {
+        "instanceId": "codex",
+        "kind": "native"
+      },
+      "remember": true,
+      "disabled": [
+        "gemini"
+      ],
+      "account": "claude:00000000-0000-4000-8000-000000001001",
+      "folderAccount": "claude",
+      "folderAccounts": [
+        "claude",
+        "claude:00000000-0000-4000-8000-000000001001"
+      ],
+      "folder": {
+        "instanceId": "claude",
+        "kind": "native"
+      },
+      "policy": {
+        "trusted": true,
+        "instances": [
+          "claude",
+          "codex"
+        ],
+        "kinds": [
+          "native"
+        ],
+        "readOnly": true,
+        "autonomous": false
+      },
+      "last": {
+        "instanceId": "codex",
+        "kind": "native"
+      },
+      "file": null
+    },
+    "B": {
+      "primary": {
+        "instanceId": "codex",
+        "kind": "native"
+      },
+      "remember": true,
+      "disabled": [
+        "gemini"
+      ],
+      "account": "claude:00000000-0000-4000-8000-000000001001",
+      "folderAccounts": [
+        "claude:00000000-0000-4000-8000-000000001001"
+      ],
+      "folder": null,
+      "policy": {
+        "trusted": false
+      },
+      "last": {
+        "instanceId": "codex",
+        "kind": "terminal"
+      },
+      "file": null
+    }
+  },
+  "board": {
+    "A": [
+      {
+        "id": "inbox",
+        "title": "Eingang",
+        "color": "slate"
+      },
+      {
+        "id": "clarify",
+        "title": "Klären",
+        "color": "violet"
+      },
+      {
+        "id": "ready",
+        "title": "Bereit",
+        "color": "teal"
+      },
+      {
+        "id": "build",
+        "title": "Bauen",
+        "color": "orchid"
+      },
+      {
+        "id": "verify",
+        "title": "Nachprüfen",
+        "color": "moss"
+      },
+      {
+        "id": "closed",
+        "title": "Geschlossen",
+        "color": "stone"
+      }
+    ],
+    "B": [
+      {
+        "id": "inbox",
+        "title": "Eingang",
+        "color": "slate"
+      },
+      {
+        "id": "clarify",
+        "title": "Klären",
+        "color": "violet"
+      },
+      {
+        "id": "ready",
+        "title": "Bereit",
+        "color": "teal"
+      },
+      {
+        "id": "build",
+        "title": "Bauen",
+        "color": "orchid"
+      },
+      {
+        "id": "verify",
+        "title": "Nachprüfen",
+        "color": "moss"
+      },
+      {
+        "id": "closed",
+        "title": "Geschlossen",
+        "color": "stone"
+      }
+    ]
+  },
+  "worktrees": {
+    "{{schluessel:Projekt Übersicht}}": {
+      "{{schluessel:Projekt Übersicht.worktrees/entwurf}}": {
+        "owner": {
+          "kind": "ticket",
+          "feature": "übersicht",
+          "number": "01"
+        },
+        "base": "main",
+        "commitsOn": "ticket/01",
+        "seen": 1796893200000,
+        "portBase": 41010
+      },
+      "{{schluessel:Projekt Übersicht.worktrees/weg}}": {
+        "owner": {
+          "kind": "none"
+        },
+        "removed": true,
+        "prepared": false
+      }
+    },
+    "{{schluessel:werkzeug}}": {
+      "{{schluessel:werkzeug.worktrees/x}}": {
+        "owner": {
+          "kind": "feature",
+          "feature": "werk"
+        },
+        "seen": 1796893200000
+      }
+    }
+  },
+  "vorbereitung": {
+    "A": [
+      "npm install",
+      "npm run build"
+    ],
+    "B": [
+      "make"
+    ]
+  },
+  "autopilot": {
+    "A": {
+      "config": {
+        "trigger": "ready",
+        "scope": {
+          "kind": "picked",
+          "features": [
+            "übersicht"
+          ],
+          "epics": [
+            "e1"
+          ]
+        },
+        "on": false,
+        "concurrency": 2,
+        "templates": {
+          "auto-ticket": "umsetzen"
+        },
+        "provider": "claude",
+        "model": "opus",
+        "effort": "high",
+        "profile": "read-only"
+      },
+      "memory": {
+        "streak": 1,
+        "failures": [
+          {
+            "ticket": ".scratch/übersicht/issues/02.md",
+            "reason": "no-template",
+            "at": 1796893200000
+          }
+        ]
+      }
+    },
+    "B": {
+      "config": {
+        "trigger": "ready",
+        "scope": {
+          "kind": "all"
+        },
+        "on": true,
+        "concurrency": 1,
+        "templates": {},
+        "profile": "approval"
+      },
+      "memory": {
+        "streak": 0,
+        "limit": {
+          "instance": "claude:00000000-0000-4000-8000-000000001001",
+          "at": 1797757200000,
+          "until": 4070908800000
+        },
+        "continuedAt": 1797757200000,
+        "failures": []
+      }
+    }
+  },
+  "autopilotLaeufe": {
+    "A": [
+      {
+        "ticket": ".scratch/übersicht/issues/01.md",
+        "title": "Erstes",
+        "start": 1796893200000,
+        "end": 1796893200005,
+        "result": "in-review",
+        "sessionId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "ticket": ".scratch/übersicht/issues/02.md",
+        "start": 1796893200006,
+        "end": 1796893200007,
+        "result": "start-failed",
+        "reason": "no-template"
+      },
+      {
+        "ticket": ".scratch/übersicht/issues/03.md",
+        "start": 1797757200000,
+        "end": 1797757200009,
+        "result": "in-review",
+        "sessionId": "00000000-0000-4000-8000-000000000022"
+      }
+    ],
+    "B": [
+      {
+        "ticket": ".scratch/übersicht/issues/01.md",
+        "title": "Erstes",
+        "start": 1796893200000,
+        "end": 1796893200005,
+        "result": "in-review",
+        "sessionId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "ticket": ".scratch/übersicht/issues/02.md",
+        "start": 1796893200006,
+        "end": 1796893200007,
+        "result": "start-failed",
+        "reason": "no-template"
+      }
+    ]
+  },
+  "workflowLaeufe": {
+    "A lauf-fertig": {
+      "definition": "Prüfung mit Umlaut",
+      "points": [
+        [
+          "start",
+          "running"
+        ],
+        [
+          "complete",
+          "completed"
+        ]
+      ]
+    },
+    "A lauf-offen": {
+      "definition": "Prüfung mit Umlaut",
+      "points": [
+        [
+          "start",
+          "running"
+        ]
+      ]
+    },
+    "A lauf-frage": {
+      "definition": "Prüfung mit Umlaut",
+      "points": [
+        [
+          "start",
+          "running"
+        ],
+        [
+          "ask",
+          "waiting"
+        ]
+      ]
+    },
+    "B lauf-b": {
+      "definition": "Prüfung mit Umlaut",
+      "points": [
+        [
+          "start",
+          "running"
+        ]
+      ]
+    },
+    "A lauf-konto": {
+      "definition": "Prüfung mit Umlaut",
+      "points": [
+        [
+          "start",
+          "running"
+        ]
+      ]
+    }
+  },
+  "workflowFreigaben": {
+    "{{ordner:Projekt Übersicht}}": {
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "grants": [
+        {
+          "file": ".minimap/workflows/ablauf-1.bpmn",
+          "keys": [
+            "command:job"
+          ]
+        },
+        {
+          "file": ".minimap/workflows/Prüfung.bpmn",
+          "keys": [
+            "http:api",
+            "secret:zugang"
+          ]
+        },
+        {
+          "file": ".minimap/workflows/befristet.bpmn",
+          "keys": [
+            "command:job"
+          ],
+          "expiresAt": 4070908800000
+        }
+      ],
+      "secrets": [
+        {
+          "name": "zugang",
+          "ciphertext": "ZXJmdW5kZW4="
+        }
+      ],
+      "entries": [
+        {
+          "runId": "lauf-fertig",
+          "nodeId": "job",
+          "revision": 1,
+          "invocationId": 1,
+          "estimate": {
+            "cost": 1
+          },
+          "measured": {
+            "cost": 0.5,
+            "tokens": 10
+          }
+        }
+      ]
+    },
+    "{{ordner:werkzeug}}": {
+      "environment": "{{ordner:werkzeug}}",
+      "grants": [
+        {
+          "file": ".minimap/workflows/ablauf-1.bpmn",
+          "keys": [
+            "command:job"
+          ]
+        },
+        {
+          "file": ".minimap/workflows/Prüfung.bpmn",
+          "keys": [
+            "http:api",
+            "secret:zugang"
+          ]
+        }
+      ],
+      "secrets": [
+        {
+          "name": "zugang",
+          "ciphertext": "ZXJmdW5kZW4="
+        }
+      ],
+      "entries": [
+        {
+          "runId": "lauf-fertig",
+          "nodeId": "job",
+          "revision": 1,
+          "invocationId": 1,
+          "estimate": {
+            "cost": 1
+          },
+          "measured": {
+            "cost": 0.5,
+            "tokens": 10
+          }
+        }
+      ]
+    }
+  },
+  "workflowAusloeser": {
+    "ablauf-1": {
+      "id": "ablauf-1",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-1.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "schedule",
+        "minutes": 60,
+        "limit": 1,
+        "missed": "skip"
+      },
+      "nonce": "n1",
+      "stamp": "st1",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "paused"
+    },
+    "ablauf-2": {
+      "id": "ablauf-2",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-2.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "file",
+        "path": "Notizen/Übersicht.md"
+      },
+      "nonce": "n2",
+      "stamp": "st2",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "active"
+    },
+    "ablauf-3": {
+      "id": "ablauf-3",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-3.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:werkzeug}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "git"
+      },
+      "nonce": "n3",
+      "stamp": "st3",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "waiting"
+    },
+    "ablauf-4": {
+      "id": "ablauf-4",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-1.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "event",
+        "event": "files.changed"
+      },
+      "nonce": "n1",
+      "stamp": "st1",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "paused",
+      "cursor": "kern1:3",
+      "parallel": 2,
+      "deferred": [
+        {
+          "key": "k1",
+          "lineage": [
+            "l"
+          ],
+          "at": 1797757200000,
+          "values": {
+            "zweig": "ä"
+          }
+        }
+      ],
+      "unattended": true,
+      "since": 1797757200000,
+      "reason": "rights"
+    }
+  },
+  "workflowOrdner": {
+    "lauf-offen:job": {
+      "path": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+      "branch": "ticket/01"
+    },
+    "lauf-b:job": null,
+    "lauf-konto:job": {
+      "path": "{{ordner:Projekt Übersicht.worktrees/lauf}}",
+      "branch": "lauf",
+      "made": true
+    }
+  },
+  "prototypen": {
+    "A": {
+      "pr-000000000000000001": "00000000-0000-4000-8000-000000000011",
+      "pr-000000000000000002": "00000000-0000-4000-8000-000000000001"
+    },
+    "B": {
+      "pr-000000000000000001": "00000000-0000-4000-8000-000000000012"
+    }
+  },
+  "studioAuftraege": {
+    "A": [
+      {
+        "id": "ho-000000000000000002",
+        "prototype": "pr-000000000000000001",
+        "session": "00000000-0000-4000-8000-000000000011",
+        "notes": [
+          "an-000000000000000001"
+        ],
+        "state": "waiting",
+        "path": "Entwürfe/auftrag.md",
+        "where": "session",
+        "updatedAt": "2026-12-10T09:00:02.000Z",
+        "via": {
+          "kind": "tool"
+        }
+      },
+      {
+        "id": "ho-000000000000000001",
+        "prototype": "pr-000000000000000001",
+        "session": "00000000-0000-4000-8000-000000000011",
+        "notes": [
+          "an-000000000000000001"
+        ],
+        "state": "sent",
+        "path": "Entwürfe/auftrag.md",
+        "where": "session",
+        "updatedAt": "2026-12-10T09:00:01.000Z",
+        "via": {
+          "kind": "tool"
+        }
+      }
+    ],
+    "B": []
+  },
+  "studioWerkzeug": {
+    "00000000-0000-4000-8000-000000000001": {
+      "key": "a1",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "root": "{{ordner:Projekt Übersicht}}"
+    },
+    "00000000-0000-4000-8000-000000000012": {
+      "key": "b2",
+      "environment": "{{ordner:werkzeug}}",
+      "root": "{{ordner:werkzeug}}"
+    }
+  },
+  "inboxAnsicht": {
+    "A": {
+      "labels": {
+        "00000000-0000-4000-8000-000000000601": [
+          {
+            "name": "Wichtig ä",
+            "accent": "teal"
+          }
+        ]
+      },
+      "saved": [
+        {
+          "name": "Offen",
+          "filter": "needs",
+          "search": "über"
+        }
+      ],
+      "archiveDays": 30,
+      "notices": {
+        "enabled": true,
+        "kinds": [
+          "question"
+        ]
+      },
+      "preferences": {
+        "tab": "messages",
+        "filter": null,
+        "search": "",
+        "selected": null,
+        "action": null,
+        "details": false,
+        "conversation": false,
+        "compact": false,
+        "width": 320,
+        "detailWidth": 300,
+        "listTop": 0,
+        "order": "activity"
+      },
+      "seen": [
+        "00000000-0000-4000-8000-000000000602",
+        "00000000-0000-4000-8000-000000000603"
+      ],
+      "pinned": [
+        "00000000-0000-4000-8000-000000000601"
+      ],
+      "positions": {
+        "00000000-0000-4000-8000-000000000601": 40
+      }
+    },
+    "B": {
+      "preferences": {
+        "tab": "messages",
+        "filter": null,
+        "search": "",
+        "selected": null,
+        "action": null,
+        "details": false,
+        "conversation": false,
+        "compact": false,
+        "width": 320,
+        "detailWidth": 300,
+        "listTop": 0,
+        "order": "activity"
+      },
+      "seen": [],
+      "pinned": [],
+      "positions": {}
+    }
+  },
+  "inboxZurueckgestellt": {
+    "A": {
+      "00000000-0000-4000-8000-000000000602": 4070908800000,
+      "00000000-0000-4000-8000-000000000603": 4070908800001
+    },
+    "B": {
+      "00000000-0000-4000-8000-000000000604": 4070908800000
+    }
+  },
+  "inboxEntwuerfe": {
+    "A 00000000-0000-4000-8000-000000000601": {
+      "title": "Entwurf ä",
+      "mode": "addressed",
+      "body": "halb geschrieben",
+      "to": [
+        "agent:pruefer"
+      ],
+      "kind": "message",
+      "expectsResponse": true,
+      "references": []
+    },
+    "A new": {
+      "title": "Entwurf ä",
+      "mode": "addressed",
+      "body": "neuer Chat",
+      "to": [
+        "agent:pruefer"
+      ],
+      "kind": "message",
+      "expectsResponse": true,
+      "references": []
+    },
+    "B 00000000-0000-4000-8000-000000000604": {
+      "title": "Entwurf ä",
+      "mode": "addressed",
+      "body": "drüben",
+      "to": [
+        "agent:pruefer"
+      ],
+      "kind": "message",
+      "expectsResponse": true,
+      "references": []
+    }
+  },
+  "inboxVorlagen": {
+    "pruefer": {
+      "id": "pruefer",
+      "name": "Vorlage pruefer",
+      "provider": "claude-code",
+      "body": "Prüfe gründlich.",
+      "description": "kurz",
+      "capabilities": [
+        "review"
+      ]
+    },
+    "schreiber": {
+      "id": "schreiber",
+      "name": "Vorlage schreiber",
+      "provider": "claude-code",
+      "body": "Prüfe gründlich.",
+      "description": "kurz",
+      "capabilities": [
+        "review"
+      ]
+    }
+  },
+  "inboxHintergrund": {
+    "00000000-0000-4000-8000-000000000501": true,
+    "00000000-0000-4000-8000-000000000502": false
+  },
+  "inboxZugang": {
+    "00000000-0000-4000-8000-000000000501": {
+      "trust": "approval",
+      "entries": [
+        {
+          "connectionId": "verbindung-1",
+          "principalId": "p1",
+          "grant": {
+            "generation": "00000000-0000-4000-8000-000000000701",
+            "client": "Claude Code",
+            "state": "approved",
+            "persistent": true,
+            "canPersist": true,
+            "requested": {
+              "actor": "agent:pruefer",
+              "name": "Prüfer",
+              "rights": [
+                "read"
+              ],
+              "targets": [
+                "human:owner"
+              ],
+              "provider": "claude-code",
+              "role": "pruefer"
+            }
+          }
+        },
+        {
+          "connectionId": "verbindung-2",
+          "principalId": "p2",
+          "grant": {
+            "generation": "00000000-0000-4000-8000-000000000702",
+            "client": "Claude Code",
+            "state": "revoked",
+            "persistent": false,
+            "canPersist": true,
+            "requested": {
+              "actor": "agent:pruefer",
+              "name": "Prüfer",
+              "rights": [
+                "read"
+              ],
+              "targets": [
+                "human:owner"
+              ],
+              "provider": "claude-code",
+              "role": "pruefer"
+            }
+          }
+        }
+      ]
+    },
+    "00000000-0000-4000-8000-000000000502": {
+      "trust": "approval",
+      "entries": [
+        {
+          "connectionId": "verbindung-1",
+          "principalId": "p1",
+          "grant": {
+            "generation": "00000000-0000-4000-8000-000000000701",
+            "client": "Claude Code",
+            "state": "approved",
+            "persistent": true,
+            "canPersist": true,
+            "requested": {
+              "actor": "agent:pruefer",
+              "name": "Prüfer",
+              "rights": [
+                "read"
+              ],
+              "targets": [
+                "human:owner"
+              ],
+              "provider": "claude-code",
+              "role": "pruefer"
+            }
+          }
+        },
+        {
+          "connectionId": "verbindung-2",
+          "principalId": "p2",
+          "grant": {
+            "generation": "00000000-0000-4000-8000-000000000702",
+            "client": "Claude Code",
+            "state": "revoked",
+            "persistent": false,
+            "canPersist": true,
+            "requested": {
+              "actor": "agent:pruefer",
+              "name": "Prüfer",
+              "rights": [
+                "read"
+              ],
+              "targets": [
+                "human:owner"
+              ],
+              "provider": "claude-code",
+              "role": "pruefer"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "inboxRollen": {
+    "00000000-0000-4000-8000-000000000501": [
+      {
+        "profile": {
+          "id": "pruefer",
+          "name": "Vorlage pruefer",
+          "description": "kurz",
+          "schemaVersion": 2,
+          "capabilities": [
+            "review"
+          ],
+          "provider": "claude-code",
+          "model": "default",
+          "effort": "default",
+          "activation": "manual",
+          "allowedTargets": [],
+          "capabilityProfile": "read-only",
+          "maxConcurrentRuns": 1,
+          "body": "Prüfe gründlich."
+        },
+        "fingerprint": "4c17c5cd5227a65d8cc04bd2f1d8bab154fe47d4db29feaf53c9e44b76f99737"
+      },
+      {
+        "profile": {
+          "id": "schreiber",
+          "name": "Vorlage schreiber",
+          "description": "kurz",
+          "schemaVersion": 2,
+          "capabilities": [
+            "review"
+          ],
+          "provider": "claude-code",
+          "model": "default",
+          "effort": "default",
+          "activation": "manual",
+          "allowedTargets": [],
+          "capabilityProfile": "read-only",
+          "maxConcurrentRuns": 1,
+          "body": "Prüfe gründlich."
+        },
+        "fingerprint": "8667407ebc1a12f36c79dcbd88bd8caa579c9743c1db4e7f39a61f387dfc79aa"
+      }
+    ],
+    "00000000-0000-4000-8000-000000000502": [
+      {
+        "profile": {
+          "id": "pruefer",
+          "name": "Vorlage pruefer",
+          "description": "kurz",
+          "schemaVersion": 2,
+          "capabilities": [
+            "review"
+          ],
+          "provider": "claude-code",
+          "model": "default",
+          "effort": "default",
+          "activation": "manual",
+          "allowedTargets": [],
+          "capabilityProfile": "read-only",
+          "maxConcurrentRuns": 1,
+          "body": "Prüfe gründlich."
+        },
+        "fingerprint": "4c17c5cd5227a65d8cc04bd2f1d8bab154fe47d4db29feaf53c9e44b76f99737"
+      },
+      {
+        "profile": {
+          "id": "schreiber",
+          "name": "Vorlage schreiber",
+          "description": "kurz",
+          "schemaVersion": 2,
+          "capabilities": [
+            "review"
+          ],
+          "provider": "claude-code",
+          "model": "default",
+          "effort": "default",
+          "activation": "manual",
+          "allowedTargets": [],
+          "capabilityProfile": "read-only",
+          "maxConcurrentRuns": 1,
+          "body": "Prüfe gründlich."
+        },
+        "fingerprint": "8667407ebc1a12f36c79dcbd88bd8caa579c9743c1db4e7f39a61f387dfc79aa"
+      }
+    ]
+  },
+  "inboxEinrichtung": {
+    "00000000-0000-4000-8000-000000000501": {
+      ".minimap/agents/pruefer.md": {
+        "hash": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+      },
+      ".minimap/agents/schreiber.md": {
+        "hash": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+        "prior": 1
+      }
+    },
+    "00000000-0000-4000-8000-000000000502": {
+      ".minimap/agents/pruefer.md": {
+        "hash": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+      },
+      ".minimap/agents/schreiber.md": {
+        "hash": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+        "prior": 1
+      }
+    }
+  },
+  "inboxZustellungen": {
+    "A": {
+      "rows": [
+        [
+          "00000000-0000-4000-8000-000000000801",
+          "completed"
+        ],
+        [
+          "00000000-0000-4000-8000-000000000802",
+          "queued"
+        ]
+      ],
+      "seeds": [
+        "00000000-0000-4000-8000-000000000610"
+      ],
+      "settings": {
+        "paused": true,
+        "activations": 8,
+        "delegations": 4,
+        "chainMinutes": 30,
+        "concurrent": 2,
+        "turnMinutes": 10,
+        "stuckMinutes": 15
+      },
+      "paused": [
+        [
+          "schreiber"
+        ],
+        [
+          "00000000-0000-4000-8000-000000000601"
+        ]
+      ]
+    },
+    "B": {
+      "rows": [
+        [
+          "00000000-0000-4000-8000-000000000801",
+          "completed"
+        ],
+        [
+          "00000000-0000-4000-8000-000000000802",
+          "queued"
+        ]
+      ],
+      "seeds": [
+        "00000000-0000-4000-8000-000000000610"
+      ],
+      "settings": {
+        "paused": true,
+        "activations": 8,
+        "delegations": 4,
+        "chainMinutes": 30,
+        "concurrent": 2,
+        "turnMinutes": 10,
+        "stuckMinutes": 15
+      },
+      "paused": [
+        [
+          "schreiber"
+        ],
+        [
+          "00000000-0000-4000-8000-000000000601"
+        ]
+      ]
+    }
+  },
+  "einstellungen": {
+    "markdownImageAccess": {
+      "{{ordner:Projekt Übersicht}}": {
+        "bilder.example": "allow",
+        "werbung.example": "block"
+      },
+      "{{ordner:werkzeug}}": {
+        "bilder.example": "block"
+      }
+    },
+    "markdownSelection": false,
+    "markdownLinkPreview": false,
+    "markdownShortCode": false,
+    "markdownShare": 35,
+    "markdownMode": "split",
+    "markdownDoubleClick": false,
+    "markdownPositions": {
+      "[\"{{ordner:Projekt Übersicht}}\",\"Notizen/Übersicht.md\"]": 120,
+      "[\"{{ordner:werkzeug}}\",\"README.md\"]": 4
+    },
+    "markdownHistory": {
+      "enabled": true,
+      "days": 90,
+      "perFile": 20,
+      "mib": 100
+    },
+    "markdownFolds": {
+      "[\"{{ordner:Projekt Übersicht}}\",\"Notizen/Übersicht.md\"]": [
+        "kapitel-1",
+        "kapitel-2"
+      ]
+    },
+    "markdownReader": {
+      "font": "serif",
+      "size": 17,
+      "width": "narrow",
+      "leading": "relaxed",
+      "metadata": true,
+      "theme": "paper"
+    },
+    "autoSave": true,
+    "language": "de",
+    "sidebarWidth": 300,
+    "rightSidebarWidth": 320,
+    "sidebarCollapsed": true,
+    "ribbonExpanded": true,
+    "ribbonOrder": [
+      "features"
+    ],
+    "ribbonHidden": [
+      "inbox"
+    ],
+    "projectMapView": {},
+    "sidebarTabs": {
+      "{{ordner:Projekt Übersicht}}": "features",
+      "{{ordner:werkzeug}}": "sessions"
+    },
+    "gitBar": {
+      "{{ordner:Projekt Übersicht}}": {
+        "open": true,
+        "width": 340,
+        "firstParent": false,
+        "collapsed": []
+      }
+    },
+    "nativeCompanions": {
+      "{{ordner:Projekt Übersicht}}": "plan",
+      "{{ordner:werkzeug}}": "changes"
+    },
+    "defaultProvider": "gemini",
+    "preferredSessionKind": "native",
+    "providerActions": {
+      "provider-first": {
+        "instanceId": "claude",
+        "kind": "native"
+      },
+      "provider-second": "dialog"
+    },
+    "claudeSafeMode": false,
+    "recentSessionTemplates": [
+      "pruefen",
+      "umsetzen"
+    ],
+    "sessionsLayout": "table",
+    "requirementsImport": {},
+    "backlogCollapsed": {},
+    "sessionTreeCollapsed": {
+      "{{ordner:Projekt Übersicht}}": [
+        "f:release",
+        "t:release/01"
+      ]
+    },
+    "sessionTreeGrouping": {
+      "{{ordner:Projekt Übersicht}}": "flat"
+    },
+    "studioDesignSystemsCollapsed": {},
+    "worktreeSections": {
+      "commits": false,
+      "files": true
+    },
+    "workflowOpenOnly": true,
+    "workflowLibraryLayout": "list",
+    "workflowLayout": "list",
+    "workflowTicketSession": false,
+    "workflowBugSession": true,
+    "setupHintDismissed": [
+      "{{ordner:Projekt Übersicht}}",
+      "{{ordner:werkzeug}}"
+    ],
+    "setupOffered": [
+      "{{ordner:Projekt Übersicht}}"
+    ],
+    "setupAutoOffer": false,
+    "contextThresholds": [
+      70,
+      85,
+      95
+    ],
+    "closeHintShown": false,
+    "closeButton": "tray",
+    "pluginSwitches": {
+      "pull-requests": "off",
+      "probe": "on"
+    },
+    "mcpEndpointAutoStart": false,
+    "mcpEndpointPort": 45111,
+    "mcpServerExtensions": true,
+    "mcpServerInbox": false,
+    "mcpServerMinimap": true,
+    "agentApiAccess": {
+      "{{ordner:Projekt Übersicht}}": {
+        "client:x1": "see",
+        "client:x2": "control"
+      },
+      "{{ordner:werkzeug}}": {
+        "client:x1": "off"
+      }
+    },
+    "credentialFiles": {
+      "patterns": [
+        ".env",
+        ".env.*",
+        ".env~",
+        ".envrc",
+        "*.pem",
+        "*.key",
+        "*.p12",
+        "*.pfx",
+        "id_rsa",
+        "id_ed25519",
+        "id_ecdsa",
+        ".npmrc",
+        ".netrc",
+        ".pgpass"
+      ],
+      "exceptions": [
+        ".env.example",
+        ".env.sample",
+        ".env.template",
+        "*.pub"
+      ]
+    },
+    "ollamaPort": 11500,
+    "ollamaModel": "qwen3:8b",
+    "ollamaFolderModels": {},
+    "ollamaContexts": {
+      "qwen3:8b": 8192
+    },
+    "ollamaMcpServers": [
+      {
+        "name": "suche",
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "ä.js"
+          ],
+          "env": {
+            "SCHLUESSEL": {
+              "secret": "00000000-0000-4000-8000-000000001301"
+            }
+          }
+        }
+      }
+    ],
+    "ollamaFolderMcpServers": {},
+    "alwaysSaveLogs": false,
+    "harnessRules": {
+      "global": [],
+      "projects": []
+    },
+    "interactionsDefault": false,
+    "interactionsSkill": false,
+    "pullRequestsAtOnce": 3,
+    "pullRequestsInterval": 5
+  },
+  "ollamaServer": {
+    "A": [
+      {
+        "name": "suche",
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "ä.js"
+          ],
+          "env": {
+            "SCHLUESSEL": "erfunden-geheim"
+          }
+        }
+      }
+    ]
+  },
+  "konten": {
+    "claude": {
+      "id": "claude",
+      "provider": "claude",
+      "name": "Claude",
+      "folder": "{{ordner:.claude}}",
+      "accountId": "a1cce3835cc6dd388587f92a882a92aff38b3919e60057d3fddad2df18f393df"
+    },
+    "claude:00000000-0000-4000-8000-000000001001": {
+      "id": "claude:00000000-0000-4000-8000-000000001001",
+      "provider": "claude",
+      "name": "Arbeit äöü",
+      "folder": "{{ordner:.claude arbeit}}",
+      "accountId": "d7760875e3ea2a286a35aaf1eeed8645461d1bc3411f199f2ecc132a94038670"
+    }
+  },
+  "kontoJeSession": {
+    "00000000-0000-4000-8000-000000000021": "claude:00000000-0000-4000-8000-000000001001",
+    "00000000-0000-4000-8000-000000000012": "claude"
+  },
+  "epicSessions": {
+    "A": {
+      "epic-1": [
+        "00000000-0000-4000-8000-000000000011",
+        "00000000-0000-4000-8000-000000000021"
+      ]
+    },
+    "B": {
+      "epic-2": [
+        "00000000-0000-4000-8000-000000000012"
+      ]
+    }
+  },
+  "agentenSessions": {
+    "00000000-0000-4000-8000-000000000031": true,
+    "00000000-0000-4000-8000-000000000032": true
+  },
+  "register": {
+    "00000000-0000-4000-8000-000000000011": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000011"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {
+        "epics": [
+          "epic-1"
+        ]
+      },
+      "title": "Session 11",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 2,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000014": {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000014"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {},
+      "title": "Session 14",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 6,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000015": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "kind": "native",
+      "backend": {
+        "provider": "claude",
+        "handles": [
+          "00000000-0000-4000-8000-000000000015"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {},
+      "title": "Session 15",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 8,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000013": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000013"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+        "worktree": "{{ordner:Projekt Übersicht.worktrees/entwurf}}"
+      },
+      "origin": {},
+      "title": "Session 13",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 11,
+      "holder": "core",
+      "lifecycle": "starting",
+      "activity": "unknown",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000021": {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "kind": "terminal",
+      "backend": {
+        "provider": "claude",
+        "account": "claude:00000000-0000-4000-8000-000000001001",
+        "handles": [
+          "00000000-0000-4000-8000-000000000021"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {
+        "epics": [
+          "epic-1"
+        ],
+        "source": "app"
+      },
+      "title": "Session 21",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 13,
+      "holder": "external",
+      "lifecycle": "live",
+      "activity": "running",
+      "source": "provider-poll",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000012": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "kind": "native",
+      "backend": {
+        "provider": "claude",
+        "account": "claude",
+        "handles": [
+          "00000000-0000-4000-8000-000000000012"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:werkzeug}}",
+        "cwd": "{{ordner:werkzeug}}"
+      },
+      "origin": {
+        "epics": [
+          "epic-2"
+        ]
+      },
+      "title": "Session 12",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 16,
+      "holder": "core",
+      "lifecycle": "ended",
+      "reason": "closed",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000016": {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000016"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:werkzeug}}",
+        "cwd": "{{ordner:werkzeug}}"
+      },
+      "origin": {},
+      "title": "Session 16",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 10,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000022": {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "kind": "terminal",
+      "backend": {
+        "provider": "claude",
+        "handles": [
+          "00000000-0000-4000-8000-000000000022"
+        ],
+        "terminalId": "pty-1"
+      },
+      "place": {
+        "environment": "{{ordner:werkzeug}}",
+        "cwd": "{{ordner:werkzeug}}"
+      },
+      "origin": {
+        "startedFrom": "00000000-0000-4000-8000-000000000021",
+        "automatic": true
+      },
+      "title": "Session 22",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 15,
+      "holder": "external",
+      "lifecycle": "ended",
+      "reason": "exited",
+      "activity": "free",
+      "source": "provider-poll",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    }
+  },
+  "registerRoh": {
+    "00000000-0000-4000-8000-000000000011": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000011"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {
+        "epics": [
+          "epic-1"
+        ]
+      },
+      "title": "Session 11",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 2,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": [],
+      "fremdesFeld": {
+        "ausFassung": "unbekannt"
+      }
+    },
+    "00000000-0000-4000-8000-000000000014": {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000014"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {},
+      "title": "Session 14",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 6,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000015": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "kind": "native",
+      "backend": {
+        "provider": "claude",
+        "handles": [
+          "00000000-0000-4000-8000-000000000015"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {},
+      "title": "Session 15",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 8,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000013": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000013"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+        "worktree": "{{ordner:Projekt Übersicht.worktrees/entwurf}}"
+      },
+      "origin": {},
+      "title": "Session 13",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 11,
+      "holder": "core",
+      "lifecycle": "starting",
+      "activity": "unknown",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000021": {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "kind": "terminal",
+      "backend": {
+        "provider": "claude",
+        "account": "claude:00000000-0000-4000-8000-000000001001",
+        "handles": [
+          "00000000-0000-4000-8000-000000000021"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {
+        "epics": [
+          "epic-1"
+        ],
+        "source": "app"
+      },
+      "title": "Session 21",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 13,
+      "holder": "external",
+      "lifecycle": "live",
+      "activity": "running",
+      "source": "provider-poll",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000041": {
+      "id": "00000000-0000-4000-8000-000000000041",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000041"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}"
+      },
+      "origin": {},
+      "title": "Session 14",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 6,
+      "holder": "core",
+      "lifecycle": "fremdes-wort",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000012": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "kind": "native",
+      "backend": {
+        "provider": "claude",
+        "account": "claude",
+        "handles": [
+          "00000000-0000-4000-8000-000000000012"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:werkzeug}}",
+        "cwd": "{{ordner:werkzeug}}"
+      },
+      "origin": {
+        "epics": [
+          "epic-2"
+        ]
+      },
+      "title": "Session 12",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 16,
+      "holder": "core",
+      "lifecycle": "ended",
+      "reason": "closed",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000016": {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "kind": "native",
+      "backend": {
+        "provider": "codex",
+        "handles": [
+          "00000000-0000-4000-8000-000000000016"
+        ]
+      },
+      "place": {
+        "environment": "{{ordner:werkzeug}}",
+        "cwd": "{{ordner:werkzeug}}"
+      },
+      "origin": {},
+      "title": "Session 16",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 10,
+      "holder": "core",
+      "lifecycle": "live",
+      "activity": "free",
+      "source": "harness",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    },
+    "00000000-0000-4000-8000-000000000022": {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "kind": "terminal",
+      "backend": {
+        "provider": "claude",
+        "handles": [
+          "00000000-0000-4000-8000-000000000022"
+        ],
+        "terminalId": "pty-1"
+      },
+      "place": {
+        "environment": "{{ordner:werkzeug}}",
+        "cwd": "{{ordner:werkzeug}}"
+      },
+      "origin": {
+        "startedFrom": "00000000-0000-4000-8000-000000000021",
+        "automatic": true
+      },
+      "title": "Session 22",
+      "createdAt": 1797757200000,
+      "updatedAt": 1797757200000,
+      "seq": 15,
+      "holder": "external",
+      "lifecycle": "ended",
+      "reason": "exited",
+      "activity": "free",
+      "source": "provider-poll",
+      "fence": 0,
+      "writer": null,
+      "observers": []
+    }
+  },
+  "serverDateien": {
+    "00000000-0000-4000-8000-000000000021": {
+      "key": "session-alt",
+      "cwd": "{{ordner:Projekt Übersicht}}"
+    },
+    "00000000-0000-4000-8000-000000000022": {
+      "key": "session-neu",
+      "cwd": "{{ordner:werkzeug}}"
+    }
+  },
+  "entscheidungen": {
+    "A": [
+      {
+        "ticket": ".scratch/übersicht/issues/04.md",
+        "startedAt": 1797757200000,
+        "checkout": "main",
+        "cwd": "{{ordner:Projekt Übersicht}}",
+        "sessionId": "00000000-0000-4000-8000-000000000022",
+        "actor": "agent:autopilot",
+        "interactionId": "seite-1",
+        "release": {
+          "field": "optionId",
+          "values": [
+            "ja"
+          ]
+        },
+        "phase": "active"
+      }
+    ],
+    "B": [
+      {
+        "ticket": ".scratch/übersicht/issues/04.md",
+        "startedAt": 1797757200000,
+        "checkout": "main",
+        "cwd": "{{ordner:werkzeug}}",
+        "sessionId": "00000000-0000-4000-8000-000000000022",
+        "actor": "agent:autopilot",
+        "interactionId": "seite-2",
+        "release": {
+          "field": "optionId",
+          "values": [
+            "ja"
+          ]
+        },
+        "phase": "active"
+      }
+    ]
+  },
+  "rueckfragen": {
+    "A": [
+      {
+        "ticket": ".scratch/übersicht/issues/04.md",
+        "startedAt": 1797757200000,
+        "checkout": "main",
+        "cwd": "{{ordner:Projekt Übersicht}}",
+        "sessionId": "00000000-0000-4000-8000-000000000022",
+        "actor": "agent:autopilot",
+        "threadId": "00000000-0000-4000-8000-000000000601",
+        "questionId": "00000000-0000-4000-8000-000000000602",
+        "line": 3,
+        "phase": "active"
+      }
+    ],
+    "B": [
+      {
+        "ticket": ".scratch/übersicht/issues/04.md",
+        "startedAt": 1797757200000,
+        "checkout": "main",
+        "cwd": "{{ordner:werkzeug}}",
+        "sessionId": "00000000-0000-4000-8000-000000000022",
+        "actor": "agent:autopilot",
+        "threadId": "00000000-0000-4000-8000-000000000601",
+        "questionId": "00000000-0000-4000-8000-000000000602",
+        "line": 3,
+        "phase": "active"
+      }
+    ]
+  },
+  "laufSummen": {
+    "A": {
+      "2026-W50": {
+        "runs": {
+          "in-review": 1,
+          "start-failed": 1
+        },
+        "long": {}
+      },
+      "2026-W51": {
+        "runs": {
+          "in-review": 1
+        },
+        "long": {}
+      }
+    }
+  },
+  "vorschlaege": {
+    "alle": [
+      {
+        "id": "vorschlag-1",
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "file": ".minimap/workflows/Prüfung.bpmn"
+      },
+      {
+        "id": "vorschlag-2",
+        "environment": "{{ordner:werkzeug}}"
+      }
+    ]
+  },
+  "seiten": {
+    "A": {
+      "interactions": [
+        {
+          "interaction": {
+            "id": "seite-1",
+            "owner": {
+              "environmentId": "{{ordner:Projekt Übersicht}}",
+              "principal": "claude:1",
+              "sessionId": "00000000-0000-4000-8000-000000000011"
+            },
+            "purpose": "decision",
+            "mode": "blocking",
+            "level": "quick",
+            "version": 1,
+            "revision": 2,
+            "state": "answered",
+            "acknowledged": 0,
+            "title": "Übernehmen?",
+            "content": {
+              "type": "choice",
+              "question": "Übernehmen?",
+              "options": [
+                {
+                  "id": "ja",
+                  "label": "Ja"
+                },
+                {
+                  "id": "nein",
+                  "label": "Nein"
+                }
+              ]
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "optionId": {
+                  "enum": [
+                    "ja",
+                    "nein"
+                  ]
+                }
+              },
+              "required": [
+                "optionId"
+              ]
+            },
+            "events": [
+              {
+                "contract": 1,
+                "interactionId": "seite-1",
+                "version": 1,
+                "sequence": 1,
+                "eventId": "antwort-1",
+                "kind": "answer",
+                "payload": {
+                  "optionId": "ja"
+                }
+              }
+            ]
+          },
+          "view": {
+            "branches": {
+              "active": {},
+              "inactive": {}
+            }
+          },
+          "savedAt": 1797757200000
+        },
+        {
+          "interaction": {
+            "id": "seite-3",
+            "owner": {
+              "environmentId": "{{ordner:Projekt Übersicht}}",
+              "principal": "claude:1",
+              "sessionId": "00000000-0000-4000-8000-000000000011"
+            },
+            "purpose": "decision",
+            "mode": "blocking",
+            "level": "quick",
+            "version": 1,
+            "revision": 1,
+            "state": "pending",
+            "acknowledged": 0,
+            "title": "Übernehmen?",
+            "content": {
+              "type": "choice",
+              "question": "Übernehmen?",
+              "options": [
+                {
+                  "id": "ja",
+                  "label": "Ja"
+                },
+                {
+                  "id": "nein",
+                  "label": "Nein"
+                }
+              ]
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "optionId": {
+                  "enum": [
+                    "ja",
+                    "nein"
+                  ]
+                }
+              },
+              "required": [
+                "optionId"
+              ]
+            },
+            "events": []
+          },
+          "view": {
+            "branches": {
+              "active": {},
+              "inactive": {}
+            }
+          },
+          "savedAt": 1797757200000
+        }
+      ],
+      "losses": []
+    },
+    "B": {
+      "interactions": [
+        {
+          "interaction": {
+            "id": "seite-2",
+            "owner": {
+              "environmentId": "{{ordner:werkzeug}}",
+              "principal": "claude:1",
+              "sessionId": "00000000-0000-4000-8000-000000000011"
+            },
+            "purpose": "decision",
+            "mode": "blocking",
+            "level": "quick",
+            "version": 1,
+            "revision": 1,
+            "state": "pending",
+            "acknowledged": 0,
+            "title": "Übernehmen?",
+            "content": {
+              "type": "choice",
+              "question": "Übernehmen?",
+              "options": [
+                {
+                  "id": "ja",
+                  "label": "Ja"
+                },
+                {
+                  "id": "nein",
+                  "label": "Nein"
+                }
+              ]
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "optionId": {
+                  "enum": [
+                    "ja",
+                    "nein"
+                  ]
+                }
+              },
+              "required": [
+                "optionId"
+              ]
+            },
+            "events": []
+          },
+          "view": {
+            "branches": {
+              "active": {},
+              "inactive": {}
+            }
+          },
+          "savedAt": 1797757200000
+        }
+      ],
+      "losses": []
+    }
+  },
+  "seitenZustellung": {
+    "A": [
+      {
+        "job": {
+          "interactionId": "seite-1",
+          "eventId": "antwort-1",
+          "sequence": 1,
+          "recipient": "claude:1",
+          "state": "stored",
+          "attempts": 0,
+          "storedAt": 1797757200000
+        },
+        "event": {
+          "contract": 1,
+          "interactionId": "seite-1",
+          "version": 1,
+          "sequence": 1,
+          "eventId": "antwort-1",
+          "kind": "answer",
+          "payload": {
+            "optionId": "ja"
+          }
+        }
+      }
+    ],
+    "B": []
+  },
+  "seitenSchalter": {
+    "A": {
+      "enabled": true
+    },
+    "B": {
+      "enabled": false
+    }
+  },
+  "whiteboards": {
+    "boards": [
+      [
+        "b1",
+        {
+          "path": "whiteboards/skizze.canvas",
+          "archived": false,
+          "group": "g1"
+        }
+      ],
+      [
+        "b2",
+        {
+          "path": "whiteboards/alt.canvas",
+          "archived": true
+        }
+      ]
+    ],
+    "groups": [
+      {
+        "id": "g1",
+        "name": "Produkt ä"
+      },
+      {
+        "id": "g2",
+        "name": "Teil",
+        "parent": "g1"
+      }
+    ],
+    "templates": [
+      {
+        "id": "t1",
+        "name": "Retro",
+        "path": "whiteboards/templates/retro.canvas"
+      }
+    ]
+  },
+  "whiteboardAnsichten": {
+    "project": {
+      "{{ordner:Projekt Übersicht}}": {
+        "all": {
+          "pinned": [
+            "x"
+          ],
+          "order": [
+            "y",
+            "x"
+          ]
+        }
+      },
+      "{{ordner:werkzeug}}": {
+        "ungrouped": {
+          "pinned": [],
+          "order": [
+            "z"
+          ]
+        }
+      }
+    },
+    "personal": {
+      "all": {
+        "pinned": [
+          "b1"
+        ],
+        "order": [
+          "b2",
+          "b1"
+        ]
+      }
+    }
+  },
+  "cliAufrufe": {
+    "codex": "{{ordner:Programme/codex neu/codex}}",
+    "claude": "{{ordner:Programme/claude neu/claude}}",
+    "claude.chat": {
+      "entries": {
+        "safe-mode": "present"
+      }
+    },
+    "claude.probe": {
+      "entries": {
+        "safe-mode": "present"
+      }
+    }
+  },
+  "prompts": {
+    "commit.suggest": {
+      "de": {
+        "text": "Fasse knapp zusammen, ä.",
+        "base": "frühere Vorgabe"
+      },
+      "en": {
+        "text": "Be brief.",
+        "base": "former"
+      }
+    }
+  },
+  "pruefAuftraege": {
+    "A": {
+      "format": 1,
+      "startedAt": 1797757200000,
+      "path": ".scratch/übersicht/issues/01.md",
+      "hash": "e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",
+      "commit": null,
+      "title": "Erstes",
+      "description": "ä",
+      "criteria": [
+        "Geht"
+      ],
+      "sections": [],
+      "sources": []
+    },
+    "B": {
+      "format": 1,
+      "startedAt": 1797757200000,
+      "path": ".scratch/übersicht/issues/01.md",
+      "hash": "e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",
+      "commit": null,
+      "title": "Erstes",
+      "description": "ä",
+      "criteria": [
+        "Geht"
+      ],
+      "sections": [],
+      "sources": []
+    }
+  },
+  "pruefNotizen": {
+    "A": {
+      "notes": [
+        {
+          "kind": "note",
+          "revision": "r1",
+          "anchor": {
+            "kind": "ticket"
+          },
+          "text": "Notiz ä 1101",
+          "id": "00000000-0000-4000-8000-000000001101",
+          "version": 1,
+          "status": "open"
+        },
+        {
+          "kind": "note",
+          "revision": "r1",
+          "anchor": {
+            "kind": "ticket"
+          },
+          "text": "Notiz ä 1102",
+          "id": "00000000-0000-4000-8000-000000001102",
+          "version": 1,
+          "status": "open"
+        }
+      ],
+      "journal": []
+    },
+    "B": {
+      "notes": [
+        {
+          "kind": "note",
+          "revision": "r1",
+          "anchor": {
+            "kind": "ticket"
+          },
+          "text": "Notiz ä 1101",
+          "id": "00000000-0000-4000-8000-000000001101",
+          "version": 1,
+          "status": "open"
+        },
+        {
+          "kind": "note",
+          "revision": "r1",
+          "anchor": {
+            "kind": "ticket"
+          },
+          "text": "Notiz ä 1102",
+          "id": "00000000-0000-4000-8000-000000001102",
+          "version": 1,
+          "status": "open"
+        }
+      ],
+      "journal": []
+    }
+  },
+  "pruefVerlauf": {
+    "A": {
+      "enabled": true,
+      "events": []
+    },
+    "B": {
+      "enabled": true,
+      "events": []
+    }
+  },
+  "pruefZeiten": {
+    "A": {
+      ".scratch/übersicht/issues/01.md": 1797757200000,
+      "zweites.md": null
+    },
+    "B": {
+      ".scratch/übersicht/issues/01.md": 1797757200000,
+      "zweites.md": null
+    }
+  },
+  "pruefBelege": {
+    "A": {
+      "entries": [
+        {
+          "pointId": "p1",
+          "revision": "r1",
+          "anchorKey": "k",
+          "target": "point",
+          "text": "Beleg",
+          "files": []
+        }
+      ]
+    },
+    "B": {
+      "entries": [
+        {
+          "pointId": "p1",
+          "revision": "r1",
+          "anchorKey": "k",
+          "target": "point",
+          "text": "Beleg",
+          "files": []
+        }
+      ]
+    }
+  },
+  "pruefChats": {
+    "A": [
+      [
+        ".scratch/übersicht/issues/01.md",
+        {
+          "threadId": "00000000-0000-4000-8000-000000000601",
+          "last": "00000000-0000-4000-8000-000000000602"
+        }
+      ]
+    ],
+    "B": [
+      [
+        ".scratch/übersicht/issues/01.md",
+        {
+          "threadId": "00000000-0000-4000-8000-000000000601",
+          "last": "00000000-0000-4000-8000-000000000602"
+        }
+      ]
+    ]
+  },
+  "unabhaengig": {
+    "A": [
+      true,
+      {
+        "ok": true,
+        "value": {
+          "head": "abc",
+          "revision": "r1",
+          "report": {
+            "sessionId": "00000000-0000-4000-8000-000000000012",
+            "revision": "r1",
+            "verdict": {
+              "date": "2026-12-20",
+              "verdict": "accept",
+              "reason": "gut"
+            },
+            "observations": [
+              "geht"
+            ],
+            "unchecked": []
+          },
+          "at": 1797757200000
+        }
+      }
+    ],
+    "B": [
+      true,
+      {
+        "ok": true,
+        "value": {
+          "head": "abc",
+          "revision": "r1",
+          "report": {
+            "sessionId": "00000000-0000-4000-8000-000000000012",
+            "revision": "r1",
+            "verdict": {
+              "date": "2026-12-20",
+              "verdict": "accept",
+              "reason": "gut"
+            },
+            "observations": [
+              "geht"
+            ],
+            "unchecked": []
+          },
+          "at": 1797757200000
+        }
+      }
+    ]
+  },
+  "kostenbuch": {
+    "A": {
+      "ok": true,
+      "value": {
+        "content": {
+          "sessions": {},
+          "links": {
+            "00000000-0000-4000-8000-000000000011": {
+              "tickets": [
+                ".scratch/übersicht/issues/01.md"
+              ],
+              "features": [
+                "übersicht"
+              ],
+              "epics": [
+                "epic-1"
+              ]
+            },
+            "00000000-0000-4000-8000-000000000021": {
+              "tickets": [],
+              "features": [],
+              "epics": [
+                "epic-1"
+              ]
+            }
+          }
+        },
+        "dropped": false
+      }
+    },
+    "B": {
+      "ok": true,
+      "value": {
+        "content": {
+          "sessions": {},
+          "links": {
+            "00000000-0000-4000-8000-000000000012": {
+              "tickets": [],
+              "features": [],
+              "epics": [
+                "epic-2"
+              ]
+            }
+          }
+        },
+        "dropped": false
+      }
+    }
+  },
+  "preise": {
+    "eigene": [
+      {
+        "model": "eigenes-modell",
+        "prices": {
+          "input": 1,
+          "output": 2,
+          "cacheWrite5m": 1,
+          "cacheWrite1h": 2,
+          "cacheRead": 0.1,
+          "webSearchPer1k": 10
+        },
+        "asOf": "2026-12-01",
+        "own": true
+      },
+      {
+        "model": "zweites-modell",
+        "prices": {
+          "input": 3,
+          "output": 4,
+          "cacheWrite5m": 1,
+          "cacheWrite1h": 2,
+          "cacheRead": 0.1,
+          "webSearchPer1k": 10
+        },
+        "own": true
+      }
+    ],
+    "rechner": {
+      "ok": true,
+      "value": {
+        "label": "Testrechner",
+        "machineId": "rechner-1"
+      }
+    }
+  },
+  "erweiterungen": {
+    "vertrauen": {
+      "probe": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "zweite": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "entwicklung": {
+      "folder": "{{ordner:werkzeug}}"
+    },
+    "erteilungen": {
+      "s1": {
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "target": {
+          "id": "probe",
+          "place": "folder"
+        }
+      },
+      "s2": {
+        "environment": "{{ordner:werkzeug}}",
+        "target": {
+          "id": "probe",
+          "place": "folder"
+        }
+      }
+    },
+    "daten": {
+      "data": {
+        "{{ordner:Projekt Übersicht}}": {
+          "notiz": "ä"
+        },
+        "zaehler": 3
+      }
+    }
+  },
+  "seitenleiste": {
+    "A": {
+      "kind": "session",
+      "id": "00000000-0000-4000-8000-000000000011",
+      "reading": false
+    },
+    "B": {
+      "kind": "shell",
+      "shell": "test"
+    }
+  },
+  "geraete": {
+    "alle": [
+      {
+        "id": "00000000-0000-4000-8000-000000001201",
+        "name": "Handy 1",
+        "hash": "711430f6164e93803d93428bc1fab80f41e213bb197689307de8606d437c3038",
+        "pairedAt": 1797757200000,
+        "until": 1805533200000,
+        "control": true,
+        "start": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000001202",
+        "name": "Handy 2",
+        "hash": "4d2f4b668cfc48e6059d36e91326bf87de39ba819f35450477bc1ce614a63bbd",
+        "pairedAt": 1797757200000,
+        "until": 1805533200000,
+        "control": false,
+        "start": false
+      }
+    ]
+  },
+  "clientTokens": {
+    "alle": [
+      {
+        "clientId": "c1",
+        "name": "Client 1",
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "hash": "d0f631ca1ddba8db3bcfcb9e057cdc98d0379f1bee00e75a545147a27dadd982",
+        "hint": "mm_…1",
+        "createdAt": 1797757200000
+      },
+      {
+        "clientId": "c2",
+        "name": "Client 2",
+        "environment": "{{ordner:werkzeug}}",
+        "hash": "9c0abe51c6e6655d81de2d044d4fb194931f058c0426c67c7285d8f5657ed64a",
+        "hint": "mm_…2",
+        "createdAt": 1797757200000
+      }
+    ]
+  },
+  "erteilungen": {
+    "alle": {
+      "entries": [
+        {
+          "kind": "began",
+          "seq": 1,
+          "at": 1797757200000
+        },
+        {
+          "kind": "granted",
+          "seq": 2,
+          "at": 1797757200000,
+          "holder": "client:x1",
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "way": "settings",
+          "level": "see",
+          "term": "stored"
+        },
+        {
+          "kind": "blocked",
+          "seq": 3,
+          "at": 1797757200000,
+          "holder": "client:x1",
+          "environment": "{{ordner:werkzeug}}",
+          "way": "settings",
+          "term": "stored"
+        },
+        {
+          "kind": "device-paired",
+          "seq": 4,
+          "at": 1797757200000,
+          "device": "00000000-0000-4000-8000-000000001201",
+          "hash": "711430f6164e93803d93428bc1fab80f41e213bb197689307de8606d437c3038"
+        },
+        {
+          "kind": "device-paired",
+          "seq": 5,
+          "at": 1797757200000,
+          "device": "00000000-0000-4000-8000-000000001202",
+          "hash": "4d2f4b668cfc48e6059d36e91326bf87de39ba819f35450477bc1ce614a63bbd"
+        },
+        {
+          "kind": "device-right-granted",
+          "seq": 6,
+          "at": 1797757200000,
+          "device": "00000000-0000-4000-8000-000000001201",
+          "hash": "711430f6164e93803d93428bc1fab80f41e213bb197689307de8606d437c3038",
+          "right": "control"
+        }
+      ],
+      "unreadable": 0
+    }
+  },
+  "notstopp": {
+    "A": false,
+    "B": true
+  },
+  "arbeitsstandInhalte": {
+    "7cff3786-b9b0-4aa8-bcfa-f6349c642393": {
+      "id": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+      "projectId": "457e97d4-63c7-4c07-ae40-f1790d19a285",
+      "title": "Umbenannt A0",
+      "revision": 2,
+      "created": 1797757200000,
+      "updated": 1797757200000,
+      "state": "active",
+      "links": 0,
+      "sourceDefault": "dynamic",
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000001401",
+          "section": "notes",
+          "text": "# Ziel, zweite Fassung\n"
+        }
+      ],
+      "conflicts": []
+    },
+    "d7710ede-bbd6-44f8-987e-399defc5539c": {
+      "id": "d7710ede-bbd6-44f8-987e-399defc5539c",
+      "projectId": "457e97d4-63c7-4c07-ae40-f1790d19a285",
+      "purpose": "package",
+      "title": "Umbenannt A1",
+      "revision": 2,
+      "created": 1797757200000,
+      "updated": 1797757200000,
+      "state": "active",
+      "links": 0,
+      "sourceDefault": "dynamic",
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000001408",
+          "section": "notes",
+          "text": "# Ziel, zweite Fassung\n"
+        }
+      ],
+      "conflicts": []
+    },
+    "7f7359be-fbda-450a-ac50-5d37b4a70bf3": {
+      "id": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+      "projectId": "9df82cde-c3b2-4550-bcc1-fb6f74e7a914",
+      "title": "Umbenannt B0",
+      "revision": 2,
+      "created": 1797757200000,
+      "updated": 1797757200000,
+      "state": "active",
+      "links": 0,
+      "sourceDefault": "dynamic",
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000001415",
+          "section": "notes",
+          "text": "# Ziel, zweite Fassung\n"
+        }
+      ],
+      "conflicts": []
+    }
+  },
+  "arbeitsstandEntwuerfe": {
+    "7cff3786-b9b0-4aa8-bcfa-f6349c642393": [
+      {
+        "id": "00000000-0000-4000-8000-000000001404",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001405",
+        "title": "Entwurf ä 1",
+        "changes": [
+          {
+            "kind": "edit",
+            "id": "00000000-0000-4000-8000-000000001401",
+            "text": "noch offen 1"
+          }
+        ],
+        "saved": 1797757200000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000001406",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001407",
+        "title": "Entwurf ä 2",
+        "changes": [
+          {
+            "kind": "edit",
+            "id": "00000000-0000-4000-8000-000000001401",
+            "text": "noch offen 2"
+          }
+        ],
+        "saved": 1797757200000
+      }
+    ],
+    "d7710ede-bbd6-44f8-987e-399defc5539c": [
+      {
+        "id": "00000000-0000-4000-8000-000000001411",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001412",
+        "title": "Entwurf ä 1",
+        "changes": [
+          {
+            "kind": "edit",
+            "id": "00000000-0000-4000-8000-000000001408",
+            "text": "noch offen 1"
+          }
+        ],
+        "saved": 1797757200000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000001413",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001414",
+        "title": "Entwurf ä 2",
+        "changes": [
+          {
+            "kind": "edit",
+            "id": "00000000-0000-4000-8000-000000001408",
+            "text": "noch offen 2"
+          }
+        ],
+        "saved": 1797757200000
+      }
+    ],
+    "7f7359be-fbda-450a-ac50-5d37b4a70bf3": [
+      {
+        "id": "00000000-0000-4000-8000-000000001418",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001419",
+        "title": "Entwurf ä 1",
+        "changes": [
+          {
+            "kind": "edit",
+            "id": "00000000-0000-4000-8000-000000001415",
+            "text": "noch offen 1"
+          }
+        ],
+        "saved": 1797757200000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000001420",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001421",
+        "title": "Entwurf ä 2",
+        "changes": [
+          {
+            "kind": "edit",
+            "id": "00000000-0000-4000-8000-000000001415",
+            "text": "noch offen 2"
+          }
+        ],
+        "saved": 1797757200000
+      }
+    ]
+  }
+}

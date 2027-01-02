@@ -78,16 +78,44 @@ export function withEpicSession(
   const own = epicSessionsFrom(stored, environment, platform)
   const known = own[epic] ?? []
   if (known.includes(sessionId)) return undefined
+  return written(stored, environment, epic, { ...own, [epic]: [...known, sessionId].slice(-kept) }, platform)
+}
+
+/** Dasselbe ohne diese Sessions am Epic (remote-control/238); `undefined`, wenn dort keine von ihnen hängt. */
+export function withoutEpicSessions(
+  stored: unknown,
+  environment: string,
+  epic: string,
+  sessionIds: readonly SessionId[],
+  platform: PathPlatform
+): Record<string, unknown> | undefined {
+  const { [epic]: known = [], ...others } = epicSessionsFrom(stored, environment, platform)
+  const rest = known.filter((id) => !sessionIds.includes(id))
+  if (rest.length === known.length) return undefined
+  return written(stored, environment, epic, rest.length ? { ...others, [epic]: rest } : others, platform)
+}
+
+/**
+ * Der Inhalt der Datei mit `own` für diese Umgebung, unter der ersten Schreibweise ihres Ordners. Was eine andere
+ * Fassung dort ablegte, bleibt stehen. `undefined`: Die Liste von `epic` hat eine unbekannte Form.
+ */
+function written(
+  stored: unknown,
+  environment: string,
+  epic: string,
+  own: EpicSessions,
+  platform: PathPlatform
+): Record<string, unknown> | undefined {
   const all = isRecord(stored) ? stored : {}
   const [first = environment, ...others] = keysOf(all, environment, platform)
   // Eine Liste in unbekannter Form gehört einer anderen Fassung: lieber ohne Verknüpfung als überschrieben.
   if ([first, ...others].some((key) => !Array.isArray(asObject(all[key])[epic] ?? []))) return undefined
   const rest = Object.fromEntries(Object.entries(all).filter(([key]) => !others.includes(key)))
-  const lists: EpicSessions = { ...own, [epic]: [...known, sessionId].slice(-kept) }
-  const foreign: Record<string, unknown> = Object.assign({}, ...[...others, first].map((key) => foreignIn(all[key])))
-  const next = Object.entries(lists).map(([name, ids]) => {
-    const old = foreign[name]
-    return [name, Array.isArray(old) ? [...old, ...ids] : ids]
+  const foreign = Object.fromEntries([...others, first].flatMap((key) => Object.entries(foreignIn(all[key]))))
+  const next = Object.entries(own).map(([name, ids]): [string, readonly unknown[]] => {
+    const old: unknown = foreign[name]
+    const kept: readonly unknown[] = Array.isArray(old) ? old : []
+    return [name, [...kept, ...ids]]
   })
   return { ...rest, [first]: { ...foreign, ...Object.fromEntries(next) } }
 }

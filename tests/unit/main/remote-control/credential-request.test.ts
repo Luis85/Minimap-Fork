@@ -1,18 +1,16 @@
 /** Eine wartende Änderung an einer Datei mit Zugangsdaten auf dem Handy (agenten-zugriff/73): Name ja, Inhalt nein. */
+import { savedChats } from '@tests/fakes/native-history'
 import { resolve } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { approvals } from '@src/main/adapters/codex/approvals'
 import { createToolStream } from '@src/main/adapters/codex/tool-stream'
-import { nativeAccess } from '@src/main/device-sessions/native-chat'
 import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { credentialList } from '@src/shared/credential-list'
-import { APP_FILES } from '@src/main/ports/app-data'
-import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { noCredentials } from '@tests/fakes/no-credentials'
-import { chat as deviceChat } from '../sessions/device-chat'
+import { chat as deviceChat, deviceAccess } from '../sessions/device-chat'
 import { root, shared, startable } from './computer'
 
 const config = { cwd: 'C:/projekt', model: 'm', effort: null, profile: 'approval' }
@@ -24,22 +22,20 @@ const held = (...files: string[]) => ({ reason: 'credential-file', files })
 /** Der Chat mit diesen Anfragen, wie ihn ein Gerät sieht. */
 function chatWith(pending: object[]) {
   const answer = vi.fn(async () => ({ value: true }))
+  const events = pending.map((request) => ({ kind: 'requested', sequence: 3, request }))
   const item = {
     snapshot: { phase: 'active', sessionId: 's', runId: 'r', sequence: 3, providerId: 'x', config, pending },
-    entry: { environment: '/projekt', conversation: { history: [{ prompt: '', events: [] }] } },
+    entry: { environment: '/projekt', conversation: { history: [{ prompt: '', events }] } },
     writer: () => 'interactive',
+    permits: () => true,
+    grants: () => [],
     answer
   }
   const isCredential = credentialList(CREDENTIAL_FILES).isListed
-  const chat = nativeAccess(
-    new WeakSet(),
-    { providerFor: () => undefined } as never,
-    item as never,
-    () => true,
-    catalogueTexts('de'),
-    async (path) => isCredential(path)
-  )
-  const decide = (requestId: string, decision: 'approve' | 'deny') =>
+  const registry = { providerFor: () => undefined, find: () => ({ reason: 'missing' }) }
+  const { open } = deviceAccess(registry as never, item as never, async (path) => isCredential(path))
+  const chat = open(() => true)
+  const decide = (requestId: string, decision: 'approve' | 'approve-session' | 'deny') =>
     chat.act({ decision, requestId, actionId: 'a', runId: 'r', sequence: 3 } as never)
   return { chat, answer, decide }
 }
@@ -71,8 +67,15 @@ it('nennt die Datei ohne ihre Änderung und lässt sie nicht blind freigeben; an
   const { chat } = chatWith([request('1', '.env'), request('2', 'src/a.ts')])
   const view = await chat.read()
   expect(view?.requests).toEqual([
-    { ...request('1', '.env'), change: undefined, runId: 'r', canApprove: false, held: held('.env') },
-    { ...request('2', 'src/a.ts'), runId: 'r', canApprove: true }
+    {
+      ...request('1', '.env'),
+      change: undefined,
+      runId: 'r',
+      canApprove: false,
+      forSession: false,
+      held: held('.env')
+    },
+    { ...request('2', 'src/a.ts'), runId: 'r', canApprove: true, forSession: true }
   ])
   expect(JSON.stringify(view?.requests?.[0])).not.toContain('GEHEIM')
 })
@@ -106,7 +109,7 @@ it.each([
 it('speichert die Dateien der Anfrage nicht: eine ältere App hielte sonst alle Chats für kaputt', async () => {
   const { item, data } = await fromCodex([{ path: 'src/a.ts', diff: '+x' }])
   expect(item.snapshot).toMatchObject({ pending: [{ files: [{ path: 'src/a.ts' }] }] })
-  const stored = JSON.stringify(data.read(APP_FILES.nativeSessions))
+  const stored = savedChats(data)
   expect(stored).toContain('"pending":[{')
   expect(stored).toContain('"kind":"requested"')
   expect(stored).not.toContain('"files"')
@@ -123,6 +126,7 @@ it('hält einen Diff zurück, dessen Dateien nicht feststehen', async () => {
 it('nimmt die Freigabe auch von einem Gerät nicht an, das die Anzeige umgeht; ablehnen darf es', async () => {
   const { answer, decide } = chatWith([request('1', '.env'), request('2', 'src/a.ts')])
   expect(await decide('1', 'approve')).toEqual({ reason: 'unsuited' })
+  expect(await decide('1', 'approve-session')).toEqual({ reason: 'unsuited' })
   expect(answer).not.toHaveBeenCalled()
   expect(await decide('1', 'deny')).toEqual({ value: true })
   expect(await decide('2', 'approve')).toEqual({ value: true })
@@ -131,17 +135,17 @@ it('nimmt die Freigabe auch von einem Gerät nicht an, das die Anzeige umgeht; a
 it('sperrt am Tor auch im Lauf eines vorgemerkten Auftrags, bei jedem Versuch', async () => {
   const seen: string[] = []
   const isCredential = async (path: string) => (seen.push(path), credentialList(CREDENTIAL_FILES).isListed(path))
-  const { connection, phone, provider, item, sessionId, ownership, begin, finish } = await deviceChat({
+  const { connection, phone, provider, item, sessionId, begin, finish } = await deviceChat({
     isCredential,
     control: true
   })
   await begin('approval')
-  const reserve = vi.spyOn(ownership, 'request')
+  const started = vi.spyOn(provider, 'start')
   const queued = { session: 's', sequence: (await phone.read())!.sequence, prompt: 'Trag das Token ein' }
-  const sent = connection.call('sessions.send', queued)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+  expect(await connection.call('sessions.send', queued)).toHaveProperty('ok', true)
   finish()
-  expect(await sent).toHaveProperty('ok', true)
+  await vi.waitFor(() => expect(started).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(item.snapshot.phase).toBe('active'))
 
   const answered = vi.spyOn(provider, 'answer')
   if (item.snapshot.phase !== 'active') throw Error('Kein Lauf')
@@ -159,7 +163,9 @@ it('sperrt am Tor auch im Lauf eines vorgemerkten Auftrags, bei jedem Versuch', 
   expect(await answer('approve')).toEqual({ reason: 'unsupported' })
   expect(answered).not.toHaveBeenCalled()
   // Ein weiterer Auftrag derselben Folge löst die wartende Änderung nicht.
-  expect(await connection.call('sessions.send', { ...queued, sequence: view.sequence })).toHaveProperty('reason')
+  await connection.call('sessions.send', { ...queued, sequence: view.sequence })
+  expect(answered).not.toHaveBeenCalled()
+  expect(item.snapshot).toMatchObject({ pending: [{ requestId: '1' }] })
   expect(await answer('deny')).toHaveProperty('ok', true)
 })
 
@@ -172,7 +178,7 @@ it('fragt die Liste des Rechners mit dem vollen Pfad der Session und als Gerät'
     sources: { dataFolder: { ...noCredentials, closed: async () => false, credentials } }
   })
   const [project] = await chat.starts.projects()
-  const start = { provider: 'fake', model: 'm', profile: 'approval', prompt: 'Test', effort: null, folder: 'main' } as const // prettier-ignore
+  const start = { provider: 'fake', model: 'm', profile: 'ask-first', prompt: 'Test', effort: null, folder: 'main' } as const // prettier-ignore
   const reply = await chat.starts.start({ ...start, project: project!.id, request: crypto.randomUUID() }, () => true)
   if ('reason' in reply) throw Error(reply.reason)
   const { id } = reply.row

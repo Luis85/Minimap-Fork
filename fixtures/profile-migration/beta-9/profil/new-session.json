@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "folder": "Unterordner ä",
+    "providerId": "claude",
+    "model": "opus",
+    "effort": "high",
+    "permissionMode": "plan"
+  },
+  "{{ordner:werkzeug}}": {
+    "folder": "",
+    "providerId": "gemini",
+    "mode": "accept-edits"
+  }
+}

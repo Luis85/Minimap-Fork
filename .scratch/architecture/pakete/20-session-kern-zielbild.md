@@ -98,6 +98,7 @@ E366 und E384 (Inbox als Post, eine Session je Faden) stehen in keinem Schritt o
 
 ### Regeln für gespeicherte Daten
 
+- Nachtrag vom 30. Dezember: Jeder Chat hat jetzt eine eigene Datei (remote-control/375), das Löschen folgt ADR 0067. Der nächste Punkt gilt nur noch für den alten Bestand.
 - `native-sessions.json` bekommt kein neues Feld und in keiner geschlossenen Liste einen neuen Wert. Die App liest die Datei als Ganzes streng (`decodeNative`): Ein unbekanntes Feld oder Wort macht für eine ältere Fassung alle Chats unlesbar. 102 schützt nur das Register. Neues steht im Register oder in einer eigenen Datei.
 - Im Register bleibt unter jedem Ordner eine Liste von Zeilen, und `format` bleibt 1 (Grenzen in 102).
 - `docs/breaking-changes.md` ändert jedes Ticket erst zusammen mit seinem Code.

@@ -40,6 +40,10 @@ describe('docReaders', () => {
     expect(docReaders(['.minimap/workflows/a.bpmn'], sources)).toEqual([viaHelper.path])
   })
 
+  it('wählt für die Checks des Teams keine Tests', () => {
+    expect(docReaders(['.minimap/checks/nummern.mjs'], sources)).toEqual([])
+  })
+
   it('erkennt Markdown im Wurzelordner am Namen', () => {
     const readme = { path: 'tests/unit/readme.test.ts', text: "readFileSync('README.md', 'utf8')" }
     expect(docReaders(['README.md'], [...sources, readme])).toEqual([readme.path])

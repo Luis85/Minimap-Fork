@@ -2,6 +2,7 @@
 import type { C4ElementKind, C4ViewKind } from '../../interactions/c4/model'
 
 export const interactionArchitecture = {
+  review: { open: 'Offen', decided: 'Entschieden', suggest: 'Vorschlag', cost: 'Abwägung', round: 'Stand' },
   views: 'Sicht',
   viewKind: {
     context: 'Systemkontext',

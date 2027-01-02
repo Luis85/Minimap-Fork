@@ -92,6 +92,7 @@
       "src/shared/i18n/en/studio-design-systems.ts",
       "src/shared/i18n/en/studio.ts",
       "src/shared/studio/menu-commands.ts",
+      ".scratch/studio-methoden/prototype/deliverables/**",
       "tests/unit/shared/plugins/design-studio.test.ts",
       "tests/unit/main/ipc/plugins/design-studio.test.ts",
       "tests/unit/main/ipc/plugins/design-studio/**",
@@ -259,7 +260,9 @@
       "tests/unit/renderer/src/components/settings/SettingsInbox.test.ts",
       "tests/unit/shared/i18n/inbox-*.test.ts",
       ".scratch/kontakte/prototype/kontakte/**",
+      ".scratch/composer/prototype/aktueller-stand/**",
       ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
+      ".scratch/composer/prototype/aktueller-stand/inbox/**",
       "src/shared/plugins/inbox/**",
       "src/main/ipc/plugins/inbox/**",
       "src/renderer/src/plugins/inbox/**",
@@ -275,12 +278,14 @@
       "src/renderer/src/stores/inbox.ts",
       "src/renderer/src/stores/inbox-*.ts",
       "tests/unit/shared/plugins/inbox.test.ts",
+      "tests/unit/main/app/serve-inbox*.ts",
       "tests/unit/main/ipc/plugins/inbox.test.ts",
       "tests/unit/main/ipc/plugins/inbox/**",
       "tests/unit/main/app/agent-answered.test.ts",
       "tests/unit/main/app/agent-lock-reply.real-git.test.ts",
       "tests/unit/main/app/agent-lock.real-git.test.ts",
       "tests/unit/main/app/agent-pause.test.ts",
+      "tests/unit/main/app/serve-inbox*.ts",
       "tests/unit/main/ipc/routes/inbox*.test.ts",
       "tests/unit/renderer/src/plugins/inbox.node.test.ts",
       "tests/unit/renderer/src/agent-inbox/**",
@@ -602,6 +607,26 @@
       "tests/unit/renderer/src/components/diagrams/**"
     ]
   },
+  "checks": {
+    "files": [
+      "src/shared/plugins/checks/**",
+      "src/main/ipc/plugins/checks/**",
+      "src/renderer/src/plugins/checks/**",
+      "src/shared/checks/**",
+      "src/main/checks/**",
+      "src/shared/i18n/*/checks.ts",
+      "src/shared/i18n/*/check-durations.ts",
+      "src/renderer/src/composables/use-check-metrics.ts",
+      "src/renderer/src/composables/use-check-words.ts",
+      "src/renderer/src/components/checks/**",
+      "tests/unit/renderer/src/components/checks/**",
+      "tests/unit/shared/checks/**",
+      "tests/unit/shared/plugins/checks.test.ts",
+      "tests/unit/main/checks/**",
+      "tests/unit/main/ipc/plugins/checks/**",
+      "tests/unit/main/app/serve-core.checks.test.ts"
+    ]
+  },
   "worktrees": {
     "files": [
       "src/renderer/src/components/work-contexts/WorktreeGroup.vue",
@@ -742,6 +767,9 @@
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
       "tests/unit/renderer/src/plugins/pull-requests/**",
       "tests/unit/shared/plugins/pull-requests/**",
+      "tests/unit/shared/workflows/pull-events.test.ts",
+      "tests/unit/main/ipc/plugins/pull-request-capabilities.testutil.ts",
+      "tests/unit/main/ipc/plugins/pull-request-sessions.test.ts",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
     ],
@@ -799,14 +827,14 @@
       "src/shared/contract/extension-development.ts",
       "src/shared/i18n/*/extension-development.ts",
       "src/renderer/src/stores/extension-development.ts",
-      "src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue",
+      "src/renderer/src/components/extension-development/**",
       "tests/unit/shared/plugins/extension-development.test.ts",
       "tests/unit/main/ipc/plugins/extension-development/**",
       "tests/unit/main/ipc/plugins/autoren-weg.test.ts",
       "tests/unit/renderer/src/stores/extension-development.node.test.ts",
       "tests/unit/renderer/src/plugins/extension-development/**",
-      "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.test.ts",
-      "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.unreadable.test.ts",
+      "tests/unit/renderer/src/components/extension-development/**",
+      "tests/unit/renderer/src/components/extension-development/ExtensionDevelopmentSection.unreadable.test.ts",
       "tests/web/plugins/extension-development.ts"
     ],
     "except": [

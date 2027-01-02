@@ -7,7 +7,7 @@
  * die Quelle nicht mehr kennt, fällt still heraus. Aktionen werden gemerkt, aber
  * nicht gezeigt: Oben stehen schon die Schnellaktionen.
  */
-import type { RecentItem, RecentKind } from '../../../../shared/recent-items'
+import { newestOf, type RecentItem, type RecentKind } from '../../../../shared/recent-items'
 import { GROUP_LIMIT, type SearchGroup, type SearchHit, type SourceId } from '../app-search'
 import { fileHit } from './files'
 
@@ -50,14 +50,8 @@ export function recentGroups(items: readonly RecentItem[], hitsOf: RecentHitsOf)
     }
     return byId.get(key.id)
   }
-  const newest = [...items].sort((a, b) => b.openedAt - a.openedAt)
   return GROUPS.flatMap(({ id, kinds }) => {
-    const hits: SearchHit[] = []
-    for (const item of newest) {
-      if (hits.length >= GROUP_LIMIT) break
-      const hit = kinds.includes(item.kind) ? hitOf(item) : undefined
-      if (hit) hits.push(hit)
-    }
+    const hits = newestOf(items, kinds, GROUP_LIMIT, hitOf)
     return hits.length ? [{ id, hits }] : []
   })
 }

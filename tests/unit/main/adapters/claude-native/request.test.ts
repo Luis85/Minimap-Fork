@@ -209,3 +209,13 @@ it('gibt den Blick (Verweis glance) als PNG-Quelle weiter, wie ein angehängtes 
     claudeInput(input({ references, contents: [{ index: 0, text: 'data:image/png;base64,/9j/' }] }))
   ).toBeUndefined()
 })
+
+it('übergibt einen Eintrag aus Minimap ohne Inhalt (remote-control/246)', () => {
+  const item = { kind: 'minimap-item', item: 'epic', id: 'handy', title: 'Handy', project: '/p' }
+  const { message } = JSON.parse(claudeInput(input({ references: [item] }))!.value)
+  expect(message.content).toEqual([
+    { type: 'text', text: JSON.stringify(item) },
+    { type: 'text', text: prompt }
+  ])
+  expect(claudeInput(input({ references: [item], contents: [{ index: 0, text: 'x' }] }))).toBeUndefined()
+})

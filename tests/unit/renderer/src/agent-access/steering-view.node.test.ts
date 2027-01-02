@@ -65,6 +65,8 @@ describe('die geschlossene Menge des Steuerns', () => {
     expect(pagesOf(corePlugins).toSorted()).toEqual([
       // Öffnen liest nur Dateien und App-Daten; verbinden und abrufen kann nur ein Klick (azure-devops/05).
       'azureDevOps',
+      // Zeigt nur Laufzeiten; freigeben und starten kann man dort nichts (checks/08).
+      'checkDurations',
       'decisions',
       'gitControlCenter',
       'githubControlCenter',

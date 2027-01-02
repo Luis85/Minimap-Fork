@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** Bereits auf der Startseite verfügbar. Die Knöpfe der Umgebung belegen erst später die drei Plätze. */
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
-import { altAlone } from '../../terminal/alt-alone'
+import { altAlone } from '../../frame/alt-alone'
 import { api } from '../../app/api'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
@@ -12,7 +12,17 @@ import { useWhiteboardStore } from '../../stores/whiteboard'
 import { keyLabel } from '../../../../shared/command-keys'
 import { commandKeys } from '../../../../shared/commands'
 import AppIcon from '../ui/AppIcon.vue'
-defineProps<{ environment?: Environment | undefined; drawerOpen?: boolean; sidebarClosed?: boolean }>()
+import { useUpdatesStore } from '../../stores/updates'
+const updates = useUpdatesStore()
+const UpdateEntry = defineAsyncComponent(() => import('./UpdateEntry.vue'))
+defineProps<{
+  environment?: Environment | undefined
+  drawerOpen?: boolean
+  sidebarClosed?: boolean
+  /** Mit Remote Control: Es gilt für den ganzen Rechner, darum auch auf der Startseite (remote-control/82), nur nicht beim Laden. */
+  remote?: boolean
+}>()
+const RemoteControl = defineAsyncComponent(() => import('../sessions/RemoteControl.vue'))
 const t = useStartMessages()
 const dialogs = useDialogsStore()
 const whiteboard = useWhiteboardStore()
@@ -22,6 +32,12 @@ const searchTitle = computed(() => t.value.search.openTitle(keyLabel(commandKeys
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
 const menuButton = useTemplateRef('menuButton')
+const searchButton = useTemplateRef('searchButton')
+
+/** Beim erneuten Prüfen verschwindet der Auslöser. Die Suche bleibt auch auf der Startseite erreichbar. */
+function focusAfterRetry() {
+  void nextTick(() => searchButton.value?.focus())
+}
 /** Ein Fenster ohne Fokus nimmt seine Titelzeile zurück. */
 const active = ref(true)
 
@@ -94,11 +110,12 @@ if (!mac) {
       <slot name="side" />
     </div>
     <slot />
+    <UpdateEntry v-if="updates.visible" @retry="focusAfterRetry" :inert="drawerOpen" :class="{ alone: !environment }" />
     <!-- Das Whiteboard (app-whiteboards/02), auch auf der Startseite. Der Fokus bleibt beim Klick, wo er ist. -->
     <button
       type="button"
       class="bar-button whiteboard-toggle"
-      :class="{ alone: !environment }"
+      :class="{ alone: !environment && !updates.visible }"
       :aria-label="t.whiteboard.overApp"
       :title="t.whiteboard.overApp"
       :aria-pressed="whiteboard.shown && !whiteboard.blank"
@@ -126,6 +143,7 @@ if (!mac) {
     <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
     <button
       type="button"
+      ref="searchButton"
       class="bar-button app-search-toggle"
       :class="{ alone: !environment }"
       :aria-label="t.search.open"
@@ -138,6 +156,7 @@ if (!mac) {
     >
       <AppIcon name="search" />
     </button>
+    <RemoteControl v-if="remote" :inert="drawerOpen ?? false" />
     <slot name="end" />
   </header>
 </template>
@@ -213,11 +232,13 @@ if (!mac) {
 }
 
 /* Ohne Ordner fehlt die Mitte, die beide nach rechts schiebt, und die rechte Seitenleiste dahinter. */
+.title-bar :deep(.update-entry.alone),
 .whiteboard-toggle.alone {
   margin-inline-start: auto;
 }
 
-.app-search-toggle.alone {
+.app-search-toggle.alone:last-child,
+.app-search-toggle.alone ~ :deep(.remote-toggle) {
   margin-inline-end: 8px;
 }
 

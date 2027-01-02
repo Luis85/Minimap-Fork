@@ -51,7 +51,7 @@ async function setup() {
       session: () => absolutePath('/repo'),
       sessionId,
       hasWindow: () => true,
-      starts: { start, capabilities: vi.fn(), connection: vi.fn(), worktree: vi.fn() },
+      starts: { start, capabilities: vi.fn(), connection: vi.fn(), worktree: vi.fn(), shared: vi.fn() },
       writer: () => ({ send, steer: vi.fn(), act: vi.fn() })
     }
     const connect = () => gate.forDevice(token, targets)

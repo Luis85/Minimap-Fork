@@ -198,3 +198,16 @@ it('zeigt den Verlauf je Gerät aufklappbar, mit Zeitpunkt, Session, Ergebnis un
   expect(rows[4]!.text()).toContain('Multiple sessions')
   expect(wrapper.get('[role="alert"]').text()).toContain('You can still send prompts')
 })
+
+it('nennt Chats, in denen eine Erlaubnis noch gilt, und nimmt sie zurück', async () => {
+  const left = [
+    { session: 'eins', title: 'Export bauen', project: 'minimap', device: 'iPhone' },
+    { session: 'zwei', title: 'Aufräumen', project: 'minimap' }
+  ]
+  const { wrapper } = mountWithApp(RemoteDevices, { props: { stock: { left }, pending: false, sharing: false } })
+  const section = wrapper.get('section')
+  expect(section.text()).toContain('minimap · iPhone')
+  expect(section.text()).toContain('minimap · Entferntes Gerät')
+  await section.get('[aria-label="Erlaubnisse zurücknehmen: Aufräumen"]').trigger('click')
+  expect(wrapper.emitted('change')).toEqual([[{ takeBack: 'zwei' }]])
+})

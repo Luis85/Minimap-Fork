@@ -14,7 +14,7 @@ import { useExplorerStore } from '@src/renderer/src/stores/explorer'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
-import type { FileHit } from '@src/renderer/src/search/file-index'
+import type { FileHit } from '@src/shared/search/file-index'
 import type { SearchTab } from '@src/renderer/src/search/app-search'
 
 const hit = (path: string): FileHit => ({ path, name: path.split('/').at(-1)! })

@@ -47,6 +47,25 @@ describe('Der Ablauf beim Beenden: die Rückfrage', () => {
     expect(app.quit).toHaveBeenCalledOnce()
   })
 
+  it('nimmt bei zwei abgelehnten Rückfragen jeden Neustartwunsch genau bei seinem Abbruch zurück', async () => {
+    const { flow, options, quitted } = setup(() => [])
+    const first = pending<boolean>()
+    const second = pending<boolean>()
+    const cancelFirst = vi.fn()
+    const cancelSecond = vi.fn()
+    options.ask.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    flow.request(cancelFirst)
+    flow.request(cancelSecond)
+    first.resolve(false)
+    await vi.waitFor(() => expect(options.ask).toHaveBeenCalledTimes(2))
+    expect(cancelFirst).toHaveBeenCalledOnce()
+    expect(cancelSecond).not.toHaveBeenCalled()
+    second.resolve(false)
+    await vi.waitFor(() => expect(cancelSecond).toHaveBeenCalledOnce())
+    expect(cancelFirst).toHaveBeenCalledOnce()
+    expect(quitted()).toBe(false)
+  })
+
   it('ein zweites Beenden während der Frage fragt nach „weiterlaufen“ nicht noch einmal', async () => {
     const answer = pending<boolean>()
     const { app, requestQuit, quitted, options } = setup(

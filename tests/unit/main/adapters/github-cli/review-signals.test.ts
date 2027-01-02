@@ -67,6 +67,19 @@ it.each([
   expect(gh).toHaveBeenCalledTimes(2)
   expect(pr.platform?.signals).toEqual({ requested: true, changesRequested: true, unresolved: 1, partial: true, ci })
 })
+it.each([
+  ['CONFLICTING', { conflict: true }],
+  ['MERGEABLE', { conflict: false }],
+  ['UNKNOWN', {}],
+  [null, {}]
+])('nennt bei %s nur einen bekannten Konflikt', async (mergeable, known) => {
+  const pr = item()
+  const reply = response('Ada', head, 'SUCCESS')
+  Object.assign(reply.data.repository.pullRequests.nodes[0]!, { mergeable })
+  await enrichReviews(async () => reply, repository, 'Ada', [pr])
+  const { conflict } = pr.platform!.signals!
+  expect(conflict === undefined ? {} : { conflict }).toEqual(known)
+})
 it('behält bei fremdem Konto, veraltetem Kopf und Lesefehler den unbekannten Zustand', async () => {
   const pr = item()
   for (const value of [response('Lin', head, 'SUCCESS'), response('Ada', 'old', 'SUCCESS'), null]) {

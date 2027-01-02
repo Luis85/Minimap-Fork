@@ -44,6 +44,11 @@ Runde 3, 2026-12-12.
 17. **Kein Clickdummy.** Der Update-Eintrag folgt den vorhandenen Einträgen im Kopf und dem Design-System.
 18. **ADR.** [ADR 0020](../../docs/adr/0020-selbst-aktualisieren-mit-electron-updater.md) hält Mechanismus und den macOS-Weg fest.
 
+Runde 4, 2026-12-28, vom Nutzer für das erste Release entschieden.
+
+19. **Update wartet auf laufende Agenten (Windows).** Schränkt Entscheidung 7 ein: Der Installer beendet jeden Prozess aus dem Installationsordner, auch die Server laufender Agenten. Beim Beenden installiert Minimap darum nur, wenn nichts mehr von dort läuft, sonst beim nächsten Beenden. „Neu starten und aktualisieren“ geht sofort und nennt vorher, was dabei endet. Nach einem Aufschub bleibt der Download im Cache. Beim nächsten Start meldet die App ihn erst wieder als bereit, wenn sie den aktuellen Feed und das Paket erneut geprüft hat. Ohne Automatik wartet sie auf die Prüfung von Hand. Offline bleibt das Paket ungeprüft, ein neueres Release im Feed hat Vorrang.
+20. **Signierte Manifeste später.** Ein eigener Schlüssel (Ed25519) wird noch nicht eingerichtet; zuerst entsteht der Mechanismus. Er wird so gebaut, dass der Schlüssel ohne Umbau dazukommt. Vor dem Veröffentlichen des ersten Release wird die Frage noch einmal gestellt: Eine Fassung ohne Schlüssel nimmt jedes Manifest an, das am Release liegt.
+
 ## Tickets
 
 | # | Typ | Inhalt | Wartet auf |

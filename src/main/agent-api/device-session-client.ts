@@ -49,8 +49,8 @@ export function sessionClient(
     ...chat,
     async refused(input) {
       const denied = () => false
-      if ('decision' in input) await chat.act(input, denied)
-      else await chat.starts.start(input, denied)
+      if (input === 'start') await gate?.call('sessions.start', {}, { deviceCurrent: denied })
+      else await chat.act(input, denied)
     },
     list,
     async read(session) {

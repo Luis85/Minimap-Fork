@@ -5,6 +5,7 @@ import type { InteractionAccessState } from '../../../shared/contract/interactio
 import type { FileAccessItem, FileDecision } from '../../../shared/interactions/file-access'
 import type { ActivationChoice } from '../../../shared/interactions/activation'
 import type { NetworkAccessItem } from '../../../shared/interactions/network-access'
+import type { PageRetention } from '../../../shared/interactions/retention'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { providerId } from '../../../shared/sessions/native-values'
 import { api } from '../app/api'
@@ -59,6 +60,16 @@ export const useInteractionAccessStore = defineStore('interaction-access', () =>
     } catch (error) {
       unsaved.value = true
       reportError('Aktivierung der Entscheidungen setzen', error)
+    }
+  }
+
+  /** Wählt, wie lange Seiten bleiben (remote-control/256); ohne Antwort ist nichts gespeichert. */
+  async function keepPages(retention: PageRetention, confirmed?: number) {
+    try {
+      return await api.interactionAccess.keep({ retention, ...(confirmed !== undefined && { confirmed }) })
+    } catch (error) {
+      reportError('Aufbewahrung der Seiten setzen', error)
+      return undefined
     }
   }
 
@@ -150,6 +161,7 @@ export const useInteractionAccessStore = defineStore('interaction-access', () =>
     status,
     follow,
     choose,
+    keepPages,
     files,
     deciding,
     loadFiles,

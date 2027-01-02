@@ -219,6 +219,50 @@ describe('createWatchHubs', () => {
     expect(inner.events).toEqual([{ kind: 'ready' }, { kind: 'rescan' }])
   })
 
+  it('angemeldete Worktrees unter dem Hauptordner haben eigene Wächter; die Regel des Hauptordners bleibt klein (performance/17)', async () => {
+    const { watcher, hubs, watch } = setup()
+    const { ruleKeeps } = await import('@src/main/ports/file-watcher')
+    const worktree = (name: string) => at('.claude', 'worktrees', name)
+    hubs.anchor(env)
+    environmentConsumers(watch)
+    hubs.anchor(worktree('a'))
+    hubs.anchor(worktree('b'))
+    const board = watch(join(worktree('a'), '.scratch'), { depth: 2 })
+    const studio = watch(join(worktree('a'), '.scratch'), { depth: 3, keep: [{ depth: 1, name: 'prototype' }] })
+    watch(join(worktree('b'), '.scratch'), { depth: 2 })
+    await settled()
+    await settled()
+
+    expect(
+      open(watcher)
+        .map((one) => one.root)
+        .sort()
+    ).toEqual([env, worktree('a'), worktree('b')].sort())
+    const main = open(watcher).find((one) => one.root === env)!
+    expect(ruleKeeps(main.rule, ['.claude', 'worktrees', 'a', '.scratch', 'f'])).toBe(false)
+    open(watcher)
+      .find((one) => one.root === worktree('a'))!
+      .emit({ kind: 'touched', path: join(worktree('a'), '.scratch', 'f', 'spec.md') })
+    expect(touchedOf(board)).toEqual([join(worktree('a'), '.scratch', 'f', 'spec.md')])
+    expect(touchedOf(studio)).toEqual([])
+  })
+
+  it('ein später geöffneter Hauptordner übernimmt angemeldete Worktrees darunter nicht', async () => {
+    const { watcher, hubs, watch } = setup()
+    const worktree = at('.claude', 'worktrees', 'a')
+    hubs.anchor(worktree)
+    const board = watch(join(worktree, '.scratch'), { depth: 2 })
+    await settled()
+    await settled()
+    hubs.anchor(env)
+    watch(env, { depth: 1 })
+    await settled()
+    await settled()
+
+    expect(open(watcher).map((one) => one.root)).toEqual([worktree, env])
+    expect(board.events).toEqual([{ kind: 'ready' }])
+  })
+
   it('touched an der eigenen Wurzel oder einem Ordner darüber meldet rescan', async () => {
     const { watcher, hubs, watch } = setup()
     hubs.anchor(env)

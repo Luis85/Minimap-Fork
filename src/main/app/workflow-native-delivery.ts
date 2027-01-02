@@ -26,7 +26,7 @@ const failed = { reason: 'fail' } as const
 /** Ohne begonnenen Lauf: Ein belegter Ordner und ein Konto, das nicht bereit ist, lassen den Schritt warten. */
 const refused = (reason: string): Outcome => {
   if (isAccountHold(reason)) return { reason }
-  return { reason: reason === 'busy' ? 'checkout-busy' : 'fail' }
+  return { reason: reason === 'busy' || reason === 'folder-busy' ? 'checkout-busy' : 'fail' }
 }
 
 /** Was der Mensch vor der Zustimmung sieht und was bis zum Senden gleich bleiben muss. */
@@ -130,6 +130,8 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
   ): Promise<Outcome> {
     if (request.reuse?.level !== 'full' || request.readOnly || item.running()) return failed
     const session = shown(item)
+    // Ob der letzte Auftrag ankam, weiß nur der Nutzer: Ohne ihn geht nach einem Abriss nichts weiter.
+    if (item.snapshot.lastRun?.result.kind === 'unknown') return failed
     const options = ownerOptions(item.entry)
     if (!options || !(await confirm(session)) || !(await request.stillAllowed())) return failed
     if (item.running() || JSON.stringify(shown(item)) !== JSON.stringify(session)) return failed

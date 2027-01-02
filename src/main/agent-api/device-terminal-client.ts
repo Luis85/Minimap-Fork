@@ -11,6 +11,8 @@ export function terminalClient(gate: DeviceConnection | undefined, id: string, a
     if (!('reason' in result)) return { value: true }
     if (result.reason === 'no-window') return { reason: 'closed' }
     if (result.reason === 'rate-limited') return { reason: 'busy' }
+    // Auch ein Entzug mitten im Senden. Was schon eingefügt war, bleibt dann ohne Enter im Terminal stehen.
+    if (result.reason === 'no-access' || result.reason === 'access-revoked') return { reason: 'forbidden' }
     const known = v.safeParse(remoteRefused, result)
     return known.success ? known.output : { reason: 'gone' }
   }
@@ -67,9 +69,8 @@ export function terminalClient(gate: DeviceConnection | undefined, id: string, a
     watch,
     send: (prompt: string, sequence: number) => input({ kind: 'prompt', prompt, sequence }),
     async act(action: RemoteAction): Promise<RemoteReceipt> {
-      const { sequence } = action
-      if (action.decision === 'key') return input({ kind: 'key', key: action.key, sequence })
-      if (action.decision === 'type') return input({ kind: 'text', text: action.text, sequence })
+      if (action.decision === 'key') return input({ kind: 'key', key: action.key, sequence: action.sequence })
+      if (action.decision === 'type') return input({ kind: 'text', text: action.text, sequence: action.sequence })
       return { reason: 'unsuited' }
     }
   }

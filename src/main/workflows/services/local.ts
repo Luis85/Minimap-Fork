@@ -2,7 +2,7 @@ import { childEntry, ROOT_ENTRY, type EntryPath } from '../../../shared/brands'
 import { appendComment } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
 import { appendRow, decisionRow, rowAction } from '../../../shared/workflows/decision-row'
-import type { ServiceAction } from '../../../shared/workflows/service'
+import { returnsExitCode, type ServiceAction } from '../../../shared/workflows/service'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SetupRun, SetupShell } from '../../ports/setup-shell'
 import { refused, type WorkflowExecution, type WorkflowOutcome } from '../executor'
@@ -91,9 +91,49 @@ async function line(files: EnvironmentFiles, input: WorkflowExecution, action: S
   return 'node ./' + action.target
 }
 
+/** Ob das Skript noch den Inhalt hat, den der Schritt verlangt; ohne Angabe immer. */
+async function unchanged(files: EnvironmentFiles, input: WorkflowExecution, action: ShellAction) {
+  if (action.kind !== 'script' || !action.sha256) return true
+  const entry = relativePath(action.cwd ? action.cwd + '/' + action.target : action.target)
+  const read = entry && (await files.readText(input.environment, entry))
+  return !!read && 'text' in read && files.hash.sha256OfText(read.text) === action.sha256
+}
+
+/** Sammelt die Ausgabe: für ein Ergebnis aus der Ausgabe ihren Anfang, neben einem Exit-Code ihr Ende. */
+function collector(tail: boolean) {
+  let text = ''
+  let truncated = false
+  return {
+    add(chunk: string) {
+      if (!tail) {
+        if (text.length <= maxOutput) text += chunk.slice(0, maxOutput + 1 - text.length)
+        return
+      }
+      text += chunk
+      if (text.length <= maxOutput) return
+      truncated = true
+      // Ein halbes Zeichen am Schnitt fällt weg.
+      text = text.slice(-maxOutput).replace(/^[\uDC00-\uDFFF]/, '')
+    },
+    text: () => text,
+    truncated: () => truncated
+  }
+}
+type Collected = ReturnType<typeof collector>
+
 /** Was ein Aufruf ergab; `undefined`: Er begann belegt gar nicht. */
-function ended(result: SetupRun, data: string): Performed | undefined {
-  if (!('reason' in result)) return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
+function ended(result: SetupRun, output: Collected, exitCode: boolean): Performed | undefined {
+  const data = output.text()
+  if (!('reason' in result)) {
+    if (exitCode)
+      return {
+        data: {
+          ...{ exitCode: result.exitCode, passed: result.exitCode === 0 },
+          ...{ output: data, truncated: output.truncated() }
+        }
+      }
+    return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
+  }
   return result.reason !== 'missing' || data ? { kind: 'unknown' } : undefined
 }
 
@@ -101,14 +141,22 @@ function ended(result: SetupRun, data: string): Performed | undefined {
 async function runCommand(
   input: WorkflowExecution,
   retries: number,
-  { invoke, output, withheld }: { invoke: () => Promise<SetupRun>; output: () => string; withheld: () => boolean }
+  {
+    invoke,
+    done,
+    withheld
+  }: {
+    invoke: () => Promise<SetupRun>
+    done: (result: SetupRun) => Performed | undefined
+    withheld: () => boolean
+  }
 ): Promise<Performed> {
   for (let attempt = 0; ; attempt++) {
     if (!(await allowed(input))) return refused(input)
     const result = await invoke()
     if (withheld()) return refused(input)
-    const done = ended(result, output())
-    if (done) return done
+    const outcome = done(result)
+    if (outcome) return outcome
     if (attempt >= retries || !input.stillAllowed) return { kind: 'fail' }
   }
 }
@@ -127,22 +175,38 @@ export async function launch(
   if (input.signal?.aborted) return { kind: 'timeout' }
   const env: Record<string, string> = { MINIMAP_INPUTS: inputs }
   for (const [name, value] of input.secrets) env['MINIMAP_SECRET_' + name] = value
-  let data = ''
+  const exitCode = returnsExitCode(action)
+  const output = collector(exitCode)
   // Unmittelbar vor dem Start fragt die Shell noch einmal; danach nicht mehr.
   let withheld = false
-  const { stillAllowed } = input
-  const canLaunch = stillAllowed && (async () => !(withheld = !(await stillAllowed())))
-  const invoke = () =>
-    shell.run(command, {
+  let changed = false
+  const canLaunch = async () => {
+    changed = !(await unchanged(files, input, action))
+    withheld = !changed && !!input.stillAllowed && !(await input.stillAllowed())
+    return !changed && !withheld
+  }
+  const start = (text: string, add: (chunk: string) => void) =>
+    shell.run(text, {
       cwd,
       env,
       signal: input.signal,
       waitForClose: true,
       canLaunch,
       timeoutMs: action.timeoutMs,
-      output(chunk) {
-        if (data.length <= maxOutput) data += chunk.slice(0, maxOutput + 1 - data.length)
-      }
+      output: add
     })
-  return runCommand(input, retries, { invoke, output: () => data, withheld: () => withheld })
+  /** Eine Shell ohne `node` endet selbst mit einem Exit-Code; der darf nicht als der des Skripts gelten. */
+  const invoke = async (): Promise<SetupRun> => {
+    if (exitCode && action.kind === 'script') {
+      const probe = await start('node --version', () => {})
+      if ('reason' in probe) return probe
+      if (probe.exitCode !== 0) return { reason: 'missing' }
+    }
+    return start(command, output.add)
+  }
+  return runCommand(input, retries, {
+    invoke,
+    done: (result) => (changed ? { kind: 'fail' } : ended(result, output, exitCode)),
+    withheld: () => withheld
+  })
 }

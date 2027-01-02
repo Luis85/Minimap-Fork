@@ -37,6 +37,7 @@ colors:
   stage-orchid: "#e3a8d5"
   stage-moss: "#b4cb8e"
   stage-stone: "#c0b5aa"
+  stage-sky: "#9dbdf5"
   backdrop: "#0a0d13b8"
 typography:
   display:
@@ -176,7 +177,7 @@ A low-contrast blue-gray night palette, with four status hues and one cool accen
 
 ### Tertiary
 
-- **Stage Tints** (`stage-slate`, `stage-violet`, `stage-teal`, `stage-orchid`, `stage-moss`, `stage-stone`): the only colours a workflow-board column can take. They sit at about the same lightness (OKLCH L 0.75-0.81). The four chromatic ones keep low chroma (C 0.08-0.09) and at least 25° of hue away from amber, blue, green and red; slate and stone are near-neutral (C below 0.03), one cool, one warm. No column therefore reads as a session status or an error, and a column dot never stands next to a status word. A column shows its tint only as a 7px dot beside its name; cards and rows carry no column colour. The default columns are Eingang slate, Klären violet, Bereit teal, Bauen orchid, Nachprüfen moss, Geschlossen stone. Stored configurations whose columns used blue, amber or green are moved to a free stage tint when the configuration is read.
+- **Stage Tints** (`stage-slate`, `stage-violet`, `stage-teal`, `stage-orchid`, `stage-moss`, `stage-stone`): the only colours a workflow-board column can take. They sit at about the same lightness (OKLCH L 0.75-0.81). The four chromatic ones keep low chroma (C 0.08-0.09) and at least 25° of hue away from amber, blue, green and red; slate and stone are near-neutral (C below 0.03), one cool, one warm. No column therefore reads as a session status or an error, and a column dot never stands next to a status word. A column shows its tint only as a 7px dot beside its name; cards and rows carry no column colour. The default columns are Eingang slate, Klären violet, Bereit teal, Bauen orchid, Nachprüfen moss, Geschlossen stone. Stored configurations whose columns used blue, amber or green are moved to a free stage tint when the configuration is read. On the phone, a pull request shows its stage as a badge: the word on a 16 % ground of its tint (Idee slate, Design orchid, Refinement stone, Entwicklung teal, Review `stage-sky`). `stage-sky` belongs to that badge only, never to a column; violet stays out because a violet pull request icon means merged.
 
 ### Neutral
 
@@ -196,6 +197,8 @@ A low-contrast blue-gray night palette, with four status hues and one cool accen
 **The Word Beside the Colour Rule.** A status colour never appears alone: the status word (*needs you*, *running*, *ready*, *ended*) is always on screen with it, and frames and dots are a second signal, not the first. *One exception:* the session tree in the side panel (sessions/42) shows only the 7px dot beside a title, because the narrow column has no room for words; the word is in the row's `aria-label` and in its tooltip (mouse and keyboard focus), and headings carry only an amber dot when a session below needs you.
 
 **The Quiet End Rule.** In a chat, a run that ends without errors shows only a small check in `hidden` grey, never a status colour; the sentence (*Task completed*) stays in the check's status for screen readers and in its tooltip. A run with errors or retries keeps its sentence on screen (native-agent-sessions/78).
+
+**The Error Announcement Rule.** An error that answers something the user did carries `role="alert"`; what happens in the background carries `role="status"`. No error text stands without a role: the role sits on the message's own element or on the element that holds the whole message. The rule applies to new code and to code being changed (oberflaechen-architektur/73).
 
 **The One Light Rule.** Each view has at most one primary (pale blue) button. If two actions seem primary, one of them is not.
 

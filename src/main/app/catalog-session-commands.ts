@@ -1,4 +1,5 @@
 /** Der Katalog verwendet die Start- und Beendigungswege des Kerns. Eine Übergabe liest nur den eigenen Ordner. */
+import { localOwner } from '../ports/connection'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { SessionStartInput, SessionStartReason } from '../../shared/agent-api/operations/manage-sessions'
@@ -26,7 +27,6 @@ import {
 import type { Terminals } from '../terminal'
 import { reserveAutomaticFolder } from './autopilot-parts'
 import { sessionStartRequests } from './session-start-requests'
-import { localOwner } from './headless'
 
 interface Parts {
   needsApproval(root: AbsolutePath): Promise<boolean>

@@ -159,6 +159,7 @@ it.each(['abgelehnt nach Entzug', 'gestartet vor Entzug', 'abgelehnt mit Recht']
       hasWindow: () => true,
       starts: {
         worktree: vi.fn(),
+        shared: vi.fn(),
         capabilities: vi.fn(),
         connection: vi.fn(),
         start: () => {
@@ -192,7 +193,7 @@ it.each(['abgelehnt nach Entzug', 'gestartet vor Entzug', 'abgelehnt mit Recht']
 )
 
 it.each(['sessions.send', 'sessions.steer'] as const)(
-  '%s: meldet den Ablauf der Vormerkung sofort an Server und Protokoll, auch beim Rückfall vom Lenken',
+  '%s: meldet den Ablauf der Vormerkung sofort ans Protokoll, auch beim Rückfall vom Lenken',
   async (operation) => {
     const { devices } = deviceStock()
     await devices.start()
@@ -221,16 +222,13 @@ it.each(['sessions.send', 'sessions.steer'] as const)(
         return { send: submit, steer: submit, act: vi.fn() }
       }
     })
-    const expired = vi.fn()
-    const result = writeClient(phone, () => operation).send(session, 'Danach', 1, () => true, expired)
+    const result = writeClient(phone, () => operation).send(session, 'Danach', 1)
     const expire = await queued.promise
-    expect(expired).not.toHaveBeenCalled()
+    expect(record).not.toHaveBeenCalled()
     expire()
-    expect(expired).toHaveBeenCalledOnce()
     expect(record).toHaveBeenCalledWith(id, operation, session, 'expired')
     reply.resolve({ reason: 'gone' })
     expect(await result).toEqual({ reason: 'gone' })
     expect(record).toHaveBeenCalledOnce()
-    expect(expired).toHaveBeenCalledOnce()
   }
 )

@@ -4,20 +4,26 @@
  * Bericht über den Einstieg der App (scripts/quality/entry-report.mjs) eindeutig bleibt. Den Zielordner gibt
  * scripts/package/phone-bundle.mjs vor.
  */
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import { phoneUi } from './scripts/phone/nuxt-ui.ts'
+import { stillStyles } from './scripts/phone/still-styles.ts'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 export default defineConfig({
   root: fileURLToPath(new URL('./src/renderer/src/phone', import.meta.url)),
-  plugins: [vue()],
-  define: { __MINIMAP_E2E__: 'false' },
+  plugins: [vue(), phoneUi()],
+  define: { __MINIMAP_E2E__: 'false', 'import.meta.env.MINIMAP_VERSION': JSON.stringify(version) },
+  css: { postcss: { plugins: [stillStyles] } },
   build: {
     emptyOutDir: true,
     // Die Richtlinie der Seite erlaubt kein `data:`, auch nicht für kleine Schriften und Bilder.
     assetsInlineLimit: 0,
-    // Etwa 0,9 MB, fast alles davon die Texte der App in beiden Sprachen; der Server steht im selben WLAN.
-    chunkSizeWarningLimit: 1200,
+    // Etwa 1,4 MB, das meiste davon die Texte der App in beiden Sprachen; der Server steht im selben WLAN.
+    chunkSizeWarningLimit: 1600,
     modulePreload: { polyfill: false }
   }
 })

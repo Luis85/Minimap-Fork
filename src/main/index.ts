@@ -19,7 +19,7 @@ if (args[0] === 'ecs') {
     .catch(() => hostShell.exit(1))
 } else if (args[0] === 'serve') {
   // So startet die CLI den Kern ohne Fenster (`minimap serve`, agenten-zugriff/32), gleich hier wie die App selbst.
-  serveProgram(hostParts(), hostShell, prepareServeProcess(), args)
+  serveProgram(hostParts(undefined, 'serve'), hostShell, prepareServeProcess(), args, process.env)
 } else if (args[0] === 'autopilot') {
   prepareAutopilotProcess()
   void import('./app/autopilot-cli')
@@ -53,4 +53,4 @@ if (args[0] === 'ecs') {
       (code) => hostShell.exit(code),
       () => hostShell.exit(1)
     )
-} else compose(hostParts(), hostShell)
+} else compose(hostParts(undefined, 'app'), hostShell)

@@ -104,16 +104,20 @@ describe('Formular', () => {
       true,
       false
     ])
-    expect(field(page, 'Projekt').element.value).toBe(A)
-    expect(field(page, 'Projekt').attributes('disabled')).toBeDefined()
+    expect(page.find('.view select[aria-label="Projekt"]').exists()).toBe(false)
     expect(field(page, 'Modell').element.value).toBe('codex codex-m')
   })
 
-  // Auch eine freie Session belegt ihren Ordner, solange sie lebt.
-  it.each(['running', 'needs-you', 'free'] as const)('wählt bei Status %s einen neuen Worktree vor', async (status) => {
-    const page = await source({ status })
+  it.each(['main', 'worktree'] as const)('beginnt im Ordner aus den Einstellungen: %s', async (folder) => {
+    localStorage.setItem('minimap-start-defaults', JSON.stringify({ folder }))
+    computer.offers.set(A, { ...offer, shared: true })
+    computer.starts.push({ row })
+    const page = await source()
     await click(page, action)
-    expect(field(page, 'Arbeitsordner').element.value).toBe('worktree')
+    expect(page.find('.view select[aria-label="Arbeitsordner"]').exists()).toBe(false)
+    expect(page.get('.view').text().includes('Im Hauptordner arbeitet schon jemand.')).toBe(folder === 'main')
+    await submit(page)
+    expect(orders()).toMatchObject([{ project: A, folder }])
   })
 
   it('weicht nicht ungefragt auf einen anderen Anbieter aus', async () => {
@@ -128,24 +132,21 @@ describe('Formular', () => {
     await field(page, 'Modell').setValue('claude claude-m')
     computer.starts.push({ row })
     await submit(page)
-    expect(orders()).toMatchObject([{ provider: 'claude', folder: 'worktree' }])
+    expect(orders()).toMatchObject([{ provider: 'claude', folder: 'main' }])
   })
 
   it('geht nach einem Verbindungsabriss von selbst weiter, mit Auswahl und demselben Aufruf', async () => {
     narrow()
     computer.starts.push('lost', { row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await source()
     await click(page, action)
     await page.findAll('[type="checkbox"]')[2]!.trigger('change')
     await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
-    expect(page.get('.view .notice').text()).toBe('Start unbestätigt.')
-    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     await settle(15_000)
-    expect(page.find('.offline').exists()).toBe(false)
-    await page.get('form').trigger('submit')
-    await settle()
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
+    expect(page.find('.view [role="alert"]').exists()).toBe(false)
     expect(orders()).toHaveLength(2)
     expect(orders()[1]).toEqual(orders()[0])
     expect(orders()[1]).toMatchObject({ profile: 'read-only', source: { parts: { files: true } } })
@@ -167,7 +168,7 @@ describe('Formular', () => {
 
   it('schickt nur Kennung und Teile und öffnet danach den neuen Chat', async () => {
     computer.starts.push('pending', { row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await source({ status: 'running' })
     await click(page, action)
     await page.findAll('[type="checkbox"]')[2]!.trigger('change')
@@ -181,12 +182,12 @@ describe('Formular', () => {
       model: 'codex-m',
       effort: null,
       profile: 'approval',
-      folder: 'worktree',
+      folder: 'main',
       prompt: 'Bau den Filter',
       source: { session: SOURCE, parts: { ask: true, latest: true, files: true } }
     })
     expect(JSON.stringify(computer.sent)).not.toContain('Geheimer Verlauf')
-    expect(page.get('article h1').text()).toBe('Bau den Filter')
+    expect(page.get('.view h1').text()).toBe('Bau den Filter')
   })
 
   it.each([
@@ -206,17 +207,16 @@ describe('Formular', () => {
     expect(field(page, 'Berechtigungen').element.value).toBe('read-only')
   })
 
-  it('führt zurück zur Session und hält Auftrag und Grund von „Neue Session“ getrennt', async () => {
+  it('führt zurück zur Session und hält Auftrag und Grund einer neuen Session getrennt', async () => {
     computer.starts.push({ reason: 'busy' })
     const page = await source()
     await click(page, action)
     await submit(page)
     await page.get('.back').trigger('click')
     await settle()
-    expect(page.get('article h1').text()).toBe('Tabelle bauen')
+    expect(page.get('.view h1').text()).toBe('Tabelle bauen')
     await page.get('.back').trigger('click')
-    await click(page, 'Neue Session')
-    expect(page.get('.view h1').text()).toBe('Neue Session')
+    await settle()
     expect(page.get('textarea').element.value).toBe('')
     expect(page.find('[role="alert"]').exists()).toBe(false)
   })

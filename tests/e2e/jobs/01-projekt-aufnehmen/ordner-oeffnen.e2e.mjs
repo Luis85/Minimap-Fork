@@ -2,7 +2,7 @@
 // ersetzt der Treiber (`withDialogs`); was Minimap mit dem gewählten Pfad tut, ist echt.
 import { join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { byRole, e2eRoot, expect, expectOnlyWindows, page, test } from '../../support/harness.mjs'
+import { byRole, clickClosingWindow, e2eRoot, expect, expectOnlyWindows, page, test } from '../../support/harness.mjs'
 import {
   environmentReady,
   expectWindows,
@@ -34,7 +34,7 @@ nordlicht(({ openProject, start, startPage, switchToProjectWindow }) => {
       await withDialogs(async ({ choose, message }) => {
         await test.step('„Ordner öffnen“, Nordlicht wählen', async () => {
           await pick(choose, project)
-          await openFolderButton().click()
+          await clickClosingWindow(openFolderButton())
           await switchToProjectWindow()
           await expect(byRole('button', /^Beendet \(/)).toBeVisible()
         })

@@ -1,7 +1,7 @@
 ---
 title: "Session-Ereignisse"
 description: "Native Sessions melden ihren Status, ihr Ende und das Ergebnis eines Laufs über dieselben Ereignisse des Kerns wie die Sessions von Claude Code."
-epic: "feature-backlog"
+epic: "agentic-development"
 ---
 
 # Session-Ereignisse

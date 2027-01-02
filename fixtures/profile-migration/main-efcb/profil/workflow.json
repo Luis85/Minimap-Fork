@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "{{ordner:werkzeug}}": {
+    "root": ".scratch",
+    "columns": [
+      {
+        "id": "inbox",
+        "title": "Eingang",
+        "color": "slate"
+      },
+      {
+        "id": "clarify",
+        "title": "Klären",
+        "color": "violet"
+      },
+      {
+        "id": "ready",
+        "title": "Bereit",
+        "color": "teal"
+      },
+      {
+        "id": "build",
+        "title": "Bauen",
+        "color": "orchid"
+      },
+      {
+        "id": "verify",
+        "title": "Nachprüfen",
+        "color": "moss"
+      },
+      {
+        "id": "closed",
+        "title": "Geschlossen",
+        "color": "stone"
+      }
+    ],
+    "mapping": {
+      "needs-triage": "inbox",
+      "needs-info": "clarify",
+      "ready-for-agent": "ready",
+      "ready-for-human": "verify",
+      "wontfix": "inbox",
+      "claimed": "build",
+      "resolved": "closed"
+    },
+    "fallback": "inbox",
+    "sessionTarget": "build",
+    "prompt": "Bearbeite {{datei}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.",
+    "ticketSession": true,
+    "featureSession": true,
+    "featurePrompt": "Wir beginnen das Feature „{{name}}“ in {{ordner}}/. Dein Ticket ist {{ticket}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, falls es sie gibt. Die Spezifikation steht in {{spezifikation}}.\n\n{{beschreibung}}Frag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, immer nur eine Frage auf einmal. Halte die Antworten in der Spezifikation fest und den Stand im Ticket. Wenn das Bild klar ist, schlag mir Tickets vor und lege sie nach meiner Zustimmung unter {{ordner}}/issues/ an.",
+    "boardPrompt": "Wir arbeiten am Feature „{{name}}“ in {{ordner}}/. Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Die Spezifikation steht in {{spezifikation}}, die Tickets unter {{ordner}}/issues/.\n\nIch teste das Feature gerade und schicke dir gleich, was mir auffällt, oft als Screenshot. Warte auf meine nächste Nachricht. Kleine Korrekturen setzt du direkt um; wird daraus mehr, schlag mir zuerst ein Ticket unter {{ordner}}/issues/ vor.",
+    "epics": [],
+    "worktreeDefault": false,
+    "worktreeLocation": ""
+  },
+  "{{ordner:Projekt Übersicht}}": {
+    "root": ".scratch",
+    "columns": [
+      {
+        "id": "inbox",
+        "title": "Eingang",
+        "color": "slate"
+      },
+      {
+        "id": "clarify",
+        "title": "Klären",
+        "color": "violet"
+      },
+      {
+        "id": "ready",
+        "title": "Bereit",
+        "color": "teal"
+      },
+      {
+        "id": "build",
+        "title": "Bauen",
+        "color": "orchid"
+      },
+      {
+        "id": "verify",
+        "title": "Nachprüfen",
+        "color": "moss"
+      },
+      {
+        "id": "closed",
+        "title": "Geschlossen",
+        "color": "stone"
+      }
+    ],
+    "mapping": {
+      "needs-triage": "inbox",
+      "needs-info": "clarify",
+      "ready-for-agent": "ready",
+      "ready-for-human": "verify",
+      "wontfix": "inbox",
+      "claimed": "build",
+      "resolved": "closed"
+    },
+    "fallback": "inbox",
+    "sessionTarget": "build",
+    "prompt": "Bearbeite {{datei}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.",
+    "ticketSession": true,
+    "featureSession": true,
+    "featurePrompt": "Wir beginnen das Feature „{{name}}“ in {{ordner}}/. Dein Ticket ist {{ticket}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, falls es sie gibt. Die Spezifikation steht in {{spezifikation}}.\n\n{{beschreibung}}Frag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, immer nur eine Frage auf einmal. Halte die Antworten in der Spezifikation fest und den Stand im Ticket. Wenn das Bild klar ist, schlag mir Tickets vor und lege sie nach meiner Zustimmung unter {{ordner}}/issues/ an.",
+    "boardPrompt": "Wir arbeiten am Feature „{{name}}“ in {{ordner}}/. Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Die Spezifikation steht in {{spezifikation}}, die Tickets unter {{ordner}}/issues/.\n\nIch teste das Feature gerade und schicke dir gleich, was mir auffällt, oft als Screenshot. Warte auf meine nächste Nachricht. Kleine Korrekturen setzt du direkt um; wird daraus mehr, schlag mir zuerst ein Ticket unter {{ordner}}/issues/ vor.",
+    "epics": [],
+    "worktreeDefault": false,
+    "worktreeLocation": "",
+    "fremdesFeld": "bleibt"
+  }
+}

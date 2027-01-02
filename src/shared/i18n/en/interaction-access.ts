@@ -1,4 +1,5 @@
 import type { interactionAccess as German } from '../de/interaction-access'
+import { retentionChoice } from './page-retention'
 
 export const interactionAccess: typeof German = {
   globalDefault: 'On for all folders',
@@ -13,6 +14,13 @@ export const interactionAccess: typeof German = {
     inactive: 'Inactive',
     unsupported: 'Not supported',
     unsaved: 'Not saved'
+  },
+  retention: {
+    label: 'Keep reports and pages',
+    choice: retentionChoice,
+    question: (count: number): string =>
+      count === 1 ? 'One page is older and will be deleted now.' : `${count} pages are older and will be deleted now.`,
+    confirm: (count: number): string => (count === 1 ? 'Delete page' : `Delete ${count} pages`)
   },
   files: {
     heading: 'Files',

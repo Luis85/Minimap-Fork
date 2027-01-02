@@ -16,6 +16,7 @@ import type { ReadStream } from 'node:tty'
 import type { PlatformId } from '../ports/host-platform'
 import type { TerminalInput } from '../ports/terminal-input'
 import { boundedLines } from './bounded-lines'
+import type { TerminalMode } from './terminal-mode'
 
 /** So lange sammelt `discard`, was schon getippt ist. */
 const DISCARD_MS = 50
@@ -30,9 +31,10 @@ const LINE_OVER = ['\r', '\n', INTERRUPT]
 /** Strg+D: außer unter Windows schließt es keine Zeile ab und fängt keine an. */
 const END = '\x04'
 
-type Stdin = Pick<ReadStream, 'on' | 'off' | 'pause' | 'resume' | 'setEncoding' | 'setRawMode'>
+type Stdin = Pick<ReadStream, 'on' | 'off' | 'pause' | 'resume' | 'setEncoding'>
 
-export function terminalInput(stdin: Stdin, system: PlatformId): TerminalInput {
+/** `mode`: dieselbe wie für das Menü am selben Terminal. */
+export function terminalInput(stdin: Stdin, system: PlatformId, mode: TerminalMode): TerminalInput {
   const windows = system === 'win32'
   let over = false
   /**
@@ -54,14 +56,14 @@ export function terminalInput(stdin: Stdin, system: PlatformId): TerminalInput {
         }
       }
       stdin.on('data', swallow)
-      stdin.setRawMode(true)
+      mode.keys()
       stdin.resume()
       await new Promise((resolve) => setTimeout(resolve, DISCARD_MS))
       // Nach dem nächsten Lesen: Ein aufgehaltener Prozess holte sonst nicht alles ab.
       await new Promise((resolve) => setImmediate(resolve))
       stdin.pause()
       stdin.off('data', swallow)
-      stdin.setRawMode(false)
+      mode.release()
       if (over) return 'ended'
       return begun ? 'half-line' : 'nothing'
     },
@@ -95,6 +97,7 @@ export function terminalInput(stdin: Stdin, system: PlatformId): TerminalInput {
         dispose()
         end()
       }
+      mode.lines()
       stdin.on('data', read).on('end', ended).on('error', ended)
       stdin.resume()
       return { dispose }

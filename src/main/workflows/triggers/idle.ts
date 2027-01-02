@@ -58,7 +58,7 @@ export async function idle(
   return true
 }
 
-/** Die Läufe des Workflows `id`, die auf einen Menschen warten, mit ihrer Kennung. */
+/** Die Läufe des Workflows `id` und die an einem Commit (checks/05), die auf einen Menschen warten, mit ihrer Kennung. */
 export async function idleRuns(
   runs: readonly WorkflowRun[],
   id: string,
@@ -68,7 +68,10 @@ export async function idleRuns(
 ): Promise<ReadonlySet<string>> {
   const found = new Set<string>()
   for (const run of runs)
-    if (run.occurrence && run.definition.id === id && (await idle(run, environment, now, activity)))
+    if (
+      ((run.occurrence && run.definition.id === id) || run.pull?.commit) &&
+      (await idle(run, environment, now, activity))
+    )
       found.add(run.runId)
   return found
 }

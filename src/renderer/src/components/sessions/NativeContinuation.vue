@@ -23,6 +23,7 @@ const {
   contextId,
   material,
   empty,
+  removed,
   text,
   loaded,
   busy,
@@ -58,11 +59,13 @@ const label = (instance: string) => providerName(instance, messages.value.provid
         :none="t.withoutContext"
         :options="options"
         :disabled="!!recheck"
+        :require-context="!!opened"
       />
       <p v-if="material" class="version" role="status">
         {{ t.version(material.title, material.revision) }}
         <button class="button quiet small reload" type="button" @click="reload">{{ t.reload }}</button>
       </p>
+      <p v-else-if="removed" class="version" role="status">{{ messages.workContextDeletion.removed }}</p>
       <p v-else-if="contextId && empty" class="version" role="status">{{ t.empty }}</p>
       <p v-if="loaded" class="loaded" role="status">{{ t.loaded(loaded) }}</p>
       <label>{{ t.text }}<textarea class="handoff-text" v-model="text" rows="10" maxlength="200000" /></label>

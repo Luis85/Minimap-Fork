@@ -31,6 +31,7 @@ import type { Annotation } from './annotations'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import type { Purpose } from './purposes'
+import type { AnswerHold } from './answer-hold'
 import type { DeliveryStatus } from './delivery'
 import { refuse, type Refusal } from './reasons'
 
@@ -91,6 +92,8 @@ export interface FrameItem {
   changedAt?: number
   /** Ein unbestätigter Zustellauftrag der Frage (auch einer Korrektur) mit seinem Stand (Ticket 07, 08); fehlt ohne. */
   pendingDelivery?: DeliveryStatus
+  /** Warum die Antwort noch nicht beim Agenten ist (remote-control/432); fehlt, wenn nichts im Weg steht. */
+  deliveryHold?: AnswerHold
   /** Warum der Gast dieses Fensters endete, ohne dass der Rahmen schloss (Ticket 09); fehlt, solange er lebt. */
   guestEnded?: GuestEnd
   /**
@@ -145,6 +148,7 @@ type LocalParts = Pick<
   | 'guestReady'
   | 'changedAt'
   | 'pendingDelivery'
+  | 'deliveryHold'
   | 'guestEnded'
   | 'values'
   | 'nextVersion'

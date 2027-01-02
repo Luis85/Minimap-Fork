@@ -4,6 +4,7 @@ import { ENVIRONMENT_ONLY, NEEDS_CLAUDE } from '@src/main/menu/app-menu-items'
 describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', () => {
   it('leitet die Einträge für Umgebung und Claude Code aus `enabled` im Register ab', () => {
     expect([...ENVIRONMENT_ONLY].sort()).toEqual([
+      'check-durations',
       'file-search',
       'git-bar-toggle',
       'go-azure-devops',

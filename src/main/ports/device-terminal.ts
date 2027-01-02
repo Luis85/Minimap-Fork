@@ -1,4 +1,4 @@
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteAction, TerminalReceipt, RemoteView } from '../../shared/remote'
 import type { Disposable } from './disposable'
 
 interface Frame {
@@ -17,7 +17,7 @@ export type DeviceTerminal = (
         snapshot(): Promise<Frame>
         subscribe(report: (frame: Frame) => void, fail?: () => void): Disposable
       }
-      send(prompt: string, sequence: number): Promise<RemoteReceipt>
-      act(input: RemoteAction): Promise<RemoteReceipt>
+      send(prompt: string, sequence: number): Promise<TerminalReceipt>
+      act(input: RemoteAction): Promise<TerminalReceipt>
     }
   | undefined

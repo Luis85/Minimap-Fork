@@ -179,6 +179,12 @@
   "jobs/17-produkte-im-studio-entwickeln/quellenvergleich.e2e.mjs": 1.6,
   "jobs/17-produkte-im-studio-entwickeln/regelentwurf.e2e.mjs": 1.8,
   "jobs/17-produkte-im-studio-entwickeln/zitat-ins-feedback.e2e.mjs": 6.2,
+  "jobs/18-vom-handy-weiterarbeiten/check-vom-handy-freigeben.e2e.mjs": 11.6,
+  "jobs/18-vom-handy-weiterarbeiten/bericht-am-handy-lesen.e2e.mjs": 9.8,
+  "jobs/18-vom-handy-weiterarbeiten/entwurf-am-handy-bedienen.e2e.mjs": 11.8,
   "jobs/18-vom-handy-weiterarbeiten/fremde-session-fortsetzen.e2e.mjs": 5.9,
-  "jobs/18-vom-handy-weiterarbeiten/session-vom-handy-starten.e2e.mjs": 9.4
+  "jobs/18-vom-handy-weiterarbeiten/mit-der-app-einschalten.e2e.mjs": 7.4,
+  "jobs/18-vom-handy-weiterarbeiten/nach-einem-update-weiterarbeiten.e2e.mjs": 31.7,
+  "jobs/18-vom-handy-weiterarbeiten/projekt-vom-handy-oeffnen.e2e.mjs": 7.8,
+  "jobs/18-vom-handy-weiterarbeiten/session-vom-handy-starten.e2e.mjs": 9.6
 }

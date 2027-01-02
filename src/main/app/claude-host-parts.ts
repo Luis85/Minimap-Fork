@@ -47,6 +47,9 @@ function watchedOnceAnswered(
   }
 }
 
+/** Der Ordner des ersten Kontos darf fehlen, solange niemand Claude Code benutzt hat. */
+const noLook = async () => {}
+
 /** Fragt `claude agents` nicht, solange der Ordner des Kontos schweigt: Jeder Prozess hinge dort bis zu seiner Frist. */
 function answeringCli(cli: ClaudeCli, answers: (() => Promise<boolean>) | undefined): ClaudeCli {
   if (!answers) return cli
@@ -66,7 +69,9 @@ export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account
     const place = account ? accountPlatform(platform, account.folder) : platform
     // Das Agent SDK liest den Ordner aus der Umgebung: ein weiteres Konto bekommt darum einen eigenen Worker (R1).
     const store = account && accountSessionStore(account.folder)
-    const data = claudeData(place, log, watcher, store)
+    // Auch das erste Konto liest in einem Worker: Das SDK öffnet für jede Liste alle Verläufe, im Hauptthread stockte
+    // die App bei jeder Zeile eines laufenden Agenten (remote-control/350). Fehlt der Ordner, ist die Liste leer.
+    const data = claudeData(place, log, watcher, store ?? accountSessionStore(place.claudeDir(), undefined, noLook))
     const preferences = store ? { ...data, ...watchedOnceAnswered(data, store.answered) } : data
     const cli = claudeAgentCli(withAgentEnvironment(place, environment))
     const plain = createCliCalls(cli, stored, branches, programs, platform)

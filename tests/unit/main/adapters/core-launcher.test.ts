@@ -27,6 +27,15 @@ it.each<PlatformId>(['win32', 'darwin', 'linux'])(
   }
 )
 
+it('stellt `serve` vor alles, was der Aufruf anhängt: Nur als erstes Argument startet der Kern ohne Fenster', async () => {
+  const streams = { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough() }
+  spawn.mockReturnValue(Object.assign(new EventEmitter(), streams))
+  const program = async () => ({ file: 'app', args: ['.'], last: ['--user-data-dir=/p'] })
+  await coreLauncher({ system: 'linux', env: {}, program }).launch(() => {}, ['--remote'])
+  const args = ['.', 'serve', '--remote', '--ozone-platform=headless', '--user-data-dir=/p']
+  expect(spawn.mock.lastCall?.slice(0, 2)).toEqual(['app', args])
+})
+
 it('wirft `spawn` sofort, etwa während eines Updates, ist das ein Kern, der ohne „bereit“ mit dem Fehlertext endet', async () => {
   spawn.mockImplementation(() => {
     throw new Error('spawn ETXTBSY')

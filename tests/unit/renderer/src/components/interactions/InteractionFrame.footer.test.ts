@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
 import { appShortcut } from '@src/renderer/src/app/shortcut'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
@@ -126,6 +127,33 @@ describe('Kopf und Fuß des App-Rahmens', () => {
     expect(api.interactions.send.mock.calls.map(([input]) => [input.action, input.optionId, input.text])).toEqual([
       ['send', 'top', undefined],
       ['own', undefined, 'Beides behalten']
+    ])
+  })
+
+  it('schickt den eigenen Text zu einer geänderten Frage erst nach „Text behalten“ (remote-control/431)', async () => {
+    const { wrapper, api } = mountFrame()
+    api.answer(interactions.send, () => ({ reason: 'conflict' }))
+    const store = useInteractionsStore()
+    store.items = [base]
+    await flushPromises()
+    await button(wrapper, 'Eigene Antwort').trigger('click')
+    await wrapper.get('textarea').setValue('Passt so')
+    const newer = { ...base, version: 3, title: 'Anderer Plan' }
+    store.items = [newer]
+    await wrapper.setProps({ item: newer })
+    await flushPromises()
+    await wrapper.get('textarea').trigger('keydown', mainKey)
+    // Weitertippen ist kein Ja zur neuen Fassung.
+    await wrapper.get('textarea').setValue('Passt auch so')
+    await wrapper.get('textarea').trigger('keydown', mainKey)
+    await flushPromises()
+    expect(wrapper.get('form.own [type=submit]').attributes('disabled')).toBeDefined()
+    expect(api.interactions.send).not.toHaveBeenCalled()
+    await button(wrapper, 'Text behalten').trigger('click')
+    await wrapper.get('textarea').trigger('keydown', mainKey)
+    await flushPromises()
+    expect(api.interactions.send.mock.calls.map(([input]) => [input.action, input.version, input.text])).toEqual([
+      ['own', 3, 'Passt auch so']
     ])
   })
 

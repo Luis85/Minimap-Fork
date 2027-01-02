@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": [
+    {
+      "ticket": ".scratch/übersicht/issues/04.md",
+      "startedAt": 1797757200000,
+      "checkout": "main",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "sessionId": "00000000-0000-4000-8000-000000000022",
+      "actor": "agent:autopilot",
+      "threadId": "00000000-0000-4000-8000-000000000601",
+      "questionId": "00000000-0000-4000-8000-000000000602",
+      "line": 3,
+      "phase": "active"
+    }
+  ],
+  "{{schluessel:werkzeug}}": [
+    {
+      "ticket": ".scratch/übersicht/issues/04.md",
+      "startedAt": 1797757200000,
+      "checkout": "main",
+      "cwd": "{{ordner:werkzeug}}",
+      "sessionId": "00000000-0000-4000-8000-000000000022",
+      "actor": "agent:autopilot",
+      "threadId": "00000000-0000-4000-8000-000000000601",
+      "questionId": "00000000-0000-4000-8000-000000000602",
+      "line": 3,
+      "phase": "active"
+    }
+  ]
+}

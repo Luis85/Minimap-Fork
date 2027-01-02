@@ -122,3 +122,11 @@ describe('listFiles', () => {
     })
   })
 })
+
+it('lässt übersprungene Ordner ganz ungelesen (remote-control/246)', async () => {
+  const found: string[] = []
+  const skip = (folder: string) => folder === '.git' || folder === 'node_modules'
+  await listFiles(environmentFiles, environment, ({ files }) => void found.push(...files), { skip })
+  expect(found).toContain('src/tief/noch/tiefer.ts')
+  expect(found.filter((path) => /^(\.git|node_modules)\//.test(path))).toEqual([])
+})

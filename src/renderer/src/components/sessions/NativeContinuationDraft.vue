@@ -39,7 +39,8 @@ watch(
   () => props.phase,
   () => item.value && void store.load()
 )
-const checking = ref(false)
+/** Bleibt auch nach der Löschung zum Sichern eigener Eingaben offen, ohne den Übergabetext festzuhalten. */
+const checking = ref<{ source: string; session: string; contextId: string }>()
 const busy = ref(false)
 async function remove() {
   busy.value = true
@@ -64,19 +65,12 @@ async function remove() {
         type="button"
         class="button quiet recheck"
         :disabled="busy"
-        @click="checking = true"
+        @click="checking = { source: item.source, session: sessionId, contextId: item.contextId }"
       >
         {{ t.recheck }}
       </button>
       <button type="button" class="button quiet remove" :disabled="busy" @click="remove">{{ t.remove }}</button>
     </span>
-    <NativeContinuation
-      v-if="checking"
-      :source="item.source"
-      :provider-id="providerId"
-      :recheck="{ session: sessionId, contextId: item.contextId }"
-      @close="checking = false"
-    />
   </div>
   <div v-else-if="gone" class="continuation-draft gone">
     <span class="line" role="status">
@@ -84,6 +78,13 @@ async function remove() {
       <span class="state">{{ messages.workContextDeletion.removed }}</span>
     </span>
   </div>
+  <NativeContinuation
+    v-if="checking"
+    :source="checking.source"
+    :provider-id="providerId"
+    :recheck="checking"
+    @close="checking = undefined"
+  />
 </template>
 <style scoped>
 .continuation-draft {

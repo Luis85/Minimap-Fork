@@ -5,6 +5,8 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { CanvasNode } from '../../../../shared/canvas/model'
+import { itemEntry } from '../../../../shared/canvas/minimap-extension'
+import CanvasUmlText from './CanvasUmlText.vue'
 import { useCanvasContext } from '../../composables/use-canvas-context'
 import { useMessages } from '../../composables/use-i18n'
 import MarkdownView from '../preview/MarkdownView.vue'
@@ -19,6 +21,7 @@ const context = useCanvasContext()
 const t = useMessages()
 const canEdit = computed(() => context.editable())
 
+const kind = computed(() => itemEntry(props.node, 'kind'))
 const textHtml = computed(() => context.html(`n:${props.node.id}`))
 const editing = computed(() => context.edit.editing.value === props.node.id)
 /**
@@ -53,6 +56,7 @@ watch(
       @blur="context.edit.end()"
       @keydown.esc.prevent="context.edit.end()"
     ></textarea>
+    <CanvasUmlText v-else-if="kind?.startsWith('uml-')" :kind="kind" :text="node.text ?? ''" />
     <MarkdownView v-else-if="textHtml !== undefined" :html="textHtml" :context="{ profile: 'canvas' }" />
     <p v-else class="plain">{{ node.text }}</p>
   </div>

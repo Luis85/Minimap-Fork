@@ -1,5 +1,6 @@
 import { join, relative } from 'node:path'
 import type { BoardConfig } from '../ports/board-config'
+import type { BoardSessions } from '../ports/board-sessions'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
@@ -8,6 +9,7 @@ import type { EventSink } from '../ports/event-sink'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
+import type { MainThreadWatch } from '../diagnostics'
 import { RECIPIENT } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createAutomaticReview, reviewMaterial } from '../independent-review'
@@ -76,9 +78,15 @@ export function createReviewBoard(
   {
     reviewProfile,
     boardConfig,
+    boardSessions,
     log,
-    localTemplates
-  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { localTemplates?: string },
+    localTemplates,
+    during
+  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & {
+    boardSessions: BoardSessions
+    localTemplates?: string
+    during?: MainThreadWatch['during']
+  },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
   git: () => {
     worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'follow' | 'looked'>
@@ -88,10 +96,12 @@ export function createReviewBoard(
   return createBoard({
     reviewProfile,
     boardConfig,
+    sessions: boardSessions,
     files,
     watcher,
     log,
     localTemplates,
+    ...(during && { during }),
     worktreesOf: (path) => git().worktrees.viewsOf(path),
     worktreesKnown: (path) => git().worktrees.hasViews(path),
     followWorktrees: (path) => git().worktrees.follow(path),

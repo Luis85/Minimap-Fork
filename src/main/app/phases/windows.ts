@@ -20,6 +20,7 @@ import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { createPreviewFields } from '../preview-fields'
 import { createTicketCopyViews } from '../ticket-copy-views'
+import { rememberOpenProjects } from '../open-projects'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
@@ -98,6 +99,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         },
         projectWrites,
         assistant: () => assistant,
+        contributedWorkflows: core.contributions.workflowDefinitions,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
@@ -110,10 +112,17 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       }
     )
   )
+  /** Für `minimap serve --remote` ohne `--folder`. */
+  const rememberOpen = rememberOpenProjects({
+    projects: profile.openProjects,
+    open: () => late.get('opener').chosenEnvironments(),
+    quitting: () => late.get('quitting').isQuitting()
+  })
   /** Eine Umgebung ist offen, mit Fenster oder ohne: Der Status der Sessions wird gefragt, Quellen und Dienste beginnen. */
   function environmentOpened(): void {
     late.get('sessions').watchStatus()
     services.environmentOpened()
+    rememberOpen.changed()
   }
   const windows = parts.windows(
     {
@@ -131,7 +140,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         const shown = core.windowOpened(root)
         // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen. Zuerst enden Quellen und
         // Dienste, wenn niemand sonst die Umgebung offen hält.
-        return disposeAll([shown, { dispose: () => services.environmentClosed() }], log)
+        return disposeAll(
+          [shown, { dispose: () => services.environmentClosed() }, { dispose: rememberOpen.changed }],
+          log
+        )
       },
       events,
       log,
@@ -159,6 +171,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
+      during: base.mainThread.during,
       endpoint: base.mcpEndpoint,
       sessionReaders: {
         list: (root) => late.get('sessions').environmentList(root),
@@ -195,21 +208,34 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
       grantJournalFile: headless ? undefined : parts.grantJournalFile(appFiles),
       deviceJournal: headless ? undefined : parts.deviceJournal(appFiles, log),
+      feedback: headless ? undefined : base.feedback,
       deviceFile: headless ? undefined : parts.deviceFile(appFiles),
       certificateFile: headless ? undefined : parts.certificateFile(appFiles),
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
       ticketCopies: createTicketCopyViews(previewFields),
+      projectChecks: () => core.capabilities.get('project-checks'),
+      pullTickets: () => core.capabilities.get('pull-request-tickets'),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
+        recording: base.mainThread.recording,
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()
       },
       onWindowClosed: (listener) => core.localEvents.on('environment.closed', () => listener()),
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
+      // Die Chats entstehen nach den Fenstern; gefragt werden sie erst bei einem Aufruf.
+      chats: {
+        rename: (...asked) => late.get('nativeSessions').overview.rename(...asked),
+        // Ein Zweig braucht ein Fenster des Projekts, an das sein Worktree gebunden ist.
+        branch: async (order) => (headless ? { reason: 'unavailable' } : late.get('chatBranches')(order)),
+        requestPages: async (chat) => (headless ? { reason: 'unavailable' } : late.get('chatPages')(chat)),
+        links: async (order) => (headless ? { reason: 'unavailable' } : late.get('chatLinks')(order)),
+        wakes: () => (headless ? undefined : late.get('chatWakes'))
+      },
       services,
       feed: eventFeed({
         events: core.localEvents,
@@ -226,7 +252,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...(serve && {
         doorChanged: (state) => serve.doorChanged(state),
         stop: (gone) => serve.stopAsked(gone),
-        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted)
+        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted, 'client')
       })
     }
   )
@@ -238,7 +264,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     {
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
-      recents: profile.recents.environments,
+      recents: rememberOpen.forgetting(profile.recents.environments),
       unseen: {
         // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
         openedWithoutWindow: environmentOpened,
@@ -254,7 +280,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
             folder
           )
       },
-      restarting: () => late.get('hosted').restarting(),
+      restarting: () => late.get('hosted').restarting() || late.get('updates').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },
     () => ({

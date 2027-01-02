@@ -16,8 +16,11 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
+import { checkOutcomeSchema, projectCheckSchema } from '../pr-checks'
 import { CLAIM_REASONS, claimRelease, claimTarget, fastlaneTarget, pullClaimSchema } from '../pull-request-claim'
+import { prView } from '../pull-request-view'
 import { prWatchStateSchema } from '../pull-request-watch'
+import { remotePullTicketsDone } from '../remote/pull-tickets'
 import { none, nothing, request } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
@@ -64,6 +67,37 @@ export const pullRequests = {
     in: v.object({ id: v.string(), call: v.exactOptional(call), local: v.exactOptional(v.boolean()) }),
     out: v.union([v.object({ value: prInspectionSchema }), refusal]),
     reads: true
+  }),
+  /** Der Stand der Checks auf diesem Rechner für den gezeigten Vergleich, ohne die Plattform zu fragen (checks/06). */
+  projectChecks: request('pull-requests.project-checks', {
+    in: v.object({ id: v.string(), head: v.string(), base: v.string() }),
+    out: v.union([v.object({ value: v.array(projectCheckSchema) }), refusal]),
+    reads: true
+  }),
+  /** Was ein Lauf eines dieser Checks ergab, mit dem Ende der Ausgaben. */
+  checkOutcome: request('pull-requests.check-outcome', {
+    in: v.object({ id: v.string(), run: v.string() }),
+    out: v.union([v.object({ value: checkOutcomeSchema }), refusal]),
+    reads: true
+  }),
+  /** Seine Tickets mit ihrem Stand, aus derselben Quelle wie am Handy und ohne Netz (remote-control/532). */
+  tickets: request('pull-requests.tickets', {
+    in: v.object({ id: v.string() }),
+    out: v.union([
+      v.object({
+        value: v.object({
+          tickets: prView.entries.tickets,
+          progress: v.exactOptional(v.object({ built: v.number(), total: v.number() }))
+        })
+      }),
+      v.object({ reason: v.picklist(['busy', 'missing', 'unavailable']) })
+    ]),
+    reads: true
+  }),
+  /** Verknüpft Tickets mit einem Pull Request und löst sie (remote-control/530); `total`: So viele sind es danach. */
+  linkTickets: request('pull-requests.link-tickets', {
+    in: v.object({ id: v.string(), link: v.array(v.string()), unlink: v.array(v.string()) }),
+    out: remotePullTicketsDone
   }),
   /** Holt die Commits eines PRs mit Git; kein Branch ändert sich. */
   fetchCommits: request('pull-requests.fetch-commits', {

@@ -15,11 +15,11 @@ const IDS = pullRequestOperations.map(({ id }) => id)
 const caller = { ...codex, environment: root }
 
 describe('beigetragen von der Kern-Erweiterung pull-requests', () => {
-  it('an: alle sieben sind genannt; abgeschaltet fehlt jede, und ein Aufruf antwortet extension-off', async () => {
+  it('an: alle acht sind genannt; abgeschaltet fehlt jede, und ein Aufruf antwortet extension-off', async () => {
     const { gate, settings } = setUp()
     const listed = () => gate.available(caller).map(({ id }) => id)
     const ask = () => gate.answer({ operation: 'pull-requests.list', caller, input: {} })
-    expect(IDS).toHaveLength(7)
+    expect(IDS).toHaveLength(8)
     expect(listed()).toEqual(IDS)
     expect(await ask()).toMatchObject({ ok: true, value: { items: [], syncedAt: null } })
     settings.set('pluginSwitches', { 'pull-requests': 'off' })

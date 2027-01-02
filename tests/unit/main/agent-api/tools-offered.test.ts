@@ -36,6 +36,16 @@ const KERNEL_TOOLS = [
   'autopilots_withdraw',
   'core_status'
 ]
+/** Zum eigenen Chat, nur für eigene Läufe (remote-control/127, 138, 139, 143, 211). */
+const CHAT_TOOLS = [
+  'chat_rename',
+  'chat_branch',
+  'chat_subscribe',
+  'chat_subscriptions',
+  'chat_unsubscribe',
+  'chat_schedule',
+  'chat_request-pages'
+]
 const PAGE_TOOLS = [
   'interactions_capabilities',
   'interactions_create',
@@ -56,6 +66,12 @@ const FIXED = ['search-catalog', 'call-operation']
 
 /** Aufrufe, die bewusst kein Werkzeug sind, mit ihrer Kennung; Ströme sind nie eines. */
 const WITHOUT_TOOL = [
+  'chat.scheduled',
+  'chat.unschedule',
+  'chat.links',
+  'core.start-recording',
+  'core.stop-recording',
+  'core.recording',
   'catalog.list',
   'catalog.describe',
   'board.show',
@@ -142,6 +158,9 @@ const WITHOUT_TOOL = [
   'workflows.inspect',
   'workflows.export-file',
   'workflows.skill-state',
+  'workflows.list-runs',
+  'workflows.show-run',
+  'workflows.list-triggers',
   'workflows.startable-agents',
   'workflows.effect-plan',
   'workflows.run-basis',
@@ -149,6 +168,13 @@ const WITHOUT_TOOL = [
   'workflows.revoke',
   'workflows.save-secret',
   'workflows.activate',
+  'workflows.request-grant',
+  'workflows.list-grant-requests',
+  'workflows.withdraw-grant-request',
+  'workflows.pending-grant-requests',
+  'workflows.decide-grant-request',
+  'remote.grants',
+  'remote.decide-grant',
   'workflows.start',
   'workflows.repeat',
   'workflows.test-service',
@@ -188,6 +214,15 @@ const WITHOUT_TOOL = [
   'devices.revoke-all',
   'devices.accept-certificate',
   'devices.activity',
+  'feedback.list',
+  'feedback.read',
+  'feedback.save',
+  'feedback.remove',
+  'feedback.prepare-restart',
+  'feedback.restart',
+  'feedback.preview',
+  'feedback.publish',
+  'feedback.reconcile',
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',
@@ -211,6 +246,22 @@ const WITHOUT_TOOL = [
   'sessions.rename',
   'remote.input',
   'remote.projects',
+  'remote.arrange-pull',
+  'remote.change-pull-check',
+  'remote.link-pull-tickets',
+  'remote.rank-backlog',
+  'remote.report-view',
+  'remote.mark-read',
+  'remote.answer-question',
+  'remote.assign-agent',
+  'remote.routines',
+  'remote.checks',
+  'remote.check-content',
+  'remote.check-document',
+  'remote.order-check',
+  'remote.save-check-group',
+  'remote.access-requests',
+  'remote.decide-access',
   'git.working-state',
   'git.history',
   'git.show-commit',
@@ -234,11 +285,27 @@ const WITHOUT_TOOL = [
   'git.clean-up-preview',
   'git.remove-entries-preview',
   'git.show-worktree-file',
+  'canvas.uml',
+  'canvas.draw-uml',
+  'canvas.draw-architecture',
+  'canvas.review-architecture',
+  'checks.list',
+  'checks.inspect',
+  'checks.source',
+  'checks.save',
+  'checks.remove',
+  'checks.link',
+  'checks.coverage',
+  'checks.run',
+  'checks.cancel',
+  'checks.results',
+  'checks.metrics',
   'pull-requests.list',
   'pull-requests.inspect',
   'pull-requests.workflow-runs',
   'pull-requests.workflow-logs',
-  'pull-requests.claim'
+  'pull-requests.claim',
+  'pull-requests.link-tickets'
 ]
 
 const ownRun: Caller = {
@@ -285,7 +352,11 @@ async function overStdio(caller: Caller): Promise<string[]> {
 }
 
 describe.each([
-  { who: 'ein eigener Lauf', caller: ownRun, tools: [...KERNEL_TOOLS, ...PAGE_TOOLS, ...FIXED] },
+  {
+    who: 'ein eigener Lauf',
+    caller: ownRun,
+    tools: [...KERNEL_TOOLS.slice(0, -1), ...CHAT_TOOLS, ...KERNEL_TOOLS.slice(-1), ...PAGE_TOOLS, ...FIXED]
+  },
   { who: 'ein fremder Client', caller: codex, tools: [...KERNEL_TOOLS, ...FIXED] }
 ])('tools/list für $who', ({ caller, tools }) => {
   it('am Endpunkt', () => {

@@ -3,6 +3,8 @@ import { nativeBlocks } from './native-blocks'
 import { nativeIntent } from './native-intent'
 import { nativeReading } from './native-reading'
 export const nativeChat = {
+  contextOmitted:
+    'Arbeitsstände konnten nicht geprüft werden. Minimap hat daraus keine Wissensquellen oder Übergaben angehängt.',
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
     git: 'Git-Aktion',
@@ -46,13 +48,33 @@ export const nativeChat = {
   blocks: nativeBlocks,
   intent: nativeIntent,
   reading: nativeReading,
+  /** Chats, an denen beim Laden etwas auffiel (remote-control/375). */
+  notices: {
+    unnamed: 'Ein Chat',
+    named: (name: string) => `„${name}“`,
+    adopt: 'Übernehmen',
+    corrupt: (chat: string) => `${chat} ist beschädigt. Die Datei bleibt unverändert liegen.`,
+    'unsupported-version': (chat: string) => `${chat} braucht eine neuere Version von Minimap.`,
+    incomplete: (chat: string) => `${chat}: Am Ende fehlen Nachrichten.`,
+    'two-versions': (chat: string) =>
+      `${chat} ging auch in einer älteren Version weiter. Deren Stand liegt als Datei daneben.`,
+    'older-state': (chat: string) =>
+      `${chat} hat Angaben aus einer älteren Version übernommen. Der bisherige Stand liegt als Datei daneben.`,
+    unsure: () => 'Ältere Chats fehlen vielleicht.',
+    'next-start': () => 'Ältere Chats folgen beim nächsten Start.',
+    'copy-left': () => 'Gelöscht. In der alten Chatdatei blieb eine Kopie.',
+    'not-imported': () => 'Neues aus einer älteren Version fehlt noch. Nächster Versuch beim Start.',
+    'not-moved': () =>
+      'Chats lassen sich gerade nicht speichern. Der Umzug in eigene Dateien scheiterte; Minimap versucht ihn weiter.',
+    'list-broken': () => 'Favoriten, Gruppen und Reihenfolge waren beschädigt. Es gilt ein älterer Stand.'
+  },
   nativeManagement: {
     close: 'Agenten-Session beenden',
     closeHint: 'Der Verlauf bleibt unter „Beendet“ lesbar. Du kannst die Session dort fortsetzen.',
     interruptFirst: 'Unterbrich zuerst den laufenden Auftrag.',
     deleteHistory: 'Verlauf lokal löschen',
     deleteHistoryHint:
-      'Minimap löscht die Session und ihren Verlauf auf diesem Gerät endgültig. Es gibt keine Kopie im Archiv. Daten beim Anbieter und Dateien im Arbeitsordner bleiben erhalten.',
+      'Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten. Dateien im Arbeitsordner und Daten beim Anbieter bleiben.',
     busy: 'Beende die Session und schließe ihre Gesprächsfelder in allen Fenstern.',
     failed: 'Die Aktion ist fehlgeschlagen. Versuche es erneut.',
     archiveBusy: 'Archivieren geht erst, wenn die Session beendet ist.',
@@ -165,6 +187,15 @@ export const nativeChat = {
     failed: 'fehlgeschlagen',
     unknown: 'unbekannt'
   },
+  /** Minimap lehnte selbst ab, nicht der Nutzer. */
+  refusedBy: (reason: string) => `von Minimap abgelehnt: ${reason}`,
+  refusal: {
+    protected: 'geschützter Ordner',
+    outside: 'außerhalb des Arbeitsordners',
+    linked: 'Verweis oder mehrfach verlinkt',
+    'missing-folder': 'Ordner fehlt',
+    unsupported: 'hier nicht erlaubt'
+  },
   exit: 'Exit-Code',
   truncated: 'Ausgabe gekürzt',
   unknown: 'Unbekannte Nachricht',
@@ -173,10 +204,12 @@ export const nativeChat = {
   claudeExpired:
     'Die Anmeldung bei Claude Code ist abgelaufen. Melde das Konto unter Einstellungen → Konten an und versuche den Auftrag erneut.',
   failed: 'Auftrag fehlgeschlagen',
-  // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27).
+  // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27) und die Grenze der Ausgabe.
   runEnds: {
     'step-limit': 'Schrittgrenze erreicht',
     'context-full': 'Kontext voll',
+    'output-limit': 'Ausgabe zu groß. Die nächste Nachricht setzt den Chat fort.',
+    timeout: 'Der Agent antwortete zu lange nicht. Die nächste Nachricht setzt den Chat fort.',
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },
   closed: 'Session beendet',

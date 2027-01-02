@@ -163,6 +163,7 @@ function addPart(
   payload: string | undefined,
   skills: ReadonlyMap<string, string>
 ): boolean {
+  if (ref.kind === 'minimap-item' || ref.kind === 'minimap-view') return payload === undefined
   if (ref.kind === 'skill') return addSkill(input, ref.id, payload, skills)
   const imageName = imageNameOf(ref)
   if (imageName !== undefined) return addImage(input, imageName, payload)

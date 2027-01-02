@@ -35,9 +35,11 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { noChats } from '@tests/fakes/own-chat'
 import { sessionReaders } from '@tests/fakes/session-readers'
 import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
+import { clearShownFiles } from '@tests/support/window-glance'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { allRefuse, FACES, facesOfOperation, facesOver, flagsOf, refused } from '@tests/support/agent-api-faces'
@@ -70,7 +72,9 @@ vi.mock('node:crypto', async (original) => ({
 
 /** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
 const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {}, showAgain: () => {} }
-const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+/** Ohne die Operationen nur für eigene Läufe: Ein Client-Token bekommt sie nie, auch nicht mit „Steuern“. */
+const OPEN_CALLS = CALLS.filter((operation) => !('callers' in operation) || operation.callers !== 'own-runs')
+const cases = OPEN_CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
 const forDevices = (id: Id) => findOperation(CALLS, id)?.callers === 'device'
@@ -144,8 +148,10 @@ async function setup() {
       // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
       sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
       views: windows.views,
+      shownFiles: clearShownFiles(windows.views),
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
+      chats: noChats,
       autopilots: oneProposal('vorschlag-1'),
       core: windowlessCore(() => access.current()),
       catalog: { available: (caller) => gate.available(caller) },

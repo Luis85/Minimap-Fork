@@ -96,11 +96,16 @@ export const useWorkContextConflictsStore = defineStore('work-context-conflicts'
   /** Schickt eine Entscheidung; bei offenem Ausgang bleibt die Vorgangs-ID für die Wiederholung. */
   async function send(id: string, conflict: string, change: Decision): Promise<Outcome> {
     const key = JSON.stringify([id, change])
+    const valid = contexts.stillPresent(id)
     pending.value = [...pending.value, conflict]
     const reply = await api.workContexts
       .update({ id, operationId: operationOf(operations, key), ...change })
       .catch(() => ({ reason: 'storage' as const }))
     pending.value = pending.value.filter((item) => item !== conflict)
+    if (!valid()) {
+      operations.delete(key)
+      return 'failed'
+    }
     if ('reason' in reply && UNCERTAIN.includes(reply.reason)) {
       contexts.settle(reply)
       return 'failed'

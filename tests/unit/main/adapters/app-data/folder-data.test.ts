@@ -17,6 +17,7 @@ import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { createImportStore } from '@src/main/adapters/sqlite/import-store'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import type { FeedbackDraft } from '@src/shared/feedback'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
@@ -47,6 +48,7 @@ type Stores = ReturnType<typeof stores>
 function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
   profile.recents.environments.remember(root, 1)
+  profile.openProjects.save([...profile.openProjects.read(), root])
   profile.recents.items.remember(root, { kind: 'file', id: 'a.md' }, 1)
   reviews.history.set(root, true)
   reviews.saveTimes(root, '.scratch', { a: 1 })
@@ -55,6 +57,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
   // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
   data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
+  profile.boardSessions.link(root, [{ kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) }])
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
   windows.tabs.save(root, { tabs: [], active: null } as unknown as Parameters<typeof windows.tabs.save>[1])
@@ -63,7 +66,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
     typeof extensions.grant
   >[1])
   worktrees.save(root, { [`${folderKey(root, platform)}.worktrees/ast`]: { portBase: 4000 } })
-  worktrees.approve(root, ['npm install'])
+  worktrees.saveApprovals(root, [['npm install']])
   studio.assignments.assign(root, 'prototyp', sid(`studio-${name}`))
   studio.selectRule(root, { gap: 4, revision: 1, definition: 'x' })
   studio.remember(sid(`tool-${name}`), { key: 'a', environment: root, root })
@@ -118,8 +121,11 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.markdownDrafts, tuple('entwurf.md'), { a: 1 })
   list(f.workflowTriggers, 'entries', { id: name, environment: root })
   list(f.workflowProposals, 'entries', { id: name, environment: root })
+  list(f.workflowGrantRequests, 'requests', { id: name, environment: root })
+  list(f.workflowGrantRequests, 'approvals', { workflow: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
+  list(f.routines, 'rows', { root })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })
   list(f.personaEvidence, 'entries', { path: root, persona: name })
   list(f.personaDrafts, 'entries', { path: join(root, 'personas', 'a.md') })
@@ -161,6 +167,8 @@ async function fillFiles(root: AbsolutePath, name: string) {
   await writeFile(file('inbox-roots', sha(root)), JSON.stringify(binding))
   await mkdir(file('studio-captures', sha(root)), { recursive: true })
   await writeFile(file('studio-captures', sha(root), 'a.png'), 'png')
+  await mkdir(file('workflow-runs', sha(root)), { recursive: true })
+  await writeFile(file('workflow-runs', sha(root), '2026-12-29.jsonl'), JSON.stringify({ ids: ['a'], runs: [root] }))
   const locks = autopilotLocks(file('autopilot-locks'))
   expect(locks.acquire(root)).toBe(true)
   locks.dispose()
@@ -275,6 +283,31 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(await readFile(file('layouts.json'), 'utf8')).toBe('{ kaputt')
     expect(contentIn(all.data, 'window-state.json')).toEqual({})
     expect(all.profile.recents.environments.list()).toEqual({ value: [] })
+  })
+
+  it('behält Rückmeldungen zur App auch beim Löschen einer Sandbox', async () => {
+    const { profile, folders } = stores()
+    const draft: FeedbackDraft = {
+      id: '00000000-0000-4000-8000-000000000001',
+      revision: 1,
+      updatedAt: 1,
+      fields: {
+        kind: 'problem',
+        title: 'Rückmeldung',
+        description: 'Erste Fassung',
+        steps: 'Öffnen',
+        includeVersion: true,
+        includeSystem: false
+      },
+      status: { kind: 'draft' }
+    }
+    const sandbox = absolutePath(join(temp, 'sandbox'))
+    await mkdir(sandbox)
+    expect(profile.feedbackDrafts.change(() => ({ drafts: [draft] }))).toBe('saved')
+    const forget = await folders.plan([sandbox])
+    await rm(sandbox, { recursive: true })
+    expect(await forget()).toEqual({ failed: [] })
+    expect(stores().profile.feedbackDrafts.read()).toStrictEqual({ value: { drafts: [draft] } })
   })
 
   it('schreibt nichts, wenn zu dem Ordner nichts da ist', async () => {

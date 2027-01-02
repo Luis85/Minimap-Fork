@@ -2,7 +2,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { hostServe } from '@src/main/app/minimap-serve-host'
 
-vi.mock('@src/main/adapters/terminal-input', () => ({ terminalInput: () => 'Terminal' }))
+const { terminalInput, terminalScreen } = vi.hoisted(() => ({
+  terminalInput: vi.fn((..._: unknown[]) => 'Terminal'),
+  terminalScreen: vi.fn((..._: unknown[]) => 'Menü')
+}))
+vi.mock('@src/main/adapters/terminal-input', () => ({ terminalInput }))
+vi.mock('@src/main/adapters/terminal-screen', () => ({ terminalScreen }))
 
 const before = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY }
 const attach = (stdin: boolean, stdout: boolean) => {
@@ -14,6 +19,13 @@ afterEach(() => attach(before.stdin, before.stdout))
 
 it('fragt mit Terminal an Eingabe und Ausgabe', () => {
   expect(hostServe({ env: {} }).input).toBe('Terminal')
+})
+
+it('Menü und Rückfrage teilen sich eine Betriebsart: Sonst schaltete das eine der anderen das Terminal um', () => {
+  expect(hostServe({ env: { TERM: 'xterm' } }).screen).toBe('Menü')
+  const mode = terminalInput.mock.lastCall?.[2]
+  expect(mode).toHaveProperty('release')
+  expect(terminalScreen.mock.lastCall?.[3]).toBe(mode)
 })
 
 it.each([

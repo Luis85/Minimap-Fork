@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage } from '../../composables/use-i18n'
-import type { RemoteSettings } from '../../../../shared/remote'
+import type { RemoteSettings } from '../../../../shared/remote/settings'
 defineProps<{ shared: boolean; pending: boolean; unsaved: boolean }>()
 const emit = defineEmits<{ change: [enabled: boolean, options?: Omit<RemoteSettings, 'enabled'>]; close: [] }>()
 const t = computed(() => remoteText(currentLanguage()))

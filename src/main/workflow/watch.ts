@@ -3,7 +3,7 @@
  * `.minimap/workflow.json` und die Ordner der Session-Vorlagen. Ein Wächter läuft, solange jemand zuhört, gleich wie
  * viele es sind und ob ein Fenster dabei ist; mit dem letzten Zuhörer endet er.
  *
- * Gemeldet wird nur, dass sich etwas getan haben kann, nie ein Name oder Inhalt: Lesen tut jeder Zuhörer selbst, mit den
+ * Bei einer Rücknahme kennt der Wächter den Pfad, nie den Inhalt. Lesen tut jeder Zuhörer selbst, mit den
  * Dateien, wie sein Aufrufer sie sieht (`board-feed.ts`). Beobachtet wird der Ordner aus der Konfiguration, wie der
  * Besitzer sie liest. Den Stand jeder offenen Umgebung, mit Fenster oder ohne, erfahren andere Teile des Hauptprozesses
  * über `onSnapshot`.
@@ -16,8 +16,11 @@ import type { TemplateFileOrigin } from '../../shared/workflow/templates'
 import { createStateSource } from '../page/state-source'
 import type { Connection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
-import { BoardFolders, changedOn, type BoardFolderParts, type BoardTouch } from './board-folders'
+import { BoardFolders, changedOn, type BoardFolderParts, type BoardTouch as FolderTouch } from './board-folders'
 import { repoTemplatesFolder, watchTemplateFolder } from './templates'
+import type { FolderMark } from './worktree-copies'
+
+type BoardTouch = FolderTouch | { restored: string }
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest. */
 export const COLLECT_MS = 120
@@ -25,6 +28,8 @@ export const COLLECT_MS = 120
 interface BoardWatchParts extends BoardFolderParts {
   /** Der Basisordner aus der Konfiguration, wie sie gerade gilt. */
   rootOf(environment: AbsolutePath): Promise<string>
+  /** In diesem Worktree der Umgebung hat sich etwas am Board getan. */
+  worktreeTouched(environment: AbsolutePath, worktree: string): void
   /** Der Ordner der lokalen Vorlagen, für alle Umgebungen derselbe; ohne nur die der Umgebung. */
   localTemplates?: string | undefined
 }
@@ -122,7 +127,10 @@ function watchEnvironment(
   }, idle)
 
   const board: Topic<[BoardTouch]> = createTopic<[BoardTouch]>(() => {
-    const own = new BoardFolders(parts, environment, (touch) => board.emit(touch))
+    const own = new BoardFolders(parts, environment, (touch, worktree) => {
+      if (worktree !== undefined) parts.worktreeTouched(environment, worktree)
+      board.emit(touch)
+    })
     folders = own
     const moved = root.on(() => board.emit('root'))
     if (shown !== undefined) own.show(shown)
@@ -149,10 +157,13 @@ function watchEnvironment(
   return {
     ...{ config, root, board, templates },
     live: () => config.live() || root.live() || board.live() || templates.live(),
-    refresh(): void {
+    refresh(restored?: string): void {
       if (root.live()) void checkRoot()
-      board.emit('touched')
+      folders?.forgetMarks()
+      board.emit(restored === undefined ? 'touched' : { restored })
     },
+    markOf: (worktree: string): FolderMark => folders?.markOf(worktree),
+    sessionsSaved: (): void => board.emit('touched'),
     worktreesChanged(): void {
       folders?.followWorktrees()
       board.emit('touched')
@@ -174,7 +185,9 @@ interface Unattended {
 type SnapshotListener = (environment: AbsolutePath, snapshot: WorkflowSnapshot) => void
 
 /** Die Wächter der Boards aller Umgebungen; der Zusammenbau baut sie einmal (architecture/94). */
-export function createBoardWatch(parts: BoardWatchParts) {
+export function createBoardWatch(sources: Omit<BoardWatchParts, 'worktreeTouched'>) {
+  const worktrees = createStateSource<[environment: AbsolutePath, worktree: string]>()
+  const parts: BoardWatchParts = { ...sources, worktreeTouched: (...touched) => worktrees.emit(...touched) }
   const snapshots = createStateSource<Parameters<SnapshotListener>>()
   const environments = new Map<string, ReturnType<typeof watchEnvironment>>()
   /** Je Umgebung die Leser für Fenster; nur der erste meldet eine Änderung weiter, sonst käme sie je Leser einmal. */
@@ -213,6 +226,8 @@ export function createBoardWatch(parts: BoardWatchParts) {
   return {
     /** Meldet jede mögliche Änderung am Board der Umgebung. */
     onBoard: (environment: AbsolutePath, listener: (touch: BoardTouch) => void) => of(environment).board.on(listener),
+    /** Meldet, in welchem Worktree einer Umgebung sich etwas am Board getan haben kann, solange jemand dem Board folgt. */
+    onWorktree: (listener: (environment: AbsolutePath, worktree: string) => void) => worktrees.on(listener),
     /** Meldet jede mögliche Änderung der Konfiguration (workflow-board/41). */
     onConfig: (environment: AbsolutePath, listener: () => void) => of(environment).config.on(listener),
     /** Meldet den neuen Basisordner, wenn er wechselt; mit oder ohne Fenster (releases/14). */
@@ -222,9 +237,16 @@ export function createBoardWatch(parts: BoardWatchParts) {
 
     /** Die aktiven Worktrees der Umgebung haben sich geändert (worktree-management/12). */
     worktreesChanged: (environment: string): void => environments.get(environment)?.worktreesChanged(),
+    /** Der Stand des Basisordners in einem Worktree, solange jemand dem Board folgt (`worktree-copies.ts`). */
+    markOf: (environment: string, worktree: string): FolderMark => environments.get(environment)?.markOf(worktree),
     /** Nach einem eigenen Schreiben neu lesen, statt auf den Wächter zu warten. */
-    refresh: (environment: AbsolutePath): void => environments.get(environment)?.refresh(),
-    /** Dasselbe für die Umgebung, die diese Verbindung zeigt. */
+    refresh: (environment: AbsolutePath, restored?: string): void => environments.get(environment)?.refresh(restored),
+    /**
+     * Nur was dieser Rechner über Sessions weiß, ist neu; es steht in keiner Datei. Mit `refresh` läse jede startende
+     * Session alle Worktrees neu, und die App stockte so lange (remote-control/313).
+     */
+    sessionsSaved: (environment: AbsolutePath): void => environments.get(environment)?.sessionsSaved(),
+    /** Wie `refresh`, für die Umgebung, die diese Verbindung zeigt. */
     refreshWorkflow(connection: Pick<Connection, 'id'>): void {
       for (const [environment, all] of speakers) {
         if (all.some((one) => one.connections().some(({ id }) => id === connection.id)))

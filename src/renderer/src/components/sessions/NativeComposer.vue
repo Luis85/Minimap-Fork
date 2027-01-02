@@ -6,6 +6,7 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
+import { useNativeDecisions } from '../../stores/native-decisions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
@@ -26,7 +27,7 @@ import NativeGlanceButton from './NativeGlanceButton.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerSettings, composing, offersInteractions } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
-import { sessionCloud, sessionModel, sessionTools } from '../../sessions/native-options'
+import { modelFacts } from '../../sessions/native-options'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -37,14 +38,17 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  waits?: boolean
   grants?: readonly NativeGrant[]
   tokens?: RunTokens | undefined
   draftProvider?: NativeSnapshot['providerId'] | undefined
   catalog?: ReferenceCatalog | undefined
+  droppedPath: (data: DataTransfer | null) => string | undefined
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const slots = usePluginSlotsStore()
-const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
+const decisions = useNativeDecisions()
+const emit = defineEmits<{ editText: []; submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
 const recipients = computed(() => draft.mail && props.mail)
@@ -56,9 +60,7 @@ const sessionWords = computed(() => ({
   grants: props.grants ?? [],
   tokens: props.tokens,
   providerId: props.snapshot?.providerId ?? props.draftProvider,
-  model: sessionModel(props.snapshot) ?? draft.options?.model,
-  tools: sessionTools(props.snapshot),
-  cloud: sessionCloud(props.snapshot)
+  ...modelFacts(props.snapshot, draft.options?.model)
 }))
 const controls = computed(() => props.snapshot && props.mail)
 const page = useTemplateRef('page')
@@ -89,9 +91,10 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
 const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
-const composerTexts = useNativeComposerTexts(props.sessionId, draft, skills)
-const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = composerTexts
-const referenceInput = useNativeReferences(props, draft, field, (range) => {
+const composerTexts = useNativeComposerTexts(props, draft, skills)
+const { messages, t, labels, texts, sendLabel, send, inputTitle } = composerTexts
+const textEdited = () => emit('editText')
+const referenceInput = useNativeReferences(props, draft, field, textEdited, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
   return true
@@ -116,7 +119,6 @@ function picked() {
   }
   focus()
 }
-const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
 const focus = () => field.value?.focus()
 watch(
   () => field.value && props.activePane && draft.review,
@@ -144,9 +146,8 @@ function enter(event: KeyboardEvent) {
   event.preventDefault()
   if (action === 'send') submit()
 }
-function leave(event: FocusEvent) {
-  const form = event.currentTarget
-  if (form instanceof HTMLElement && event.relatedTarget instanceof Node && form.contains(event.relatedTarget)) return
+function leave({ currentTarget: form, relatedTarget: next }: FocusEvent) {
+  if (form instanceof HTMLElement && next instanceof Node && form.contains(next)) return
   dismiss()
 }
 </script>
@@ -233,7 +234,10 @@ function leave(event: FocusEvent) {
         @keyup="moved"
         @click="moved"
         @select="moved"
-        @input="update"
+        @input="
+          textEdited();
+          update()
+        "
         @paste="paste"
         :title="inputTitle"
         :aria-controls="addControls"
@@ -291,18 +295,14 @@ function leave(event: FocusEvent) {
       >
         <Square aria-hidden="true" />
       </button>
-      <button
-        type="submit"
-        class="button send"
-        :aria-label="sendLabel"
-        :title="sendTitle"
-        :class="{ primary: !waiting || draft.mail, preview: !!draft.mail }"
-        :disabled="!sendable"
-      >
-        <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
+      <button type="submit" class="button send" :aria-label="sendLabel" v-bind="send" :disabled="!sendable">
+        <span v-if="waits" class="spinner" aria-hidden="true" /><template v-else-if="draft.mail">{{
+          labels.preview
+        }}</template
+        ><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
-    <NativeSessionWords v-bind="sessionWords" />
+    <NativeSessionWords v-bind="sessionWords" @ask-again="decisions.allowAll(sessionId, false)" />
   </form>
 </template>
 <style scoped src="./native-composer.css"></style>

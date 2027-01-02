@@ -1,14 +1,8 @@
 /**
  * Wie ein Pfad in der Eingabe von claude stehen muss, damit er die Datei liest.
- * Und wie die App einen Namen mit Zeichen zeigt, die dort nicht hindürfen.
  */
 
 import { UNSAFE_IN_TERMINAL as UNSAFE } from '../../../shared/terminal/shell-quote'
-
-/** Für die Anzeige eines Dateinamens: Solche Zeichen stehen als „�“ da. */
-export function visibleName(text: string): string {
-  return text.replace(new RegExp(UNSAFE, 'gu'), '\ufffd')
-}
 
 // Die Regeln darunter stammen aus claude 2.1.326.
 

@@ -31,15 +31,22 @@ const PARALLEL_READS = 32
 interface Memo {
   tickets: Map<string, { stamp: string; ticket: Ticket }>
   specs: Map<string, { stamp: string; spec: TextVersion }>
+  /** Die wievielte Lesung dieses Lesers es war. */
+  turn: number
 }
 
-const newMemo = (): Memo => ({ tickets: new Map(), specs: new Map() })
+const newMemo = (): Memo => ({ tickets: new Map(), specs: new Map(), turn: 0 })
 
 /**
- * So viele Basisordner (je Umgebung oder Worktree und Wurzel) halten ihren Stand; der am längsten nicht
- * gelesene fällt heraus. Ein Fenster liest den Hauptordner und jeden aktiven Worktree (worktree-management/12).
+ * So viele Basisordner (je Umgebung oder Worktree und Wurzel) halten ihren Stand in jedem Fall. Darüber fällt nur heraus,
+ * was `FORGOTTEN_AFTER` Durchgänge durch alle Ordner lang niemand las, etwa ein entfernter Worktree. Eine feste Grenze
+ * allein genügt nicht: Ein Fenster liest den Hauptordner und jeden aktiven Worktree reihum (worktree-management/12), und
+ * schon mit einem Ordner mehr als erlaubt fiele immer der heraus, der als Nächstes an der Reihe ist. Jede Änderung läse
+ * dann alle Tickets aller Ordner neu (remote-control/313). Gezählt werden Lesungen, keine Minuten: Nach einer Pause gilt
+ * das Gedächtnis weiter.
  */
-const MAX_REMEMBERED = 32
+const KEPT = 32
+const FORGOTTEN_AFTER = 20
 
 /**
  * Der Stand der letzten Lesung und der, der bei dieser entsteht. `worktree`: Der Basisordner liegt in
@@ -51,6 +58,36 @@ interface Remembering {
   after: Memo
   stamps: boolean
   worktree: string | undefined
+  /** Die Gedächtnisse aller Ordner dieses Lesers, auch derer, die gerade gelesen werden. */
+  all: () => Iterable<Memo>
+}
+
+/**
+ * Dieselbe Fassung aus einem anderen Ordner (remote-control/128): Fast alle Tickets eines Worktrees gleichen denen im
+ * Hauptordner Wort für Wort. Ihre Texte liegen nur einmal im Speicher, nicht je Worktree noch einmal.
+ */
+function sharedTicket(path: EntryPath, version: string, all: Iterable<Memo>): Ticket | undefined {
+  for (const { tickets } of all) {
+    const known = tickets.get(path)?.ticket
+    if (known?.hash === version) return known
+  }
+  return undefined
+}
+
+/** Ebenso für `spec.md`. */
+function sharedSpec(path: EntryPath, read: TextVersion, all: Iterable<Memo>): TextVersion {
+  for (const { specs } of all) {
+    const known = specs.get(path)?.spec
+    if (known?.version === read.version) return known
+  }
+  return read
+}
+
+/** Das Ticket, wie es in diesem Ordner gilt: im Hauptordner ohne `worktree`. */
+function ticketIn(worktree: string | undefined, ticket: Ticket): Ticket {
+  if (ticket.worktree === worktree) return ticket
+  const { worktree: _, ...rest } = ticket
+  return worktree === undefined ? rest : { ...rest, worktree }
 }
 
 /** Der Text eines Eintrags und seine Version, wenn er eine normale Datei aus UTF-8 bis `MAX_TICKET_BYTES` ist. */
@@ -199,16 +236,20 @@ async function readSpec(
   folder: EntryPath,
   stamps: ReadonlyMap<string, string>,
   snapshot: WorkflowSnapshot,
-  { before, after }: Remembering
+  { before, after, all }: Remembering
 ): Promise<TextVersion | undefined> {
   const path = childEntry(folder, 'spec.md')
   const stamp = stamps.get('spec.md')
   const known = before.specs.get(path)
   const spec =
     stamp !== undefined && known?.stamp === stamp ? known.spec : await readEntryText(files, environmentPath, path)
-  if (spec === undefined) snapshot.unreadable.push(path)
-  else if (stamp !== undefined) after.specs.set(path, { stamp, spec })
-  return spec
+  if (spec === undefined) {
+    snapshot.unreadable.push(path)
+    return undefined
+  }
+  const shared = spec === known?.spec ? spec : sharedSpec(path, spec, all())
+  if (stamp !== undefined) after.specs.set(path, { stamp, spec: shared })
+  return shared
 }
 
 /** Liest die Tickets in `issues/`, je `PARALLEL_READS` zugleich, in `snapshot`; unlesbare stehen mit Pfad in `unreadable`. */
@@ -218,7 +259,7 @@ async function readTickets(
   folder: EntryPath,
   issueEntries: Entries | undefined,
   snapshot: WorkflowSnapshot,
-  { before, after, worktree }: Remembering
+  { before, after, worktree, all }: Remembering
 ): Promise<void> {
   const issueFiles = ticketFiles(issueEntries)
     .slice(0, MAX_TICKETS)
@@ -239,9 +280,9 @@ async function readTickets(
             return known.ticket
           }
           const read = await readEntryText(files, environmentPath, path)
-          const parsed = read && readTicket(path, read.text, read.version)
+          const parsed = read && (sharedTicket(path, read.version, all()) ?? readTicket(path, read.text, read.version))
           if (!parsed) return path
-          const ticket = worktree === undefined ? parsed : { ...parsed, worktree }
+          const ticket = ticketIn(worktree, parsed)
           if (stamp !== undefined) after.tickets.set(path, { stamp, ticket })
           return ticket
         })
@@ -289,7 +330,7 @@ export const featureReader =
     const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
     const found = await boardFolders(files, environmentPath, root)
     if ('problem' in found) return { ...snapshot, problem: found.problem }
-    const memo: Remembering = { before: newMemo(), after: newMemo(), stamps: false, worktree: undefined }
+    const memo: Remembering = { before: newMemo(), after: newMemo(), stamps: false, worktree: undefined, all: () => [] }
     if (found.ids.includes(id)) await readFeatureInfo(files, environmentPath, found.root, id, snapshot, memo)
     return { ...snapshot, root: found.root }
   }
@@ -303,6 +344,9 @@ export const featureReader =
  */
 export function createWorkflowReader(): ReadWorkflow {
   const remembered = new Map<string, Memo>()
+  /** Was gerade entsteht: Das Board liest alle Worktrees zugleich. */
+  const reading = new Set<Memo>()
+  let turn = 0
   const inTurn = createSerially()
   const readFolder: ReadWorkflow = async (files, environmentPath, root, options = {}) => {
     const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
@@ -310,14 +354,25 @@ export function createWorkflowReader(): ReadWorkflow {
     if ('problem' in found) return { ...snapshot, problem: found.problem }
     const worktree = options.worktree ? environmentPath : undefined
     const key = `${environmentPath}\0${found.root}${worktree === undefined ? '' : '\0worktree'}`
-    const memo: Remembering = { before: remembered.get(key) ?? newMemo(), after: newMemo(), stamps: true, worktree }
+    const all = () => [...remembered.values(), ...reading]
+    const memo: Remembering = {
+      ...{ before: remembered.get(key) ?? newMemo(), after: newMemo() },
+      ...{ stamps: true, worktree, all }
+    }
     if (found.cut) snapshot.truncated = { features: true, ticketsOf: [] }
-    for (const id of found.ids) await readFeature(files, environmentPath, found.root, id, snapshot, memo)
+    reading.add(memo.after)
+    try {
+      for (const id of found.ids) await readFeature(files, environmentPath, found.root, id, snapshot, memo)
+    } finally {
+      reading.delete(memo.after)
+    }
     // Das jüngste Lesen gilt; der Schlüssel rückt ans Ende der Reihenfolge.
     remembered.delete(key)
+    memo.after.turn = ++turn
     remembered.set(key, memo.after)
-    for (const old of [...remembered.keys()].slice(0, Math.max(0, remembered.size - MAX_REMEMBERED)))
-      remembered.delete(old)
+    const oldest = turn - FORGOTTEN_AFTER * remembered.size
+    for (const [old, memory] of [...remembered].slice(0, Math.max(0, remembered.size - KEPT)))
+      if (memory.turn < oldest) remembered.delete(old)
     return { ...snapshot, root: found.root }
   }
   return (files, environmentPath, root, options) =>

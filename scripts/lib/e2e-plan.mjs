@@ -27,6 +27,20 @@ export function stageSpecs(e2e) {
   ).sort()
 }
 
+/** Messungen: Sie laufen nur, wenn `--stage=<name>` genau sie verlangt, nie in den Prüfungen eines Pull Requests. */
+const ON_DEMAND_STAGES = ['latenz', 'leistung']
+
+/**
+ * Ob eine Stufe in diesem Lauf dran ist. `firstOnly`: Der Lauf nennt Dateien, dann zählt ohne `--stage` nur die erste.
+ * @param {string} stage
+ * @param {{ only?: string | undefined, skipped?: readonly string[], firstOnly?: boolean }} chosen
+ */
+export function stageRuns(stage, { only, skipped = [], firstOnly = false }) {
+  if (skipped.includes(stage)) return false
+  if (only) return only === stage
+  return !ON_DEMAND_STAGES.includes(stage) && (!firstOnly || stage === 'fake')
+}
+
 /** Ein Teil braucht etwa so viel Speicher und so viele Kerne (AGENTS.md, Ressourcen). */
 const BYTES_PER_JOB = 2 * 1024 ** 3
 const CORES_PER_JOB = 2

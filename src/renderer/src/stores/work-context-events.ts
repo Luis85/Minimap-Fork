@@ -26,30 +26,38 @@ export const useWorkContextEventsStore = defineStore('work-context-events', () =
   }
 
   /** Eine Aktion am Stand; abgelehnt oder ohne Antwort zeigt der Editor den Grund. */
-  async function act<T>(id: string, work: () => Promise<T>): Promise<T | undefined> {
+  async function act<T>(id: string, work: (valid: () => boolean) => Promise<T>): Promise<T | undefined> {
+    const valid = contexts.stillPresent(id)
     busy.value = true
     try {
-      return await work()
+      return await work(valid)
     } catch {
-      contexts.settle({ reason: 'storage' })
+      if (valid()) contexts.settle({ reason: 'storage' })
       return undefined
     } finally {
       busy.value = false
-      await load(id)
+      if (valid()) await load(id)
     }
   }
 
   /** „Arbeitsstand aktualisieren“: dieselbe Prüfung wie die Automatik, ohne Modellaufruf. */
-  const refresh = (id: string) => act(id, async () => !!contexts.settle(await api.workContextEvents.refresh({ id })))
+  const refresh = (id: string) =>
+    act(id, async (valid) => {
+      const reply = await api.workContextEvents.refresh({ id })
+      return valid() && !!contexts.settle(reply)
+    })
 
   const settleHeld = (id: string, decision: HeldDecision) =>
-    act(id, async () => !!contexts.show(contexts.settle(await api.workContextEvents.settleHeld({ id, decision }))))
+    act(id, async (valid) => {
+      const reply = await api.workContextEvents.settleHeld({ id, decision })
+      return valid() && !!contexts.show(contexts.settle(reply))
+    })
 
   const answerClosing = (id: string, cause: string, decision: ClosingDecision) =>
-    act(
-      id,
-      async () => !!contexts.show(contexts.settle(await api.workContextEvents.answerClosing({ id, cause, decision })))
-    )
+    act(id, async (valid) => {
+      const reply = await api.workContextEvents.answerClosing({ id, cause, decision })
+      return valid() && !!contexts.show(contexts.settle(reply))
+    })
 
   const follow = followOnce(() => [
     api.workContextEvents.onChanged(({ id }) => {

@@ -103,7 +103,7 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
       const added = corePlugins[index]?.operations ? {} : { operations: undefined }
       expect({ ...plugin, contract: undefined, ...added }).toEqual({ ...corePlugins[index], contract: undefined })
     })
-    // Nur die reinen Ansichts-Erweiterungen nutzen ausschließlich vorhandene Kanäle.
+    // Ohne eigene Kanäle: die reinen Ansichts-Erweiterungen.
     expect(
       corePluginsWithContract.filter((plugin) => Object.keys(plugin.contract).length === 0).map((plugin) => plugin.id)
     ).toEqual(['git-control-center', 'diagrams', 'github-control-center'])

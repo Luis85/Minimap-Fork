@@ -8,6 +8,7 @@
  */
 import * as v from 'valibot'
 import { defineEvents } from '../../contract/events/define-events'
+import { PAGE_RETENTIONS } from '../../interactions/retention'
 import { catalogType, definePlugin } from '../define'
 import type { interactionsMessages } from './messages'
 
@@ -26,6 +27,7 @@ export const interactionsPlugin = definePlugin({
     'links-changed': { summary: 'A manual link of an interaction page with a feature or ticket changed.' },
     'pins-changed': { summary: 'An interaction page was pinned, made a tool or unpinned.' }
   }),
+  capabilities: ['agent-pages', 'agent-questions'],
   catalog: catalogType<typeof interactionsMessages>(),
   // Die Operationen dazu stehen in `./operations.ts` und kommen erst in `./contract.ts` dazu.
   reasonWords: (m) => m.interactionReasons,
@@ -33,8 +35,12 @@ export const interactionsPlugin = definePlugin({
   // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.
   settings: {
     interactionsDefault: v.optional(v.boolean(), false),
-    interactionsSkill: v.optional(v.boolean(), false)
+    interactionsSkill: v.optional(v.boolean(), false),
+    // Wie lange Seiten bleiben (remote-control/256).
+    interactionsRetention: v.optional(v.picklist(PAGE_RETENTIONS), 'session')
   },
+  // Eine kürzere Frist löscht Seiten: Gewählt wird sie nur unter „Entscheidungen“, wo Minimap vorher fragt.
+  settingsElsewhere: ['interactionsRetention'],
   settingLabels: (m) => ({
     interactionsDefault: m.interactionAccess.globalDefault,
     interactionsSkill: m.interactionAccess.skill

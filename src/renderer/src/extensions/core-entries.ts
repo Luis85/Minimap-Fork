@@ -2,7 +2,7 @@
  * Die Einträge der Kern-Erweiterungen für die Liste der Erweiterungen (erweiterungen/07, Q11, Q18, Q22): aus ihren
  * Daten (Name, Einstellungen mit Schema und Beschriftung), ihrem Zustand nach dem Schalter (`switchedOrder`) und den
  * gespeicherten Werten. Code der Erweiterung läuft dafür nicht (Q17). Eine Einstellung, deren Schema keine Auswahl,
- * Zahl, kein Text und kein Häkchen ist, steht nicht in der Liste.
+ * Zahl, kein Text und kein Häkchen ist, steht nicht in der Liste, auch keine mit eigenem Platz (`settingsElsewhere`).
  */
 import * as v from 'valibot'
 import type { Language } from '../../../shared/i18n'
@@ -139,6 +139,7 @@ export function coreEntries(
   }
   return list.map((plugin) => {
     const settings = Object.entries(plugin.settings).flatMap(([key, schema]) => {
+      if (plugin.settingsElsewhere?.includes(key)) return []
       const field = fieldOf(plugin, key, schema, values[nameIn(plugin, key)])
       return field ? [field] : []
     })

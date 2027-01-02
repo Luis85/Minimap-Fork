@@ -19,6 +19,7 @@ export const nativeContinuation = {
     unavailable: 'Nicht verfügbar',
     open: 'Entwurf nicht geöffnet',
     bind: 'Übergabe nicht gebunden',
+    unverified: 'Bindung der Übergabe konnte nicht geprüft werden',
     changed: 'Arbeitsstand geändert · neu prüfen'
   },
   /** Aus einer Session, die man nur liest (remote-control/07). */

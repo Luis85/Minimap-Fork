@@ -64,7 +64,9 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
   /** Der zuletzt aktive gespeicherte Workspace laut Bibliothek; nur für einen alten Eintrag in `layouts.json`. */
   let lastActive: string | null = null
   let retryDraft: { original: WorkspaceDraft; previous: WorkspaceDraft | null } | undefined
-  let hydrated = Promise.resolve(false)
+  let begin: (loading: Promise<boolean>) => void = () => {}
+  /** Fertig mit der Bibliothek und den gemerkten Tabs. Offen, solange das Projekt noch gar nicht so weit ist. */
+  let hydrated = new Promise<boolean>((resolve) => (begin = resolve))
   let requests: Promise<unknown> = Promise.resolve()
 
   const presetOf = (id: string) => presets.value.find((entry) => entry.id === id)
@@ -199,7 +201,7 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
 
   const openView = (id: string | null): Promise<Result> => whileReady(() => select(id))
 
-  /** Die Hauptaktion öffnet erst den geladenen Arbeitsstand. */
+  /** Die Hauptaktion öffnet erst den geladenen Arbeitsstand; kommt sie noch vor dem Laden, wartet sie darauf. */
   async function openActive(): Promise<Result> {
     if (!ready.value && !(await hydrated)) return fail('cancelled')
     return openView(activeId.value)
@@ -430,6 +432,7 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
       ready.value = true
       return true
     })
+    begin(hydrated)
     watch([() => view.arrangement, () => viewPanes.dividerMoving], () => {
       if (activeId.value !== null && !viewPanes.dividerMoving) void capture()
     })

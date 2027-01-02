@@ -5,10 +5,13 @@ import type { InventoryReader } from '../ports/native-inventory'
 import type { FolderFactsReader } from '../ports/native-folder-facts'
 import type { NativeIndex } from '../ports/native-index'
 import type { SessionEventSource } from './session-events'
+import type { SessionRemains } from '../ports/session-remains'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 /** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
 export interface NativeExtras {
   sessionRegister?: import('./session-register').SessionRegister | undefined
+  /** Was außerhalb der Chats an ihnen hängt; in dieser Reihenfolge räumt es ein gelöschter Chat auf (remote-control/382). */
+  remains?: readonly SessionRemains[] | undefined
   index?: NativeIndex | undefined
   readInventory?: InventoryReader | undefined
   readFolderFacts?: FolderFactsReader | undefined

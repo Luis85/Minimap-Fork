@@ -4,7 +4,11 @@
  */
 import { canvas } from '../../contract/canvas'
 import { whiteboardLibrary } from '../../contract/whiteboard-library'
-import { withContract } from '../define'
+import { definePlugin, withContract } from '../define'
 import { canvasPlugin } from './index'
+import { canvasOperations } from './operations'
 
-export const canvasWithContract = withContract(canvasPlugin, { canvas, whiteboardLibrary })
+export const canvasWithContract = withContract(definePlugin({ ...canvasPlugin, operations: canvasOperations }), {
+  canvas,
+  whiteboardLibrary
+})

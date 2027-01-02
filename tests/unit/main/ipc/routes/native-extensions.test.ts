@@ -111,6 +111,24 @@ it('sperrt nach Widerruf, Abmeldung und Ablauf der Freigabe', async () => {
   }
   expect(execute).not.toHaveBeenCalled()
 })
+it('eine Freigabe gilt 120 Sekunden, und eine ungültige Eingabe verlängert sie nicht', async () => {
+  const { review, list, call, a, sessionId } = await open()
+  const start = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(start)
+  try {
+    const first = await review()
+    clock.mockReturnValue(start + 119_999)
+    const catalog = await list(first.token)
+    if ('reason' in catalog || catalog.kind !== 'catalog') throw Error('Kein Katalog')
+    const choose = { action: 'review', sessionId, token: catalog.token, tool: 'report', json: '{ "x": 1 }' } as const
+    clock.mockReturnValue(start + 119_999 + 119_999)
+    expect(await call(extensions.execute, { ...choose, json: '[]' }, a)).toEqual({ reason: 'invalid' })
+    clock.mockReturnValue(start + 119_999 + 120_001)
+    expect(await call(extensions.execute, choose, a)).toEqual({ reason: 'changed' })
+  } finally {
+    clock.mockRestore()
+  }
+})
 it('bricht beim Schließen des Fensters ab und gibt parallelen Starts keinen Zugriff', async () => {
   const { review, execute, list, call, a, first, scopes } = await open()
   const initial = await review()

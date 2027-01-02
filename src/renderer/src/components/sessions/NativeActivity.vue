@@ -101,9 +101,8 @@ const summary = computed(() => {
       ? messages.value.nativeExecution.search
       : t.value.tool[item.action]
   const confirmation = exit ?? (unconfirmed.value ? t.value.review.unconfirmed : undefined)
-  return [action, item.target, label, t.value.activity[item.status], confirmation, base.value]
-    .filter(Boolean)
-    .join(' · ')
+  const status = item.refusal ? t.value.refusedBy(t.value.refusal[item.refusal]) : t.value.activity[item.status]
+  return [action, item.target, label, status, confirmation, base.value].filter(Boolean).join(' · ')
 })
 // Ein beendeter Befehl ohne bestätigten Exit-Code, etwa ein Build, sagt das schon in der eingeklappten Zeile.
 const unconfirmed = computed(

@@ -5,10 +5,13 @@ import { feature, session as buildSession, snapshot, ticket } from '@tests/unit/
 import type { Session } from '@src/shared/session'
 import { sid } from '@tests/fakes/session-id'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowWritesStore } from '@src/renderer/src/stores/workflow-writes'
+import PaneDropZones from '@src/renderer/src/components/frame/PaneDropZones.vue'
 import SessionTree from '@src/renderer/src/components/sessions/SessionTree.vue'
 
 const NOW = Date.now()
@@ -35,7 +38,7 @@ async function tree() {
   await flushPromises()
   const writes = useWorkflowWritesStore(pinia)
   const relink = vi.spyOn(writes, 'relinkSession').mockResolvedValue(true)
-  return { wrapper, relink }
+  return { wrapper, pinia, relink }
 }
 
 /** Ein Zug mit einem gemeinsamen `DataTransfer`, wie im Browser. */
@@ -76,7 +79,7 @@ describe('SessionTree: Verknüpfen durch Ziehen (sessions/54, sessions/55)', () 
     await heading.trigger('dragover', { dataTransfer: transfer })
     expect(heading.classes()).toContain('drop-target')
     await heading.trigger('drop', { dataTransfer: transfer })
-    expect(relink).toHaveBeenCalledWith('frei', { feature: 'alpha' })
+    expect(relink).toHaveBeenCalledWith('frei', { feature: 'alpha' }, undefined)
     expect(heading.classes()).not.toContain('drop-target')
   })
 
@@ -85,10 +88,35 @@ describe('SessionTree: Verknüpfen durch Ziehen (sessions/54, sessions/55)', () 
     const transfer = dataTransfer()
     await wrapper.get('[data-key="s:am-ticket"]').trigger('dragstart', { dataTransfer: transfer })
     await wrapper.get('[data-key="f:loose"]').trigger('drop', { dataTransfer: transfer })
-    expect(relink).toHaveBeenCalledWith('am-ticket')
+    expect(relink).toHaveBeenCalledWith('am-ticket', undefined, { path: '.scratch/alpha/issues/01-t.md' })
     await wrapper.get('[data-key="s:frei"]').trigger('dragstart', { dataTransfer: transfer })
     await wrapper.get('[data-key="t:.scratch/alpha/issues/01-t.md"]').trigger('drop', { dataTransfer: transfer })
-    expect(relink).toHaveBeenCalledWith('frei', { path: '.scratch/alpha/issues/01-t.md' })
+    expect(relink).toHaveBeenCalledWith('frei', { path: '.scratch/alpha/issues/01-t.md' }, undefined)
+  })
+})
+
+describe('SessionTree: mehrere Verknüpfungen (remote-control/536)', () => {
+  it('zieht nur von der Zeile um, unter der sie steht, und die ist das Ticket, an dem sie arbeitet', async () => {
+    const { wrapper, pinia, relink } = await tree()
+    useWorkflowStateStore(pinia).snapshot = snapshot({
+      features: [feature({ id: 'alpha', title: 'Alpha', sessions: ['am-ticket', 'am-feature'] })],
+      tickets: [
+        ticket({
+          feature: 'alpha',
+          number: '01',
+          path: 'a/01.md',
+          sessions: ['am-ticket'],
+          onlyLinked: [sid('am-ticket')]
+        }),
+        ticket({ feature: 'alpha', number: '02', path: 'a/02.md', sessions: ['am-ticket'] })
+      ]
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-key="t:a/01.md"]').exists()).toBe(false)
+    const transfer = dataTransfer()
+    await wrapper.get('[data-key="s:am-ticket"]').trigger('dragstart', { dataTransfer: transfer })
+    await wrapper.get('[data-key="f:alpha"]').trigger('drop', { dataTransfer: transfer })
+    expect(relink).toHaveBeenCalledWith('am-ticket', { feature: 'alpha' }, { path: 'a/02.md' })
   })
 })
 
@@ -128,5 +156,42 @@ describe('SessionTree: eine Session im Feld (app-rahmen/39)', () => {
     expect(row.attributes('aria-label')).toMatch(/, im Feld$/)
     expect(row.attributes('aria-disabled')).toBeUndefined()
     expect(row.attributes('draggable')).toBe('true')
+  })
+})
+
+describe('SessionTree: eine Session an den Rand eines Feldes ziehen (oberflaechen-architektur/07)', () => {
+  /** Baum und Randzonen des Feldes mit README.md, wie in der App über denselben Stores. */
+  async function besidePane() {
+    const { wrapper, pinia } = await tree()
+    // Wie in der App die Umgebung: Der Store der Terminals kennt die Sessions der Liste.
+    useTerminalsStore().syncWithSessions(useSessionsStore().sessions!)
+    const view = useViewStore()
+    await view.navigate({ type: 'show', content: { kind: 'file', path: 'README.md' } })
+    await flushPromises()
+    const zones = mountWithApp(PaneDropZones, { pinia, props: { pane: view.activePane! } }).wrapper
+    // `DataTransfer` der Umgebung: Die Zone erkennt den Zug an `types`, erst das Loslassen liest die Marke.
+    const transfer = new DataTransfer()
+    await wrapper.get('[data-key="s:frei"]').trigger('dragstart', { dataTransfer: transfer })
+    await vi.waitFor(() => expect(useDragStore().zonesShown).toBe(true))
+    return { wrapper, transfer, zone: zones.get('[data-zone="right"]') }
+  }
+  const contents = () => useViewStore().panes.map(({ content }) => content)
+  const readme = { kind: 'file', path: 'README.md' }
+
+  it('losgelassen steht sie im neuen Feld daneben, und der Zug ist zu Ende', async () => {
+    const { transfer, zone } = await besidePane()
+    await zone.trigger('dragover', { dataTransfer: transfer })
+    expect(transfer.dropEffect).toBe('move')
+    await zone.trigger('drop', { dataTransfer: transfer })
+    expect(contents()).toEqual([readme, expect.objectContaining({ kind: 'session', id: 'frei' })])
+    expect(useDragStore().zonesShown).toBe(false)
+  })
+
+  it('abgebrochen bleibt die Anordnung, und keine Randzone bleibt stehen', async () => {
+    const { wrapper, transfer, zone } = await besidePane()
+    await zone.trigger('dragover', { dataTransfer: transfer })
+    await wrapper.get('[data-key="s:frei"]').trigger('dragend', { dataTransfer: transfer })
+    expect(contents()).toEqual([readme])
+    expect(useDragStore().zonesShown).toBe(false)
   })
 })

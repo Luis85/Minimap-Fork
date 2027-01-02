@@ -1,7 +1,7 @@
 ---
 title: "Live Prototyping and Designing"
 description: "Create self-contained clickdummies for your features and iterate on them to further inform your tickets and implementation."
-epic: "agentic-development"
+epic: "minimap-studio"
 ---
 
 # Live Prototyping and Designing

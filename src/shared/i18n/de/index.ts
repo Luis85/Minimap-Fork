@@ -55,6 +55,7 @@ import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
+import { feedback } from './feedback'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
@@ -63,6 +64,7 @@ import { coreMessages } from '../../plugins/messages'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
 const coreDe = {
+  feedback,
   nativeChanges,
   nativeTeam,
   nativeMail,
@@ -91,9 +93,25 @@ const coreDe = {
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
     tool: 'Werkzeug ausführen?',
+    branch: 'Zweig beginnen?',
+    events: 'Sich selbst wecken lassen?',
+    pages: 'Berichte anlegen lassen?',
+    links: 'Verknüpfung ändern?',
+    allow: 'Erlauben',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
-    granted: { file: 'Bearbeiten erlaubt', tool: (name: string) => `${name} erlaubt` },
+    all: 'Alles erlauben',
+    more: 'Weitere Freigaben',
+    /** Die Zeilen einer langen Frage, die noch zugeklappt sind. */
+    further: (count: number) => `${count} weitere`,
+    askAgain: 'Wieder fragen',
+    granted: {
+      all: 'Alles erlaubt',
+      file: 'Bearbeiten erlaubt',
+      tool: (name: string) => `${name} erlaubt`,
+      command: (command: string) => `„${command}“ erlaubt`,
+      commands: (count: number) => `${count} Befehle erlaubt`
+    },
     deny: 'Ablehnen',
     reply: 'Antworten',
     waiting: 'Warte auf Bestätigung …',

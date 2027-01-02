@@ -16,8 +16,13 @@ export function workflowStartHandlers(parts: WorkflowRunHandlerParts) {
   const { ask, askOpen } = askRuns(parts)
   const start: OperationHandler<typeof workflowsStart> = {
     scope: callerScope,
-    run: ({ input: { values = {}, ...plan }, ...call }) =>
-      askOpen(call, async (runs) => ran(workflowsStart, await runs.start({ plan, values })))
+    run: ({ input: { values = {}, worktree: asked, ...plan }, ...call }) =>
+      askOpen(call, async (runs) => {
+        const elsewhere = asked !== undefined && asked !== call.scope.environment
+        const worktree = elsewhere ? runs.worktrees().find((path) => path === asked) : undefined
+        if (elsewhere && !worktree) return { reason: 'outside-scope' }
+        return ran(workflowsStart, await runs.start({ plan, values, ...(worktree && { worktree }) }))
+      })
   }
   const repeat: OperationHandler<typeof workflowsRepeat> = {
     scope: callerScope,

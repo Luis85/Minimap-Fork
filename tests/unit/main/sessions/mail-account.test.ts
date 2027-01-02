@@ -160,3 +160,28 @@ it('nennt im Team das ausgeschaltete Konto und startet keinen Chat', async () =>
   stopped.clear()
   expect(await team.launch(source, input, () => true)).toHaveProperty('value')
 })
+
+it.each([
+  ['waiting', 'wartet weiter', { status: 'waiting' }],
+  ['running', 'endet als unklar und gibt den Platz frei', { status: 'unclear', reason: 'unclear' }]
+] as const)(
+  'ist der Chat des Empfängers nicht zu lesen: Ein Auftrag (%s) %s (remote-control/375)',
+  async (status, _what, expected) => {
+    const { sessions, source, target, send, voice, settle, start } = await setup()
+    const running = vi.spyOn(target, 'running').mockReturnValue(true)
+    await send()
+    await settle()
+    voice().status = status
+    const find = sessions.find.bind(sessions)
+    const reading = vi
+      .spyOn(sessions, 'find')
+      .mockImplementation((at, id) => (id === target.snapshot.sessionId ? { reason: 'corrupt' } : find(at, id)))
+    // Jede Änderung einer Session stößt die Warteschlange an.
+    sessions.overview.changed(source.entry.environment)
+    await settle()
+    expect(voice()).toMatchObject(expected)
+    expect(start).not.toHaveBeenCalled()
+    reading.mockRestore()
+    running.mockRestore()
+  }
+)

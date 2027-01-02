@@ -15,6 +15,7 @@ import { AGENT_TOKEN_VARIABLE } from '@src/shared/agent-api/caller-tokens'
 import { absolutePath as at } from '@src/shared/brands'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { interactionProfileOf } from '@tests/fakes/interaction-profile'
+import { livingSessions } from '@tests/fakes/living-sessions'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
@@ -60,6 +61,7 @@ export function setUp({ enabled = true, extra = {} as Record<string, unknown>, c
       environmentOf: () => ({ path: at('/projekt') })
     },
     agentRuns: tokens.runs,
+    nativeSessions: livingSessions,
     ...core,
     scopes: createConnectionScopes(() => {})
   } as unknown as Parameters<typeof interactionsMain.routes>[1]['core']

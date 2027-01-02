@@ -8,7 +8,7 @@ Was andere Worker Stunden gekostet hat, steht unter „Fallen“. Ausführliche 
 | --- | --- |
 | wissen, ob ich hier bauen kann und was zu lesen ist | `npm run werkbank -- <bereich/nn> …` |
 | Code finden, bevor ich Dateien öffne | `npm run code-doku:suche -- <symbol\|datei\|ordner>` |
-| wissen, was wohin gehört | `docs/architecture.md`, dann das Rezept in `docs/howto/` |
+| wissen, was wohin gehört | `docs/coding-guidelines.md` und `docs/howto/architektur-einstieg.md`, in `docs/architecture.md` nur der Abschnitt zur Schicht, dann das Rezept in `docs/howto/` |
 | ein Wort richtig verwenden | `GLOSSARY.md` |
 | einen Test auf der richtigen Ebene schreiben | Skill `testing`; Fakes für Ports unter `tests/fakes/` |
 | eine Oberfläche entwerfen, bevor ich sie baue | Skill `ui-clickdummy` |

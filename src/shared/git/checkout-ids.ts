@@ -23,6 +23,9 @@ export const branchName = v.pipe(
 /** Ein voller Commit-Hash: 40 (SHA-1) oder 64 (SHA-256) Hex-Zeichen. */
 export const commitHash = v.pipe(v.string(), v.regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/), v.brand('CommitHash'))
 
+/** Eine Zahl von Commits, als Text wie jede Kennung eines Ereignisses. */
+export const commitCount = v.pipe(v.string(), v.regex(/^(?:0|[1-9][0-9]*)$/), v.brand('CommitCount'))
+
 /**
  * Die Arbeitskopie: `''` der Hauptordner, sonst der Name des Worktrees unter `.git/worktrees/`, kein Pfad; `.` und
  * `..` nennt Git nie so.

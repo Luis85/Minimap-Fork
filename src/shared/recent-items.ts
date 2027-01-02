@@ -38,3 +38,19 @@ export function withOpened(items: readonly RecentItem[], opened: RecentItem): Re
   let ofKind = 1
   return [opened, ...rest.filter(({ kind }) => kind !== opened.kind || ++ofKind <= RECENT_PER_KIND)]
 }
+
+/** Von den Arten `kinds` die zuletzt geöffneten, höchstens `limit`; was `find` nicht mehr kennt, fällt still heraus. */
+export function newestOf<T>(
+  items: readonly RecentItem[],
+  kinds: readonly RecentKind[],
+  limit: number,
+  find: (item: RecentItem) => T | undefined
+): T[] {
+  const found: T[] = []
+  for (const item of [...items].sort((a, b) => b.openedAt - a.openedAt)) {
+    if (found.length >= limit) break
+    const one = kinds.includes(item.kind) ? find(item) : undefined
+    if (one !== undefined) found.push(one)
+  }
+  return found
+}

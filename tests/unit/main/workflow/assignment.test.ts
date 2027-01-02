@@ -1,4 +1,6 @@
 import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { jsonBoardSessions } from '@src/main/adapters/app-data/board-sessions'
+import { ticketId } from '@src/main/workflow/board-sessions'
 import { createSerially } from '@src/main/workflow/board'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { config } from '../autopilot/start-ticket-world'
@@ -12,6 +14,7 @@ import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { compareAssignment } from '@src/shared/workflow/assignment'
 import { prunedAssignments } from '@src/main/adapters/app-data/assignments-review'
 import { createAssignments } from '@src/main/workflow/assignment'
+import { sid } from '@tests/fakes/session-id'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -42,6 +45,14 @@ it('behält beim zweiten Start und nach zwei Nacharbeiten den ersten Auftrag sam
   for (const next of [original, changed, changed]) await store.capture(root, root, next)
   expect(store.read(root, entry)).toEqual(saved)
   expect(store.read(absolutePath('/other'), entry)).toBeNull()
+})
+it('hält den Urstand auch fest, wenn schon ein Chat verknüpft ist, aber keiner daran arbeitet (536)', async () => {
+  const begun = { ...original, stage: 'build', sessions: [sid('a')] }
+  const store = setup()
+  await store.capture(root, root, begun)
+  expect(store.read(root, entry)).toBeNull()
+  await store.capture(root, root, { ...begun, onlyLinked: [sid('a')] })
+  expect(store.read(root, entry)).toMatchObject({ commit: head })
 })
 it('gibt ausschließlich die unveränderte HTML-Referenz des Auftrags für das Studio zurück', async () => {
   const { appData } = memoryAppData()
@@ -85,6 +96,21 @@ it('vergleicht den Boardstand vor dem Start und legt beim Lesen kein Original an
   expect(await store.begin(state, root, config, entry, 'veraltet')).toBe(false)
   expect(await store.begin(state, root, config, entry, current!.hash)).toBe(true)
   expect((await view()).original?.hash).toBe(current?.hash)
+})
+it('beginnt den Auftrag auch, wenn der Nutzer vorher einen Chat bloß verknüpfte (remote-control/536)', async () => {
+  const text = fixture.original.replace('references:', 'stage: build\nsessions: ["s1"]\nreferences:')
+  const state = {
+    ...{ readWorkflow: createWorkflowReader(), serially: createSerially() },
+    sessions: jsonBoardSessions(memoryAppData().appData, 'posix')
+  }
+  const store = setup(text)
+  const { title, hash } = ticket(text)
+  await store.begin(state, root, config, entry, hash)
+  expect(store.read(root, entry)).toBeNull()
+  const [id, byHand] = [ticketId(ticket(text)), { linked: true as const, file: ticket(text).path }]
+  state.sessions.link(root, [{ kind: 'ticket', id, title, session: sid('s1'), ...byHand }])
+  await store.begin(state, root, config, entry, hash)
+  expect(store.read(root, entry)?.hash).toBe(hash)
 })
 it('datiert bei einem Altticket mit abgehakten Kriterien nichts zurück', async () => {
   const store = setup()

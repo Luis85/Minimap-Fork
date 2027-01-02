@@ -1,16 +1,16 @@
 /**
  * Der volle Modellkontext je Gespräch (G10): `ollama/<threadId>.json` unter den App-Daten, mit allen Nachrichten,
  * Werkzeugaufrufen und ungekürzten Ergebnissen. Ollama hält keine Gespräche; der Speicher der Ansicht
- * (`native-sessions.json`) hält nur, was die Oberfläche zeigt. Gelesen mit Valibot, geschrieben über eine
- * temporäre Datei und Umbenennen, nie halb. Das Modell ist je Gespräch fest (G22).
+ * (`native-chats/`) hält nur, was die Oberfläche zeigt. Gelesen mit Valibot, geschrieben nie halb
+ * (`../private-file.ts`). Das Modell ist je Gespräch fest (G22).
  */
-import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { absolutePathSchema, type AbsolutePath } from '../../../shared/brands'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { OllamaMessage } from '../../ports/ollama-api'
+import { removePrivateFile, writePrivateFile } from '../private-file'
 
 const VERSION = 1
 const text = v.pipe(v.string(), v.maxLength(16 * 1024 * 1024))
@@ -71,21 +71,13 @@ export function contextStore(folder: string) {
   async function write(thread: string, context: OllamaContext): Promise<boolean> {
     const file = fileOf(thread)
     if (!file) return false
-    const temporary = `${file}.${randomUUID()}.tmp`
-    try {
-      await mkdir(folder, { recursive: true, mode: 0o700 })
-      await writeFile(temporary, JSON.stringify({ version: VERSION, ...context }), { mode: 0o600 })
-      await rename(temporary, file)
-      return true
-    } catch {
-      await rm(temporary, { force: true }).catch(() => undefined)
-      return false
-    }
+    return 'ok' in (await writePrivateFile(file, JSON.stringify({ version: VERSION, ...context })))
   }
 
-  async function remove(thread: string): Promise<void> {
+  /** Samt den Entwürfen, die ein Absturz liegen ließ. `false`: Es liegt vielleicht noch etwas da. */
+  async function remove(thread: string): Promise<boolean> {
     const file = fileOf(thread)
-    if (file) await rm(file, { force: true }).catch(() => undefined)
+    return !file || removePrivateFile(file)
   }
 
   return { read, write, remove }

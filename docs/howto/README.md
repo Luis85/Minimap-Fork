@@ -2,7 +2,7 @@
 
 [Einstieg über eine Änderung](architektur-einstieg.md) zeigt den vollständigen Weg am Systemmonitor, die Zuständigkeit jeder Schicht und wo die zugehörigen Prüfungen liegen.
 
-Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beispiel aus dem Repo. Zuerst [docs/architecture.md](../architecture.md) lesen. Stand: 9. Dezember 2026; die Rezepte werden nach jeder Welle des Plans `.scratch/architecture/specs/politur.md` nachgeführt.
+Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beispiel aus dem Repo. Zuerst die [Coding-Guidelines](../coding-guidelines.md) lesen, dann in [docs/architecture.md](../architecture.md) nur den Abschnitt zur berührten Schicht; [Wer entscheidet was?](architektur-einstieg.md#wer-entscheidet-was) hilft beim Finden. Stand: 9. Dezember 2026; die Rezepte werden nach jeder Welle des Plans `.scratch/architecture/specs/politur.md` nachgeführt.
 
 | Rezept | Dateien ohne Tests (gezählt) |
 |---|---|
@@ -26,14 +26,19 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [E2E-Journey](e2e-journey.md) ([Strategie](../e2e-teststrategie.md)) | 2 bis 6 |
 | [Feld am Ticket](feld-am-ticket.md) | 6 bis 10, dazu bis zu 17 mit Testdaten |
 | [Neuer Diagrammtyp](neuer-diagrammtyp.md) | 2 (Typ, Liste), dazu das erzeugte Bündel |
+| [UML mit Agenten im Whiteboard](uml-whiteboard.md) | 14 Diagrammarten mit Beispielen |
+| [Architektur am Whiteboard abstimmen](architecture-board.md) | C4, UML, Review und neue Fassung |
 | [Clickdummy mit der Werkbank](clickdummy.md) | keine: Einstieg `main.ts` und Entwürfe als `.vue` unter `.scratch/`, nichts in `src/` |
 | [Code dokumentieren](code-dokumentieren.md) | keine zusätzlichen: der Kommentar steht am Code |
 | [Neues beobachtetes Ding](beobachtetes-ding.md) | 3 bis 5, meist 4 |
 | [Fixtures für eine neue Version von Claude Code](fixtures-neue-claude-version.md) | 1 Skript, dazu `expected/<version>.json` |
 | [Neue Art von Terminal](neue-art-von-terminal.md) | 6 bis 8, dazu die Komponente; Programm ohne Lebenszyklus 1 bis 2 |
 | [Bild im Pull Request](bild-im-pull-request.md) | keine: Screenshot oder Diagramm für die Beschreibung, abgelegt mit `npm run pr:bild` |
+| [Dienst der App](app-dienst.md) | keine: hält die App aus dem Quelltext auf dem letzten geprüften Stand |
+| [Leistung am Handy messen](leistung-messen.md) | keine: misst die Wege am Handy und den Hauptprozess auf Verlangen |
+| [Den laufenden Server debuggen](server-debuggen.md) | keine: lauscht am laufenden Server und misst ihn von außen |
 | [Live-Prüfung der echten App](live-pruefung.md) | keine: prüft eine Änderung in der laufenden Dev-App |
 | [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md) | 2 bis 3: Katalog, Handler, mit eigenen Gründen Überwachung und Wörter |
 | [Beta-Release anlegen](beta-release.md) | keine: startet den Workflow „Pakete“ und veröffentlicht den Entwurf |
 
-Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check:fast`, `npm run quality:change` und `node tests/e2e/run.mjs --affected`, vor dem Push `npm run check:push`, dann der grüne CI-Lauf des gepushten Commits; `npm run check` lokal nur auf Verlangen oder ohne CI (siehe `CLAUDE.md`).
+Vor dem Commit: `npm run format`, `npm run lint` (auf einem kleinen Rechner `npm run check:push`, siehe `AGENTS.md`), `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check:fast`, `npm run quality:change` und `node tests/e2e/run.mjs --affected`, vor dem Push `npm run check:push`, dann der grüne CI-Lauf des gepushten Commits; `npm run check` lokal nur auf Verlangen oder ohne CI (siehe `CLAUDE.md`).

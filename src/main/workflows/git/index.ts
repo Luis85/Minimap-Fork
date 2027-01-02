@@ -148,7 +148,7 @@ function authorized(input: WorkflowExecution, action: GitAction) {
 }
 
 export function createWorkflowGit(parts: Parts) {
-  const { prepareWorkspace, owned } = workspaces(parts)
+  const { prepareWorkspace, owned, releaseWorkspaces } = workspaces(parts)
 
   async function execute(input: WorkflowExecution): Promise<WorkflowOutcome> {
     const action = gitAction(input.node)
@@ -183,5 +183,5 @@ export function createWorkflowGit(parts: Parts) {
     available: (node) => !!gitAction(node),
     execute: async (input) => ({ value: await execute(input) })
   }
-  return { executor, prepareWorkspace }
+  return { executor, prepareWorkspace, releaseWorkspaces }
 }

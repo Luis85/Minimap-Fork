@@ -108,10 +108,31 @@ export interface RouteDependencies
   /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
   coreApi?: CoreApiClient | undefined
   remote?: import('../../ports/remote-control').RemoteControl | undefined
+  ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
+  workPublish?: import('../../ports/work-publish').WorkPublish | undefined
+  handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
+  /** Öffnet ein Projekt für das Handy, am Server ohne Fenster (`RemoteSources.openProject`). */
+  openProject: import('../../device-sessions').RemoteSources['openProject']
+  /** Bei `minimap serve --remote`: nimmt entgegen, womit das Terminal die Freigabe bedient. */
+  serveShare?: import('../../device-sessions').RemoteSources['serveShare']
+  /** `minimap serve --remote` wurde abgelehnt und endet gleich: Dann beginnt auch die Freigabe der Einstellung nicht. */
+  shareRefused?: boolean | undefined
+  /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
+  aroundUpdate?:
+    | Pick<import('../../device-sessions').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
+    | undefined
+  /** Reicht den Weg, auf dem ein Agent aus seinem Chat abzweigt, an die Agenten-API (remote-control/211). */
+  agentBranches?: import('../../device-sessions').RemoteSources['agentBranches']
+  /** Ebenso den, auf dem er seinen Chat von Ereignissen wecken lässt (remote-control/138). */
+  agentWakes?: import('../../device-sessions').RemoteSources['agentWakes']
+  /** Ebenso den, auf dem er um das Anlegen von Berichten bittet (remote-control/143). */
+  askForPages?: import('../../device-sessions').RemoteSources['askForPages']
+  /** Ebenso den, auf dem er seinen Chat verknüpft (remote-control/238). */
+  linkOwnChat?: import('../../device-sessions').RemoteSources['linkOwnChat']
   /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
-  devices?: import('../../remote-control').RemoteDeviceStock | undefined
+  devices?: import('../../agent-api').Devices | undefined
   /** Das bekannte Zertifikat dazu (agenten-zugriff/63); ohne es lässt sich nichts freigeben. */
-  remoteCertificate?: import('../../remote-control').RemoteCertificateStock | undefined
+  remoteCertificate?: import('../../agent-api').RemoteCertificate | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -120,6 +141,7 @@ export interface RouteDependencies
   /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
   commitTurns: CommitTurns
+  routineFile?: import('../../ports/profile-document').ProfileDocument
   isolatedAssistants: import('../../ports/isolated-assistant').IsolatedAssistants
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
@@ -154,6 +176,7 @@ export interface RouteDependencies
   automaticReview?: ReviewSources['automaticReview']
   /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
+  feedback: Pick<import('../../agent-api').FeedbackService, 'beginInput' | 'forget'>
   quit: Quit
   registry: WindowRegistry
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
@@ -164,6 +187,7 @@ export interface RouteDependencies
   environmentFile: EnvironmentFile
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
+  updates: import('./updates').UpdateActions
   previews: PreviewWatch
   /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
   previewFields: PreviewFields
@@ -207,7 +231,7 @@ export interface RouteDependencies
   /** Das Programm je Anbieter (cli-aufrufe/07, 10): gewählt und geprüft, sonst automatisch. */
   programs: import('../../cli-calls').ProgramLookup
   /** Nur lesend: Branch, Basis und Worktrees für die Vorlagenvariablen der Starts (cli-aufrufe/35, 38). */
-  gitCli: import('../../ports/git-reads').ExampleReads
+  gitCli: import('../../ports/git-reads').RouteReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings & SettingsRouteParts & Pick<OpenedSettings, 'credentialFiles'> & { extensions: ExtensionSettings }
@@ -256,6 +280,8 @@ export interface RouteDependencies
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
   deviceGate?: import('../../ports/device-gate').DeviceGate | undefined
   agentGate: AgentOperationParts['gate']
+  /** Dasselbe Tor für eine Kern-Erweiterung, die ohne Anfrage ruft (agenten-zugriff/48), etwa für eine Fähigkeit. */
+  extensionGate: import('../../agent-api').AgentApiGate['forExtension']
   /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
   /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */

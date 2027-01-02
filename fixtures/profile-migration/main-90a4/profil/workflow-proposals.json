@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "vorschlag-1",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "file": ".minimap/workflows/Prüfung.bpmn"
+    },
+    {
+      "id": "vorschlag-2",
+      "environment": "{{ordner:werkzeug}}"
+    }
+  ]
+}

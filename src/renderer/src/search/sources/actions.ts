@@ -17,10 +17,10 @@ import { menuEntries, uiCommands, type UiCommandId } from '../../../../shared/co
 import type { Messages } from '../../../../shared/i18n'
 import { corePlugins } from '../../../../shared/plugins'
 import { iconsOf } from '../../../../shared/plugins/registry'
-import { queryPieces } from '../../explorer/fuzzy'
+import { queryPieces } from '../../../../shared/search/fuzzy'
 import type { SearchIcon } from '../../../../shared/search-icon'
 import type { SearchHit, SearchSource } from '../app-search'
-import { rankByMatch } from '../match'
+import { rankByMatch } from '../../../../shared/search/match'
 
 /** Der Stand, nach dem Befehle frei sind; erst beim Suchen gelesen. */
 export interface ActionState {

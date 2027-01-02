@@ -10,6 +10,7 @@ import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
 import { stopRunning } from '../../quit'
 import { createRemovalProtection } from '../pr-removal'
+import { namedChats } from '../named-chats'
 import { automaticTurns, composeStartupStatus, registeredChat } from '../provider-registry'
 import { endWithSessions } from '../session-servers'
 import { wireSessions } from '../session-wiring'
@@ -32,9 +33,12 @@ export function composeWorkPhase(
   // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
   // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
-  const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files })
+  const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files, events })
   const protectRemoval = createRemovalProtection(
-    { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
+    {
+      ...{ files, workContexts, ports: parts.pluginPorts, log },
+      ...{ prProfile: profile.pullRequests, workflows: profile.workflows }
+    },
     () => late.get('git')
   )
   const gitService = assembleGit({
@@ -57,6 +61,8 @@ export function composeWorkPhase(
   late.bind({ git, costs })
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
+  // Ein geändertes Ticket in einem Worktree: Dort fragt der nächste Blick nach dem Status (remote-control/313).
+  own(board.watch.onWorktree(git.worktrees.touched))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
   const { sessions, actions } = wireSessions(
     { platform, cli, data: claudeData, gitFiles, terminals, worktrees: git.worktrees },
@@ -73,6 +79,7 @@ export function composeWorkPhase(
       events,
       recentEnvironments: opener.recentEnvironments,
       openEnvironments: opener.openEnvironments,
+      chosenEnvironments: opener.chosenEnvironments,
       pluginSessions: contributions.ownSessions,
       nativeClaudeIds: () => late.get('nativeSessions').claudeIds(agentProvider.sessions.localId),
       onFocus: (listener) => shell.on('browser-window-focus', listener),
@@ -87,9 +94,15 @@ export function composeWorkPhase(
   )
   own(sessions)
   own(endWithSessions(core.sessionServerFiles, localEvents))
-  const chat = { ...registeredChat(providers, core.nativeProvider.id, policy.allows), accountStop: policy.accountStop }
+  const chat = {
+    ...namedChats(registeredChat(providers, core.nativeProvider.id, policy.allows), base.mainThread),
+    accountStop: policy.accountStop
+  }
   const nativeSessions = own(
-    nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
+    nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts, [
+      ...profile.sessionRemains,
+      { name: 'work-contexts', clear: async (ids) => 'value' in (await workContexts.forgetSessions([...ids])) }
+    ])
   )
   late.bind({ sessions, actions, nativeSessions })
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
@@ -98,7 +111,8 @@ export function composeWorkPhase(
       {
         automation: gitService.automation,
         github: parts.github,
-        increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts }, profile),
+        handedPulls: parts.handedPulls,
+        increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts, log }, profile),
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
@@ -109,6 +123,8 @@ export function composeWorkPhase(
         terminals,
         boardConfig,
         pilotProfile: profile.autopilot,
+        chatWakes: profile.chatWakes,
+        agentQuestions: () => core.capabilities.get('agent-questions'),
         appFiles,
         registry,
         scopeOf,

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": {
+    "2026-W50": {
+      "runs": {
+        "in-review": 1,
+        "start-failed": 1
+      },
+      "long": {}
+    },
+    "2026-W51": {
+      "runs": {
+        "in-review": 1
+      },
+      "long": {}
+    }
+  }
+}

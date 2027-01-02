@@ -1,103 +1,59 @@
-import { commandReceipts } from './command-receipts'
-import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import {
-  idIn,
-  remoteAction,
-  remoteCommand,
-  remoteHeaders,
-  remoteItems,
-  remotePaths,
-  remoteStart,
-  type RemoteReceipt,
-  type RemoteView
-} from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
+import { draftCards, type DraftCards } from './draft-cards'
+import { draftHeaders, readDraft } from './drafts'
 import { manifest, worker } from './install'
+import { post } from './orders'
+import { finishResponse } from './finish'
+import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
+import { read } from './reads'
+import type { Devices, Finish, RequestScope, Unfetched } from './scope'
 import { limitPerSender } from './sender-limit'
-import { stream } from './stream'
-import { addresses, identity, privateAddress } from './identity'
+import { approvedIdentity } from './approved-identity'
+import { addresses, privateAddress } from './identity'
 import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import * as v from 'valibot'
 import type { PlatformId } from '../../ports/host-platform'
 import type { CertificateTrust, PairedDevices, RemoteChat, RemoteControl } from '../../ports/remote-control'
-import { pageFiles, personalized, type PageFiles } from './page-files'
+import { pageFiles, pageVersion, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
 
 /** Der Port der Freigabe; Anleitung und Firewall-Hinweis nennen ihn. */
 const PORT = 47831
 
+/** So lange darf eine Anfrage brauchen, bis sie ganz da ist: Bilder über ein schwaches WLAN dauern. */
+const REQUEST_MS = 45_000
+
 /** Der Ordner der gebauten Handyseite, relativ zum Bündel des Hauptprozesses (out/main), nicht zu dieser Datei. */
 const PAGE_ROOT = join(import.meta.dirname, '../phone')
 
 /**
  * Die Handyseite lädt nur eigene Dateien: kein Skript und kein Stil in der Seite, kein eval, nichts aus dem Internet.
- * `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
+ * `data:` zeigt die Bilder, die man gerade anhängt; `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
+ * Ein Rahmen zeigt nur eigene Seiten der Agenten (`./drafts`); die Richtlinie verhindert auch, dass er woandershin führt.
  */
-const CONTENT_SECURITY_POLICY =
-  "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const policyFor = (origin: string) =>
+  `default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; frame-src ${origin}${remoteItems.draft}`
 
 /**
  * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
  * derselben Kennung nach. Kürzer als die Leerlaufgrenze der Verbindung (`server.setTimeout`) und das Zeitlimit der Seite.
  */
-const PATIENCE_MS = 6000
+const PATIENCE_MS = 4000
 
-/** Der Wert, oder nichts, wenn er nach `patienceMs` nicht da ist; die Arbeit läuft weiter. */
-async function soon<T>(
-  { patienceMs }: Pick<RequestScope, 'patienceMs'>,
-  work: Promise<T>
-): Promise<{ value: T } | undefined> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), patienceMs)
-  })
-  try {
-    return await Promise.race([work.then((value) => ({ value })), late])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-async function body(request: IncomingMessage) {
-  const size = Number(request.headers['content-length'])
-  if (!Number.isInteger(size) || size <= 0 || size > 32768) return
-  const chunks: Buffer[] = []
-  for await (const chunk of request) chunks.push(chunk)
-  const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), Buffer.concat(chunks).toString())
-  return parsed.success ? parsed.output : undefined
-}
-
-function finishResponse(response: ServerResponse) {
-  return (status: number, data: string | Buffer = '', kind = 'text/plain') => {
-    response.writeHead(status, {
-      'Content-Type': /^(image|font)\//.test(kind) ? kind : kind + '; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': CONTENT_SECURITY_POLICY
-    })
-    response.end(data)
-  }
-}
-type Devices = ReturnType<typeof pairing>
-type Finish = (status: number, data?: string | Buffer, kind?: string) => void
-interface RequestScope {
-  receipts: ReturnType<typeof commandReceipts>
-  token: string
-  chat: RemoteChat
-  devices: Devices
-  finish: Finish
-  patienceMs: number
-  allowed(): boolean
-}
+/**
+ * So lange bleibt eine ruhende Verbindung offen: länger als die 15 s, in denen das Handy in Ruhe nachfragt (`use-live.ts`).
+ * Mit der Vorgabe von Node (5 s) schloss der Rechner sie gerade dann, wenn ein Auftrag kam (remote-control/380). Nicht viel
+ * länger: Was ein schlafendes Handy offen lässt, zählt gegen `CONNECTIONS_PER_SENDER`.
+ */
+const IDLE_MS = 25_000
 
 /** Die Seite selbst, die der Server ohne Anmeldung und ohne Daten aus Sessions liefert, und wie lange er wartet. */
 interface Serving {
@@ -106,20 +62,27 @@ interface Serving {
   /** Ohne Angabe `PATIENCE_MS`. */
   patienceMs?: number | undefined
 }
+/** Dazu, was für die ganze Freigabe gleich bleibt. */
+interface Served extends Serving {
+  outcomes: Outcomes
+  unfetched: Unfetched
+  cards: DraftCards
+  version: string
+}
 
-function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Serving) {
+function assets(url: string, devices: Devices, finish: Finish, { page, icons, version }: Served) {
   switch (url) {
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
     case '/worker.js':
-      return finish(200, worker(remoteText(processLanguage()).offline), 'text/javascript')
+      return finish(200, worker, 'text/javascript')
     case '/icon-192.png':
     case '/icon-512.png':
       return icons ? finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png') : finish(404)
   }
   const file = page.get(url)
   if (!file) return false
-  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope) : file.data, file.kind)
+  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope, version) : file.data, file.kind)
   return true
 }
 
@@ -132,172 +95,6 @@ async function pair({ headers, socket }: IncomingMessage, { chat, devices, token
   finish(200, credential)
 }
 
-/** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
-const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
-
-function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
-  if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
-  response.setHeader(remoteHeaders.device, devices.label(token) ?? '')
-  // Die Rechte des Geräts für die Anzeige. Ändern sie sich, endet der Strom und das Handy verbindet sich neu.
-  const control = devices.controls(token)
-  const start = devices.starts(token)
-  response.setHeader(remoteHeaders.control, String(control))
-  response.setHeader(remoteHeaders.start, String(start))
-  const pulls = hasPulls(chat)
-  response.setHeader(remoteHeaders.pulls, String(pulls))
-  const unchanged = () =>
-    devices.controls(token) === control && devices.starts(token) === start && hasPulls(chat) === pulls
-  return stream(response, chat, id, { allowed: () => allowed() && unchanged(), onChange: devices.onChange })
-}
-
-/** Unterbrechen darf, wer Sessions starten oder laufende bedienen darf. */
-const mayInterrupt = ({ devices, token }: RequestScope) => devices.controls(token) || devices.starts(token)
-
-/** Antwortet mit dem Gelesenen. Der Zugang kann während des Lesens enden: Dann geht nichts davon hinaus. */
-function reply({ allowed, finish }: RequestScope, value: unknown) {
-  if (!allowed()) return finish(401)
-  if (value === undefined) return finish(404)
-  finish(200, JSON.stringify(value), 'application/json')
-}
-
-/** Die Session, wie dieses Gerät sie sehen darf. */
-function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
-  const { devices, token } = scope
-  const control = devices.controls(token)
-  const shown: RemoteView = { ...view, control }
-  if (!control) delete shown.requests
-  if (!mayInterrupt(scope)) delete shown.runId
-  if (!devices.starts(token)) delete shown.continueIn
-  return shown
-}
-
-async function readSession(id: string, scope: RequestScope) {
-  const view = await scope.chat.read(id)
-  reply(scope, view && shownTo(scope, view))
-}
-
-/** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
-async function readStarts(scope: RequestScope, project?: string) {
-  const { chat, allowed, devices, token, finish } = scope
-  const { starts } = chat
-  if (project === undefined) return reply(scope, await starts.projects())
-  if (!devices.starts(token)) return finish(403)
-  const offer = await soon(scope, starts.offer(project))
-  if (!allowed()) return finish(401)
-  if (!devices.starts(token)) return finish(403)
-  if (!offer) return finish(202)
-  reply(scope, offer.value)
-}
-
-/** Die Pull Requests der offenen Projekte oder einer davon. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
-async function readPulls(scope: RequestScope, id?: string) {
-  const { pulls } = scope.chat
-  if (!pulls.available()) return scope.finish(404)
-  const work: Promise<object | undefined> = id === undefined ? pulls.list() : pulls.read(id)
-  const answer = await soon(scope, work)
-  if (!answer && scope.allowed()) return scope.finish(202)
-  // Die Erweiterung kann während des Lesens ausgehen.
-  reply(scope, pulls.available() ? answer?.value : undefined)
-}
-
-/** Die laufenden Sessions eines Pull Requests; ob dort eine beginnen kann, erfährt nur, wer starten darf. */
-async function readPullSessions(id: string, scope: RequestScope) {
-  const { devices, token, chat } = scope
-  const { pulls } = chat
-  if (!pulls.available()) return scope.finish(404)
-  const answer = await soon(scope, pulls.sessions(id))
-  if (!answer && scope.allowed()) return scope.finish(202)
-  const shown = answer?.value && pulls.available() ? { ...answer.value } : undefined
-  if (shown && !devices.starts(token)) delete shown.startIn
-  reply(scope, shown)
-}
-
-async function start(input: unknown, scope: RequestScope) {
-  const { chat, allowed, devices, token, finish } = scope
-  const order = v.safeParse(remoteStart, input)
-  if (!order.success) return finish(400)
-  const authorized = () => allowed() && devices.starts(token)
-  if (!authorized()) {
-    await chat.refused(order.output)
-    return finish(403)
-  }
-  const started = await soon(scope, chat.starts.start(order.output, authorized))
-  if (!allowed()) return finish(401)
-  if (!started) return finish(202)
-  finish(200, JSON.stringify(started.value), 'application/json')
-}
-
-/** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
-async function readEarlier(rest: string, scope: RequestScope) {
-  const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
-  if (!id || !before) return scope.finish(400)
-  reply(scope, await scope.chat.earlier(id, Number(before)))
-}
-
-async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { events, chat, history, offer, pull, pullSessions } = remoteItems
-  const topic = idIn(events, url)
-  if (topic !== undefined) return changes(response, topic, scope)
-  const session = idIn(chat, url)
-  if (session !== undefined) return readSession(session, scope)
-  const place = idIn(history, url)
-  if (place !== undefined) return readEarlier(place, scope)
-  const project = idIn(offer, url)
-  if (project !== undefined) return readStarts(scope, project)
-  const ofPull = idIn(pullSessions, url)
-  if (ofPull !== undefined) return readPullSessions(ofPull, scope)
-  const id = idIn(pull, url)
-  return id === undefined ? scope.finish(404) : readPulls(scope, id)
-}
-
-async function read(url: string, response: ServerResponse, scope: RequestScope) {
-  if (url === remotePaths.sessions) return reply(scope, await scope.chat.list())
-  if (url === remotePaths.projects) return readStarts(scope)
-  if (url === remotePaths.pulls) return readPulls(scope)
-  return readItem(url, response, scope)
-}
-
-/** Angenommen, oder der Grund, warum nicht. */
-function received({ finish }: RequestScope, receipt: RemoteReceipt) {
-  if ('value' in receipt) return finish(204)
-  finish(409, JSON.stringify(receipt), 'application/json')
-}
-
-async function act(input: unknown, scope: RequestScope) {
-  const { allowed, devices, token, chat, finish } = scope
-  const action = v.safeParse(remoteAction, input)
-  if (!action.success) return finish(400)
-  const { decision } = action.output
-  const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  if (!authorized()) {
-    await chat.refused(action.output)
-    return finish(403)
-  }
-  received(scope, await chat.act(action.output, authorized))
-}
-
-async function post(request: IncomingMessage, scope: RequestScope) {
-  const { chat, allowed, finish } = scope
-  if (request.headers['content-type'] !== 'application/json') return finish(403)
-  const input = await body(request)
-  if (!allowed()) return finish(401)
-  if (request.url === remotePaths.action) return act(input, scope)
-  if (request.url === remotePaths.start) return start(input, scope)
-  if (request.url !== remotePaths.prompt) return finish(404)
-  const parsed = v.safeParse(remoteCommand, input)
-  if (!parsed.success) return finish(400)
-  const { id, prompt, sequence, commandId, lookup } = parsed.output
-  const send = (expired: () => void) => chat.send(id, prompt, sequence, allowed, expired)
-  const work = scope.receipts(scope.token, commandId, [id, sequence, prompt], lookup ? undefined : send)
-  const receipt =
-    work instanceof Promise ? (await soon({ patienceMs: Math.min(150, scope.patienceMs) }, work))?.value : work
-  if (!allowed()) return finish(401)
-  if (receipt === 'unknown') return finish(404)
-  if (receipt === 'expired') return finish(410)
-  if (!receipt) return finish(202)
-  received(scope, receipt)
-}
-
 function trusted(request: IncomingMessage, host: string) {
   const address = request.socket.remoteAddress ?? ''
   if (address !== '127.0.0.1' && !privateAddress(address)) return false
@@ -305,30 +102,54 @@ function trusted(request: IncomingMessage, host: string) {
   return request.method !== 'POST' || request.headers.origin === 'https://' + host
 }
 
+const tokenOf = ({ authorization }: IncomingMessage['headers']): string =>
+  authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
+
 async function respond(
   request: IncomingMessage,
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  serving: Serving & Pick<RequestScope, 'receipts'>
+  serving: Served
 ) {
-  const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
+  const origin = 'https://' + host
+  const drawn = idIn(remoteItems.draft, url) !== undefined
+  const finish = finishResponse(
+    request,
+    response,
+    drawn ? draftHeaders(url, origin) : { 'Content-Security-Policy': policyFor(origin) }
+  )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
+  const { patienceMs = PATIENCE_MS, outcomes: kept, unfetched, cards, version } = serving
+  if (method === 'GET' && drawn) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
-  const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const { patienceMs = PATIENCE_MS } = serving
-  const scope = {
-    receipts: serving.receipts,
+  const token = tokenOf(headers)
+  // Ab hier sieht und ändert die Anfrage nur, was das Tor diesem Token erlaubt.
+  const gated = chat.withToken(token)
+  const open = () => gated.projects.list().flatMap(({ id, closed }) => (closed ? [] : [id]))
+  return answer(request, response, {
     token,
-    chat: chat.withToken(token),
+    chat: gated,
     devices,
     finish,
     patienceMs,
+    asked: () => [token, devices.starts(token), devices.controls(token), url].join(' '),
+    open,
+    unfetched,
+    outcomes: kept,
+    cards,
+    version,
     allowed: () => chat.current() && devices.allows(token)
-  }
+  })
+}
+
+/** Beantwortet, was nur mit einem Token geht: das Koppeln und danach jeden Weg der Handyseite. */
+async function answer(request: IncomingMessage, response: ServerResponse, scope: RequestScope) {
+  const { method, url = '' } = request
+  const { finish } = scope
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (method === 'GET')
@@ -350,43 +171,20 @@ export interface RemotePlace {
   port: number
 }
 
-/**
- * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues legt der Kern über `keep` ab, auch wenn es auf die
- * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
- */
-async function approved(trust: CertificateTrust, folder: string, ips: string[]) {
-  const presented = await identity(folder, ips)
-  if (!presented) return { reason: 'certificate' } as const
-  const { fingerprint, custom, replaces, keep } = presented
-  const answer = await trust.check({
-    ...{ fingerprint, custom },
-    ...(replaces !== undefined && { replaces }),
-    ...(keep && { keep })
-  })
-  return 'reason' in answer ? answer : presented
-}
-
-/** Die letzte Prüfung eines Zertifikats; siehe `inTurn`. */
-let lastCheck: Promise<unknown> = Promise.resolve()
-
-/**
- * Nacheinander: Wer aus- und gleich wieder einschaltet, hat zwei Starts zugleich. Erzeugten beide ein Zertifikat, läge am
- * Ende das eine im Ordner und das andere wäre bekannt.
- */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const turn = lastCheck.then(work)
-  lastCheck = turn.catch(() => undefined)
-  return turn
+/** Was der Kern der Freigabe mitgibt; `log` und `invites` wie bei `RemoteControl`. */
+interface RemoteParts {
+  chat: RemoteChat
+  devices: PairedDevices
+  certificate: CertificateTrust
+  log?: RemoteLog | undefined
+  invites?: boolean | undefined
 }
 
 export async function serveRemote(
-  chat: RemoteChat,
-  paired: PairedDevices,
-  trust: CertificateTrust,
+  { chat, devices: paired, certificate, log, invites }: RemoteParts,
   icons: Icons,
   platform: PlatformId,
-  place: Partial<RemotePlace> = {},
-  log?: RemoteLog
+  place: Partial<RemotePlace> = {}
 ): ReturnType<RemoteControl> {
   const { pageRoot = PAGE_ROOT, folder = join(homedir(), '.minimap-remote'), port = PORT } = place
   let devices: Devices | undefined
@@ -395,9 +193,9 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await inTurn(() => approved(trust, folder, ips))
+    const credentials = await approvedIdentity(certificate, folder, ips)
     if ('reason' in credentials) return credentials
-    devices = pairing(paired, chat.id, log)
+    devices = pairing(paired, chat.id, log, invites)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
@@ -414,16 +212,23 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const settings = { ...serving, receipts: commandReceipts(chat.receipts) }
+  const serves = {
+    ...serving,
+    outcomes: outcomes(),
+    unfetched: new Map(),
+    cards: draftCards(),
+    version: pageVersion(serving.page)
+  }
   const server = createServer(
-    { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
+    { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, settings).catch(() => res.destroy())
+      void respond(req, res, chat, devices, serves).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64
   limitPerSender(server)
   server.setTimeout(15000)
+  server.keepAliveTimeout = IDLE_MS
   function dispose(cause?: 'forgotten') {
     devices.close(cause)
     server.close()

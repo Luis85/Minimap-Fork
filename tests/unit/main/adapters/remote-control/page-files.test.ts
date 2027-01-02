@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { listen, serveRemote } from '@src/main/adapters/remote-control'
 import { identity } from '@src/main/adapters/remote-control/identity'
-import { pageFiles } from '@src/main/adapters/remote-control/page-files'
+import { pageFiles, pageVersion } from '@src/main/adapters/remote-control/page-files'
 import { pairing } from '@src/main/adapters/remote-control/pairing'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { deviceStock } from '@tests/support/device-stock'
@@ -17,7 +17,7 @@ import { deviceStock } from '@tests/support/device-stock'
 async function stocked() {
   const { devices, certificate } = deviceStock()
   await devices.start()
-  return [devices, certificate] as const
+  return { chat: fakeRemoteChat(), devices, certificate }
 }
 
 type Share = Exclude<Awaited<ReturnType<typeof listen>>, { reason: string }>
@@ -71,7 +71,34 @@ describe('Handyseite vom lokalen Server', () => {
     const page = await get('/')
     expect(page.status).toBe(200)
     expect(page.headers['content-type']).toBe('text/html; charset=utf-8')
-    expect(page.data).toMatch(/<html lang="de" data-scope="[0-9a-f]{64}">/)
+    expect(page.data).toMatch(/<html lang="de" data-scope="[0-9a-f]{64}" data-version="[0-9a-f]{16}">/)
+  })
+
+  it('nennt dieselbe Fassung, bis sich eine Datei der Seite ändert', () => {
+    const page = { data: '<html>', kind: 'text/html' }
+    const script = { data: 'export {}', kind: 'text/javascript' }
+    const before = pageVersion(
+      new Map([
+        ['/', page],
+        ['/assets/a.js', script]
+      ])
+    )
+    expect(
+      pageVersion(
+        new Map([
+          ['/assets/a.js', script],
+          ['/', page]
+        ])
+      )
+    ).toBe(before)
+    expect(
+      pageVersion(
+        new Map([
+          ['/', page],
+          ['/assets/a.js', { ...script, data: 'neu' }]
+        ])
+      )
+    ).not.toBe(before)
   })
 
   it('liefert Skript, Stil und Schrift des Baus mit ihrer Art', async () => {
@@ -99,8 +126,10 @@ describe('Handyseite vom lokalen Server', () => {
   })
 
   it('antwortet immer mit genau dieser Inhaltsrichtlinie: ohne Skript und Stil in der Seite, ohne eval', async () => {
+    // Ein Rahmen führt nur zu den eigenen Seiten der Agenten (remote-control/144).
     const policy =
-      "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+      "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" +
+      `; frame-src ${share.url}/draft/`
     for (const path of ['/', '/assets/index-1.js', '/manifest.webmanifest', '/worker.js', '/sessions']) {
       const { headers } = await get(path)
       expect([path, headers['content-security-policy']]).toEqual([path, policy])
@@ -115,9 +144,7 @@ describe('Handyseite vom lokalen Server', () => {
     await mkdir(join(unfinished, 'assets'), { recursive: true })
     await writeFile(join(unfinished, 'index.html'), '<!doctype html>')
     for (const from of [join(folder, 'fehlt'), unfinished])
-      expect(
-        await serveRemote(fakeRemoteChat(), ...(await stocked()), () => Buffer.alloc(0), 'linux', { pageRoot: from })
-      ).toEqual({
+      expect(await serveRemote(await stocked(), () => Buffer.alloc(0), 'linux', { pageRoot: from })).toEqual({
         reason: 'unbuilt'
       })
   })
@@ -125,11 +152,23 @@ describe('Handyseite vom lokalen Server', () => {
   it('legt das Zertifikat nur in den vorgegebenen Ordner und lauscht nur auf der vorgegebenen Adresse', async () => {
     const own = join(folder, 'eigener-ordner')
     const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
-    const result = await serveRemote(fakeRemoteChat(), ...(await stocked()), () => Buffer.alloc(0), 'linux', place)
+    const result = await serveRemote(await stocked(), () => Buffer.alloc(0), 'linux', place)
     if ('reason' in result) throw Error(result.reason)
     expect(result.url).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/)
     expect(result.url).not.toMatch(/:47831$/)
     expect(await readdir(own)).toEqual(['local.pem'])
+    expect(result.code).toMatch(/^\d{6}$/)
+    result.dispose()
+  })
+
+  it('öffnet beim Start mit der App keine Einladung, erst auf Wunsch', async () => {
+    const own = join(folder, 'mit-der-app')
+    const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
+    const result = await serveRemote({ ...(await stocked()), invites: false }, () => Buffer.alloc(0), 'linux', place)
+    if ('reason' in result) throw Error(result.reason)
+    expect(result.code).toBe('')
+    result.invite()
+    expect(result.code).toMatch(/^\d{6}$/)
     result.dispose()
   })
 
@@ -143,14 +182,7 @@ describe('Handyseite vom lokalen Server', () => {
     try {
       const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
       const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
-      const result = await serveRemote(
-        fakeRemoteChat(),
-        ...(await stocked()),
-        () => Buffer.alloc(0),
-        'linux',
-        place,
-        log
-      )
+      const result = await serveRemote({ ...(await stocked()), log }, () => Buffer.alloc(0), 'linux', place)
       expect(result).toEqual({ reason: 'certificate' })
       vi.advanceTimersByTime(31 * 60_000)
       expect(log.info.mock.calls.map(([, details]) => details)).toEqual([

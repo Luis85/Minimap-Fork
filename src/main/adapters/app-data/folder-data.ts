@@ -12,7 +12,7 @@ import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { writeFailure } from '../../ports/stored-content'
 import { sha256OfText } from '../node-hash'
-import { costBookFile } from './cost-book-file'
+import { costBookChangesFile, costBookFile } from './cost-book-file'
 import { rewritten, type Carrier, type Carrying } from './folder-carry'
 import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher, type Place } from './folder-match'
 import { APP_ROWS, extensionRows, type Row } from './folder-rules'
@@ -63,6 +63,7 @@ function filesOf(hash: string): string[][] {
   return [
     ['markdown-history', hash],
     ['studio-captures', hash],
+    ['workflow-runs', hash],
     ['agent-inbox', `${hash}.jsonl`],
     [inboxStopFile(hash)],
     // Journal und Kennzeichen gehen zusammen: Eines ohne das andere gilt als beschädigt.
@@ -235,7 +236,9 @@ export function jsonFolderData(
             Object.fromEntries(Object.entries(asObject(current)).filter(([id]) => !ids.has(id)))
           )
         })
-        const costBooks = new Set([...paths].map((path) => costBookFile(path, platform)))
+        const costBooks = new Set(
+          [...paths].flatMap((path) => [costBookFile(path, platform), costBookChangesFile(path, platform)])
+        )
         const own = [
           ...[...hashes].flatMap(filesOf),
           ...[...costBooks].map((name) => [name]),

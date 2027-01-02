@@ -1,10 +1,14 @@
+---
+stage: verify
+---
+
 # 04: Einmal-Freigaben mit Ablauf aus den Routen an einer Stelle
 
 **What to build:** Die drei von Hand gebauten Freigaben mit Ablauf in den Routen nutzen ein gemeinsames Modul, das die Uhr als Parameter nimmt und außerhalb von `src/main/ipc/routes/` liegt.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Befund
 
@@ -15,11 +19,15 @@
 
 ## Abnahmekriterien
 
-- [ ] Ein Modul für einmal einlösbare Freigaben mit Ablauf nimmt die Uhr als Parameter; sein Ort steht im Kopfkommentar begründet (Vorschlag: neben `WindowPart` unter `src/main/page/`, weil die Freigaben an der Seite hängen).
+- [x] Ein Modul für einmal einlösbare Freigaben mit Ablauf nimmt die Uhr als Parameter; sein Ort steht im Kopfkommentar begründet (Vorschlag: neben `WindowPart` unter `src/main/page/`, weil die Freigaben an der Seite hängen).
   - Prüfung: standard · Unit-Test prüft Ablauf, einmaliges Einlösen und Verwerfen ohne falsche Uhr von Vitest · manual
-- [ ] `extension-flow.ts`, `ideation.ts` und `terminal-focus.ts` nutzen das Modul; keine der drei liest `Date.now()` selbst.
+- [x] `extension-flow.ts`, `ideation.ts` und `terminal-focus.ts` nutzen das Modul; keine der drei liest `Date.now()` selbst.
   - Prüfung: standard · Die bestehenden Tests der drei Routen bleiben grün · manual
-- [ ] Verhalten unverändert: Fristen 120 s, 60 s und 3 s, Grenze von 8 Freigaben bei der Ideation.
+- [x] Verhalten unverändert: Fristen 120 s, 60 s und 3 s, Grenze von 8 Freigaben bei der Ideation.
   - Prüfung: standard · Tests nennen die Fristen · manual
 
 ## Comments
+
+- 2026-12-30, Konformitätsprüfung auf `3067d0e078`: `ideation.ts` gibt es unter den Routen nicht mehr. Offen sind `extension-flow.ts:39` und `terminal-focus.ts:81`.
+- 2026-12-30: Vom Nutzer zum Bau freigegeben. Berichtigung zum Kommentar davor: `ideation.ts` gibt es noch, seit erweiterungen/30 unter `src/main/ipc/plugins/studio-assistants/`; auch diese Freigabe ist umgestellt.
+- 2026-12-30: Gebaut als `src/main/page/once-permit.ts`. Die Fristen und die Grenze von acht hielten neue Tests zuerst am alten Code fest. Zwei kleine Unterschiede: Bei der Ideation endet die Freigabe jetzt genau bei 60 Sekunden statt eine Millisekunde danach. Bricht der Nutzer bei einem Erweiterungs-Werkzeug während der Prüfung einer Eingabe ab, lebt die Freigabe nicht wieder auf.

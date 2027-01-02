@@ -1,6 +1,7 @@
+import { chatNotice } from '../sessions/chat-notices'
 import { devicesActivity } from '../agent-api/operations/manage-paired-devices'
 import { operationRequest } from './operation-request'
-import { remoteInfo, remoteStock, remoteSettings, remoteUnsaved } from '../remote'
+import { remoteInfo, remoteLaunching, remoteStock, remoteSettings, remoteUnsaved } from '../remote/settings'
 import { verificationRequest, verificationOutcome } from '../sessions/native-verification'
 import * as v from 'valibot'
 import {
@@ -36,6 +37,7 @@ import {
   sequence,
   nativeSessionId as sessionId
 } from '../sessions/native-values'
+import { wokenList } from '../sessions/woken-by'
 import { sessionList } from './sessions'
 import { name } from './values'
 import { attachments, skillId } from '../sessions/native-context'
@@ -65,6 +67,15 @@ const eventList = (compact: boolean, item: typeof nativeEvent | typeof storedNat
     )
   )
 const events = eventList(false)
+/**
+ * Verweise einer gespeicherten Nachricht: Was eine neuere App dazulernte und diese nicht kennt, fällt einzeln weg.
+ * Sonst wäre nach einem Schritt zurück der ganze Bestand unlesbar.
+ */
+const storedReferences = v.pipe(
+  v.array(v.unknown()),
+  v.transform((items) => items.filter((item) => v.is(nativeMessage.references, [item]))),
+  nativeMessage.references
+)
 const historyOf = (item?: typeof storedNativeEvent) =>
   v.array(
     v.strictObject({
@@ -72,8 +83,12 @@ const historyOf = (item?: typeof storedNativeEvent) =>
       submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
       promptPrefix: v.optional(nativeMessage.prompt),
+      /** Nur im laufenden Chat. Das strenge Format des Journals bleibt unverändert. */
+      contextOmitted: v.exactOptional(item ? v.never() : v.literal(true)),
+      /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
+      woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
       prompt: nativeMessage.prompt,
-      references: v.optional(nativeMessage.references),
+      references: v.optional(item ? storedReferences : nativeMessage.references),
       events: eventList(true, item)
     })
   )
@@ -81,6 +96,8 @@ export const conversation = v.strictObject({ snapshot: nativeSnapshot, history: 
 /** Der gespeicherte Verlauf im Journal: liest auch Altformen der Ereignisse (`storedNativeEvent`). */
 export const storedConversation = v.strictObject({ snapshot: nativeSnapshot, history: historyOf(storedNativeEvent) })
 const current = reply(conversation)
+// Ein Fehler allein belegt nicht, ob der Anbieter einen Auftrag angenommen hat.
+const startReply = v.union([current, v.object({ reason: nativeReason, refusedCommandId: identifier })])
 const accepted = reply(v.literal(true))
 /** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */
 const shelved = v.union([
@@ -97,7 +114,11 @@ const skillCatalog = v.union([
   }),
   v.strictObject({ reason: nativeReason })
 ])
-const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
+const overview = v.object({
+  ...sessionList.entries,
+  reason: v.optional(nativeReason),
+  notices: v.optional(v.array(chatNotice))
+})
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
 const draft = v.strictObject({
   sessionId,
@@ -128,6 +149,7 @@ export const native = {
       /** `right-not-granted`: Ein Recht ließ sich nicht speichern und gilt nicht; die Freigabe läuft weiter. */
       v.strictObject({
         ...remoteStock,
+        ...remoteLaunching,
         reason: v.picklist([
           'certificate',
           'certificate-changed',
@@ -164,6 +186,8 @@ export const native = {
   capabilities: request('native.capabilities', { in: providerId, out: reply(nativeCapabilities), reads: true }),
   overview: request('native.overview', { in: none, out: overview, reads: true }),
   overviewChanged: event('native.overview-changed', overview, { role: 'state' }),
+  /** Holt beim nächsten Start aus dem alten Bestand, was hier fehlt (remote-control/375). */
+  adoptChats: request('native.adopt-chats', { in: none, out: accepted }),
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),
@@ -209,7 +233,7 @@ export const native = {
   }),
   /** Setzt mit der Anmeldung fort, die das Konto jetzt hat; nur auf Klick (mehrere-konten/20, D22). */
   acceptLogin: request('native.accept-login', { in: sessionId, out: current }),
-  start: request('native.start', { in: draft, out: current }),
+  start: request('native.start', { in: draft, out: startReply }),
   steer: request('native.steer', { in: nativeSteer, out: accepted }),
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
   saveHistory: request('native.save-history', { in: sessionId, out: accepted }),
@@ -221,8 +245,12 @@ export const native = {
   compactionDone: request('native.compaction-done', { in: sessionId, out: reply(compactionLog) }),
   compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
+  /** „Alles erlauben“ (`on`) oder „Wieder fragen“; gilt für diesen Chat, bis der Nutzer es zurücknimmt. */
+  allowAll: request('native.allow-all', { in: v.strictObject({ sessionId, on: v.boolean() }), out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
+  /** Bis zu diesem Ereignis war der Chat im Fenster zu sehen (remote-control/294); für die Handys gilt er damit als gelesen. */
+  seen: message('native.seen', { in: v.object({ sessionId, sequence }) }),
   /** Nur eine beendete Session; `busy` sonst, `gone`, wenn es sie in dieser Umgebung nicht gibt. */
   archive: request('native.archive', { in: sessionId, out: shelved }),
   unarchive: request('native.unarchive', { in: sessionId, out: shelved }),

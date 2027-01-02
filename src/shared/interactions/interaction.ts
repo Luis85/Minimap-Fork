@@ -158,7 +158,7 @@ export function readCreateRequest(raw: unknown, readBody: typeof readContent = r
   const read = readBody(input.content)
   if (!('content' in read)) return read
   const { content } = read
-  const framing = resolveFraming(input, content.type)
+  const framing = resolveFraming(input, content)
   if ('reason' in framing) return framing
   const schema = optionalSchema(input.schema)
   if (schema && 'reason' in schema) return schema

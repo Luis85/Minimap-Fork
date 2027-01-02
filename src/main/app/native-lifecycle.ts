@@ -1,3 +1,5 @@
+import type { SessionOutcome } from '../ports/quit-effects'
+import type { SessionRemains } from '../ports/session-remains'
 import type { NativeHistory } from '../ports/native-history'
 import type { AbsolutePath } from '../../shared/brands'
 import { terminalOccupancy } from '../../shared/sessions/checkout-occupancy'
@@ -62,7 +64,9 @@ export function nativeRegistry(
   sessions: Pick<SessionEventSource, 'watchNative'> & {
     sessionRegister?: import('../sessions').SessionRegister | undefined
   },
-  prompts?: Pick<Prompts, 'filled'>
+  prompts?: Pick<Prompts, 'filled'>,
+  /** Was außerhalb der Chats mit ihnen geht (remote-control/382). */
+  remains?: readonly SessionRemains[]
 ) {
   return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
     index: native.index,
@@ -72,6 +76,7 @@ export function nativeRegistry(
     accountStop: chat.accountStop,
     sessions,
     sessionRegister: sessions.sessionRegister,
+    remains,
     // Der Auftrag der unabhängigen Prüfung in der Sprache der App, mit Abweichungen (cli-aufrufe/16).
     promptText: prompts && ((id) => prompts.filled(id))
   })
@@ -177,11 +182,12 @@ export function nativeHistoryGuard(
     }
   }
 
-  async function ask(mayQuit: Promise<boolean>) {
+  async function ask(mayQuit: Promise<boolean>, isCurrent: () => boolean = () => true, outcome?: SessionOutcome) {
     const prior = immediate
     immediate = undefined
-    if (!(await mayQuit)) return false
-    await native.stop()
+    if (!(await mayQuit) || !isCurrent()) return false
+    await native.stop(undefined, isCurrent, outcome)
+    if (!isCurrent()) return false
     return confirm(windows.focusedPage(), undefined, prior)
   }
 
@@ -223,6 +229,7 @@ export function nativeOccupancy(
   }
 }
 
-export function nativeTools({ native }: AppParts) {
-  return { extensions: native.extensions, remote: native.remote }
+export function nativeTools({ native, handedPulls }: AppParts) {
+  const { extensions, remote, ideaPublish, workPublish } = native
+  return { extensions, remote, ideaPublish, workPublish, handedPulls }
 }

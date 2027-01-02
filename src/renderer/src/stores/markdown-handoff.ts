@@ -9,7 +9,7 @@ import { m } from '../composables/use-i18n'
 import { useNativeChatStore, type Draft, type ReviewSource, type PendingReview } from './native-chat'
 import { useNoticesStore } from './notices'
 import { useEditingStore } from './editing'
-import { useTerminalsStore } from './terminals'
+import { useSessionPanesStore } from './session-panes'
 import { useSessionsStore } from './sessions'
 import { titleOf } from '../sessions/status'
 
@@ -25,6 +25,8 @@ function empty(draft: Draft | undefined) {
     !draft.references.length &&
     !draft.collisions.length &&
     !draft.queue.items.length &&
+    !draft.queue.recovery?.length &&
+    !draft.queue.unconfirmed?.length &&
     !draft.queue.sending
   )
 }
@@ -38,6 +40,19 @@ function eligible(session: Session) {
     !session.worktreeRemoved &&
     !session.worktree
   )
+}
+
+interface HandoffChecks {
+  context: () => boolean
+  wait: () => Promise<boolean> | undefined
+  draft: () => boolean
+}
+
+/** Unmittelbar vor dem Start hat ein geänderter Anhang seinen eigenen Hinweis. */
+function changedSinceClick(draft: Draft, review: PendingReview, prompt: string, unchanged: HandoffChecks) {
+  if (!unchanged.context()) return { reason: 'wrong-request', contextChanged: true } as const
+  if (draft.review !== review || draft.text !== prompt || !unchanged.draft()) return { reason: 'busy' } as const
+  return undefined
 }
 
 async function nativeTarget(id: SessionId | undefined, active: () => boolean) {
@@ -61,7 +76,7 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
   const chats = useNativeChatStore()
   const sessions = useSessionsStore()
   const editing = useEditingStore()
-  const terminals = useTerminalsStore()
+  const sessionPanes = useSessionPanesStore()
   const notices = useNoticesStore()
   const targets = computed(() =>
     (sessions.sessions ?? []).filter(eligible).map((session) => ({
@@ -86,7 +101,7 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     if (!empty(draft)) return 'occupied'
     draft.review = { ...source, expected, sequence: result.sequence, state: 'ready' }
     draft.text = prompt
-    await terminals.openSession(result.session)
+    await sessionPanes.openSession(result.session)
     return 'prepared'
   }
 
@@ -135,17 +150,34 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     }
   }
 
+  /** Auch beim Prüfen der Datei kann die Vorschau neu laden. Nach dem Warten
+   * die Datei erneut prüfen, bevor der letzte Vergleich und der Start unmittelbar aufeinander folgen. */
+  async function currentWithContext(review: PendingReview, unchanged: HandoffChecks) {
+    while (await current(review)) {
+      const reading = unchanged.wait()
+      if (!reading) return true
+      if (!(await reading)) return 'expired' as const
+    }
+    return false
+  }
+
   async function validate(
     review: PendingReview,
     snapshot: () => NativeSnapshot | undefined,
-    persist: () => Promise<boolean>
+    persist: () => Promise<boolean>,
+    unchanged: HandoffChecks
   ) {
     if (!(await persist())) {
       delete review.commandId
       review.state = 'ready'
       return { reason: 'storage' } as const
     }
-    const fresh = await current(review).catch(() => false)
+    const fresh = await currentWithContext(review, unchanged).catch(() => false)
+    if (fresh === 'expired') {
+      delete review.commandId
+      review.state = 'ready'
+      return { reason: 'wrong-request', contextChanged: true } as const
+    }
     const state = snapshot()
     if (!fresh || state?.phase !== 'free' || state.providerId !== 'codex' || state.sequence !== review.sequence) {
       delete review.commandId
@@ -159,19 +191,20 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     input: NativeDraft,
     review: PendingReview,
     snapshot: () => NativeSnapshot | undefined,
-    unchanged: () => boolean,
+    unchanged: HandoffChecks,
     persist: () => Promise<boolean>
   ) {
     const draft = chats.draftFor(input.sessionId)
     if (review.state !== 'ready') return { reason: 'busy' } as const
     review.state = 'pending'
     review.commandId = input.commandId
-    const refused = await validate(review, snapshot, persist)
+    const refused = await validate(review, snapshot, persist, unchanged)
     if (refused) return refused
-    if (draft.review !== review || draft.text !== input.prompt || !unchanged()) {
+    const changed = changedSinceClick(draft, review, input.prompt, unchanged)
+    if (changed) {
       delete review.commandId
       review.state = 'ready'
-      return { reason: 'busy' } as const
+      return changed
     }
     const reply = await chats
       .start({ ...input, expectedSequence: review.sequence })

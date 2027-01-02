@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "00000000-0000-4000-8000-000000000501": {
+    "trust": "approval",
+    "entries": [
+      {
+        "connectionId": "verbindung-1",
+        "principalId": "p1",
+        "grant": {
+          "generation": "00000000-0000-4000-8000-000000000701",
+          "client": "Claude Code",
+          "state": "approved",
+          "persistent": true,
+          "canPersist": true,
+          "requested": {
+            "actor": "agent:pruefer",
+            "name": "Prüfer",
+            "rights": [
+              "read"
+            ],
+            "targets": [
+              "human:owner"
+            ],
+            "provider": "claude-code",
+            "role": "pruefer"
+          }
+        }
+      },
+      {
+        "connectionId": "verbindung-2",
+        "principalId": "p2",
+        "grant": {
+          "generation": "00000000-0000-4000-8000-000000000702",
+          "client": "Claude Code",
+          "state": "revoked",
+          "persistent": false,
+          "canPersist": true,
+          "requested": {
+            "actor": "agent:pruefer",
+            "name": "Prüfer",
+            "rights": [
+              "read"
+            ],
+            "targets": [
+              "human:owner"
+            ],
+            "provider": "claude-code",
+            "role": "pruefer"
+          }
+        }
+      }
+    ]
+  }
+}

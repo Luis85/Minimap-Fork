@@ -13,8 +13,7 @@ import { sid } from '@tests/fakes/session-id'
 let close: () => void
 afterEach(() => close?.())
 const current = ticket('02', { stage: 'verify' })
-async function show() {
-  const api = createFakeApi()
+async function show(api = createFakeApi()) {
   const note = {
     id: 'd48a463a-f8f9-4539-b586-b9d8960604ef',
     kind: 'draft',
@@ -164,4 +163,15 @@ it('nennt die unabhängige Rückgabe auch im Abnahmedialog', async () => {
   await wrapper.get('.accept-ticket').trigger('click')
   await flushPromises()
   expect(wrapper.get('dialog').text()).toContain('Unabhängige Review empfiehlt Rückgabe')
+})
+
+it('sagt, solange Belege für die Abnahme noch laden, auch nach einem Fehlschlag aber nicht für immer', async () => {
+  const api = createFakeApi()
+  let fail: (reason: Error) => void = () => undefined
+  api.answer(workflow.independentReview, () => new Promise((_, reject) => (fail = reject)))
+  const { wrapper } = await show(api)
+  expect(wrapper.get('.ticket-decisions').attributes('aria-busy')).toBe('true')
+  fail(new Error('weg'))
+  await flushPromises()
+  expect(wrapper.get('.ticket-decisions').attributes('aria-busy')).toBe('false')
 })

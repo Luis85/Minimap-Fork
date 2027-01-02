@@ -94,12 +94,12 @@ Ein ausgelassenes Gate steht mit „übersprungen“ und Grund unter `## Gates`.
 | Product Management | `intake-work`, `frame-problem`, `feature-discovery-research`, `continuous-product-intelligence`, `evaluate-outcome` | Mensch: G1, G2, G11 |
 | Requirements Engineering | `define-requirements`, `slice-tickets`, `trace-value` | Mensch: G3, G6 |
 | UX und UI | `map-user-journey`, `ui-clickdummy`, `design-system-audit`, `live-check` | Mensch: G4 |
-| Architektur | `technical-discovery`, `foundation-review` | Mensch: G5 |
+| Architektur | `steer-architecture`, `target-architecture`, `technical-discovery`, `foundation-review` | Mensch: G5 |
 | Entwicklung | `implement-ticket`, `implement-feature` | keine |
 | Qualitätssicherung | `testing`, `review-plan`, `integration-review`, `product-review`, `prove-pr-done` | Mensch: G7, G8, G9 |
 | Sicherheit | `review-quality-attributes` | Mensch, zusammen mit G5, G9, G10 |
 | DevOps | `release-readiness`, `monitor-release`, `analyze-incident` | Mensch: G10, Hotfix |
-| Delivery Management | `run-value-stream`, `deliver-pr`, `factory`, `factory-worker`, PR-Skills, `ready-for-orchestrator`, `improve-value-stream` | Mensch: Phase, Abbruch |
+| Delivery Management | `run-value-stream`, `deliver-pr`, `integrate-stack`, `factory`, `factory-worker`, PR-Skills, `ready-for-orchestrator`, `improve-value-stream` | Mensch: Phase, Abbruch |
 
 Eine Person kann mehrere Rollen haben. Fest sind diese Regeln:
 

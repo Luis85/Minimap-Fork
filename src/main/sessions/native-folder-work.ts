@@ -2,6 +2,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
+import type { SessionOutcome } from '../ports/quit-effects'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeEntry } from './native-store'
 
@@ -15,6 +16,28 @@ interface FolderItem {
   dispose(): void
 }
 
+/** Der Stopp kann noch gelingen, während ein Fenster die Zustimmung zurücknimmt. */
+async function stopNativeItem(id: SessionId, item: FolderItem, outcome?: SessionOutcome): Promise<void> {
+  const running = item.running()
+  try {
+    await item.stop()
+  } finally {
+    if (running) outcome?.(id, item.running() ? 'failed' : 'stopped')
+  }
+}
+
+/** Alle laufenden Sessions oder nur die der angegebenen Umgebung anhalten. */
+export function nativeStop(active: (root?: AbsolutePath) => readonly (FolderItem & { snapshot: NativeSnapshot })[]) {
+  return async function stop(root?: AbsolutePath, valid: () => boolean = () => true, outcome?: SessionOutcome) {
+    await Promise.allSettled(
+      active(root).map((item) => {
+        if (valid()) return stopNativeItem(item.snapshot.sessionId, item, outcome)
+        return undefined
+      })
+    )
+  }
+}
+
 type Inside = (folder: string) => boolean
 type MovedFolder = (folder: string) => AbsolutePath | undefined
 
@@ -24,11 +47,16 @@ const isWritten = ({ draft }: FolderItem['entry']): boolean =>
 
 export function nativeFolderWork<T extends FolderItem>(
   registry: () => NativeReply<Map<SessionId, T>>,
-  save: () => NativeReply<true>,
+  store: {
+    /** Sichert alle oder nennt den Grund; dann nimmt der Aufrufer sie zurück. */
+    saveAll: (items: readonly T[]) => NativeReply<true>
+    remove: (items: readonly T[]) => NativeReply<true>
+  },
   changed: (root: AbsolutePath) => void,
-  forgotten: (id: SessionId, item: T) => void,
   /** Für den Umzug: die Kennungen der Ordner am neuen Ort und eine Session aus ihrem Eintrag. */
-  renewal: { list: NativeFolders['list']; restore: (entry: NativeEntry) => T }
+  renewal: { list: NativeFolders['list']; restore: (entry: NativeEntry) => T },
+  /** Ob darin Chats liegen können, die sich nicht lesen lassen. */
+  hasUnreadable: (inside: Inside) => boolean = () => false
 ) {
   function itemsIn(inside: Inside): [SessionId, T][] {
     const all = registry()
@@ -55,7 +83,7 @@ export function nativeFolderWork<T extends FolderItem>(
     runningIn: (inside: Inside): number => itemsIn(inside).filter(([, item]) => item.running()).length,
     /** Wie viele darin einen Entwurf halten; ein Register, das sich nicht lesen lässt, ist nie „keiner“. */
     draftsIn(inside: Inside): number | { reason: 'unreadable' } {
-      if ('reason' in registry()) return { reason: 'unreadable' }
+      if ('reason' in registry() || hasUnreadable(inside)) return { reason: 'unreadable' }
       return itemsIn(inside).filter(([, { entry }]) => isWritten(entry)).length
     },
     /** Schließt nur die freien; keine Arbeit hört auf. */
@@ -64,11 +92,12 @@ export function nativeFolderWork<T extends FolderItem>(
       await Promise.allSettled(idle.map(([, item]) => item.close()))
     },
     /** Hält Züge an und schließt die Verbindungen; der Verlauf bleibt. `false`: Eine Session ist noch offen. */
-    async end(inside: Inside): Promise<boolean> {
+    async end(inside: Inside, valid: () => boolean = () => true, outcome?: SessionOutcome): Promise<boolean> {
       await Promise.allSettled(
-        open(inside).map(async ([, item]) => {
-          await item.stop()
-          await item.close()
+        open(inside).map(async ([id, item]) => {
+          if (!valid()) return
+          await stopNativeItem(id, item, outcome)
+          if (valid()) await item.close()
         })
       )
       return open(inside).length === 0
@@ -89,29 +118,28 @@ export function nativeFolderWork<T extends FolderItem>(
         ])
       )
       for (const [id, item] of next) all.value.set(id, item)
-      const saved = save()
+      const saved = store.saveAll(next.map(([, item]) => item))
       const [dropped, shown] = 'reason' in saved ? [next, former] : [former, next]
       for (const [id, item] of shown) all.value.set(id, item)
+      // Ein Teil kann schon am neuen Ort gesichert sein.
+      if ('reason' in saved) store.saveAll(former.map(([, item]) => item))
       for (const [, item] of dropped) item.dispose()
       for (const root of new Set(shown.map(([, { entry }]) => entry.environment))) changed(root)
       return saved
     },
-    /** Entfernt sie mit einem Speichern aus dem Register; scheitert das, bleiben alle. `keepDrafts`: nur die ohne Entwurf. */
+    /** Entfernt sie zusammen aus dem Register; scheitert das, bleiben alle. `keepDrafts`: nur die ohne Entwurf. */
     forget(inside: Inside, { keepDrafts = false } = {}): NativeReply<true> {
       const all = registry()
       if ('reason' in all) return all
       const gone = itemsIn(inside).filter(([, { entry }]) => !(keepDrafts && isWritten(entry)))
       if (gone.length === 0) return { value: true }
       for (const [id] of gone) all.value.delete(id)
-      const saved = save()
+      const saved = store.remove(gone.map(([, item]) => item))
       if ('reason' in saved) {
         for (const [id, item] of gone) all.value.set(id, item)
         return saved
       }
-      for (const [id, item] of gone) {
-        item.dispose()
-        forgotten(id, item)
-      }
+      for (const [, item] of gone) item.dispose()
       for (const root of new Set(gone.map(([, { entry }]) => entry.environment))) changed(root)
       return saved
     }

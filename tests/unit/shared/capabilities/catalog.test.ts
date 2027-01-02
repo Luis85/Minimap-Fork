@@ -38,7 +38,14 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'visual-check': 'one',
       'design-studio.tabs': 'many',
       'pull-request-view': 'one',
-      'pull-request-sessions': 'one'
+      'pull-request-sessions': 'one',
+      'pull-request-tickets': 'one',
+      'project-checks': 'one',
+      'pull-request-handover': 'one',
+      'inbox-chats': 'one',
+      'agent-profiles': 'one',
+      'agent-pages': 'one',
+      'agent-questions': 'one'
     })
   })
 
@@ -67,7 +74,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     const spec = capabilities['pull-request-view'] as CapabilitySpec
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-view']).toBe('core')
-    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'read'])
+    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'past', 'refresh', 'content', 'ticket', 'read'])
     for (const { sync, writes } of Object.values(spec.main!.methods)) expect([sync, writes]).toEqual([false, undefined])
   })
 
@@ -75,8 +82,33 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     const spec = capabilities['pull-request-sessions'] as CapabilitySpec
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-sessions']).toBe('core')
-    expect(Object.values(spec.main!.methods).map(({ sync }) => sync)).toEqual([false, false])
+    expect(Object.values(spec.main!.methods).map(({ sync }) => sync)).toEqual([false, false, false, false, false])
   })
+
+  it('pull-request-tickets: nur Kern, ein Anbieter; bricht das Schreiben ab, ist es nicht bestätigt (remote-control/530)', () => {
+    const spec = capabilities['pull-request-tickets'] as CapabilitySpec
+    expect(spec).toMatchObject({
+      rule: 'one',
+      main: { methods: { link: { sync: false, writes: { maybe: 'failed' } } } }
+    })
+    expect(OFFERED_BY['pull-request-tickets']).toBe('core')
+  })
+
+  it('pull-request-handover: nur Kern, ein Anbieter, asynchron (remote-control/23)', () => {
+    expect(capabilities['pull-request-handover']).toMatchObject({ rule: 'one', main: expect.any(Object) })
+    expect(OFFERED_BY['pull-request-handover']).toBe('core')
+    expect(capabilities['pull-request-handover'].main.methods.hand.sync).toBe(false)
+  })
+
+  it.each(['inbox-chats', 'agent-profiles', 'agent-pages', 'agent-questions'] as const)(
+    '%s: nur Kern, ein Anbieter, asynchron (remote-control/80, 81, 143)',
+    (name) => {
+      const spec = capabilities[name] as CapabilitySpec
+      expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
+      expect(OFFERED_BY[name]).toBe('core')
+      expect(Object.values(spec.main!.methods).every(({ sync }) => !sync)).toBe(true)
+    }
+  )
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {
     const methods = specs.flatMap((spec) => [
@@ -132,6 +164,14 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.fromEntries(writing)).toEqual({
       'message-delivery.deliver': 'uncertain',
       'pull-request-sessions.link': 'uncertain',
+      'pull-request-sessions.unlink': 'uncertain',
+      'pull-request-tickets.link': 'failed',
+      'pull-request-handover.hand': 'uncertain',
+      'inbox-chats.act': 'uncertain',
+      'agent-profiles.save': 'uncertain',
+      'agent-profiles.approve': 'uncertain',
+      'agent-pages.allow': 'unsaved',
+      'agent-questions.answer': 'uncertain',
       'pull-request-source.interact': 'maybe-written',
       'pull-request-source.publish': 'maybe-written',
       'pull-request-source.merge': 'maybe-written'

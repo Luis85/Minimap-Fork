@@ -1,0 +1,30 @@
+/** Bitten der Agenten um die Freigabe eines Workflows oder Checks (checks/11), am Rechner und am Handy. */
+export const workflowGrants = {
+  title: 'Bitten um Freigabe',
+  heading: (name: string) => `„${name}“ freigeben?`,
+  asks: (askers: string) => `${askers} bittet um Freigabe`,
+  review: 'Prüfen',
+  reviewNamed: (name: string) => `„${name}“ prüfen`,
+  reason: 'Grund',
+  rights: 'Was er darf',
+  full: 'Läuft mit deinen Rechten auf diesem Rechner.',
+  changedSince: (date: string) => `Geändert seit deiner Freigabe vom ${date}`,
+  contents: 'Inhalt',
+  unchanged: 'Keine Datei geändert.',
+  notShown: 'Was ein Skript selbst aufruft, steht hier nicht.',
+  withheld: 'Sieht nach Zugangsdaten aus. Öffne die Datei selbst.',
+  cut: 'Zu lang. Der Rest steht in der Datei.',
+  approve: 'Freigeben',
+  decline: 'Nicht freigeben',
+  close: 'Schließen',
+  outdated: 'Der Inhalt hat sich geändert.',
+  show: 'Neuen Stand zeigen',
+  gone: 'Diese Bitte ist nicht mehr offen.',
+  failed: 'Nicht gespeichert. Versuche es noch einmal.',
+  /** Am Handy. */
+  confirm: 'Wirklich freigeben?',
+  confirmYes: 'Ja, freigeben',
+  onComputer: 'Hier fehlt Inhalt. Gib am Rechner frei.',
+  approved: 'Freigegeben.',
+  declined: 'Nicht freigegeben.'
+}

@@ -166,7 +166,8 @@ export function composeProviders(
     endpoint,
     claudeCalls,
     programs,
-    overrides
+    overrides,
+    log
   }: {
     sessionRegister?: import('../sessions').SessionRegister
     environment?: EndpointVariables
@@ -177,6 +178,7 @@ export function composeProviders(
     programs?: ProgramLookup | undefined
     /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
     overrides?: Pick<CliCallOverrides, 'of'> | undefined
+    log?: Pick<Logger, 'warn'> | undefined
   } = {},
   runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
@@ -196,7 +198,7 @@ export function composeProviders(
   const claudeChat = parts.native.claude
   const turnParts = {
     files: parts.files,
-    ...{ sessionTokens, promptText, stored, programs, accounts },
+    ...{ sessionTokens, promptText, stored, programs, accounts, log },
     agentApi: agentApis.claude
   }
   const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))

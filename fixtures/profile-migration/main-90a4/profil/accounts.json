@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "accounts": [
+    {
+      "id": "claude",
+      "provider": "claude",
+      "name": "Claude",
+      "folder": "{{ordner:.claude}}",
+      "accountId": "a1cce3835cc6dd388587f92a882a92aff38b3919e60057d3fddad2df18f393df"
+    },
+    {
+      "id": "claude:00000000-0000-4000-8000-000000001001",
+      "provider": "claude",
+      "name": "Arbeit äöü",
+      "folder": "{{ordner:.claude arbeit}}",
+      "accountId": "d7760875e3ea2a286a35aaf1eeed8645461d1bc3411f199f2ecc132a94038670"
+    }
+  ],
+  "removed": [
+    {
+      "id": "claude:00000000-0000-4000-8000-000000001002",
+      "provider": "claude",
+      "folder": "{{ordner:.claude alt}}"
+    }
+  ]
+}

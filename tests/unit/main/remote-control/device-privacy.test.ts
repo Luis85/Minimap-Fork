@@ -2,7 +2,7 @@
 import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { expect, it, vi } from 'vitest'
 import { createDataFolder } from '@src/main/data-folder'
-import { openProjectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
+import { phoneNames, projectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
 import { remoteSessions, type RemoteTarget } from '@src/main/device-sessions/visible-sessions'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
@@ -49,8 +49,8 @@ function setup() {
     { page: other, environment: project('/root/profile/sandboxes/demo') }
   ]
   sources.registry = { environmentPages: () => pages }
-  const remote = remoteSessions(sessions, { ...sources, dataFolder })
-  const projects = openProjectIds(remote, () => true)
+  const remote = remoteSessions(sessions, { ...sources, dataFolder }, () => false)
+  const projects = projectIds(remote, () => true, phoneNames('schluessel'))
   return { remote, projects, sources, links, pages }
 }
 
@@ -81,7 +81,7 @@ it('prüft Projekt, Arbeitsordner und Worktree der offenen und geschlossenen Ses
 
 it('erkennt einen umgelenkten Verweis auch nach Ausgabe der Gerätekennungen', async () => {
   const { projects, remote, links } = setup()
-  const ids = sessionIds()
+  const ids = sessionIds(phoneNames('schluessel'))
   const id = ids.idOf(target('chat', '/root/sub', { kind: 'native' }))
   const shown = await projects.visible()
   expect(shown.map((row) => row.name).sort()).toEqual(['demo', 'root'])
@@ -107,7 +107,7 @@ it('liest denselben Verlauf weder aus einem anderen noch aus einem nachträglich
 })
 
 it('gibt nach einer wartenden Prüfung kein neues Ziel unter derselben Kennung zurück', async () => {
-  const ids = sessionIds()
+  const ids = sessionIds(phoneNames('schluessel'))
   const id = ids.idOf(target('a', '/root'))
   const check = deferred<boolean>()
   const pending = ids.checked(id, () => check.promise)

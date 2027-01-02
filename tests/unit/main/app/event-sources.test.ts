@@ -20,6 +20,7 @@ function setup() {
   let listener: SnapshotListener | undefined
   const unsubscribe = vi.fn()
   const board = {
+    state: {},
     watch: {
       onSnapshot: (next: SnapshotListener) => {
         listener = next

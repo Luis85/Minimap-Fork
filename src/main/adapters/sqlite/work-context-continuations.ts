@@ -83,7 +83,7 @@ export function settleOrphanedContinuations(db: DatabaseSync) {
 }
 
 /** Entfernt eine Zusammenfassung, die nur diese Übergabe trug: keine andere Bindung, keine Fassung davon, nicht freigegeben. */
-function dropDerivationIfUnused(db: DatabaseSync, derivationId: string) {
+export function dropDerivationIfUnused(db: DatabaseSync, derivationId: string) {
   db.prepare(
     `DELETE FROM derivations WHERE derivationId=? AND released IS NULL
        AND NOT EXISTS (SELECT 1 FROM continuations WHERE derivationId=?)

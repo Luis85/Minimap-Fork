@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "00000000-0000-4000-8000-000000000501": {
+    ".minimap/agents/pruefer.md": {
+      "hash": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    },
+    ".minimap/agents/schreiber.md": {
+      "hash": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "prior": 1
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "sequence",
+  "title": "Von der Idee zum Ergebnis",
+  "nodes": [
+    { "id": "person", "role": "lifeline", "label": "Mensch" },
+    { "id": "team", "role": "lifeline", "label": "Agententeam" },
+    { "id": "project", "role": "lifeline", "label": "Minimap" }
+  ],
+  "edges": [
+    { "from": "person", "to": "team", "relation": "call", "label": "Produktidee beschreiben" },
+    { "from": "team", "to": "project", "relation": "call", "label": "Vorhaben anlegen" },
+    { "from": "project", "to": "team", "relation": "reply", "label": "Projektwissen bereitstellen" },
+    { "from": "team", "to": "person", "relation": "reply", "label": "Entwurf zeigen" },
+    { "from": "person", "to": "team", "relation": "call", "label": "Entwurf bestätigen" },
+    { "from": "team", "to": "project", "relation": "call", "label": "Umsetzen und prüfen" },
+    { "from": "project", "to": "team", "relation": "reply", "label": "Prüfergebnis melden" },
+    { "from": "team", "to": "person", "relation": "reply", "label": "Ergebnis zur Abnahme vorlegen" }
+  ]
+}

@@ -52,8 +52,14 @@ function referenceIndex(items: Reference[], entry: Reference) {
   const key = referenceKey(entry)
   return items.findIndex((item) => referenceKey(item) === key)
 }
-export function addReference(items: Reference[], entry: Reference) {
-  if (referenceIndex(items, entry) >= 0) return true
+/** Bei erneuter Wahl hält eine eigene Objektidentität den Verweis nach der Bestätigung der alten Sendung im Entwurf. */
+export function addReference(items: Reference[], entry: Reference, selection?: 'reselect') {
+  const index = referenceIndex(items, entry)
+  const existing = items[index]
+  if (existing) {
+    if (selection === 'reselect') items[index] = { ...existing }
+    return true
+  }
   if (items.length >= maxDraftReferences) return false
   items.push(entry)
   return true
@@ -75,6 +81,8 @@ export function referenceName(ref: Reference, messages: Messages) {
   if (ref.kind === 'skill' || ref.kind === 'attachment') return messages.nativeReferences[ref.kind] + ' · ' + name
   if (ref.kind === 'review-line') return messages.nativeChat.review[ref.side] + ' · ' + name
   if (ref.kind === 'quote') return messages.nativeChat.quoted + ' · ' + name
+  if (ref.kind === 'minimap-view') return messages.nativeReferences.view + ' · ' + name
+  if (ref.kind === 'minimap-item') return messages.nativeReferences.items[ref.item] + ' · ' + name
   if (ref.kind === 'glance') return messages.nativeReferences.glance
   return name
 }

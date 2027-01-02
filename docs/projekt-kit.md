@@ -56,10 +56,25 @@ Das Kit liest dieselben Dateien wie Minimap, mit denselben Funktionen. Alle sind
 | `.scratch/<bereich>/issues/<NN>-<name>.md` | Markdown: Titel `# NN: …`, Zeilen `**Status:**`, `**Type:**` und `**Blocked by:**`, Kriterien als `- [ ]`; Spalte und Sessions in der Frontmatter | `stand`, `board`, `tickets`, `ticket`, `blocker` | [Ticket](agents/issue-tracker.md#ticket-issuesnn-slugmd) |
 | `.scratch/<bereich>/specs/<plan>.md` | Markdown: Anforderungen `- **A1** · muss · …`, `## Gates` und `## Wirkung` | `spur` | [Wertstrom](wertstrom.md) |
 | `.minimap/workflow.json` | JSON: `version`, `root` (Ordner der Tickets, Vorgabe `.scratch`), `columns` (`id`, `title`, `color`), `mapping` (Status auf Spalte), `epics` und die Vorgaben für Sessions | `stand`, `board` | [Konfiguration des Boards](agents/issue-tracker.md#workflow-configuration-minimapworkflowjson) |
-| `.minimap/pull-requests/<id>.md` | Markdown mit YAML-Frontmatter: `schema_version` (2 oder 3 mit `github`, 4 mit `azure_devops`), `id`, `title`, `stage`, `branch`, `base`, `claim`, `blocked_by`; der Text ist die Beschreibung | `stand`, `prs`, `pr`, `blocker` | [Pull Requests](agents/pull-requests.md), [ADR 0036](adr/0036-ideen-und-pull-requests-in-markdown.md) |
+| `.minimap/pull-requests/<id>.md` | Markdown mit YAML-Frontmatter: `schema_version` (2 oder 3 mit `github`, 4 mit `azure_devops`), `id`, `title`, `stage`, `branch`, `base`, `claim`, `blocked_by`, freiwillig `features` und `tickets`; der Text ist die Beschreibung | `stand`, `prs`, `pr`, `blocker` | [Pull Requests](agents/pull-requests.md), [ADR 0036](adr/0036-ideen-und-pull-requests-in-markdown.md) |
 | `.minimap/workflows/*.bpmn` | BPMN 2.0 (XML). `<name>.bpmn` ist ein Entwurf, `<SHA-256>.published.bpmn` eine veröffentlichte Fassung, die sich nicht mehr ändert | `workflows` | [Workflows](workflows.md) |
 | `.minimap/agents/<id>.md` | Markdown mit YAML-Frontmatter: `schema_version`, `id`, `name`, `description`, `provider`, `model`, `effort`, `activation`; der Text ist die Anweisung | `agenten` | [Agent-Inbox](agents/agent-inbox.md) |
 | `ENVIRONMENT.md` | Markdown mit YAML-Frontmatter: `version`, `name`, `docs`, `backlog`, `whiteboards`, `setup` | `umgebung`, `stand` | [ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md) |
+
+**Features eines Pull Requests** (remote-control/324): `features` im Kopf der Akte nennt die Bereichsordner, zu denen er gehört, zum Beispiel `features: [kosten, git]`.
+
+- Minimap belegt es beim Anlegen aus den Tickets vor. Danach gilt nur, was dort steht, auch wenn Tickets dazukommen.
+- Fehlt das Feld oder ist es keine Liste von Namen, gelten die Bereiche der verknüpften Tickets. Ohne Tickets beim Anlegen bleibt es weg.
+- Eine leere Liste heißt „bewusst keinem Feature zugeordnet“.
+- Unbekannte Namen, etwa nach dem Umbenennen eines Bereichs, bleiben stehen, zählen aber nicht. Fließtext wird nie gedeutet, und bestehende Akten schreibt niemand um.
+- Ändern: am Rechner unter „Bearbeiten“ im Pull Request, in Skripten und Skills mit `node .claude/skills/claim-pr/pr-record.mjs --set --id <id> --features kosten,git` (`""` für keines). Die Regel im Code: `src/shared/pull-request-features.ts`.
+
+**Tickets eines Pull Requests** (remote-control/530): `tickets` im Kopf der Akte nennt die verknüpften Tickets als Pfade, zum Beispiel `tickets: [.scratch/kosten/issues/07-export.md]`. Danach richtet sich der Fortschritt, ohne GitHub.
+
+- Steht das Feld da, gilt nur diese Liste, auch leer. Ohne es gelten wie bisher die Pfade unter `## Tickets` in der Beschreibung.
+- Beim ersten Verknüpfen übernimmt Minimap die Tickets aus der Beschreibung in das Feld. Bestehende Akten schreibt sonst niemand um.
+- Steht dort etwas anderes als eine Liste von Pfaden, ändert Minimap die Tickets nicht, sondern nennt die Akte beschädigt.
+- Ändern: in der Ansicht des Pull Requests am Rechner und am Handy unter „Fortschritt“, für Agenten und Skripte über die Operation `pull-requests.link-tickets`, mehrere Pull Requests und Tickets je Aufruf. Die Regel im Code: `src/shared/pull-request-record.ts`.
 
 Was sich nicht lesen lässt, nennt das Kit unter „Nicht lesbar“ mit Datei und Grund. Welche Namen seiner Ausgabe fest sind, steht unter [Projekt-Kit](breaking-changes.md#projekt-kit).
 

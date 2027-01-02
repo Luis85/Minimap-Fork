@@ -33,8 +33,12 @@ type WorkflowCommands = Pick<
   | 'fetchBranch'
   | 'advanceBranch'
   | 'fastForward'
+  | 'namesAt'
+  | 'textAt'
   | 'workflowIndex'
   | 'workflowCommit'
+  | 'committable'
+  | 'publishFile'
   | 'workflowMerge'
   | 'workflowRebase'
   | 'isMerged'
@@ -72,10 +76,19 @@ export function gitWorkflow(
     fetchBranch: read((repo: string, branch: string) => cli.fetchBranch(repo, 'origin', branch)),
     advanceBranch: read((repo: string, branch: string) => cli.advanceBranch(repo, 'origin', branch)),
     fastForward: read((folder: string, commit: string) => cli.fastForward(folder, commit)),
+    async namesAt(repo, commit, folder) {
+      const listed = stdoutOf(await cli.namesAt(repo, commit, folder))
+      if ('reason' in listed) return listed
+      const paths = listed.value.split('\0').filter(Boolean)
+      return { value: paths.map((path) => path.slice(path.lastIndexOf('/') + 1)) }
+    },
+    textAt: read((repo: string, commit: string, path: string) => cli.textAt(repo, commit, path)),
     index: read((repo: string, head: string) => cli.workflowIndex(repo, head)),
     commit: read((repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>) =>
       cli.workflowCommit(repo, message, index, allowed)
     ),
+    committable: (folder) => cli.committable(folder),
+    publishFile: (folder, file) => cli.publishFile(folder, file),
     merge: read((repo: string, hash: string) => cli.workflowMerge(repo, hash)),
     rebase: read((repo: string, hash: string) => cli.workflowRebase(repo, hash)),
     async isMerged(repo, branch, base) {

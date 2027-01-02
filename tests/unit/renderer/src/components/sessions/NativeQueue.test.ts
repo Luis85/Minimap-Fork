@@ -1,32 +1,14 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
+import { deferred } from '@tests/support/deferred'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
-import { conversation, type NativeDraft } from '@src/shared/contract/native'
+import type { NativeDraft } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
+import { first, running, sessionId } from './native-queue-world'
 
-const sessionId = '338c78d8-15cd-4ce0-95ad-c5cf05580c77'
-const config = { cwd: '/repo', model: 'test', profile: 'read-only', effort: null }
-function running(runId: string, sequence: number, commandId: string) {
-  return parse(conversation, {
-    snapshot: {
-      sessionId,
-      phase: 'active',
-      providerId: 'fake',
-      accountId: 'user',
-      threadId: 'thread',
-      sequence,
-      runId,
-      config,
-      pending: [],
-      lastRun: null
-    },
-    history: [{ commandId, prompt: 'Auftrag', events: [{ sessionId, kind: 'started', runId, sequence, config }] }]
-  })
-}
-const first = running('a', 1, 'start')
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
   mounted?.unmount()
@@ -67,11 +49,10 @@ async function setup(saved?: object, earlyText = '', initial = first) {
     await wrapper.get('.enqueue').trigger('click')
   }
   function emit(kind: string, fields: object = {}) {
-    api.emitFor(
-      'native.updated',
-      sessionId,
-      parse(nativeEvent, { sessionId, runId: 'a', sequence: 2, kind, ...fields })
-    )
+    const event = { sessionId, runId: 'a', sequence: 2, kind, ...fields }
+    // Ein Ereignis ohne Lauf kennt das Feld nicht.
+    if (event.runId === undefined) Reflect.deleteProperty(event, 'runId')
+    api.emitFor('native.updated', sessionId, parse(nativeEvent, event))
   }
   return { wrapper, api, add, emit, start, draft, saveDraft }
 }
@@ -116,15 +97,81 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
   })
 })
 
+it('lässt den zweiten Folgeauftrag nach einem abgelaufenen Nachlesen und einer späten Startbestätigung pausiert', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const startReply = deferred<void>()
+  const snapshotReply = deferred<void>()
+  onTestFinished(async () => {
+    startReply.resolve()
+    snapshotReply.resolve()
+    await flushPromises()
+    vi.useRealTimers()
+  })
+
+  const { add, api, draft, emit, saveDraft, start, wrapper } = await setup()
+  start
+    .mockImplementationOnce(async ({ commandId }) => {
+      await startReply.promise
+      return { value: running('b', 3, commandId) }
+    })
+    .mockImplementationOnce(async ({ commandId }) => ({ value: running('c', 5, commandId) }))
+  saveDraft.mockResolvedValue({ reason: 'busy' })
+  api.native.snapshot.mockImplementation(async () => {
+    await snapshotReply.promise
+    return { value: first }
+  })
+
+  await add('Zuerst')
+  await add('Danach')
+  emit('completed')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ prompt: 'Zuerst', after: { runId: 'a', sequence: 2 } })
+  )
+  expect(saveDraft).not.toHaveBeenCalled()
+
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(10_000)
+  startReply.resolve()
+  await flushPromises()
+
+  emit('completed', { runId: 'b', sequence: 4 })
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Danach' }] })
+
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+  expect(wrapper.get<HTMLButtonElement>('.queue .next').element.disabled).toBe(false)
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start.mock.calls[1]?.[0]).toMatchObject({ prompt: 'Danach' })
+  expect(start.mock.calls[1]?.[0]).not.toHaveProperty('after')
+  expect(draft.queue.items).toEqual([])
+})
+
 it.each([
   ['interrupted', {}],
   ['failed', { reason: 'failed', reusable: true }],
-  ['requested', { request: { requestId: 'q', actionId: 'x', subject: 'Prüfung', kind: 'command' } }],
+  ['resolved', { requestId: 'q', actionId: 'x', decision: 'deny' }],
   ['tool', { tool: { action: 'command', actionId: 'x', provenance: 'provider', status: 'failed' } }]
 ] as const)('pausiert bei %s und behält die Nachricht', async (kind, fields) => {
   const { add, emit, draft, start } = await setup()
   await add('Warten')
   emit(kind, fields)
+  await flushPromises()
+  expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Warten' }] })
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('pausiert, wenn der Chat schließt, und behält die Nachricht', async () => {
+  const { add, emit, draft, start } = await setup()
+  await add('Warten')
+  emit('closed', { runId: undefined })
   await flushPromises()
   expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Warten' }] })
   expect(start).not.toHaveBeenCalled()
@@ -188,13 +235,40 @@ it('lenkt ausdrücklich um und behält den Text bei Ablehnung', async () => {
   expect(start).not.toHaveBeenCalled()
   expect(draft.text).toBe('')
 })
-it('ordnet Folgeaufträge um und startet mit Einzelfreigaben nur auf Wunsch', async () => {
+it('sendet mit Einzelfreigaben von selbst weiter, auch über eine beantwortete Rückfrage hinweg', async () => {
+  const { draft, add, emit, start } = await setup()
+  draft.options = { model: 'test', profile: 'approval', shell: true, effort: null }
+  await add('Danach')
+  const target = { requestId: 'q', actionId: 'x' }
+  emit('requested', { request: { ...target, subject: 'npm test', kind: 'command' } })
+  emit('resolved', { sequence: 3, ...target, decision: 'approve' })
+  emit('completed', { sequence: 4 })
+  await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+  expect(start.mock.calls[0]?.[0]).toMatchObject({
+    prompt: 'Danach',
+    after: { runId: 'a', sequence: 4 },
+    options: { profile: 'approval', shell: true }
+  })
+})
+
+it('wartet mit Einzelfreigaben, wenn man inzwischen auf „Nur lesen“ stellt', async () => {
+  const { draft, add, emit, start } = await setup()
+  draft.options = { model: 'test', profile: 'approval', effort: null }
+  await add('Danach')
+  draft.options = { model: 'test', profile: 'read-only', effort: null }
+  emit('completed')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('ordnet Folgeaufträge um und pausiert danach bis „Nächste senden“', async () => {
   const { wrapper, draft, add, start, emit } = await setup()
   draft.options = { model: 'test', profile: 'approval', shell: true, effort: null }
   await add('Zwei')
   await add('Eins')
-  expect(draft.queue.waiting).toBeNull()
+  expect(draft.queue.waiting).toBe('a')
   await wrapper.findAll('.queue .up')[1]!.trigger('click')
+  expect(draft.queue.waiting).toBeNull()
   expect(draft.queue.items.map((item) => item.text)).toEqual(['Eins', 'Zwei'])
   await wrapper.findAll('.queue .down')[0]!.trigger('click')
   expect(draft.queue.items.map((item) => item.text)).toEqual(['Zwei', 'Eins'])
@@ -206,7 +280,7 @@ it('ordnet Folgeaufträge um und startet mit Einzelfreigaben nur auf Wunsch', as
   expect(start).toHaveBeenCalledWith(
     expect.objectContaining({ prompt: 'Zwei', options: expect.objectContaining({ profile: 'approval', shell: true }) })
   )
-  expect(draft.queue.waiting).toBeNull()
+  expect(draft.queue.waiting).toBe('b')
 })
 it('stellt die Warteschlange pausiert wieder her und verlangt fehlende Dateien erneut', async () => {
   const options = { model: 'test', profile: 'approval', shell: true, effort: null }

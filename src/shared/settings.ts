@@ -287,12 +287,16 @@ const CORE_SETTINGS = {
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
   setupAutoOffer: v.optional(v.boolean(), true),
+  updateAutomatically: v.optional(v.boolean(), true),
+  updatePrereleases: v.optional(v.boolean(), false),
   /** Hinweise zur Kontextbelegung im nativen Chat in Prozent (M15, D41). */
   contextThresholds: v.optional(contextThresholdSchema, defaultContextThresholds),
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
   closeHintShown: v.optional(v.boolean(), false),
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
   closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
+  /** Remote Control beginnt mit der App, ohne Klick (remote-control/78). Vorgabe aus: Es öffnet einen Port im WLAN. */
+  remoteControlAutoStart: v.optional(v.boolean(), false),
   /**
    * Der Schalter je Erweiterung, Kern wie Nutzer, mit ihrer `id` (erweiterungen/37, Q11): ausdrücklich `'on'` oder
    * `'off'`; ohne Eintrag gilt die Vorgabe aus den Daten (`defaultSwitch`, sonst an). Gelesen nur über `switchedOff`.

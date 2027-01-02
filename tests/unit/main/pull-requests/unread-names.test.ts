@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { recordsIn, scan } from '@src/main/pull-requests/files'
+import { recordMemory } from '@src/main/pull-requests/record-memory'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -23,7 +24,7 @@ async function verdict(name: string, text: string): Promise<Verdict> {
   const { records, unread, invalid } = await scan(files, root, fakeGit())
   const shown = records.size + unread.size
   // Was die Liste nicht vollständig nennt, weiß auch, wer nur die Datensätze eines Ordners liest.
-  expect((await recordsIn(files, root)).unread).toBe(invalid > 0)
+  expect((await recordsIn(recordMemory(files), root)).unread).toBe(invalid > 0)
   expect(invalid).toBe(records.size ? 0 : invalid && 1)
   return shown ? 'Akte' : invalid ? 'zählt nur' : 'nichts'
 }

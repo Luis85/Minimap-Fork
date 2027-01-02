@@ -54,6 +54,8 @@ async function setup(created: () => Promise<void> = async () => undefined) {
       journalFailed: async () => false,
       waits: () => false,
       arrived: () => undefined,
+      shown: () => true,
+      mayBegin: () => true,
       observe: () => ({ dispose: () => undefined })
     }
   })

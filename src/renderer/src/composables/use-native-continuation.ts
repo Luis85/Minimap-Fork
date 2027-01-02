@@ -4,7 +4,7 @@
  * Abbrechen schreibt nichts. „Neuen Entwurf öffnen“ öffnet einen Chat ohne Auftrag und bindet genau
  * den gezeigten Text; mit `recheck` bindet er neu an einen schon geöffneten Chat.
  */
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { ContinuationMaterial } from '../../../shared/work-contexts/continuations'
 import { api } from '../app/api'
@@ -12,6 +12,7 @@ import { canOpen, continuationTargets, loadedCount } from '../sessions/continuat
 import { useNativeContinuationStore } from '../stores/native-continuation'
 import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useWorkContextsStore } from '../stores/work-contexts'
+import { latest } from '../util/latest'
 
 export interface ContinuationProps {
   /** Der Quellchat mit Anbieter und Ort. */
@@ -21,7 +22,7 @@ export interface ContinuationProps {
   /** Neu prüfen für einen schon geöffneten Chat. */
   recheck?: { session: string; contextId: string } | undefined
 }
-type Failure = 'unavailable' | 'open' | 'bind' | 'changed'
+type Failure = 'unavailable' | 'open' | 'bind' | 'changed' | 'unverified'
 
 export function useNativeContinuation(props: ContinuationProps, close: () => void) {
   const store = useNativeContinuationStore()
@@ -32,41 +33,76 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
   const contextId = ref('')
   const material = shallowRef<(ContinuationMaterial & { contextId: string }) | undefined>()
   const empty = ref(false)
-  const text = ref('')
+  const removed = ref(false)
+  const nextRead = latest()
+  /** Die Vorgabe gehört zum Stand. Eigene Eingaben bleiben bis zum ausdrücklichen Neuladen. */
+  const initial = ref('')
+  const edited = ref<string>()
+  const text = computed({
+    get: () => edited.value ?? initial.value,
+    set(value: string) {
+      edited.value = value
+    }
+  })
   const loaded = ref(0)
   const busy = ref(false)
   const failure = ref<Failure>()
   /** Nach gescheiterter Bindung bleibt der eben geöffnete Chat das Ziel; kein zweiter wird geöffnet. */
   const opened = ref(props.recheck?.session)
   const options = computed(() => list.contexts.filter((item) => (item.state ?? 'active') === 'active'))
-  const ready = computed(() =>
-    canOpen({
-      target: target.value,
-      contextId: contextId.value,
-      text: text.value,
-      material: material.value,
-      busy: busy.value
-    })
+  const ready = computed(
+    () =>
+      !removed.value &&
+      (!opened.value || !!contextId.value) &&
+      canOpen({
+        target: target.value,
+        contextId: contextId.value,
+        text: text.value,
+        material: material.value,
+        busy: busy.value
+      })
   )
 
-  async function read(id: string) {
+  /** Nur die gewählte Fassung übernehmen. Eine Eingabe während des Lesens geht dem Grundtext vor. */
+  async function read(id: string, mode: 'select' | 'reload' | 'keep' = 'keep') {
+    if (removed.value) return undefined
+    const current = nextRead()
+    const before = edited.value
     const found = await store.material(id)
-    if (contextId.value !== id) return undefined
+    if (!current() || contextId.value !== id) return undefined
     material.value = found && { ...found, contextId: id }
     empty.value = !found
+    if (mode !== 'keep') initial.value = found?.text ?? ''
+    if (mode === 'reload' && found && before === edited.value) edited.value = undefined
     return found
   }
-  /** Der Text beginnt mit dem heutigen Grundkontext; danach gehört er dem Nutzer. */
-  async function reload() {
-    if (!contextId.value) return
-    const found = await read(contextId.value)
-    text.value = found?.text ?? ''
+  function reload() {
+    if (contextId.value) void read(contextId.value, 'reload')
   }
-  watch(contextId, (id) => {
+  /** Noch vor dem Lesen eines anderen Stands darf kein Zeichen mehr an die alte Vorgabe angehängt werden. */
+  function clearMaterial() {
+    nextRead()
     material.value = undefined
+    initial.value = ''
     empty.value = false
-    if (id) void reload()
-  })
+  }
+  watch(
+    contextId,
+    (id) => {
+      clearMaterial()
+      removed.value = false
+      if (id) void read(id, 'select')
+    },
+    { flush: 'sync' }
+  )
+  // Ohne Arbeitsstand darf es erst nach ausdrücklicher Wahl weitergehen. Eigene Eingaben bleiben.
+  onScopeDispose(
+    store.onForget((id) => {
+      if (contextId.value !== id && props.recheck?.contextId !== id) return
+      clearMaterial()
+      removed.value = true
+    })
+  )
 
   onMounted(async () => {
     try {
@@ -92,14 +128,19 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
   })
 
   type Bound = { id: string; basis: ContinuationMaterial['basis'] }
-  type Attempt = 'done' | 'open' | 'bind'
+  type Attempt = 'done' | 'open' | 'bind' | 'unverified'
 
   /** Bindet neu an den schon geöffneten Chat; danach zeigt er ihn, falls er beim Öffnen entstand. */
   async function rebind(session: string, context: Bound): Promise<Attempt> {
-    if (!(await store.recheck(session, props.source, text.value, context))) return 'bind'
-    // Nach gescheiterter Bindung beim Öffnen: den eben geöffneten Chat jetzt zeigen.
-    if (!props.recheck) await store.show(session)
-    return 'done'
+    const valid = list.stillPresent(context.id)
+    // „Neu prüfen“ lässt das Schreibziel eines bestehenden Chats unverändert.
+    if (!props.recheck && !(await store.attachTarget(session, context.id))?.()) return 'bind'
+    const saved = await store.recheck(session, props.source, text.value, context)
+    if (saved !== true) return saved === false ? 'bind' : saved
+    // Nach der bestätigten Bindung bleibt die Übergabe auch bei einem späteren Wechsel des Schreibziels.
+    // Eine Löschung während der Übersicht macht sie dagegen ungültig.
+    if (!props.recheck) await store.show(session, valid)
+    return valid() ? 'done' : 'bind'
   }
   /** Öffnet einen neuen Chat; scheitert nur die Bindung, bleibt er das Ziel der Wiederholung. */
   async function openNew(context: Bound | undefined): Promise<Attempt> {
@@ -108,7 +149,7 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
     if (!('failure' in result)) return 'done'
     if (result.failure === 'open') return 'open'
     opened.value = result.session
-    return 'bind'
+    return result.failure
   }
   /** Hat sich der Grundkontext seither geändert, steht die neue Grundlage bereit; der Text bleibt. */
   async function bindFailure(before: string | undefined, context: Bound | undefined): Promise<Failure> {
@@ -123,9 +164,14 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
     const found = material.value
     const context = found && contextId.value ? { id: contextId.value, basis: found.basis } : undefined
     try {
-      const attempt = opened.value && context ? await rebind(opened.value, context) : await openNew(context)
-      if (attempt === 'done') return close()
-      failure.value = attempt === 'open' ? 'open' : await bindFailure(found?.basis.digest, context)
+      // Eine Wiederholung gilt dem bereits geöffneten Chat, auch wenn die Liste inzwischen leer ist.
+      let attempt: Attempt
+      if (!opened.value) attempt = await openNew(context)
+      else if (context) attempt = await rebind(opened.value, context)
+      else return
+      if (attempt === 'done' && !removed.value) return close()
+      if (attempt === 'open' || attempt === 'unverified') failure.value = attempt
+      else failure.value = await bindFailure(found?.basis.digest, context)
     } catch {
       failure.value = 'unavailable'
     } finally {
@@ -139,6 +185,7 @@ export function useNativeContinuation(props: ContinuationProps, close: () => voi
     contextId,
     material,
     empty,
+    removed,
     text,
     loaded,
     busy,

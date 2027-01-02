@@ -96,9 +96,18 @@ export interface ClaudeTurnParts {
   account?: AccountPlace | undefined
   /** Die eine Programmsuche (cli-aufrufe/48): Ein gewähltes Programm gilt für jeden Turn. */
   programs?: CallPrograms | undefined
+  /** Warum der Ausgang eines Laufs offen blieb (remote-control/223). */
+  log?: Pick<Logger, 'warn'> | undefined
 }
 
 export interface AppParts {
+  recoverUpdate?(replacement?: string): void
+  releaseBuild?(): boolean
+  updateWait?(message: string, signal: AbortSignal): Promise<void>
+  updater?(
+    folder: string,
+    report: (reason: import('../ports/updater').ProcessFailure) => void
+  ): import('../ports/updater').Updater | undefined
   runtimeInventory?: (
     read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']
   ) => void
@@ -142,6 +151,8 @@ export interface AppParts {
    */
   claudeCalls(stored: StoredOverrides, programs?: CallPrograms): CliCalls
   github: GitHubClient
+  /** Übergebene Pull Requests für den Autopiloten (remote-control/24). */
+  handedPulls?: import('../ports/handed-pulls').HandedPulls | undefined
   /**
    * `calls`: der Startdienst aus `claudeCalls`; Codex und `agy` nehmen daraus den vorbereiteten Aufruf (cli-aufrufe/52),
    * Claude den des ersten Kontos.
@@ -223,6 +234,9 @@ export interface AppParts {
   agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     remote?: import('../ports/remote-control').RemoteControl
+    /** Der Draft-PR einer Idee vom Handy (remote-control/22). */
+    ideaPublish?: import('../ports/idea-publish').IdeaPublish | undefined
+    workPublish?: import('../ports/work-publish').WorkPublish | undefined
     index?: NativeIndex
     inventory?: InventoryReader
     /** Repository und Gedächtnis des Arbeitsordners einer Session (native-agent-sessions/57). */
@@ -307,6 +321,10 @@ export interface AppParts {
   exposeClientTokens?: (tokens: Pick<ClientTokens, 'create' | 'revoke'>) => void
   /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
+  /** Das Update, das der Dienst beim Entwickeln vormerkt (remote-control/121); ohne ihn fehlt es. */
+  updateRequest?: import('../ports/app-update').UpdateRequest | undefined
+  /** Die Bedienung der Freigabe am Terminal (`minimap serve --remote`), nur in Tests; sonst entsteht sie mit den Routen. */
+  serveShare?: import('../ports/served-share').ServeShare | undefined
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }

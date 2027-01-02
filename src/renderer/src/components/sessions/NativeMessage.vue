@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
+import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import MarkdownView from '../preview/MarkdownView.vue'
 import NativeSaveAnswer from './NativeSaveAnswer.vue'
 import NativeSubmitted from './NativeSubmitted.vue'
 import AppIcon from '../ui/AppIcon.vue'
-import NativeCodeCopy from './NativeCodeCopy.vue'
+import CodeCopy from './CodeCopy.vue'
 import { Check, Copy, FileDown, Pencil, Reply } from '@lucide/vue'
 
-defineProps<{
+const props = defineProps<{
   kind: 'assistant' | 'user'
   text: string
   html: string | undefined
@@ -21,6 +22,7 @@ defineProps<{
   copied: boolean
   cwd: string | undefined
   references: NativeDraft['references'] | undefined
+  contextOmitted?: true | undefined
   ended: boolean
 }>()
 const emit = defineEmits<{ copy: [text: string]; quote: [text: string]; restore: [trigger: EventTarget | null] }>()
@@ -34,7 +36,12 @@ const excerpt = ref<string>()
 const field = useTemplateRef('field')
 const answer = useTemplateRef<HTMLElement>('answer')
 const validQuote = computed(() => !!excerpt.value?.trim() && excerpt.value.length <= 4096)
+const showSaveAnswer = computed(
+  () => props.kind === 'assistant' && props.html !== undefined && props.rest === undefined
+)
 let trigger: HTMLElement | undefined
+
+const copyCode = async (text: string) => !!(await api.clipboard.writeText(text).catch(() => undefined))?.ok
 
 function edit(event: MouseEvent, quote?: string) {
   if (quote !== undefined && quote.length <= 4096) return emit('quote', quote)
@@ -68,10 +75,11 @@ function created(path: string) {
   <article :class="kind" :aria-label="author">
     <div v-if="html" ref="answer" class="answer-host">
       <MarkdownView data-find-text class="answer" dir="auto" :html="html" :context="{ profile: 'chat' }" />
-      <NativeCodeCopy :root="answer" :html="html" />
+      <CodeCopy :root="answer" :html="html" :write="copyCode" />
     </div>
     <p v-if="!html || rest" data-find-text dir="auto" :class="{ rest }">{{ rest ?? text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
+    <div v-if="contextOmitted" class="context-omitted" role="status">{{ t.contextOmitted }}</div>
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
       <AppIcon name="file" />{{ saved }}
     </button>
@@ -87,7 +95,7 @@ function created(path: string) {
         <Check v-if="copied" aria-hidden="true" /><Copy v-else aria-hidden="true" />
       </button>
       <button
-        v-if="kind === 'assistant' && html !== undefined && rest === undefined"
+        v-if="showSaveAnswer"
         class="icon-button save"
         type="button"
         :aria-label="t.saveAnswer"
@@ -186,6 +194,11 @@ textarea {
   border-radius: var(--radius-m);
   background: var(--surface);
 }
+.context-omitted {
+  margin: 4px 14px 0;
+  font-size: var(--text-m);
+  user-select: none;
+}
 .user .tools {
   justify-content: flex-end;
   margin-inline-start: 0;
@@ -217,7 +230,7 @@ textarea {
 .answer-host {
   min-width: 0;
 }
-/* Codeblöcke der Antwort: eingelassen, ruhig, ohne Umbruch. Rahmen aus NativeCodeCopy.vue, der Knopf oben rechts erst unter der Maus. */
+/* Codeblöcke der Antwort: eingelassen, ruhig, ohne Umbruch. Rahmen aus CodeCopy.vue, der Knopf oben rechts erst unter der Maus. */
 .answer-host :deep(.chat-code pre) {
   margin: 0;
   padding: 10px 14px;

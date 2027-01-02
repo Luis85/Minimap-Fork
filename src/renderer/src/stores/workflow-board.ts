@@ -35,7 +35,7 @@ import { phaseAction, phaseExplain } from '../workflow/ticket-words'
 import { applyProviderOverrides, isEpicLink, templatePreset, type SessionLink } from '../sessions/dialog-preset'
 import { useNewSessionStore } from './new-session'
 import { useNoticesStore } from './notices'
-import { useTerminalsStore } from './terminals'
+import { useSessionPanesStore } from './session-panes'
 import { useViewOpenStore } from './view-open'
 import { useWorkflowNavigationStore } from './workflow-navigation'
 import { useWorkflowNoticesStore } from './workflow-notices'
@@ -64,7 +64,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   const navigation = useWorkflowNavigationStore()
   const workflowTemplates = useWorkflowTemplatesStore()
   const writes = useWorkflowWritesStore()
-  const terminals = useTerminalsStore()
+  const sessionPanes = useSessionPanesStore()
   const newSessions = useNewSessionStore()
   const notices = useNoticesStore()
 
@@ -113,7 +113,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       })
     }
     function useSnapshot(next: WorkflowSnapshot): void {
-      state.snapshot = next
+      state.receive(next)
       const wanted = navigation.openWhenRead
       if (wanted && 'ticket' in wanted && next.tickets.some(({ path }) => path === wanted.ticket)) {
         navigation.openWhenRead = undefined
@@ -216,7 +216,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       )
     }
     const session = boardSessions.findSession(question.sessionId)
-    if (session) void terminals.openSession(session)
+    if (session) void sessionPanes.openSession(session)
   }
 
   /**

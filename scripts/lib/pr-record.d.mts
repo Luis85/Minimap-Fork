@@ -7,6 +7,8 @@ export interface PrMeta {
   stage: Stage | null
   assignees?: string[]
   collaborators: string[]
+  /** Namen der Bereichsordner; fehlt es, gelten die Bereiche der verknüpften Tickets. */
+  features?: string[]
   claim: { status: 'claimed' | 'open' | 'released'; since: string | null; pending_assignees?: string[] }
   /** Was den PR aufhält; leer heißt nicht blockiert. */
   blocked_by: Blocker[]
@@ -56,6 +58,7 @@ export interface UpdateOptions {
   contributor?: string
   worktree?: string
   stage?: string
+  features?: string[]
   block?: string
   reason?: string
   unblock?: string
@@ -63,6 +66,7 @@ export interface UpdateOptions {
 
 export declare const FIELDS: string
 export declare const STAGES: Stage[]
+export declare function featuresFrom(text: string): string[]
 export declare function blockerKind(ref: string): BlockerKind
 export declare function blockersOf(
   previous: Blocker[] | null | undefined,
@@ -80,6 +84,7 @@ export declare function newMeta(input: {
   assignee?: string | null
   worktree?: string | null
   stage?: string
+  features?: string[]
   now: string
   seed?: string
 }): PrMeta

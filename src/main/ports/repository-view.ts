@@ -66,6 +66,11 @@ export interface RepositoryView {
   credentials: CredentialRows
   /** Die Sicht auf den Worktree in `folder`, mit `null` auf den Hauptordner; `undefined`, wenn der Ordner zu ist. */
   at(folder: string | null): Promise<CheckoutView | undefined>
+  /**
+   * Dieselbe Sicht für eine lange Liste (performance/18): `shut` und `shutEntry` sehen je Ordner einmal nach statt je
+   * Pfad. Sie gilt für einen Durchgang; wer sie länger hielte, übersähe, was inzwischen zu ist.
+   */
+  forList(): RepositoryView
 }
 
 const never = async (): Promise<boolean> => false
@@ -82,5 +87,6 @@ export const WHOLE_REPOSITORY: RepositoryView = {
   shutEntry: never,
   shutFolder: never,
   naming: async () => () => false,
-  at: async () => everything
+  at: async () => everything,
+  forList: () => WHOLE_REPOSITORY
 }

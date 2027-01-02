@@ -12,6 +12,7 @@ import { useInboxStore } from '../stores/inbox'
 import { useInboxAttentionStore } from '../stores/inbox-attention'
 import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
 import { useInboxDelivery } from '../stores/inbox-delivery'
+import { useWorkflowGrantRequestsStore } from '../stores/workflow-grant-requests'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { followOnce, type Follower } from './use-followers'
 import { coreAgentDefaults } from './use-agent-defaults'
@@ -35,7 +36,8 @@ export function recentChatsFollower(): Follower {
 export function inboxFollowers(): readonly Follower[] {
   const inbox = useInboxStore()
   const delivery = useInboxDelivery()
-  return [inbox, { follow: () => delivery.follow() }, recentChatsFollower()]
+  const requests = useWorkflowGrantRequestsStore()
+  return [inbox, { follow: () => delivery.follow() }, { follow: () => requests.follow() }, recentChatsFollower()]
 }
 
 /** Der Zähler im Ribbon: was dich braucht, sonst die Unterhaltungen mit Ungelesenem als Wort. */
@@ -43,7 +45,7 @@ export function inboxRibbonCount(): PluginAreaCount {
   const attention = useInboxAttentionStore()
   const unread = useInboxStore().rows.filter((row) => matchesFilter(row, 'unread')).length
   return {
-    needs: attention.items.length,
+    needs: attention.items.length + useWorkflowGrantRequestsStore().items.length,
     ...(unread ? { word: m().inbox.unread(unread) } : {})
   }
 }

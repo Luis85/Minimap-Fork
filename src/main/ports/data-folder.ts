@@ -87,6 +87,8 @@ export interface DataFolder {
    * Pfade kommen aus Git oder zählen danach noch einzeln: Einen Worktree zwischen `folder` und der Datei sieht es nicht.
    */
   credentialNames(caller: PathCaller, from?: NamesFrom): CredentialNames
+  /** Dasselbe Objekt, solange die Liste der Zugangsdaten dieselbe ist: Wer Inhalt behält, verwirft ihn bei einem anderen. */
+  credentialsNow(): object
   /**
    * Dasselbe für einen Pfad im Repository, auch für einen früheren Stand und eine gelöschte Datei: Es zählt sein Ort im
    * Hauptordner, gleich in welchem Worktree er gelesen wird.

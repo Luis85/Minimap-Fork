@@ -2,7 +2,7 @@
 title: "Design Studio"
 studio: "studio:assignTarget"
 description: "Weboberflächen in Minimap öffnen, Stellen markieren und kommentieren und das Feedback als prüfbaren Auftrag an eine Session übergeben."
-epic: "agentic-development"
+epic: "minimap-studio"
 ---
 
 # Design Studio
@@ -23,6 +23,8 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 ## Pläne
 
+- [specs/minimap-studio.md](specs/minimap-studio.md): Epic-Plan Minimap Studio mit Umfang aller sechs Bereiche, Vorschlag für die Child-PRs und offenen Fragen.
+- [specs/minimap-studio-abnahme.md](specs/minimap-studio-abnahme.md): Abnahme der 67 gebauten Studio-Tickets in vier Runden.
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).
 
 ## Recherche

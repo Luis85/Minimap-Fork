@@ -25,7 +25,8 @@ function occasions(r: Render): string {
   if (trigger.kind === 'completion') return r.t.or([r.t.completion(trigger.workflowId), manual])
   if (trigger.kind === 'git') return r.t.or([r.t.events.git, manual])
   // Ein Ereignis des Katalogs (architecture/129); `where` grenzt es ein, der Skill nennt nur den Namen.
-  if (trigger.kind === 'event') return r.t.or([r.t.events.event(trigger.event), manual])
+  if (trigger.kind === 'event')
+    return r.t.or([...[trigger.event, ...(trigger.also ?? [])].map((name) => r.t.events.event(name)), manual])
   return r.t.or([r.t.events[trigger.kind](trigger.path), manual])
 }
 

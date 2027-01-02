@@ -56,15 +56,19 @@ const TYPES: Readonly<Record<string, string>> = {
 const PACKAGE_DIRECTIVES = new Set(['script-src', 'style-src', 'img-src', 'font-src', 'media-src'])
 
 /**
- * Die CSP der Paketdateien: die der HTML-Vorschau (`FRAME_CSP`: Sandbox ohne
- * eigene Herkunft, kein Netz, keine Rahmen, keine Formulare), dazu das eigene
- * Schema als Quelle für Skripte, Stile, Bilder, Schriften und Medien.
+ * Die CSP von Paketdateien: die der HTML-Vorschau (`FRAME_CSP`: Sandbox ohne
+ * eigene Herkunft, kein Netz, keine Rahmen, keine Formulare), dazu `source`
+ * als Quelle für Skripte, Stile, Bilder, Schriften und Medien.
  */
-export const PACKAGE_CSP = FRAME_CSP.split('; ')
-  .map((directive) =>
-    PACKAGE_DIRECTIVES.has(directive.split(' ', 1)[0] ?? '') ? `${directive} ${INTERACTION_SCHEME}:` : directive
-  )
-  .join('; ')
+export const packageCsp = (source: string): string =>
+  FRAME_CSP.split('; ')
+    .map((directive) =>
+      PACKAGE_DIRECTIVES.has(directive.split(' ', 1)[0] ?? '') ? `${directive} ${source}` : directive
+    )
+    .join('; ')
+
+/** Die CSP im Gast des Rechners: Quelle ist das eigene Schema. */
+export const PACKAGE_CSP = packageCsp(`${INTERACTION_SCHEME}:`)
 
 /** Eine Datei des Pakets hinter einer Adresse: ihr Pfad im Paket und ihr Typ. */
 interface PackageFile {
@@ -81,7 +85,7 @@ function parse(url: string): URL | undefined {
 }
 
 /** Der Pfad, wenn jeder Teil ein einfacher Name ist und die Endung bekannt; sonst `undefined`. */
-function fileOfPath(path: string): PackageFile | undefined {
+export function packageFileAt(path: string): PackageFile | undefined {
   const segments = path.split('/')
   if (segments.length > MAX_DEPTH || !segments.every((segment) => SEGMENT.test(segment) && !segment.endsWith('.')))
     return undefined
@@ -91,7 +95,7 @@ function fileOfPath(path: string): PackageFile | undefined {
 }
 
 /** Ein Pfad im Paket (mit `/`), den das Schema ausliefern würde; sonst `undefined`. Für den Stand des Pakets. */
-export const packageEntryOf = (path: string): EntryPath | undefined => fileOfPath(path)?.entry
+export const packageEntryOf = (path: string): EntryPath | undefined => packageFileAt(path)?.entry
 
 /** Die Adresse einer Datei des Pakets. */
 export function packageUrlOf(entry: EntryPath): string {
@@ -107,12 +111,12 @@ export function packageFileOf(url: string): PackageFile | undefined {
   const target = parse(url)
   if (!target || target.protocol !== `${INTERACTION_SCHEME}:` || target.host !== PACKAGE_HOST) return undefined
   if (target.username || target.password || !target.pathname.startsWith('/')) return undefined
-  return fileOfPath(target.pathname.slice(1))
+  return packageFileAt(target.pathname.slice(1))
 }
 
 /** Ob ein Pfad eine HTML-Datei ist, die das Paket als Seite laden darf. */
 function isPageEntry(entry: string): boolean {
-  return fileOfPath(entry)?.type === TYPES['html']
+  return packageFileAt(entry)?.type === TYPES['html']
 }
 
 /**
@@ -161,7 +165,7 @@ export function grantedFileOf(url: string): string | undefined {
 export const grantedFileUrl = (fileId: string): string => `${INTERACTION_SCHEME}://${FILES_HOST}/${fileId}`
 
 /** Der Typ, unter dem eine Kopie der Datei `path` ausgeliefert wird; eine unbekannte Endung gibt es nicht. */
-export const grantedFileType = (path: string): string | undefined => fileOfPath(path)?.type
+export const grantedFileType = (path: string): string | undefined => packageFileAt(path)?.type
 
 /** Ob eine Navigation zum geladenen Dokument führt (Neuladen, Sprung im Dokument); nur das ist erlaubt. */
 export function isPackageDocument(document: string, url: string): boolean {

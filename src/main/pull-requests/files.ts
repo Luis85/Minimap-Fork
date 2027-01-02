@@ -11,35 +11,24 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { RepositoryView } from '../ports/repository-view'
 import { identityAt } from './damaged-identity'
+import { recordMemory, type ReadRecord, type RecordMemory, type UnreadCopy } from './record-memory'
 import { writeRecord } from './records'
-import { unreadFile, unreadRecord, type Unread } from './unread'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
 type Files = Pick<
   EnvironmentFiles,
   'readText' | 'readBytes' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder' | 'guarded'
 >
-interface Source extends RecordContent {
-  root: AbsolutePath
-  path: EntryPath
-  version: string
-}
 /** Eine beschädigte Datei, wie sie in einem Ordner liegt; `item.damage` nennt den Grund. */
 export interface DamagedFile {
   item: PullRequest
   root: AbsolutePath
   path: EntryPath
 }
-/** Eine Kopie, die sich nicht als Datensatz lesen ließ; `path` fehlt zu einem Namen, den Minimap nicht öffnet. */
-interface Broken extends Unread {
-  root: AbsolutePath
-  path: EntryPath | undefined
-  version?: undefined
-}
-type Copy = Source | Broken
-type UnreadFiles = Map<string, Pick<Broken, 'item' | 'root'>>
+type Copy = ReadRecord | UnreadCopy
+type UnreadFiles = Map<string, Pick<UnreadCopy, 'item' | 'root'>>
 export interface Catalog {
-  records: Map<string, Source>
+  records: Map<string, ReadRecord>
   branches: Map<string, AbsolutePath>
   /** IDs, bei denen Minimap nicht weiß, welche Kopie gilt; `damage` am Eintrag nennt Art und Ordner. */
   conflicts: Set<string>
@@ -82,7 +71,7 @@ interface Reading {
   /** Die Sicht eines anderen als des Besitzers (git/14): Ein Datensatz zählt auch an seinem Ort im Hauptordner. */
   view?: RepositoryView | undefined
 }
-const isReadable = (copy: Copy): copy is Source => copy.version !== undefined
+const isReadable = (copy: Copy): copy is ReadRecord => copy.version !== undefined
 
 /**
  * Welche von mehreren Kopien gilt (native-pull-requests/33): die im Ordner, der den Branch ausgecheckt hat; liegt dort
@@ -113,7 +102,7 @@ async function namedBy(files: Files, copies: readonly Copy[]): Promise<string[]>
 }
 
 /** Die unlesbare Kopie, die für alle steht: zuerst eine, die sicher eine Akte ist, in der Reihenfolge von `settle`. */
-function brokenOf(copies: readonly Copy[]): Broken | undefined {
+function brokenOf(copies: readonly Copy[]): UnreadCopy | undefined {
   const broken = copies.filter((copy) => !isReadable(copy))
   return broken.find(({ sure }) => sure) ?? broken[0]
 }
@@ -125,14 +114,19 @@ const damageAt = ({ item, root }: Copy, opened: AbsolutePath): PrDamage => ({
 })
 
 /** Trägt eine Akte ein, zu der es keine lesbare Kopie gibt: als Schaden oder als Datei, die vielleicht keine ist. */
-function settleUnread({ unread, unsure, opened }: Catalog, id: string, broken: Broken) {
+function settleUnread({ unread, unsure, opened }: Catalog, id: string, broken: UnreadCopy) {
   const { item, root, sure } = broken
   const files = sure ? unread : unsure
-  files.set(id, { item: { ...item, damage: damageAt(broken, opened) }, root })
+  files.set(id, { item: { ...structuredClone(item), damage: damageAt(broken, opened) }, root })
 }
 
 /** Warum die gezeigte Kopie gesperrt ist: wegen einer, die sich nicht lesen ließ, oder wegen der nächsten, die anders ist. */
-function lockOf(shown: Source, broken: Broken | undefined, copies: readonly Copy[], opened: AbsolutePath): PrDamage {
+function lockOf(
+  shown: ReadRecord,
+  broken: UnreadCopy | undefined,
+  copies: readonly Copy[],
+  opened: AbsolutePath
+): PrDamage {
   const { path, root, version } = shown
   const at = root !== opened && { shown: root }
   if (broken) {
@@ -144,7 +138,7 @@ function lockOf(shown: Source, broken: Broken | undefined, copies: readonly Copy
 }
 
 /** Sperrt die gezeigte Kopie; `leader`: die maßgebliche, wenn sie sich nicht lesen ließ. */
-function lock(catalog: Catalog, shown: Source, copies: readonly Copy[], leader: Broken | undefined) {
+function lock(catalog: Catalog, shown: ReadRecord, copies: readonly Copy[], leader: UnreadCopy | undefined) {
   const { item } = shown
   catalog.conflicts.add(item.id)
   const broken = brokenOf(copies)
@@ -157,12 +151,15 @@ function lock(catalog: Catalog, shown: Source, copies: readonly Copy[], leader: 
 function settleReadable(catalog: Catalog, copies: readonly Copy[], leader: Copy | undefined) {
   const { records, branches, opened } = catalog
   // `leading` nennt eine der Kopien; ist sie lesbar, steht sie hier vorn.
-  const source = [...(leader ? [leader] : []), ...copies].find(isReadable)!
+  const found = [...(leader ? [leader] : []), ...copies].find(isReadable)!
+  // Nur die gezeigte: Wer den Stand bekommt, ändert daran, und `found` gehört dem Gedächtnis.
+  const source = structuredClone(found)
   const { item } = source
+  for (const one of catalog.damaged) if (one.item === found.item) one.item = item
   item.worktree = (item.branch && branches.get(item.branch)) || null
   if (item.damage) item.damage = damageAt(source, opened)
   records.set(item.id, source)
-  if (source !== leader) lock(catalog, source, copies, leader && brokenOf([leader]))
+  if (found !== leader) lock(catalog, source, copies, leader && brokenOf([leader]))
 }
 
 /** Ordnet je ID die Kopien ein; die Arbeitskopien liest `scan` zugleich, und welche zuerst antwortet, darf nicht zählen. */
@@ -177,81 +174,46 @@ async function settle(files: Files, reading: Reading) {
   }
 }
 
-/**
- * Der Text einer Datei des Ordners; ein Datensatz geht auch in Prompts, darum liegt Minimaps Datenordner für ihn außerhalb
- * (agenten-zugriff/65); ein Name, den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei.
- */
-function readFile(
-  files: Pick<Files, 'readText' | 'dataFolder' | 'guarded'>,
-  root: AbsolutePath,
-  path: EntryPath | undefined,
-  kind: string
-) {
-  if (!path) return { reason: 'failed' as const }
-  return kind === 'file'
-    ? agentView(files).readText(root, path, { maxBytes: 1024 * 1024 })
-    : { reason: 'not-a-file' as const }
-}
-
-/** Der Datensatz einer Datei oder der Eintrag, wenn sie sich nicht als einer lesen ließ; `undefined`: Sie ist keiner. */
-async function readSource(
-  files: Pick<Files, 'readText' | 'dataFolder' | 'guarded'>,
-  root: AbsolutePath,
-  { name, kind }: { name: string; kind: string }
-): Promise<Source | { unread: Unread } | undefined> {
-  const path = childEntry(directory, name)
-  const place = { id: name.slice(0, -'.md'.length), file: path ?? `${directory}/${name}` }
-  const read = await readFile(files, root, path, kind)
-  if ('reason' in read) return asUnread(unreadFile(read.reason, place))
-  const content = parseRecord(read.text)
-  if (!path || content?.item.id !== place.id) return asUnread(unreadRecord(read.text, place))
-  if (content.damage) content.item.damage = { ...content.damage, file: path }
-  return { ...content, root, path, version: read.version }
-}
-const asUnread = (unread: Unread | undefined) => unread && { unread }
-
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(
-  files: Pick<Files, 'list' | 'readText' | 'dataFolder' | 'guarded'>,
+  memory: Pick<ReturnType<typeof recordMemory>, 'read'>,
   root: AbsolutePath,
-  wanted: (id: string) => boolean = () => true
+  wanted?: (id: string) => boolean
 ): Promise<{ items: PullRequest[]; unread: boolean }> {
-  const list = await agentView(files).list(root, directory)
-  if ('reason' in list) return { items: [], unread: list.reason !== 'missing' }
-  const items: PullRequest[] = []
-  let unread = false
-  for (const file of list) {
-    if (file.kind !== 'file' || !file.name.endsWith('.md') || !wanted(file.name.slice(0, -3))) continue
-    const source = await readSource(files, root, file)
-    if (source && 'item' in source) items.push(source.item)
-    else if (source) unread = true
-  }
-  return { items, unread }
+  const found = await memory.read(root, directory, wanted)
+  if ('reason' in found) return { items: [], unread: found.reason !== 'missing' }
+  const records = found.filter(isReadable)
+  return { items: records.map(({ item }) => item), unread: records.length < found.length }
 }
 
 /** Merkt sich eine beschädigte Datei; einen Namen, den Minimap nicht öffnet, kann es auch danach nicht lesen. */
-function noteDamage({ damaged }: Catalog, { item, root, path }: Source | Broken) {
+function noteDamage({ damaged }: Catalog, { item, root, path }: Copy) {
   if (item.damage && path) damaged.push({ item, root, path })
 }
 
-async function collect(files: Files, root: AbsolutePath, reading: Reading) {
-  const { catalog, copies } = reading
-  const list = await agentView(files).list(root, directory)
-  if ('reason' in list) {
-    if (list.reason !== 'missing') catalog.invalid++
+async function collect(memory: RecordMemory, root: AbsolutePath, { catalog, copies, view }: Reading) {
+  const found = await memory.read(root, directory)
+  if ('reason' in found) {
+    if (found.reason !== 'missing') catalog.invalid++
     return
   }
-  for (const file of list) {
-    if (!file.name.endsWith('.md') || (await reading.view?.shutEntry(`${directory}/${file.name}`))) continue
-    const source = await readSource(files, root, file)
-    if (!source) continue
-    const copy = 'item' in source ? source : { ...source.unread, root, path: childEntry(directory, file.name) }
+  for (const copy of found) {
+    if (await view?.shutEntry(`${directory}/${copy.item.id}.md`)) continue
     noteDamage(catalog, copy)
     copies.set(copy.item.id, [...(copies.get(copy.item.id) ?? []), copy])
   }
 }
 
-export async function scan(files: Files, root: AbsolutePath, git: Git, view?: RepositoryView): Promise<Catalog> {
+/**
+ * Die Akten aller Arbeitskopien. Mit demselben `memory` liest der nächste Lauf nur, was sich änderte. `view`: Was für
+ * diesen Aufrufer zu ist, fehlt.
+ */
+export async function scan(
+  files: Files,
+  root: AbsolutePath,
+  git: Git,
+  { memory = recordMemory(files), view }: { memory?: RecordMemory; view?: RepositoryView | undefined } = {}
+): Promise<Catalog> {
   const { branches, hidden } = await worktreesOf(root, git)
   const catalog: Catalog = {
     ...{ opened: root, records: new Map(), branches, invalid: 0 },
@@ -260,10 +222,11 @@ export async function scan(files: Files, root: AbsolutePath, git: Git, view?: Re
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
   const reading: Reading = { catalog, copies: new Map(), hidden, view }
-  await collect(files, root, reading)
+  await collect(memory, root, reading)
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
-    await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, reading)))
+    await Promise.all(others.slice(i, i + 4).map((other) => collect(memory, other, reading)))
+  memory.tidy(root, branches.values())
   await settle(files, reading)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
   catalog.invalid += catalog.unread.size + catalog.unsure.size
@@ -313,7 +276,7 @@ export async function persist(
   files: Files,
   root: AbsolutePath,
   item: PullRequest,
-  original?: Source
+  original?: ReadRecord
 ): Promise<PrResult<PullRequest>> {
   const path = original?.path ?? childEntry(directory, item.id + '.md')
   const next = recordText(item, original)
@@ -328,8 +291,11 @@ export async function persist(
   return { value: item }
 }
 
-/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git) {
-  const catalog = await scan(files, root, git)
+/**
+ * Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. Wer öfter fragt, gibt jedes Mal
+ * dasselbe `memory` über denselben `files`; ohne liest jeder Aufruf alle Akten aller Arbeitskopien (remote-control/538).
+ */
+export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git, memory?: RecordMemory) {
+  const catalog = await scan(files, root, git, { ...(memory && { memory }) })
   return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }

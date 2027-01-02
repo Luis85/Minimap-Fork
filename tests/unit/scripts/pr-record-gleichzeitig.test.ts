@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { recordsIn } from '@src/main/pull-requests/files'
+import { recordMemory } from '@src/main/pull-requests/record-memory'
 import { parseRecordFile } from '../../../scripts/lib/pr-record.mjs'
 import {
   RECORD_SCRIPT,
@@ -188,7 +189,7 @@ describe('ein Fehler beim Schreiben', () => {
     // Was sonst liegen bleibt, ist versteckt, und `*.log` übergeht Git schon.
     for (const name of names) if (!records.includes(name)) expect(name).toMatch(/^\..*\.log$/)
     const readable = records[0] === 'a.md'
-    const inApp = await recordsIn(environmentFiles, absolutePath(dir))
+    const inApp = await recordsIn(recordMemory(environmentFiles), absolutePath(dir))
     expect(inApp).toMatchObject({ unread: !readable, items: readable ? [{ id: 'a' }] : [] })
 
     expect(await run(call, dir).ran).toMatchObject({ status: 0, stderr: '' })

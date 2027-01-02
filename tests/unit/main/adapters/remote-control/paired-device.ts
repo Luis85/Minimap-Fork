@@ -23,10 +23,16 @@ async function identify({ devices }: Stock, token: string, rights?: Partial<Devi
   return device.id
 }
 
-/** Direkte Aufrufe am Testrechner kommen von einem eigenen Gerät. Über HTTPS koppelt sich ein weiteres. */
-export async function directDevice(host: RemoteChat, stock: Stock) {
+/** Das Token eines eigenen Geräts mit beiden Rechten. */
+export async function deviceToken(stock: Stock) {
   const token = await pairOne(stock.devices)
   await identify(stock, token, { control: true, start: true })
+  return token
+}
+
+/** Direkte Aufrufe am Testrechner kommen von einem eigenen Gerät. Über HTTPS koppelt sich ein weiteres. */
+export async function directDevice(host: RemoteChat, stock: Stock) {
+  const token = await deviceToken(stock)
   const chat = host.withToken(token)
   computers.set(chat, { host, stock })
   return chat
@@ -52,8 +58,9 @@ export async function pairedDevice(
   if (!computer) await devices.start()
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error()
+  let invitation = pairing(devices, chat.id)
   const launch = async (host: RemoteChat, invite: boolean) => {
-    const invitation = pairing(devices, host.id)
+    invitation = pairing(devices, host.id)
     if (invite && devices.any()) invitation.invite()
     const result = await listen(host, keys, invitation, { page: new Map(), patienceMs }, 0)
     if ('reason' in result) throw Error(result.reason)
@@ -105,6 +112,22 @@ export async function pairedDevice(
     grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
     send: (path: string, body: object) => send(path, token, body),
     call: (path: string, body?: object) => call(path, token, body),
+    /** Die Kopfzeilen einer Antwort. */
+    headersOf: (path: string) =>
+      new Promise<Record<string, unknown>>((resolve, reject) => {
+        const sent = send(path, token)
+        sent.on('error', reject)
+        sent.on('response', (response) => {
+          response.resume()
+          resolve(response.headers)
+        })
+      }),
+    /** Koppelt ein zweites Gerät und gibt seine Aufrufe. */
+    async another() {
+      invitation.invite()
+      const second = (await call('/pair', invitation.invitation())).data
+      return (path: string, body?: object) => call(path, second, body)
+    },
     /** Der offene Strom der Änderungen: seine Kopfzeilen und sein Ende. */
     follow: () =>
       new Promise<{ headers: Record<string, unknown>; ended: Promise<void> }>((resolve, reject) => {

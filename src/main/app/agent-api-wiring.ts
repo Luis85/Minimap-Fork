@@ -70,6 +70,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 }
 
 interface AgentApiSources {
+  feedback?: Parameters<typeof composeAgentApi>[0]['feedback']
   sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
@@ -91,14 +92,22 @@ interface AgentApiSources {
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
+  chats: Parameters<typeof composeAgentApi>[0]['chats']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
   ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
+  /** Wer die Checks eines Projekts kennt, für das gekoppelte Handy (checks/14). */
+  projectChecks?: Parameters<typeof composeAgentApi>[0]['projectChecks']
+  /** Wer Tickets mit Pull Requests verknüpft, für das gekoppelte Handy (remote-control/530). */
+  pullTickets?: Parameters<typeof composeAgentApi>[0]['pullTickets']
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
-  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen' | 'openEnvironments'>
+  core: Pick<
+    Parameters<typeof composeAgentApi>[0]['core'],
+    'appVersion' | 'windowOpen' | 'openEnvironments' | 'recording'
+  >
   /**
    * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
    * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
@@ -110,6 +119,8 @@ interface AgentApiSources {
   /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
   feed: Parameters<typeof composeAgentApi>[0]['events']
   log: Pick<Logger, 'error' | 'warn'>
+  /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
+  during?: Parameters<typeof composeAgentApi>[0]['during']
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
    * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
@@ -157,7 +168,10 @@ function announced(
 }
 
 /** Alles, wonach ein Gerät etwas nicht mehr darf: Änderung oder Ablauf der Kopplung und ein geschlossenes Fenster. */
-function changesOf(devices: Devices, onWindowClosed: AgentApiSources['onWindowClosed']): Devices['onChange'] {
+function changesOf(
+  devices: Pick<Devices, 'onChange'>,
+  onWindowClosed: AgentApiSources['onWindowClosed']
+): Devices['onChange'] {
   return (listener) => {
     const stops = [devices.onChange(listener), onWindowClosed(listener)]
     return () => {
@@ -260,6 +274,8 @@ export function composeAgentApiWiring(
     })
   const { gate } = sources.own(
     composeAgentApi({
+      during: api.during,
+      log: api.log,
       sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
@@ -272,14 +288,21 @@ export function composeAgentApiWiring(
       capture: api.capture,
       shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
+      chats: api.chats,
       services: api.services,
       ticketCopies: api.ticketCopies,
+      feedback: api.feedback,
+      projectChecks: api.projectChecks,
+      pullTickets: api.pullTickets,
       boardRoot: api.boardRoot,
       grants: journal,
       deviceJournal: api.deviceJournal,
       paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
-        granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
+        granting: {
+          ...{ grant: composed.agentAccess.window.grant, list: composed.agentAccess.window.list },
+          ...{ preGrant: composed.access.preGrant, decline: composed.access.decline }
+        },
         clientTokens: { tokens: clientTokens, platform },
         devices,
         remoteCertificate

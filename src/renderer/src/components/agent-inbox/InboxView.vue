@@ -9,6 +9,7 @@ import { useInboxChatOpenStore } from '../../stores/inbox-chat-open'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
+import GrantRequests from '../workflows/grants/GrantRequests.vue'
 import InboxRoleNotice from './InboxRoleNotice.vue'
 import InboxJobs from './InboxJobs.vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
@@ -147,6 +148,7 @@ onBeforeUnmount(() => clearTimeout(delay))
       @create="create"
       @settings="actions.settings('inbox-messages')"
     />
+    <GrantRequests />
     <InboxRoleNotice @review="showRights" />
     <InboxOverview v-if="showOverview" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>

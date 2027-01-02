@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "markdownImageAccess": {
+    "{{ordner:Projekt Übersicht}}": {
+      "bilder.example": "allow",
+      "werbung.example": "block"
+    },
+    "{{ordner:werkzeug}}": {
+      "bilder.example": "block"
+    }
+  }
+}

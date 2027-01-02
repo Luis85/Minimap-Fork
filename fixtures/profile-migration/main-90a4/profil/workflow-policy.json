@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "grants": [
+        {
+          "file": ".minimap/workflows/ablauf-1.bpmn",
+          "keys": [
+            "command:job"
+          ]
+        },
+        {
+          "file": ".minimap/workflows/Prüfung.bpmn",
+          "keys": [
+            "http:api",
+            "secret:zugang"
+          ]
+        },
+        {
+          "file": ".minimap/workflows/befristet.bpmn",
+          "keys": [
+            "command:job"
+          ],
+          "expiresAt": 4070908800000
+        }
+      ],
+      "secrets": [
+        {
+          "name": "zugang",
+          "ciphertext": "ZXJmdW5kZW4="
+        }
+      ],
+      "entries": [
+        {
+          "runId": "lauf-fertig",
+          "nodeId": "job",
+          "revision": 1,
+          "invocationId": 1,
+          "estimate": {
+            "cost": 1
+          },
+          "measured": {
+            "cost": 0.5,
+            "tokens": 10
+          }
+        }
+      ]
+    },
+    {
+      "environment": "{{ordner:werkzeug}}",
+      "grants": [
+        {
+          "file": ".minimap/workflows/ablauf-1.bpmn",
+          "keys": [
+            "command:job"
+          ]
+        },
+        {
+          "file": ".minimap/workflows/Prüfung.bpmn",
+          "keys": [
+            "http:api",
+            "secret:zugang"
+          ]
+        }
+      ],
+      "secrets": [
+        {
+          "name": "zugang",
+          "ciphertext": "ZXJmdW5kZW4="
+        }
+      ],
+      "entries": [
+        {
+          "runId": "lauf-fertig",
+          "nodeId": "job",
+          "revision": 1,
+          "invocationId": 1,
+          "estimate": {
+            "cost": 1
+          },
+          "measured": {
+            "cost": 0.5,
+            "tokens": 10
+          }
+        }
+      ]
+    }
+  ]
+}

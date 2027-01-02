@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Eingabefeld und Navigation</title>
+<meta name="claude:search" content="Klickbarer Entwurf einer dunklen Handyseite mit Chat. Oben wählt man zwischen vier Fassungen des Eingabefelds und vier Fassungen der unteren Navigation und probiert sie mit der eigenen Tastatur aus. Beispieldaten, Prototyp, Mockup.">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<style>
+/* Farben und Maße der Handyseite (src/renderer/src/styles/tokens.css), Stand 26.12.2026. */
+:root {
+  color-scheme: dark;
+  --base: #111419; --surface: #1a1f27; --hover: #242c36; --disc: #2b333e; --line: #2b333e; --edge: #45536b;
+  --text: #ebeff5; --muted: #a4afbf; --accent: #b7ceff; --selected: #23344e; --amber: #f0bf78; --green: #83d6af;
+  --primary: #c3d6ff; --on-primary: #17233a;
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; color: var(--text); background: var(--base); font: 15px/1.5 Inter, system-ui, sans-serif; }
+button, textarea, select { margin: 0; color: inherit; font: inherit; }
+button { padding: 0; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#app { display: flex; flex-direction: column; max-width: 560px; height: 100dvh; margin: 0 auto; }
+
+/* Nicht Teil der App: die Auswahl der Fassungen. */
+#pick { flex: none; padding: 6px 12px; border-bottom: 1px dashed var(--edge); }
+#pick div { display: flex; gap: 4px; align-items: center; }
+#pick span { flex: 0 0 40px; color: var(--muted); font-size: 12px; }
+#pick button { flex: 1; min-height: 44px; padding: 0 2px; color: var(--muted); font-size: 12px; line-height: 1.2; }
+#pick button i { display: grid; place-items: center; min-height: 34px; padding: 2px 4px; font-style: normal; border: 1px solid transparent; border-radius: 8px; }
+#pick button[aria-pressed='true'] { color: var(--text); font-weight: 600; }
+#pick button[aria-pressed='true'] i { border-color: var(--edge); background: var(--hover); }
+.writes #pick { display: none; }
+
+header { display: flex; flex: none; gap: 4px; align-items: center; min-height: 56px; padding: 4px 16px 4px 8px; }
+header button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 99px; }
+h1 { margin: 0; overflow: hidden; font-size: 17px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+header p { margin: 0; color: var(--muted); font-size: 12px; }
+header p b { color: var(--green); font-weight: 600; }
+header p.busy b { color: var(--accent); }
+.list header { padding-left: 16px; }
+.list header button, .list header p { display: none; }
+
+main { flex: 1; padding: 4px 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.me { width: fit-content; max-width: 85%; margin: 14px 0 14px auto; padding: 9px 14px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.me img { display: block; margin-bottom: 6px; border-radius: 10px; }
+.who { margin: 14px 0 2px; color: var(--muted); font-size: 12px; font-weight: 600; }
+main p { margin: 0 0 10px; }
+.row { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 60px; text-align: left; border-bottom: 1px solid var(--line); }
+.row span { flex: 1; }
+.row small { display: block; color: var(--muted); font-size: 12px; }
+.row em { color: var(--amber); font-size: 12px; font-style: normal; font-weight: 600; }
+
+/* ---------- Eingabefeld ---------- */
+textarea:focus-visible { outline: none; }
+form { position: relative; display: grid; flex: none; grid-template: 'plus text send' auto / auto 1fr auto; align-items: end; margin: 4px 16px; padding: 5px; transition: margin 0.2s, padding 0.2s; }
+form::before { position: absolute; inset: 0; z-index: -1; content: ''; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; transition: border-radius 0.2s, inset 0.2s; }
+#app { isolation: isolate; }
+textarea { grid-area: text; width: 100%; height: 44px; max-height: 30dvh; padding: 10px 6px; resize: none; font-size: 16px; line-height: 24px; background: none; border: 0; outline: none; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.plus { grid-area: plus; }
+.go { grid-area: send; }
+.round { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+.round::before { position: absolute; inset: 4px; z-index: -1; content: ''; background: var(--disc); border-radius: 99px; }
+.round:active::before { filter: brightness(1.25); }
+.go { color: var(--on-primary); }
+.go::before { background: var(--primary); }
+.go:disabled { color: var(--muted); cursor: default; }
+.go:disabled::before { background: var(--disc); }
+.go.stop { color: var(--text); }
+.go.stop::before { background: var(--disc); }
+.go.stop svg { width: 14px; height: 14px; fill: currentcolor; }
+.opts { display: none; grid-area: opts; align-items: center; }
+.chip { position: relative; display: flex; flex: 0 1 auto; align-items: center; height: 44px; padding: 0 2px; }
+.chip > span { display: flex; gap: 6px; align-items: center; height: 36px; padding: 0 12px; overflow: hidden; font-size: 13px; white-space: nowrap; background: var(--disc); border-radius: 99px; }
+.chip:not(.model) { flex: none; }
+@media (max-width: 350px) { .chip > span { padding: 0 9px; } }
+.chip svg { flex: none; width: 16px; height: 16px; }
+.chip b { overflow: hidden; font-weight: 400; text-overflow: ellipsis; }
+.chip select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.chip:has(:focus-visible) > span { outline: 2px solid var(--accent); }
+.pics { display: none; grid-area: pics; padding: 6px 6px 2px; }
+.has .pics { display: flex; }
+.pics div { position: relative; }
+.pics img { display: block; border-radius: 12px; }
+.pics button { position: absolute; top: -10px; right: -14px; display: grid; place-items: center; width: 44px; height: 44px; }
+.pics button::before { position: absolute; width: 24px; height: 24px; z-index: 0; content: ''; background: var(--disc); border-radius: 99px; }
+.pics svg { position: relative; width: 14px; height: 14px; }
+
+/* Beim Schreiben, mit Text oder Bild: ein Kasten mit Auswahl. */
+.open { grid-template: 'pics pics pics' auto 'text text text' auto 'plus opts send' auto / auto 1fr auto; margin-inline: 8px; }
+.open::before { border-radius: 26px; }
+.open .opts { display: flex; }
+.open textarea { padding-inline: 10px; }
+
+/* Heute */
+[data-c='heute'] form { margin-inline: 12px; }
+[data-c='heute'] form::before { border-color: var(--edge); }
+[data-c='heute'] form:focus-within::before { border-color: var(--accent); }
+[data-c='heute'] .plus::before { background: none; }
+[data-c='heute'] .chip > span { padding: 0 6px; color: var(--muted); background: none; }
+[data-c='heute'] .model { display: none; }
+[data-c='heute'] .opts { justify-content: flex-end; }
+
+/* B: nur Fläche, keine Linie */
+[data-c='b'] form::before { border-color: transparent; }
+
+/* C: Das Plus steht frei daneben. */
+[data-c='c'] form::before { left: 50px; }
+[data-c='c'] .plus { margin-right: 6px; }
+[data-c='c'] .open { grid-template: '. pics pics' auto '. text text' auto 'plus opts send' auto / auto 1fr auto; }
+[data-c='c'] .plus::before { background: var(--surface); }
+[data-c='c'] textarea { padding-left: 12px; }
+
+/* Wer mit angeschlossener Tastatur springt, sieht das Feld deutlich. */
+.keys form:has(textarea:focus)::before { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* ---------- Navigation ---------- */
+nav { flex: none; padding: 4px 8px max(4px, calc(env(safe-area-inset-bottom) - 12px)); }
+nav div { display: flex; justify-content: space-around; }
+.writes nav { display: none; }
+.home form { display: none; }
+nav button { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; min-width: 44px; height: 48px; color: var(--muted); font-size: 12px; line-height: 16px; border-radius: 99px; }
+nav button:focus-visible { outline-offset: -2px; }
+.cap { position: relative; display: grid; place-items: center; width: 56px; height: 28px; border-radius: 99px; }
+.word { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num { position: absolute; top: -2px; left: calc(50% + 7px); min-width: 17px; height: 17px; padding: 0 4px; color: #251f18; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; background: var(--amber); border-radius: 99px; }
+nav [aria-current] { color: var(--text); font-weight: 600; }
+nav [aria-current] .cap { background: var(--disc); }
+
+[data-n='heute'] nav { border-top: 1px solid var(--line); }
+[data-n='heute'] nav button { flex: auto; border-radius: 7px; }
+[data-n='heute'] .cap { background: none !important; width: auto; height: 22px; }
+[data-n='heute'] nav [aria-current] { color: var(--accent); background: #b7ceff1a; }
+
+[data-n='n2'] .word { display: none; }
+[data-n='n2'] .cap, [data-n='n3'] .cap { width: 60px; height: 40px; }
+[data-n='n2'] nav svg, [data-n='n3'] nav svg { width: 23px; height: 23px; }
+[data-n='n2'] .num, [data-n='n3'] .num { top: 3px; }
+
+[data-n='n3'] nav button:not([aria-current]) .word { display: none; }
+[data-n='n3'] nav [aria-current] { flex: 0 0 auto; }
+[data-n='n3'] nav [aria-current] { flex-direction: row; gap: 12px; height: 40px; margin: 4px 0; padding: 0 16px; font-size: 14px; background: var(--disc); }
+[data-n='n3'] nav [aria-current] .cap { width: 23px; background: none; }
+[data-n='n3'] nav [aria-current] .num { left: 14px; }
+
+@media (prefers-reduced-motion: reduce) { form, form::before { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app" data-c="a" data-n="n1">
+  <section id="pick" aria-label="Fassung wählen"></section>
+  <header><button type="button" id="back" aria-label="Zurück"></button><div><h1></h1><p><b>frei</b> · Beispiel</p></div></header>
+  <main></main>
+  <form>
+    <div class="pics"><div><img alt="Angehängtes Bild" width="64" height="64"><button type="button" id="drop" aria-label="Bild entfernen"></button></div></div>
+    <button type="button" class="round plus" aria-label="Bild anhängen"></button>
+    <textarea rows="1" aria-label="Nachricht" placeholder="Nachricht"></textarea>
+    <div class="opts">
+      <label class="chip model"><span><b>Opus 5.6 · Hoch</b></span><select aria-label="Modell und Aufwand"><option>Opus 5.6 · Hoch</option><option>Opus 5.6 · Mittel</option><option>Sonnet 5.6 · Mittel</option></select></label>
+      <label class="chip"><span><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><b>Fragen</b></span><select aria-label="Berechtigung"><option>Fragen</option><option>Lesen</option><option>Alles</option></select></label>
+    </div>
+    <button class="round go" aria-label="Senden" disabled></button>
+  </form>
+  <nav aria-label="Bereiche"><div></div></nav>
+</div>
+<script>
+{
+  const $ = (q) => document.querySelector(q)
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+  const icons = {
+    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>', stop: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+  }
+  const tabs = {
+    home: ['Projekte', '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', 0, [['Nordlicht', '3 Chats'], ['Hafenkarte', '1 Chat']]],
+    chats: ['Chats', '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>', 1, [['Export als CSV für den Bericht', 'Nordlicht · jetzt'], ['Suche im Archiv', 'Nordlicht · vor 12 min', 'braucht dich'], ['Farben der Karte', 'Hafenkarte · gestern']]],
+    pulls: ['Backlog', '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/>', 0, [['#12 Export als CSV', 'Entwurf · 2 von 5 Tickets'], ['#9 Suche im Archiv', 'In Prüfung']]],
+    inbox: ['Inbox', '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/>', 2, [['Welche Spalten braucht der Bericht?', 'Planer', 'braucht dich'], ['Prüfung abgeschlossen', 'Prüfer', 'braucht dich']]],
+    device: ['Einstellungen', '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>', 0, [['Vorgaben für neue Chats', 'Opus 5.6 · Hoch'], ['Agenten', '4']]]
+  }
+  const sets = {
+    c: ['Feld', { heute: 'Heute', a: 'A Linie', b: 'B Fläche', c: 'C Plus frei' }],
+    n: ['Reiter', { heute: 'Heute', n1: '1 Wörter', n2: '2 Zeichen', n3: '3 Beides' }]
+  }
+  const app = $('#app'), form = $('form'), field = $('textarea'), go = $('.go'), main = $('main')
+  const picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#355484"/><path d="M0 50 20 28l14 14 10-9 20 19v12H0z" fill="#83d6af"/><circle cx="46" cy="17" r="7" fill="#f0bf78"/></svg>')
+  let tab = 'chats', chat = true, runs = 0, image = false
+  const said = [
+    [0, 'Der Bericht soll sich als CSV exportieren lassen, mit denselben Spalten wie in der Tabelle.'],
+    [1, 'Mache ich. Die Tabelle hat sieben Spalten, zwei davon berechnet. Ich nehme beide mit und schreibe die Zahlen mit Punkt, damit andere Programme sie lesen.'],
+    [0, 'Bitte prüfe auch, ob die Reihenfolge stimmt.'],
+    [1, 'Die Reihenfolge stimmt überein. Der Export steht jetzt im Menü des Berichts, und ein Test vergleicht Kopfzeile und Werte.'],
+    [1, 'Offen ist noch der Dateiname. Mein Vorschlag ist der Titel des Berichts mit dem Datum dahinter.']
+  ]
+
+  $('#pick').innerHTML = Object.entries(sets).map(([k, [name, all]]) => `<div role="group" aria-label="${name}"><span>${name}</span>${Object.entries(all).map(([v, w]) => `<button type="button" data-k="${k}" data-v="${v}"><i>${w}</i></button>`).join('')}</div>`).join('')
+  $('nav div').innerHTML = Object.entries(tabs).map(([k, [w, d, n]]) => `<button type="button" data-tab="${k}"><span class="cap">${svg(d)}${n ? `<span class="num">${n}<span class="sr"> brauchen dich</span></span>` : ''}</span><span class="word">${w}</span></button>`).join('')
+  // Ohne sichtbares Wort trägt der Name den Reiter.
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-label', tabs[b.dataset.tab][0] + (tabs[b.dataset.tab][2] ? `, ${tabs[b.dataset.tab][2]} brauchen dich` : ''))
+  $('#back').innerHTML = svg(icons.back); $('.plus').innerHTML = svg(icons.plus); $('#drop').innerHTML = svg(icons.x)
+  $('.pics img').src = picture
+
+  function bubble([agent, text, pic]) {
+    const p = document.createElement('div')
+    if (agent) { p.innerHTML = '<div class="who">Claude</div><p></p>'; p.lastChild.textContent = text } else {
+      p.className = 'me'; p.textContent = text
+      if (pic) { const i = new Image(120, 120); i.src = picture; i.alt = 'Angehängtes Bild'; p.prepend(i) }
+    }
+    return p
+  }
+  function state() {
+    const text = field.value.trim(), typing = document.activeElement === field
+    form.classList.toggle('open', typing || !!field.value || image || form.contains(document.activeElement))
+    form.classList.toggle('has', image)
+    app.classList.toggle('writes', typing)
+    const stop = !!runs && !(typing && text)
+    if (go.classList.toggle('stop', stop) !== (go.dataset.is === 'stop') || !go.dataset.is) { go.dataset.is = stop ? 'stop' : 'send'; go.innerHTML = svg(stop ? icons.stop : icons.up); go.setAttribute('aria-label', stop ? 'Unterbrechen' : 'Senden') }
+    go.disabled = !stop && !text && !image
+    field.style.height = '44px'; field.style.height = Math.max(44, field.scrollHeight) + 'px'
+    $('header p').className = runs ? 'busy' : ''; $('header p b').textContent = runs ? 'läuft' : 'frei'
+  }
+  function draw() {
+    app.classList.toggle('list', !chat); app.classList.toggle('home', tab === 'home' && !chat)
+    $('h1').textContent = chat ? 'Export als CSV für den Bericht' : tabs[tab][0]
+    field.placeholder = chat ? 'Nachricht' : 'Neuer Chat'
+    for (const b of document.querySelectorAll('nav button')) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
+    if (chat) { main.replaceChildren(...said.map(bubble)); main.scrollTop = 1e6 } else {
+      main.innerHTML = tabs[tab][3].map(([a, s, w]) => `<button type="button" class="row"><span>${a}<small>${s}</small></span>${w ? `<em>${w}</em>` : ''}</button>`).join(''); main.scrollTop = 0
+    }
+    state()
+  }
+  function choose() {
+    const [c, n] = location.hash.slice(1).split('-')
+    if (c in sets.c[1]) app.dataset.c = c
+    if (n in sets.n[1]) app.dataset.n = n
+    for (const b of document.querySelectorAll('#pick button')) b.setAttribute('aria-pressed', app.dataset[b.dataset.k] === b.dataset.v)
+    state()
+  }
+  $('#pick').onclick = ({ target }) => { const b = target.closest('button'); if (!b) return; app.dataset[b.dataset.k] = b.dataset.v; history.replaceState(null, '', `#${app.dataset.c}-${app.dataset.n}`); choose() }
+  $('nav').onclick = ({ target }) => { const b = target.closest('button'); if (b) { tab = b.dataset.tab; chat = false; draw() } }
+  $('#back').onclick = () => { chat = false; draw() }
+  main.onclick = ({ target }) => { if (target.closest('.row')) { tab = 'chats'; chat = true; draw() } }
+  // Die Knöpfe nehmen dem Feld den Fokus nicht: Die Tastatur bleibt offen.
+  form.onmousedown = (e) => { if (!e.target.closest('textarea, select')) e.preventDefault() }
+  $('.plus').onclick = () => { image = true; state() }
+  $('#drop').onclick = () => { image = false; state() }
+  for (const s of document.querySelectorAll('.chip select')) s.onchange = () => { s.previousElementSibling.querySelector('b').textContent = s.value }
+  field.oninput = state
+  form.addEventListener('focusin', state); form.addEventListener('focusout', () => setTimeout(state))
+  addEventListener('keydown', (e) => { if (e.key === 'Tab') app.classList.add('keys') }); addEventListener('pointerdown', () => app.classList.remove('keys'))
+  form.onsubmit = (e) => {
+    e.preventDefault()
+    clearTimeout(runs)
+    if (go.dataset.is === 'stop') { runs = 0; return state() }
+    said.push([0, field.value.trim(), image]); field.value = ''; image = false; field.blur()
+    runs = setTimeout(() => { runs = 0; said.push([1, 'Erledigt.']); if (chat) draw(); else state() }, 9000)
+    tab = 'chats'; chat = true; draw()
+  }
+  addEventListener('hashchange', choose)
+  draw(); choose()
+}
+</script>
+</body>
+</html>

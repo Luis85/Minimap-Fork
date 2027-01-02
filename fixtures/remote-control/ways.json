@@ -1,0 +1,651 @@
+{
+  "about": "Jeder Weg, den Remote Control der Handyseite anbietet, für App und `minimap serve --remote` gleich (remote-control/84, 369). `right`: das Recht des Geräts, das er verlangt (`paired`: jedes gekoppelte); `atTerminal`: das Recht, wenn die Session ein Terminal ist. `within`: worauf er sich beschränkt; `projects`: offene und zuletzt geöffnete Projekte, und angenommen wird nur etwas für ein offenes; `computer`: gilt für den ganzen Rechner und nennt nichts aus einem Projekt außerhalb davon; `device`: nur der eigene Auftrag dieses Geräts. `operations`: die Kennungen des Katalogs, auf die er führt; `beside`: sein Eintrag in `src/main/device-sessions/ways.ts`, solange er noch keine Operation hat; `beforeSignIn`: gilt ohne Anmeldung und ohne Projektdaten. E mit Zahl steht in .scratch/remote-control/specs/cli-server.md, Z mit Zahl ist die E-Nummer der Zielarchitektur (#369). `catalog` ist die Liste je Gerät aus agenten-zugriff/49, Kriterium 2, mit dem Recht, das sie verlangt; sie steht hier nur zum Vergleich, das Tor besitzt sie (`src/main/agent-api/device-admission.ts`), und `ways.test.ts` vergleicht beide.",
+  "catalog": {
+    "sessions.list": "paired",
+    "sessions.get": "paired",
+    "sessions.read": "paired",
+    "sessions.watch": "paired",
+    "sessions.timeline": "paired",
+    "sessions.send": "paired",
+    "sessions.steer": "paired",
+    "pullRequests.list": "paired",
+    "pullRequests.inspect": "paired",
+    "remote.projects": "paired",
+    "remote.report-view": "paired",
+    "remote.mark-read": "paired",
+    "remote.screen": "paired",
+    "remote.input (order)": "control",
+    "sessions.answer": "control",
+    "remote.input (key, text)": "control",
+    "remote.arrange-pull": "control",
+    "remote.change-pull-check": "control",
+    "remote.link-pull-tickets": "control",
+    "remote.grants": "control",
+    "remote.decide-grant": "control",
+    "remote.checks": "paired",
+    "remote.check-content": "control",
+    "remote.check-document": "paired",
+    "remote.order-check": "control",
+    "remote.save-check-group": "control",
+    "remote.access-requests": "control",
+    "remote.decide-access": "control",
+    "remote.rank-backlog": "control",
+    "remote.answer-question": "control",
+    "remote.assign-agent": "control",
+    "remote.routines": "both",
+    "sessions.interrupt": "control or start",
+    "sessions.start": "start",
+    "native.connection": "start",
+    "native.capabilities": "start"
+  },
+  "ways": [
+    {
+      "way": "GET page",
+      "beforeSignIn": true,
+      "why": "Nur die Seite selbst, ohne Projektdaten (Z206)."
+    },
+    {
+      "way": "HEAD /health",
+      "beforeSignIn": true,
+      "why": "Sagt nur, dass der Server antwortet (Z206)."
+    },
+    {
+      "way": "POST /pair",
+      "beforeSignIn": true,
+      "why": "Tauscht den Einmalcode; Zugang erst nach Bestätigung am Rechner (E2, Z206)."
+    },
+    {
+      "way": "GET /sessions",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "sessions.list"
+      ]
+    },
+    {
+      "way": "GET /events/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "sessions.watch",
+        "sessions.timeline",
+        "remote.screen"
+      ],
+      "why": "Der Strom meldet nur, dass sich etwas änderte (E5)."
+    },
+    {
+      "way": "GET /chat/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "sessions.get",
+        "sessions.read",
+        "remote.screen"
+      ]
+    },
+    {
+      "way": "GET /history/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "sessions.read"
+      ]
+    },
+    {
+      "way": "GET /image/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "image",
+      "why": "Ein gesendetes Bild aus dem Verlauf, der schon freigegeben ist; Projekt und Chat prüft der Weg wie beim Verlauf."
+    },
+    {
+      "way": "GET /about/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "abouts.read",
+      "why": "Angaben zu einer Session der erlaubten Projekte."
+    },
+    {
+      "way": "GET /about-at-once/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "abouts.readAtOnce",
+      "why": "Dieselben Angaben, ohne auf das Kontingent zu warten."
+    },
+    {
+      "way": "GET /projects",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.projects"
+      ],
+      "why": "Nennt Angaben zum Starten nur mit dem Recht dazu (Z235)."
+    },
+    {
+      "way": "GET /switcher",
+      "right": "paired",
+      "within": "projects",
+      "beside": "projects.list",
+      "why": "Offene und zuletzt geöffnete Projekte, wie in der App (Nutzer, 29.12.2026)."
+    },
+    {
+      "way": "GET /offer/",
+      "right": "start",
+      "within": "projects",
+      "operations": [
+        "remote.projects",
+        "native.connection",
+        "native.capabilities"
+      ]
+    },
+    {
+      "way": "GET /pulls",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.list"
+      ]
+    },
+    {
+      "way": "GET /pull-features",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.list"
+      ]
+    },
+    {
+      "way": "GET /past-pulls/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.list"
+      ]
+    },
+    {
+      "way": "GET /waiting",
+      "right": "paired",
+      "within": "projects",
+      "beside": "pulls.waiting",
+      "why": "Vor der Zählung auf erlaubte Projekte begrenzt (E4)."
+    },
+    {
+      "way": "GET /pull/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.inspect"
+      ]
+    },
+    {
+      "way": "GET /pull-at-once/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "pulls.readAtOnce",
+      "why": "Derselbe Pull Request aus Git, ohne auf die Plattform zu warten."
+    },
+    {
+      "way": "GET /pull-sessions/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.inspect"
+      ],
+      "why": "Ein Feld der Antwort (Z219)."
+    },
+    {
+      "way": "GET /pull-ticket/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "pullRequests.inspect"
+      ],
+      "why": "Ein Feld der Antwort (remote-control/532)."
+    },
+    {
+      "way": "GET /find/",
+      "right": "control or start",
+      "within": "projects",
+      "beside": "find",
+      "why": "Namen aus einem Projekt erfährt nur, wer dort auch etwas tun darf: im Chat `control`, beim Starten `start`."
+    },
+    {
+      "way": "POST /prompt",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "sessions.send",
+        "sessions.steer",
+        "remote.input (order)"
+      ],
+      "atTerminal": "control",
+      "why": "Im Terminal ist ein Auftrag Text mit Enter und kann eine Rückfrage beantworten (368)."
+    },
+    {
+      "way": "POST /start",
+      "right": "start",
+      "within": "projects",
+      "operations": [
+        "sessions.start"
+      ],
+      "why": "Nur mit den Eingaben des Katalogs: neuer Worktree, Pull Request, source (Z222, Z236). Abzweigen und Ideen gehören nicht dazu."
+    },
+    {
+      "way": "POST /action approve",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "sessions.answer"
+      ]
+    },
+    {
+      "way": "POST /action deny",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "sessions.answer"
+      ]
+    },
+    {
+      "way": "POST /action reply",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "sessions.answer"
+      ]
+    },
+    {
+      "way": "POST /action interrupt",
+      "right": "control or start",
+      "within": "projects",
+      "operations": [
+        "sessions.interrupt"
+      ]
+    },
+    {
+      "way": "POST /action key",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.input (key, text)"
+      ]
+    },
+    {
+      "way": "POST /action type",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.input (key, text)"
+      ]
+    },
+    {
+      "way": "POST /switcher",
+      "right": "start",
+      "within": "projects",
+      "beside": "projects.open",
+      "why": "Öffnet nur ein zuletzt geöffnetes Projekt, das dieser Rechner schon kennt."
+    },
+    {
+      "way": "POST /action approve-session",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "sessions.answer"
+      ]
+    },
+    {
+      "way": "POST /action allow-all",
+      "right": "control",
+      "within": "projects",
+      "beside": "allow-all",
+      "why": "Einschalten braucht beide Rechte, wieder fragen lassen nur das für Freigaben (E329)."
+    },
+    {
+      "way": "POST /action withdraw",
+      "right": "paired",
+      "within": "projects",
+      "beside": "withdraw"
+    },
+    {
+      "way": "POST /action go-on",
+      "right": "paired",
+      "within": "projects",
+      "beside": "go-on"
+    },
+    {
+      "way": "POST /action rename",
+      "right": "control",
+      "within": "projects",
+      "beside": "rename"
+    },
+    {
+      "way": "POST /action archive",
+      "right": "control",
+      "within": "projects",
+      "beside": "archive"
+    },
+    {
+      "way": "POST /action wake",
+      "right": "control",
+      "within": "projects",
+      "beside": "wake"
+    },
+    {
+      "way": "POST /action favorite",
+      "right": "control",
+      "within": "projects",
+      "beside": "favorite"
+    },
+    {
+      "way": "POST /action move",
+      "right": "control",
+      "within": "projects",
+      "beside": "move"
+    },
+    {
+      "way": "POST /action daily",
+      "right": "control",
+      "within": "projects",
+      "beside": "daily"
+    },
+    {
+      "way": "POST /action events",
+      "right": "control",
+      "within": "projects",
+      "beside": "events"
+    },
+    {
+      "way": "POST /action unlink",
+      "right": "control",
+      "within": "projects",
+      "beside": "unlink"
+    },
+    {
+      "way": "POST /outcome",
+      "right": "paired",
+      "within": "device",
+      "ownOrder": true,
+      "why": "Sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab."
+    },
+    {
+      "way": "GET /groups",
+      "right": "paired",
+      "within": "computer",
+      "beside": "groups.list"
+    },
+    {
+      "way": "POST /groups",
+      "right": "control",
+      "within": "computer",
+      "beside": "groups.order",
+      "why": "Einordnen lassen sich nur Chats, die das Handy sieht."
+    },
+    {
+      "way": "GET /update",
+      "right": "paired",
+      "within": "computer",
+      "beside": "update"
+    },
+    {
+      "way": "POST /sync",
+      "right": "paired",
+      "within": "projects",
+      "beside": "pulls.sync"
+    },
+    {
+      "way": "GET /place/",
+      "right": "start",
+      "within": "projects",
+      "beside": "ideas.place"
+    },
+    {
+      "way": "GET /linked/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "abouts.linked"
+    },
+    {
+      "way": "GET /agent-links/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "abouts.ofAgent"
+    },
+    {
+      "way": "POST /publish",
+      "right": "start",
+      "within": "projects",
+      "beside": "ideas.publish"
+    },
+    {
+      "way": "GET /work/",
+      "right": "start",
+      "within": "projects",
+      "beside": "works.look"
+    },
+    {
+      "way": "POST /publish-work",
+      "right": "start",
+      "within": "projects",
+      "beside": "works.publish"
+    },
+    {
+      "way": "POST /handover",
+      "right": "start",
+      "within": "projects",
+      "beside": "pulls.hand"
+    },
+    {
+      "way": "POST /arrange",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.arrange-pull"
+      ]
+    },
+    {
+      "way": "POST /pull-checks",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.change-pull-check"
+      ]
+    },
+    {
+      "way": "POST /pull-tickets",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.link-pull-tickets"
+      ]
+    },
+    {
+      "way": "GET /grants",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.grants"
+      ]
+    },
+    {
+      "way": "POST /grants",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.decide-grant"
+      ]
+    },
+    {
+      "way": "GET /checks",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.checks"
+      ]
+    },
+    {
+      "way": "GET /checks-of-pull/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.checks"
+      ]
+    },
+    {
+      "way": "GET /access",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.access-requests"
+      ]
+    },
+    {
+      "way": "GET /check-document/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.check-document"
+      ]
+    },
+    {
+      "way": "GET /check-content/",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.check-content"
+      ]
+    },
+    {
+      "way": "POST /checks",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.order-check"
+      ]
+    },
+    {
+      "way": "POST /check-groups",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.save-check-group"
+      ]
+    },
+    {
+      "way": "POST /access",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.decide-access"
+      ]
+    },
+    {
+      "way": "POST /rank",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.rank-backlog"
+      ]
+    },
+    {
+      "way": "POST /sight",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.report-view"
+      ]
+    },
+    {
+      "way": "POST /seen",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.mark-read"
+      ]
+    },
+    {
+      "way": "POST /answer",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.answer-question"
+      ]
+    },
+    {
+      "way": "POST /routines",
+      "right": "both",
+      "within": "projects",
+      "operations": [
+        "remote.routines"
+      ]
+    },
+    {
+      "way": "POST /assign",
+      "right": "control",
+      "within": "projects",
+      "operations": [
+        "remote.assign-agent"
+      ]
+    },
+    {
+      "way": "GET /pages",
+      "right": "paired",
+      "within": "projects",
+      "beside": "pages.list"
+    },
+    {
+      "way": "GET /page/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "pages.read"
+    },
+    {
+      "way": "GET /page-ticket/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "pages.ticket"
+    },
+    {
+      "way": "POST /pages",
+      "right": "control",
+      "within": "projects",
+      "beside": "pages.allow"
+    },
+    {
+      "way": "GET /inbox",
+      "right": "paired",
+      "within": "projects",
+      "beside": "inbox.list"
+    },
+    {
+      "way": "GET /inbox-chat/",
+      "right": "paired",
+      "within": "projects",
+      "beside": "inbox.read"
+    },
+    {
+      "way": "POST /inbox",
+      "right": "start",
+      "within": "projects",
+      "beside": "inbox.act"
+    },
+    {
+      "way": "GET /agents",
+      "right": "paired",
+      "within": "computer",
+      "beside": "agents.list"
+    },
+    {
+      "way": "GET /agent/",
+      "right": "paired",
+      "within": "computer",
+      "beside": "agents.read"
+    },
+    {
+      "way": "POST /agents",
+      "right": "both",
+      "within": "computer",
+      "beside": "agents.order",
+      "why": "Agenten gelten für den ganzen Rechner; ändern darf sie nur ein Gerät mit beiden Rechten."
+    }
+  ]
+}

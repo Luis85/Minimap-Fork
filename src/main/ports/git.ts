@@ -10,6 +10,7 @@
  * entscheiden weiter die Wörter aus `src/shared/git/*`. Es gibt hier keinen Befehl, den `GitCli` nicht schon hat
  * (ADR-Regel von `GitWriteCommands`).
  */
+import type { FilePublish } from './file-publish'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { CheckoutStatus } from '../../shared/git/checkout-status'
@@ -84,7 +85,7 @@ export interface GitReview {
 }
 
 /** Die Schritte der Workflows nach ADR 0021 und 0022 und was sie dafür lesen. */
-export interface GitWorkflow {
+export interface GitWorkflow extends FilePublish {
   /** Ob die Konfiguration des Repos ohne externe Treiber, Hooks und umgelenkte Arbeitsordner ist (ADR 0021). */
   safe(repo: string): Promise<GitResult<boolean>>
   /** Die Ausgabe von `rev-parse HEAD`; `no-commit`, wenn es noch keinen Commit gibt. */
@@ -99,6 +100,10 @@ export interface GitWorkflow {
   advanceBranch(repo: string, branch: string): Promise<GitResult<string>>
   /** Spult den ausgecheckten Branch auf den Commit vor (`merge --ff-only`). */
   fastForward(folder: string, commit: string): Promise<GitResult<string>>
+  /** Die Namen direkt im Ordner `folder` dieses Commits, ohne ihn auszuchecken; leer, wenn es ihn dort nicht gibt. */
+  namesAt(repo: string, commit: string, folder: string): Promise<GitResult<string[]>>
+  /** Der Text einer Datei dieses Commits, so wie Git ihn hier auschecken würde. */
+  textAt(repo: string, commit: string, path: string): Promise<GitResult<string>>
   index(repo: string, head: string): Promise<GitResult<string>>
   commit(
     repo: string,

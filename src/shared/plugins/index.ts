@@ -10,6 +10,7 @@
  */
 import { azureDevOpsPlugin } from './azure-devops'
 import { canvasPlugin } from './canvas'
+import { checksPlugin } from './checks'
 import { checkedPlugins, type Plugin } from './define'
 import { diagramsPlugin } from './diagrams'
 import { designStudioPlugin } from './design-studio'
@@ -35,6 +36,7 @@ export const corePlugins = checkedPlugins([
   inboxPlugin,
   canvasPlugin,
   diagramsPlugin,
+  checksPlugin,
   worktreesPlugin,
   interactionsPlugin,
   pullRequestsPlugin,

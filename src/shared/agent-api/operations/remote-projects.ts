@@ -3,8 +3,10 @@ import * as v from 'valibot'
 import { remoteProjects as projects } from '../../remote'
 import { defineOperation } from '../define-operation'
 
-/** Nur mit Startrecht erfährt das Gerät, ob ein neuer Worktree möglich ist (E235). */
-export const deviceProjects = v.array(v.object({ ...projects.item.entries, worktree: v.optional(v.boolean()) }))
+/** Nur mit Startrecht erfährt das Gerät, ob ein neuer Worktree möglich ist (E235) und ob im Hauptordner jemand arbeitet. */
+export const deviceProjects = v.array(
+  v.object({ ...projects.item.entries, worktree: v.optional(v.boolean()), shared: v.optional(v.literal(true)) })
+)
 export const deviceConnections = v.array(
   v.object({
     id: v.string(),

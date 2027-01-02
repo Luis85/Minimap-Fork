@@ -1,0 +1,235 @@
+{
+  "id": "chat-board",
+  "language": "de",
+  "c4": {
+    "title": "Vom Chat zum Whiteboard",
+    "revision": "8d41ab283f",
+    "elements": [
+      {
+        "id": "person",
+        "kind": "person",
+        "label": "Mensch",
+        "description": "Möchte einen Ablauf verstehen."
+      },
+      {
+        "id": "agent",
+        "kind": "system",
+        "label": "Agent",
+        "description": "Entwirft das UML-Modell."
+      },
+      {
+        "id": "minimap",
+        "kind": "system",
+        "label": "Minimap",
+        "description": "Erstellt ein Projekt-Whiteboard.",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
+      },
+      {
+        "id": "app",
+        "kind": "container",
+        "label": "Desktop-App",
+        "description": "Prüft und zeichnet das Modell.",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:75",
+        "parent": "minimap",
+        "technology": "Electron"
+      },
+      {
+        "id": "files",
+        "kind": "container",
+        "label": "Projektordner",
+        "description": "Bewahrt die Zeichnung auf.",
+        "source": "src/main/whiteboards/create-file.ts:51",
+        "parent": "minimap",
+        "technology": "JSON Canvas"
+      },
+      {
+        "id": "validate",
+        "kind": "component",
+        "label": "Modellprüfung",
+        "description": "Prüft Karten und Verbindungen.",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:75",
+        "parent": "app",
+        "technology": "readUml"
+      },
+      {
+        "id": "layout",
+        "kind": "component",
+        "label": "Layout",
+        "description": "Ordnet die Elemente an.",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77",
+        "parent": "app",
+        "technology": "umlBoard"
+      },
+      {
+        "id": "save",
+        "kind": "component",
+        "label": "Dateispeicher",
+        "description": "Schützt vorhandene Boards.",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77",
+        "parent": "app",
+        "technology": "createCanvasFile"
+      }
+    ],
+    "relations": [
+      {
+        "id": "ask",
+        "from": "person",
+        "to": "agent",
+        "label": "fragt nach Ablauf",
+        "protocol": "Chat"
+      },
+      {
+        "id": "draw",
+        "from": "agent",
+        "to": "minimap",
+        "label": "übergibt Modell",
+        "protocol": "MCP",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
+      },
+      {
+        "id": "invoke",
+        "from": "agent",
+        "to": "app",
+        "label": "ruft Zeichenfunktion",
+        "protocol": "MCP",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:70"
+      },
+      {
+        "id": "write",
+        "from": "app",
+        "to": "files",
+        "label": "speichert Board",
+        "protocol": "Datei",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77"
+      },
+      {
+        "id": "validated",
+        "from": "validate",
+        "to": "layout",
+        "label": "gültiges Modell",
+        "protocol": "TypeScript",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77"
+      },
+      {
+        "id": "serialize",
+        "from": "layout",
+        "to": "save",
+        "label": "Canvas-Daten",
+        "protocol": "TypeScript",
+        "source": "src/main/ipc/plugins/canvas/operations.ts:77"
+      }
+    ],
+    "views": [
+      {
+        "id": "context",
+        "kind": "context",
+        "title": "Wer möchte was verstehen?",
+        "scope": "minimap",
+        "members": [
+          "person",
+          "agent",
+          "minimap"
+        ],
+        "links": [
+          "ask",
+          "draw"
+        ]
+      },
+      {
+        "id": "containers",
+        "kind": "container",
+        "title": "Wo liegt die Zeichnung?",
+        "scope": "minimap",
+        "members": [
+          "agent",
+          "app",
+          "files"
+        ],
+        "links": [
+          "invoke",
+          "write"
+        ]
+      },
+      {
+        "id": "components",
+        "kind": "component",
+        "title": "Wie entsteht das Board?",
+        "scope": "app",
+        "members": [
+          "validate",
+          "layout",
+          "save"
+        ],
+        "links": [
+          "validated",
+          "serialize"
+        ]
+      }
+    ]
+  },
+  "uml": [
+    {
+      "id": "flow",
+      "model": {
+        "kind": "sequence",
+        "title": "Wie erhält der Agent den Pfad?",
+        "nodes": [
+          {
+            "id": "s0",
+            "role": "lifeline",
+            "label": "Agent"
+          },
+          {
+            "id": "s1",
+            "role": "lifeline",
+            "label": "Minimap"
+          },
+          {
+            "id": "s2",
+            "role": "lifeline",
+            "label": "Projektordner"
+          }
+        ],
+        "edges": [
+          {
+            "from": "s0",
+            "to": "s1",
+            "relation": "call",
+            "label": "Modell übergeben"
+          },
+          {
+            "from": "s1",
+            "to": "s2",
+            "relation": "call",
+            "label": "Neues Board speichern"
+          },
+          {
+            "from": "s2",
+            "to": "s1",
+            "relation": "reply",
+            "label": "Datei angelegt"
+          },
+          {
+            "from": "s1",
+            "to": "s0",
+            "relation": "reply",
+            "label": "Pfad zurückgeben"
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "D1",
+      "view": "components",
+      "question": "Wie prüfen wir eine neue Fassung?",
+      "alternatives": [
+        "Eigenes Board",
+        "Nur eine Vorschau"
+      ],
+      "recommendation": "Eigenes Board",
+      "tradeoff": "Zwei Stände sind vergleichbar. Die Liste der Boards wächst."
+    }
+  ]
+}

@@ -4,8 +4,17 @@ import * as v from 'valibot'
 import { absolutePathSchema } from '../../shared/brands'
 import type { remoteText } from '../../shared/i18n/remote'
 import { createStateSource } from '../page/state-source'
-import { createDevices, sessionClient, writeClient, startClient, pullClient, type AgentApiGate } from '../agent-api'
-import type { RemoteReceipt } from '../../shared/remote'
+import {
+  createDevices,
+  sessionClient,
+  writeClient,
+  startClient,
+  pullClient,
+  checkClient,
+  grantClient,
+  type AgentApiGate
+} from '../agent-api'
+import type { RemoteHistory, RemoteReceipt } from '../../shared/remote'
 import type { RemoteChat } from '../ports/remote-control'
 import { composeProbeGate } from './agent-api-parts'
 
@@ -21,12 +30,75 @@ function probeDevices() {
   })
 }
 
+/** Die Probe hat weder Bilder noch Projekte, Ideen, Inbox oder Berichte; hier nimmt sie nichts an und liefert nichts. */
+const nothing: Pick<
+  RemoteChat,
+  | 'show'
+  | 'markRead'
+  | 'answer'
+  | 'assign'
+  | 'image'
+  | 'find'
+  | 'abouts'
+  | 'projects'
+  | 'groups'
+  | 'update'
+  | 'inbox'
+  | 'agents'
+  | 'pages'
+  | 'ideas'
+  | 'works'
+> = {
+  show: async () => true,
+  markRead: async () => true,
+  answer: async () => ({ reason: 'gone' }),
+  assign: async () => ({ reason: 'gone' }),
+  image: async () => undefined,
+  find: async () => undefined,
+  abouts: {
+    ...{ read: async () => undefined, readAtOnce: async () => undefined },
+    ...{ linked: async () => undefined, ofAgent: async () => undefined }
+  },
+  projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
+  groups: { list: () => [], order: () => ({ reason: 'gone' }) },
+  update: () => ({}),
+  inbox: {
+    available: () => false,
+    list: async () => ({ rows: [], projects: [] }),
+    read: async () => undefined,
+    act: async () => ({ reason: 'missing' })
+  },
+  agents: {
+    available: () => false,
+    list: async () => [],
+    read: async () => undefined,
+    order: async () => ({ reason: 'missing' })
+  },
+  pages: {
+    list: async () => ({ rows: [], projects: [] }),
+    read: async () => undefined,
+    file: async () => undefined,
+    ticket: async () => undefined,
+    allow: async () => ({ reason: 'missing' })
+  },
+  ideas: { place: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
+  works: { look: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) }
+}
+
 /** Nur die Quelle ist nachgestellt. Auch die Probe prüft pro Aufruf das Token und die Rechte am Tor. */
 export async function probeChat(current: () => boolean, t: ReturnType<typeof remoteText>) {
   const devices = probeDevices()
   await devices.start()
   const forDevice = composeProbeGate(devices)
-  const turns = [{ prompt: t.test, answer: t.connected }]
+  /** Ein Auftrag mit seiner Antwort, so wie die Handyseite einen Verlauf liest. */
+  const told = (prompt: string, answer: string): RemoteHistory => ({
+    from: 0,
+    entries: [
+      { kind: 'message', role: 'user', text: prompt },
+      { kind: 'message', role: 'assistant', text: answer }
+    ]
+  })
+  let history = told(t.test, t.connected)
   const id = randomUUID()
   const profile = randomUUID()
   // Nur eine Bereichskennung für das Tor. Die Probe öffnet oder erzeugt diesen Ordner nicht.
@@ -36,8 +108,7 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
   const sessions: Pick<RemoteChat, 'list' | 'read' | 'earlier' | 'watch'> = {
     list: async () =>
       current() ? [{ id, title: t.test, project: 'Minimap', kind: 'native', provider: '', status: 'free' }] : [],
-    read: async (key) =>
-      current() && key === id ? { status: 'free', writable: true, sequence, turns: [...turns] } : undefined,
+    read: async (key) => (current() && key === id ? { status: 'free', writable: true, sequence, history } : undefined),
     earlier: async () => undefined,
     watch: (_, notify) => changed.on(notify)
   }
@@ -52,15 +123,13 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
         writer(key, valid) {
           if (key !== id || !current()) return
           return {
-            read: () => sessions.read(key),
-            canSteer: () => false,
             steer: async () => ({ reason: 'unsuited' }),
             act: async () => ({ reason: 'unsuited' }),
             async send(prompt, version): Promise<RemoteReceipt> {
               if (!current() || !valid()) return { reason: 'gone' }
               if (version !== sequence) return { reason: 'changed' }
               sequence++
-              turns.splice(0, 1, { prompt, answer: t.received })
+              history = told(prompt, t.received)
               changed.emit()
               return { value: true }
             }
@@ -79,7 +148,19 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
         withToken,
         ...writeClient(gate, () => 'sessions.send'),
         starts: startClient(gate),
-        pulls: pullClient(gate, () => false, { project: () => undefined, combine: () => ({ rows: [], projects: [] }) })
+        ...nothing,
+        grants: grantClient(gate),
+        checks: checkClient(gate),
+        pulls: {
+          ...pullClient(gate, () => false, {
+            project: () => undefined,
+            combine: () => ({ rows: [], branches: [], projects: [] })
+          }),
+          waiting: async () => ({ pulls: [], others: [] }),
+          sync: async () => ({}),
+          readAtOnce: async () => undefined,
+          hand: async () => ({ reason: 'missing' })
+        }
       },
       () => 'native'
     )

@@ -6,11 +6,16 @@
 // früheren. Wer vorn steht, läuft immer, auch wenn sein Bedarf das Budget übersteigt; so wartet niemand ewig. Der Anteil
 // ist der angemeldete Bedarf, nicht der gemessene: Sechs Befehle, die zugleich starten, sähen alle denselben freien
 // Speicher.
+//
+// Auf einem kleinen Linux-Rechner läuft davor nur eine große Prüfung zur Zeit (infrastructure/46): Die Sperre aus
+// `machine-lock.mjs` kommt immer zuerst, dann die Marke. Andersherum könnten zwei Befehle aufeinander warten: einer mit
+// Marke auf die Sperre, einer unter `flock` von Hand auf die Marke.
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { freemem, homedir, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { lockFile, takeLock } from './machine-lock.mjs'
 
 const GB = 1024 ** 3
 
@@ -29,7 +34,14 @@ export const NEEDS = {
   'test:mutation': { gb: 8, cpu: 0.6 },
   'test:e2e': { gb: 4, cpu: 0.25 },
   'test:e2e:parallel': { gb: 10, cpu: 0.6 },
-  build: { gb: 3, cpu: 0.25 }
+  build: { gb: 3, cpu: 0.25 },
+  // Einzeln gestartet (infrastructure/46). `test` misst Coverage über alles, `vitest` ist ein direktes `npx vitest run …`,
+  // meist mit wenigen Dateien.
+  typecheck: { gb: 11, cpu: 0.5 },
+  lint: { gb: 6, cpu: 0.5 },
+  'lint:eslint': { gb: 6, cpu: 0.25 },
+  test: { gb: 10, cpu: 1 },
+  vitest: { gb: 4, cpu: 0.5 }
 }
 
 /** Höchstens so viel Speicher hat ein kleiner Rechner. */
@@ -113,15 +125,42 @@ export async function whileLocked(change, { tries = 40, waitMs = 25 } = {}) {
 
 const queueDir = (env) => env['MINIMAP_WARTESCHLANGE_ORDNER'] || join(homedir(), '.minimap-dev', 'warteschlange')
 
+const tellWaiting = (name, owners) =>
+  console.error(`${name} wartet auf: ${owners}. Ohne Warten: MINIMAP_WARTESCHLANGE=aus`)
+
+/** Läuft hier nur eine große Prüfung zur Zeit? `flock` und /proc gibt es nur unter Linux. */
+const oneAtATime = (env) => process.platform === 'linux' && isSmallMachine(env)
+
 /**
- * Wartet, bis für den Befehl `name` Platz ist, und hält seinen Anteil bis zum Ende dieses Prozesses oder bis zum Aufruf
+ * Wartet, bis der Befehl `name` an der Reihe ist, und hält seinen Platz bis zum Ende dieses Prozesses oder bis zum Aufruf
  * der zurückgegebenen Funktion. Kindprozesse erben ihn über `MINIMAP_WARTESCHLANGE_ANTEIL` und warten nicht noch einmal.
- * Der Prozess darf nicht länger als `STALE_MS` am Stück blockieren, sonst gilt seine Marke als verwaist.
  */
-export async function takeTurn(name, { env = process.env, need = NEEDS[name], pollMs = 1_000, beatMs = BEAT_MS } = {}) {
+export async function takeTurn(name, options = {}) {
+  const { env = process.env, pollMs } = options
   if (!queues(env)) return () => {}
+  try {
+    mkdirSync(queueDir(env), { recursive: true })
+  } catch (error) {
+    // Etwa in einer Sandbox ohne Schreibrecht: lieber gleich laufen als die Prüfung scheitern lassen.
+    console.error(`${name} läuft ohne Warteschlange: ${error instanceof Error ? error.message : error}`)
+    return () => {}
+  }
+  if (!oneAtATime(env)) return takeShare(name, options)
+  const label = `${name} in ${process.cwd()} (Prozess ${process.pid})`
+  const unlock = await takeLock(lockFile(env), label, (owners) => tellWaiting(name, owners), pollMs)
+  const release = await takeShare(name, options)
+  return () => {
+    release()
+    unlock()
+  }
+}
+
+/**
+ * Wartet, bis neben den früheren Marken Platz ist. Der Prozess darf nicht länger als `STALE_MS` am Stück blockieren, sonst
+ * gilt seine Marke als verwaist.
+ */
+async function takeShare(name, { env = process.env, need = NEEDS[name], pollMs = 1_000, beatMs = BEAT_MS }) {
   const dir = queueDir(env)
-  mkdirSync(dir, { recursive: true })
   const file = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${randomBytes(4).toString('hex')}.json`
   const path = join(dir, file)
   // Erst vollständig schreiben, dann umbenennen: Niemand liest eine halbe Marke.
@@ -165,7 +204,7 @@ export async function takeTurn(name, { env = process.env, need = NEEDS[name], po
       break
     }
     const ahead = earlier.map((other) => `${other.name} in ${other.cwd} (Prozess ${other.pid})`).join('; ')
-    if (ahead !== told) console.error(`${name} wartet auf: ${ahead}. Ohne Warten: MINIMAP_WARTESCHLANGE=aus`)
+    if (ahead !== told) tellWaiting(name, ahead)
     told = ahead
     await sleep(pollMs)
   }

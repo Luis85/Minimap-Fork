@@ -42,6 +42,8 @@ export const threadSchema = v.object({
   ...timeAndId,
   title: name,
   createdBy: participant,
+  /** Erster Auftrag des dauerhaften Direktgesprächs. */
+  primary: v.exactOptional(inboxIdSchema),
   participants,
   mode: v.optional(v.fallback(v.picklist(['addressed', 'round']), 'addressed'), 'addressed'),
   lifecycle: v.optional(v.fallback(v.picklist(['open', 'archived']), 'open'), 'open'),

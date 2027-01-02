@@ -14,6 +14,12 @@ import { memoryAppData } from '../fakes/app-data'
 import { memoryFiles } from '../fakes/memory-files'
 import { memorySecretStore, type MemorySecretStore } from '../fakes/secret-store'
 
+/** Eine Einstellung im Projektordner, mit einer Vorgabe, die nichts verrät, und eine für alle Ordner im Profil. */
+export const PROBE_SETTINGS = {
+  wert: { kind: 'text', scope: 'folder', default: '', title: 'wert' },
+  zahl: { kind: 'number', scope: 'app', default: 0, title: 'zahl' }
+} as const
+
 const silent: SettingsEvents = { publish: () => {}, on: () => () => {} }
 
 export const extensionSettingsOver = ({

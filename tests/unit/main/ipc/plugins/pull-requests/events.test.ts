@@ -2,12 +2,14 @@
  * `pull-requests.*` über den Schalter der Liste (workflows/71): Eine Aktivierung in der Ablage weckt das Lesen, der
  * Vergleich meldet in den Sink, „Synchronisieren“ geht denselben Weg.
  */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { pullRequests } from '@src/shared/contract/pull-requests'
+import { branchName } from '@src/shared/git/checkout-ids'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent } from '@tests/fakes/event-sink'
-import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
+import { commitOf, labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { otherRoot, root, settled, setUp } from './plugin-harness'
 
 describe('Ereignisse der Pull Requests (workflows/71)', () => {
@@ -76,6 +78,65 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     expect(await facts?.read(absolutePath('/projects/other'))).toBe(false)
   })
 
+  it('liest GitHub, solange ein Chat der Umgebung ein Ereignis der Pull Requests abonniert hat (remote-control/138)', async () => {
+    const { contributions, chatWakes, watched } = setUp()
+    contributions.environmentOpened(root)
+    await settled()
+    const subscribe = (event: string, environment = root, until = Date.now() + 60_000) => {
+      const one = { id: 'x', to: { event }, once: false, since: 0, until }
+      chatWakes.save('chat', { events: { environment, allowed: true, items: [one], news: [], woken: [] } })
+      return settled()
+    }
+    await subscribe('ticket.moved')
+    await subscribe('pull-requests.merged', absolutePath('/projects/other'))
+    await subscribe('pull-requests.merged', root, 1)
+    expect(watched).not.toHaveBeenCalled()
+    await subscribe('pull-requests.checks-finished')
+    expect(watched).toHaveBeenCalledOnce()
+  })
+
+  it('liest nur die Branches, auf die ein Chat der Umgebung hört, und meldet neue Commits (remote-control/236)', async () => {
+    const { contributions, chatWakes, watched, world, events, route, page } = setUp()
+    contributions.environmentOpened(root)
+    const to = (branch: string) => ({ event: 'pull-requests.branch-pushed', where: { branch } })
+    const items = ['main', 'main', 'kein name'].map((branch, at) => ({
+      ...{ id: String(at), to: to(branch), once: false, since: 0, until: Date.now() + 60_000 }
+    }))
+    const main = v.parse(branchName, 'main')
+    const reply = (commit: string) => ({
+      value: { ...pullsRead([]).value, branches: [{ branch: main, commit: commitOf(commit), commits: 2 }] }
+    })
+    world.reply = reply('a')
+    chatWakes.save('chat', { events: { environment: root, allowed: true, items, news: [], woken: [] } })
+    await settled()
+    expect(watched).toHaveBeenLastCalledWith(root, undefined, [{ branch: 'main', commit: undefined }])
+    world.reply = reply('b')
+    await route.call(pullRequests.readNow, undefined, page)
+    const moved = events.events.filter(({ name }) => name === 'pull-requests.branch-pushed')
+    expect(moved.map(({ payload }) => payload)).toEqual([
+      { environment: root, branch: 'main', change: 'pushed', from: commitOf('a'), to: commitOf('b'), commits: '2' }
+    ])
+  })
+
+  it('fragt GitHub nur für Verknüpfungen, die ein Abo gerade hört (remote-control/239)', async () => {
+    const { contributions, chatWakes, watched } = setUp()
+    contributions.environmentOpened(root)
+    const save = (...branches: string[]) => {
+      const heard = branches.map((id) => ({
+        ...{ kind: 'branch' as const, id, since: 0 },
+        events: [{ event: 'pull-requests.branch-pushed', where: { branch: id } }]
+      }))
+      const to = { links: 'all' as const, heard, over: [] }
+      const items = [{ id: 'x', to, once: false, since: 0, until: Date.now() + 60_000 }]
+      chatWakes.save('chat', { events: { environment: root, allowed: true, items, news: [], woken: [] } })
+      return settled()
+    }
+    await save()
+    expect(watched).not.toHaveBeenCalled()
+    await save('main')
+    expect(watched).toHaveBeenLastCalledWith(root, undefined, [{ branch: 'main', commit: undefined }])
+  })
+
   it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {
     const { contributions, world, activate, route, page, follow } = setUp()
     const opened = contributions.environmentOpened(root)
@@ -114,6 +175,40 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     expectEvent(events, 'pull-requests.checks-finished', { ...ids, result: 'passed' })
     expectEvent(events, 'pull-requests.review-submitted', { ...ids, verdict: 'changes' })
     expect(events.names().filter((name) => name.startsWith('pull-requests.'))).toHaveLength(6)
+  })
+
+  it('meldet Rückschritte: zurück zum Entwurf, Label entfernt, erste rote Prüfung, geschlossen (remote-control/236)', async () => {
+    const { contributions, world, events, activate, route } = setUp()
+    contributions.environmentOpened(root)
+    world.reply = pullsRead([pull(1), pull(2, { draft: false, labels: labels('fastlane'), checks: 'running' })])
+    activate()
+    await settled()
+    world.reply = pullsRead([pull(1, { open: false }), pull(2, { checks: 'running', failing: true })])
+    await route.call(pullRequests.readNow, undefined, fakePage(1))
+    const ids = { environment: root, number: '2', branch: 'feature/2', base: 'main', commit: 'a'.repeat(40) }
+    expectEvent(events, 'pull-requests.closed', { number: '1' })
+    expectEvent(events, 'pull-requests.converted-to-draft', ids)
+    expectEvent(events, 'pull-requests.label-removed', { ...ids, label: 'fastlane' })
+    expectEvent(events, 'pull-requests.check-failed', ids)
+    expect(events.names().filter((name) => name.startsWith('pull-requests.'))).toHaveLength(4)
+  })
+
+  it('meldet Kommentar, angefragtes Review und Konflikt ohne Text und Namen (remote-control/236)', async () => {
+    const { contributions, world, events, activate, route, watched } = setUp()
+    contributions.environmentOpened(root)
+    world.reply = pullsRead([pull(1, { conflict: false, comments: [{ id: 'alt', at: 1 }] })])
+    activate()
+    await settled()
+    const comments = [{ id: 'neu', at: 2, writer: true }]
+    world.reply = pullsRead([pull(1, { conflict: true, comments, reviewRequests: [{ id: 'r', at: 2 }] })])
+    await route.call(pullRequests.readNow, undefined, fakePage(1))
+    expect(watched.mock.lastCall?.[1]).toMatchObject({ comments: new Set(['alt']) })
+    const ids = { environment: root, number: '1', branch: 'feature/1', base: 'main', commit: 'a'.repeat(40) }
+    const [asked, comment, conflict] = events.events.filter(({ name }) => name.startsWith('pull-requests.'))
+    expect(asked).toMatchObject({ name: 'pull-requests.review-requested' })
+    expect(asked?.payload).toEqual(ids)
+    expect(comment?.payload).toEqual({ ...ids, author: 'writer' })
+    expect(conflict?.payload).toEqual({ ...ids, conflict: 'arisen' })
   })
 
   it('eine Synchronisierung von Hand meldet die Änderung, der nächste Durchgang nicht noch einmal', async () => {

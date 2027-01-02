@@ -17,11 +17,11 @@ it('Die Paketprobe stellt der gekoppelten Seite einen Testchat samt Änderungen 
   const { phone, id, received } = await probe()
   expect(await phone.read(id)).toMatchObject({
     sequence: 0,
-    turns: [{ prompt: t.test, answer: t.connected }],
+    history: { entries: [{ text: t.test }, { text: t.connected }] },
     control: false
   })
   expect(await phone.starts.projects()).toEqual([])
-  expect(await phone.pulls.list()).toEqual({ rows: [], projects: [] })
+  expect(await phone.pulls.list()).toEqual({ rows: [], branches: [], projects: [] })
   const changed = vi.fn()
   const watch = phone.watch(id, changed)
   try {
@@ -30,7 +30,10 @@ it('Die Paketprobe stellt der gekoppelten Seite einen Testchat samt Änderungen 
     await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(2))
     expect(received()).toBe(true)
     expect(await phone.send(id, 'Später', 0)).toEqual({ reason: 'changed' })
-    expect(await phone.read(id)).toMatchObject({ sequence: 1, turns: [{ prompt: 'Hallo', answer: t.received }] })
+    expect(await phone.read(id)).toMatchObject({
+      sequence: 1,
+      history: { entries: [{ text: 'Hallo' }, { text: t.received }] }
+    })
   } finally {
     watch.dispose()
   }

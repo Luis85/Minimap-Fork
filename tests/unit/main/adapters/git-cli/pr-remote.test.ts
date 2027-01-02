@@ -1,69 +1,8 @@
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
-import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { isFastlane } from '@src/shared/pr-labels'
+import { repository, head, base, root, entry, job, file, comment, setup } from './pr-remote.testutil'
 
-const repository = 'org/example'
-const head = 'a'.repeat(40)
-const base = 'b'.repeat(40)
-const root = 'repos/' + repository
-function entry(number: number) {
-  return {
-    number,
-    comments: 1,
-    review_comments: 0,
-    commits: 1,
-    changed_files: 1,
-    additions: 1,
-    deletions: 0,
-    title: 'CSV',
-    updated_at: '2026-01-02T03:04:05Z',
-    body: 'Beschreibung',
-    draft: false,
-    state: 'open',
-    merged_at: null,
-    user: { login: 'Kim' },
-    assignees: [{ login: 'Kim' }, { login: 'Alex' }],
-    labels: [{ name: 'stage:in-review' }, { name: 'owner:alt' }],
-    head: { sha: head, ref: 'feature', repo: { full_name: 'kim/example' } },
-    base: { sha: base, ref: 'main', repo: { full_name: repository } }
-  }
-}
-const times = { started_at: '2026-01-02T03:00:00Z', completed_at: '2026-01-02T03:02:30Z' }
-const job = { id: 1, name: 'CI', status: 'completed', conclusion: 'success', head_sha: head, ...times }
-const file = { filename: 'file', patch: '@@ -0,0 +1 @@\n+neu', additions: 1, deletions: 0 }
-const comment = { id: 1, user: { login: 'Kim' }, body: 'Feedback', created_at: '2026-01-02T03:04:05Z' }
-function reviewAnswer(path: string) {
-  if (path.includes('/check-runs')) return { total_count: 1, check_runs: [job] }
-  if (path.includes('/status?')) return { sha: head, total_count: 0, statuses: [] }
-  if (path.includes('/issues/1/comments')) return [comment]
-  if (path.includes('/files')) return [file]
-  if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'Nachricht' } }]
-  return []
-}
-async function setup(override?: (path: string) => unknown) {
-  const gh = vi.fn(async (args: string[]): Promise<unknown> => {
-    const path = args[3]!
-    const custom = override?.(path)
-    if (custom !== undefined) return custom
-    if (path === 'user') return { login: 'Luis' }
-    if (args[0] === 'auth') return true
-    if (path.includes('/pulls?'))
-      return path.endsWith('page=1')
-        ? Array.from({ length: 50 }, (_, i) => entry(i + 1))
-        : [{ ...entry(51), state: 'closed', merged_at: '2026-01-01' }]
-    if (path === root + '/pulls/1') return entry(1)
-    if (path.endsWith('/merge')) return { merged: true }
-    return reviewAnswer(path)
-  })
-  const runGit = vi.fn(async () => ({ exitCode: 0, stdout: 'git@github.com:' + repository + '.git\n', stderr: '' }))
-  const git = createPullRequestGit({ runGit }, createGitHubClient(gh))
-  const list = await git.sync('env')
-  if ('reason' in list) throw Error(list.reason)
-  const pr = list.value.items[0]!
-  const action = { kind: 'merge', id: pr.id, head, base, repository, login: 'Luis' } as const
-  return { git, gh, pr, action, list: list.value }
-}
 describe('Bestätigte GitHub-Interaktion', () => {
   const version = { login: 'Luis', number: 1, head, repository }
   const post = { op: 'comment', ...version, body: 'Rückfrage', reply: null } as const
@@ -247,18 +186,156 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     )
     expect(await git.inspect('env', pr)).toMatchObject({ value: { runs: [{ name: 'CI', result: 'in_progress' }] } })
   })
-  it('behält den lokalen Vergleich und nennt den Grund, wenn GitHub fehlt oder abweicht', async () => {
+  it('behält den lokalen Vergleich und nennt den Grund, wenn GitHub fehlt; weicht es ab, gilt GitHub', async () => {
     const { pr, gh } = await setup()
     const client = createGitHubClient(gh)
     const local = { head, base, diff: 'lokal', dirty: false, commits: [], checks: [], comments: [] }
-    expect(await client.inspect(repository, pr, { ...local, head: base })).toMatchObject({
-      value: { diff: 'lokal', remoteProblem: 'differs' }
+    const other = await client.inspect(repository, pr, { own: { ...local, head: base } })
+    expect(other).toMatchObject({
+      value: { head, base, diff: 'file\n' + file.patch, messages: [{ body: 'Feedback' }] }
     })
+    expect(other).not.toHaveProperty('value.remoteProblem')
     const complete = gh.getMockImplementation()!
     gh.mockImplementation(async (args) => (args[3]?.includes('/check-runs') ? undefined : complete(args)))
-    expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'unavailable' } })
+    // Ohne die Prüfungen bleibt die Diskussion lesbar; als Nachweis für eine Freigabe zählt das nicht.
+    const partial = await client.inspect(repository, pr, { own: local })
+    expect(partial).toMatchObject({ value: { diff: 'lokal', checks: [], messages: [{ body: 'Feedback' }] } })
+    expect(partial).toMatchObject({ value: { remoteProblem: 'unavailable' } })
+    expect(partial).not.toHaveProperty('value.checksPassed')
+    gh.mockImplementation(async (args) => (args[3]?.includes('/comments') ? undefined : complete(args)))
+    const silent = await client.inspect(repository, pr, { own: local })
+    expect(silent).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+    expect(silent).not.toHaveProperty('value.messages')
+    expect(silent).not.toHaveProperty('value.checksPassed')
     gh.mockImplementation(async () => undefined)
-    expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'signed-out' } })
+    expect(await client.inspect(repository, pr, { own: local })).toEqual({
+      value: { ...local, remoteProblem: 'signed-out' }
+    })
+  })
+  /** Liest, während GitHub auf `part` nie antwortet. */
+  async function readWithout(part: string) {
+    const { pr, gh } = await setup()
+    const complete = gh.getMockImplementation()!
+    gh.mockImplementation((args) => (args[3]?.includes(part) ? new Promise(() => {}) : complete(args)))
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const limit = new AbortController()
+      setTimeout(() => limit.abort(), 50)
+      return limit.signal
+    })
+    try {
+      return await createGitHubClient(gh).inspect(repository, pr, {})
+    } finally {
+      timeout.mockRestore()
+    }
+  }
+  it('zeigt die Prüfungen, auch wenn die Diskussion hängt', async () => {
+    const answer = await readWithout('/comments')
+    expect(answer).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+    expect(answer).not.toHaveProperty('value.messages')
+    expect(answer).not.toHaveProperty('value.checksPassed')
+  })
+  it('zeigt Prüfungen und Diskussion, auch wenn die Dateien hängen; ein Nachweis ist das nicht', async () => {
+    const answer = await readWithout('/files')
+    expect(answer).toMatchObject({
+      value: { runs: [{ name: 'CI' }], messages: [{ body: 'Feedback' }], diffMissing: true }
+    })
+    expect(answer).not.toHaveProperty('value.checksPassed')
+  })
+  it('lädt Dateien, die zu spät kommen, weiter, auch wenn niemand mehr wartet, und holt sie nicht neu', async () => {
+    const { pr, gh } = await setup()
+    const complete = gh.getMockImplementation()!
+    let come = () => {}
+    const held = new Promise<void>((resolve) => (come = resolve))
+    let reads = 0
+    let own: AbortSignal | undefined
+    const call = async (args: string[], signal?: AbortSignal) => {
+      if (args[3]?.includes('/files')) {
+        reads++
+        own = signal
+        await held
+      }
+      // Wie das echte Programm: Endet sein Signal, gibt es keine Antwort.
+      return signal?.aborted ? undefined : complete(args)
+    }
+    // Die Frist der Antwort ist gleich um, die des Abrufs nicht.
+    const limits: number[] = []
+    const ends = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      limits.push(ms)
+      const limit = new AbortController()
+      if (ms > 8_000) return ends.signal
+      setTimeout(() => limit.abort(), 50)
+      return limit.signal
+    })
+    const client = createGitHubClient(call)
+    // Wie in der App: Sobald niemand mehr wartet, bricht der geteilte Abruf ab.
+    const inspect = () => {
+      const reader = new AbortController()
+      return client.inspect(repository, pr, {}, reader.signal).finally(() => reader.abort())
+    }
+    try {
+      expect(await inspect()).toMatchObject({ value: { diffMissing: true } })
+      await new Promise((resolve) => setTimeout(resolve))
+      come()
+      const answer = await inspect()
+      expect(answer).toMatchObject({ value: { files: [{ path: 'file' }] } })
+      expect(answer).not.toHaveProperty('value.diffMissing')
+      expect(reads).toBe(1)
+      expect(Math.max(...limits)).toBeGreaterThan(8_000)
+      // Er endet an seiner eigenen Frist und an sonst nichts.
+      expect(own?.aborted).toBe(false)
+      ends.abort()
+      expect(own?.aborted).toBe(true)
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+  it('liest auch mehr als 250 Commits: die Dateien stehen da, als Nachweis zählt es nicht', async () => {
+    const { git, pr } = await setup((path) => {
+      if (path === root + '/pulls/1') return { ...entry(1), commits: 1265 }
+      if (!path.includes('/commits?')) return
+      const page = Number(path.split('page=').at(-1))
+      const count = page === 3 ? 50 : 100
+      return Array.from({ length: count }, (_, index) => ({
+        sha: String(page * 1000 + index).padStart(40, '0'),
+        commit: { message: 'Nachricht' }
+      }))
+    })
+    const answer = await git.inspect('env', pr)
+    if ('reason' in answer) throw Error(answer.reason)
+    expect(answer.value).toMatchObject({ files: [{ path: 'file' }], incomplete: true })
+    expect(answer.value.commits).toHaveLength(250)
+  })
+  it('fragt bei mehr als 3000 Dateien nicht nach ihnen und zeigt den Rest', async () => {
+    const { git, pr, gh } = await setup((path) =>
+      path === root + '/pulls/1' ? { ...entry(1), changed_files: 3001 } : undefined
+    )
+    const answer = await git.inspect('env', pr)
+    expect(answer).toMatchObject({ value: { diffMissing: true, messages: [{ body: 'Feedback' }] } })
+    expect(answer).not.toHaveProperty('value.checksPassed')
+    expect(gh.mock.calls.some(([args]) => args[3]?.includes('/files'))).toBe(false)
+  })
+  it('holt die Seiten einer großen Dateiliste nebeneinander, in ihrer Reihenfolge', async () => {
+    const { pr, gh } = await setup()
+    const complete = gh.getMockImplementation()!
+    let running = 0
+    let most = 0
+    gh.mockImplementation(async (args) => {
+      const path = args[3] ?? ''
+      if (path === root + '/pulls/1') return { ...entry(1), changed_files: 1950, additions: 1950 }
+      if (!path.includes('/files')) return complete(args)
+      const page = Number(path.split('page=').at(-1))
+      most = Math.max(most, ++running)
+      // Spätere Seiten antworten zuerst.
+      await new Promise((resolve) => setTimeout(resolve, 21 - page))
+      running -= 1
+      const count = page === 20 ? 50 : 100
+      return Array.from({ length: count }, (_, index) => ({ ...file, filename: `f${(page - 1) * 100 + index}` }))
+    })
+    const answer = await createGitHubClient(gh).inspect(repository, pr, {})
+    if ('reason' in answer) throw Error(answer.reason)
+    expect(answer.value.files?.map(({ path }) => path)).toEqual(Array.from({ length: 1950 }, (_, index) => `f${index}`))
+    expect(most).toBe(6)
   })
   it('unterscheidet offline und nicht angemeldet', async () => {
     const { git, pr, gh } = await setup()

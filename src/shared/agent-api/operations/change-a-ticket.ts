@@ -165,11 +165,18 @@ export const boardRemoveReference = defineOperation({
 export const boardLinkSession = defineOperation({
   ...change,
   id: 'board.link-session',
-  input: v.strictObject({ ...ticketAt, session: sessionId, column: v.optional(columnId) }),
+  input: v.strictObject({
+    ...ticketAt,
+    session: sessionId,
+    column: v.optional(columnId),
+    linked: v.optional(v.literal(true))
+  }),
   reasons: REASONS,
   description:
     'Links an agent session (its id) to a ticket. With "column" the ticket also moves there if it may; the reply says ' +
-    `where it is. The session is neither started nor checked.${MAY_START_RUNS}${COMMON}`,
+    'where it is. The session then works on the ticket: the Autopilot leaves it alone and the ticket shows that the ' +
+    'chat needs the human. "linked": true only links it, unless it already works on the ticket. The session is ' +
+    `neither started nor checked.${MAY_START_RUNS}${COMMON}`,
   example: { ...at, session: '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f10' }
 })
 

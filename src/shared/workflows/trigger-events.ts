@@ -22,6 +22,7 @@ import { matchesWhere, type WhereData } from '../contract/events/where'
 import { labelKey } from '../pr-labels'
 import { watchedEntry } from '../environment/watch-scope'
 import { asObject } from '../util/as-object'
+import { heardFrom } from './required-filter'
 import { pullOriginSchema, type PullOrigin } from './pull-origin'
 import type { ObservedWait, Trigger } from './triggers'
 
@@ -58,12 +59,21 @@ export function carriesPull(name: string): boolean {
   return ['number', 'branch', 'base', 'commit'].every((field) => fields.includes(field))
 }
 
-/** Der Pull Request eines Ereignisses (workflows/74): Nummer und Branch, nach dem Merge auch der Zielbranch. */
-export function pullOf({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>): PullOrigin | undefined {
+/** Der Pull Request eines Ereignisses (workflows/74): Nummer und Branch, nach dem Merge auch der Zielbranch, sein Commit nur auf Wunsch. */
+export function pullOf(
+  { name, payload }: Pick<CoreEvent, 'name' | 'payload'>,
+  trigger?: Trigger
+): PullOrigin | undefined {
   if (!isCoreName(name) || !carriesPull(name)) return undefined
-  const { number, branch, base } = asObject(payload)
+  const { number, branch, base, commit } = asObject(payload)
   const { merged } = coreEventEntry(name)
-  const pull = v.safeParse(pullOriginSchema, { number, branch, ...(merged && { mergedInto: base }) })
+  const exact = trigger?.kind === 'event' && trigger.pullCommit
+  const pull = v.safeParse(pullOriginSchema, {
+    number,
+    branch,
+    ...(merged && { mergedInto: base }),
+    ...(exact && { commit })
+  })
   return pull.success ? pull.output : undefined
 }
 
@@ -133,7 +143,8 @@ function filesChanged(environment: string, path: string): Wake[] {
 }
 
 /** Auch ein ausdrücklich gesetzter Filter darf die eigene Umgebung nur einschränken. */
-function eventWakes(name: string, own: WhereData, environment: string): Wake[] {
+function eventWakes(name: string, given: WhereData, environment: string): Wake[] {
+  const own = heardFrom(name, given) ?? given
   if (name.startsWith('ext.')) return [{ name, where: own, project: environment }]
   if (!carriesEnvironment(name)) return [{ name, where: own }]
   const filter = own[ENVIRONMENT_FIELD]
@@ -161,7 +172,9 @@ export function wakesOf(trigger: Trigger | ObservedWait, environment: string): W
     case 'completion':
       return [{ name: 'workflow.run-ended', where: { environment, outcome: 'completed' } }]
     case 'event':
-      return eventWakes(trigger.event, trigger.where ?? {}, environment)
+      return [trigger.event, ...(('also' in trigger && trigger.also) || [])].flatMap((name) =>
+        eventWakes(name, trigger.where ?? {}, environment)
+      )
   }
 }
 

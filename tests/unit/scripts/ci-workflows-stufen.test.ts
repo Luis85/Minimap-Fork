@@ -66,7 +66,7 @@ describe('checks.yml je Stufe', () => {
 
   it('bereit mit passenden Pfaden: dazu Plattform, Node 26 oder die Probe', () => {
     const ready = (scope: Partial<Scope>) => started({ event: 'pull_request', scope: { ...none, ...scope } })
-    expect(ready({ plattform: true })).toEqual(only(...LINUX, 'e2e', 'plattform'))
+    expect(ready({ plattform: true })).toEqual(only(...LINUX, 'e2e', 'plattform', 'plattform-tests'))
     expect(ready({ abhaengigkeiten: true })).toEqual(only(...LINUX, 'e2e', 'node26'))
     expect(ready({ probe: true })).toEqual(only(...LINUX, 'e2e', 'probe-liste', 'probe-entfernen'))
   })
@@ -76,9 +76,13 @@ describe('checks.yml je Stufe', () => {
   })
 
   it('Teil nacht, geplant oder mit Label: Plattform, Probe und Node 26, ohne Schnellprüfung und Tor', () => {
-    const night = only('node26', 'plattform', 'probe-entfernen', 'probe-liste', 'umfang')
+    const night = only('node26', 'plattform', 'plattform-tests', 'probe-entfernen', 'probe-liste', 'umfang')
     expect(started({ event: 'schedule', teil: 'nacht' })).toEqual(night)
-    expect(started({ event: 'pull_request', teil: 'nacht', scope: none })).toEqual(['plattform', 'umfang'])
+    expect(started({ event: 'pull_request', teil: 'nacht', scope: none })).toEqual([
+      'plattform',
+      'plattform-tests',
+      'umfang'
+    ])
   })
 
   it('Teile vor einem Release und wöchentlich: Linux vollständig, Windows und macOS mit allen Unit-Tests', () => {
@@ -111,20 +115,33 @@ describe('Plattform-Jobs (testarchitektur/72, testarchitektur/103, testarchitekt
 
   it('fährt die Plattform-Suite, PTY und Paket; alle Unit-Tests unter macOS nur im Teil macos', () => {
     expect(checks['plattform']?.['runs-on']).toBe("${{ matrix.platform == 'macos' && 'macos-15' || 'windows-2025' }}")
+    // Ein roter Test verdeckt PTY und Paket nicht (remote-control/382).
+    const afterSetup = "${{ !cancelled() && steps.einrichtung.outcome == 'success' }}"
     expect(checks['plattform']?.steps.flatMap(({ run, if: when }) => (run ? [[run, when]] : []))).toEqual([
       ['npm run native:job-object', "matrix.platform == 'windows'"],
-      ['npx vitest run --project platform', "inputs.teil != 'windows' && inputs.teil != 'macos'"],
+      [
+        "npx vitest run --project platform ${{ matrix.platform == 'windows' && '--shard=1/2' || '' }}",
+        "inputs.teil != 'windows' && inputs.teil != 'macos'"
+      ],
       ['npx vitest run', "inputs.teil == 'macos'"],
-      ['npm run test:pty', undefined],
-      ['npm run build:${{ env.PACKAGE }}', undefined],
-      ['node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs', undefined]
+      ['npm run test:pty', afterSetup],
+      ['npm run build:${{ env.PACKAGE }}', afterSetup],
+      [
+        'node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs',
+        "${{ !cancelled() && steps.paket.outcome == 'success' }}"
+      ]
     ])
   })
 
-  it('teilt alle Unit-Tests unter Windows in zwei Jobs ohne Coverage', () => {
+  it('teilt unter Windows alle Unit-Tests in zwei Jobs ohne Coverage und fährt sonst Teil 2 der Plattform-Suite', () => {
     expect(checks['plattform-tests']?.['runs-on']).toBe('windows-2025')
-    expect(checks['plattform-tests']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2] } })
-    expect(runList(checks, 'plattform-tests')).toEqual(['npx vitest run --shard=${{ matrix.teil }}/2'])
+    expect(checks['plattform-tests']?.strategy).toEqual({
+      'fail-fast': false,
+      matrix: { teil: "${{ fromJSON(inputs.teil == 'windows' && '[1, 2]' || '[2]') }}" }
+    })
+    expect(runList(checks, 'plattform-tests')).toEqual([
+      "npx vitest run ${{ inputs.teil != 'windows' && '--project platform' || '' }} --shard=${{ matrix.teil }}/2"
+    ])
     expect(checks['plattform-tests']?.steps.at(-1)?.env).toEqual({ MINIMAP_SERIAL_IO: '1' })
   })
 
@@ -184,7 +201,14 @@ describe('Nachtlauf und Wochenlauf (testarchitektur/105)', () => {
   it('ruft Plattform, Probe und Node 26 nachts und mit allen Systemen, die vollen Unit-Tests wöchentlich', () => {
     const night = jobsOf('electron-e2e.yml')
     expect(night['pruefungen']).toMatchObject({ uses: './.github/workflows/checks.yml', with: { teil: 'nacht' } })
-    expect(condition(night, 'pruefungen')).toBe(condition(night, 'windows'))
+    const all = condition(night, 'pruefungen')
+    expect(all).toContain("inputs.systeme == 'alle'")
+    expect(all).not.toContain("'release'")
+    expect(condition(night, 'macos')).toBe(all)
+    // Beim Release laufen die Checks separat. Nur Windows und die Update-Probe kommen hier dazu.
+    const release = all.replace("inputs.systeme == 'alle'", "(inputs.systeme == 'alle' || inputs.systeme == 'release')")
+    expect(condition(night, 'windows')).toBe(release)
+    expect(condition(night, 'update')).toBe(release)
     const week = jobsOf('flakes.yml')
     expect(week['unit-windows']).toMatchObject({ uses: './.github/workflows/checks.yml', with: { teil: 'windows' } })
     expect(week['unit-macos']).toMatchObject({ uses: './.github/workflows/checks.yml', with: { teil: 'macos' } })

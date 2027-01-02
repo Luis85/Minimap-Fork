@@ -9,8 +9,10 @@ import type { Disposable } from '../ports/disposable'
 import { createWorktreeViews } from './worktree-views'
 
 export interface WorktreeWatch {
-  /** Gleich nachsehen, nicht erst im nächsten Abstand. */
-  now(): void
+  /** Gleich nachsehen, nicht erst im nächsten Abstand; nach dem Status nur in Worktrees um diese Ordner, ohne Angabe in allen. */
+  now(folders?: readonly string[]): void
+  /** Der nächste Blick fragt in diesem Worktree nach dem Status. */
+  touched(path: string): void
   close(): void
 }
 
@@ -131,6 +133,7 @@ export function createWorktreeFollowing({ platform, start, rootsNow, rootsChange
     })
     owner.watch = {
       now: watch.now,
+      touched: watch.touched,
       close() {
         watch.close()
         settle()
@@ -169,7 +172,10 @@ export function createWorktreeFollowing({ platform, start, rootsNow, rootsChange
       rootsChanged()
     },
     /** Der Beobachter der Umgebung sieht gleich nach, wenn es einen gibt. */
-    lookNow: (environmentPath: string): void => watched.get(environmentPath)?.watch?.now(),
+    lookNow: (environmentPath: string, folders?: readonly string[]): void =>
+      watched.get(environmentPath)?.watch?.now(folders),
+    /** In diesem Worktree hat sich etwas getan; vorgezogen wird deshalb kein Blick. */
+    touched: (environmentPath: string, path: string): void => watched.get(environmentPath)?.watch?.touched(path),
     /** Wartet den ersten Blick auf die Worktrees einer Umgebung ab, der gerade jemand folgt; sonst gleich zu Ende. */
     looked: async (environmentPath: string): Promise<void> => watched.get(environmentPath)?.looked
   }

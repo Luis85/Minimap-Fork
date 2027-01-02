@@ -13,7 +13,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import { onlyLocal, type PrInspection, type PrReason, type PullRequest } from '../../shared/pull-requests'
 import type { PrSourceDetails } from '../../shared/capabilities/pull-request-source'
-import type { PullRequestPlatform } from '../ports/pull-request-platform'
+import { changesAt, type PullRequestPlatform } from '../ports/pull-request-platform'
 import { DESCRIPTION_LIMIT, TITLE_LIMIT } from '../ports/azure-pull-request-writes'
 import type { PrReply, PrWrite } from '../ports/pull-request-git'
 
@@ -93,17 +93,17 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     account: (signal) => called(signal, (provider, call) => provider.account({ environment, call })),
     list: (_repository, signal, numbers = []) =>
       called(signal, (provider, call) => provider.list({ environment, call, numbers: [...numbers] })),
-    async inspect(repository, pr, local, signal) {
+    async inspect(repository, pr, known = {}, signal) {
       if (!pr.platform) return { reason: 'invalid' }
       // Seit dem letzten Abgleich zeigt `origin` woanders hin; dort kann dieselbe Nummer ein anderer PR sein.
       if (!sameRepository(pr.platform, { repository })) return { reason: 'stale' }
       const { number } = pr.platform
       const read = await called(signal, (provider, call) => provider.inspect({ environment, call, number }))
-      if ('reason' in read) return onlyLocal(read.reason, local)
+      if ('reason' in read) return onlyLocal(read.reason, known.own)
       const online = inspectionOf(read.value, repository)
-      if (!local) return { value: { ...online, diff: '', diffMissing: true, commits: [], dirty: false } }
-      if (local.head !== online.head || local.base !== online.base) return onlyLocal('differs', local)
-      return { value: { ...local, ...online } }
+      const changes = await changesAt(known, online.head, online.base)
+      if (!changes) return { value: { ...online, diff: '', diffMissing: true, commits: [], dirty: false } }
+      return { value: { dirty: false, ...changes, ...online } }
     },
     async publish(repository, pr, action) {
       if (pr.platform || !pr.branch || !pr.base) return { reason: 'invalid' }

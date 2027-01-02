@@ -19,7 +19,7 @@ interface FakeWorktrees {
   enabled?: () => boolean
   roots?: string[]
   removed?: string[]
-  sessionCwdsChanged?: (path: string) => void
+  sessionCwdsChanged?: (path: string, folders: readonly string[]) => void
   /** Der Sink der Ereignisse (erweiterungen/14, 20); ohne meldet die Abfrage nichts. */
   events?: Pick<EventSink, 'publish'>
   /** Die Kennungen im Register der nativen Sessions (session-ereignisse/02, Q11). */
@@ -34,6 +34,8 @@ interface FakeWorktrees {
   recent?: string[]
   /** Jede offene Umgebung, auch ohne Fenster (agenten-zugriff/47); ohne Angabe die der Fenster. */
   openEnvironments?: () => readonly AbsolutePath[]
+  /** Ebenso, ohne die eines Client-Tokens; ohne Angabe alle offenen. */
+  chosenEnvironments?: () => readonly AbsolutePath[]
   /** Der Text der `.git`-Dateien nach ihrem Pfad; `null`: ein Ordner. */
   git?: Record<string, string | null>
 }

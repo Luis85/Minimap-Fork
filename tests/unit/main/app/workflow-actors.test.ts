@@ -20,6 +20,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { createNativeFolders } from '@src/main/git'
 import { pathPlatformFor } from '@src/shared/path-containment'
+import type { Occupancy } from '@src/shared/sessions/checkout-occupancy'
 import { pendingBackground } from '@src/main/sessions/background-writer'
 import { dependencies, folder, pageId, releaseNewSessionsOf } from '../sessions/new-session-fakes'
 import { sid } from '@tests/fakes/session-id'
@@ -86,7 +87,7 @@ function message(target = 'human:local'): WorkflowExecution {
   }
 }
 
-function setup({ delivery = true } = {}) {
+function setup({ delivery = true, occupied = false as Occupancy } = {}) {
   const page = fakePage(1)
   const active = { name: 'Projekt', path: environment }
   const pages = [{ environment: active, page }]
@@ -104,7 +105,7 @@ function setup({ delivery = true } = {}) {
     directoryId: async (path) => path,
     linked: async () => [cwd],
     reserve: () => ({ dispose: vi.fn() }),
-    occupied: async () => () => false
+    occupied: async () => () => occupied
   })
   const parts = {
     nativeSessions,
@@ -254,6 +255,28 @@ describe('Ausführer im Hauptprozess', () => {
       expect((await execute({ ...request, node, cwd: folder })).value.kind).toBe('complete')
     }
   )
+  const open: Occupancy = { ids: ['offen'], labels: ['Navigation abstimmen'] }
+  const command = { kind: 'command', target: 'build' }
+  const script = { kind: 'script', target: 'pruefen/lint.mjs' }
+  const file = { kind: 'file', target: 'a.md', text: 'Hi' }
+  it.each<[string, object, Occupancy, true | undefined, boolean]>([
+    ['ein bewusst gestarteter Befehl läuft neben einer offenen Session', command, open, undefined, true],
+    ['ein bewusst gestartetes Skript läuft neben einer offenen Session', script, open, undefined, true],
+    ['ein Befehl aus einem Auslöser wartet', command, open, true, false],
+    ['ein Skript aus einem Auslöser wartet', script, open, true, false],
+    ['eine Datei schreibt auch ein bewusster Start nicht daneben', file, open, undefined, false],
+    ['solange dort eine Session startet oder stoppt, wartet jeder', command, 'blocked', undefined, false]
+  ])('%s (ADR 0024)', async (_, action, occupied, unattended, runs) => {
+    const { execute } = setup({ occupied })
+    const request = message()
+    const settings = { rights: 'full', completion: 'result', action }
+    const node: WorkflowNode = { ...shape, id: 'send', kind: 'service', settings }
+    // Der Widerruf hält den Schritt gleich nach der Reservierung an: Gefragt wird nur, wer den Ordner bekam.
+    const stillAllowed = vi.fn(async () => false)
+    const { value } = await execute({ ...request, run: { ...request.run, unattended }, node, stillAllowed })
+    expect(value).toEqual(runs ? { kind: 'reject' } : { kind: 'reject', blockedBy: 'checkout-busy' })
+    expect(stillAllowed).toHaveBeenCalledTimes(runs ? 1 : 0)
+  })
   it('schützt die Arbeitskopie bis zur Rückkehr des Schritts und prüft nach Widerruf erneut', async () => {
     const { execute, nativeSessions } = setup()
     const request = message()

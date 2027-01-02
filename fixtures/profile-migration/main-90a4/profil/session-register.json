@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "format": 1,
+  "links": {
+    "started-from.json": {
+      "00000000-0000-4000-8000-000000000002": "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000003": "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000022": "00000000-0000-4000-8000-000000000021"
+    },
+    "automatic-sessions.json": {
+      "ids": [
+        "00000000-0000-4000-8000-000000000003",
+        "00000000-0000-4000-8000-000000000004",
+        "00000000-0000-4000-8000-000000000022"
+      ]
+    },
+    "direct-aliases.json": {
+      "00000000-0000-4000-8000-000000000005": {
+        "instanceId": "codex",
+        "conversation": "00000000-0000-4000-8000-000000000105"
+      },
+      "00000000-0000-4000-8000-000000000006": {
+        "instanceId": "codex",
+        "conversation": "00000000-0000-4000-8000-000000000106"
+      }
+    },
+    "session-accounts.json": {
+      "00000000-0000-4000-8000-000000000021": "claude:00000000-0000-4000-8000-000000001001",
+      "00000000-0000-4000-8000-000000000012": "claude"
+    },
+    "epic-sessions.json": {
+      "{{ordner:Projekt Übersicht}}": {
+        "epic-1": [
+          "00000000-0000-4000-8000-000000000011",
+          "00000000-0000-4000-8000-000000000021"
+        ]
+      },
+      "{{ordner:werkzeug}}": {
+        "epic-2": [
+          "00000000-0000-4000-8000-000000000012"
+        ]
+      }
+    }
+  },
+  "fenceFloor": 0,
+  "turnOwners": {},
+  "byEnvironment": {
+    "{{ordner:Projekt Übersicht}}": [
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "kind": "native",
+        "backend": {
+          "provider": "codex",
+          "handles": [
+            "00000000-0000-4000-8000-000000000011"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "cwd": "{{ordner:Projekt Übersicht}}"
+        },
+        "origin": {
+          "epics": [
+            "epic-1"
+          ]
+        },
+        "title": "Session 11",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 2,
+        "holder": "core",
+        "lifecycle": "live",
+        "activity": "free",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": [],
+        "fremdesFeld": {
+          "ausFassung": "unbekannt"
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "kind": "native",
+        "backend": {
+          "provider": "codex",
+          "handles": [
+            "00000000-0000-4000-8000-000000000014"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "cwd": "{{ordner:Projekt Übersicht}}"
+        },
+        "origin": {},
+        "title": "Session 14",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 6,
+        "holder": "core",
+        "lifecycle": "live",
+        "activity": "free",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "kind": "native",
+        "backend": {
+          "provider": "claude",
+          "handles": [
+            "00000000-0000-4000-8000-000000000015"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "cwd": "{{ordner:Projekt Übersicht}}"
+        },
+        "origin": {},
+        "title": "Session 15",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 8,
+        "holder": "core",
+        "lifecycle": "live",
+        "activity": "free",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "kind": "native",
+        "backend": {
+          "provider": "codex",
+          "handles": [
+            "00000000-0000-4000-8000-000000000013"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+          "worktree": "{{ordner:Projekt Übersicht.worktrees/entwurf}}"
+        },
+        "origin": {},
+        "title": "Session 13",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 11,
+        "holder": "core",
+        "lifecycle": "starting",
+        "activity": "unknown",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "kind": "terminal",
+        "backend": {
+          "provider": "claude",
+          "account": "claude:00000000-0000-4000-8000-000000001001",
+          "handles": [
+            "00000000-0000-4000-8000-000000000021"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "cwd": "{{ordner:Projekt Übersicht}}"
+        },
+        "origin": {
+          "epics": [
+            "epic-1"
+          ],
+          "source": "app"
+        },
+        "title": "Session 21",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 13,
+        "holder": "external",
+        "lifecycle": "live",
+        "activity": "running",
+        "source": "provider-poll",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "kind": "native",
+        "backend": {
+          "provider": "codex",
+          "handles": [
+            "00000000-0000-4000-8000-000000000041"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:Projekt Übersicht}}",
+          "cwd": "{{ordner:Projekt Übersicht}}"
+        },
+        "origin": {},
+        "title": "Session 14",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 6,
+        "holder": "core",
+        "lifecycle": "fremdes-wort",
+        "activity": "free",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      }
+    ],
+    "{{ordner:werkzeug}}": [
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "kind": "native",
+        "backend": {
+          "provider": "claude",
+          "account": "claude",
+          "handles": [
+            "00000000-0000-4000-8000-000000000012"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:werkzeug}}",
+          "cwd": "{{ordner:werkzeug}}"
+        },
+        "origin": {
+          "epics": [
+            "epic-2"
+          ]
+        },
+        "title": "Session 12",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 16,
+        "holder": "core",
+        "lifecycle": "ended",
+        "reason": "closed",
+        "activity": "free",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "kind": "native",
+        "backend": {
+          "provider": "codex",
+          "handles": [
+            "00000000-0000-4000-8000-000000000016"
+          ]
+        },
+        "place": {
+          "environment": "{{ordner:werkzeug}}",
+          "cwd": "{{ordner:werkzeug}}"
+        },
+        "origin": {},
+        "title": "Session 16",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 10,
+        "holder": "core",
+        "lifecycle": "live",
+        "activity": "free",
+        "source": "harness",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "kind": "terminal",
+        "backend": {
+          "provider": "claude",
+          "handles": [
+            "00000000-0000-4000-8000-000000000022"
+          ],
+          "terminalId": "pty-1"
+        },
+        "place": {
+          "environment": "{{ordner:werkzeug}}",
+          "cwd": "{{ordner:werkzeug}}"
+        },
+        "origin": {
+          "startedFrom": "00000000-0000-4000-8000-000000000021",
+          "automatic": true
+        },
+        "title": "Session 22",
+        "createdAt": 1797757200000,
+        "updatedAt": 1797757200000,
+        "seq": 15,
+        "holder": "external",
+        "lifecycle": "ended",
+        "reason": "exited",
+        "activity": "free",
+        "source": "provider-poll",
+        "fence": 0,
+        "writer": null,
+        "observers": []
+      }
+    ]
+  }
+}

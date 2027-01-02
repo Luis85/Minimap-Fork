@@ -12,6 +12,13 @@ import { turnInputSchema } from '@src/shared/agent-provider'
 import { parse } from 'valibot'
 import { sid } from '@tests/fakes/session-id'
 
+const accountSessionStore = vi.hoisted(() => vi.fn())
+vi.mock('@src/main/adapters/claude-data/session-thread', async (original) => {
+  const real = await original<typeof import('@src/main/adapters/claude-data/session-thread')>()
+  accountSessionStore.mockImplementation(real.accountSessionStore)
+  return { accountSessionStore }
+})
+
 const access = vi.hoisted(() => vi.fn(async (_path: string) => {}))
 vi.mock('node:fs/promises', async (original) => ({ ...(await original<object>()), access }))
 
@@ -183,4 +190,19 @@ it('fragt die CLI und die Wächter eines weiteren Kontos erst, wenn sein Ordner 
   expect(await answers?.()).toBe(true)
   await sessions.listAgents()
   expect(runClaude).toHaveBeenCalledOnce()
+})
+
+it('liest auch die Sessions des ersten Kontos im eigenen Worker, nie im Hauptthread (remote-control/350)', async () => {
+  const row = { sessionId: sid('eins'), cwd: '/repo', summary: 'Eins', lastModified: 1 }
+  const listSessions = vi.fn(async () => [row])
+  accountSessionStore.mockReturnValueOnce({ listSessions })
+  const { agentOf } = setup()
+  expect(await agentOf().sessions.listSessions()).toMatchObject({ value: [row] })
+  expect(listSessions).toHaveBeenCalledOnce()
+  const [folder, , look] = accountSessionStore.mock.lastCall as Parameters<
+    typeof import('@src/main/adapters/claude-data/session-thread').accountSessionStore
+  >
+  expect(folder).toBe('/home/a/.claude')
+  // Ohne Claude Code gibt es den Ordner nicht: Die Liste ist dann leer und kein Fehler.
+  await expect(look?.('/gibt-es-nicht')).resolves.toBeUndefined()
 })

@@ -117,7 +117,7 @@ export function createMcpAccess(parts: McpAccessParts) {
     const granted = binding.grants.splice(0)
     // Ein Fehler des Bestands hält das Ende nicht auf: Ohne Bindung ist die Identität ohnehin ungeklärt.
     const revoke = ({ context, grant }: Binding['grants'][number]) =>
-      contexts.revoke(binding.environment, context, grant).catch(() => undefined)
+      contexts.revoke(binding.environment, context, grant, 'cleanup').catch(() => undefined)
     await Promise.all(granted.map(revoke))
     parts.changed?.(binding.environment)
     announce(granted.map(({ context }) => context))
@@ -365,7 +365,7 @@ export function createMcpAccess(parts: McpAccessParts) {
       if (!('value' in granted)) return granted
       // Endete die Bindung inzwischen, gilt auch diese Freigabe nicht.
       if (binding.state !== 'connected') {
-        await contexts.revoke(environment, context, granted.value.id)
+        await contexts.revoke(environment, context, granted.value.id, 'cleanup')
         return unclear
       }
       // Eine Zielfreigabe löst die bisherige der Session ab (D12); deren Rechteansicht lädt neu.

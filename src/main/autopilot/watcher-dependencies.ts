@@ -18,11 +18,14 @@ import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
 import type { LimitOfStart } from './limit-store'
 import type { AccountNeedOfStart } from './account-wait'
 import type { SyncHooks } from './sync'
+import type { HandedPullDependencies } from './handed-pulls'
 import type { TicketClaims } from '../ports/ticket-claims'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
 export interface AutopilotDependencies extends SyncHooks {
   increments?: IncrementReader
+  /** Übergebene Pull Requests (remote-control/24); ohne GitHub fehlen sie. */
+  handed?: HandedPullDependencies | undefined
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   /** Beendet die Session eines Laufs an der Zeitgrenze (laufgrenzen/05), `stopRunning` aus `quit`. */
@@ -66,6 +69,8 @@ export interface AutopilotDependencies extends SyncHooks {
   unsentDecisions?(environmentPath: AbsolutePath): Promise<readonly UnsentDecision[]>
   /** Sessions, die Minimap eben mit einer Antwort fortsetzte: Bis die Liste sie arbeitend zeigt, vergeht noch etwas. */
   resumedSessions?(environmentPath: AbsolutePath): Promise<readonly HeldSession[]>
+  /** Chats, die auch beendet von selbst weitermachen: Minimap weckt sie, oder ihr Agent wartet auf den Nutzer (remote-control/543). */
+  wakingSessions?(environmentPath: AbsolutePath): Promise<readonly string[]>
   /** Die gestellten Rückfragen aus den Tickets (agent-inbox/13). */
   askedQuestions?(environmentPath: AbsolutePath): Promise<readonly AskedQuestion[]>
   /** Stellt dem Nutzer eine neue Zeile `**Frage:**`; ohne (kein Fenster) endet der Lauf mit *Frage offen*. */

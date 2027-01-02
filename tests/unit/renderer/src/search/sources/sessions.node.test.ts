@@ -3,7 +3,7 @@ import { messagesFor } from '@src/shared/i18n'
 import type { Session } from '@src/shared/session'
 import type { SearchHit } from '@src/renderer/src/search/app-search'
 import { sessionSource, type SessionSearchData } from '@src/renderer/src/search/sources/sessions'
-import { RECENT_ENDED_MS } from '@src/renderer/src/sessions/session-tree'
+import { RECENT_ENDED_MS } from '@src/shared/sessions/recent-ended'
 import { feature, session, ticket } from '@tests/unit/builders'
 
 const de = messagesFor('de')

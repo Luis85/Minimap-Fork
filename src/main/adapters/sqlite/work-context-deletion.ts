@@ -14,6 +14,7 @@ import type { Derivation } from '../../../shared/work-contexts/derivations'
 import { transaction } from './work-context-schema'
 import { nextGeneration, refuse, rowOf } from './work-context-rows'
 import { exists } from './work-context-access'
+import { forgetContextReceipts } from './work-context-draft-receipts'
 import { derivationOf, SELECT as DERIVATIONS } from './work-context-derivations'
 
 type Op<K> = Extract<DeletionRequest, { op: K }>
@@ -190,7 +191,10 @@ export function deleteContext(db: DatabaseSync, { projectId, id, scope, at }: Op
     }
     return true as const
   })
-  if (result === true) checkpoint(db)
+  if (result === true) {
+    forgetContextReceipts(db, id)
+    checkpoint(db)
+  }
   return result
 }
 

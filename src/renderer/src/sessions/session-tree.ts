@@ -13,6 +13,7 @@
  * Anzeige flach, mit Ebene und Auf- oder Zugeklapptem.
  */
 import type { Session } from '../../../shared/session'
+import { RECENT_ENDED_MS } from '../../../shared/sessions/recent-ended'
 import { sessionLookup } from '../../../shared/workflow/board'
 import { activityIn, activityRank, type GroupActivity } from './tree-activity'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
@@ -91,7 +92,7 @@ export type TreeNode<S extends TreeSession = TreeSession> =
 
 export interface TreeInput<S extends TreeSession> {
   sessions: readonly S[]
-  tickets: readonly Pick<Ticket, 'path' | 'feature' | 'number' | 'title' | 'sessions'>[]
+  tickets: readonly Pick<Ticket, 'path' | 'feature' | 'number' | 'title' | 'sessions' | 'onlyLinked'>[]
   features: readonly (Pick<Feature, 'id' | 'title'> & Partial<Pick<Feature, 'sessions'>>)[]
   titleOf: (session: S) => string
   /** Die Shells des Fensters in der Reihenfolge ihrer Erstellung. Eine leere Liste zeigt die Gruppenüberschrift. */
@@ -101,9 +102,6 @@ export interface TreeInput<S extends TreeSession> {
   /** `false`: Beendete stehen gleich in der Ebene, ohne Zeile „n beendet“ (Filter „beendet“, app-rahmen/72). */
   foldEnded?: boolean
 }
-
-/** So lange bleibt eine beendete Session im Baum. Mit laufenden Nachkommen länger. */
-export const RECENT_ENDED_MS = 7 * 24 * 60 * 60 * 1000
 
 export const LOOSE_KEY = 'f:loose'
 export const HOSTED_KEY = 'f:hosted'
@@ -124,6 +122,7 @@ export const isEnded = (session: TreeSession): boolean => session.status === 'en
 /** Die Sessions im Baum: nicht archiviert; beendete nur kürzlich oder mit laufenden Nachkommen. */
 export function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map<string, S>): S[] {
   const active = input.sessions.filter((session) => !session.archived)
+  // Jüngst beendete bleiben im Baum, mit laufenden Nachkommen auch ältere.
   const keep = new Set(active.filter((s) => !isEnded(s) || input.now - s.lastActivity <= RECENT_ENDED_MS))
   // Die Vorfahren einer laufenden Session bleiben, damit die Kette sichtbar ist.
   for (const session of active) {
@@ -210,20 +209,22 @@ function sessionNodes<S extends TreeSession>(
 
 type TicketInput = TreeInput<TreeSession>['tickets'][number]
 
-/** Je Session (heutige ID) der erste Eintrag, der sie in `sessions` führt. */
-export function ownerOf<T extends { sessions?: readonly string[] | undefined }, S extends TreeSession>(
-  owners: readonly T[],
-  sessions: readonly S[]
-): Map<string, T> {
+/** Je Session (heutige ID) das Ticket, an dem sie arbeitet, sonst der erste Eintrag, der sie in `sessions` führt. */
+export function ownerOf<
+  T extends { sessions?: readonly string[] | undefined; onlyLinked?: readonly string[] | undefined },
+  S extends TreeSession
+>(owners: readonly T[], sessions: readonly S[]): Map<string, T> {
   const find = sessionLookup(sessions)
-  const owner = new Map<string, T>()
+  const working = new Map<string, T>()
+  const linked = new Map<string, T>()
   for (const one of owners) {
     for (const id of one.sessions ?? []) {
       const session = find(id)
-      if (session && !owner.has(session.id)) owner.set(session.id, one)
+      const known = one.onlyLinked?.includes(id) ? linked : working
+      if (session && !known.has(session.id)) known.set(session.id, one)
     }
   }
-  return owner
+  return new Map([...linked, ...working])
 }
 
 const append = <K, S>(map: Map<K, S[]>, key: K, session: S): void => {

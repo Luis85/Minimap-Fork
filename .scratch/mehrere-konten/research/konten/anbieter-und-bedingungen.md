@@ -201,3 +201,21 @@ Quellen: https://code.claude.com/docs/en/authentication, https://code.claude.com
 - Mehrere Konten sauber trennen: je Konto ein `CLAUDE_CONFIG_DIR` bzw. `CODEX_HOME`, den Login immer der CLI überlassen, keine Credential-Dateien lesen.
 - Status und Kontingent nur aus offiziellen Kanälen nehmen: `claude auth status`, Statusline-`rate_limits`, `rate_limit_event`, Codex `account/rateLimits/read`.
 - Den Kontowechsel nur auf ausdrücklichen Klick des Nutzers anbieten, nie automatisch beim Erreichen eines Limits.
+
+---
+
+## Nachtrag vom 26. Dezember 2026: Anmeldung in Minimap
+
+**OpenAI [D]**
+- Der Codex-App-Server darf in lokalen oder quelloffenen Apps weiter zur Anmeldung dienen. OpenAI empfiehlt stattdessen „Sign in with ChatGPT“. Für kommerzielle oder gehostete Dienste war die Anmeldung über den App-Server „never permitted“ (https://learn.chatgpt.com/docs/app-server).
+- „Sign in with ChatGPT“ mit Nutzung des Abos gibt es für quelloffene und lokal laufende Projekte (https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt). Kommerzielle Anbieter melden sich als Partner an.
+- Der Codex-Chat von Minimap nutzt diesen Weg bereits (`src/main/adapters/codex/callback.ts`, `client_id=dynamic_agent_client`). Der Rücksprung geht an den Rechner, auf dem Minimap läuft, also nicht an ein Handy **[I]**.
+- `codex login --device-auth` meldet mit Link und Code an. Es ist Beta und muss im ChatGPT-Konto oder vom Admin erlaubt sein (https://learn.chatgpt.com/docs/auth). Der App-Server kennt dafür `chatgptDeviceCode` mit `verificationUrl` und `userCode`.
+
+**Anthropic [D]**
+- Unverändert: keine eigene claude.ai-Anmeldung in Apps von Dritten, kein „collect, store, or intermediate“ von Anmeldedaten. Erlaubt bleibt die Anmeldung im unveränderten Claude Code (https://code.claude.com/docs/en/legal-and-compliance).
+- Wer Claude Code im eigenen Produkt vorinstalliert oder betreibt, braucht die Commercial Terms und darf keine Anmeldeart entfernen (ebd.). Ob ein Programm darunter fällt, das eine vom Nutzer installierte CLI startet, steht dort nicht **[U]**.
+
+**Beobachtet mit Claude Code 2.1.358 unter Linux**, leerer Ordner, ohne Anmeldung: `claude auth login --claudeai` meldet „Opening browser to sign in…“, nennt einen Link für den Fall, dass kein Browser aufgeht, und wartet mit „Paste code here if prompted >“. Endet die Eingabe, endet der Befehl mit Exit-Code 1. Ob der Code von einem anderen Gerät angenommen wird, ist nicht geprüft **[U]**.
+
+**Ollama:** Die installierte CLI kennt `ollama signin`. Der Ablauf ist nicht geprüft **[U]**.

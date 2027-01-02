@@ -17,6 +17,10 @@ const absent: Requests = {
   change: unavailable,
   sync: unavailable,
   fetchCommits: unavailable,
+  projectChecks: unavailable,
+  checkOutcome: unavailable,
+  tickets: unavailable,
+  linkTickets: async () => ({ reason: 'failed' }),
   cancel: async () => undefined
 }
 

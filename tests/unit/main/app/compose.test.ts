@@ -92,6 +92,8 @@ describe('compose', () => {
       'fenster.start',
       // Nach dem ersten Fenster: Es lädt, während `claude` antwortet.
       'claude.prüfen',
+      // Der Stand der App für `app.updated`.
+      'hülle.angaben',
       'hülle.on:activate'
     ])
     composed.dispose()

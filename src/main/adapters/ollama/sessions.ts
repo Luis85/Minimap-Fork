@@ -90,7 +90,7 @@ export function ollamaSessions(shared: Omit<ConversationDeps, 'mail'>, id: v.Inf
         .get(sessionId)
         ?.close()
         .catch(() => undefined)
-      await deps.store.remove(thread)
+      return deps.store.remove(thread)
     }
   }
   return {

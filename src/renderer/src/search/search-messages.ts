@@ -1,5 +1,5 @@
 import type { FileListChunk } from '../../../shared/explorer'
-import type { FileHitResult } from './file-index'
+import type { FileHitResult } from '../../../shared/search/file-index'
 
 /** Was die Oberfläche an den Arbeits-Thread der Suche schickt. */
 export type SearchRequest = ({ kind: 'files' } & FileListChunk) | { kind: 'query'; input: string }

@@ -42,6 +42,21 @@ describe('Eingefrorene Stände lesen', () => {
     })
   })
 
+  it('liest eine einzelne Datei aus der eingefrorenen Fassung (remote-control/144)', async () => {
+    await interactionPackages(appData).snapshot({
+      ...{ interactionId: 'i1', version: 1, workdir },
+      ...{ packagePath: 'fragen', entry: index }
+    })
+    await writeFile(join(workdir, 'fragen', 'index.html'), '<h1>heute</h1>')
+    const frozen = frozenSnapshots(appData)
+    expect(await frozen.has('i1', 1)).toBe(true)
+    const read = await frozen.read('i1', 1, index, 100)
+    expect('reason' in read ? read : new TextDecoder().decode(read)).toBe('<h1>Fassung 1</h1>')
+    expect(await frozen.has('i1', 2)).toBe(false)
+    expect(await frozen.read('i1', 2, index, 100)).toEqual({ reason: 'missing' })
+    expect(await frozen.read('../i1', 1, index, 100)).toEqual({ reason: 'missing' })
+  })
+
   it('kopiert ohne Stand nichts neu aus dem Arbeitsordner', async () => {
     expect(await frozenSnapshots(appData).files('i1', 2)).toEqual({ reason: 'missing' })
     expect(await frozenSnapshots(appData).files('../i1', 1)).toEqual({ reason: 'missing' })

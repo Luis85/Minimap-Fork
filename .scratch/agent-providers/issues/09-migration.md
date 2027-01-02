@@ -24,3 +24,5 @@ stage: verify
 12. Dezember 2026 · Welle 3, 22bee094. 36 gezielte Tests grün. Ausschließlich isolierte Qualifikationsprofile. Gemeinsame Prüfung folgt.
 
 13. Dezember 2026 · Welle 3 mit 22bee094, dfd3069f0, 11455bd46. [Gesamtprüfung, Fehlläufe und Nachlauf](../specs/abnahme-2026-12-13.md). `npm run check` und beide Änderungsprüfungen bestanden. Fake-Stufe in vier Gruppen, letzte Gruppe nach Inbox-Fehler wiederholt, danach 216/216. Die Probe ausschließlich mit künstlichen Profilen wiederholen. Keine produktive Umschaltung.
+
+29. Dezember 2026 · Wahl des Architekten: So nicht einschalten, weil der Speicher auch ein Register der Sessions führt. Die brauchbaren Teile gehen in [sessions/127](../../sessions/issues/127-jeder-chat-wird-einzeln-gespeichert.md) und [sessions/128](../../sessions/issues/128-chats-ziehen-nach-sqlite-um.md) auf.

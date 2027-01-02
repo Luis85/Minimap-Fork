@@ -54,6 +54,8 @@ export const viewShow = defineOperation({
     'What the human sees in Minimap right now: the open file with line and selection, the session with its status, ' +
     'the board with feature and ticket, or another page, as references, never contents. Without a window id, the ' +
     'most recently focused window of your environment. A page that shows private files of Minimap has only its kind. ' +
+    'phones, when present, says which session a paired phone shows now, and latest whether the window or a phone was ' +
+    'used last; ambiguous means both are in front of the human. ' +
     'Read files with your own tools.'
 })
 

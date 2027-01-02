@@ -1,9 +1,14 @@
 import type { SessionRecord } from '../../shared/sessions/session-record'
 
-// Wie bei den Studio-Sessions: begrenzt wird die Übersicht, niemals ein Gespräch oder die Alias-Kette.
+// Begrenzt wird die Übersicht, niemals ein Gespräch oder die Alias-Kette. Eigene Chats bleiben, bis der Nutzer sie löscht
+// (sessions/104); die Grenze gilt für gefundene fremde Sessions und beendete Shells.
 // Alte Listeneinträge bekommen beim erneuten Einlesen kein neues Abschlussdatum.
 const MAX_FINISHED = 500
 const MAX_SINGLE_TURNS = 100
+
+/** Nur gefundene Sessions und Shells. Was ohne Klick startete, ist eigen, auch wenn die Liste es zuerst nannte. */
+const isLimited = ({ kind, own, origin }: SessionRecord) =>
+  kind === 'shell' || (kind === 'terminal' && own === false && !origin.automatic)
 
 const time = (row: SessionRecord) => (row.holder === 'external' ? row.createdAt : row.updatedAt)
 function finished(rows: Iterable<SessionRecord>) {
@@ -16,13 +21,13 @@ function finished(rows: Iterable<SessionRecord>) {
 export function excessSessions(rows: Iterable<SessionRecord>) {
   const ordered = finished(rows)
   return [
-    ...ordered.filter((row) => !row.origin.singleTurn).slice(MAX_FINISHED),
+    ...ordered.filter((row) => !row.origin.singleTurn && isLimited(row)).slice(MAX_FINISHED),
     ...ordered.filter((row) => row.origin.singleTurn).slice(MAX_SINGLE_TURNS)
   ]
 }
 
 export function retentionFloor(rows: Iterable<SessionRecord>) {
-  const oldest = finished(rows).filter((row) => !row.origin.singleTurn)[MAX_FINISHED - 1]
+  const oldest = finished(rows).filter((row) => !row.origin.singleTurn && isLimited(row))[MAX_FINISHED - 1]
   return oldest ? time(oldest) : -1
 }
 

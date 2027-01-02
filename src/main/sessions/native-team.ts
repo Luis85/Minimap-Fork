@@ -108,7 +108,7 @@ export function createNativeTeam(sessions: NativeSessions) {
     )
     if ('reason' in result) {
       if (child.entry.parentLink) child.entry.parentLink.failure = result.reason
-      sessions.saveLinks()
+      sessions.saveLinks(child.entry)
       return result
     }
     return { value: sessionId }

@@ -42,6 +42,12 @@ describe('report: Form und Fachregeln', () => {
     expect(frame.report).toMatchObject({ rechecked: content.rechecked, ticket: content.ticket })
   })
 
+  it('liest Übersichten ohne einen Befund und zeigt sie im Rahmen (remote-control/143)', () => {
+    const { content } = report.overview
+    expect(open(report.overview)).toMatchObject({ state: 'published', title: content.title })
+    expect(quickFrameOf(content)!.report).toMatchObject({ tables: content.tables, findings: [] })
+  })
+
   it.each(report.invalid.map((row) => [row.name, row] as const))('weist ab: %s', (_name, row) => {
     const refused = readCreateRequest({ requestKey: 'k1', content: row.content })
     expect(refused).toEqual({ reason: 'invalid_input', path: row.path, rule: row.rule })

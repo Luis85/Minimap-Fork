@@ -26,6 +26,7 @@ export const GRANT_JOURNAL_VERSION = 1
 /**
  * Auf welchem Weg es dazu kam, eine geschlossene Menge:
  * - `window-card`: die Karte der Anfrage im Fenster; `window-list`: „Beenden“ und „Alle beenden“ dort.
+ * - `phone`: die Anfrage auf einem gekoppelten Gerät, das Freigaben erteilen darf (checks/14).
  * - `settings`: „Vorab erteilt“ der Einstellungen, auch jede andere Änderung an `agentApiAccess` durch Minimap.
  * - `cli-create`, `cli-grant`, `cli-revoke`: `minimap token` am Terminal; `window-token`: die Client-Tokens im Fenster.
  * - `terminal`: die Rückfrage im Terminal von `minimap serve` (agenten-zugriff/46).
@@ -43,6 +44,7 @@ export const GRANT_JOURNAL_VERSION = 1
 const GRANT_WAYS = [
   'window-card',
   'window-list',
+  'phone',
   'settings',
   'cli-create',
   'cli-grant',

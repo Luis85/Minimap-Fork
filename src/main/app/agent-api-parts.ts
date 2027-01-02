@@ -14,6 +14,7 @@ import {
   probeOperations,
   createAgentApiGate,
   minimapMcpServer,
+  withHumanOnlyLog,
   type AccessRegister,
   type AgentApiGate,
   type AgentApiHandlerParts,
@@ -23,13 +24,18 @@ import {
   type StreamElement
 } from '../agent-api'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
+import type { MainThreadWatch } from '../diagnostics'
 import type { Disposable } from '../ports/disposable'
+import type { Logger } from '../ports/logger'
 import type { Settings } from '../settings'
 
 /** Erkennt niemanden: bis die Tokens da sind (Ticket 15), bekommt jeder Aufruf `no-caller`. */
 export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
 
 interface AgentApiWiring {
+  /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
+  during?: MainThreadWatch['during'] | undefined
+  log?: Pick<Logger, 'warn'> | undefined
   sessionReaders?: AgentApiHandlerParts['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
@@ -54,6 +60,8 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Die nativen Chats, damit einer sich selbst benennen kann (remote-control/127). */
+  chats: AgentApiHandlerParts['chats']
   /** Die Ereignisse für `events.subscribe` (agenten-zugriff/42). */
   events: AgentApiHandlerParts['events']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
@@ -62,6 +70,9 @@ interface AgentApiWiring {
   services: AgentApiHandlerParts['services']
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
   ticketCopies?: AgentApiHandlerParts['ticketCopies']
+  feedback?: AgentApiHandlerParts['feedback']
+  projectChecks?: AgentApiHandlerParts['projectChecks']
+  pullTickets?: AgentApiHandlerParts['pullTickets']
   /** Der Ordner des Boards einer Umgebung, für `view.show` und `view.capture` (agenten-zugriff/65). */
   boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
@@ -178,7 +189,7 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
-  const gate: AgentApiGate = createAgentApiGate({
+  const plain: AgentApiGate = createAgentApiGate({
     deviceJournal: parts.deviceJournal,
     devices: parts.paired,
     operations: KERNEL_OPERATIONS,
@@ -193,22 +204,28 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       shownFiles: parts.shownFiles,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      chats: parts.chats,
       events: parts.events,
       core: parts.core,
       services: parts.services,
       ticketCopies: parts.ticketCopies,
+      feedback: parts.feedback,
+      projectChecks: parts.projectChecks,
+      pullTickets: parts.pullTickets,
       boardRoot: parts.boardRoot,
       grants: parts.grants,
       deviceJournal: parts.deviceJournal,
-      catalog: { available: (caller) => gate.available(caller) },
+      catalog: { available: (caller) => plain.available(caller) },
       ...parts.deciding,
       ...parts.show
     }),
     access: parts.access,
     contributed: parts.operations,
+    during: parts.during,
     environmentOpen: parts.environmentOpen,
     isOpen: parts.isOpen
   })
+  const gate = withHumanOnlyLog(plain, parts.log)
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,
     settings: parts.settings,

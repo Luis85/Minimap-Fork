@@ -68,11 +68,15 @@ const catalogEvent = v.pipe(
 const startEvent = v.pipe(
   v.strictObject({
     ...eventFields,
+    /** Weitere Ereignisse, auf die derselbe Auslöser mit demselben Filter hört (checks/05). */
+    also: v.optional(v.pipe(v.array(v.picklist(coreEventNames)), v.minLength(1), v.maxLength(10))),
+    /** Der Lauf prüft genau den Commit des Ereignisses, in einem eigenen Worktree; nur an Pull Requests. */
+    pullCommit: v.optional(v.literal(true)),
     inputs: v.optional(
       v.pipe(v.record(fieldName, v.pipe(v.string(), v.regex(PAYLOAD_KEY))), v.maxEntries(PAYLOAD_FIELDS))
     )
   }),
-  v.check((value) => fitsWhere(value.event, value.where))
+  v.check(({ event, also = [], where }) => [event, ...also].every((name) => fitsWhere(name, where)))
 )
 export const triggerSchema = v.variant('kind', [
   ...events,

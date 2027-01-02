@@ -25,7 +25,7 @@ Der Kern der operativen Arbeit mit Minimap. Was dazugehört und welche Version g
 
 ## Inkremente
 
-In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
+Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. D, A, B und Ticket 03 aus C bilden Version 1.1. Sie ist noch nicht verteilt, und zusammen brauchen die laufenden Sessions nur einmal einen neuen Startprompt.
 
 | | Inkrement | Nutzen | Tickets | Wartet auf |
 | --- | --- | --- | --- | --- |
@@ -36,8 +36,18 @@ In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern die
 | E | Pull-Request-Skills im frischen Klon | 14 Skills laufen ohne `npm install`. | 07 | nichts |
 | F | Prüfbefehle aus dem Projekt | Schneiden, Bauen und Belegen funktionieren auch in einem anderen Projekt. | 08 | nichts |
 | G | Projekt-Kit im eigenen Repository | Wir benutzen selbst, was wir ausliefern. | 09 | nichts |
+| K | Dashboard für den Nutzer | Der Nutzer sieht den Stand des Teams und kann jeden Auftrag nachvollziehen, ohne eine Session zu fragen. | 21 | nichts |
+| L | Solution Architekt und Integration Manager | Zwei neue Agenten des Hauptprojekts finden ihren Platz im Team, ohne doppelte Zuständigkeit. | 23 | nichts; ihre Skills kommen mit #406 und #396 |
+| S | Work Backlog Factory entwerfen | Am lokalen Auftrag lassen sich Auswahl, Ausführung und Prüfung vor dem Bau nachvollziehen. | [36](issues/36-work-backlog-factory-entwerfen.md) | Entwurf ohne laufendes Team |
 
-Das Release von Minimap geht vor. Keines der Inkremente ändert `src/`.
+Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; E bis G nach dem ersten Release. Das Release von Minimap geht vor: Bis dahin binden die Inkremente Codex 1 und 2 nicht (Product Manager, 28.12.2026). Keines der Inkremente ändert `src/`.
+
+## Pläne
+
+- [Vom Konto bis zur laufenden Factory](specs/work-backlog-factory-reise.md): eine Main-Factory ohne Worker, zwei Subfactories in der Cloud, von der Idee bis zum gemergten PR. Wichtigstes Produktziel des Nutzers vom 01.01.2027; Tickets 37 bis 46.
+- [Work Backlog Factory](specs/work-backlog-factory.md) beschreibt den Betrieb vom Wunsch bis zur lokalen Abnahme. [Konfiguration](specs/work-backlog-factory-konfiguration.md), [Ablauf](specs/work-backlog-factory-ablauf.md) und [Software-Design](specs/work-backlog-factory-architektur.md) ergänzen die Pläne für Einrichtung und Kanal.
+- [Factory am Backlog](specs/factory-am-backlog.md): Delivery System vom Handy aus einrichten, beobachten, pausieren und ändern. Entscheidungen F1 bis F5 getroffen; Tickets 12 bis 19, dazu 05.
+- [Kanal in der Inbox](specs/kanal-in-der-inbox.md): der Kanal je Factory in Minimaps Inbox, einstellbar, für Sessions außerhalb weiter über Git. Entscheidung K1 getroffen; Tickets 25 bis 30.
 
 ## Noch nicht umsetzbar
 
@@ -59,11 +69,15 @@ Geprüft am 28. Dezember 2026. Diese Tickets bleiben, wo sie sind (D5).
 | Fehlende und geänderte Skills erkennen | [session-templates/12](../session-templates/issues/12-warnung-bei-fehlendem-skill.md), [workflows/47](../workflows/issues/47-skill-bezug-in-beide-richtungen.md) | offen, Teil der App. |
 | Wertstrom | [workflows/62](../workflows/issues/62-wertstrom.md) | gebaut; es fehlt ein Lauf mit echten Agenten. |
 | Lehren aus Retros | [infrastructure](../infrastructure/spec.md) 31 bis 38 | alle in der Prüfspalte, warten auf Abnahme. |
+| Nachrichten zwischen Agenten | [agent-inbox](../agent-inbox/spec.md) und im Hauptprojekt #388 „Öffentliche Nachrichten über Git im Projekt“ | laut Delivery Manager fast derselbe Gedanke wie der Kanal. Noch nicht abgeglichen, siehe 11. |
 | Wirkung messen | [harness-evaluation](../harness-evaluation/spec.md) 01, 02 | später. |
+
+Aus der Übergabe des Delivery Managers (Branch `koordination`, `uebergabe/delivery-system/`): Zu viele Nachrichten steckt in B, Zusagen des Nutzers und der ungeprüfte Aufbau eines Teams in C, die fehlende Version in A, die Bindung an dieses Repository in F, vier Orte für Regeln in 11.
 
 Aus dem Improvement Backlog des laufenden Teams (Branch `koordination`): Nr. 8 steckt in C, Nr. 14 und 16 in D. Nr. 4 und 6 sind Tagesbetrieb und bleiben beim Delivery Manager.
 
 ## Bewusst nicht eingeplant
 
+- **Gekreuzte Nachrichten:** Dreimal antworteten zwei Rollen gleichzeitig verschieden. Eine Lösung ist nicht erkennbar; nach B sehen wir, ob es mit weniger Nachrichten seltener wird.
 - **Rollen-Kennung ändern:** Der Name einer Rolle lässt sich ändern, ihre Kennung nicht. Das störte einmal und kostet seither nichts.
 - **Lesezeichen sparen:** Jedes Lesen im Kanal erzeugt einen Commit. Das sieht unruhig aus, eine Last ist nicht belegt.

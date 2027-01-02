@@ -31,12 +31,16 @@ interface RootState {
 async function rootState(root: string): Promise<RootState> {
   try {
     const real = await realpath(root)
-    const info = await stat(real)
-    return { key: `${info.dev}:${info.ino}:${real}`, real, isFile: !info.isDirectory() }
+    const info = await stat(real, { bigint: true })
+    // Mit der Entstehungszeit: ext4 gibt einem Ordner, der gleich nach dem Löschen neu entsteht, dieselbe Nummer.
+    return { key: `${info.dev}:${info.ino}:${info.birthtimeNs}:${real}`, real, isFile: !info.isDirectory() }
   } catch {
     return { key: 'missing', isFile: false }
   }
 }
+
+/** Ein Pfad mit `.`, `..`, doppeltem oder letztem Trennzeichen; den löst erst `relative` auf. */
+const unclear = sep === '/' ? /\/(?:\.{0,2}(?:\/|$))/ : /[\\/](?:\.{0,2}(?:[\\/]|$))/
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
@@ -57,6 +61,7 @@ export function chokidarFileWatcher({
 }: { checkMs?: number; platform?: PlatformId } = {}): FileWatcher {
   return {
     watch(root, rule, on) {
+      const inside = root.endsWith(sep) ? root : root + sep
       let closed = false
       let readySent = false
       let state: RootState | undefined
@@ -73,6 +78,8 @@ export function chokidarFileWatcher({
       }
       /** Der Pfad ab der Wurzel in Teilen; `[]` ist die Wurzel, `undefined` liegt außerhalb. */
       const partsOf = (path: string): string[] | undefined => {
+        // Der häufige Fall ohne `relative`: Beim ersten Lesen fragt chokidar für jede Datei (remote-control/350).
+        if (path.startsWith(inside) && !unclear.test(path)) return path.slice(inside.length).split(sep)
         const rel = relative(root, path)
         if (rel === '') return []
         if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined

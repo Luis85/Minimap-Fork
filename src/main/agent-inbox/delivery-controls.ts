@@ -7,13 +7,15 @@ import type {
 import { controlChanges } from './chain-controls'
 import { bundleOf } from './delivery-bundles'
 import { controlledDelivery } from './delivery-policy'
-import type { DeliveryJournal } from './delivery-journal'
+import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
+import type { DeliveryStarts } from './delivery-starts'
 import type { ActiveTurn, Stop } from './delivery-turn'
 type Command = Promise<DeliveryCommandResult>
 type Controls = {
   journal: DeliveryJournal
   active: ReadonlyMap<string, ActiveTurn>
   threads(): ReadonlySet<string>
+  starts?: DeliveryStarts | undefined
   now(): number
   serial(job: () => Command): Command
   markUncertain(active: ActiveTurn): void
@@ -23,7 +25,7 @@ const inChain = ({ row, members }: ActiveTurn, chain: string) =>
   [row, ...members].some(({ correlationId }) => correlationId === chain)
 
 export function createDeliveryControls(parts: Controls) {
-  const { journal, active: turns, threads, now, serial, markUncertain, saveChanges } = parts
+  const { journal, active: turns, threads, starts, now, serial, markUncertain, saveChanges } = parts
   function abort(turn: ActiveTurn, cause: Stop): void {
     turn.stop ??= cause
     turn.controller.abort()
@@ -68,6 +70,15 @@ export function createDeliveryControls(parts: Controls) {
     })
   }
 
+  /**
+   * Der Auftrag nach der Aktion. Wartet er nur ohne Fenster auf den Nutzer (`./delivery-starts.ts`), bleibt er beim
+   * Starten, wie er ist: Der Tipp ist keine Freigabe, die später oder in der App noch gälte, und hebt kein Limit auf.
+   */
+  function controlled(row: DeliveryRecord, action: DeliveryControl['action']): DeliveryRecord | undefined {
+    if (action === 'run' && starts?.holds(row, journal.deliveries.values())) return row
+    return controlledDelivery(row, action, now())
+  }
+
   function control({ id, action }: DeliveryControl): Promise<DeliveryCommandResult> {
     if (action === 'stop') return stop(id)
     return serial(async () => {
@@ -76,8 +87,9 @@ export function createDeliveryControls(parts: Controls) {
       if (!journal.available) return { reason: 'unavailable' }
       // Ein Bündel lief als ein Turn, darum gilt die Aktion allen seinen Nachrichten.
       const rows = bundleOf(row, journal.deliveries.values())
-      const deliveries = rows.flatMap((entry) => controlledDelivery(entry, action, now()) ?? [])
+      const deliveries = rows.flatMap((entry) => controlled(entry, action) ?? [])
       if (deliveries.length !== rows.length) return { reason: 'invalid-transition' }
+      if (action !== 'cancel') starts?.tapped(rows)
       return saveChanges({ deliveries })
     })
   }

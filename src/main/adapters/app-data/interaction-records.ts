@@ -5,14 +5,16 @@
  * { format: 2, fileLosses?: [ms], environments: { <Umgebung>: {
  *     interactions: { <interactionId>: {
  *       revisions: [{ interaction, view, savedAt }], versions: [Fassung], outbox: [Auftrag] } },
- *     quarantine: [{ kind, key, at, data }] } } }
+ *     quarantine: [{ kind, key, at, data }],
+ *     gone: [{ id, sessionId, purpose, savedAt }] } } }
  * ```
  *
  * Format 1 (vor Ticket 17) hatte keine `versions`: Die Historie entsteht dann aus den gemerkten Ständen,
  * eine Fassung je Version in der Folge der Stände. Geschrieben wird immer Format 2. Eine unlesbare Fassung
  * kommt als `revision` in die Quarantäne; die übrigen bleiben, die gezeigte ergänzt der gültige Stand.
  *
- * Eine erledigte Interaktion fällt nach der Frist des Ports weg (`settledLongAgo`).
+ * Eine Interaktion fällt nach der Frist des Ports weg (`outlived`). Solange es ihre Session gibt, bleibt unter `gone`
+ * ein Rest ohne Inhalt (remote-control/256).
  *
  * Jeder Stand und jeder Auftrag wird einzeln geprüft. Was nicht passt, kommt
  * mit seinen Daten in die Quarantäne der Umgebung und gilt als benannter
@@ -21,8 +23,14 @@
  */
 import * as v from 'valibot'
 import { readCheckpointView, readStoredInteraction } from '../../../shared/interactions/checkpoint'
-import { counterSchema, interactionEventIdSchema, interactionIdSchema } from '../../../shared/interactions/ids'
+import {
+  counterSchema,
+  interactionEventIdSchema,
+  interactionIdSchema,
+  type InteractionId
+} from '../../../shared/interactions/ids'
 import type { Interaction } from '../../../shared/interactions/interaction'
+import { PURPOSES } from '../../../shared/interactions/purposes'
 import { isRecord } from '../../../shared/util/as-object'
 import {
   boundedVersions,
@@ -31,9 +39,11 @@ import {
   type StoredVersion
 } from '../../../shared/interactions/versions'
 import {
-  settledLongAgo,
+  outlived,
   type DeliveryJob,
+  type GonePage,
   type Loss,
+  type PageKeeping,
   type PendingDelivery,
   type Restored
 } from '../../ports/interaction-store'
@@ -45,6 +55,8 @@ const MAX_REVISIONS = 3
 /** So viele isolierte Einträge je Umgebung und Verluste der ganzen Datei bleiben; ältere fallen weg. */
 const MAX_QUARANTINE = 100
 const MAX_FILE_LOSSES = 20
+/** So viele Reste entfernter Interaktionen bleiben je Umgebung; die ältesten fallen weg. */
+const MAX_GONE = 500
 
 const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 export const recipientSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
@@ -67,6 +79,13 @@ const quarantinedSchema = v.strictObject({
   key: v.pipe(v.string(), v.maxLength(64)),
   at: time,
   data: v.optional(v.unknown())
+})
+
+const goneSchema = v.strictObject({
+  id: interactionIdSchema,
+  sessionId: v.pipe(v.string(), v.nonEmpty()),
+  purpose: v.picklist(PURPOSES),
+  savedAt: v.array(time)
 })
 
 const revisionFrame = v.strictObject({ interaction: v.unknown(), view: v.unknown(), savedAt: time })
@@ -94,6 +113,10 @@ export interface StoredRecord {
 export interface EnvironmentState {
   records: Map<string, StoredRecord>
   quarantine: Quarantined[]
+  /** Reste, die in der Datei stehen oder mit dem nächsten Schreiben hineinkommen. */
+  gone: GonePage[]
+  /** Was in der Datei noch steht, dessen Frist aber um ist; `writeEnvironment` lässt es weg. */
+  outlived: InteractionId[]
 }
 
 export interface StoreDocument {
@@ -182,14 +205,34 @@ function historyOf(
 }
 
 /** Die gültigen Einträge einer Umgebung (nur ein eigener Schlüssel); was nicht passt, steht danach in `quarantine`. */
-export function readEnvironment(document: StoreDocument, environment: string, at: number): EnvironmentState {
+export function readEnvironment(
+  document: StoreDocument,
+  environment: string,
+  at: number,
+  keeping: PageKeeping
+): EnvironmentState {
   const raw = Object.hasOwn(document.environments, environment) ? document.environments[environment] : undefined
-  const state = readEntry(raw, at)
+  const state = readEntry(raw, at, keeping)
   if (document.stray === undefined) return state
   return { ...state, quarantine: [...state.quarantine, { kind: 'file', key: '', at, data: document.stray }] }
 }
 
-function readEntry(raw: unknown, at: number): EnvironmentState {
+/** Der Rest einer Interaktion für den Verlauf ihrer Session. */
+const remainsOf = ({ interaction }: Restored, versions: readonly StoredVersion[]): GonePage => ({
+  id: interaction.id,
+  sessionId: interaction.owner.sessionId,
+  purpose: interaction.purpose,
+  savedAt: versions.filter(({ restoredFrom }) => restoredFrom === undefined).map(({ savedAt }) => savedAt)
+})
+
+/** Die gespeicherten Reste, solange es ihre Session gibt; ein ungültiger fällt weg. */
+function readGone(raw: unknown, { lives }: PageKeeping): GonePage[] {
+  const list = v.safeParse(listSchema, raw)
+  if (!list.success) return []
+  return list.output.filter((item): item is GonePage => v.is(goneSchema, item)).filter((one) => lives(one.sessionId))
+}
+
+function readEntry(raw: unknown, at: number, keeping: PageKeeping): EnvironmentState {
   const entry = isRecord(raw) ? raw : {}
   const kept = v.safeParse(listSchema, entry['quarantine'])
   const quarantine: Quarantined[] = kept.success
@@ -198,17 +241,26 @@ function readEntry(raw: unknown, at: number): EnvironmentState {
   // Ein Eintrag, der kein Objekt ist, wird beim nächsten Schreiben ersetzt: Seine Daten bleiben in der Quarantäne.
   if (raw !== undefined && !isRecord(raw)) quarantine.push({ kind: 'interaction', key: '', at, data: raw })
   const records = new Map<string, StoredRecord>()
+  const gone = readGone(entry['gone'], keeping)
+  const over: InteractionId[] = []
+  const rule = { ...keeping, retention: keeping.retention() }
   const interactions = entry['interactions']
   if (interactions !== undefined && !isRecord(interactions))
     quarantine.push({ kind: 'interaction', key: '', at, data: interactions })
   for (const [key, value] of Object.entries(isRecord(interactions) ? interactions : {})) {
     const { record, lost } = readRecord(key, value, at)
     quarantine.push(...lost)
-    // Eine längst erledigte Interaktion fehlt beim Lesen und damit im nächsten Schreiben.
+    // Ist die Frist um, fehlt sie beim Lesen und damit im nächsten Schreiben.
     const latest = record?.revisions.at(-1)
-    if (record && latest && !settledLongAgo(latest, record.outbox, at)) records.set(key, record)
+    if (!record || !latest) continue
+    if (!outlived(latest, record.outbox, at, rule)) {
+      records.set(key, record)
+      continue
+    }
+    over.push(latest.interaction.id)
+    if (keeping.lives(latest.interaction.owner.sessionId)) gone.push(remainsOf(latest, record.versions))
   }
-  return { records, quarantine }
+  return { records, quarantine, gone, outlived: over }
 }
 
 /** Die Einträge einer Umgebung zum Schreiben. */
@@ -219,7 +271,11 @@ export function writeEnvironment(state: EnvironmentState): Record<string, unknow
       { revisions: record.revisions.slice(-MAX_REVISIONS), versions: record.versions, outbox: record.outbox }
     ])
   )
-  return { interactions, quarantine: state.quarantine.slice(-MAX_QUARANTINE) }
+  return {
+    interactions,
+    quarantine: state.quarantine.slice(-MAX_QUARANTINE),
+    ...(state.gone.length > 0 && { gone: state.gone.slice(-MAX_GONE) })
+  }
 }
 
 export const boundedFileLosses = (losses: number[]): number[] => losses.slice(-MAX_FILE_LOSSES)

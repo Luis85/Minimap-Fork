@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, vi, onTestFinished } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { SHARED_FILES } from '@src/main/ports/app-data'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { storeOf } from '@src/main/ports/app-data-stores'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -98,7 +99,11 @@ it.each(['epic-sessions.json', 'session-register.json'])(
 )
 
 it('sperrt jede Datei, die App und Autopilot ohne Fenster zugleich ändern', () => {
-  expect(SHARED_FILES.toSorted()).toEqual([
+  expect(
+    Object.values(APP_FILES)
+      .filter((file) => storeOf(file).shared)
+      .toSorted()
+  ).toEqual([
     'autopilot-run-counts.json',
     'autopilot-runs.json',
     'autopilot.json',

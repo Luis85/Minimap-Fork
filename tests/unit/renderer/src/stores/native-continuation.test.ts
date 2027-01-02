@@ -1,69 +1,33 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
-import { parse } from 'valibot'
-import { useFakeApi } from '../../../api-module'
-import { createFakeApi, type FakeApi } from '../../../fake-api'
-import { session } from '@tests/unit/builders'
+import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import type { FakeApi } from '../../../fake-api'
+import { deferred } from '@tests/support/deferred'
 import { contract } from '@src/shared/contract'
-import type { SessionId } from '@src/shared/brands'
-import { conversation } from '@src/shared/contract/native'
-import type { Continuation } from '@src/shared/work-contexts/continuations'
+import {
+  answerSecondChat,
+  continuationFixture,
+  delayedContinuations,
+  basis,
+  bound,
+  chat,
+  contextId,
+  opened,
+  pendingLocalDeletion,
+  prepared,
+  request,
+  source
+} from './native-continuation.testutil'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useNativeContinuationStore } from '@src/renderer/src/stores/native-continuation'
-import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
+import { useWorkContextDeletionStore } from '@src/renderer/src/stores/work-context-deletion'
+import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 
-const opened = '0b2bcfa8-161a-4896-ae95-df56a14b722f' as SessionId
-const source = '0b2bcfa8-161a-4896-ae95-df56a14b7200'
-const contextId = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
-const derivationId = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f12'
-const chat = session({ id: opened, kind: 'native', providerId: 'codex', status: 'free', cwd: '/umgebung' })
-const basis = { contextId, revision: 2, sections: ['goal'], digest: '0123456789abcdef' }
-const bound: Continuation = {
-  session: opened,
-  source,
-  contextId,
-  derivationId,
-  digest: '0123456789abcdef',
-  text: 'Weiter',
-  created: 1
-}
-
+let fixture: ReturnType<typeof continuationFixture>
 let api: FakeApi
-let list: Continuation[]
 beforeEach(() => {
-  api = useFakeApi(createFakeApi({ host: { id: 'linux' } }))
-  setActivePinia(createPinia())
-  list = []
-  api.answer(contract.native.folders, () => ({ value: [{ key: 'f1', path: '/umgebung', busy: false }] }))
-  api.answer(contract.native.open, () => ({
-    value: parse(conversation, {
-      snapshot: {
-        phase: 'free',
-        sessionId: opened,
-        providerId: 'codex',
-        accountId: 'one',
-        threadId: opened,
-        sequence: 0,
-        lastRun: null
-      },
-      history: []
-    })
-  }))
-  api.answer(contract.native.overview, () => ({ revision: 1, sessions: [chat] }))
-  api.answer(contract.workContexts.sessions, () => ({ value: { links: [], uses: [] } }))
-  api.answer(contract.workContexts.attachSession, () => ({ value: true }))
-  api.answer(contract.workContextContinuations.list, () => ({ value: list }))
-  api.answer(contract.workContextContinuations.bind, () => {
-    list = [bound]
-    return { value: true }
-  })
+  fixture = continuationFixture()
+  api = fixture.api
 })
-
-function prepared() {
-  const shown = vi.spyOn(useRightSidebarStore(), 'showSession').mockResolvedValue()
-  return { store: useNativeContinuationStore(), shown }
-}
-const request = { source, instance: 'codex', cwd: '/umgebung', text: 'Weiter', context: { id: contextId, basis } }
 
 describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
   it('öffnet einen Chat ohne Auftrag, macht den Stand zum Schreibziel ohne Anhang und bindet den Text', async () => {
@@ -110,10 +74,10 @@ describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
   })
 
   it('liest nach einem Versandversuch Ausgang oder Sperre neu', async () => {
-    list = [bound]
+    fixture.saved.list = [bound]
     const { store } = prepared()
     await store.load()
-    list = [{ ...bound, blocked: 'revoked' }]
+    fixture.saved.list = [{ ...bound, blocked: 'revoked' }]
     expect(await store.after(opened, () => Promise.resolve({ reason: 'wrong-request' }))).toEqual({
       reason: 'wrong-request'
     })
@@ -126,13 +90,13 @@ describe('Fortsetzung in einem neuen Chat (Ticket 70)', () => {
   })
 
   it('hält nach ungewisser Übermittlung den nächsten Auftrag an, bis neu geprüft oder entfernt ist', async () => {
-    list = [{ ...bound, outcome: 'unclear' }]
+    fixture.saved.list = [{ ...bound, outcome: 'unclear' }]
     const { store } = prepared()
     await store.load()
     const send = vi.fn()
     expect(await store.after(opened, send)).toEqual({ reason: 'wrong-request' })
     expect(send).not.toHaveBeenCalled()
-    list = [{ ...bound, outcome: 'sent' }]
+    fixture.saved.list = [{ ...bound, outcome: 'sent' }]
     await store.load()
     send.mockResolvedValue({ value: true })
     expect(await store.after(opened, send)).toEqual({ value: true })
@@ -145,10 +109,263 @@ describe('Beobachten der Übergaben (Ticket 70)', () => {
     store.follow()
     const lists = () => vi.mocked(api.workContextContinuations.list).mock.calls.length
     await vi.waitFor(() => expect(lists()).toBe(1))
-    list = [bound]
+    fixture.saved.list = [bound]
     api.emit('workContextContinuations.changed', { session: opened, at: 1 })
     await vi.waitFor(() => expect(store.of(opened)).toEqual(bound))
     api.emit('workContexts.sessionsChanged', { at: 1 })
     await vi.waitFor(() => expect(lists()).toBe(3))
   })
+})
+
+it.each(['bestätigt', 'abgebrochen', 'abgelehnt'])(
+  'beachtet beim Nachlesen der Übergabe den Ausgang des lokalen Löschens · %s (122)',
+  async (action) => {
+    const store = useNativeContinuationStore()
+    const deletion = useWorkContextDeletionStore()
+    const removed = action === 'bestätigt'
+    const { material, old } = pendingLocalDeletion(api, removed)
+    fixture.saved.list = [bound]
+    await store.load()
+    await deletion.ask(contextId)
+    const reading = store.material(contextId)
+    if (action === 'abgebrochen') deletion.cancel()
+    else expect(await deletion.confirm(material.title)).toBe(removed)
+    old.resolve({ value: material })
+    expect(await reading).toEqual(removed ? undefined : material)
+    expect(store.of(opened)).toEqual(removed ? undefined : bound)
+    expect(api.workContextContinuations.material).toHaveBeenCalledTimes(1)
+    expect(api.native.start).not.toHaveBeenCalled()
+  }
+)
+
+it.each(['eigener Stand', 'anderer Stand'])(
+  'prüft die Bindung vor dem Schließen des Dialogs erneut · gelöscht wurde der %s (122)',
+  async (lost) => {
+    const { wrapper, store, shown, text, other, expectRetained, removeAndRelease } =
+      await fixture.submittedDialog('Bindung')
+    const deleted = lost === 'eigener Stand' ? contextId : other
+    await removeAndRelease(deleted)
+    if (deleted === contextId) {
+      expectRetained()
+      expect(wrapper.get('button.open').attributes('disabled')).toBeDefined()
+      await wrapper.get('select.work-context').setValue(other)
+      await flushPromises()
+      expect(wrapper.get('textarea').element.value).toBe(text)
+      expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(1)
+      await wrapper.get('button.open').trigger('click')
+      await flushPromises()
+      expect(api.workContexts.attachSession).toHaveBeenLastCalledWith({
+        session: opened,
+        contextId: other,
+        origin: true
+      })
+      expect(useWorkContextSessionsStore().composer(opened)).toMatchObject({ kind: 'link', link: { contextId: other } })
+    }
+    expect(store.of(opened)?.text).toBe(text)
+    expect(store.of(opened)?.contextId).toBe(deleted === contextId ? other : contextId)
+    expect(api.native.open).toHaveBeenCalledTimes(1)
+    expect(api.native.start).not.toHaveBeenCalled()
+    expect(shown).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  }
+)
+
+it('ersetzt den Quellchat nach einer Löschung während der Übersicht nicht (122)', async () => {
+  const { wrapper, store, text, expectRetained, removeAndRelease } = await fixture.submittedDialog('Übersicht')
+  expect(api.native.overview).toHaveBeenCalledTimes(1)
+  expect(store.of(opened)?.text).toBe(text)
+  await removeAndRelease(contextId)
+  expect(store.of(opened)).toBeUndefined()
+  expectRetained()
+  expect(wrapper.get('button.open').attributes('disabled')).toBeDefined()
+  expect(api.native.start).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it.each(['anderes Ziel', 'ohne Ziel', 'Lesefehler'])(
+  'bindet nach Verlust des Stands nur an das nachgelesene neue Ziel · %s (122)',
+  async (change) => {
+    const { wrapper, store, other, setTarget, expectRetained, removeAndRelease } =
+      await fixture.submittedDialog('Bindung')
+    await removeAndRelease(contextId)
+    await wrapper.get('select.work-context').setValue(other)
+    await flushPromises()
+    const attached = deferred<{ value: true }>()
+    api.answer(contract.workContexts.attachSession, ({ contextId }) => {
+      setTarget(contextId)
+      return attached.promise
+    })
+    await wrapper.get('button.open').trigger('click')
+    expect(api.workContexts.attachSession).toHaveBeenLastCalledWith({ session: opened, contextId: other, origin: true })
+    if (change === 'anderes Ziel') setTarget(crypto.randomUUID())
+    if (change === 'ohne Ziel') setTarget()
+    if (change === 'Lesefehler') api.answer(contract.workContexts.sessions, () => ({ reason: 'storage' }))
+    attached.resolve({ value: true })
+    await flushPromises()
+    expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(1)
+    expect(store.of(opened)).toBeUndefined()
+    expectRetained()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Übergabe nicht gebunden')
+    expect(api.native.start).not.toHaveBeenCalled()
+    wrapper.unmount()
+  }
+)
+
+it('vertraut einer erfolgreichen Bindungsantwort ohne noch vorhandene Übergabe nicht (122)', async () => {
+  const { store, shown } = prepared()
+  api.answer(contract.workContextContinuations.list, () => ({ value: [] }))
+  expect(await store.open(request)).toEqual({ failure: 'bind', session: opened })
+  expect(shown).not.toHaveBeenCalled()
+  expect(api.native.start).not.toHaveBeenCalled()
+})
+
+it('zeigt eine bestätigte Übergabe trotz späterem Wechsel des Schreibziels (122)', async () => {
+  const { wrapper, store, shown, text, other, setTarget, removeAndRelease } = await fixture.submittedDialog('Bindung')
+  await removeAndRelease(contextId)
+  await wrapper.get('select.work-context').setValue(other)
+  await flushPromises()
+  const answer = deferred<{ value: true }>()
+  api.answer(contract.workContextContinuations.bind, ({ id, text }) => {
+    fixture.saved.list = [{ ...bound, contextId: id, text }]
+    return answer.promise
+  })
+  await wrapper.get('button.open').trigger('click')
+  await flushPromises()
+  const sessions = useWorkContextSessionsStore()
+  expect(sessions.composer(opened)).toMatchObject({ kind: 'link', link: { contextId: other } })
+  expect(fixture.saved.list).toMatchObject([{ contextId: other, text }])
+  expect(shown).not.toHaveBeenCalled()
+
+  // Ein zweites Fenster ändert nur das Schreibziel, nachdem die Bindung bereits geschrieben ist.
+  const later = crypto.randomUUID()
+  setTarget(later)
+  await sessions.load()
+  expect(sessions.composer(opened)).toMatchObject({ kind: 'link', link: { contextId: later } })
+  answer.resolve({ value: true })
+  await flushPromises()
+
+  expect(store.of(opened)).toMatchObject({ contextId: other, text })
+  expect(sessions.composer(opened)).toMatchObject({ kind: 'link', link: { contextId: later } })
+  expect(shown).toHaveBeenCalledWith(chat)
+  expect(wrapper.emitted('close')).toHaveLength(1)
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  expect(api.workContexts.attachSession).toHaveBeenCalledTimes(2)
+  expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(2)
+  expect(api.workContextContinuations.drop).not.toHaveBeenCalled()
+  expect(api.native.start).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it.each([
+  ['älteste zuerst', true],
+  ['neueste zuerst', true],
+  ['alter Treffer', false],
+  ['selbst gelöscht', false]
+])('wartet bei mehrfach überholter Bestätigung auf die maßgebliche Liste · %s (122)', async (order, expectPresent) => {
+  const { wrapper, store, shown, text, other, release } = await fixture.submittedDialog('Bindung')
+  const previous = order === 'alter Treffer' ? [{ ...bound, text, derivationId: crypto.randomUUID() }] : []
+  const read = api.workContextContinuations.list
+  api.answer(contract.workContextContinuations.list, () => ({ value: previous }))
+  store.follow()
+  await flushPromises()
+  expect(store.items).toEqual(previous)
+
+  const delayed = () => delayedContinuations(api)
+  // Erst die Meldung der Bindung, dann ihre Antwort, dann die Meldungen aus einem zweiten Fenster.
+  const notification = delayed()
+  api.emit('workContextContinuations.changed', { session: opened, at: 1 })
+  const confirmation = delayed()
+  release()
+  await flushPromises()
+  expect(read).toHaveBeenCalledTimes(3)
+  const deletion = delayed()
+  const deleted = order === 'selbst gelöscht' ? contextId : other
+  api.emit('workContextDeletion.deleted', { id: deleted, at: 2 })
+  api.emit('workContexts.sessionsChanged', { at: 2 })
+  const latest = delayed()
+  api.emit('workContexts.sessionsChanged', { at: 3 })
+  const stale = () => {
+    notification.resolve({ value: fixture.saved.list })
+    confirmation.resolve({ value: fixture.saved.list })
+    deletion.resolve({ value: fixture.saved.list })
+  }
+  if (order !== 'neueste zuerst') stale()
+  await flushPromises()
+  expect(shown).not.toHaveBeenCalled()
+  expect(wrapper.emitted('close')).toBeUndefined()
+  if (deleted !== contextId) expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  else expect(wrapper.get('button.cancel').attributes('disabled')).toBeUndefined()
+
+  const latestItems = () => (expectPresent ? fixture.saved.list : [])
+  latest.resolve({ value: latestItems() })
+  await flushPromises()
+  if (expectPresent) {
+    expect(shown).toHaveBeenCalledWith(chat)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  } else {
+    expect(shown).not.toHaveBeenCalled()
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(wrapper.get('textarea').element.value).toBe(text)
+    expect(wrapper.get('[role="alert"]').text()).toBe('Übergabe nicht gebunden')
+  }
+  if (order === 'neueste zuerst') stale()
+  await flushPromises()
+  expect(store.items).toEqual(latestItems())
+  expect(read).toHaveBeenCalledTimes(5)
+  expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(1)
+  expect(api.native.start).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it.each(['storage', 'abgelehnt', 'ausstehend'])('meldet eine ungeprüfte Bindung · %s (122)', async (mode) => {
+  const { wrapper, store, expectRetained, release } = await fixture.submittedDialog('Bindung')
+  store.follow()
+  await flushPromises()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => void vi.useRealTimers())
+  const old = delayedContinuations(api)
+  release()
+  await flushPromises()
+  if (mode === 'storage') api.answer(contract.workContextContinuations.list, () => ({ reason: 'storage' }))
+  if (mode === 'abgelehnt') api.answer(contract.workContextContinuations.list, () => Promise.reject(new Error()))
+  if (mode === 'ausstehend') delayedContinuations(api)
+  api.emit('workContexts.sessionsChanged', { at: 2 })
+  await flushPromises()
+  if (mode === 'ausstehend') await vi.advanceTimersByTimeAsync(10_000)
+  expect(vi.getTimerCount()).toBe(0)
+  old.resolve({ value: fixture.saved.list })
+  await flushPromises()
+  if (mode !== 'ausstehend') expect(store.items).toEqual([])
+  expect(wrapper.get('[role="alert"]').text()).toBe('Bindung der Übergabe konnte nicht geprüft werden')
+  expect(wrapper.get('button.open').attributes('disabled')).toBeUndefined()
+  expectRetained()
+  expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(1)
+  expect(api.native.start).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it.each(['gelöscht', 'ungeprüft'])('öffnet bei der Wiederholung keinen zweiten Chat · %s (122)', async (state) => {
+  const { wrapper, text, release, removeAndRelease } = await fixture.submittedDialog('Bindung')
+  if (state === 'gelöscht') await removeAndRelease(contextId)
+  else {
+    api.answer(contract.workContextContinuations.list, () => ({ reason: 'storage' }))
+    release()
+    await flushPromises()
+  }
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    state === 'gelöscht' ? 'Übergabe nicht gebunden' : 'Bindung der Übergabe konnte nicht geprüft werden'
+  )
+  expect(wrapper.get('button.cancel').attributes('disabled')).toBeUndefined()
+  answerSecondChat(api)
+  await wrapper.get('select.work-context').setValue('')
+  await wrapper.get('button.open').trigger('click')
+  await flushPromises()
+  expect(api.native.open).toHaveBeenCalledTimes(1)
+  expect(wrapper.get('option[value=""]').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('button.open').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('textarea').element.value).toBe(text)
+  expect(wrapper.emitted('close')).toBeUndefined()
+  expect(api.native.start).not.toHaveBeenCalled()
+  wrapper.unmount()
 })

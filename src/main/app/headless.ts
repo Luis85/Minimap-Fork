@@ -1,8 +1,6 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotView } from '../../shared/autopilot/runs'
-import type { Connection } from '../ports/connection'
-import { streamConnectionId } from '../ports/connection'
 import type { Scope } from '../lifecycle'
 import type { Sessions } from '../sessions'
 import type { Autopilot } from '../autopilot'
@@ -19,14 +17,6 @@ export interface HeadlessRun {
   changed(view: AutopilotView): void
   ready(): void
   failed(reason: 'locked' | 'unavailable'): void
-}
-
-/**
- * Der Halter der Ticketstarts ohne Fenster: Die Reservierung einer neuen Session (`beginStart`) gehört immer einer
- * Verbindung, sonst den Fenstern. Board, Worktrees und Wächter hängen nicht daran, sondern an der Umgebung.
- */
-export function localOwner(alive: () => boolean): Connection {
-  return { id: streamConnectionId('local', 1), kind: 'local', send() {}, isClosed: () => !alive() }
 }
 
 interface HeadlessContext {

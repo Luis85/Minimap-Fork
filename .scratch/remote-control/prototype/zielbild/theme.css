@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+@source './';
+
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@src/renderer/src/assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+/*
+ * Die Farbreihen von Remote Control. Stufe 400 ist der Wert, den Nuxt UI im dunklen Design zeigt: Er kommt aus
+ * `src/renderer/src/styles/tokens.css` der App. Die übrigen Stufen sind daraus abgeleitet.
+ */
+@theme static {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --color-sky-minimap-50: #f1f5ff;
+  --color-sky-minimap-100: #e4ecff;
+  --color-sky-minimap-200: #d7e4ff;
+  --color-sky-minimap-300: #c3d6ff;
+  --color-sky-minimap-400: #b7ceff;
+  --color-sky-minimap-500: #7896ca;
+  --color-sky-minimap-600: #4f6ea6;
+  --color-sky-minimap-700: #355484;
+  --color-sky-minimap-800: #23344e;
+  --color-sky-minimap-900: #1a2331;
+  --color-sky-minimap-950: #17233a;
+  --color-slate-minimap-50: #f6f8fb;
+  --color-slate-minimap-100: #ebeff5;
+  --color-slate-minimap-200: #d5dce6;
+  --color-slate-minimap-300: #bcc6d4;
+  --color-slate-minimap-400: #a4afbf;
+  --color-slate-minimap-500: #7e899a;
+  --color-slate-minimap-600: #53647d;
+  --color-slate-minimap-700: #414c5f;
+  --color-slate-minimap-800: #2b333e;
+  --color-slate-minimap-900: #1a1f27;
+  --color-slate-minimap-950: #111419;
+  --color-amber-minimap-50: #fff7ea;
+  --color-amber-minimap-100: #fdeccf;
+  --color-amber-minimap-200: #f9dcae;
+  --color-amber-minimap-300: #f5cd92;
+  --color-amber-minimap-400: #f0bf78;
+  --color-amber-minimap-500: #d79d4b;
+  --color-amber-minimap-600: #9c764c;
+  --color-amber-minimap-700: #685437;
+  --color-amber-minimap-800: #362b1e;
+  --color-amber-minimap-900: #251f18;
+  --color-amber-minimap-950: #1b1610;
+  --color-green-minimap-50: #effbf5;
+  --color-green-minimap-100: #d8f4e6;
+  --color-green-minimap-200: #bbebd3;
+  --color-green-minimap-300: #9fe1c1;
+  --color-green-minimap-400: #83d6af;
+  --color-green-minimap-500: #5fb98f;
+  --color-green-minimap-600: #5a8872;
+  --color-green-minimap-700: #3b6450;
+  --color-green-minimap-800: #244034;
+  --color-green-minimap-900: #19291f;
+  --color-green-minimap-950: #121e17;
+  --color-blue-minimap-50: #eff4ff;
+  --color-blue-minimap-100: #dfe9ff;
+  --color-blue-minimap-200: #c9d9ff;
+  --color-blue-minimap-300: #b5cbff;
+  --color-blue-minimap-400: #a2bfff;
+  --color-blue-minimap-500: #7d9fe6;
+  --color-blue-minimap-600: #5876ad;
+  --color-blue-minimap-700: #3d5684;
+  --color-blue-minimap-800: #273a5b;
+  --color-blue-minimap-900: #1b2740;
+  --color-blue-minimap-950: #141d30;
+  --color-red-minimap-50: #fff1f1;
+  --color-red-minimap-100: #ffe0e1;
+  --color-red-minimap-200: #ffd0d2;
+  --color-red-minimap-300: #ffc4c6;
+  --color-red-minimap-400: #ffa9ac;
+  --color-red-minimap-500: #e5797d;
+  --color-red-minimap-600: #a4585b;
+  --color-red-minimap-700: #704849;
+  --color-red-minimap-800: #452a2d;
+  --color-red-minimap-900: #2b2023;
+  --color-red-minimap-950: #3a1214;
+}
+
+/* Flächen, Texte und Linien von Nuxt UI auf die Werte der App. */
+.dark {
+  color-scheme: dark;
+  --ui-radius: 0.4375rem;
+  --ui-bg: #111419;
+  --ui-bg-muted: #15191f;
+  --ui-bg-elevated: #1a1f27;
+  --ui-bg-accented: #242c36;
+  --ui-text-dimmed: #8d98a9;
+  --ui-text-muted: #a4afbf;
+  --ui-text-toned: #d0d7e2;
+  --ui-text: #ebeff5;
+  --ui-text-highlighted: #ffffff;
+  --ui-text-inverted: #17233a;
+  --ui-border: #2b333e;
+  --ui-border-muted: #2b333e;
+  --ui-border-accented: #414c5f;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ui-bg-muted);
+  color: var(--ui-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Lange Titel kürzen sich im Raster, statt die Seite zu verbreitern. */
+.grid > * {
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -8,7 +8,7 @@ it('ein Blick ohne Ergebnis heißt `silent`, auch für den nächsten Zuhörer; b
   let look: Listener | undefined
   const following = createWorktreeFollowing({
     platform: 'posix',
-    start: (_path, listener) => ((look = listener), { now: () => {}, close: () => {} }),
+    start: (_path, listener) => ((look = listener), { now: () => {}, touched: () => {}, close: () => {} }),
     rootsNow: () => {},
     rootsChanged: () => {},
     unchanged: () => {}

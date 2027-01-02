@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": {
+    "{{schluessel:Projekt Übersicht.worktrees/entwurf}}": {
+      "owner": {
+        "kind": "ticket",
+        "feature": "übersicht",
+        "number": "01"
+      },
+      "base": "main",
+      "commitsOn": "ticket/01",
+      "seen": 1796893200000,
+      "portBase": 41010
+    },
+    "{{schluessel:Projekt Übersicht.worktrees/weg}}": {
+      "owner": {
+        "kind": "none"
+      },
+      "removed": true,
+      "prepared": false
+    }
+  },
+  "{{schluessel:werkzeug}}": {
+    "{{schluessel:werkzeug.worktrees/x}}": {
+      "owner": {
+        "kind": "feature",
+        "feature": "werk"
+      },
+      "seen": 1796893200000
+    }
+  }
+}

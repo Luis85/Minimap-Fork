@@ -1,5 +1,5 @@
 import { diffPreview } from '../sessions/native-diff'
-import { runMeter } from '../sessions/native-meter'
+import { incomingTokens, runMeter } from '../sessions/native-meter'
 import { maskText } from '../util/mask-secrets'
 import * as v from 'valibot'
 import type { NativeEvent } from '../sessions/native-session'
@@ -174,7 +174,7 @@ export function nativeTurn(
     references: references.map(maskText),
     model: start?.config.model ?? '',
     profile: start?.config.profile ?? '',
-    inputTokens: usage?.inputTokens ?? null,
+    inputTokens: usage ? incomingTokens(usage) : null,
     outputTokens: usage?.outputTokens ?? null,
     steps: steps.slice(0, 150).map((step) => ({ ...step, output: step.output.slice(0, 4096) })),
     output: maskText(output).slice(0, 100000),

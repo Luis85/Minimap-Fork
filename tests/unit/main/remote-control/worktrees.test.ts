@@ -16,7 +16,7 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     const form = async () => ({ bases: ['main'], base: 'main', dirty: false, short: 'a', names }) as WorktreeForm
     const worktrees = { ...fakes.worktrees, create, form }
     const chatAllowed = vi.fn(() => true)
-    const start = { providerId: 'claude', page: sender, current: () => true }
+    const start = { providerId: 'claude', owner: sender, current: () => true }
     const needsApproval = vi.fn(async () => false)
     const again = vi.fn<PrepareAgain['run']>(async () => ({ ok: true }))
     const held = vi.fn(async () => false)
@@ -37,6 +37,18 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     expect(await trees.create(folder, start)).toEqual(expected)
     expect(create).toHaveBeenCalledWith(folder, expect.objectContaining({ base: 'main', expected }), expect.anything())
     expect(worktrees.prepare).toHaveBeenCalledOnce()
+    releaseNewSessionsOf(sender)
+  })
+
+  it.each([true, false])('checkt den Branch eines Pull Requests aus, hier schon vorhanden: %s', async (existing) => {
+    const { trees, start, create, expected, sender } = prepared()
+    const pull = { branch: 'csv', head: 'c0ffee', ...(existing && { existing }) }
+    expect(await trees.create(folder, { ...start, pull })).toEqual({ path: expected.path, branch: 'csv' })
+    expect(create).toHaveBeenCalledWith(
+      folder,
+      expect.objectContaining({ base: 'c0ffee', pullRequestBranch: 'csv', existingBranch: existing }),
+      expect.anything()
+    )
     releaseNewSessionsOf(sender)
   })
 
@@ -74,6 +86,16 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     // Vergeben: Der nächste Start bekommt wieder einen eigenen.
     await trees.create(folder, start)
     expect(create).toHaveBeenCalledTimes(2)
+    releaseNewSessionsOf(sender)
+  })
+
+  it('nimmt einen fertigen, aber unbenutzten Worktree beim nächsten Start (remote-control/296)', async () => {
+    const { trees, start, create, again, expected, sender } = prepared()
+    await trees.create(folder, start)
+    await trees.leave(folder, expected)
+    again.mockResolvedValue({ ok: false, reason: 'prepared' })
+    expect(await trees.create(folder, start)).toEqual(expected)
+    expect(create).toHaveBeenCalledOnce()
     releaseNewSessionsOf(sender)
   })
 

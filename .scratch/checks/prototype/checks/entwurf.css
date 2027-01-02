@@ -1,0 +1,134 @@
+h1 {
+  margin: 0;
+  font-size: var(--text-page);
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-l);
+}
+
+p {
+  margin: 4px 0;
+}
+
+ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  border-bottom: 1px solid var(--line);
+}
+
+.leise,
+small {
+  color: var(--muted);
+}
+
+.unten {
+  display: block;
+}
+
+.achtung {
+  color: var(--amber);
+}
+
+.zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+button.zeile {
+  cursor: pointer;
+}
+
+button.zeile:hover {
+  background: var(--hover);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zustand {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.bestanden {
+  color: var(--green);
+}
+
+.laeuft {
+  color: var(--blue);
+}
+
+.durchgefallen {
+  color: var(--red);
+}
+
+.veraltet,
+.freigabe {
+  color: var(--amber);
+}
+
+.nicht-gelaufen {
+  color: var(--muted);
+}
+
+.mehr {
+  padding: 0 8px 12px;
+}
+
+.teile {
+  margin: 0 0 8px 12px;
+}
+
+pre {
+  margin: 4px 0 10px;
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--inset);
+  color: var(--text);
+  font-size: var(--text-s);
+}
+
+figure {
+  margin: 12px 0;
+}
+
+figcaption {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+pre .neu {
+  color: var(--green);
+}
+
+pre .weg {
+  color: var(--red);
+}
+
+.knoepfe,
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

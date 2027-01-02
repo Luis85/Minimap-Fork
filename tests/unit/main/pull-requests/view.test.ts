@@ -41,7 +41,7 @@ describe('Zeile', () => {
   it('nennt Nummer, Entwurf, CI und Blocker, ohne Arbeitskopie', () => {
     const signals = { ci: 'failed', requested: false, changesRequested: false, unresolved: 0, partial: false } as const
     const pr = pull({ platform: { ...platform, signals }, blockers: ['#9'], worktree: '/home/ich/csv', updatedAt: 5 })
-    const glance = glanceOf(pr, 'kim')
+    const glance = glanceOf(pr, [], config)
     expect(glance).toEqual({
       id: 'csv',
       number: 12,
@@ -49,10 +49,11 @@ describe('Zeile', () => {
       title: 'CSV',
       stage: 'ideation',
       draft: true,
-      mine: true,
       review: false,
       blocked: true,
       blockers: ['#9'],
+      branch: 'csv',
+      base: 'main',
       ci: 'failed',
       updatedAt: 5
     })
@@ -63,14 +64,36 @@ describe('Zeile', () => {
     [{ kind: 'newer-version', unread: true }, 'newer-version'],
     [{ kind: 'copies' }, 'copies']
   ] as const)('nennt, dass nichts speicherbar ist, ohne Datei und Ordner: %o', (damage, word) => {
-    const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), null)
+    const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), [], config)
     expect(glance.damage).toBe(word)
-    expect(glanceOf(pull({}), null)).not.toHaveProperty('damage')
+    expect(glanceOf(pull({}), [], config)).not.toHaveProperty('damage')
   })
-  it('rät nichts, was es nicht weiß: unbekannte CI, fremdes Konto, Blocker nur als Label', () => {
+  it('zählt als gebaut, was in der Prüfspalte steht oder geschlossen ist, von allen genannten', () => {
+    const at = (text: string) => {
+      const path = entryPath('.scratch/export/issues/04-csv.md')
+      return { path, ticket: readTicket(path, text, 'h') }
+    }
+    const tickets = [
+      at('---\nstage: verify\n---\n\n# 04: A\n\n**Status:** ready-for-agent\n'),
+      at('# 04: A\n\n**Status:** resolved\n'),
+      at('---\nstage: build\n---\n\n# 04: A\n\n**Status:** ready-for-agent\n'),
+      { path: 'weg', ticket: undefined }
+    ]
+    expect(glanceOf(pull(), tickets, config).progress).toEqual({ built: 2, total: 4 })
+    expect(glanceOf(pull(), [], config)).not.toHaveProperty('progress')
+  })
+  it.each([
+    [['autopilot'], 'queued'],
+    [['autopilot', 'autopilot:running'], 'running'],
+    [['autopilot', 'autopilot:running', 'autopilot:question'], 'question'],
+    [['blocked'], undefined]
+  ] as const)('liest aus den Labels %j die Übergabe „%s“', (labels, handover) => {
+    expect(glanceOf(pull({ platform: { ...platform, labels: [...labels] } }), [], config).handover).toBe(handover)
+  })
+  it('rät nichts, was es nicht weiß: unbekannte CI, Blocker nur als Label', () => {
     const pr = pull({ platform: { ...platform, labels: ['blocked'] }, blockers: ['blocked'] })
-    const glance = glanceOf(pr, null)
-    expect(glance).toMatchObject({ mine: false, blocked: true, blockers: [] })
+    const glance = glanceOf(pr, [], config)
+    expect(glance).toMatchObject({ blocked: true, blockers: [] })
     expect(glance).not.toHaveProperty('ci')
   })
 })
@@ -85,7 +108,10 @@ describe('Einzelheiten', () => {
     })
     const title = config.columns.find(({ id }) => id === 'verify')!.title
     expect(tickets).toEqual({
-      items: [{ name: 'export/04 CSV schreiben', state: title }, { name: 'export/05-weg' }],
+      items: [
+        { name: 'export/04 CSV schreiben', state: title, path, built: true },
+        { name: 'export/05-weg', path: other.path, missing: true }
+      ],
       total: 2
     })
   })
@@ -109,7 +135,7 @@ describe('Einzelheiten', () => {
   it('nennt Gründe, die nur Azure DevOps kennt, als nicht verfügbar', () => {
     expect(viewOf(pull(), [], config, { reason: 'not-connected' })).toMatchObject({ problem: 'unavailable' })
     expect(view({ remoteProblem: 'timeout' })).toMatchObject({ problem: 'unavailable' })
-    expect(view({ remoteProblem: 'differs' })).toMatchObject({ problem: 'differs' })
+    expect(view({ apart: { ahead: 2 } })).toMatchObject({ apart: { ahead: 2 } })
   })
   it('zeigt ohne Diff keine leere Dateiliste', () => {
     const shown = view({ diffMissing: true, commits: [], messages: [] })
@@ -185,6 +211,10 @@ describe('Einzelheiten', () => {
   })
   it('sagt bei der Grenze des lokalen Vergleichs „mindestens“', () => {
     expect(view({ commits: Array.from({ length: 100 }, () => 'a') }).commits).toEqual({ count: 100, more: true })
+    const all = Array.from({ length: 250 }, () => 'a')
+    expect(view({ commits: all, files: [], incomplete: true }).commits).toEqual({ count: 250, more: true })
+    expect(view({ commits: all, files: [] }).commits).toEqual({ count: 250, more: false })
+    expect(view({ commits: all.slice(1), files: [] }).commits).toEqual({ count: 249, more: false })
     expect(view({ commits: ['a'] }).commits).toEqual({ count: 1, more: false })
   })
   it('kürzt eine lange Beschreibung und benennt es', () => {
@@ -192,4 +222,30 @@ describe('Einzelheiten', () => {
     expect(shown.description).toHaveLength(20_000)
     expect(shown.descriptionCut).toBe(true)
   })
+})
+
+it('nennt die Checks des Projekts mit dem Ende ihrer Ausgabe, höchstens zwanzig Teile (checks/06)', () => {
+  const check = { name: 'lint', title: 'Lint', required: true, state: 'failed' } as const
+  const known = { ...check, run: 'lauf', commit: 'abcdef0123', durationMs: 1500.4 }
+  const part = { title: 'Lint', state: 'failed', output: 'x'.repeat(5_000) + 'Ende' } as const
+  const outcomes = new Map([['lauf', { here: true, parts: Array.from({ length: 30 }, () => part) }]])
+  const read = { value: { ...inspection, projectChecks: [known, { ...check, run: 'weg' }] } }
+  const [first, second] = viewOf(pull(), [], config, read, outcomes).projectChecks ?? []
+  expect(first).toMatchObject({ title: 'Lint', required: true, state: 'failed', commit: 'abcdef0', ms: 1500 })
+  expect(first?.parts).toHaveLength(20)
+  expect(first?.parts?.[0]).toMatchObject({ cut: true, output: expect.stringMatching(/^x{3996}Ende$/) })
+  expect(second?.parts).toBeUndefined()
+  expect(view({ projectChecks: [] }).projectChecks).toBeUndefined()
+})
+
+it('stellt nach oben, was die Änderung betrifft, und nennt einen eigenen Check mit seinem Stand (checks/21, 22)', () => {
+  const lint = { name: 'lint', title: 'Lint', required: true, state: 'passed', revision: 'r1' } as const
+  const own = { ...lint, name: 'e2e', title: 'E2E', own: true, covers: ['src/**'], labels: ['csv'] } as const
+  const { revision: _revision, ...fixed } = lint
+  const files = [{ path: 'src/a.ts', added: 1, removed: 0 }] as never
+  const value = { ...inspection, files, projectChecks: [fixed, { ...own, covers: [...own.covers], labels: ['csv'] }] }
+  const [first, second] = viewOf(pull(), [], config, { value }).projectChecks ?? []
+  expect(first).toMatchObject({ title: 'E2E', own: true, touches: true, edit: { name: 'e2e', revision: 'r1' } })
+  expect(second).not.toHaveProperty('touches')
+  expect(second).not.toHaveProperty('edit')
 })

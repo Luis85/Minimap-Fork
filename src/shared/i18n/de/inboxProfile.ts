@@ -85,7 +85,8 @@ export const inboxProfile = {
       'inbox-paused': 'Die Inbox ist pausiert.',
       'agent-paused': 'Der Agent ist pausiert.',
       'chat-paused': 'Der Chat ist pausiert.',
-      'window-closed': 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.'
+      'window-closed': 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.',
+      'awaiting-start': 'Kein Fenster zeigt den Ordner. Starte die Nachricht am Handy oder öffne ihn.'
     } satisfies Record<AgentHalt, string>,
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'ja', no: 'nein' },
@@ -128,7 +129,7 @@ export const inboxProfile = {
   targets: 'Darf schreiben an',
   /** Der Nutzer als Ziel in „Darf schreiben an“. */
   you: 'dich',
-  models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
+  models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.6', sonnet: 'Sonnet 5.6', haiku: 'Haiku 5.5' },
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
   capabilities: { 'read-only': 'nur lesen', workspace: 'bearbeiten', full: 'eigene Einstellungen' },
   edit: 'Bearbeiten',

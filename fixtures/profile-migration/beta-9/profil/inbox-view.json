@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "preferences": {
+      "tab": "messages",
+      "section": "general",
+      "filter": null,
+      "search": "",
+      "selected": null,
+      "action": null,
+      "details": false,
+      "conversation": false,
+      "compact": false,
+      "width": 320,
+      "detailWidth": 300,
+      "listTop": 0,
+      "order": "activity"
+    },
+    "seen": [
+      "00000000-0000-4000-8000-000000000602",
+      "00000000-0000-4000-8000-000000000603"
+    ],
+    "pinned": [
+      "00000000-0000-4000-8000-000000000601"
+    ],
+    "positions": {
+      "00000000-0000-4000-8000-000000000601": 40
+    },
+    "labels": {
+      "00000000-0000-4000-8000-000000000601": [
+        {
+          "name": "Wichtig ä",
+          "accent": "teal"
+        }
+      ]
+    },
+    "archiveDays": 30,
+    "notices": {
+      "enabled": true,
+      "kinds": [
+        "question"
+      ]
+    },
+    "saved": [
+      {
+        "name": "Offen",
+        "filter": "needs",
+        "search": "über"
+      }
+    ]
+  },
+  "{{ordner:werkzeug}}": {
+    "preferences": {
+      "tab": "messages",
+      "section": "general",
+      "filter": null,
+      "search": "",
+      "selected": null,
+      "action": null,
+      "details": false,
+      "conversation": false,
+      "compact": false,
+      "width": 320,
+      "detailWidth": 300,
+      "listTop": 0,
+      "order": "activity"
+    },
+    "seen": [],
+    "pinned": [],
+    "positions": {}
+  }
+}

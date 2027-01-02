@@ -15,7 +15,17 @@ async function share(mode: 'complete' | 'question' | 'wait' = 'complete') {
 it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts mehr an', async () => {
   const { chat, id, server, open, shares } = await share()
   const first = await chat.read(id)
-  expect(first?.turns).toEqual([{ prompt: 'Test', answer: 'Hallo' }])
+  expect(first?.history).toEqual({
+    from: 0,
+    entries: [
+      { kind: 'message', role: 'user', text: 'Test', at: expect.any(Number) },
+      { kind: 'message', role: 'assistant', text: 'Hallo', at: expect.any(Number) }
+    ],
+    turns: [{ at: 2, turn: expect.any(String) }],
+    arrived: [expect.any(String)]
+  })
+  const asked = async (of: string) =>
+    (await chat.read(of))?.history?.entries.findLast((entry) => entry.kind === 'message' && entry.role === 'user')
   await (await open('Zwei')).start()
   const rows = await chat.list()
   expect(rows).toHaveLength(2)
@@ -23,10 +33,14 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
   const sequence = first!.sequence
   expect(await Promise.all([chat.send(id, 'Weiter', sequence), chat.send(id, 'Doppelt', sequence)])).toEqual([
     { value: true },
-    { reason: 'changed' }
+    { value: true }
   ])
-  expect((await chat.read(id))?.turns.at(-1)?.prompt).toBe('Weiter')
-  expect((await chat.read(other.id))?.turns.at(-1)?.prompt).toBe('Zwei')
+  // Der zweite wartet auf das Ende des ersten (remote-control/262).
+  const prompts = (await chat.read(id))?.history?.entries.flatMap((entry) =>
+    entry.kind === 'message' && entry.role === 'user' ? [entry.text] : []
+  )
+  expect(prompts).toEqual(['Test', 'Weiter', 'Doppelt'])
+  expect(await asked(other.id)).toMatchObject({ text: 'Zwei' })
   expect(await chat.send('fremd', 'Nein', 0)).toEqual({ reason: 'gone' })
   await shares.change({ enabled: false })
   expect(server.dispose).toHaveBeenCalledOnce()
@@ -45,6 +59,14 @@ it('sperrt geschlossene Projekte sofort, zeigt sie nur noch lesbar und lässt R�
   expect(closed?.requests).toBeUndefined()
   expect(closed?.runId).toBeUndefined()
   expect(await chat.list()).toMatchObject([{ id, closed: true, status: 'needs-you' }])
+})
+
+it('nennt im Lauf die Dauer und lädt auch im offenen Chat Älteres', async () => {
+  const { chat, id } = await share('wait')
+  const view = await chat.read(id)
+  expect(view?.runMs).toBeGreaterThanOrEqual(0)
+  expect(view?.ending).toBeUndefined()
+  expect(await chat.earlier(id, 1)).toMatchObject({ from: 0, entries: [{ role: 'user', text: 'Test' }] })
 })
 
 it('reicht eine Nachricht an den laufenden Auftrag weiter, ohne ihn neu zu starten', async () => {
@@ -83,7 +105,7 @@ it('liest auch einen neuen Chat ohne bisherigen Auftrag', async () => {
   const { chat, open, id } = await share()
   await open()
   const fresh = (await chat.list()).find((row) => row.id !== id)!
-  expect(await chat.read(fresh.id)).toMatchObject({ status: 'free', turns: [] })
+  expect(await chat.read(fresh.id)).toMatchObject({ status: 'free', history: { from: 0, entries: [] } })
 })
 
 it('beobachtet die Sessions von der Freigabe bis zu ihrem Ende, auch wenn sie nicht gelingt', async () => {

@@ -2,7 +2,13 @@
  * Die Operationen des Kerns der Agenten-API (agenten-zugriff/14, ADR 0034), nach Anwendungsfällen: Anwendungsfall 1 mit
  * `view.windows` und `view.show` (agenten-zugriff/08) und `view.capture` (agenten-zugriff/09), Anwendungsfall 2 mit
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
- * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
+ * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Den eigenen Chat benennen“ mit `chat.rename`
+ * (remote-control/127), „Aus dem eigenen Chat abzweigen“ mit `chat.branch` (remote-control/211),
+ * „Den eigenen Chat wecken lassen“ mit `chat.subscribe`, `chat.subscriptions` und `chat.unsubscribe` (remote-control/138),
+ * „Den eigenen Chat wieder vorlegen“ mit `chat.schedule`, `chat.scheduled` und `chat.unschedule` (remote-control/139),
+ * „Berichte anlegen dürfen“ mit `chat.request-pages` (remote-control/143),
+ * „Den eigenen Chat verknüpfen“ mit `chat.links` (remote-control/238),
+ * „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
  * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91), „Anforderungen importieren“ mit `board.*` (workflow-board/84) und „Workflows schreiben“ mit `workflows.*` (workflow-board/85), „Einen Workflow als Skill schreiben“ ebenso (workflow-board/87), „Über Tickets entscheiden“ mit `board.*` (workflow-board/86),
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
@@ -21,17 +27,8 @@ import {
   sessionsInterrupt,
   sessionsTimeline
 } from './operations/native-turns'
-import {
-  providersConnection,
-  providersRuntime,
-  providersCapabilities,
-  nativeDiscover,
-  nativeFolderFiles,
-  nativeFolderSkills,
-  nativeFolders
-} from './operations/native-preflight'
-import { remoteProjectsOperation as remoteProjects } from './operations/remote-projects'
-import { remoteScreen, remoteInput } from './operations/remote-terminal'
+import { NATIVE_PREFLIGHT_OPERATIONS } from './operations/native-preflight'
+import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
@@ -43,6 +40,7 @@ import {
   boardSetFeatureFastlane,
   boardSetIndependentReview
 } from './operations/decide-about-tickets'
+import { GRANT_REQUEST_OPERATIONS } from './operations/ask-for-a-grant'
 import {
   workflowsActivate,
   workflowsGrant,
@@ -57,6 +55,7 @@ import {
   devicesRevokeAll,
   devicesSetRights
 } from './operations/manage-paired-devices'
+import { feedbackOperations } from './operations/give-feedback'
 import {
   goBack,
   openFile,
@@ -69,7 +68,14 @@ import { ecsEditOperation, ecsInspectOperation, ecsListOperation, ecsSimulateOpe
 import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decision'
 import { catalogDescribe, catalogList } from './operations/find-out-what-minimap-can-do'
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
+import { chatRequestPages } from './operations/ask-to-publish-pages'
+import { chatBranch } from './operations/branch-your-own-chat'
+import { chatLinks } from './operations/link-your-own-chat'
+import { chatRename } from './operations/name-your-own-chat'
+import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
+import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
 import { eventsSubscribe } from './operations/follow-what-happens'
+import { coreRecording, coreStartRecording, coreStopRecording } from './operations/record-performance'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 import { accessJournal } from './operations/see-who-has-access'
@@ -173,6 +179,7 @@ import {
   workflowsWatchStack,
   workflowsWatchTriggers
 } from './operations/read-the-workflow-runs'
+import { WORKFLOW_RUN_LISTS } from './operations/workflow-run-lists'
 import {
   workflowsCatchUp,
   workflowsDeactivate,
@@ -236,7 +243,20 @@ export const KERNEL_OPERATIONS = [
   autopilotList,
   autopilotPropose,
   autopilotWithdraw,
+  chatRename,
+  chatBranch,
+  chatSubscribe,
+  chatSubscriptions,
+  chatUnsubscribe,
+  chatSchedule,
+  chatScheduled,
+  chatUnschedule,
+  chatRequestPages,
+  chatLinks,
   coreStatus,
+  coreStartRecording,
+  coreStopRecording,
+  coreRecording,
   catalogList,
   catalogDescribe,
   boardShow,
@@ -331,6 +351,7 @@ export const KERNEL_OPERATIONS = [
   workflowsWatchRuns,
   workflowsWatchTriggers,
   workflowsWatchStack,
+  ...WORKFLOW_RUN_LISTS,
   workflowsStartableAgents,
   workflowsEffectPlan,
   workflowsRunBasis,
@@ -338,6 +359,7 @@ export const KERNEL_OPERATIONS = [
   workflowsRevoke,
   workflowsSaveSecret,
   workflowsActivate,
+  ...GRANT_REQUEST_OPERATIONS,
   workflowsStart,
   workflowsRepeat,
   workflowsTestService,
@@ -377,6 +399,7 @@ export const KERNEL_OPERATIONS = [
   devicesRevokeAll,
   devicesAcceptCertificate,
   devicesActivity,
+  ...feedbackOperations,
   eventsSubscribe,
   projectKitStatus,
   projectKitPreview,
@@ -393,17 +416,9 @@ export const KERNEL_OPERATIONS = [
   sessionsInterrupt,
   sessionsTimeline,
   sessionsAnswer,
-  providersConnection,
-  providersRuntime,
-  providersCapabilities,
-  nativeDiscover,
-  nativeFolderFiles,
-  nativeFolderSkills,
-  nativeFolders,
+  ...NATIVE_PREFLIGHT_OPERATIONS,
   sessionsRename,
-  remoteScreen,
-  remoteInput,
-  remoteProjects
+  ...REMOTE_OPERATIONS
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

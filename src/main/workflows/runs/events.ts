@@ -115,7 +115,8 @@ export function trigger(
   if (!run.occurrence) return 'manual'
   const kind = triggerOf(run.definition)?.kind
   if (kind === 'schedule' || kind === 'completion') return kind
-  return kind === 'manual' || kind === undefined ? 'manual' : 'event'
+  // Ein Mensch kann einen Workflow ohne Auslöser bei Pull Requests einschalten (checks/05).
+  return 'event'
 }
 
 /** Der auslösende Lauf: Aufrufer, Ursprung eines Neustarts oder einer Abzweigung, oder der beendete Lauf. */

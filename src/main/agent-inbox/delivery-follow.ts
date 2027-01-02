@@ -21,6 +21,8 @@ interface FollowParts {
   stops(): number
   /** Zu einem Abo, das beim Notstopp noch wartete, steht der Stamm jetzt fest. */
   stopped(root: AbsolutePath): void
+  /** Der Nutzer schickte diese Nachricht, während das Abo noch wartete; jetzt ist es da. */
+  sent(root: AbsolutePath, messageId: string): void
   /** `waits` sagt zu diesem Stamm jetzt etwas anderes. */
   changed(root: AbsolutePath): void
   log: Pick<Logger, 'error'>
@@ -30,13 +32,15 @@ interface Waiting {
   context: AbsolutePath
   /** Der Stamm, wenn ihn inzwischen ein anderer fand. */
   root?: AbsolutePath
+  /** Was der Nutzer inzwischen schickte, je mit seinem Stamm; endet mit dem Abo, nur im Speicher. */
+  sent: { root: AbsolutePath; messageId: string }[]
   /** Auch danach war er hier nicht zu bekommen. */
   refused: boolean
   now(): void
   stop(): void
 }
 
-export function createDeliveryFollows({ stops, stopped, changed, log }: FollowParts) {
+export function createDeliveryFollows({ stops, stopped, sent, changed, log }: FollowParts) {
   const waiting = new Set<Waiting>()
 
   /** Ruft `start` einmal, sobald der Stamm zu `context` feststeht; was es zurückgibt, endet mit dem Ergebnis hier. */
@@ -57,8 +61,7 @@ export function createDeliveryFollows({ stops, stopped, changed, log }: FollowPa
     }
     const retry = createRetry(() => void ask().catch(failed), Infinity)
     const entry: Waiting = {
-      context,
-      refused: false,
+      ...{ context, refused: false, sent: [] },
       now() {
         retry.stop()
         void ask().catch(failed)
@@ -86,8 +89,12 @@ export function createDeliveryFollows({ stops, stopped, changed, log }: FollowPa
       }
       waiting.delete(entry)
       if ('reason' in found) return settled()
-      if (stops() !== before) stopped(found.value.root)
+      const { root } = found.value
+      const isStopped = stops() !== before
+      if (isStopped) stopped(root)
       started = start(found.value)
+      // Nach einem Notstopp gilt es nicht mehr: Dann wartet auch das auf den Nutzer.
+      for (const one of isStopped ? [] : entry.sent) if (one.root === root) sent(root, one.messageId)
       settled()
     }
 
@@ -114,6 +121,10 @@ export function createDeliveryFollows({ stops, stopped, changed, log }: FollowPa
         entry.root = root
         entry.now()
       }
+    },
+    /** Merkt sich für ein wartendes Abo dieses Ordners, was der Nutzer gerade schickte; ohne eines verfällt es. */
+    send(context: AbsolutePath, root: AbsolutePath, messageId: string): void {
+      for (const entry of waiting) if (entry.context === context) entry.sent.push({ root, messageId })
     },
     waits: (root: AbsolutePath): boolean => [...waiting].some((entry) => entry.refused && entry.root === root),
     /** Die Zustellung endet: Niemand fragt mehr. */

@@ -30,6 +30,11 @@ export interface StoredVersion {
   savedAt: number
 }
 
+/** Wann der Speicher eine Fassung zuerst sah und ob sie wiederhergestellt ist: alles, was eine Liste davon braucht. */
+export type VersionTime = Pick<StoredVersion, 'savedAt' | 'restoredFrom'>
+export const timesOf = (versions: readonly StoredVersion[]): VersionTime[] =>
+  versions.map(({ savedAt, restoredFrom }) => ({ savedAt, ...(restoredFrom !== undefined && { restoredFrom }) }))
+
 const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
 
 const versionFrame = v.strictObject({

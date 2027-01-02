@@ -2,7 +2,7 @@
 // --changed` folgt den Importen. Was kein Modul ist (CSS, JSON, Fixtures) oder ein Test als Programm startet
 // (scripts/), findet es nicht; dafür zählen die Tests, deren Text die Datei nennt, und für Doku,
 // Skills, Tickets und Workflows die Tests aus doc-readers.mjs. Einen Test, der Quelltext unter src/ als Text liest,
-// findet nichts davon: Er läuft im bereiten Pull Request, wie die Regeltests außer den vier aus check:push.
+// findet nichts davon: Er läuft im bereiten Pull Request, wie die Regeltests außer den sechs aus check:push.
 import { join } from 'node:path'
 import { RULE_TESTS } from './check-push.mjs'
 import { docReaders, namedReaders } from './doc-readers.mjs'
@@ -28,7 +28,7 @@ const MODULE = /^(src|tests|packages|\.scratch)\/.+\.([cm]?[jt]s|vue)$/
 /** Doku und Workflows: Sache von `docReaders`. */
 const DOCS = /^(docs|\.claude|\.scratch|\.minimap|\.github)\/|^[^/]+\.md$/
 
-/** Ab so vielen geänderten Modulen lohnt ein zweiter Runner. */
+/** Ab so vielen geänderten Modulen verteilt sich der Lauf auf mehrere Runner. */
 const MANY_MODULES = 100
 
 /** Laufen alle Unit-Tests? Auch bei leerer Liste: Dann ist der Umfang unbekannt. */
@@ -36,14 +36,15 @@ const runsEveryTest = (files) =>
   files.length === 0 || files.some((file) => EVERY_TEST.some((pattern) => pattern.test(file)))
 
 /**
- * In wie vielen Teilen die Unit-Tests eines Entwurfs laufen: zwei, wenn alle oder die meisten betroffen sind (`src/shared`
- * wählt fast die ganze Suite), sonst einer.
+ * In wie vielen Teilen die Unit-Tests eines Entwurfs laufen: drei, wenn alle oder die meisten betroffen sind (`src/shared`
+ * wählt fast die ganze Suite), sonst einer. Mit zweien riss der erste die 20 Minuten des Jobs, denn er fährt nach seiner
+ * Hälfte noch die Leser und die Regeltests (testarchitektur/127).
  */
 export function draftTestParts(files) {
   const many =
     files.some((file) => file.startsWith('src/shared/')) ||
     files.filter((file) => MODULE.test(file)).length > MANY_MODULES
-  return runsEveryTest(files) || many ? 2 : 1
+  return runsEveryTest(files) || many ? 3 : 1
 }
 
 /** Die Zeile `unit_teile=…` für GITHUB_OUTPUT aus der Dateiliste, eine Datei je Zeile. */

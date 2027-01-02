@@ -308,6 +308,7 @@ async function changeChat(
   const current = await loadThread(files, root, folder, threadId)
   if ('reason' in current) return current
   if (guard && !(await guard(current.thread))) return { reason: 'changed' }
+  if (current.thread.primary && change.kind === 'archive') return { reason: 'changed' }
   if (change.kind !== 'delete') return updateThreadMetadata(files, root, current, change)
   if (current.thread.lifecycle !== 'archived') return { reason: 'not-archived' }
   const result = await files.remove(root, folder, { recursive: true })
