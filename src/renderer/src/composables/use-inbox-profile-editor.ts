@@ -53,6 +53,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   const requested = inputs.grant?.requested
   const dialog = ref<ProfileDialog>({ kind: inputs.initial })
   const busy = ref(false)
+  const avatarBusy = ref(false)
   const error = ref<InboxDiagnostic['reason']>()
   const fields = ref(requested ? requestedFields(requested) : editableProfile())
   const prep = ref(inputs.initial === 'new' && !inputs.grant)
@@ -99,6 +100,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   const command = (): InboxProfileWrite | undefined => profileCommand(dialog.value, fields.value, requested?.actor)
 
   async function showPreview(): Promise<void> {
+    if (avatarBusy.value) return
     const value = command()
     if (!value) return
     const current = next()
@@ -112,7 +114,18 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     preview.value = result
   }
 
+  function setAvatarBusy(active: boolean): void {
+    avatarBusy.value = active
+    if (!active) return
+    clearTimeout(refresh)
+    next()
+    preview.value = undefined
+    previewOpen.value = false
+    full.cancel()
+  }
+
   function setPreviewOpen(open: boolean): void {
+    if (avatarBusy.value) return
     previewOpen.value = open
     if (open) void showPreview()
   }
@@ -185,6 +198,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   }
 
   async function save(confirmed = false): Promise<void> {
+    if (avatarBusy.value) return
     if (prep.value) return prepare()
     const input = command()
     if (!input || busy.value || (full.pending.value && !confirmed)) return
@@ -224,6 +238,8 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     fullPending: full.pending,
     canContinue,
     id,
+    avatarBusy,
+    setAvatarBusy,
     setPreviewOpen,
     cancel,
     newProfile,

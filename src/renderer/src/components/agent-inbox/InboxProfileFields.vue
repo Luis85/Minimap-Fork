@@ -12,7 +12,13 @@ import AgentAvatarPicker from '../../agent-avatars/AgentAvatarPicker.vue'
 import { currentLanguage } from '../../composables/use-i18n'
 import InboxOllamaModel from './InboxOllamaModel.vue'
 import InboxProfileRuntime from './InboxProfileRuntime.vue'
-const props = defineProps<{ id: string; targets: { value: string; label: string }[]; templates: SessionTemplate[] }>()
+const emit = defineEmits<{ avatarBusy: [busy: boolean] }>()
+const props = defineProps<{
+  busy: boolean
+  id: string
+  targets: { value: string; label: string }[]
+  templates: SessionTemplate[]
+}>()
 const fields = defineModel<InboxProfileFields>({ required: true })
 const t = useInboxProfileMessages()
 const mark = defineModel<InboxMark | null>('mark', { required: true })
@@ -69,6 +75,8 @@ function changeTargets() {
       :name="fields.name"
       :avatar="fields.avatar"
       :language="currentLanguage()"
+      :disabled="busy"
+      @busy="emit('avatarBusy', $event)"
       @change="changeAvatar"
     />
     <label class="field">

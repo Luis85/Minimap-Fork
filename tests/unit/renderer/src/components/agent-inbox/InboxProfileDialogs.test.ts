@@ -212,3 +212,35 @@ it('zeigt Initialen ohne Bild und behält gespeicherte Symbole', async () => {
   await flushPromises()
   expect(wrapper.get('.agent-mark').text()).toBe('□')
 })
+
+it('sperrt Vorschau und Absenden während der Bildverarbeitung und die Bildwahl beim Speichern', async () => {
+  let finish!: () => void
+  const saving = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const saveProfile = vi.fn(async () => {
+    await saving
+    return { ok: true, id: 'bau' }
+  })
+  const { wrapper, api } = show('new', { saveProfile })
+  await wrapper.get('[name=agent-name]').setValue('Bau')
+  await wrapper.get('form').trigger('submit')
+  const picker = wrapper.getComponent({ name: 'AgentAvatarPicker' })
+  picker.vm.$emit('busy', true)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.get('[type=submit]').attributes('disabled')).toBeDefined()
+  expect(wrapper.find('.body > details').exists()).toBe(false)
+  expect(api.inbox.previewProfile).not.toHaveBeenCalled()
+  expect(saveProfile).not.toHaveBeenCalled()
+
+  picker.vm.$emit('busy', false)
+  picker.vm.$emit('change', 'nova')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(saveProfile).toHaveBeenCalledOnce()
+  expect(picker.props('disabled')).toBe(true)
+  finish()
+  await flushPromises()
+  expect(picker.props('disabled')).toBe(false)
+})

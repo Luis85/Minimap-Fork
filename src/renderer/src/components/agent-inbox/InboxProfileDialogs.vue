@@ -45,7 +45,7 @@ const editor = useInboxProfileEditor(
   }
 )
 const { requested, dialog, busy, error, fields, prep, preset, mark, preview, review, canContinue, id } = editor
-const { cancel, newProfile, editProfile, save, fullPending, confirmFull } = editor
+const { avatarBusy, setAvatarBusy, cancel, newProfile, editProfile, save, fullPending, confirmFull } = editor
 onBeforeUnmount(editor.dispose)
 onMounted(() => {
   if (props.editId) void editProfile(props.editId)
@@ -134,11 +134,13 @@ function editFile(): void {
           <InboxProfileFields
             v-model="fields"
             v-model:mark="mark"
+            :busy="busy"
+            @avatar-busy="setAvatarBusy"
             :id="shownId"
             :targets="targets"
             :templates="templates"
           />
-          <details @toggle="togglePreview">
+          <details v-if="!avatarBusy" @toggle="togglePreview">
             <summary>{{ t.inboxProfile.preview }}</summary>
             <pre v-if="preview">{{ preview.markdown }}</pre>
           </details>
@@ -155,7 +157,7 @@ function editFile(): void {
         v-else
         :busy="busy"
         :can-open-file="!!id && !review"
-        :can-submit="canContinue"
+        :can-submit="canContinue && !avatarBusy"
         :submit-label="submitLabel"
         :full-pending="fullPending"
         @open-file="editFile"
