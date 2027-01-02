@@ -51,6 +51,15 @@ async function update(action: RoutineOrder['action']) {
   busy.value = false
   if ('reason' in reply) {
     stopping.value = ''
+    if (reply.reason === 'rebind' && (action.kind === 'run' || action.kind === 'toggle')) {
+      const item = rows.value.find((entry) => entry.id === action.id)
+      if (item) {
+        item.needsBinding = true
+        item.config.enabled = false
+        error.value = ''
+        return
+      }
+    }
     if (reply.reason === 'confirmed') {
       back()
       loaded.value = false
