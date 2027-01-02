@@ -72,7 +72,7 @@ it('behält bei einer konkurrierenden Fassung beide Texte getrennt und sendet ni
   replace(other)
   draft.prompt = 'Eigener Text'
   await store.submit('new:', { fields })
-  expect(draft).toMatchObject({ prompt: 'Eigener Text', error: 'session' })
+  expect(draft).toMatchObject({ prompt: 'Eigener Text', error: 'draftConflict' })
   expect(saved()).toEqual(other)
   expect(api.native.open).not.toHaveBeenCalled()
   replace(null)

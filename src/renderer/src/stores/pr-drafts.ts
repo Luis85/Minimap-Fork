@@ -68,7 +68,7 @@ interface PrDraft {
   /** Das Konto der schon geöffneten Session: Sie bleibt darin, auch wenn das Standardkonto wechselt. */
   instance?: string
   busy: boolean
-  error?: 'context' | 'create' | 'session' | 'checkout' | 'unknown' | 'conflict' | 'agent' | undefined
+  error?: 'context' | 'create' | 'session' | 'checkout' | 'unknown' | 'conflict' | 'agent' | 'draftConflict' | 'alreadySent' | 'dispatchUnclear' | undefined
   /** Neben dieser beschädigten Akte entstand kein Pull Request (E298); `error` ist dann `create`. */
   damage?: PrDamage | undefined
   context?: string
@@ -76,6 +76,7 @@ interface PrDraft {
   composer: string
   revision?: string
   savedPrompt?: string
+  unclearPrompt?: string
   session?: SessionId
   submitted?: boolean
 }
@@ -111,6 +112,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if ('value' in saved && saved.value && pristine(draft)) {
       const text = saved.value.text
       if (draft.prompt !== before && draft.prompt !== text) return
+      if (saved.value.dispatchUnclear) warnUnclear(draft, text)
       draft.savedPrompt = text
       if (text !== draft.prompt) draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
       draft.revision = saved.value.revision
@@ -121,18 +123,28 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     saves.set(draft, saved)
     return saved
   }
+  function warnUnclear(draft: PrDraft, text: string) {
+    draft.unclearPrompt = text
+    draft.error = 'dispatchUnclear'
+    return false
+  }
   async function stillPresent(draft: PrDraft, text: string) {
     // Ein zuvor gescheitertes Löschen holt der Kern erst bei der nächsten Abfrage nach.
     const current = await api.native.composerDraft({ composer: draft.composer })
-    return 'value' in current && current.value?.revision === draft.revision && draft.prompt === text
+    if ('reason' in current || draft.prompt !== text) return false
+    if (!current.value) draft.error = 'alreadySent'
+    else if (current.value.revision !== draft.revision) draft.error = 'draftConflict'
+    else if (current.value.dispatchUnclear) return warnUnclear(draft, text)
+    else return true
+    return false
   }
-  async function storePrompt(draft: PrDraft, text: string, revision: string, unchanged: boolean) {
+  async function storePrompt(draft: PrDraft, text: string, revision: string) {
     const { composer, revision: previous } = draft
     const value = { revision, text, quote: '', items: [], references: [] }
     const write = (base: string | null) =>
       api.native.composerDraft({ composer, change: { previous: base, draft: value } })
     const saved = await write(previous ?? null)
-    if ('reason' in saved && saved.reason === 'busy' && previous && !unchanged) {
+    if ('reason' in saved && saved.reason === 'busy' && previous) {
       // Der Kern kann beim Start die geladene Fassung entfernt haben. Nur neue
       // Eingabe einmal sichern, und nur solange der Platz wirklich leer ist.
       const current = await api.native.composerDraft({ composer })
@@ -143,17 +155,18 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   }
   async function writePrompt(draft: PrDraft, submitting: boolean) {
     const text = draft.prompt
-    const unchanged = draft.savedPrompt?.trim() === text.trim()
-    // Die Wiederherstellung löst selbst die automatische Sicherung aus. Eine neue
-    // Revision würde den Beleg für den gerade noch startenden Auftrag entwerten.
-    if (unchanged) {
-      if (!submitting) return true
-      if (!(await stillPresent(draft, text))) return false
-    }
+    if (draft.unclearPrompt?.trim() === text.trim()) return !submitting
+    // Ein unveränderter Auftrag behält seine Kennung bis zum Öffnen. Nur so erkennt
+    // der Kern dieselbe Übergabe auch zwischen der letzten Abfrage und dem Start.
+    if (draft.savedPrompt?.trim() === text.trim()) return !submitting || stillPresent(draft, text)
     const revision = crypto.randomUUID()
-    const saved = await storePrompt(draft, text, revision, unchanged)
+    const saved = await storePrompt(draft, text, revision)
     // Der Start hat einen eigenen dauerhaften Beleg. Eine konkurrierende Fassung bleibt gesperrt.
-    if ('reason' in saved) return submitting && saved.reason === 'storage' && draft.prompt === text && !unchanged
+    if ('reason' in saved) {
+      if (saved.reason === 'busy') draft.error = 'draftConflict'
+      return submitting && saved.reason === 'storage' && draft.prompt === text
+    }
+    if (draft.error === 'draftConflict' || draft.error === 'alreadySent' || draft.error === 'dispatchUnclear') draft.error = undefined
     draft.revision = revision
     draft.savedPrompt = text
     return draft.prompt === text
@@ -169,7 +182,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   function persist(draft: PrDraft) {
     if (draft.busy || draft.submitted || drafts.get(draft.composer) !== draft) return
     void savePrompt(draft).then((ok) => {
-      if (!ok && !draft.busy) draft.error = 'session'
+      if (!ok && !draft.busy) draft.error ??= 'session'
     })
   }
   async function active(id: string) {
@@ -377,12 +390,16 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   async function submit(key: string, input: Submission) {
     const draft = get(key)
     if (!canSubmit(draft, input)) return
+    if (draft.unclearPrompt?.trim() === draft.prompt.trim()) {
+      warnUnclear(draft, draft.prompt)
+      return
+    }
     draft.busy = true
     draft.error = undefined
     draft.damage = undefined
     try {
       if (!(await savePrompt(draft, true))) {
-        draft.error = 'session'
+        draft.error ??= 'session'
         return
       }
       const resolved = await target(draft, input)
