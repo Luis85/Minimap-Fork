@@ -14,6 +14,10 @@ Beim Start wählt er Anbieter, Ausführungsort und Auftrag. Die Vorschau nennt d
 unterstützte Umgebung und den Branch. Minimap weist auf lokale Änderungen hin, die im entfernten Stand fehlen.
 Der Nutzer bestätigt die Übergabe. Ohne Bestätigung bleibt die Arbeit lokal.
 
+**Vor dem Senden** warnt der Dialog, dass der Auftragstext in der Prozessliste des Rechners sichtbar sein kann.
+Minimap übergibt ihn bei beiden Anbietern als Argument an die CLI. Keine Zugangsdaten oder vertraulichen Inhalte eingeben.
+Die Liste der zuletzt verwendeten Ziele gilt nur im aktuellen Fenster und ist nach einem Neustart leer.
+
 | Ort | Beispiel | Wo die Arbeit läuft |
 | --- | --- | --- |
 | Dieser Rechner | Native Sitzung oder Terminal | Im lokalen Arbeitsordner |

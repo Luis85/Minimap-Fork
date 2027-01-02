@@ -34,6 +34,8 @@ export const sessionDialogs = {
     task: 'Kennung des Codex-Auftrags',
     url: 'Kennung oder Webadresse der Claude-Session',
     prompt: 'Auftrag für die Cloud',
+    visibility:
+      'Der Auftragstext kann in der Prozessliste dieses Rechners sichtbar sein. Gib keine Zugangsdaten oder vertraulichen Inhalte ein.',
     transfer: 'Die CLI verwendet ihr Standardkonto. Prüfe vor dem Senden Konto, Tarif und Projektfreigabe.',
     instructions: {
       'codex-start':

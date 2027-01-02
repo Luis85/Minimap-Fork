@@ -32,6 +32,8 @@ export const sessionDialogs: SessionDialogsMessages = {
     task: 'Codex task ID',
     url: 'Claude session ID or web address',
     prompt: 'Cloud task',
+    visibility:
+      'Your task text may appear in the process list on this computer. Do not enter credentials or confidential information.',
     transfer: 'The CLI uses its default account. Check the account, plan and project permissions before sending.',
     instructions: {
       'codex-start':

@@ -22,3 +22,18 @@ it.each(['de', 'en'] as const)(
     wrapper.unmount()
   }
 )
+
+it.each(['de', 'en'] as const)(
+  'warnt beim Schreiben beider Cloud-Aufträge vor der Prozessliste (%s)',
+  async (language) => {
+    const { wrapper } = mountWithApp(CloudSessionDialog, { language })
+    for (const kind of ['codex-start', 'claude-start']) {
+      await wrapper.get('select').setValue(kind)
+      expect(wrapper.get('textarea').attributes('aria-describedby')).toBe('cloud-visibility')
+      expect(wrapper.get('#cloud-visibility').text()).toContain(language === 'de' ? 'Prozessliste' : 'process list')
+    }
+    await wrapper.get('select').setValue('codex-status')
+    expect(wrapper.find('#cloud-visibility').exists()).toBe(false)
+    wrapper.unmount()
+  }
+)

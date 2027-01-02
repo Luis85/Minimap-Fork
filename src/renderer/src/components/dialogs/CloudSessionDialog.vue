@@ -138,7 +138,12 @@ async function submit() {
       </template>
       <label v-if="starts" class="field">
         <span class="caption">{{ words.prompt }}</span>
-        <textarea v-model="drafts[provider]" v-bind="field(kind)" rows="4"></textarea>
+        <textarea
+          v-model="drafts[provider]"
+          v-bind="field(kind)"
+          aria-describedby="cloud-visibility"
+          rows="4"
+        ></textarea>
       </label>
       <label v-else class="field">
         <span class="caption">{{ words[fieldName] }}</span>
@@ -151,6 +156,7 @@ async function submit() {
           spellcheck="false"
         />
       </label>
+      <p v-if="starts" id="cloud-visibility" class="hint">{{ words.visibility }}</p>
       <CloudQuickActions
         v-if="!starts"
         :targets="targets.recent[provider]"

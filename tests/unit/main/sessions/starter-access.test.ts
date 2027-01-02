@@ -109,3 +109,16 @@ it('reserviert beim gleichzeitigen Start in zwei Kernen Ticket und Arbeitsordner
   first.shutdown()
   second.shutdown()
 })
+
+it('erteilt dem Autopiloten nach dem Update keine Rechte an einer Session ohne belegten Starter', () => {
+  const open = profile()
+  const before = open()
+  const row = before.start({ ...start('autopilot'), origin: {} })
+  before.shutdown()
+  const after = open()
+  expect(after.read.get(row.id)?.origin.starter).toBeUndefined()
+  expect(after.read.get(row.id)).toBeDefined()
+  expect(after.commands.permits('autopilot', 'sessions.end', row.id)).toBe(false)
+  expect(after.commands.permits('autopilot', 'sessions.start', row.id)).toBe(false)
+  after.shutdown()
+})
