@@ -6,11 +6,11 @@ export const texts = {
   de: {
     card: {
       decision: { open: 'offen', answered: 'beantwortet', declined: 'abgelehnt' }, prototype: { name: 'Clickdummy', new: 'neu', noted: 'Rückmeldung gegeben', accepted: 'abgenommen' },
-      version: (n: number) => `Fassung ${n}`, send: 'Antwort senden', view: 'Ansehen', accept: 'Abnehmen', mark: 'Markieren', add: 'Hinzufügen',
-      accepted: (title: string, n: number) => `„${title}“, Fassung ${n}, ist abgenommen.`, about: (title: string) => `Rückfrage zu „${title}“`, note: (n: number, title: string, version: number, target: string, text: string) => `Rückmeldung ${n} zu „${title}“, Fassung ${version}, ${target}: ${text}`, revised: 'Ich habe die Rückmeldung eingearbeitet.'
+      version: (n: number) => `Fassung ${n}`, send: 'Antwort senden', view: 'Ansehen', accept: 'Abnehmen', mark: 'Markieren', add: 'Hinzufügen', noteAt: 'Rückmeldung',
+      accepted: (title: string, n: number) => `„${title}“, Fassung ${n}, ist abgenommen.`, about: (title: string) => `Rückfrage zu „${title}“`, revised: 'Ich habe die Rückmeldung eingearbeitet.'
     },
     screen: { title: 'Anmelden', mail: 'E-Mail-Adresse', code: 'Passwort', submit: 'Weiter', help: 'Passwort vergessen?' },
-    toChat: 'Zurück zum Verlauf', reuse: 'Ins Feld übernehmen', share: 'Ansicht teilen',
+    toChat: 'Zurück zum Verlauf', toStart: 'Zum Anfang der Antwort', toEnd: 'Zum Ende', reuse: 'Ins Feld übernehmen', share: 'Ansicht teilen',
     linked: {
       parts: { decisions: 'Entscheidungen', prototypes: 'Clickdummys', changes: 'Änderungen', tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände', branches: 'Zweige', context: 'Kontext' },
       releasable: ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts'] as string[], release: (name: string) => `Verknüpfung lösen: ${name}`, again: 'Noch einmal mitgeben', pull: 'Lieferung erstellen', pulled: (name: string) => `Lieferung ${name} erstellt`, sample: 'Hier steht der Inhalt.'
@@ -18,10 +18,10 @@ export const texts = {
     ask: { allow: 'Erlauben', deny: 'Ablehnen', allowed: (what: string) => `Erlaubt: ${what}`, denied: (what: string) => `Abgelehnt: ${what}` },
     verdict: { title: 'Antwort bewerten', yes: 'Passt', no: 'Passt nicht', help: 'Bring mich auf Stand' },
     to: 'An', newTerminal: 'Neues Terminal', branch: 'Ab hier abzweigen', waits: 'Wartet', now: 'Sofort senden', withdraw: 'Zurücknehmen', interrupt: 'Unterbrechen', paste: 'Aus der Zwischenablage',
-    copy: 'Kopieren', copied: 'Kopiert', quote: 'Zitieren', fork: 'In neuem Chat fortsetzen',
+    copy: 'Kopieren', copied: 'Kopiert', copyFailed: 'Nicht kopiert', sendIt: 'Senden', quote: 'Zitieren', fork: 'In neuem Chat fortsetzen',
     work: {
-      done: (n: number) => (n === 1 ? '1 Schritt erledigt' : `${n} Schritte erledigt`), failed: (n: number) => `${n} gescheitert`, running: (n: number) => (n === 1 ? '1 läuft noch' : `${n} laufen noch`),
-      state: { done: 'erledigt', running: 'läuft', failed: 'gescheitert' }, woken: 'Durch ein Ereignis gestartet', now: 'Arbeitet', stopped: 'Unterbrochen', reply: 'Ich habe angefangen und melde mich mit einem Plan.'
+      done: (n: number) => (n === 1 ? '1 Schritt erledigt' : `${n} Schritte erledigt`), failed: (n: number) => `${n} gescheitert`, stoppedSteps: (n: number) => `${n} abgebrochen`, running: (n: number) => (n === 1 ? '1 läuft noch' : `${n} laufen noch`),
+      state: { done: 'erledigt', running: 'läuft', failed: 'gescheitert', stopped: 'abgebrochen' }, woken: 'Durch ein Ereignis gestartet', now: 'Arbeitet', stopped: 'Unterbrochen', reply: 'Ich habe angefangen und melde mich mit einem Plan.'
     },
     find: {
       field: 'Projekt durchsuchen', none: (query: string) => `Nichts passt zu „${query}“.`, recent: 'Im Chat', compact: 'Platz schaffen', compacted: (from: number, to: number) => `Platz geschaffen, von ${from} % auf ${to} %`, filled: (n: number) => `${n} % voll`, hits: (n: number) => `${n} Treffer`, all: (n: number) => `Alle ${n} zeigen`,
@@ -43,7 +43,7 @@ export const texts = {
     },
     remove: (what: string) => `Entfernen: ${what}`, details: (n: number) => (n === 1 ? '1 Angabe' : `${n} Angaben`), things: (n: number) => `${n} mitgegeben`, notes: (n: number) => (n === 1 ? '1 Rückmeldung' : `${n} Rückmeldungen`), outgoing: 'So geht es hinaus', readOnly: 'Der Agent darf nur lesen', allow: 'Mit Freigabe ändern', starters: 'Worum geht es?',
     brief: {
-      open: 'Kontext und Auftrag', back: 'Zurück', chosen: 'Gewählt', give: 'Mitgeben', task: 'Auftrag', way: 'Vorgehen',
+      note: (n: number, title: string, version: number, target: string, text: string) => `Rückmeldung ${n} zu „${title}“, Fassung ${version}, ${target}: ${text}`, open: 'Kontext und Auftrag', back: 'Zurück', chosen: 'Gewählt', give: 'Mitgeben', task: 'Auftrag', way: 'Vorgehen',
       files: 'Datei oder Bild vom Rechner …', filesTouch: 'Datei oder Bild …', seen: 'Was ich gerade sehe', given: 'Aus Minimap',
       kind: 'Worum geht es', free: 'Offen', kinds: { build: 'Etwas bauen', fix: 'Fehler beheben', understand: 'Etwas verstehen', review: 'Etwas prüfen', write: 'Text schreiben' },
       result: 'Ergebnis', results: { change: 'Fertige Änderung', proposal: 'Vorschlag', short: 'Kurze Antwort', list: 'Liste', table: 'Tabelle' },
@@ -65,11 +65,11 @@ export const texts = {
   en: {
     card: {
       decision: { open: 'open', answered: 'answered', declined: 'declined' }, prototype: { name: 'Click dummy', new: 'new', noted: 'feedback given', accepted: 'accepted' },
-      version: (n: number) => `Version ${n}`, send: 'Send answer', view: 'View', accept: 'Accept', mark: 'Mark', add: 'Add',
-      accepted: (title: string, n: number) => `“${title}”, version ${n}, is accepted.`, about: (title: string) => `Question about “${title}”`, note: (n: number, title: string, version: number, target: string, text: string) => `Feedback ${n} on “${title}”, version ${version}, ${target}: ${text}`, revised: 'I have worked in the feedback.'
+      version: (n: number) => `Version ${n}`, send: 'Send answer', view: 'View', accept: 'Accept', mark: 'Mark', add: 'Add', noteAt: 'Feedback',
+      accepted: (title: string, n: number) => `“${title}”, version ${n}, is accepted.`, about: (title: string) => `Question about “${title}”`, revised: 'I have worked in the feedback.'
     },
     screen: { title: 'Sign in', mail: 'E-mail address', code: 'Password', submit: 'Continue', help: 'Forgot password?' },
-    toChat: 'Back to the conversation', reuse: 'Put into field', share: 'Share view',
+    toChat: 'Back to the conversation', toStart: 'To the start of the answer', toEnd: 'To the end', reuse: 'Put into field', share: 'Share view',
     linked: {
       parts: { decisions: 'Decisions', prototypes: 'Click dummies', changes: 'Changes', tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts', branches: 'Branches', context: 'Context' },
       releasable: ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts'] as string[], release: (name: string) => `Unlink: ${name}`, again: 'Include again', pull: 'Create delivery', pulled: (name: string) => `Created delivery ${name}`, sample: 'The content goes here.'
@@ -77,10 +77,10 @@ export const texts = {
     ask: { allow: 'Allow', deny: 'Deny', allowed: (what: string) => `Allowed: ${what}`, denied: (what: string) => `Denied: ${what}` },
     verdict: { title: 'Rate the answer', yes: 'Works', no: 'Does not work', help: 'Bring me up to date' },
     to: 'To', newTerminal: 'New terminal', branch: 'Branch off here', waits: 'Waiting', now: 'Send now', withdraw: 'Withdraw', interrupt: 'Interrupt', paste: 'From the clipboard',
-    copy: 'Copy', copied: 'Copied', quote: 'Quote', fork: 'Continue in new chat',
+    copy: 'Copy', copied: 'Copied', copyFailed: 'Not copied', sendIt: 'Send', quote: 'Quote', fork: 'Continue in new chat',
     work: {
-      done: (n: number) => (n === 1 ? '1 step done' : `${n} steps done`), failed: (n: number) => `${n} failed`, running: (n: number) => `${n} still running`,
-      state: { done: 'done', running: 'running', failed: 'failed' }, woken: 'Started by an event', now: 'Working', stopped: 'Interrupted', reply: 'I have started and will come back with a plan.'
+      done: (n: number) => (n === 1 ? '1 step done' : `${n} steps done`), failed: (n: number) => `${n} failed`, stoppedSteps: (n: number) => `${n} stopped`, running: (n: number) => `${n} still running`,
+      state: { done: 'done', running: 'running', failed: 'failed', stopped: 'stopped' }, woken: 'Started by an event', now: 'Working', stopped: 'Interrupted', reply: 'I have started and will come back with a plan.'
     },
     find: {
       field: 'Search project', none: (query: string) => `Nothing matches “${query}”.`, recent: 'In this chat', compact: 'Make room', compacted: (from: number, to: number) => `Made room, from ${from} % to ${to} %`, filled: (n: number) => `${n} % full`, hits: (n: number) => (n === 1 ? '1 hit' : `${n} hits`), all: (n: number) => `Show all ${n}`,
@@ -102,7 +102,7 @@ export const texts = {
     },
     remove: (what: string) => `Remove: ${what}`, details: (n: number) => (n === 1 ? '1 detail' : `${n} details`), things: (n: number) => `${n} included`, notes: (n: number) => `${n} feedback`, outgoing: 'What gets sent', readOnly: 'The agent may only read', allow: 'Change with approval', starters: 'What is it about?',
     brief: {
-      open: 'Context and task', back: 'Back', chosen: 'Chosen', give: 'Include', task: 'Task', way: 'Approach',
+      note: (n: number, title: string, version: number, target: string, text: string) => `Feedback ${n} on “${title}”, version ${version}, ${target}: ${text}`, open: 'Context and task', back: 'Back', chosen: 'Chosen', give: 'Include', task: 'Task', way: 'Approach',
       files: 'File or image from computer …', filesTouch: 'File or image …', seen: 'What I am looking at', given: 'From Minimap',
       kind: 'What is it about', free: 'Open', kinds: { build: 'Build something', fix: 'Fix a bug', understand: 'Understand something', review: 'Review something', write: 'Write text' },
       result: 'Result', results: { change: 'Finished change', proposal: 'Proposal', short: 'Short answer', list: 'List', table: 'Table' },

@@ -149,8 +149,9 @@ function rest({ relatedTarget }: FocusEvent): void {
 }
 /** Was gerade geschah und nicht von selbst vorgelesen wird. */
 const said = ref('')
-/** Welches Feld der Reihe über dem Composer offen ist. */
+/** Welches Feld der Reihe über dem Composer offen ist. Am Handy verdeckt es den Verlauf, darum geht es beim Schreiben zu. */
 const linked = ref<Part | undefined>(props.shows)
+watch(() => draft.text, () => GERAETE[props.device].touch && (linked.value = undefined))
 const quick = computed(() => (props.started ? QUICK_IN_CHAT : UMFELDER[props.entry.around].quick))
 /** Eine Schnellaktion füllt das Feld, sie sendet nicht; was schon dasteht, bleibt davor. */
 function fill(id: QuickId): void {
@@ -246,6 +247,12 @@ function start(kind: Parameters<typeof withKind>[1]): void {
 }
 /** Am Handy beginnt Enter eine neue Zeile; der Composer der App sendet damit. */
 function keys(event: KeyboardEvent): void {
+  // Esc beendet das Ziel, solange nichts anderes offen ist, das Esc selbst schließt.
+  if (event.key === 'Escape' && (props.intent || props.spot) && !open.value && event.target instanceof HTMLTextAreaElement && !event.target.dataset['field'] && !frame.value?.querySelector('.picker, .option-popover')) {
+    event.stopPropagation()
+    event.preventDefault()
+    return emit('away')
+  }
   if (event.key === 'Enter' && machine.value.enter === 'line' && event.target instanceof HTMLTextAreaElement && !event.target.dataset['field']) event.stopPropagation()
 }
 const starters = computed(() => place.value.starters && !props.sending && !props.entry.from && !props.entry.brief.kind)
@@ -279,7 +286,9 @@ onMounted(() => {
   actions?.before(div)
   nest.value = div
   end.value = actions instanceof HTMLElement ? actions : undefined
-  watch(hint, (now) => now !== undefined && frame.value?.querySelector('.editor textarea')?.setAttribute('placeholder', now), { immediate: true, flush: 'post' })
+  const text = frame.value?.querySelector('.editor textarea')
+  const usual = text?.getAttribute('placeholder') ?? ''
+  watch(hint, (now) => text?.setAttribute('placeholder', now ?? usual), { immediate: true, flush: 'post' })
   // Der Knopf der App nennt noch die Dateisuche; hier öffnet er das Menü.
   for (const [name, value] of Object.entries({ 'aria-haspopup': 'dialog', 'aria-label': props.words.brief.open, title: props.words.brief.open })) plus.value?.setAttribute(name, value)
   plus.value?.removeAttribute('aria-controls')

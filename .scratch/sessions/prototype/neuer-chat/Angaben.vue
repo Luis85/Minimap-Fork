@@ -2,7 +2,7 @@
 /** Was am Plus gewählt ist, im Feld unter dem Text: Angaben zum Ausfüllen und darunter, was von der Vorgabe abweicht. Alles geht einzeln wieder weg. */
 import { X } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
-import { fieldIds, withKind, type Brief, type FieldId } from './auftrag'
+import { fieldIds, notesOf, withKind, type Brief, type FieldId } from './auftrag'
 import type { texts } from './texte'
 
 const props = defineProps<{ brief: Brief; words: (typeof texts)['de'] }>()
@@ -23,7 +23,7 @@ const chips = computed(() => {
     brief.result && { key: 'result', label: b.value.results[brief.result], off: { ...brief, result: undefined } },
     brief.plan && { key: 'plan', label: b.value.plan, off: { ...brief, plan: false } },
     !brief.ask && { key: 'ask', label: b.value.noAsk, off: { ...brief, ask: true } },
-    ...brief.notes.map((one) => ({ key: one, label: one, off: { ...brief, notes: brief.notes.filter((other) => other !== one) } })),
+    ...notesOf(brief, b.value).map((label, at) => ({ key: label, label, off: { ...brief, notes: brief.notes.filter((_, other) => other !== at) } })),
     ...brief.items.map((one) => ({ key: one, label: one, off: { ...brief, items: brief.items.filter((other) => other !== one) } }))
   ].filter((one) => !!one)
 })

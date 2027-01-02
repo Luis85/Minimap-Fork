@@ -24,5 +24,7 @@ Am Rechner gibt es die Karte schon (`NativeInteractionCard.vue`), am Handy noch 
   - Prüfung: critical · Vertragstest
 - [ ] Die Großansicht geht von der Karte aus auf und wieder zurück an dieselbe Stelle.
   - Prüfung: standard · Komponententest
+- [ ] Der Chat bleibt „braucht dich“, bis die Entscheidung beantwortet ist, auch wenn inzwischen anderes gesendet wurde.
+  - Prüfung: critical · Komponententest
 
 ## Comments

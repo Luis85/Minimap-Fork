@@ -133,12 +133,13 @@ function whole<One extends Partial<DraftEntry>>(one: One): One & DraftEntry {
     ...(known(one) ? {} : { target: base.target, model: base.model, effort: base.effort }),
     around: around && around in UMFELDER ? around : base.around,
     files: one.files ?? [],
-    brief: { ...base.brief, ...brief, fields: brief?.fields ?? {}, items: brief?.items ?? [], notes: brief?.notes ?? [], own: brief?.own ?? [] }
+    brief: { ...base.brief, ...brief, fields: brief?.fields ?? {}, items: brief?.items ?? [], notes: (brief?.notes ?? []).filter((one) => typeof one === 'object'), own: brief?.own ?? [] }
   }
 }
 export function stored<Chat extends DraftEntry>(scene: string): Saved<Chat> | undefined {
   const saved = parsed(KEY) as Partial<Saved<Chat>>
   if (saved.scene !== scene || !Array.isArray(saved.drafts) || !Array.isArray(saved.chats)) return undefined
-  return { scene, drafts: saved.drafts.map((one) => whole(one)), chats: saved.chats.map((one) => whole(one)), open: saved.open }
+  const entries = <One>(all: One[]) => all.filter((one) => typeof one === 'object' && one !== null)
+  return { scene, drafts: entries(saved.drafts).map((one) => whole(one)), chats: entries(saved.chats).map((one) => whole(one)), open: saved.open }
 }
 export const store = <Chat>(saved: Saved<Chat>): void => localStorage.setItem(KEY, JSON.stringify(saved))

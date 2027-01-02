@@ -28,5 +28,11 @@ Ausgangspunkt ist die Tabelle des Handys (remote-control/288). Inbox und Pull Re
   - Prüfung: critical · vorhandene Tests des Handys und Komponententest je Ort
 - [ ] Aktiv hat das Feld drei Zeilen: Kontext, Text, Einstellungen. „Ansicht teilen“ steht in der ersten, ist anfangs aus, und das Gerät merkt sich die Wahl (remote-control/351 und 353). Mit offener Tastatur bleiben am Handy fünf Zeilen Verlauf lesbar.
   - Prüfung: critical · Komponententest, Test im Browser, der misst
+- [ ] Getipptes geht auf keinem Weg verloren. Eigene Antwort, Rückfrage und Abzweigen sind ein Ziel je Chat, nie zwei zugleich: Der Entwurf liegt beiseite und kommt nach Senden, „×“, Esc, Chatwechsel und Neuladen zurück. Der Platzhalter folgt dem Ziel.
+  - Prüfung: critical · Komponententest je Weg, einer mit Chatwechsel
+- [ ] Verschwindet ein Knopf mit seiner Aufgabe, bleibt der Fokus im Chat; am Handy geht dabei die Bildschirmtastatur nicht auf.
+  - Prüfung: critical · Test im Browser mit Tastatur
+- [ ] „An“ nennt bei laufenden und wartenden Chats den Zustand. Wartet der Chat auf eine Freigabe, bleibt sie offen, und die Nachricht wartet.
+  - Prüfung: critical · Komponententest
 
 ## Comments

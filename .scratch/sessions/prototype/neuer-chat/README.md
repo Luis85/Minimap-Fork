@@ -8,6 +8,7 @@
 - `#menue`, `#suche`: das Kontextmenü am Plus mit Projektsuche und Schnellaktionen; `#handy-menue` am Handy.
 - `#auftrag`: „Fehler beheben“ mit zwei Angaben. Im Menü unter „So geht es hinaus“ steht der ganze Text.
 - `#ticket`, `#aenderungen`, `#seitenleiste`: Das Umfeld bestimmt Vorschläge, Schnellaktionen und was schon mitgeht.
+- `#lang`: eine lange Antwort mit dem Weg an ihren Anfang und zurück ans Ende.
 - `#verknuepft`: ein Zähler ist offen. `#laeuft`: Der Agent arbeitet, eine Nachricht wartet. `#freigabe`: Er braucht eine Freigabe.
 - `#entscheidung`: eine Entscheidung mit Auswahl, eigener Antwort und Rückfrage. `#clickdummy`: ansehen, markieren, senden; danach kommt die nächste Fassung.
 - `#verlauf`, `#handy-verlauf`: derselbe Verlauf an beiden Geräten. Ein Klick neben das Feld zeigt den Composer in Ruhe.
@@ -49,7 +50,7 @@ Echt sind der Composer samt Dateien, Rechten, Modell, Aufwand und Tasten, die Ze
 
 Der Plan dazu: [Ein Composer, ein Verlauf](../../../composer/specs/ein-composer.md). Kurz:
 
-- **Oben die Suche** über Tickets, Dateien, Dokumente, Chats, Pull Requests und Arbeitsstände; mehrere Treffer nacheinander.
+- **Oben die Suche** über Tickets, Dateien, Dokumente, Chats, Lieferungen und Arbeitsstände; mehrere Treffer nacheinander.
 - **Schnellaktionen** passen zur Lage und füllen das Feld. Senden bleibt beim Nutzer.
 - **Auftrag:** Worum geht es, welches Ergebnis, welche Angaben. Eine Wahl bringt ihre Vorgaben mit und höchstens zwei Angaben.
 - **Vorgehen:** „Bei Unklarem nachfragen“ ist an und geht nur mit der ersten Nachricht hinaus, „Erst planen“ nur bei „Etwas bauen“.
@@ -57,7 +58,7 @@ Der Plan dazu: [Ein Composer, ein Verlauf](../../../composer/specs/ein-composer.
 
 Was am Chat hängt, steht nicht im Plus, sondern in der Reihe über dem Feld: Ein Zähler öffnet direkt darüber genau seine Art.
 
-**Kein „Pull Request“:** Der Entwurf sagt „Lieferung“. Das Wort ist ein Vorschlag.
+**Kein „Pull Request“:** Der Entwurf sagt „Lieferung“ (Nutzer, 2. Januar 2027).
 
 „Platz schaffen“ und „Anleitungen“ hießen bisher „Verdichten“ und „Skills“ (composer/11). Platzhalter und Dateisuche kommen aus der App und sagen noch „Skills“.
 
@@ -81,12 +82,26 @@ Vorbild sind `PhoneComposer.vue`, `ComposerDock.vue` und `components/start/` unt
 - **Dasselbe Ticket stand dreimal da.** Das erste Ticket ist jetzt die Zuordnung, und die Suche hakt Vorhandenes an.
 - **Schnellaktionen** gehen mit den Pfeiltasten, und lange Wörter sprengen nichts mehr.
 
+**Dritte Runde**, der ganze Chat mit Karten, Lauf und Abzweigen: 24 von 40, zwei schwere Befunde, dazu eine eigene Messung im Browser. Die Grundform trägt; die Schwächen lagen dort, wo sich Abläufe kreuzen. Behoben sind:
+
+- **Getipptes ging auf sechs Wegen verloren,** etwa bei „Eigene Antwort“ mit anschließender Auswahl oder beim Chatwechsel. Jetzt gibt es je Chat ein Ziel, das den Entwurf beiseitelegt und zurückholt.
+- **„Zurücknehmen“** brachte nur den Text zurück, jetzt auch Dateien, Rückmeldungen und den Stand der Karte.
+- **Nach „Unterbrechen“** hing die wartende Nachricht fest. Sie heißt dann „Nicht gesendet“ und lässt sich senden.
+- **Offene Entscheidungen** verloren „braucht dich“, sobald man etwas anderes schrieb. Eine abgelehnte Freigabe verschwand spurlos.
+- **Die Clickdummy-Ansicht** war bei 320 px und mit Tastatur zu eng. Der Kopf bleibt stehen, Nummern stehen an den Stellen.
+- **Der Fokus** fiel nach 15 Aktionen ins Leere, und wer oben las, wurde ans Ende gerissen, wenn eine wartende Nachricht nachrückte.
+- **Kleiner:** Daumen zeigen „Passt“ statt „accepted“, Kopieren zeigt einen Haken, Lieferungen haben ein Paket statt eines dritten Git-Zeichens, Neuladen behält angefangenen Text.
+
+Nicht übernommen: „Markieren“ beim Öffnen gleich einschalten. Einen neuen Clickdummy probiert man zuerst aus.
+
 Neu bewertet wurde die Fassung danach nicht. Was die App selbst betrifft, gehört in eigene Tickets:
 
 - Bei schmaler Breite ragt die Modellwahl unter „Senden“ (native-agent-sessions/116); der Entwurf kürzt sie.
 - „unklar“ und „braucht dich“ haben dieselbe Farbe; nur das Wort trennt sie.
 - Das Textfeld hat keinen eigenen Fokusring.
 - Gekürzte Titel in der Chatliste zeigen den vollen Titel nicht.
+- Derselbe Zustand heißt am Rechner „wartet“ und am Handy „frei“ (sessions/130).
+- Am Handy ist die Zahl am Reiter „Chats“ 10 px groß, und der Reiter der Lieferungen trägt noch einen anderen Namen.
 - Der Plus-Knopf nennt für Vorleser noch die Dateisuche; der Entwurf überschreibt das.
 
 ## Nicht dabei
@@ -95,4 +110,4 @@ Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon und Frage
 
 ## Geprüft
 
-Mit Playwright durchgeklickt, 185 Prüfungen, dazu 96 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.
+Mit Playwright durchgeklickt, 190 Prüfungen, dazu 104 an der Handyseite und 72 für gekreuzte Abläufe auf beiden (auf dem Stand davor scheiterten 58 davon): Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.

@@ -8,6 +8,7 @@ await mountClickdummy({
     liste: 'Chatliste',
     neu: 'Neuer Chat aus der Liste',
     chat: 'Chat, Composer in Ruhe',
+    lang: 'Eine lange Antwort',
     verknuepft: 'Ein Zähler ist offen',
     laeuft: 'Der Agent arbeitet, eine Nachricht wartet',
     entscheidung: 'Eine Entscheidung im Verlauf',

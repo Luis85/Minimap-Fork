@@ -18,9 +18,11 @@ import type { Session } from '@src/shared/session'
 import { asSession, chats as sampleChats } from '../chat-status/daten'
 import { shown, useDraftWords, type DraftStatus } from '../chat-status/woerter'
 import '../chat-status/status.css'
-import { briefText, filledFields, newBrief, nextBrief, withKind } from './auftrag'
+import { briefText, filledFields, newBrief, nextBrief, notesOf, withKind } from './auftrag'
 import Composer from './Composer.vue'
 import { useEnd } from './ende'
+import { useKeptFocus } from './fokus'
+import ZumEnde from './ZumEnde.vue'
 import Liste from './Liste.vue'
 import { useRun, type Own, type Running } from './lauf'
 import { insideOf, nothing } from './mitgegeben'
@@ -28,7 +30,7 @@ import { useParts } from './teile'
 import Vorschau from './Vorschau.vue'
 import Verlauf, { type Carried } from './Verlauf.vue'
 import { UMFELDER, type UmfeldId } from './einsatz'
-import { firstPrototype, openDecision } from './beispiele'
+import { firstPrototype, longAnswer, openDecision } from './beispiele'
 import { eight, entry, isEmpty, lastChoice, providerOf, remember, shares, store, stored, two, withTarget, type DraftEntry, type Reason } from './entwuerfe'
 import { texts } from './texte'
 
@@ -40,6 +42,8 @@ interface Chat extends DraftEntry, Running {
   released: string[]
   changes: string[]
   branches: { id: string; name: string }[]
+  /** Was im Feld angefangen ist. */
+  typed?: { text: string; files: string[] } | undefined
 }
 type Step = 'folder' | 'agent'
 const { state: scene, isOn } = useClickdummy()
@@ -84,7 +88,7 @@ const firstLine = ({ name, text, files, from, brief }: DraftEntry): string =>
   name.trim() || text.trim().split('\n')[0] || filledFields(brief)[0]?.[1] || from?.title || files[0] || w.newChat
 /** Womit jeder Chat beginnt. */
 const blank = () => ({ waits: [], released: [], changes: [], branches: [] })
-const carriedBy = ({ from, files, ticket, brief }: DraftEntry): Carried => ({ from, files: [...files], ticket, items: [...brief.items], notes: [...brief.notes], extra: briefText(brief, w.brief) })
+const carriedBy = ({ from, files, ticket, brief }: DraftEntry): Carried => ({ from, files: [...files], ticket, items: [...brief.items], notes: notesOf(brief, w.brief), extra: briefText(brief, w.brief) })
 const focus = () => void nextTick(() => composer.value?.focus())
 
 const samples = (): Chat[] =>
@@ -119,27 +123,10 @@ const longChat = (running: boolean): Chat => ({
 })
 /** Was der Chat bisher bekam, für Zähler und Menü. */
 const inside = computed(() => (chat.value ? insideOf(chat.value.messages, w, chat.value) : nothing))
-const run = useRun<Chat>(w, (one) => one.state === 'running', (one, on) => (one.state = on ? 'running' : open.value === one.id ? 'waiting' : 'free'))
-/** Die Antwort, ab der die nächste Nachricht einen eigenen Chat beginnt. */
-const spot = ref<number>()
-const spotText = computed(() => {
-  const row = spot.value === undefined ? undefined : chat.value?.messages[spot.value]
-  return row?.kind === 'answer' || row?.kind === 'own' ? row.text.split('\n')[0] : undefined
-})
-const parts = useParts({ chat, run, words: w, field: () => (chat.value ? fields.draftFor(identity(chat.value.id)) : undefined), focus })
-/** Eine Rückmeldung aus dem Clickdummy steht gleich im Composer. */
-function note(target: string, text: string): void {
-  const row = parts.viewed.value
-  const one = chat.value
-  if (row && one) one.brief = { ...one.brief, notes: [...one.brief.notes, w.card.note(one.brief.notes.length + 1, row.title, row.version, target, text)] }
-}
-function reuse(text: string): void {
-  const field = chat.value && fields.draftFor(identity(chat.value.id))
-  if (field) field.text = [field.text.trim(), text].filter(Boolean).join('\n\n')
-  focus()
-}
-watch(open, () => (spot.value = undefined))
-const recipients = computed(() => chats.value.filter(({ kind, state }) => kind === 'chat' && state !== 'unclear').map((one) => ({ id: one.id, name: firstLine(one) })))
+const run = useRun<Chat>(w, (one) => one.state === 'running', (one, stand) => (one.state = stand === 'running' ? 'running' : stand === 'needs' ? 'needs-you' : open.value === one.id ? 'waiting' : 'free'))
+const typing = computed(() => (chat.value ? fields.draftFor(identity(chat.value.id)) : undefined))
+const parts = useParts({ chat, run, words: w, field: () => typing.value, entry: () => chat.value, focus })
+const recipients = computed(() => chats.value.filter(({ kind, state }) => kind === 'chat' && state !== 'unclear').map((one) => ({ id: one.id, name: one.asked || one.state === 'running' ? `${firstLine(one)} · ${sessionStatusWord(shown(one.state))}` : firstLine(one) })))
 /** Erledigt es und sagt es dort, wo der Nutzer gerade liest. */
 function compact(): void {
   const one = chat.value
@@ -147,12 +134,6 @@ function compact(): void {
   const to = Math.min(one.filled, 6)
   one.messages.push({ kind: 'wake', text: w.find.compacted(one.filled, to) })
   one.filled = to
-  focus()
-}
-function quote(text: string): void {
-  const field = chat.value && fields.draftFor(identity(chat.value.id))
-  if (!field) return
-  field.text = [field.text.trim(), text.replace(/^/gm, '> ') + '\n\n'].filter(Boolean).join('\n\n')
   focus()
 }
 function fork(): void {
@@ -173,8 +154,10 @@ function setUp(name: string): void {
   const saved = stored<Chat>(name)
   if (saved) {
     drafts.value = saved.drafts
-    chats.value = saved.chats
-    open.value = [...saved.drafts, ...saved.chats].some(({ id }) => id === saved.open) ? saved.open : undefined
+    chats.value = saved.chats.filter(({ messages }) => Array.isArray(messages)).map((one) => Object.assign({ ...blank(), filled: 0 }, one))
+    for (const one of chats.value) if (one.state === 'running') run.begin(one)
+    for (const { id, typed } of chats.value) Object.assign(fields.draftFor(identity(id)), { text: typed?.text ?? '', references: (typed?.files ?? []).map((path) => ({ kind: 'file' as const, entry: entryPath(path) })) })
+    open.value = [...drafts.value, ...chats.value].some(({ id }) => id === saved.open) ? saved.open : undefined
     return focus()
   }
   chats.value = samples()
@@ -189,7 +172,7 @@ function setUp(name: string): void {
   if (name === 'senden') fresh[0]!.folder = 'worktree'
   drafts.value = fresh
   open.value = ['entwuerfe', 'zwei-fenster'].includes(name) ? undefined : fresh[0]?.id
-  if (name.endsWith('verlauf') || name === 'laeuft' || name === 'freigabe' || name === 'verknuepft' || name === 'entscheidung' || name === 'clickdummy') {
+  if (name.endsWith('verlauf') || name === 'laeuft' || name === 'freigabe' || name === 'verknuepft' || name === 'entscheidung' || name === 'clickdummy' || name === 'lang') {
     const one = longChat(name === 'laeuft')
     if (name === 'laeuft') one.waits = [{ kind: 'own', text: 'Danach bitte auch die Hilfe anpassen.' }]
     if (name === 'freigabe') Object.assign(one, { state: 'needs-you', asked: { text: 'Darf ich das ausführen?', what: 'npm install' } })
@@ -198,6 +181,7 @@ function setUp(name: string): void {
       one.messages.push(openDecision())
     }
     if (name === 'clickdummy') one.messages.push(firstPrototype())
+    if (name === 'lang') one.messages.push({ kind: 'own', text: 'Fass alles zusammen.' }, { kind: 'answer', text: longAnswer })
     chats.value.unshift(one)
     open.value = 'lang'
   }
@@ -211,11 +195,16 @@ function setUp(name: string): void {
   if (name === 'senden') void nextTick(() => send(fresh[0]!.id, 600_000))
 }
 watch(scene, setUp, { immediate: true })
+watch(() => [typing.value?.text, typing.value?.references.length], () => {
+  const box = typing.value
+  if (chat.value && box) chat.value.typed = { text: box.text, files: box.references.flatMap((one) => (one.kind === 'file' ? [String(one.entry)] : [])) }
+})
 watch([drafts, chats, open], () => store({ scene: scene.value, drafts: drafts.value, chats: chats.value, open: open.value }), { deep: true })
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 /** Springt ans Ende, wenn ein Chat aufgeht oder der Nutzer etwas sendet; sonst folgt es nur, wer schon unten liest. */
-useEnd(() => scroller.value, [open, () => chat.value?.messages.filter(({ kind }) => kind === 'own').length, () => parts.viewed.value?.id])
+const end = useEnd(() => scroller.value, [open, parts.sent], () => parts.viewed.value?.id)
+useKeptFocus(focus)
 /** Ein leerer Entwurf bleibt nicht zurück. */
 function leave(): void {
   const one = draft.value
@@ -276,7 +265,7 @@ function send(id: string, ms = 900): void {
     const row: Own = { kind: 'own', text: one.text, carried: carriedBy(one) }
     drafts.value = drafts.value.filter((other) => other !== one)
     open.value = existing.id
-    return run.send(existing, row)
+    return run.send(existing, row, true)
   }
   one.refused = undefined
   one.kept = undefined
@@ -333,28 +322,6 @@ function answer(id: string): void {
   const one = chats.value.find((other) => other.id === id)
   if (one) run.begin(one)
 }
-/** Im begonnenen Chat: die nächste Nachricht, im Verlauf sofort zu sehen. */
-function follow(): void {
-  const one = chat.value
-  const field = one && fields.draftFor(identity(one.id))
-  if (!one || !field || parts.take()) return
-  parts.view(undefined)
-  const files = field.references.flatMap((ref) => (ref.kind === 'file' ? [String(ref.entry)] : []))
-  const row: Own = { kind: 'own', text: field.text, carried: { ...carriedBy({ ...one, ticket: '', from: undefined }), files } }
-  one.brief = nextBrief(one.brief)
-  field.text = ''
-  field.references = []
-  if (spot.value === undefined) run.send(one, row)
-  else branchOff(one, spot.value, row)
-  focus()
-}
-/** Ab einer eigenen Nachricht: Sie steht zum Ändern wieder im Feld. */
-function branch(index: number): void {
-  const row = chat.value?.messages[index]
-  spot.value = index
-  if (row?.kind === 'own') return reuse(row.text)
-  focus()
-}
 /** Ein Zweig nimmt den Verlauf bis zu dieser Antwort mit; der alte Chat bleibt, wie er ist. */
 function branchOff(from: Chat, at: number, row: Own): void {
   const base = entry({ name: row.text.split('\n')[0] ?? '', target: from.target, model: from.model, effort: from.effort, profile: from.profile })
@@ -364,18 +331,6 @@ function branchOff(from: Chat, at: number, row: Own): void {
   open.value = one.id
   const now = chats.value[0]
   if (now) run.send(now, row)
-}
-/** Die Daumen und „Bring mich auf Stand“ senden sofort; dafür sind sie da. */
-function judge(text: string): void {
-  if (chat.value) run.send(chat.value, { kind: 'own', text })
-}
-function withdraw(index: number): void {
-  const one = chat.value
-  const back = one && run.withdraw(one, index)
-  const field = one && fields.draftFor(identity(one.id))
-  if (!back || !field) return
-  field.text = [back.text, field.text.trim()].filter(Boolean).join('\n\n')
-  focus()
 }
 function pull(): void {
   const one = chat.value
@@ -475,8 +430,8 @@ const spoken = computed(() => {
             <button type="button" class="button quiet" @click="cancel">{{ w.cancel }}</button>
           </p>
         </template>
-        <Vorschau v-if="parts.viewed.value" :row="parts.viewed.value" :words="w" :touch="phoneSized" :count="chat?.brief.notes.length ?? 0" @note="note" @accept="parts.accept(parts.viewed.value.id)" @close="parts.view(undefined)" />
-        <Verlauf v-else-if="chat" :rows="chat.messages" :words="w" :touch="phoneSized" :running="chat.state === 'running'" :waits="chat.waits" :spot="spot" :asks="!!chat.asked || chat.state === 'unclear'" @quote="quote" @branch="branch" @judge="judge" @steer="run.steer(chat, $event)" @withdraw="withdraw" @reuse="reuse" @choose="parts.choose" @answer="parts.answer" @intent="parts.start" @decline="parts.decline" @view="parts.view" @accept="parts.accept" />
+        <Vorschau v-if="parts.viewed.value" :row="parts.viewed.value" :words="w" :touch="phoneSized" :notes="chat?.brief.notes ?? []" :marks="parts.marks.value" :noted="parts.noted(parts.viewed.value.id)" @write="parts.write" @note="parts.note" @accept="parts.accept(parts.viewed.value.id)" @close="parts.view(undefined)" />
+        <Verlauf v-else-if="chat" :key="chat.id" :rows="chat.messages" :words="w" :touch="phoneSized" :running="chat.state === 'running'" :waits="chat.waits" :spot="parts.spot.value" :noted="parts.noted" :asks="!!chat.asked || chat.state === 'unclear'" @quote="parts.quote" @branch="parts.branch" @judge="parts.judge" @steer="run.steer(chat, $event)" @withdraw="parts.withdraw" @reuse="parts.add" @choose="parts.choose" @answer="parts.answer" @intent="parts.start" @decline="parts.decline" @view="parts.view" @accept="parts.accept" />
         <div v-if="chat?.state === 'unclear'" class="unklar">
           <p><strong>{{ w.unclear }}</strong> · {{ oldWord }}</p>
           <div class="knoepfe">
@@ -489,6 +444,7 @@ const spoken = computed(() => {
           <p v-if="chat.old !== 'runs'" id="doppelt" class="leise">{{ w.twice }}</p>
         </div>
       </div>
+      <ZumEnde v-if="!terminal && end.away.value" class="ans-ende" :label="w.toEnd" :touch="phoneSized" @click="(end.toEnd(), focus())" />
       <div v-if="!terminal" class="unten">
         <Composer
           ref="composer"
@@ -502,14 +458,14 @@ const spoken = computed(() => {
           :menu-open="scene.includes('menue') || scene === 'suche'"
           :recipients="recipients"
           :running="chat?.state === 'running'"
-          :spot="spotText"
+          :spot="parts.spotText.value"
           :asked="chat?.asked"
           :shows="scene === 'verknuepft' ? 'files' : undefined"
           @interrupt="chat && run.interrupt(chat)"
           :intent="parts.intent.value"
           @away="parts.end"
           @goto="parts.goTo"
-          @end="spot = undefined"
+          @end="parts.end"
           @decide="chat && run.decide(chat, $event)"
           @release="chat?.released.push($event)"
           @open="show"
@@ -519,7 +475,7 @@ const spoken = computed(() => {
           :filled="chat?.filled ?? 0"
           @compact="compact"
           @fork="fork"
-          @send="chat ? follow() : send(current.id)"
+          @send="chat ? (parts.send(branchOff), focus()) : send(current.id)"
           @empty="send(current.id)"
           @change="change"
         >
@@ -654,6 +610,23 @@ header h1 {
 }
 .zurueck {
   display: none;
+}
+.ans-ende {
+  z-index: 1;
+  grid-row: 2;
+  grid-column: 1;
+  place-self: end center;
+  margin-bottom: 8px;
+}
+.chat > header {
+  grid-row: 1;
+}
+.chat > .verlauf {
+  grid-row: 2;
+  grid-column: 1;
+}
+.chat > .unten {
+  grid-row: 3;
 }
 .verlauf,
 .unten {

@@ -28,5 +28,17 @@ Heute stehen `NativeTranscript.vue` und `ChatHistory.vue` nebeneinander, mit zwe
   - Prüfung: critical · Komponententest
 - [ ] Ein geöffneter Chat steht am Ende und bleibt dort, auch wenn Composer oder Tastatur wachsen. Wer weiter oben liest, wird nicht verschoben.
   - Prüfung: critical · Test im Browser, der misst
+- [ ] Unter einer Antwort, die nicht ganz ins Bild passt, steht „Zum Anfang der Antwort“. Ist das Ende des Chats nicht zu sehen, steht über dem Composer „Zum Ende“.
+  - Prüfung: standard · Test im Browser
+- [ ] Rückt eine wartende Nachricht nach, verschiebt das niemanden, der weiter oben liest. Nur eigenes Senden springt ans Ende.
+  - Prüfung: critical · Test im Browser, der misst
+- [ ] „Zurücknehmen“ stellt alles wieder her: Text, Dateien, Rückmeldungen, Angaben und den Stand der Karte. Nach „Unterbrechen“ steht an wartenden Nachrichten „Nicht gesendet“ mit „Senden“.
+  - Prüfung: critical · Komponententest
+- [ ] Die Daumen zeigen „Passt“ und „Passt nicht“; an den Agenten geht derselbe Wortlaut wie heute. Kopieren zeigt, ob es ging.
+  - Prüfung: standard · Komponententest
+- [ ] Eine eigene Antwort auf eine Freigabe lehnt sie ab, und das steht im Verlauf.
+  - Prüfung: critical · Komponententest
+- [ ] Ein Chatwechsel liest Vorlesern nicht den ganzen Verlauf vor.
+  - Prüfung: standard · Durchsicht mit Vorleser
 
 ## Comments

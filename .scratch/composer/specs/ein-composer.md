@@ -53,6 +53,12 @@ Beide erscheinen als Karte im Verlauf, in der Reihe über dem Feld und in der Pr
 
 Zustand und Rechte bleiben, wo sie heute sind: im Store der Interaktionen und im Studio. Der Verlauf zeigt sie nur. Eine offene Entscheidung macht den Chat zu „braucht dich“.
 
+## Ein Ziel, nichts geht verloren
+
+Eine Nachricht geht in den Chat, oder sie hat genau ein anderes Ziel: eigene Antwort, Rückfrage oder Abzweig. Ein neues Ziel ersetzt das alte. Der Entwurf liegt solange beiseite und gehört zum Chat, nicht zum Fenster; was zum Ziel getippt wurde, bleibt beim Abbrechen stehen. „Zurücknehmen“ ist die volle Umkehr von „Senden“, mit Dateien, Rückmeldungen und dem Stand der Karte.
+
+Am Handy schließt das Schreiben ein offenes Feld der Reihe, weil es dort den Verlauf verdeckt (Vorschlag aus der dritten Durchsicht).
+
 ## Was vom Handy kommt
 
 Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessions/` und `phone/components/chat/` am 2. Januar 2027:
@@ -106,15 +112,14 @@ Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessio
 
 ## Der Verlauf
 
-Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neuer-chat/Verlauf.vue)): eigene Nachricht, Antwort, Arbeit, Ereignis, Stand. Unter Antworten stehen Kopieren, Zitieren und Abzweigen, unter der neuesten dazu die Daumen. Unter eigenen Nachrichten stehen Kopieren, „Ins Feld übernehmen“ und Abzweigen; dort steht der Text danach zum Ändern im Feld. Das Gerät ändert nur Größen und ob die Knöpfe immer zu sehen sind. Was nur ein Gerät kann, etwa Belegsprünge am Rechner, kommt als Einschub dazu.
+Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neuer-chat/Verlauf.vue)): eigene Nachricht, Antwort, Arbeit, Ereignis, Stand. Unter Antworten stehen Kopieren, Zitieren und Abzweigen, unter der neuesten dazu die Daumen. Passt eine Antwort nicht ins Bild, führt dort ein Knopf an ihren Anfang; ist das Ende nicht zu sehen, führt einer über dem Composer dorthin. Unter eigenen Nachrichten stehen Kopieren, „Ins Feld übernehmen“ und Abzweigen; dort steht der Text danach zum Ändern im Feld. Das Gerät ändert nur Größen und ob die Knöpfe immer zu sehen sind. Was nur ein Gerät kann, etwa Belegsprünge am Rechner, kommt als Einschub dazu.
 
 ## Offene Fragen
 
-1. **Nutzer:** Wie heißt ein Pull Request in der Oberfläche? Empfehlung: „Lieferung“. Das Glossar nutzt das Wort heute nur in Skills für die Übergabe aus einem Fork; die bekäme dann einen anderen Namen.
-2. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
-3. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
-4. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
-5. **Nutzer:** Heißt „Skill“ in der Oberfläche „Anleitung“? Empfehlung: offen, denn Anbieter, Dateien und Hilfen im Netz sagen „Skill“.
+1. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
+2. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
+3. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
+4. **Nutzer:** Heißt „Skill“ in der Oberfläche „Anleitung“? Empfehlung: offen, denn Anbieter, Dateien und Hilfen im Netz sagen „Skill“.
 
 Beantwortet: Inbox und Lieferungen ziehen später um (Product Manager, 2. Januar 2027).
 

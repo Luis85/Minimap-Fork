@@ -14,6 +14,7 @@ await mountClickdummy({
     handy: 'Derselbe Composer am Handy',
     'handy-menue': 'Das Menü am Plus am Handy',
     verlauf: 'Chat mit fertiger Antwort und Daumen',
+    lang: 'Eine lange Antwort',
     verknuepft: 'Ein Zähler ist offen',
     laeuft: 'Der Agent arbeitet, eine Nachricht wartet',
     entscheidung: 'Eine Entscheidung im Verlauf',

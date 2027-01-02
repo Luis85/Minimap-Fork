@@ -25,7 +25,7 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 3. **Ein Composer und ein Verlauf für Rechner und Handy** (2. Januar 2027): dieselben Komponenten, gesteuert nach Gerät, Ort und Umfeld. Das Plus ist das Menü für den Kontext, mit Projektsuche und Schnellaktionen. Richtung vom Nutzer am Entwurf angenommen ([Plan](specs/ein-composer.md)).
 4. **Nachfragen ist die Vorgabe** (2. Januar 2027): „Bei Unklarem nachfragen“ ist an und lässt sich im Menü abschalten. Der Satz geht mit der ersten Nachricht eines Chats hinaus und danach nur, wenn der Nutzer es ändert.
 5. **Einfache Wörter statt Fachwörter** (2. Januar 2027): überall in der App und im Glossar, zuerst „Platz schaffen“ statt „Verdichten“ ([11](issues/11-einfache-woerter.md)).
-6. **Kein „Pull Request“ in der Oberfläche** (2. Januar 2027): Das Wort steht nur noch dort, wo es um GitHub selbst geht. Der neue Name ist noch offen; der Entwurf sagt „Lieferung“ ([11](issues/11-einfache-woerter.md)).
+6. **Kein „Pull Request“ in der Oberfläche** (2. Januar 2027): Das Wort steht nur noch dort, wo es um GitHub selbst geht. Es heißt „Lieferung“ ([11](issues/11-einfache-woerter.md)).
 7. **Was am Chat hängt, hat ein eigenes Feld** (2. Januar 2027): Ein Zähler öffnet direkt über sich genau seine Art und bleibt markiert. Das Plus ist nur dafür da, etwas mitzugeben.
 8. **Entscheidungen und Clickdummys gehören in den gemeinsamen Chat** (2. Januar 2027): als Karten im Verlauf, mit dem Composer als einzigem Schreibfeld, am Rechner und am Handy.
 

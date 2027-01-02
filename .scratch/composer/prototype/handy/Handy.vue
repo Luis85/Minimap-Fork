@@ -27,14 +27,16 @@ import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import 'virtual:phone-ui'
 import '@src/renderer/src/phone/phone.css'
 import './entwurf.css'
-import { briefText, newBrief, nextBrief, withKind } from '../../../sessions/prototype/neuer-chat/auftrag'
+import { briefText, newBrief, nextBrief, notesOf, withKind } from '../../../sessions/prototype/neuer-chat/auftrag'
 import Composer from '../../../sessions/prototype/neuer-chat/Composer.vue'
 import { UMFELDER, type UmfeldId } from '../../../sessions/prototype/neuer-chat/einsatz'
 import { entry, lastChoice, remember, shares, type DraftEntry } from '../../../sessions/prototype/neuer-chat/entwuerfe'
 import { useRun, type Own, type Running } from '../../../sessions/prototype/neuer-chat/lauf'
 import { insideOf, nothing } from '../../../sessions/prototype/neuer-chat/mitgegeben'
-import { firstPrototype, openDecision } from '../../../sessions/prototype/neuer-chat/beispiele'
+import { firstPrototype, longAnswer, openDecision } from '../../../sessions/prototype/neuer-chat/beispiele'
+import ZumEnde from '../../../sessions/prototype/neuer-chat/ZumEnde.vue'
 import { useEnd } from '../../../sessions/prototype/neuer-chat/ende'
+import { lastRead, useKeptFocus } from '../../../sessions/prototype/neuer-chat/fokus'
 import { useParts } from '../../../sessions/prototype/neuer-chat/teile'
 import Vorschau from '../../../sessions/prototype/neuer-chat/Vorschau.vue'
 import { texts } from '../../../sessions/prototype/neuer-chat/texte'
@@ -88,7 +90,8 @@ const samples = (name: string): Chat[] => [
       { kind: 'work', steps: [{ text: 'sitzung.test.ts', state: 'done' }, { text: 'npm test', state: name === 'laeuft' ? 'running' : 'done' }] },
       ...(name === 'laeuft' ? [] : [{ kind: 'answer' as const, text: 'Der Test prüft jetzt beide Fälle, und alle Tests laufen durch. Drei Dateien sind geändert.' }]),
       ...(name === 'entscheidung' ? [openDecision()] : []),
-      ...(name === 'clickdummy' ? [firstPrototype()] : [])
+      ...(name === 'clickdummy' ? [firstPrototype()] : []),
+      ...(name === 'lang' ? [{ kind: 'own' as const, text: 'Fass alles zusammen.' }, { kind: 'answer' as const, text: longAnswer }] : [])
     ]
   },
   ...(
@@ -118,28 +121,22 @@ const chats = ref<Chat[]>(samples(state.value))
 const tab = ref<Tab>('chats')
 const open = ref<string>()
 /** Je Ort ein angefangener Chat, wie heute am Handy. */
-const drafts = ref<{ list: DraftEntry; pull: DraftEntry; fork?: DraftEntry | undefined }>({ list: begin('projekt'), pull: begin('aenderungen') })
-/** Die Fortsetzung eines Chats ist ein eigener Entwurf; was unter der Liste angefangen ist, bleibt dort. */
-const forking = ref(false)
+const drafts = ref({ list: begin('projekt'), pull: begin('aenderungen') })
+/** Fortsetzungen sind eigene Entwürfe, auch mehrere zugleich; was unter der Liste angefangen ist, bleibt dort. */
+const forks = ref<DraftEntry[]>([])
+const forking = ref<string>()
+const fork = computed(() => forks.value.find(({ id }) => id === forking.value))
 const pullOpen = ref(false)
 const sending = ref(false)
 let timer = 0
 
 const chat = computed(() => (tab.value === 'chats' ? chats.value.find(({ row }) => row.id === open.value) : undefined))
-const spot = computed((): 'list' | 'pull' | 'fork' => (tab.value === 'pulls' ? 'pull' : forking.value ? 'fork' : 'list'))
-const current = computed(() => chat.value?.entry ?? drafts.value[spot.value] ?? drafts.value.list)
-const detail = computed(() => !!chat.value || sending.value || forking.value || (tab.value === 'pulls' && pullOpen.value))
+const current = computed(() => chat.value?.entry ?? (tab.value === 'pulls' ? drafts.value.pull : (fork.value ?? drafts.value.list)))
+const detail = computed(() => !!chat.value || sending.value || !!fork.value || (tab.value === 'pulls' && pullOpen.value))
 const sent = ref<Own>()
 const inside = computed(() => (chat.value ? insideOf(chat.value.messages, w, chat.value) : nothing))
-const run = useRun<Chat>(w, (one) => one.row.status === 'running', (one, on) => (one.row.status = on ? 'running' : 'free'))
-/** Die Antwort, ab der die nächste Nachricht einen eigenen Chat beginnt. */
-const spotAt = ref<number>()
-const spotText = computed(() => {
-  const row = spotAt.value === undefined ? undefined : chat.value?.messages[spotAt.value]
-  return row?.kind === 'answer' || row?.kind === 'own' ? row.text.split('\n')[0] : undefined
-})
-watch(open, () => (spotAt.value = undefined))
-const recipients = computed(() => chats.value.map(({ row }) => ({ id: row.id, name: row.title })))
+const run = useRun<Chat>(w, (one) => one.row.status === 'running', (one, stand) => (one.row.status = stand === 'running' ? 'running' : stand === 'needs' ? 'needs-you' : 'free'))
+const recipients = computed(() => chats.value.map(({ row }) => ({ id: row.id, name: row.status === 'free' ? row.title : `${row.title} · ${stateWord(row, t.value)}` })))
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
 const scroller = useTemplateRef<HTMLElement>('end')
 
@@ -148,37 +145,22 @@ watch(
   (name) => {
     window.clearTimeout(timer)
     sending.value = false
-    forking.value = false
+    forking.value = undefined
+    forks.value = []
     chats.value = samples(name)
     drafts.value = { list: begin('projekt'), pull: begin('aenderungen') }
     if (name === 'auftrag') drafts.value.list = { ...drafts.value.list, text: 'Der Download bricht ab.', brief: withKind(newBrief(), 'fix') }
     tab.value = name === 'pull' ? 'pulls' : 'chats'
     pullOpen.value = name === 'pull'
-    open.value = ['chat', 'verknuepft', 'laeuft', 'entscheidung', 'clickdummy', 'schreiben', 'menue', 'suche'].includes(name) ? 'h1' : name === 'freigabe' ? 'h2' : undefined
+    open.value = ['chat', 'lang', 'verknuepft', 'laeuft', 'entscheidung', 'clickdummy', 'schreiben', 'menue', 'suche'].includes(name) ? 'h1' : name === 'freigabe' ? 'h2' : undefined
     if (['neu', 'schreiben', 'auftrag'].includes(name)) void nextTick(() => composer.value?.focus())
   },
   { immediate: true }
 )
 
-const parts = useParts({ chat, run, words: w, field: () => (chat.value ? field(chat.value.entry) : undefined), focus: () => composer.value?.focus() })
-function note(target: string, text: string): void {
-  const row = parts.viewed.value
-  const one = chat.value?.entry
-  if (row && one) one.brief = { ...one.brief, notes: [...one.brief.notes, w.card.note(one.brief.notes.length + 1, row.title, row.version, target, text)] }
-}
-useEnd(() => scroller.value?.closest<HTMLElement>('.scroll'), [open, sending, () => chat.value?.messages.filter(({ kind }) => kind === 'own').length, () => parts.viewed.value?.id])
-function reuse(text: string): void {
-  const draft = field(current.value)
-  draft.text = [draft.text.trim(), text].filter(Boolean).join('\n\n')
-  composer.value?.focus()
-}
-/** Ab einer eigenen Nachricht: Sie steht zum Ändern wieder im Feld. */
-function branch(index: number): void {
-  const row = chat.value?.messages[index]
-  spotAt.value = index
-  if (row?.kind === 'own') return reuse(row.text)
-  composer.value?.focus()
-}
+const parts = useParts({ chat, run, words: w, field: () => (chat.value ? field(chat.value.entry) : undefined), entry: () => chat.value?.entry, focus: () => composer.value?.focus() })
+const bottom = useEnd(() => scroller.value?.closest<HTMLElement>('.scroll'), [open, sending, parts.sent], () => parts.viewed.value?.id)
+useKeptFocus(lastRead)
 function field(one: DraftEntry) {
   return fields.draftFor(sessionIdFrom(one.id)!)
 }
@@ -186,44 +168,38 @@ const change = (part: Partial<DraftEntry>): void => void Object.assign(current.v
 const own = (one: DraftEntry, text: string, files: string[]): Own => ({
   kind: 'own',
   text,
-  carried: { from: undefined, files, ticket: one.ticket, items: [...one.brief.items], notes: [...one.brief.notes], extra: briefText(one.brief, w.brief) }
+  carried: { from: undefined, files, ticket: one.ticket, items: [...one.brief.items], notes: notesOf(one.brief, w.brief), extra: briefText(one.brief, w.brief) }
 })
 function send(): void {
-  if (chat.value && parts.take()) return
-  parts.view(undefined)
+  // Danach geht die Bildschirmtastatur zu, wie heute am Handy.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  if (chat.value) return parts.send(branchOff)
   const one = current.value
   const draft = field(one)
   const files = draft.references.flatMap((ref) => (ref.kind === 'file' ? [String(ref.entry)] : []))
   const message = own(one, draft.text, files)
   draft.text = ''
   draft.references = []
-  // Danach geht die Bildschirmtastatur zu, wie heute am Handy.
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  if (chat.value) {
-    one.brief = nextBrief(one.brief)
-    if (spotAt.value === undefined) run.send(chat.value, message)
-    else branchOff(chat.value, spotAt.value, message)
-    return
-  }
   const existing = one.to ? chats.value.find(({ row }) => row.id === one.to) : undefined
   if (existing) {
     drafts.value.list = begin('projekt')
     back()
     tab.value = 'chats'
     open.value = existing.row.id
-    run.send(existing, message)
+    run.send(existing, message, true)
     return
   }
-  const from = spot.value
+  const from = tab.value === 'pulls' ? 'pull' : 'list'
+  const forked = forking.value
   sending.value = true
   sent.value = message
   timer = window.setTimeout(() => {
     remember(one)
     const title = one.name || message.text.split('\n')[0] || Object.values(one.brief.fields).find(Boolean) || w.newChat
     chats.value.unshift({ row: remoteRow(one.id, title, 'running', one.target === 'codex' ? 'codex' : 'claude', 0), entry: { ...one, name: title, brief: nextBrief(one.brief), to: undefined }, ...blank(), filled: 2, messages: [message] })
-    if (from === 'fork') drafts.value.fork = undefined
+    if (forked) forks.value = forks.value.filter(({ id }) => id !== forked)
     else drafts.value[from] = begin(from === 'pull' ? 'aenderungen' : 'projekt')
-    forking.value = false
+    forking.value = undefined
     sending.value = false
     tab.value = 'chats'
     open.value = one.id
@@ -238,16 +214,6 @@ function branchOff(from: Chat, at: number, message: Own): void {
   open.value = base.id
   run.send(chats.value[0]!, message)
 }
-function judge(text: string): void {
-  if (chat.value) run.send(chat.value, { kind: 'own', text })
-}
-function withdraw(index: number): void {
-  const back = chat.value && run.withdraw(chat.value, index)
-  if (!back) return
-  const draft = field(current.value)
-  draft.text = [back.text, draft.text.trim()].filter(Boolean).join('\n\n')
-  composer.value?.focus()
-}
 function pull(): void {
   const one = chat.value
   if (!one) return
@@ -261,17 +227,12 @@ function show(id: string): void {
 function back(): void {
   open.value = undefined
   pullOpen.value = false
-  forking.value = false
+  forking.value = undefined
 }
 function toTab(next: Tab): void {
   if (next !== 'chats' && next !== 'pulls') return
   tab.value = next
   back()
-}
-function quote(text: string): void {
-  const draft = field(current.value)
-  draft.text = [draft.text.trim(), `${text.replace(/^/gm, '> ')}\n\n`].filter(Boolean).join('\n\n')
-  composer.value?.focus()
 }
 function compact(): void {
   const one = chat.value
@@ -280,12 +241,13 @@ function compact(): void {
   one.messages.push({ kind: 'wake', text: w.find.compacted(one.filled, to) })
   one.filled = to
 }
-function fork(): void {
+function goOn(): void {
   const title = chat.value?.row.title
   if (!title) return
   back()
-  drafts.value.fork = { ...begin('projekt'), from: { title, parts: ['ask', 'latest'] } }
-  forking.value = true
+  const fresh: DraftEntry = { ...begin('projekt'), from: { title, parts: ['ask', 'latest'] } }
+  forks.value.unshift(fresh)
+  forking.value = fresh.id
   void nextTick(() => composer.value?.focus())
 }
 </script>
@@ -300,7 +262,7 @@ function fork(): void {
           </template>
           <ScreenContent>
             <template v-if="tab === 'chats'">
-              <RowButton v-if="drafts.fork" :title="drafts.fork.text.split('\n')[0] || drafts.fork.from?.title || w.newChat" @click="forking = true"><span>{{ w.draft }}</span><span>{{ w.fromShort }}</span></RowButton>
+              <RowButton v-for="one in forks" :key="one.id" :title="one.text.split('\n')[0] || one.from?.title || w.newChat" @click="forking = one.id"><span>{{ w.draft }}</span><span>{{ w.fromShort }}</span></RowButton>
               <SessionRow v-for="one in chats" :key="one.row.id" :row="one.row" :without="['project']" @open="show(one.row.id)" />
             </template>
             <RowButton v-else :title="pullTitle" @click="pullOpen = true"><span>{{ w.files(3) }}</span></RowButton>
@@ -340,8 +302,8 @@ function fork(): void {
           </template>
           <ScreenContent :key="chat?.row.id ?? tab" chat>
             <div class="inhalt">
-              <Vorschau v-if="chat && parts.viewed.value" :row="parts.viewed.value" :words="w" touch :count="chat.entry.brief.notes.length" @note="note" @accept="parts.accept(parts.viewed.value.id)" @close="parts.view(undefined)" />
-              <Verlauf v-else-if="chat" :rows="chat.messages" :words="w" touch :running="chat.row.status === 'running'" :waits="chat.waits" :spot="spotAt" :asks="!!chat.asked" @quote="quote" @branch="branch" @judge="judge" @steer="run.steer(chat, $event)" @withdraw="withdraw" @reuse="reuse" @choose="parts.choose" @answer="parts.answer" @intent="parts.start" @decline="parts.decline" @view="parts.view" @accept="parts.accept" />
+              <Vorschau v-if="chat && parts.viewed.value" :row="parts.viewed.value" :words="w" touch :notes="chat.entry.brief.notes" :marks="parts.marks.value" :noted="parts.noted(parts.viewed.value.id)" @write="parts.write" @note="parts.note" @accept="parts.accept(parts.viewed.value.id)" @close="parts.view(undefined)" />
+              <Verlauf v-else-if="chat" :rows="chat.messages" :words="w" touch :running="chat.row.status === 'running'" :waits="chat.waits" :spot="parts.spot.value" :noted="parts.noted" :asks="!!chat.asked" @quote="parts.quote" @branch="parts.branch" @judge="parts.judge" @steer="run.steer(chat, $event)" @withdraw="parts.withdraw" @reuse="parts.add" @choose="parts.choose" @answer="parts.answer" @intent="parts.start" @decline="parts.decline" @view="parts.view" @accept="parts.accept" />
               <Verlauf v-else-if="sending && sent" :rows="[sent]" pending :words="w" touch :running="false" />
               <template v-else-if="tab === 'pulls'">
                 <p>Die Anmeldung hält jetzt 30 Tage auf eigenen Geräten und 12 Stunden auf fremden.</p>
@@ -350,6 +312,7 @@ function fork(): void {
               <span ref="end"></span>
             </div>
           </ScreenContent>
+          <ZumEnde v-if="chat && bottom.away.value" class="ans-ende" :label="w.toEnd" touch @click="bottom.toEnd()" />
           <template #footer>
             <ScreenDock>
               <Composer
@@ -363,14 +326,14 @@ function fork(): void {
                 device="handy"
                 :recipients="recipients"
                 :running="chat?.row.status === 'running'"
-                :spot="spotText"
+                :spot="parts.spotText.value"
                 :asked="chat?.asked"
                 :shows="state === 'verknuepft' ? 'files' : undefined"
                 @interrupt="chat && run.interrupt(chat)"
                 :intent="parts.intent.value"
                 @away="parts.end"
                 @goto="parts.goTo"
-                @end="spotAt = undefined"
+                @end="parts.end"
                 @decide="chat && run.decide(chat, $event)"
                 @release="chat?.released.push($event)"
                 @open="show"
@@ -383,7 +346,7 @@ function fork(): void {
                 @empty="send"
                 @change="change"
                 @compact="compact"
-                @fork="fork"
+                @fork="goOn"
               />
             </ScreenDock>
           </template>
@@ -417,6 +380,11 @@ function fork(): void {
   height: 100%;
   box-sizing: border-box;
   padding-bottom: 8px;
+}
+.ans-ende {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
 }
 .inhalt {
   padding-top: 8px;

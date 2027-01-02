@@ -3,7 +3,7 @@
  * Was am Chat hängt (composer/10): die Reihe über dem Feld und darüber genau das Feld, dessen Knopf man antippte. Der Knopf bleibt
  * markiert und trägt dasselbe Zeichen wie die Überschrift; ein anderer wechselt, derselbe schließt. Mit dem Plus hat es nichts zu tun.
  */
-import { AppWindow, ArrowLeft, BookOpen, ChevronRight, FileDiff, FileText, GitBranch, GitPullRequest, Layers, ListTodo, MessageSquare, Plus, Ticket, X } from '@lucide/vue'
+import { AppWindow, ArrowLeft, BookOpen, ChevronRight, FileDiff, FileText, GitFork, Layers, ListTodo, MessageSquare, Package, Plus, Ticket, X } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { branchesIn, countsOf, itemsOf, type Inside, type Part } from './mitgegeben'
 import Ring from './Ring.vue'
@@ -13,7 +13,7 @@ const props = defineProps<{ inside: Inside; filled: number; words: (typeof texts
 const emit = defineEmits<{ again: [part: Part, name: string]; release: [name: string]; branch: [id: string]; goto: [id: string]; pull: []; compact: []; fork: [] }>()
 const open = defineModel<Part | undefined>('open', { required: true })
 const l = computed(() => props.words.linked)
-const icons: Record<Exclude<Part, 'context'>, Component> = { decisions: ListTodo, prototypes: AppWindow, changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: GitPullRequest, contexts: Layers, branches: GitBranch }
+const icons: Record<Exclude<Part, 'context'>, Component> = { decisions: ListTodo, prototypes: AppWindow, changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: Package, contexts: Layers, branches: GitFork }
 /** Der Füllstand steht immer vorn: Er ist immer da, alles andere kommt und geht. */
 const parts = computed(() => [
   { part: 'context' as const, count: `${props.filled} %` },
@@ -42,11 +42,25 @@ function close(): void {
   open.value = undefined
   void nextTick(() => chip(part)?.focus())
 }
+/** Zurück zur Liste, an den Eintrag, von dem man kam. */
+function back(): void {
+  const name = shown.value
+  shown.value = undefined
+  void nextTick(() => [...(box.value?.querySelectorAll<HTMLElement>('.eintrag') ?? [])].find((one) => one.textContent.trim() === name)?.focus())
+}
 function release(name: string): void {
   emit('release', name)
-  void nextTick(() => box.value?.focus({ preventScroll: true }))
+  // War es das letzte, gibt es das Feld nicht mehr; der Ring ist immer da.
+  void nextTick(() => nextTick(() => (box.value ?? chip('context'))?.focus({ preventScroll: true })))
+}
+/** Der zweite Klick eines Doppelklicks trifft sonst schon den neuen Eintrag. */
+let pulled = -Infinity
+function pull(): void {
+  pulled = performance.now()
+  emit('pull')
 }
 function pick(name: string): void {
+  if (performance.now() - pulled < 500) return
   const branch = open.value === 'branches' && branchesIn(props.inside).find((one) => one.name === name)
   if (branch) return emit('branch', branch.id)
   const card = props.inside.cards.find((one) => one.part === open.value && one.name === name)
@@ -57,10 +71,10 @@ function pick(name: string): void {
 </script>
 
 <template>
-  <div class="im-chat" :class="{ touch }" @keydown.esc.stop.prevent="shown ? (shown = undefined) : close()">
+  <div class="im-chat" :class="{ touch }" @keydown.esc.stop.prevent="shown ? back() : close()">
     <section v-if="current" ref="box" class="feld" tabindex="-1" :aria-label="l.parts[current.part]">
       <header>
-        <button v-if="shown" type="button" class="icon-button" :aria-label="words.brief.back" @click="shown = undefined"><ArrowLeft aria-hidden="true" /></button>
+        <button v-if="shown" type="button" class="icon-button" :aria-label="words.brief.back" @click="back"><ArrowLeft aria-hidden="true" /></button>
         <Ring v-else-if="current.part === 'context'" :filled="filled" />
         <component :is="icons[current.part]" v-else :size="16" aria-hidden="true" />
         <h2 class="truncate">{{ shown ?? l.parts[current.part] }}</h2>
@@ -88,7 +102,7 @@ function pick(name: string): void {
           </li>
         </ul>
         <div v-if="current.part === 'changes'" class="taten">
-          <button type="button" class="button" @click="emit('pull')"><GitPullRequest aria-hidden="true" /> {{ l.pull }}</button>
+          <button type="button" class="button" @click="pull"><Package aria-hidden="true" /> {{ l.pull }}</button>
         </div>
       </template>
     </section>

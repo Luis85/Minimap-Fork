@@ -24,5 +24,11 @@ Ansicht, Markieren und Rückmeldungen gibt es im Studio. design-studio/23 beschr
   - Prüfung: critical · Komponententest
 - [ ] Am Handy läuft fremder Inhalt so abgeschottet wie im Studio. Geht das nicht, steht dort der Grund und der Weg zum Rechner.
   - Prüfung: critical · Sicherheitsdurchsicht
+- [ ] Die Nummer steht auch an der markierten Stelle und hat nach dem Entfernen keine Lücke. Halb Geschriebenes bleibt an seiner Stelle und geht mit, wenn man aus der Ansicht sendet.
+  - Prüfung: critical · Komponententest
+- [ ] Solange eine Rückmeldung wartet oder halb geschrieben ist, steht „Abnehmen“ weder an der Karte noch in der Ansicht.
+  - Prüfung: standard · Komponententest
+- [ ] Bei 320 px und mit offener Tastatur sind Titel, Rückweg und markierte Stelle zu sehen. „Zurück“ führt zur Karte.
+  - Prüfung: critical · Test im Browser, der misst
 
 ## Comments
