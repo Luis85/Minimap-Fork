@@ -44,6 +44,7 @@ const activePane = computed(() => !props.pane || view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
 const problem = computed(() => {
   if (disconnected.value) return t.value.error
+  if (chat.registerFailure.value) return messages.value.failures.stop.register
   if (contextProblem.value) return messages.value.nativeReferences[contextProblem.value]
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })
@@ -140,6 +141,7 @@ useEndSeen(
 )
 
 function quote(text: string) {
+  chat.edited('quote')
   draft.quote = text
   field.value?.focus()
 }
@@ -238,6 +240,7 @@ function quote(text: string) {
       <footer>
         <div class="column">
           <NativeChatNotices
+            :resend="chat.resend.value"
             :session-id="sessionId"
             :reading="reading"
             :observing="observing"
@@ -278,6 +281,7 @@ function quote(text: string) {
               :grants="grants"
               :tokens="usage"
               :dropped-path="drag.marks.droppedPath"
+              @edit-text="chat.edited('text')"
               @submit="submit"
               @interrupt="interrupt"
               @context="showContext"

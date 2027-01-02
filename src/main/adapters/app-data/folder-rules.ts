@@ -47,6 +47,7 @@ const BY_SESSION: Rule = { fate: 'kept', because: 'nur Kennungen von Sessions od
 
 export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
+  feedbackDrafts: GLOBAL,
   settingValues: GLOBAL,
   /** Nur Verweise und verschlüsselte Werte; was zu einem verschwundenen Ordner gehört, bleibt verschlüsselt liegen. */
   secrets: GLOBAL,
@@ -98,9 +99,11 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'das Ende von `nativeSessions`, ebenso alter Bestand'
   },
+  nativeDrafts: text(one, [{ at: [], owner: ['environment', 'cwd'] }]),
   /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeOwnerOptions: BY_SESSION,
   nativeAllowedBy: BY_SESSION,
+  nativeCommandReceipts: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),

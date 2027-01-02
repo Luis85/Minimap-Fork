@@ -7,6 +7,7 @@ import type { FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
 import type { NativeDraft } from '@src/shared/contract/native'
 import type { SessionLink } from '@src/shared/work-contexts/session-links'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import {
@@ -112,6 +113,30 @@ describe('Anhang und Versand des Grundkontexts im Fenster (Ticket 58)', () => {
     await store.recheck('s1')
     expect(store.attachedFor('s1')).toEqual({ id, revision: 4, digest: digestOf('Neu') })
     expect(store.blocks('s1')).toBe(false)
+  })
+
+  it('nach „Ohne Kontext“ bleibt die späte Ablehnung von „Neu prüfen“ ohne Meldung (122)', async () => {
+    list.links = [link({ attached: { revision: 3, digest: digestOf('Alt') } })]
+    const store = replies.withTargetChanges()
+    await store.load()
+    const requested = deferred<void>()
+    const reply = deferred<{ reason: 'busy' }>()
+    api.answer(contract.workContexts.attachSession, () => {
+      requested.resolve()
+      return reply.promise
+    })
+    const checking = store.recheck('s1')
+    await requested.promise
+    const removing = store.detach('s1')
+    reply.resolve({ reason: 'busy' })
+    expect(await checking).toBe(false)
+    expect(await removing).toBe(true)
+    expect(api.workContexts.attachSession).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ session: 's1', contextId: id, attached: { revision: 3, digest: digestOf() } })
+    )
+    expect(store.composer('s1')).toEqual({ kind: 'none' })
+    expect(store.blocks('s1')).toBe(false)
+    expect(useNoticesStore().ofKind('window')).toBeUndefined()
   })
 
   function revoke() {

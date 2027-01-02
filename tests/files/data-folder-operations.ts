@@ -3,6 +3,8 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { readingOver } from '../fakes/file-reading'
+import { fileRows } from './data-folder-file-reads'
 import { deviceRows, deviceAnswer, probeDevices, deviceParts } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
@@ -51,6 +53,7 @@ import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { located } from './data-folder-events'
+import { FEEDBACK_ROWS } from './data-folder-feedback'
 import { modelStand, projectFiles } from './data-folder-project'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
@@ -71,10 +74,7 @@ export const succeeded = (answer: unknown): string => {
   return failed ? '' : SECRET_NAME
 }
 
-interface GateWorld {
-  environment: AbsolutePath
-  files: EnvironmentFiles
-}
+type GateWorld = { environment: AbsolutePath; files: EnvironmentFiles }
 
 /** Das Tor über Dateien der Welt; ein offenes Fenster der Umgebung nimmt jede Aktion an, `shown` hält sie fest. */
 export function gateOver({ environment, files }: GateWorld, more: Partial<AgentApiHandlerParts> = {}) {
@@ -102,6 +102,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     operations: KERNEL_OPERATIONS,
     devices: probeDevices,
     handlers: agentApiHandlers({
+      fileReading: readingOver(files),
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
       files,
@@ -263,10 +264,11 @@ const byPlace = (operation: string, input: object = {}, stored?: Readonly<Record
   files: 'rule',
   probe: () => placed(operation, input, stored)
 })
+const fixedWatch = (id: string, stored: Record<string, string>) => byPlace(id, {}, stored)
+
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 32)
 export const record = 'value' in recorded ? recorded.value : ''
-const example = (id: string): unknown => catalogue(id).example ?? {}
 
 /** Je Operation des Kerns ihre Angabe; mehrere Arten (`kind`, `scope`) bekommen je eine Zeile `<id>#<art>`. */
 export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
@@ -283,7 +285,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'ecs.inspect': byPlace('ecs.inspect', { id: 'studio:model' }),
   'ecs.edit': byPlace('ecs.edit', { version: 1, expected: { revision: 1, version: '' }, gap: 30 }),
   'ecs.simulate': none({ top: 95, second: 64, keyed: true }),
-  'ecs.explain': none(example('ecs.explain')),
+  'ecs.explain': none(catalogue('ecs.explain').example ?? {}),
   'ecs.replay': none({ record }),
   'autopilots.events': none(),
   'autopilots.list': byPlace('autopilots.list'),
@@ -305,24 +307,18 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'chat.request-pages': none(),
   // Der Handler reicht die Kennung nur weiter; die Regel prüft `link-places.test.ts`.
   'chat.links': none(),
-  'board.watch-config': byPlace(
-    'board.watch-config',
-    {},
-    {
-      '.minimap/workflow.json': JSON.stringify({ version: 1, root: `.scratch/${SECRET_NAME}` })
-    }
-  ),
-  'board.watch-templates': byPlace(
-    'board.watch-templates',
-    {},
-    {
-      [`.minimap/templates/${SECRET_NAME}.md`]: `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
-    }
-  ),
+  'board.watch-config': fixedWatch('board.watch-config', {
+    '.minimap/workflow.json': JSON.stringify({ version: 1, root: `.scratch/${SECRET_NAME}` })
+  }),
+  'board.watch-templates': fixedWatch('board.watch-templates', {
+    [`.minimap/templates/${SECRET_NAME}.md`]: `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
+  }),
   ...boardRows((world, more) => gateOver(world, more)),
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
-  'core.status': none(),
+  ...fileRows((world, more) => gateOver(world, more)),
+  'files.external-image': none({ address: 'https://example.org/a.png', once: false }),
+  ...{ 'core.status': none(), 'plugins.list': none() },
   ...{ 'core.start-recording': none(), 'core.stop-recording': none(), 'core.recording': none() },
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
@@ -347,6 +343,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  ...FEEDBACK_ROWS,
   ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
@@ -354,6 +351,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
 export const ANSWERED = [
+  'approval',
   'gone',
   'not-found',
   'missing',

@@ -1,3 +1,4 @@
+import { terminalCloser } from './close-terminal'
 /**
  * Baustein „Terminal“: der Zugang zu den Sessions (Start, Fortsetzen, Beenden,
  * Umbenennen, Anhängen) und der Lebenszyklus ihrer Terminals, auch der
@@ -13,7 +14,8 @@
 import { failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { PathPlatform } from '../../shared/path-containment'
-import type { ResumeSessionResult, StopSessionResult } from '../../shared/session'
+import { sessionStops } from './session-stops'
+import type { ResumeSessionResult } from '../../shared/session'
 import { nextAccess, noAccess, type AccessEffect, type AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, isResuming, resumingOwner } from '../../shared/sessions/session-access-queries'
 import { endingOf, type LifecycleEffect, type LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
@@ -65,6 +67,8 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
+  userWritten?: (id: SessionId) => void
+  prepareSession: import('../ports/session-turns').PrepareTerminal
   ownership: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/connection-scope.ts`). */
   scopeOf: ScopeOf
@@ -112,8 +116,6 @@ export function createTerminals({
   const attempts = new Map<number, AttemptRun>()
   /** Ein Ergebnis je Fortsetzungsversuch; ein Doppelklick bekommt das laufende. */
   const resumes = new Map<number, ResumeRun>()
-  /** Das laufende Beenden je Session. */
-  const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
   const directCommands = createDirectCommands()
 
@@ -162,11 +164,12 @@ export function createTerminals({
     return open && runtimes.get(open.pty)
   }
 
-  const input = createSessionInput({ attachedRuntime, screens, dispatchTerminal })
+  const input = createSessionInput({ attachedRuntime, screens, dispatchTerminal }, ptyParts.userWritten)
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
   const isDirectTerminal = (sessionId: SessionId): boolean =>
-    sessionId in state.terminals.attached && state.terminals.attached[sessionId]?.attachId === undefined
+    (sessionId in state.terminals.attached && state.terminals.attached[sessionId]?.attachId === undefined) ||
+    endingOf(state.terminals, sessionId).some((pty) => state.terminals.ending[pty]?.attachId === undefined)
   const backgroundLeases = createBackgroundLeases()
   const mayEnter = (id: SessionId) => !backgroundLeases.has(id) && writers.enter(id)
   const hasTerminalWork = (sessionId: SessionId): boolean =>
@@ -199,6 +202,10 @@ export function createTerminals({
       forget: () => attempts.delete(attempt),
       busy: detachIncomplete,
       admit(target, generation) {
+        const onDiscovered = (handle: SessionId) => {
+          ptyParts.discovered?.(sessionId, handle)
+          changed()
+        }
         const existing = attachedRuntime(sessionId)
         const effects = dispatch(
           {
@@ -211,7 +218,7 @@ export function createTerminals({
           (effect) =>
             openAttachPty(
               ptyParts,
-              target.discoverSessionId ? { ...target, onDiscovered: () => changed() } : target,
+              target.discoverSessionId ? { ...target, onDiscovered } : target,
               { ...effect, connection: steps.connection },
               asking,
               dispatchTerminal
@@ -274,6 +281,7 @@ export function createTerminals({
         ptyParts.sessionStarted?.(session.id, environment, session.launch?.cwd ?? environment)
       const keep = session && !owner.isClosed() && mayEnter(session.id)
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
+      else session?.directCommand?.abandon?.()
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)
     }
@@ -334,35 +342,7 @@ export function createTerminals({
     return result
   }
 
-  /**
-   * Beendet die Session mit `run`. Der Eintrag entsteht ohne Warten: So kommt
-   * kein Anhängen dazwischen. Läuft schon ein Beenden, gilt dessen Ergebnis.
-   */
-  function stopSession(sessionId: SessionId, run: () => Promise<StopSessionResult>): Promise<StopSessionResult> {
-    if (!mayEnter(sessionId)) return Promise.resolve({ ok: false, failure: detachIncomplete() })
-    const effects = dispatch({ type: 'stop-begin', sessionId })
-    if (effects.some((effect) => effect.kind === 'stop-joined')) return stops.get(sessionId)!
-    if (effects.some((effect) => effect.kind === 'stop-refused'))
-      return Promise.resolve({ ok: false, failure: { kind: 'busy', message: messages().failures.rename.changing } })
-    const done = (stopped: boolean): void => {
-      stops.delete(sessionId)
-      dispatch({ type: 'stop-done', sessionId, ...(stopped && { stopped: true }) })
-    }
-    const result = Promise.resolve()
-      .then(run)
-      .then(
-        (result) => {
-          done(result.ok)
-          return result
-        },
-        (error: unknown) => {
-          done(false)
-          throw error
-        }
-      )
-    stops.set(sessionId, result)
-    return result
-  }
+  const { stopSession, stopsSucceeded } = sessionStops(mayEnter, dispatch, detachIncomplete)
 
   // Nur im unbenutzten Hintergrund. Reserviert vor dem ersten Warten auch gegen lokales Anhängen.
   function withBackgroundLease<T>(id: SessionId, work: () => Promise<T>): Promise<T | undefined> {
@@ -374,6 +354,7 @@ export function createTerminals({
 
   return {
     attachSession,
+    prepareSession: ptyParts.prepareSession,
     beginStart,
     beginResume,
     stopSession,
@@ -423,10 +404,7 @@ export function createTerminals({
     /** Ob gerade irgendeine Session beendet wird; dann wartet das Beenden der App darauf (app-rahmen/37). */
     anyStopping: (): boolean => Object.keys(state.stopping).length > 0,
     /** Wartet auf jedes laufende Beenden. `false`: Mindestens eines ist gescheitert. */
-    async stopsSucceeded(): Promise<boolean> {
-      const results = await Promise.allSettled(stops.values())
-      return results.every((result) => result.status === 'fulfilled' && result.value.ok)
-    },
+    stopsSucceeded,
     ...typingAccess(mayEnter, dispatch),
     currentWriter: writers.currentWriter,
     inputRevision: (id: SessionId) => attachedRuntime(id)?.inputRevision ?? 0,
@@ -462,11 +440,7 @@ export function createTerminals({
      * Fängt `claude attach` erst danach an, weckt es die Session wieder auf.
      * `busy`: Es endete nicht rechtzeitig; dann beginnt kein Beenden.
      */
-    async closeTerminal(sessionId: SessionId): Promise<Failure | undefined> {
-      dispatchTerminal({ type: 'close', sessionId })
-      await terminalsEnded(sessionId)
-      return endingOf(state.terminals, sessionId).length ? detachIncomplete() : undefined
-    },
+    closeTerminal: terminalCloser(() => state.terminals, runtimes, dispatchTerminal, terminalsEnded, detachIncomplete),
     detachAllTerminals(): void {
       dispatchTerminal({ type: 'detach-all' })
     },

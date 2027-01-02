@@ -73,6 +73,8 @@ type OpenDialog =
   | { kind: 'autopilot' }
   /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
   | { kind: 'key-overview' }
+  /** Rückmeldung an Minimap, unabhängig vom geöffneten Ordner (release/08). */
+  | { kind: 'feedback' }
   | { kind: 'cost-prices'; model?: string }
   | { kind: 'cost-machine' }
 
@@ -219,12 +221,12 @@ export const useDialogsStore = defineStore('dialogs', () => {
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
     followCommands({ 'file-search': () => void openAppSearch('files') }),
-    api.sessions.onStopQuestion(({ requestId, message, detail }) => {
+    api.sessions.onStopQuestion(({ requestId, message, detail, action }) => {
       close('app-search')
       void confirm({
         title: message,
         body: detail,
-        action: startText().sessionDialogs.stop.stop,
+        action: action ?? startText().sessionDialogs.stop.stop,
         destructive: true,
         name: 'stop-question'
       }).then((confirmed) => api.sessions.answerStop({ requestId, confirmed }))

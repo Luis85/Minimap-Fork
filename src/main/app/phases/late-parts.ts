@@ -34,11 +34,16 @@ export interface LateParts {
   /** Der Endpunkt meldet ein neues Token; das Journal des Sinks endet beim Abbau vor dem Endpunkt. */
   events: Pick<EventSink, 'publish'>
   /** Eine PTY bekommt die Adresse der lokalen Tür; die Agenten-API braucht Endpunkt und Fenster. */
-  agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables' | 'operationsIn'>
+  agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables' | 'operationsIn' | 'gate'>
   /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern, und ein Aufruf öffnet den seinen; das Öffnen braucht die Anbieter. */
   opener: Pick<
     ReturnType<typeof composeSandboxes>['opener'],
-    'recentEnvironments' | 'openEnvironments' | 'chosenEnvironments' | 'openWithoutWindow'
+    | 'recentEnvironments'
+    | 'openEnvironments'
+    | 'chosenEnvironments'
+    | 'openWithoutWindow'
+    | 'windowOpened'
+    | 'clientRevoked'
   >
   /** Die Anbieter melden ihre Turns; die Übersicht der Läufe braucht die Anbieter. */
   runtimes: Pick<ReturnType<typeof studioRuntimes>, 'turn'>
@@ -70,6 +75,7 @@ export interface LateParts {
   historyGuard: ReturnType<typeof nativeHistoryGuard>
   /** Ein Ordner schließt, Ollama fragt Werkzeuge; der Erweiterungs-Host braucht den Router der Fenster. Nur mit Fenstern. */
   hosted: ReturnType<typeof hostOf>
+  updates: Pick<import('../../updates').Updates, 'restarting'>
   /** Die Dienste je Umgebung gehören zu den Fenstern; die Läufe brauchen Ausführer und Ereignisse der Routen. Nur mit Fenstern. */
   workflowRuns: EnvironmentRuns['create']
   /** Fenster, Tray und Host fragen, ob die App endet; der Ablauf fragt sie alle. Nur mit Fenstern. */

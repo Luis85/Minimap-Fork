@@ -14,6 +14,7 @@ const tails: Record<string, string> = {
   [remoteItems.pageTicket]: id + '/shop/12',
   [remoteItems.pullTicket]: id + '/a.md',
   [remoteItems.linked]: id + '/ticket/a',
+  [remoteItems.agentLinks]: id + '/agent%3Adesign',
   [remoteItems.image]: imagePath(id, request, 0).slice(remoteItems.image.length),
   [remoteItems.find]: findPath({ session: id }, 'a').slice(remoteItems.find.length)
 }
@@ -63,6 +64,8 @@ function recorded() {
 describe('Wege des Handys', () => {
   const cleanups: (() => unknown)[] = []
   const { chat, calls } = recorded()
+  /** Ohne den Blick auf die offenen Projekte, den jedes Lesen tut (remote-control/398). */
+  const asked = () => calls.filter((call) => call !== 'projects.list')
   let device: Awaited<ReturnType<typeof pairedDevice>>
   beforeAll(async () => {
     device = await pairedDevice(chat, cleanups, { control: true, start: true })
@@ -82,7 +85,7 @@ describe('Wege des Handys', () => {
       method === 'POST' && order ? order : undefined
     )
     expect(status, 'die Form der Anfrage').not.toBe(400)
-    expect(calls).not.toEqual([])
+    expect(path === '/switcher' ? calls : asked()).not.toEqual([])
   })
 
   it('lässt Lesen, gesendete Bilder, Schreiben und die eigene wartende Nachricht durch', async () => {
@@ -91,7 +94,7 @@ describe('Wege des Handys', () => {
     await device.call('/chat/' + id)
     await device.call(imagePath(id, crypto.randomUUID(), 0))
     await device.call('/prompt', { id, prompt: 'Hallo', sequence: 1 })
-    expect(calls).toEqual(['list', 'read', 'image', 'send'])
+    expect(asked()).toEqual(['list', 'read', 'image', 'send'])
     // Unbekannt, aber gefragt: Der Weg selbst besteht.
     expect((await device.call('/outcome', { request: 'kaputt' })).status).toBe(400)
   })

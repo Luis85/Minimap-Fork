@@ -13,6 +13,7 @@ import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { finishedRun } from '@tests/support/finished-run'
@@ -99,9 +100,30 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'chat.links': [
     {},
     { link: { kind: 'ticket', id: 'alpha/01' }, replace: true },
-    { unlink: { kind: 'epic', id: 'handy' } }
+    { unlink: { kind: 'epic', id: 'handy' } },
+    {
+      link: [
+        { kind: 'ticket', id: 'alpha/01', working: true },
+        { kind: 'pull-request', id: '12' }
+      ],
+      unlink: [{ kind: 'feature', id: 'alpha' }]
+    }
   ],
   'core.status': [{}],
+  'files.link-target': [{ path: TICKET }],
+  'files.existing-files': [{ paths: [TICKET] }],
+  'files.review-source': [{ path: TICKET, version: CHANGED.revision }],
+  'files.review-current': [{ path: TICKET, version: CHANGED.revision }],
+  'files.markdown-current': [{ path: TICKET, expectedHash: 'a'.repeat(40) }],
+  'files.external-image': [{ address: 'https://example.org/a.png', once: false }],
+  'files.document-image': [{ path: '.scratch/alpha/issues/assets/01-a-1.png' }],
+  'files.review-notes': [{ path: TICKET }],
+  'files.link-excerpt': [{ path: TICKET }],
+  'files.markdown-links': [{ path: TICKET }],
+  'files.markdown-suggestions': [{}],
+  'files.read': [{ path: TICKET }],
+  'files.show-preview': [{ slot: 'p1', path: TICKET }],
+  'plugins.list': [{}],
   'core.start-recording': [{}, { minutes: 3 }],
   'core.stop-recording': [{}],
   'core.recording': [{}],
@@ -316,6 +338,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
   'devices.activity': [{ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
+  ...eachOnce(feedbackExamples),
   'project-kit.status': [{}],
   'project-kit.preview': [{ action: 'write' }],
   'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],

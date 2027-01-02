@@ -1,100 +1,13 @@
 import { deferred } from '@tests/support/deferred'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
-import { readRoutineReply } from '@src/main/providers'
-import { createStateSource } from '@src/main/page/state-source'
-import { afterEach, expect, it, vi } from 'vitest'
+import { jsonProviderRules } from '@src/main/adapters/app-data/provider-profile'
+import { fakeOllamaTurns } from '@tests/fakes/ollama-turns'
+import { createProviderPolicy } from '@src/main/providers'
 import * as v from 'valibot'
-import { createRoutines } from '@src/main/device-sessions'
-import { absolutePath, eventIdOf } from '@src/shared/brands'
-import type { CoreEvent } from '@src/shared/contract/events'
-import type { RoutineConfig, RoutineReply } from '@src/shared/remote/routines'
 import { instanceId } from '@src/shared/sessions/provider-target'
+import { afterEach, expect, it, vi } from 'vitest'
+import { config, root, setup, first } from './routine-fixture'
 
-const root = absolutePath('/work/demo')
-const config: RoutineConfig = {
-  name: 'Summary',
-  capabilityProfile: 'read-only',
-  prompt: 'Summarise',
-  input: 'Notes',
-  agent: '',
-  trigger: 'ticket.created',
-  time: '09:00',
-  enabled: true
-}
-function first(reply: RoutineReply) {
-  if (!('rows' in reply) || !reply.rows[0]) throw new Error(JSON.stringify(reply))
-  return reply.rows[0]
-}
-async function setup(settings = config, options: Partial<Parameters<typeof createRoutines>[0]> = {}) {
-  vi.useFakeTimers()
-  let content: Record<string, unknown> | undefined
-  let fail = false
-  let hear: (event: CoreEvent) => void = () => {}
-  const prompts: string[] = []
-  const publish = vi.fn()
-  const stop = vi.fn()
-  const service = createRoutines({
-    readRoutineReply,
-    changes: createStateSource<[]>(),
-    file: {
-      read: () => ({ ok: true, value: content }),
-      update(change) {
-        if (fail) return { ok: false, reason: 'io' }
-        content = JSON.parse(JSON.stringify(change(content)))
-        return { ok: true }
-      }
-    },
-    open: () => [root],
-    signalFor: () => new AbortController().signal,
-    closed: async () => false,
-    agents: () => undefined,
-    accounts: { of: () => v.parse(instanceId, 'claude'), hold: async () => undefined, stopIn: () => undefined },
-    turnsFor: (id) =>
-      id !== 'claude'
-        ? undefined
-        : {
-            current: () => true,
-            turns: {
-              async *startTurn(input) {
-                prompts.push(input.prompt)
-                yield { kind: 'result', decision: { kind: 'reply', body: 'Answer' } }
-              }
-            }
-          },
-    lease: (_id, work) => work(),
-    policy: { allows: (_, use) => use.autonomous === true },
-    events: { publish },
-    feed: {
-      every(handler) {
-        hear = handler
-        return stop
-      }
-    },
-    ...options
-  })
-  const { id, revision } = first(await service.order(root, { kind: 'save', config: settings }))
-  const target = { id, revision }
-  const latest = async () => first(await service.order(root, { kind: 'list' })).runs[0]
-  const ticket = (environment: string) =>
-    hear({
-      name: 'ticket.created',
-      id: eventIdOf('boot', 1),
-      at: Date.now(),
-      payload: { environment, ticket: 'notes.md' }
-    })
-  return {
-    service,
-    target,
-    latest,
-    ticket,
-    publish,
-    prompts,
-    stop,
-    failWrite: () => {
-      fail = true
-    }
-  }
-}
 afterEach(() => vi.useRealTimers())
 it('grenzt Projekte ab, startet einmal und meldet nur die Kennungen des gespeicherten Ergebnisses', async () => {
   const { service, target, latest, ticket, publish, prompts, stop } = await setup()
@@ -438,5 +351,66 @@ it('erteilt alten Claude-Aufträgen keinen stillen Projektzugriff', async () => 
   await vi.advanceTimersByTimeAsync(1)
   expect((await latest())?.status).toBe('blocked')
   expect(prompts).toEqual([])
+  service.dispose()
+})
+
+it.each(['Konto', 'Startplatz'])('prüft das Profil nach dem Warten auf %s erneut', async (phase) => {
+  const fields = editableProfile()
+  fields.capabilityProfile = 'workspace'
+  const revoke = vi.fn(() => {
+    fields.capabilityProfile = 'read-only'
+  })
+  const { service, target, latest, prompts, publish } = await setup(
+    { ...config, agent: 'worker', capabilityProfile: 'workspace' },
+    {
+      agents: () => ({ read: async () => ({ value: { version: '1', fields } }) }),
+      accounts: {
+        of: () => v.parse(instanceId, 'claude'),
+        stopIn: () => undefined,
+        async hold() {
+          if (phase === 'Konto') revoke()
+          return undefined
+        }
+      },
+      lease: (_id, work) => {
+        if (phase === 'Startplatz') revoke()
+        return work()
+      }
+    }
+  )
+  await service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(revoke).toHaveBeenCalledOnce()
+  expect((await latest())?.status).toBe('blocked')
+  expect(prompts).toEqual([])
+  expect(publish).not.toHaveBeenCalled()
+  service.dispose()
+})
+
+it('startet nach Rechteentzug bei der Ollama-Modellabfrage keine Werkzeuge', async () => {
+  const fields = editableProfile()
+  Object.assign(fields, { provider: 'ollama', capabilityProfile: 'workspace', model: 'demo' })
+  const policy = createProviderPolicy(jsonProviderRules({ read: () => ({ ok: true, value: {} }) }), 'posix', 'ollama')
+  const show = vi.fn(async () => {
+    fields.capabilityProfile = 'read-only'
+    return { value: { capabilities: ['completion', 'tools'] as ('completion' | 'tools')[] } }
+  })
+  const chat = vi.fn(async () => ({ reason: 'server-unreachable' as const }))
+  const tools = vi.fn(async () => ({ reason: 'aborted' as const }))
+  const fake = fakeOllamaTurns({ model: () => 'server-unreachable' }, { api: { show, chat }, tools })
+  const { service, target, latest, publish } = await setup(
+    { ...config, provider: 'ollama', agent: 'worker', capabilityProfile: 'workspace' },
+    {
+      agents: () => ({ read: async () => ({ value: { version: '1', fields } }) }),
+      turnsFor: () => ({ current: () => true, turns: policy.turns(fake.turns, 'ollama', 'routine', root) })
+    }
+  )
+  await service.order(root, { kind: 'run', ...target })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(show).toHaveBeenCalledOnce()
+  expect(tools).not.toHaveBeenCalled()
+  expect(chat).not.toHaveBeenCalled()
+  expect((await latest())?.status).toBe('blocked')
+  expect(publish).not.toHaveBeenCalled()
   service.dispose()
 })

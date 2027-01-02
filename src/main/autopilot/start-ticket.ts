@@ -9,7 +9,7 @@
  * kommt die Fassung des Hauptordners vor dem Start hinein (`intoWorktree`);
  * sonst stünde das Ticket nach dem Start weiter in der Auslöserspalte und
  * würde nach dem Ende der Session wieder abgeholt (Q24). Nutzt die Bausteine
- * des Starts aus dem Dialog (`startNewSession`, `worktrees.create`,
+ * des Starts aus dem Dialog (`terminalStarts.start`, `worktrees.create`,
  * `worktrees.prepare`) und ändert sie nicht. Keine Hooks, keine Änderung der Claude-Konfiguration.
  * Nie eine Ausnahme für das, was scheitern kann: Ein Fehler ist ein Grund aus
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
@@ -50,12 +50,12 @@ import { ticketTarget } from '../../shared/workflow/board-folders'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
 import type { Connection } from '../ports/connection'
-import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
+import { lendWriter, terminalStarts, type NewSessionDependencies, type StartInput } from '../sessions'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { linkStarted } from './link-started'
-import type { BoardWrite } from '../workflow'
+import { withTicketSessions, type BoardWrite } from '../workflow'
 
-import { ticketTurn, type TicketTurns } from './ticket-turn'
+import { ticketTurn, type TicketTurns } from '../sessions'
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
@@ -121,6 +121,8 @@ const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailur
  */
 interface StartPlan extends SelectedTicket {
   entry: EntryPath
+  /** Das Ticket mit den Verknüpfungen, die der Rechner sich jetzt dazu merkt. */
+  now: () => Ticket
   needed: EntryPath[]
   config: WorkflowConfig
   owner: Connection
@@ -164,7 +166,9 @@ async function planStart(
   if (!entry) return early('ticket-unreadable')
   const found = await selectedTicket(deps.files, environmentPath, entry, existing, settings)
   if ('reason' in found) return found
-  const { ticket, base } = found
+  const { base } = found
+  const now = () => withTicketSessions(found.ticket, deps.board.sessions?.of(environmentPath) ?? [])
+  const ticket = now()
   const language = deps.language()
   const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
   if (typeof template === 'string') return early(template)
@@ -184,7 +188,7 @@ async function planStart(
   const needed = neededFiles(base === environmentPath, entry, feature)
   return {
     entry,
-    ...found,
+    ...{ ...found, ticket, now },
     needed,
     config,
     owner,
@@ -490,7 +494,7 @@ async function launchSession(
   async function canLaunch() {
     if (deps.canLaunch && !(await deps.canLaunch())) return false
     const allowed = await eligible(deps, environmentPath, plan, settings)
-    const available = await (deps.ticketAvailable?.(environmentPath, plan.ticket, verify) ?? verify())
+    const available = await (deps.ticketAvailable?.(environmentPath, plan.now(), verify) ?? verify())
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
@@ -500,8 +504,8 @@ async function launchSession(
   }
   // Das Profil des Autopiloten über seinen Weg (Q45); `auto` fällt weg, wenn Claude es ausblendet.
   const unattended = { autoHidden: await autoHidden(deps, place.path, settings.account) }
-  const started = await startNewSession(
-    { ...deps, canLaunch },
+  const started = await terminalStarts.start(
+    { ...deps, canLaunch, starter: { starter: 'autopilot', starterRef: plan.entry } },
     environmentPath,
     { ...plan.input, profile: autopilotProfile(settings.profile), account: settings.account, unattended },
     plan.owner,

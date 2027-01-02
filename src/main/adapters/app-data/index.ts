@@ -2,17 +2,21 @@
 import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import * as v from 'valibot'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import type { AppData, AppFile } from '../../ports/app-data'
+import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import { storeOf } from '../../ports/app-data-stores'
 import type { WatchedLogger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
-import { readJsonFileChecked, removeLeftDrafts, writeJsonFile } from './json-file'
+import { readFeedbackFile } from './feedback-file'
+import { prepareFeedbackRestart } from './feedback-recovery'
+import { parseJsonContent, readJsonFileChecked, removeLeftDrafts, writeJsonFile } from './json-file'
 import { watchStores } from './store-watch'
 
 /** Die Fassung der Dateien, die diese App schreibt. Eine Datei ohne `version` gilt als Fassung 1. */
 const VERSION = 1
+const feedbackVersion = v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)))
 
 function isNewer(value: unknown): boolean {
   const version = asObject(value)['version']
@@ -30,6 +34,17 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
   if (!value) return undefined
   const { version: _version, ...rest } = value
   return rest
+}
+
+// Für das Lesen und die Rückfrage zum Beiseitelegen gelten dieselben Versionsregeln.
+function checkedContent(file: AppFile, stored: ReturnType<typeof parseJsonContent>): StoredRead {
+  const value = normalised(file, stored.value)
+  if (file === APP_FILES.feedbackDrafts && !v.is(feedbackVersion, asObject(value)['version'])) {
+    return { ok: false, reason: 'corrupt' }
+  }
+  if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
+  if (stored.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
+  return { ok: true, value: withoutVersion(value) }
 }
 
 /** So lange nach einer Änderung trägt der Stempel nicht: Die Uhren der Dateisysteme sind grob. */
@@ -73,12 +88,12 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
     removeLeftDrafts(folder)
   }
 
-  /** Führt `work` aus; ein Fehler des Dateisystems wird zum Grund `io` und kommt ins Protokoll. */
-  function attempt<T>(event: string, work: () => T): T | typeof UNREADABLE {
+  /** Ein Dateisystemfehler wird zu `io`. Bei privaten Rückmeldungen steht nur der Grund im Protokoll. */
+  function attempt<T>(file: AppFile, event: string, work: () => T): T | typeof UNREADABLE {
     try {
       return work()
     } catch (error) {
-      log?.error(event, error)
+      log?.error(event, file === APP_FILES.feedbackDrafts ? 'io' : error)
       return UNREADABLE
     }
   }
@@ -86,13 +101,27 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
   /** Mehrere Wächter teilen die Dateien. Die Sperre gilt vom Lesen bis zum atomaren Umbenennen. */
   function transaction(file: AppFile, path: string, write: () => StoredWrite): StoredWrite {
     if (!storeOf(file).shared) return write()
-    const opened = attempt('app-data.lock', () => ({ lock: openLock(path) }))
+    const opened = attempt(file, 'app-data.lock', () => ({ lock: openLock(path) }))
     if (!('lock' in opened)) return opened
     try {
       return write()
     } finally {
       opened.lock.close()
     }
+  }
+
+  function readContent(file: AppFile, path: string): StoredRead {
+    if (file !== APP_FILES.feedbackDrafts) {
+      const stored = readJsonFileChecked(path)
+      watch.size(file, 'read', stored.bytes)
+      return checkedContent(file, stored)
+    }
+    const bytes = readFeedbackFile(path)
+    if (bytes === 'missing') return { ok: true, value: undefined }
+    if (bytes === 'unavailable') return UNREADABLE
+    if (bytes === 'move') return { ok: false, reason: 'corrupt' }
+    watch.size(file, 'read', bytes.length)
+    return checkedContent(file, parseJsonContent(bytes))
   }
 
   /** Der Inhalt zum Ändern; ein Grund, wenn nichts geschrieben werden darf. */
@@ -118,37 +147,33 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
   }
 
   function save(file: AppFile, path: string, value: unknown): StoredWrite {
-    if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
-    return attempt('app-data.write', () => {
+    if (!isRecord(value))
+      throw new TypeError(`app-data: ${file === APP_FILES.feedbackDrafts ? file : path} must be a JSON object`)
+    return attempt(file, 'app-data.write', () => {
       tidy(dirname(path))
       const bytes = writeJsonFile(
         path,
         { version: VERSION, ...value },
-        { ...retry, compact: storeOf(file).compact === true }
+        { ...retry, compact: storeOf(file).compact === true, privateFile: file === APP_FILES.nativeDrafts }
       )
       watch.size(file, 'write', bytes)
       return { ok: true }
     })
   }
 
-  const readNow: AppData['read'] = (file) =>
-    attempt('app-data.read', () => {
-      const stored = readJsonFileChecked(pathOf(file))
-      watch.size(file, 'read', stored.bytes)
-      const value = normalised(file, stored.value)
-      if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
-      if (stored.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
-      return { ok: true, value: withoutVersion(value) }
-    })
+  const readNow: AppData['read'] = (file) => attempt(file, 'app-data.read', () => readContent(file, pathOf(file)))
 
   /** Lesen, `change` anwenden, schreiben. Was `change` wirft, ist ein Fehler im Code und bleibt einer. */
   const updateNow: AppData['update'] = (file, change, options) => {
-    const path = pathOf(file)
+    const feedback = file === APP_FILES.feedbackDrafts
+    const path = feedback ? attempt(file, 'app-data.read', () => pathOf(file)) : pathOf(file)
+    if (typeof path !== 'string') return path
     return transaction(file, path, () => {
-      const current =
-        options?.onCorrupt === 'preserve'
-          ? readNow(file)
-          : attempt('app-data.read', () => contentToChange(file, path, options?.onCorrupt === 'copy'))
+      const current = attempt(file, 'app-data.read', () =>
+        feedback || options?.onCorrupt === 'preserve'
+          ? readContent(file, path)
+          : contentToChange(file, path, options?.onCorrupt === 'copy')
+      )
       if (!current.ok) return current
       const next = change(current.value)
       return next === undefined ? { ok: false, reason: 'unchanged' } : save(file, path, next)
@@ -161,6 +186,12 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
     watch.during(file, 'write', () => updateNow(file, change, options))
 
   return {
+    prepareFeedbackRestart: () =>
+      prepareFeedbackRestart(
+        () => pathOf(APP_FILES.feedbackDrafts),
+        (bytes) => checkedContent(APP_FILES.feedbackDrafts, parseJsonContent(bytes)),
+        VERSION
+      ),
     removeHistoryVersion(file) {
       if (!/^markdown-history\/[a-f0-9]{64}\/v-[a-f0-9-]{36}\.json$/.test(file)) return { reason: 'unavailable' }
       try {

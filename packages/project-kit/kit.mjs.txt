@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 673a9ac53a4ea7b1f28c0b42a7a7c5b12c3d8de8d28b03ae4cef6e3d6220c3b7
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: e13f43517a1657d6606344132f055fcaf59086c2378afd792011377abe421131
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2387,6 +2387,7 @@ const turnFailureReasonSchema = picklist([
 	"rate-limited",
 	"session-not-found",
 	"session-busy",
+	"storage",
 	"permission-required",
 	"invalid-result",
 	"invalid-input",
@@ -9185,9 +9186,15 @@ function* tokensOf(yaml) {
 	let trivia = 0;
 	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
 		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
-		if (trivia > MAX_TRIVIA) return yield void 0;
+		if (trivia > MAX_TRIVIA) {
+			yield void 0;
+			return;
+		}
 		for (const token of parser.next(lexeme)) {
-			if (token.type === "directive") return yield void 0;
+			if (token.type === "directive") {
+				yield void 0;
+				return;
+			}
 			yield token;
 		}
 	}

@@ -40,7 +40,7 @@ function fill(): void {
     profile.sessionFavorites.mark(row(id), true),
     profile.chatReads.mark(id, 1),
     profile.studio.remember(id, { key: 'k', environment: A, root: A }),
-    profile.boardSessions.link(A, { kind: 'ticket', id: 't', title: 'Ticket', session: id } as never)
+    profile.boardSessions.link(A, [{ kind: 'ticket', id: 't', title: 'Ticket', session: id }] as never)
   ])
   expect(written).not.toContain(false)
   expect(profile.chatGroups.save({ groups: [{ id: 'g', name: 'Gruppe' }] })).toBe(true)

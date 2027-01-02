@@ -16,6 +16,10 @@ _English_: Environment (im Code). _Not_: Workspace, Project
 Die Fläche neben dem Chat einer Agenten-Session, mit den Reitern Vorschau, Änderungen, Team, Umgebung und, wenn es einen Plan gibt, Plan. Die Wahl des Reiters merkt sich Minimap je Session. Unter 820 px Breite liegt sie über dem Chat. Im Code `Companion` (`src/renderer/src/composables/use-native-desk.ts`).
 _Avoid_: Seitenleiste (das ist die linke Leiste des Fensters), Panel
 
+**Delivery System** (_English_: delivery system):
+Regeln, Skills, Rollen und Vorlagen, mit denen Menschen und Agenten eine Idee bis zur abgenommenen Lieferung bringen, als Dateien im Projekt und mit einer gemeinsamen Version. Inhalt und Version stehen in `.minimap/delivery-system.md`. Der *Wertstrom* ist der Weg darin.
+_Avoid_: Prozess, Framework
+
 **Wertstrom** (_English_: value stream):
 Der Weg eines Gegenstands (Plan oder Ticket) von der Idee bis zur bewerteten Wirkung beim Nutzer, in Phasen mit Gates. Die Reihenfolge ist eine Empfehlung, Rückwege gehören dazu. Als Workflows und Skills in `docs/wertstrom.md`.
 _Avoid_: Prozess, Pipeline
@@ -252,6 +256,16 @@ In diesem Repo fasst ein Epic Bereiche zusammen; ein Epic ist selbst kein Bereic
 _Avoid_: Gruppe, Themenfeld, Vorhaben, Projekt; Epic als Ordner unter `.scratch/`
 _English_: Epic
 
+**Epic-Karte**:
+Ein kurzes Dokument je *Epic* dieses Repositorys, `docs/ueberblick/epics/<id>.md`: Nutzen, für wen, was nicht dazugehört, woran man Erfolg sieht, und im Kopf unter `owner` das Kürzel der Rolle, die es verantwortet (`produkt` für den Product Manager). Minimap liest sie nicht; `npm run ueberblick -- epic` zeigt sie mit dem Stand.
+_Avoid_: Steckbrief, Charter
+_English_: Epic card
+
+**Product Owner**:
+Die Rolle, die ein *Epic* verantwortet: Reihenfolge und Zuschnitt darin, seine *Epic-Karte* und die Berichte daraus. Solange ein Epic keinen eigenen hat, ist es der Product Manager, der auch die Epics untereinander ordnet. Ziele, Merge und Release entscheidet weiter der Nutzer.
+_Avoid_: Epic-Verantwortlicher, Bereichsleiter
+_English_: Product owner
+
 **Feature Backlog**:
 Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen **Ribbon-Bereich**. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
 _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog (allein; das ist die Liste auf der *Handyseite*)
@@ -333,7 +347,7 @@ _Avoid_: Synchronisation, Abgleich, Migration
 _English_: Import (requirements)
 
 **Session-Baum**:
-Der Abschnitt „Sessions“ in der Seitenleiste des **Ribbon-Bereichs** Workspace, unter der Liste der Workspaces (früher ein eigener Bereich Sessions, davor der Reiter „Work“); sein Name führt zu „Alle Sessions“, „Gehe zu › Sessions“ (Strg+Umschalt+S) bringt den Fokus hinein. Er zeigt die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Die *Anzeige* im Menü Filtern wählt je Ordner **Gruppiert** (so) oder **Ohne Gruppierung**: eine flache Liste nach Status und jüngster Aktivität, ohne Feature- und Ticketzeilen, hinter dem Titel leise „Feature › Ticketnummer“ (app-rahmen/73; im Code `sessionTreeGrouping`, `flatSessionList`). Daneben der Bereich des Ribbons **Dateien** mit dem Explorer.
+Der Abschnitt „Sessions“ in der Seitenleiste des **Ribbon-Bereichs** Workspace, unter der Liste der Workspaces (früher ein eigener Bereich Sessions, davor der Reiter „Work“); sein Name führt zu „Alle Sessions“, „Gehe zu › Sessions“ (Strg+Umschalt+S) bringt den Fokus hinein. Er zeigt die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und zieht damit von der Zeile, unter der sie steht, dorthin um; auf „Ohne Ticket“ gezogen ist sie von dieser gelöst. Ihre übrigen Verknüpfungen bleiben. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Die *Anzeige* im Menü Filtern wählt je Ordner **Gruppiert** (so) oder **Ohne Gruppierung**: eine flache Liste nach Status und jüngster Aktivität, ohne Feature- und Ticketzeilen, hinter dem Titel leise „Feature › Ticketnummer“ (app-rahmen/73; im Code `sessionTreeGrouping`, `flatSessionList`). Daneben der Bereich des Ribbons **Dateien** mit dem Explorer.
 _Avoid_: Session-Liste, Sidebar (in der Oberfläche heißt sie „Seitenleiste“)
 _English_: Session tree
 
@@ -464,7 +478,7 @@ _Avoid_: Sperre, Anspruch (der folgt danach)
 _English_: Reservation
 
 **Anspruch** (Ticket):
-Wer ein Ticket nach dem Start hält: eine verknüpfte Session, die nicht sicher beendet ist, oder ein Workflow-Lauf mit offener Arbeit im Laufjournal. Er steht in gespeicherten Daten und übersteht einen Neustart. Hat ein anderer Rechner das Ticket, siehe *Auf anderem Rechner*.
+Wer ein Ticket nach dem Start hält: eine Session, die daran arbeitet und nicht sicher beendet ist (daraus gestartet oder vom Agenten so genannt, dazu jede Verknüpfung aus der Zeit vor remote-control/536; bloß verknüpfte halten es nicht, auch keine von Hand), oder ein Workflow-Lauf mit offener Arbeit im Laufjournal. Er steht in gespeicherten Daten und übersteht einen Neustart. Hat ein anderer Rechner das Ticket, siehe *Auf anderem Rechner*.
 _Avoid_: Reservierung (die gilt nur während des Starts), Sperre
 _English_: Claim
 

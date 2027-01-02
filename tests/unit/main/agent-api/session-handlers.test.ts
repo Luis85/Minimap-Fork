@@ -136,7 +136,7 @@ it.each([codex, ownAgent])(
     const gate = createAgentApiGate({
       operations,
       handlers: sessionCommands({ register, history, commands, refresh: async () => {} }),
-      access: { check: () => ({ ok: true, level: 'control' }) }
+      access: { check: () => ({ ok: true, level: 'control' }), peek: () => ({ ok: true, level: 'control' }) }
     })
     const call = (operation: string, input: unknown) => gate.answer({ operation, input, caller, folder: U })
     const denied = createAgentApiGate({
@@ -154,6 +154,7 @@ it.each([codex, ownAgent])(
     ).toEqual({ reason: 'access-pending' })
     start('foreign', absolutePath('/v'))
     register.background(sid('cli'), U, U)
+    expect(await call('sessions.start', { kind: 'native', provider: 'codex' })).toEqual({ reason: 'no-history' })
     expect(await call('sessions.start', { kind: 'native', provider: 'codex', source: 'foreign' })).toEqual({
       reason: 'not-found'
     })
@@ -181,7 +182,7 @@ it('liefert von zuletzt geöffneten Ordnern nur die mit Leserecht und keine frem
         sees: (_, path) => path === U
       })['sessions.list']
     },
-    access: { check: () => ({ ok: true, level: 'see' }) }
+    access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
   })
   const result = await gate.answer({ operation: 'sessions.list', input: { overviews: true }, caller: codex, folder: U })
   expect(result).toMatchObject({ value: { overviews: [{ folder: U, count: 1 }] } })
@@ -196,7 +197,7 @@ it('liefert lokale Listen und ungekürzte Einträge nur an das Fenster der Umgeb
   const gate = createAgentApiGate({
     operations: [sessionsList, sessionsRead, sessionsWatch, sessionsGet] as const,
     handlers: sessionHandlers({ register, list, history, refresh: async () => {} }),
-    access: { check: () => ({ ok: true, level: 'see' }) }
+    access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
   })
   const input = { details: true, limit: 1 }
   expect(await gate.answer({ operation: 'sessions.list', input, caller: codex })).not.toHaveProperty('value.list')
@@ -293,7 +294,11 @@ it('gibt nur dem Fenster das ganze Gespräch und kennt für eine Shell keinen Ve
   const gate = createAgentApiGate({
     operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
     handlers: sessionHandlers(parts),
-    access: { check: () => ({ ok: true, level: 'see' }), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
+    access: {
+      check: () => ({ ok: true, level: 'see' }),
+      peek: () => ({ ok: true, level: 'see' }),
+      onChange: () => ({ dispose() {} })
+    }
   })
   const input = { session: 's1', snapshot: true }
   const read = (more: object) => gate.forWindow.answer({ operation: 'sessions.read', caller: owner, ...more, input })

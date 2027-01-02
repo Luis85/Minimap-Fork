@@ -25,11 +25,15 @@ fileOptions:
 asar:
   unpack:
     - node_modules/node-pty/**
+    - node_modules/@koromix/koffi-*/**
     - node_modules/@vscode/ripgrep-*/**
-# Kein Update-Feed, bis updates/02 ihn einrichtet: Ohne diese Zeile leitet electron-builder 27 aus
-# dem Git-Remote einen GitHub-Feed ab, und der NSIS-Bau bricht ab, weil app-update.yml ohne
-# Signaturzertifikat kein publisherName hat (release-workflow/02).
-publish: null
+# Nur der Release-Bau verwendet diesen Feed. Lokale und Testpakete laden electron-builder.local.yml.
+publish:
+  provider: github
+  owner: MichaelKayos
+  repo: Minimap
+# updateManifest bleibt beim Standard von electron-builder. Ein später eingerichteter
+# Signierschlüssel gilt damit beim Bauen für den Feed und den eingebetteten öffentlichen Schlüssel.
 # Fuses (security/03): kein Start als Node (ELECTRON_RUN_AS_NODE), kein NODE_OPTIONS,
 # keine --inspect-Argumente; das Programm lädt die App nur aus dem asar-Archiv und
 # prüft es. Seit security/06 lädt die Oberfläche über app://; file:// bekommt keine
@@ -78,6 +82,8 @@ mac:
     identity: '-'
     hardenedRuntime: false
 win:
+  # Der erste Installer hat kein Authenticode-Zertifikat (updates/02, Entscheidung 20).
+  verifyUpdateCodeSignature: false
   icon: build/icon.png
   fileOptions:
     files:

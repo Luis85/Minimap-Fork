@@ -43,6 +43,7 @@ import { assign, assignments, unassign } from './work-context-assignments'
 import { accept, contribute, contributions, reject, reopenSuggestion } from './work-context-suggestions'
 import {
   attachSession,
+  commandUses,
   detachSession,
   reserveContext,
   sessionLinks,
@@ -138,7 +139,9 @@ const handlers: Handlers = {
   history: (db, request) => guarded(db, request, 'history', () => historyOf(db, request.projectId, request.id)),
   update,
   drafts: (db, request) =>
-    'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id),
+    'reason' in read(db, request.projectId, request.id)
+      ? refuse('not-found')
+      : draftsOf(db, request.projectId, request.id),
   'save-draft': open(saveDraft),
   'discard-draft': discardDraft,
   access: accessOf,
@@ -170,6 +173,7 @@ const handlers: Handlers = {
   reject,
   'reopen-suggestion': reopenSuggestion,
   'session-links': sessionLinks,
+  'command-uses': commandUses,
   'attach-session': attachSession,
   'detach-session': detachSession,
   'forget-sessions': forgetSessions,

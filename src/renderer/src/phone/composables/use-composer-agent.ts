@@ -49,5 +49,5 @@ export function useComposerAgent(props: Destination, separate: () => boolean, me
       member(address)
     } else choice.value = address
   }
-  return { contacts, recipient, direct, pick, reset }
+  return { contacts, recipient, chosen: selected, direct, pick, reset }
 }

@@ -66,6 +66,12 @@ describe('Zuordnung zu Ticket, Feature und Ordner', () => {
     expect(result.folder.filter((id) => id === A)).toHaveLength(1)
   })
 
+  it('zählt bloß verknüpfte Tickets wie die, an denen der Chat arbeitet (remote-control/536)', () => {
+    const tickets = [ticket(T1, ['a']), ticket(T2, ['a'])]
+    const linked = [tickets[0]!, { ...tickets[1]!, onlyLinked: [A] }]
+    expect(assignCosts(input({ tickets: linked }))).toEqual(assignCosts(input({ tickets })))
+  })
+
   it('zählt eine Session an Tickets verschiedener Features bei jedem Feature einmal', () => {
     const result = assignCosts(input({ tickets: [ticket(T1, ['a']), ticket(T2, ['a']), ticket(T3, ['a'])] }))
     expect(result.features['alpha']?.sessions).toEqual([A])

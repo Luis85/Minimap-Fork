@@ -6,7 +6,12 @@ export const extensions: ExtensionMessages = {
   fixedParts: ['Sessions', 'Terminal', 'Files', 'Feature Backlog', 'Window', 'Setup'],
   none: 'No extensions',
   failedCount: (count: number) => `${count} failed`,
+  mainState: (word: string) => `Main process ${word}`,
+  rendererState: (word: string) => `Window ${word}`,
   state: {
+    registered: 'registered',
+    ready: 'ready',
+    active: 'active',
     on: 'on',
     off: 'off',
     fixed: 'fixed',
@@ -38,6 +43,8 @@ export const extensions: ExtensionMessages = {
   codeStays: 'Loaded code keeps running until the window reloads.',
   reloadWindow: 'Reload window',
   safeMode: {
+    quitting: 'Minimap is quitting.',
+    restartBlocked: 'Minimap is quitting. Cancel quitting and try again.',
     title: 'Safe mode',
     restart: 'Restart normally',
     menu: 'Restart without extensions',

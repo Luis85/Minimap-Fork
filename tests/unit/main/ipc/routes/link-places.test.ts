@@ -14,7 +14,7 @@ import { linkFeatureSession } from '@src/main/workflow/write-spec'
 import { updateTicket } from '@src/main/workflow/write-ticket'
 import { readBoard } from '@src/main/workflow/worktree-board'
 import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
-import type { LinkRef } from '@src/shared/sessions/chat-links'
+import type { LinkRef, LinkWish } from '@src/shared/sessions/chat-links'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
@@ -36,6 +36,15 @@ const gitFolder = {
   directoryId: async (path: string) => `id:${path}`
 } as unknown as Parameters<typeof createWorkContexts>[1]
 const ticket: LinkRef = { kind: 'ticket', id: 'chat/01' }
+
+/** Die Ablagen mit einem Ziel je Aufruf, wie die meisten Tests sie brauchen; `many` nimmt alle auf einmal. */
+const single = (many: ReturnType<typeof linkPlaces>) => ({
+  ...{ ...many, many },
+  link: async (at: AbsolutePath, wish: LinkWish, by: typeof chat) => (await many.link(at, [wish], by))[0],
+  unlink: async (at: AbsolutePath, target: LinkRef, sessions: (typeof session)[]) =>
+    (await many.unlink(at, [target], sessions))[0],
+  onlyInWorktree: async (at: AbsolutePath, target: LinkRef) => (await many.onlyInWorktree(at, [target]))[0]
+})
 
 function setup() {
   const { appData, files: data } = memoryAppData()
@@ -92,7 +101,7 @@ function setup() {
     link: vi.fn(async () => ({ value: true as const })),
     unlink: vi.fn(async () => ({ value: true as const }))
   }
-  const places = linkPlaces(parts, () => pulls)
+  const places = single(linkPlaces(parts, () => pulls))
   const read = (file: string) => new TextDecoder().decode(files.contents().get(file))
   const of = async ({ kind, id }: LinkRef) =>
     (await places.targets(root, chat, true)).targets.find((one) => one.kind === kind && one.id === id)
@@ -144,6 +153,33 @@ describe('Ablagen der Verknüpfungen', () => {
     expect(await places.unlink(root, target, [session])).toBeUndefined()
     expect(read(file)).not.toContain('s1')
     expect(before).not.toContain('s1')
+  })
+
+  it('ändert viele in einem Zug: das Board einmal gelesen und gespeichert, Fehlendes nennt es (536)', async () => {
+    const { places, board, of, state, pulls } = setup()
+    const [inFiles, saved] = [vi.spyOn(board, 'inFiles'), vi.fn()]
+    state.sessions.onSaved(saved)
+    const missing: LinkRef = { kind: 'ticket', id: 'chat/09' }
+    const targets: LinkRef[] = [ticket, { kind: 'pull-request', id: 'pr-b' }, missing, feature]
+    const outcomes = [undefined, undefined, 'unavailable', undefined]
+    expect(await places.many.link(root, targets, chat)).toEqual(outcomes)
+    expect([inFiles.mock.calls.length, saved.mock.calls.length, pulls.known.mock.calls.length]).toEqual([1, 1, 1])
+    expect((await of(ticket))?.sessions).toEqual(['s1'])
+    expect(await places.many.unlink(root, targets, [session])).toEqual(outcomes)
+    expect(saved).toHaveBeenCalledTimes(2)
+    expect(state.sessions.of(root)).toEqual([])
+  })
+
+  it('merkt sich, an welchem Ticket der Chat arbeitet; die Datei nennt nur solche', async () => {
+    const { places, of, byHuman } = setup()
+    await places.link(root, ticket, chat)
+    expect(await of(ticket)).toMatchObject({ sessions: ['s1'], onlyLinked: ['s1'] })
+    await places.link(root, { ...ticket, working: true }, chat)
+    expect(await of(ticket)).not.toHaveProperty('onlyLinked')
+    await places.unlink(root, ticket, [session])
+    await places.link(root, ticket, chat)
+    await byHuman('ticket')
+    expect(await of(ticket)).not.toHaveProperty('onlyLinked')
   })
 
   it('merkt sich die Schreibung beim Lösen, damit sie kein Ereignis des Tickets wird', async () => {
@@ -231,7 +267,7 @@ describe('Ablagen der Verknüpfungen', () => {
       list: (environment: AbsolutePath, folder: EntryPath) => on(environment).list(environment, folder),
       readText: (environment: AbsolutePath, entry: EntryPath) => on(environment).readText(environment, entry)
     }
-    const places = linkPlaces({ ...parts, files }, () => undefined)
+    const places = single(linkPlaces({ ...parts, files }, () => undefined))
     expect(await places.onlyInWorktree(root, { kind, id })).toBe(there)
   })
 
@@ -239,7 +275,7 @@ describe('Ablagen der Verknüpfungen', () => {
     const { parts } = setup()
     const open = memoryFiles({ [path]: text, [spec]: '# Chat\n' })
     const files = { ...open, dataFolder: { view: () => memoryFiles({}) } } as never
-    const places = linkPlaces({ ...parts, files }, () => undefined)
+    const places = single(linkPlaces({ ...parts, files }, () => undefined))
     const { targets } = await places.targets(root, chat, true)
     expect(targets.filter(({ kind }) => kind === 'ticket' || kind === 'feature')).toEqual([])
     expect(await places.link(root, ticket, chat)).toBe('unavailable')

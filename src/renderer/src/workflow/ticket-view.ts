@@ -185,7 +185,7 @@ export function referenceToAdd(
 type SessionTicket =
   | { kind: 'linked'; ticket: Ticket }
   | { kind: 'feature'; feature: Feature }
-  | { kind: 'failed'; label: string }
+  | { kind: 'failed'; label: string; link: PendingLink }
   | { kind: 'offer' }
 
 /** Die Beschriftung einer gescheiterten Verknüpfung. */
@@ -207,7 +207,7 @@ export function sessionTicket(
   const owner = features.find(({ sessions }) => sessions.includes(sessionId))
   if (owner) return { kind: 'feature', feature: owner }
   const link = failedLinks.find((one) => one.sessionId === sessionId)
-  if (link) return { kind: 'failed', label: failedLabel(link, tickets, features) }
+  if (link) return { kind: 'failed', label: failedLabel(link, tickets, features), link }
   return features.some(({ sunset }) => !sunset) ? { kind: 'offer' } : undefined
 }
 

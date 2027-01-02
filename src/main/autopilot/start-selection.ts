@@ -14,6 +14,7 @@ import type { TicketStartSettings } from './start-ticket'
 
 /** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
 export interface Look {
+  pendingStarts?: readonly import('../../shared/autopilot/slots').PendingStart[] | undefined
   increments?: IncrementPlan | undefined
   /** Der Inkrementplan war nicht lesbar: genug für die Zeitgrenze, nicht für einen Start. */
   planMissing?: true
@@ -34,6 +35,8 @@ export interface Look {
   asked?: readonly AskedQuestion[] | undefined
   resumed?: readonly HeldSession[] | undefined
   asking?: readonly HeldSession[] | undefined
+  /** Chats, die auch beendet von selbst weitermachen (`wakingSessions`). */
+  waking?: readonly string[] | undefined
   /** Tickets, deren Session für eine Fastlane ruht (`run-halt.ts`). */
   halted?: readonly string[] | undefined
 }
@@ -42,6 +45,17 @@ export interface Look {
 export const heldSessions = ({ resumed = [], asking = [] }: Pick<Look, 'resumed' | 'asking'>): HeldSession[] => [
   ...resumed,
   ...asking
+]
+
+/** Wer noch weitermacht und sein Ticket darum auch beendet hält. */
+export const awaitedSessions = ({
+  deciding = [],
+  waking = [],
+  ...held
+}: Pick<Look, 'deciding' | 'waking' | 'resumed' | 'asking'>): string[] => [
+  ...deciding,
+  ...heldSessions(held).map(({ sessionId }) => sessionId),
+  ...waking
 ]
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
@@ -61,7 +75,8 @@ export function queueFor(
     doneInMain: snapshot.doneInMain,
     worktrees,
     sessions,
-    deciding: [...(held.deciding ?? []), ...heldSessions(held).map(({ sessionId }) => sessionId)]
+    deciding: [...(held.deciding ?? []), ...heldSessions(held).map(({ sessionId }) => sessionId)],
+    waking: held.waking
   })
   const limit = autopilot.reviewLimit ?? DEFAULT_REVIEW_LIMIT
   if (limit > 0 && owned.length >= limit) {

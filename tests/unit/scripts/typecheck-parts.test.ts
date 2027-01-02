@@ -15,16 +15,19 @@ const repo = resolve(import.meta.dirname, '../../..').replaceAll('\\', '/')
 
 /**
  * Fehler in den `.d.ts` aus `files`. Mit `skipLibCheck` meldet `tsc` sie nie, also auch keinen Widerspruch zweier `.d.ts`;
- * hier laufen sie ohne diese Option, Fehler in Paketen zählen nicht.
+ * hier laufen sie ohne diese Option, Fehler in Paketen zählen nicht. In einem eigenen Prozess, sonst bremst die Messung der
+ * Testabdeckung den Prüfer.
  */
-const declarationErrors = (files: string[], options: ts.CompilerOptions) => {
-  const own = files.filter((file) => file.endsWith('.d.ts'))
-  const program = ts.createProgram(own, { ...options, noEmit: true, skipLibCheck: false })
-  return program
-    .getSourceFiles()
-    .filter(({ fileName }) => own.includes(fileName))
-    .flatMap((file) => program.getSemanticDiagnostics(file))
-    .map(({ code, file }) => `${file?.fileName} TS${code}`)
+const declarationErrors = (files: string[], options: ts.CompilerOptions): unknown => {
+  const script = join(repo, 'tests/unit/scripts/declaration-errors.testutil.ts')
+  const run = spawnSync(process.execPath, [script], {
+    input: JSON.stringify({ files, options }),
+    cwd: repo,
+    encoding: 'utf8'
+  })
+  if (run.status !== 0)
+    throw new Error(`Prüfer beendet mit ${run.status ?? run.signal}: ${run.stderr}`, { cause: run.error })
+  return JSON.parse(run.stdout)
 }
 
 /**

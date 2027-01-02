@@ -1,3 +1,4 @@
+import type { SessionOutcome } from '../ports/quit-effects'
 import type { SessionRemains } from '../ports/session-remains'
 import type { NativeHistory } from '../ports/native-history'
 import type { AbsolutePath } from '../../shared/brands'
@@ -61,7 +62,7 @@ export function nativeRegistry(
   { files, native }: Pick<AppParts, 'files' | 'native'>,
   ownership: SessionOwnership,
   sessions: Pick<SessionEventSource, 'watchNative'> & {
-    sessionRegister?: import('../sessions').SessionRegister | undefined
+    sessionRegister?: import('../sessions').SessionService | undefined
   },
   prompts?: Pick<Prompts, 'filled'>,
   /** Was außerhalb der Chats mit ihnen geht (remote-control/382). */
@@ -181,11 +182,12 @@ export function nativeHistoryGuard(
     }
   }
 
-  async function ask(mayQuit: Promise<boolean>) {
+  async function ask(mayQuit: Promise<boolean>, isCurrent: () => boolean = () => true, outcome?: SessionOutcome) {
     const prior = immediate
     immediate = undefined
-    if (!(await mayQuit)) return false
-    await native.stop()
+    if (!(await mayQuit) || !isCurrent()) return false
+    await native.stop(undefined, isCurrent, outcome)
+    if (!isCurrent()) return false
     return confirm(windows.focusedPage(), undefined, prior)
   }
 

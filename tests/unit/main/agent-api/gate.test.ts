@@ -8,11 +8,22 @@ import {
   type AnyOperationHandler,
   type OperationHandlers
 } from '@src/main/agent-api'
+import { workflowsAskAssistant } from '@src/shared/agent-api/operations/ask-the-workflow-assistant'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { absolutePath } from '@src/shared/brands'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { codex, echo, EXAMPLE_OPERATIONS, follow, owner, ownAgent, peek, U } from '@tests/support/agent-api-example'
+import {
+  clientId,
+  codex,
+  echo,
+  EXAMPLE_OPERATIONS,
+  follow,
+  owner,
+  ownAgent,
+  peek,
+  U
+} from '@tests/support/agent-api-example'
 
 type Example = typeof EXAMPLE_OPERATIONS
 
@@ -36,7 +47,7 @@ function setup(verdict: AccessVerdict = { ok: true, level: 'see' }) {
       }
     }
   }
-  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: check } })
   return { gate, check, ran, handlers }
 }
 
@@ -48,7 +59,7 @@ describe('die Umgebung des Aufrufers ohne Fenster (agenten-zugriff/47)', () => {
     // Dasselbe Beispiel; `demo.peek` gilt hier für das ganze Profil.
     const operations = [echo, { ...peek, wholeProfile: true as const }] as const
     return {
-      gate: createAgentApiGate({ operations, handlers, access: { check }, environmentOpen }),
+      gate: createAgentApiGate({ operations, handlers, access: { check, peek: check }, environmentOpen }),
       environmentOpen,
       ran
     }
@@ -102,7 +113,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     const gate = createAgentApiGate({
       operations: EXAMPLE_OPERATIONS,
       handlers: { ...handlers, 'demo.echo': { ...handlers['demo.echo'], scope: async () => sneaky } },
-      access: { check }
+      access: { check, peek: check }
     })
     await gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'hi' } })
     expect(check).toHaveBeenLastCalledWith({
@@ -159,7 +170,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
       createAgentApiGate({
         operations: EXAMPLE_OPERATIONS,
         handlers: { ...handlers, 'demo.echo': { scope: callerScope, run } },
-        access: { check }
+        access: { check, peek: check }
       }).answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'x' } })
     const failed = { reason: 'operation-failed' }
     await expect(broken(() => Promise.reject(new Error('kaputt')))).resolves.toEqual(failed)
@@ -176,7 +187,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
       createAgentApiGate({
         operations: EXAMPLE_OPERATIONS,
         handlers: { ...handlers, 'demo.peek': { ...handlers['demo.peek'], ...over } },
-        access: { check: () => verdict }
+        access: { check: () => verdict, peek: () => verdict }
       }).answer({ operation: 'demo.peek', caller: codex, input: {} })
     const refuse = async () => ({ reason: 'no-window', detail }) as const
     const granted: AccessVerdict = { ok: true, level: 'see' }
@@ -193,7 +204,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     const gate = createAgentApiGate({
       operations: EXAMPLE_OPERATIONS,
       handlers: { ...handlers, 'demo.echo': { scope: callerScope, run } },
-      access: { check: () => ({ ok: true, level: 'see' }) }
+      access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
     })
     const leaving = new AbortController()
     const call = { operation: 'demo.echo', caller: ownAgent, input: { text: 'x' }, signal: leaving.signal }
@@ -307,17 +318,77 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
   })
 })
 
+it('prüft vor einer Leseantwort die Stufe am selben Ziel ohne neue Anfrage und ohne Wiederholung der Wirkung', async () => {
+  const { handlers, check, ran } = setup()
+  const inspect = vi.fn<AccessRegister['peek']>(() => ({ reason: 'access-expired', askable: true }))
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: inspect } })
+  expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'intern' } })).toEqual({
+    reason: 'access-expired'
+  })
+  expect(check).toHaveBeenCalledOnce()
+  expect(inspect.mock.calls).toEqual(check.mock.calls)
+  expect(await gate.answer({ operation: 'demo.peek', caller: codex, input: {} })).toMatchObject({ ok: true })
+  expect(ran).toEqual(['demo.echo', 'demo.peek'])
+  expect(inspect).toHaveBeenCalledOnce()
+})
+
+it('verwirft eine Leseantwort ohne stille Nachprüfung und fragt nicht erneut an', async () => {
+  const { handlers, check } = setup()
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
+  expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'intern' } })).toEqual({
+    reason: 'operation-failed'
+  })
+  expect(check).toHaveBeenCalledOnce()
+})
+
+it('gibt den Vorschlag des Workflow-Assistenten nach Entzug von control nicht aus', async () => {
+  const access = createAccessRegister({
+    now: () => 1_000,
+    timer: () => ({ dispose: () => {} }),
+    events: recordingEvents(),
+    platform: 'posix',
+    preGranted: () => ({})
+  })
+  const holder = { kind: 'client', clientId } as const
+  access.grant(holder, U, 'control')
+  const operations = [workflowsAskAssistant] as const
+  const run = vi.fn<OperationHandlers<typeof operations>['workflows.ask-assistant']['run']>(async () => {
+    access.revoke(holder, U)
+    return { ok: true, value: { notes: ['Aus der Umgebung'] } }
+  })
+  const handlers = { 'workflows.ask-assistant': { scope: callerScope, run } }
+  const gate = createAgentApiGate({ operations, handlers, access })
+  const answer = await gate.answer({
+    caller: codex,
+    operation: workflowsAskAssistant.id,
+    input: workflowsAskAssistant.example
+  })
+  expect(run).toHaveBeenCalledOnce()
+  expect(answer).toEqual({ reason: 'access-revoked' })
+})
+
 it('nennt die laufende Operation dem Wächter des Hauptthreads (remote-control/313)', async () => {
   const { handlers, check } = setup()
   const names: string[] = []
   const gate = createAgentApiGate({
     operations: EXAMPLE_OPERATIONS,
     handlers,
-    access: { check },
+    access: { check, peek: check },
     during: (operation, run) => (names.push(operation), run())
   })
   expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'hi' } })).toMatchObject({
     ok: true
   })
   expect(names).toEqual(['demo.echo'])
+})
+
+it('lässt einen behaupteten internen Starter nicht über die Token-Tür', async () => {
+  const { gate, check, ran } = setup()
+  const caller = { kind: 'starter', id: 'autopilot', environment: U } as const
+  expect(gate.available(caller)).toEqual([])
+  expect(await gate.answer({ caller: caller as never, operation: 'demo.peek', input: {} })).toEqual({
+    reason: 'no-access'
+  })
+  expect(check).not.toHaveBeenCalled()
+  expect(ran).toEqual([])
 })

@@ -1,3 +1,4 @@
+import { sessionControl } from '../sessions'
 /**
  * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Eine
  * Antwort auf etwas Gezeigtes ist an den Stand gebunden, den das Handy zeigte. Eine Nachricht nicht (remote-control/262):
@@ -10,7 +11,8 @@ import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { chatName } from '../../shared/sessions/native-name'
 import { nativeStatus, openRequests } from '../../shared/sessions/native-session'
-import { archiveTree, startNative, type NativeSessions } from '../sessions'
+import { credentialsAsked, requestFiles } from '../../shared/sessions/request-files'
+import { archiveTree, nativeStarts, type NativeSessions } from '../sessions'
 import type { DeviceMessage, DeviceOrder } from '../ports/device-orders'
 import type { ContextGate } from '../work-contexts'
 import type { remoteArrivals } from './arrivals'
@@ -21,7 +23,6 @@ import type { MessageQueue } from './message-queue'
 import { actsUnasked, mayOrder } from './order-right'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
-import { requestFiles } from './request-files'
 import { startWaiting } from './waiting-start'
 import type { Mentioned, Mentions } from './mentions'
 import type { Wakes } from './wakes'
@@ -213,8 +214,11 @@ export function nativeAccess(
     const valid = () => current() && mayOrder(item, approves) && messageVersion(item) === sequence && writable()
     if (!valid()) return enqueue(message)
     if (!resting()) return startWith(message, options, sequence, valid)
-    const resumed = await item.resume()
-    if ('reason' in resumed) return receipt(resumed)
+    const resumed = await sessionControl.resume('native', item)
+    if ('reason' in resumed) {
+      if (resumed.reason === 'busy' && item.registerBlocked()) return { reason: 'register' }
+      return receipt(resumed)
+    }
     const version = messageVersion(item)
     const still = () =>
       current() && mayStart() && mayOrder(item, approves) && messageVersion(item) === version && writable()
@@ -228,7 +232,7 @@ export function nativeAccess(
   ): Promise<RemoteReceipt> {
     const { request, prompt, attached, items } = message
     const { sessionId } = item.snapshot
-    const started = await startNative(
+    const started = await nativeStarts.send(
       item,
       { sessionId, commandId: request, expectedSequence, options, prompt, ...attachmentsOf(attached ?? {}, items) },
       {
@@ -250,10 +254,9 @@ export function nativeAccess(
   async function withheld(request: Pending): Promise<{ subject: string; held: RemoteHeld } | undefined> {
     const asked = requestFiles(request)
     if (!asked) return undefined
-    const { names: subject, files } = asked
-    if (!files) return { subject, held: { reason: 'unclear-files', files: [] } }
-    const listed = await Promise.all(files.map(async ({ paths }) => Promise.all(paths.map(isCredential))))
-    const closed = files.filter((_file, index) => listed[index]!.includes(true)).map(({ name }) => name)
+    const { names: subject } = asked
+    const closed = await credentialsAsked(request, isCredential)
+    if (closed === 'unclear') return { subject, held: { reason: 'unclear-files', files: [] } }
     return closed.length > 0 ? { subject, held: { reason: 'credential-file', files: closed } } : undefined
   }
   async function requestsSeen(pending: Pending[], requests: RemoteRequest[]): Promise<RemoteRequest[]> {

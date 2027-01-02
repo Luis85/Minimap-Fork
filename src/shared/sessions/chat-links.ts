@@ -1,7 +1,8 @@
 /** Womit ein Agent seinen eigenen Chat verknüpft (remote-control/238): die Arten, eine Verknüpfung und ihr Stand. */
 import * as v from 'valibot'
+import type { Refused } from '../file-problem'
 
-const linkKinds = ['ticket', 'feature', 'epic', 'pull-request', 'branch', 'worktree', 'work-context'] as const
+export const linkKinds = ['ticket', 'feature', 'epic', 'pull-request', 'branch', 'worktree', 'work-context'] as const
 const linkKind = v.picklist(linkKinds)
 export type LinkKind = v.InferOutput<typeof linkKind>
 
@@ -12,6 +13,35 @@ export type LinkKind = v.InferOutput<typeof linkKind>
  */
 export const linkRef = { kind: linkKind, id: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)) }
 export type LinkRef = { kind: LinkKind; id: string }
+
+/** So viele Ziele hat ein Chat höchstens, und so viele nimmt ein Aufruf (remote-control/536). */
+export const MAX_CHAT_LINKS = 200
+
+/** Was verknüpft werden soll. `working`: Der Chat arbeitet an diesem Ticket; ohne es ist er bloß mit ihm verknüpft. */
+export const linkWish = v.pipe(
+  v.strictObject({ ...linkRef, working: v.exactOptional(v.literal(true)) }),
+  v.check(({ kind, working }) => !working || kind === 'ticket', '"working" fits a ticket only.')
+)
+export type LinkWish = v.InferOutput<typeof linkWish>
+
+const linkOutcome = v.picklist(['linked', 'unlinked', 'unchanged'])
+export type LinkOutcome = v.InferOutput<typeof linkOutcome>
+
+/**
+ * Warum sich an einem Ziel nichts änderte. `both`: Es soll verknüpft und gelöst werden. `occupied`: Der Chat hat schon
+ * einen anderen Arbeitsstand.
+ */
+const targetRefusal = v.picklist([
+  ...(['not-found', 'not-merged', 'both', 'occupied', 'too-many', 'read-only'] as const),
+  ...(['busy', 'conflict', 'pending', 'declined', 'unavailable'] as const)
+])
+export type TargetRefusal = v.InferOutput<typeof targetRefusal>
+
+/** Was aus einem Ziel eines Auftrags mit mehreren wurde. */
+const linkDone = v.strictObject({ ...linkRef, outcome: linkOutcome })
+export const linkResult = v.union([linkDone, v.strictObject({ ...linkRef, reason: targetRefusal })])
+interface LinkRefused extends Refused<TargetRefusal>, LinkRef {}
+export type LinkResult = v.InferOutput<typeof linkDone> | LinkRefused
 
 /** `gone`: Das Ziel gibt es nicht mehr. Ein offenes hat keinen Stand. */
 const linkState = v.picklist(['done', 'merged', 'closed', 'gone'])
@@ -24,6 +54,8 @@ export const chatLink = v.object({
   state: v.optional(linkState),
   /** Die Kennung, unter der der Agent es verknüpfte, wenn das Ziel seither umbenannt wurde. */
   was: v.optional(v.string()),
+  /** Der Chat arbeitet an diesem Ticket: Er hält es und meldet dort „braucht dich“. */
+  working: v.exactOptional(v.literal(true)),
   /** Wer sie setzte; `human` ist alles, was nicht der Agent dieses Chats war. */
   by: v.picklist(['agent', 'human'])
 })
@@ -34,12 +66,8 @@ export const sameLink = (one: LinkRef, other: LinkRef): boolean => one.kind === 
 /** Ziele auf dem Board; nur sie können eine Session in ihrer Datei tragen. */
 export const onBoard = (kind: LinkKind): boolean => kind === 'ticket' || kind === 'feature'
 
-/**
- * Ob von beiden Arten nur eine Verknüpfung zugleich gilt: Eine Session hängt an einem Ticket oder Feature (sessions/55)
- * und schreibt in einen Arbeitsstand.
- */
-export const sharePlace = (one: LinkKind, other: LinkKind): boolean =>
-  one === other ? onBoard(one) || one === 'work-context' : onBoard(one) && onBoard(other)
+/** Von dieser Art hat ein Chat nur eine: Er schreibt in einen Arbeitsstand. Alle anderen stehen nebeneinander (536). */
+export const onlyOne = (kind: LinkKind): boolean => kind === 'work-context'
 
 /** Branch und Worktree haben keinen Platz für eine Session; die Verknüpfung steht nur auf dem Rechner. */
 export const onlyMarked = (kind: LinkKind): boolean => kind === 'branch' || kind === 'worktree'

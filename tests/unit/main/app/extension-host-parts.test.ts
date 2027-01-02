@@ -8,7 +8,9 @@ import { createContributedOperations } from '@src/main/agent-api'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
-import { fakeConnection } from '@tests/fakes/connection'
+import { app } from '@src/shared/contract/app'
+import { useLanguage } from '@src/shared/i18n/current'
+import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { EXTENSION_API_CALLS } from '@src/shared/extension-api/base-calls'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { probeManifest } from '@tests/support/user-probe'
@@ -33,6 +35,9 @@ function built(
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
   const relaunch = vi.fn()
   const quit = vi.fn()
+  const isAsking = vi.fn(() => false)
+  const isQuitting = vi.fn(() => false)
+  const page = fakePage(7)
   const parts: ExtensionHostAppParts = {
     ipc: { start, onConnection: vi.fn() } as unknown as ExtensionHostAppParts['ipc'],
     safeMode: false,
@@ -76,6 +81,7 @@ function built(
   const register = capabilities ?? createCapabilities(() => ['extension-development'])
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
   const operations = createContributedOperations([])
+  const pages = open.map((path, i) => ({ environment: { path }, page: fakePage(i + 1) }))
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
     capabilities: register,
@@ -89,7 +95,8 @@ function built(
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
-    registry: { environmentPages: () => open.map((path) => ({ environment: { path } })) as never },
+    registry: { focusedPage: () => page, environmentPages: () => pages as never },
+    openEnvironments: () => pages.map(({ environment }) => absolutePath(environment.path)),
     userExtensions,
     settings: {
       get: ((key: string) => (key === 'pluginSwitches' ? switchesOff(switchList.off) : [])) as never,
@@ -108,16 +115,20 @@ function built(
     broadcast: vi.fn(),
     localEvents: local,
     log: { error: vi.fn(), info: vi.fn() },
-    quit: () => ({ request: quit }),
+    quit: () => ({ request: quit, isAsking, isQuitting }),
     mcpEndpoint: { mount }
   })
   return {
     made,
+    pages,
     operations,
     serve,
     start,
     relaunch,
     quit,
+    isAsking,
+    isQuitting,
+    page,
     development,
     register,
     events,
@@ -145,6 +156,26 @@ describe('Server „extensions“ am MCP-Endpunkt im Zusammenbau (mcp-server/04)
 })
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
+  it('meldet den Aktivierungsstand nur aus der aktuellen Verbindung und für den passenden Ordner', async () => {
+    const { made, pages, userExtensions } = built(true, ['/projekt', '/fremd'])
+    const [main] = await userExtensions.mainParts()
+    const key = 'zaehler.f1'
+    if (!main) throw new Error('Probe fehlt')
+    userExtensions.mainParts.mockResolvedValue([{ ...main, key }])
+    userExtensions.keyOf = () => key
+    const host = made.host
+    const current = fakeConnection('neu', 'extension-host')
+    await host.refresh()
+    host.opened(current)
+    host.activated?.(key, fakeConnection('alt', 'extension-host'))
+    expect(host.lifecycleOf?.(key)).toBe('ready')
+    host.activated?.(key, current)
+    expect(host.lifecycleOf?.(key)).toBe('active')
+    expect(pages[0]?.page.send).toHaveBeenCalledWith('user-extensions.lifecycle', { key, lifecycle: 'active' })
+    expect(pages[1]?.page.send).not.toHaveBeenCalled()
+    made.dispose()
+  })
+
   it('eine fehlgeschlagene Liste blockiert den Start nicht', async () => {
     const { made, userExtensions } = built(true)
     userExtensions.list.mockRejectedValue(new Error('Liste fehlt'))
@@ -221,10 +252,46 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await made.shutdown()
     expect(relaunch).not.toHaveBeenCalled()
     made.host.restart(true)
+    made.host.restart(false) // Eine zweite Anforderung darf den gefragten Modus nicht überschreiben.
     expect(quit).toHaveBeenCalledTimes(1)
     expect(relaunch).not.toHaveBeenCalled()
     await made.shutdown()
     expect(relaunch).toHaveBeenCalledWith(true)
+  })
+
+  it.each(['Neustart', 'Rückfrage', 'Beenden'])(
+    'erklärt bei laufendem Vorgang (%s) im Fenster, warum der abgesicherte Start ausbleibt',
+    async (state) => {
+      const { made, page, quit, isAsking, isQuitting, relaunch } = built()
+      if (state === 'Neustart') made.host.restart(false)
+      if (state === 'Rückfrage') isAsking.mockReturnValue(true)
+      if (state === 'Beenden') isQuitting.mockReturnValue(true)
+      made.host.restart(true)
+      expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
+        message:
+          state === 'Beenden'
+            ? 'Minimap wird gerade beendet.'
+            : 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.',
+        calm: true
+      })
+      expect(quit).toHaveBeenCalledTimes(state === 'Neustart' ? 1 : 0)
+      await made.shutdown()
+      if (state === 'Neustart') expect(relaunch).toHaveBeenCalledExactlyOnceWith(false)
+      else expect(relaunch).not.toHaveBeenCalled()
+    }
+  )
+
+  it('bietet nach beschlossenem Neustart auch auf Englisch keinen Abbruch an', ({ onTestFinished }) => {
+    const { made, page, isQuitting } = built()
+    useLanguage('en')
+    onTestFinished(() => useLanguage('de'))
+    made.host.restart(false)
+    isQuitting.mockReturnValue(true)
+    made.host.restart(true)
+    expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
+      message: 'Minimap is quitting.',
+      calm: true
+    })
   })
 
   it('bricht die Rückfrage das Beenden ab, ist der Neustart nicht mehr vorgemerkt', async () => {

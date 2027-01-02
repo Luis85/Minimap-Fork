@@ -80,6 +80,7 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
   const details = shallowRef<WorktreeDetails>()
   const summary = shallowRef<Summary>({ reason: 'no-worktree' })
   const label = computed(() => summaryLabel(summary.value))
+  const loading = computed(() => 'reason' in summary.value && summary.value.reason === 'loading')
   async function loadDetails(path: string, live: () => boolean) {
     summary.value = { reason: 'loading' }
     try {
@@ -134,7 +135,19 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
     },
     { immediate: true }
   )
-  return { worktrees, selected, details, summary, label, select, refresh, fingerprint, partialFingerprint, partial }
+  return {
+    worktrees,
+    selected,
+    details,
+    summary,
+    label,
+    loading,
+    select,
+    refresh,
+    fingerprint,
+    partialFingerprint,
+    partial
+  }
 }
 
 export function useTicketChanges(ticket: () => Ticket | undefined) {

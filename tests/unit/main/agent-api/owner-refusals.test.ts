@@ -4,6 +4,7 @@
  * Entscheidung, und erst danach ändert sich die Liste hier. Gefragt wird durch das Tor mit den echten Handlern des
  * Kerns, je Operation mit einer gültigen Eingabe, damit auch eine Ablehnung nach der Eingabe auffällt.
  */
+import { fileExamples } from '@tests/support/file-examples'
 import { describe, expect, it, vi } from 'vitest'
 import {
   agentApiHandlers,
@@ -29,6 +30,7 @@ import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { skillExamples } from '@tests/support/skill-examples'
 import { firstOf } from '@tests/support/stream-reader'
 import { noChats } from '@tests/fakes/own-chat'
@@ -237,6 +239,8 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.request-pages': {},
   'chat.links': {},
   'core.status': {},
+  ...fileExamples(TICKET, CHANGED.revision),
+  'plugins.list': {},
   'core.start-recording': {},
   'core.stop-recording': {},
   'core.recording': {},
@@ -334,6 +338,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
+  ...feedbackExamples,
   'events.subscribe': {},
   'project-kit.status': {},
   'project-kit.preview': { action: 'write' },

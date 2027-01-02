@@ -41,12 +41,17 @@ const STORED = {
   },
   sessionFavorites: both(true, row),
   chatReads: { since: 1, ...both(7) },
+  nativeDrafts: both({ environment: root, draft: { text: 'Geheim' } }),
   studioTool: both({ key: 'k', environment: root, root }),
   boardSessions: { [root]: [GONE, KEPT].map((session) => ({ kind: 'ticket', id: 't', title: 'T', session })) },
   chatGroups: { groups: { g: 'Gruppe' }, sessions: both('g', row) },
   chatOrder: { order: [row(GONE), row(KEPT)] },
   nativeOwnerOptions: { format: 1, sessions: both({ turn: null, options }) },
   nativeAllowedBy: { format: 1, sessions: both('geraet') },
+  nativeCommandReceipts: {
+    format: 1,
+    sessions: both([{ commandId: 'eins', submittedAt: 123, digest: 'c'.repeat(64) }])
+  },
   nativeAutomations: { format: 1, jobs: [job(GONE, JOBS[0]), job(KEPT, JOBS[1])] }
 } as const
 const files = (without: readonly (keyof typeof STORED)[] = []) =>
@@ -75,6 +80,10 @@ describe('Mit dem gelöschten Chat', () => {
     expect(text(memory)).not.toContain(GONE)
     for (const name of Object.keys(STORED) as (keyof typeof STORED)[])
       expect(JSON.stringify(memory.files.get(APP_FILES[name])), name).toContain(KEPT)
+    expect(memory.files.get(APP_FILES.nativeCommandReceipts)).toEqual({
+      format: 1,
+      sessions: { [KEPT]: [{ commandId: 'eins', submittedAt: 123, digest: 'c'.repeat(64) }] }
+    })
     expect(memory.files.get(APP_FILES.nativeAllowedBy)).toEqual({ format: 1, sessions: { [KEPT]: 'geraet' } })
   })
 

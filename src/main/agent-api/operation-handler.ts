@@ -20,6 +20,7 @@ type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? 
 
 export interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By extends Caller = Caller> {
   device?: import('./device-entrance').DevicePass | undefined
+  windowStart?: import('../ports/session-turns').WindowStart
   windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: v.InferOutput<Input>
@@ -32,6 +33,9 @@ export type CallRefusal<Reason extends string> = { reason: Reason; detail?: Refu
 
 /** Das Ziel, wie es der Operation zusteht: ohne Umgebung nur für das ganze Profil. */
 type ScopeFor<Op extends AgentOperation> = AccessScope<CallerFor<Op>['environment']>
+
+// Ein Ziel ohne weitere Abfrage ist sofort bekannt. So kann das Fenster die Eingabe vor dem Ende der Seite sichern.
+type Target<Op extends AgentOperation> = ScopeFor<Op> | CallRefusal<ReasonOf<Op>>
 
 /** Der Wert eines Handlers, vor der Prüfung nach dem Ausgabeschema. */
 type HandlerValue<Op extends AgentCall> = {
@@ -46,7 +50,7 @@ type HandlerValue<Op extends AgentCall> = {
 export interface OperationHandler<Op extends AgentCall = AgentCall> {
   /** Der Handler liefert eine pfadfreie Geräteansicht (E219). */
   device?: true | import('./device-views').DeviceView
-  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | CallRefusal<ReasonOf<Op>>>
+  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Target<Op> | Promise<Target<Op>>
   run(
     request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
   ): Promise<HandlerValue<Op> | CallRefusal<ReasonOf<Op>>>
@@ -55,7 +59,7 @@ export interface OperationHandler<Op extends AgentCall = AgentCall> {
 /** Was ein Strom im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, seine Quelle öffnen. */
 export interface StreamHandler<Op extends AgentStream = AgentStream> {
   device?: true | import('./device-views').DeviceView
-  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | CallRefusal<ReasonOf<Op>>>
+  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Target<Op> | Promise<Target<Op>>
   /** `signal` bricht ab, sobald der Strom endet; angemeldet und gelesen wird die Quelle erst danach. */
   open(
     request: OperationRequest<Op['input'], CallerFor<Op>> &

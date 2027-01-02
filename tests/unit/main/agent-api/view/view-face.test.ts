@@ -28,6 +28,7 @@ import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { clearShownFiles } from '@tests/support/window-glance'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { noChats } from '@tests/fakes/own-chat'
@@ -64,6 +65,7 @@ async function setup() {
     handlers: agentApiHandlers({
       ...noShow,
       views: windows.views,
+      shownFiles: clearShownFiles(windows.views),
       autopilots: noProposals,
       chats: noChats,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,

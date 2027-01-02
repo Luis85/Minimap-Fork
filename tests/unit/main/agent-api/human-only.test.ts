@@ -3,6 +3,7 @@
  * mit welcher Stufe und welcher Eingabe, bevor es Eingabe, Umgebung oder Register ansieht. Es ist das echte Register: Nie
  * entsteht eine Anfrage, und nichts darin ändert sich.
  */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import {
   callerScope,
@@ -17,11 +18,12 @@ import { holderOf } from '@src/shared/agent-api/caller'
 import { REASON_EXIT_CODES, reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
-import { cliWordsOf } from '@src/shared/agent-api/cli-face'
+import { cliCommands, cliHelp, cliWordsOf } from '@src/shared/agent-api/cli-face'
 import { messagesFor } from '@src/shared/i18n'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { skillExamples } from '@tests/support/skill-examples'
 import { codex, echo, follow, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
@@ -51,6 +53,7 @@ const INPUTS: readonly unknown[] = [
   { token: 'a'.repeat(64), replace: true },
   ...Object.values(DECISIONS),
   ...Object.values(SKILLS),
+  ...Object.values(feedbackExamples),
   { limit: 'viele', name: 3, environment: '/fremd' },
   undefined,
   null,
@@ -137,6 +140,23 @@ describe('ohne gültiges Token', () => {
   })
 })
 
+it('prüft die drei Feedback-Aufrufe auch mit gültigen Eingaben', () => {
+  for (const id of Object.keys(feedbackExamples)) {
+    const operation = HUMAN_ONLY.find((entry) => entry.id === id)
+    expect(operation && INPUTS.some((input) => v.is(operation.input, input)), id).toBe(true)
+  }
+})
+
+it('die Einzelhilfe zu Feedback nennt das Fenster als einzigen Zugang', () => {
+  const commands = cliCommands(AGENT_OPERATIONS)
+  for (const id of Object.keys(feedbackExamples)) {
+    const command = commands.find(({ operation }) => operation.id === id)
+    expect(command && cliHelp(AGENT_OPERATIONS, cliWordsOf('en'), command), id).toContain(
+      'For the human only, in the Minimap window'
+    )
+  }
+})
+
 describe('das Fenster', () => {
   it('erreicht jeden Handler, und das Register wird nicht gefragt', async () => {
     const { access, gate, ran } = setup()
@@ -160,6 +180,7 @@ describe('das Fenster', () => {
       'devices.revoke-all': {},
       'devices.accept-certificate': { fingerprint: FINGERPRINT },
       'devices.activity': { id: DEVICE },
+      ...feedbackExamples,
       'project-kit.preview': { action: 'write' },
       'project-kit.write': { token: 'a'.repeat(64), replace: true },
       'project-kit.remove': { token: 'a'.repeat(64), replace: true }
@@ -189,6 +210,7 @@ describe('das Fenster', () => {
       ['devices.revoke-all', {}],
       ['devices.accept-certificate', { fingerprint: FINGERPRINT }],
       ['devices.activity', { id: DEVICE }],
+      ...Object.entries(feedbackExamples),
       ['project-kit.preview', { action: 'write' }],
       ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
       ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]

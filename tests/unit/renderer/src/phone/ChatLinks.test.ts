@@ -46,9 +46,27 @@ it('zeigt jede Verknüpfung mit Stand und nennt, welche der Agent setzte', async
   const rows = section(await opened()).findAll('li')
   expect(rows.map((row) => row.text())).toEqual([
     expect.stringMatching(/Ticket chat\/01.*Export bauen.*Vom Agenten/),
-    expect.stringMatching(/Pull Request #12.*CSV.*Gemergt$/),
-    expect.stringMatching(/Epic handy.*Nicht mehr da · Vom Agenten/)
+    expect.stringMatching(/Epic handy.*Nicht mehr da · Vom Agenten/),
+    expect.stringMatching(/Pull Request #12.*CSV.*Gemergt$/)
   ])
+})
+
+it('ordnet viele nach ihrer Art und sagt, woran der Chat arbeitet; jede lässt sich einzeln lösen (536)', async () => {
+  show([
+    { kind: 'pull-request', id: '12', title: 'CSV', by: 'human' },
+    { kind: 'ticket', id: 'chat/01', title: 'Export bauen', working: true, by: 'agent' },
+    { kind: 'ticket', id: 'chat/02', title: 'Import', by: 'agent' }
+  ])
+  const page = await opened()
+  expect(
+    section(page)
+      .findAll('h4')
+      .map((one) => one.text())
+  ).toEqual(['Tickets · 2', 'Pull Requests'])
+  const rows = section(page).findAll('li')
+  expect(rows[0]!.text()).toMatch(/Ticket chat\/01.*Arbeitet daran · Vom Agenten/)
+  expect(rows[1]!.text()).not.toContain('Arbeitet daran')
+  expect(section(page).findAll('button[aria-label^="Verknüpfung mit"]')).toHaveLength(3)
 })
 
 it('öffnet mit einem Tipp und führt zurück ins Blatt; was fort ist, öffnet nichts', async () => {

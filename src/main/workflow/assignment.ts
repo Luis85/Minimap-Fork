@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Assignment } from '../../shared/workflow/assignment'
-import { sessionPhase } from '../../shared/workflow/board'
+import { sessionPhase, workingIds } from '../../shared/workflow/board'
 import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { featureFolderOf, relativePath } from '../../shared/workflow/paths'
@@ -11,6 +11,7 @@ import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { GitWorkflow } from '../ports/git'
 import type { BoardState } from './board'
+import { withTicketSessions } from './board-sessions'
 import { copyOfTicket } from './worktree-board'
 
 type Source = Assignment['sources'][number]
@@ -78,7 +79,7 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
       const planned = ticket.status === 'ready-for-agent' && ticket.stage === config?.mapping['ready-for-agent']
       if (
         ticket.criteria.some((item) => item.checked || item.evidence?.length) ||
-        (ticket.sessions.length > 0 && ticket.stage !== '' && !planned)
+        (workingIds(ticket).length > 0 && ticket.stage !== '' && !planned)
       )
         return true
       const original = await snapshot(base, ticket)
@@ -97,7 +98,7 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
     const read = await files.readText(base, entry)
     if ('reason' in read) return
     const ticket = readTicket(entry, read.text, read.version)
-    return ticket && { ticket, base }
+    return ticket && { ticket: withTicketSessions(ticket, state.sessions?.of(environment) ?? []), base }
   }
 
   /**

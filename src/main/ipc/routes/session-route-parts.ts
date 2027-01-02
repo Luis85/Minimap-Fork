@@ -23,6 +23,7 @@ export function routineParts(parts: RouteDependencies, feed: Parameters<typeof c
     parts.routines &&
     createRoutines({
       readRoutineReply,
+      checks: createStateSource<[]>(),
       changes: createStateSource<[]>(),
       ...parts.routines,
       events: parts.events,
@@ -39,6 +40,8 @@ export function routineParts(parts: RouteDependencies, feed: Parameters<typeof c
           current: () => parts.providers.resolve(id)?.turns === turns
         }
       },
+      devices: parts.devices,
+      folders: parts.git.nativeFolders,
       lease: parts.terminals.withBackgroundLease,
       closed: (root) => parts.files.dataFolder?.closed(root, RECIPIENT) ?? Promise.resolve(false)
     })

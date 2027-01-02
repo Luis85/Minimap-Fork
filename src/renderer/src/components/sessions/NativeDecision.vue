@@ -11,6 +11,7 @@ import { useNativeDecisions } from '../../stores/native-decisions'
 import type { MenuItem } from '../../menus/menu-items'
 import NativeConsent from './NativeConsent.vue'
 import NativeQuestionInput from './NativeQuestionInput.vue'
+import NativeSubject from './NativeSubject.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot }>()
 const store = useNativeDecisions()
@@ -33,14 +34,6 @@ const lasting = computed(() => !!request.value && lastingAsk(request.value.kind)
 /** Ihre Aufgabe ist Text, kein Code, und gehört zu keinem Ordner. */
 const prose = computed(() => branch.value || lasting.value)
 const command = computed(() => request.value?.kind === 'command')
-// Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
-const toolCall = computed(() => {
-  const item = request.value
-  if (item?.kind !== 'tool') return undefined
-  const [first = '', ...input] = item.subject.split('\n')
-  return { name: item.tool ?? first, input: input.join('\n') }
-})
-const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : request.value?.subject))
 const warningId = useId()
 const folder = computed(() => active.value?.config.cwd)
 useShownSurface(() => request.value && shownRequest(folder.value, request.value, active.value?.providerId))
@@ -164,8 +157,7 @@ function rejected(decision: string, reason: NativeReason) {
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
     <div v-if="!prose" class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
-    <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
-    <pre :class="{ task: prose }" tabindex="0">{{ subject }}</pre>
+    <NativeSubject :request="request" :prose="prose" />
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -205,7 +197,6 @@ function rejected(decision: string, reason: NativeReason) {
   border-radius: var(--radius-m);
 }
 .folder,
-.tool-name,
 pre {
   font: var(--text-m)/1.5 var(--mono);
   white-space: pre-wrap;
@@ -215,16 +206,10 @@ pre {
 .folder {
   color: var(--muted);
 }
-.tool-name {
-  font-weight: 600;
-}
 pre {
   margin: 0;
   max-height: 12em;
   overflow: auto;
-}
-pre.task {
-  font: inherit;
 }
 .actions {
   display: flex;

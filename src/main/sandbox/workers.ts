@@ -6,6 +6,8 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ListedAgent } from '../../shared/claude/claude-cli'
 import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
+import type { Logger } from '../ports/logger'
+import type { SessionOutcome } from '../ports/quit-effects'
 import { fullPath } from './folder-in'
 import { gathered } from './gathered'
 import { untilAborted } from '../../shared/util/until-aborted'
@@ -37,7 +39,15 @@ interface OwnThere {
   inside: Inside
 }
 
+/** Beim Abbrechen eines Umzugs zählt auch das Ergebnis eines bereits gestarteten Stopps. */
+export interface StopReport {
+  outcome: SessionOutcome
+  /** Nur zum Sammeln der Ergebnisse. Der Abbruch gilt für jede weitere Aktion sofort. */
+  afterCancel(): AbortSignal
+}
+
 export interface WorkerParts {
+  log: Pick<Logger, 'error'>
   platform: PathPlatform
   /** Der Ordner ohne Verweise; `undefined`, wenn es ihn nicht gibt. */
   resolve(folder: AbsolutePath): Promise<AbsolutePath | undefined>
@@ -55,13 +65,27 @@ export interface WorkerParts {
     /** Schließt freie Chats darin. Nichts, was arbeitet, hört auf. */
     closeIdle(inside: Inside): Promise<void>
     /** Beendet Shells, direkte Terminals und native Sessions darin. `false`: Etwas davon läuft noch. */
-    end(inside: Inside): Promise<boolean>
+    end(inside: Inside, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean>
     /** Beendet eine eigene Session im Hintergrund. */
-    stop(sessionId: SessionId): Promise<boolean>
+    stop(sessionId: SessionId, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean>
   }
 }
 
-export function createSandboxWorkers({ platform, resolve, listings, heldElsewhere, own }: WorkerParts) {
+/** Jede Ablehnung sofort erfassen, auch wenn ein anderer Stopp hängt. Rohfehler können private Inhalte tragen. */
+export async function observeStop(
+  log: Pick<Logger, 'error'>,
+  kind: 'local' | 'background' | 'shells' | 'native' | 'direct',
+  run: () => Promise<boolean>
+): Promise<boolean> {
+  try {
+    return await run()
+  } catch {
+    log.error('sandbox.stop', kind)
+    return false
+  }
+}
+
+export function createSandboxWorkers({ platform, resolve, listings, heldElsewhere, own, log }: WorkerParts) {
   /** Die Ordner, wie sie dastehen und ohne Verweise: Der Ordner der Worktrees kann selbst einer sein. */
   async function reachOf(folders: readonly AbsolutePath[]): Promise<{ existing: AbsolutePath[]; inside: Inside }> {
     const existing = (await Promise.all(folders.map(resolve))).filter((folder) => folder !== undefined)
@@ -119,10 +143,15 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     return { sessions: listed.size + sessions, terminals }
   }
 
-  async function ended({ agents, inside }: OwnThere): Promise<boolean> {
+  async function ended({ agents, inside }: OwnThere, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean> {
     // Direkte Terminals enden mit `end`; `stop` gilt nur für Sessions im Hintergrund.
     const background = agents.filter(({ kind }) => kind === 'background')
-    const stopped = await Promise.all([own.end(inside), ...background.map(({ sessionId }) => own.stop(sessionId))])
+    const stopped = await Promise.all([
+      valid() && observeStop(log, 'local', () => own.end(inside, valid, outcome)),
+      ...background.map(
+        ({ sessionId }) => valid() && observeStop(log, 'background', () => own.stop(sessionId, valid, outcome))
+      )
+    ])
     return stopped.every(Boolean)
   }
 
@@ -142,12 +171,17 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
      */
     async release(
       folders: readonly AbsolutePath[],
-      signal: AbortSignal
+      signal: AbortSignal,
+      valid: () => boolean = () => true,
+      report?: StopReport
     ): Promise<'foreign' | 'free' | 'ended' | 'left'> {
       const found = await untilAborted<OwnThere | 'foreign'>(ownAgents(folders), signal, 'foreign')
       if (found === 'foreign') return found
       if (isFree(found)) return 'free'
-      return (await untilAborted(ended(found), signal, false)) ? 'ended' : 'left'
+      const work = ended(found, () => !signal.aborted && valid(), report?.outcome)
+      const stopped = await untilAborted(work, signal, false)
+      if (signal.aborted && report) await untilAborted(work, report.afterCancel(), false)
+      return stopped ? 'ended' : 'left'
     }
   }
 }

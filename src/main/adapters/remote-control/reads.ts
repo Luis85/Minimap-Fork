@@ -8,7 +8,7 @@ import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'
 import { viewFor } from '../../../shared/remote/device-rights'
-import { leave, reply, soon, type RequestScope } from './scope'
+import { leave, pickUp, reply, soon, type RequestScope } from './scope'
 import { stream } from './stream'
 import { readAccess } from './checks'
 import { readGrants } from './grants'
@@ -74,13 +74,14 @@ function readProjects(scope: RequestScope) {
 
 /** Was lange dauern kann: Mit 202 fragt das Handy noch einmal und bekommt dann, was inzwischen gelesen ist. */
 async function readLater(scope: RequestScope, begin: () => Promise<() => unknown>) {
-  const { unfetched, asked } = scope
-  const work = unfetched.get(asked) ?? begin()
-  unfetched.delete(asked)
-  const answer = await soon(scope, work)
-  if (answer) return reply(scope, answer.value())
+  const asked = scope.asked()
+  const reading = pickUp(scope, asked) ?? { open: scope.open(), work: begin() }
+  const answer = await soon(scope, reading.work)
   if (!scope.allowed()) return scope.finish(401)
-  leave(scope, work)
+  // Ein Recht kam oder ging, während gelesen wurde: Das Gelesene gilt nicht mehr, das Handy fragt gleich neu.
+  if (scope.asked() !== asked) return scope.finish(202)
+  if (answer) return reply(scope, answer.value())
+  leave(scope, asked, reading)
   scope.finish(202)
 }
 
@@ -217,6 +218,14 @@ async function readLinked(rest: string, scope: RequestScope) {
   if (!session || !link.success) return scope.finish(400)
   return readSlowly(scope, () => scope.chat.abouts.linked(session, link.output))
 }
+
+/** `rest`: Projekt und Agent, wie `agentLinksPath` sie schreibt. */
+async function readAgentLinks(rest: string, scope: RequestScope) {
+  const [, project, encoded = ''] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,768})$/) ?? []
+  const address = decoded(encoded)
+  if (!project || !address || address.length > 256) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.abouts.ofAgent(project, address))
+}
 /** Leer, wenn die Adresse falsch geschrieben ist. */
 function decoded(part: string): string {
   try {
@@ -266,6 +275,7 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
   [remoteItems.pageTicket, readTicket],
   [remoteItems.linked, readLinked],
+  [remoteItems.agentLinks, readAgentLinks],
   [remoteItems.find, readFound],
   [remoteItems.image, readImage],
   [remoteItems.pastPulls, readPast],

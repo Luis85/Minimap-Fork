@@ -142,6 +142,7 @@ export interface Session {
   /** Fehlt, wenn das Transkript sie nicht nennt. */
   origin?: Origin | undefined
   /** Der Autopilot hat sie gestartet (always-on-agents/06, Q17): Zusatz „automatisch“ an der Herkunft. */
+  starter?: import('./agent-api/caller').StarterId | undefined
   automatic?: true | undefined
   /** Nur beim Ort *Terminal*: Dahinter steht kein Terminal, sondern dieses Programm. */
   hostApp?: HostApp | undefined
@@ -205,6 +206,8 @@ export type HistoryEntry =
       images?: number | undefined
       files?: string[] | undefined
       woken?: WokenBy[] | undefined
+      /** Der Chat konnte Arbeitsstände nicht prüfen und ließ Quellen und Übergaben weg. */
+      contextOmitted?: true | undefined
       /** Einträge aus Minimap und die Ansicht am Handy, die der Nutzer anhängte. */
       mentions?: SentItem[] | undefined
     }
@@ -254,6 +257,7 @@ interface StartSessionFailure {
  * ist; das Fenster zeigt sie in seiner Oberfläche und antwortet mit der Nummer.
  */
 export interface StopQuestion {
+  action?: string | undefined
   requestId: number
   message: string
   detail: string

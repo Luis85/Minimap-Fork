@@ -15,6 +15,7 @@ import {
 import { useMessages } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useRegain } from '../../composables/use-agent-draft'
 import { useHalt } from '../../composables/use-halt'
 import { useAllowAll } from '../../composables/use-allow-all'
 import { useImages } from '../../composables/use-images'
@@ -109,6 +110,7 @@ const images = useImages(
   () => props.sending,
   () => ({ session: props.session.id })
 )
+const regain = useRegain(draft, images.mentions)
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
 const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean).join('\n\n'))
@@ -137,11 +139,6 @@ async function branchOff(): Promise<void> {
   const order = { branches, prompt: text.trim() }
   if (await images.handOver((attached) => props.begin(props.session, { ...order, ...attached })))
     props.delivered(id, text)
-}
-/** Eine zurückgenommene Nachricht steht wieder im Feld, vor dem, was dort schon steht. */
-function regain({ text, mentions = [] }: RemoteQueued['messages'][number]): void {
-  images.mentions.add(mentions)
-  draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
 }
 async function sendReply(): Promise<void> {
   const text = reply.value

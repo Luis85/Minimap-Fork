@@ -113,7 +113,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       })
     }
     function useSnapshot(next: WorkflowSnapshot): void {
-      state.snapshot = next
+      state.receive(next)
       const wanted = navigation.openWhenRead
       if (wanted && 'ticket' in wanted && next.tickets.some(({ path }) => path === wanted.ticket)) {
         navigation.openWhenRead = undefined

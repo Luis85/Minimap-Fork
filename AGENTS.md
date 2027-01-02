@@ -6,6 +6,10 @@ Issues live as local markdown files under `.scratch/<area>/`, grouped by product
 
 After implementing a ticket (also via `/implement`), tick the met acceptance criteria and move it to the review column (_Prüfspalte_, see **Spalte** in `GLOSSARY.md`) instead of closing it, as described under "Closing implementation tickets" in that file. A review session gives a verdict. Only the user closes the ticket. Before ticking criteria: locally only the fast loop (`npm run check:fast`, E2E `node tests/e2e/run.mjs --affected`, which runs the core without hits, and `npm run quality:change`), then push to the pull request; the green CI run of that commit counts: `Entwurf grün` on a draft, `CI grün` on a ready one. Only `CI grün` clears a merge. `npm run check` locally only on request or when there is no CI run. A failed run goes under `## Comments` with its output (same section).
 
+### Delivery system
+
+`.minimap/delivery-system.md` names the version of the rules, skills, roles and templates in use here, what belongs to it and how a new version comes about. Its backlog is the area `.scratch/delivery-system/`.
+
 ### Value stream
 
 `docs/wertstrom.md` describes the way from an idea to its evaluated outcome: phases, gates G1 to G11, profiles and the skill for each step. `intake-work` classifies new work, `start-pr` opens its branch, `run-value-stream` goes on across phases, `continue-pr` picks up a known pull request; every skill also runs alone. A plan carries requirements with IDs (`A1`…) and its `## Gates`; tickets name them in `**Anforderungen:**`. `npm run wertstrom:spur -- <plan>` lists requirements, evidence and gaps.
@@ -13,6 +17,10 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 ### Roles
 
 Six agents work together, each with a skill and a profile in `.minimap/agents/`: Product Manager (`manage-product`: goals, order, decisions, and normal features with an own team of factory workers), Support Manager (`support-users`: helps users, feedback, FAQ), Delivery Manager (`deliver-pr`: called in for large or critical pull requests, up to the merge into `main`), Integration Manager (`integrate-stack`: keeps pull requests that build on each other mergeable and takes in deliveries from a fork), Solution Architect (`steer-architecture`: owns `docs/architecture.md` with its ADRs and plans, checks the code against the target, has it built in increments) and Factory Worker (`factory-worker`: builds an increment; as subagent `.claude/agents/factory-worker.md`). They coordinate through the channel files (`.claude/skills/manage-product/references/kanal.md`), one writer per file. The user decides goals, merge and release.
+
+### Factory flow
+
+`docs/factory-ablauf.md` describes how every factory (Claude or Codex) works: the inbox turns each request into a prioritised ticket that can be built without questions, and a worker takes the topmost free ticket by itself, claims it with the push of its branch `ticket/<bereich>-<nn>` and delivers one draft pull request against `main`.
 
 ### Handoff to the Autopilot
 

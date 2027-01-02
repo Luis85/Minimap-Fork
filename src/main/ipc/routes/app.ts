@@ -56,7 +56,9 @@ export interface AppRouteDependencies {
   leave: Pick<Leave, 'answerLeave' | 'answerUnsaved' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived' | 'quitQuestionShown'>
   /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
-  switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
+  switchOff: Pick<SwitchOff, 'panesAnswered'>
+  switchPlugin: ReturnType<typeof import('../plugins/plugin-service').createPluginCommands>['switchPlugin']
+  coreLifecycle: import('../plugins/plugin-service').PluginService['read']['coreLifecycle']
   /** Die Kern-Erweiterungen, deren Start fehlschlug (`switchMainPlugins`, erweiterungen/07). */
   plugins: { failures(): ReadonlyMap<string, FailureReason> }
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
@@ -96,6 +98,15 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     operations
   )
   const streams = routeOperationStreams(router, operations)
+
+  /** Der Systemfehler kann die Adresse enthalten, auch bei einer späteren Ablehnung. */
+  async function openInBrowser(address: string): Promise<void> {
+    try {
+      await shell.openUrl(address)
+    } catch {
+      dependencies.log.error('Link im Browser öffnen', new Error())
+    }
+  }
 
   const area = router.area(app, {
     claudeStatus: () => claude.status(),
@@ -155,10 +166,11 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     openExternal: ({ url }, sender) =>
       openOutside(
         url,
-        (address) => void shell.openUrl(address),
+        (address) => void openInBrowser(address),
         () => linksOf(sender).take(Date.now()).allowed
       ),
-    mayDisablePlugin: ({ id }, sender) => dependencies.switchOff.mayDisable(id, sender),
+    switchPlugin: dependencies.switchPlugin,
+    pluginLifecycle: () => dependencies.coreLifecycle(),
     pluginFailures: () => [...dependencies.plugins.failures()].map(([id, reason]) => ({ id, reason })),
     answerPluginLeaving: ({ requestId, allowed }, sender) =>
       dependencies.switchOff.panesAnswered(requestId, allowed, sender),

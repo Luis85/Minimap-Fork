@@ -70,6 +70,7 @@ export const turnFailureReasonSchema = v.picklist([
   'session-not-found',
   // Ein anderer Prozess schreibt gerade in diese Session; der Turn begann nicht.
   'session-busy',
+  'storage',
   'permission-required',
   'invalid-result',
   'invalid-input',

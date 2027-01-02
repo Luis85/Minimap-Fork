@@ -8,6 +8,7 @@ import { interactionDriver } from './interaction-driver.mjs'
 import { trayDriver } from './tray-driver.mjs'
 import { clientTokensDriver } from './client-tokens-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
+import { describePause, startPauses, stopPauses } from './main-pauses.mjs'
 import { holdFolderKind } from './folder-kind-gate.mjs'
 
 /**
@@ -561,21 +562,13 @@ export const host = {
         }
         return { mainRssMb: mb(usage.rss), mainHeapMb: mb(usage.heapUsed), byType }
       }),
-    /** Verzögerung der Ereignisschleife: `start`, dann `stop` mit Höchstwert und 99. Perzentil in ms. */
+    /** Verzögerung der Ereignisschleife: `start`, dann `stop` mit Höchstwert, 99. Perzentil und der längsten Pause. */
     eventLoopDelay: {
-      start: () =>
-        main(() => {
-          const { monitorEventLoopDelay } = process.getBuiltinModule('node:perf_hooks')
-          const delay = monitorEventLoopDelay({ resolution: 10 })
-          delay.enable()
-          globalThis.m12 = delay
-        }),
-      stop: () =>
-        main(() => {
-          const delay = globalThis.m12
-          delay.disable()
-          return { mainMaxDelayMs: Math.round(delay.max / 1e6), mainP99Ms: Math.round(delay.percentile(99) / 1e6) }
-        })
+      start: () => main(startPauses),
+      async stop() {
+        const { mainMaxDelayMs, mainP99Ms, ...pauses } = await main(stopPauses)
+        return { mainMaxDelayMs, mainP99Ms, pause: describePause(pauses) }
+      }
     },
 
     /**

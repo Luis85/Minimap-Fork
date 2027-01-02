@@ -17,6 +17,7 @@ import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { createImportStore } from '@src/main/adapters/sqlite/import-store'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import type { FeedbackDraft } from '@src/shared/feedback'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
@@ -56,7 +57,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
   // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
   data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
-  profile.boardSessions.link(root, { kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) })
+  profile.boardSessions.link(root, [{ kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) }])
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
   windows.tabs.save(root, { tabs: [], active: null } as unknown as Parameters<typeof windows.tabs.save>[1])
@@ -125,6 +126,8 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
   list(f.routines, 'rows', { root })
+  for (const id of [tuple('new:'), sid('chat-' + name)])
+    data.setKey(f.nativeDrafts, id, { environment: root, cwd: root, draft: { text: name } })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })
   list(f.personaEvidence, 'entries', { path: root, persona: name })
   list(f.personaDrafts, 'entries', { path: join(root, 'personas', 'a.md') })
@@ -282,6 +285,31 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(await readFile(file('layouts.json'), 'utf8')).toBe('{ kaputt')
     expect(contentIn(all.data, 'window-state.json')).toEqual({})
     expect(all.profile.recents.environments.list()).toEqual({ value: [] })
+  })
+
+  it('behält Rückmeldungen zur App auch beim Löschen einer Sandbox', async () => {
+    const { profile, folders } = stores()
+    const draft: FeedbackDraft = {
+      id: '00000000-0000-4000-8000-000000000001',
+      revision: 1,
+      updatedAt: 1,
+      fields: {
+        kind: 'problem',
+        title: 'Rückmeldung',
+        description: 'Erste Fassung',
+        steps: 'Öffnen',
+        includeVersion: true,
+        includeSystem: false
+      },
+      status: { kind: 'draft' }
+    }
+    const sandbox = absolutePath(join(temp, 'sandbox'))
+    await mkdir(sandbox)
+    expect(profile.feedbackDrafts.change(() => ({ drafts: [draft] }))).toBe('saved')
+    const forget = await folders.plan([sandbox])
+    await rm(sandbox, { recursive: true })
+    expect(await forget()).toEqual({ failed: [] })
+    expect(stores().profile.feedbackDrafts.read()).toStrictEqual({ value: { drafts: [draft] } })
   })
 
   it('schreibt nichts, wenn zu dem Ordner nichts da ist', async () => {

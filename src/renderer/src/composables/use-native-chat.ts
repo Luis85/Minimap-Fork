@@ -21,7 +21,7 @@ import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useNativeContinuationStore } from '../stores/native-continuation'
 import { queueActions } from './use-native-draft'
 import { useConversation } from './use-native-conversation'
-import { useNativeText } from './use-native-text'
+import { useNativeInput, useNativeText } from './use-native-text'
 
 export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const store = useNativeChatStore()
@@ -39,7 +39,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const profileRefused = ref(false)
   const busy = ref(false)
   const refused = ref(false)
-  const reason = ref<NativeReason>()
+  const reason = ref<NativeReason | 'register'>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value)
   const connected = () =>
@@ -48,14 +48,24 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     !disconnected.value &&
     !feed.persisted.readingConflict.value &&
     !feed.persisted.conflict.value
-  // Auch eine bereits entschiedene Entwurfskollision entwertet den früheren Klick.
+  // Auch eine bereits entschiedene Entwurfskollision entwertet den früheren
+  // Klick und die Zustimmung zum automatischen Folgeauftrag.
   const nextSend = latest()
   watch(
     connected,
-    () => {
+    (ready) => {
       nextSend()
+      if (!ready) {
+        store.takeSendOnOpen(sessionId)
+        pause()
+      }
     },
     { flush: 'sync' }
+  )
+  const { nextInput, edited, trackInput } = useNativeInput(
+    draft,
+    feed.observing,
+    () => !disposed && store.existing(sessionId) === draft
   )
   const available = () => connected() && !busy.value && !queue.sending
   const canSend = computed(
@@ -79,13 +89,6 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     const after = messages.advanceQueue(queue, event)
     if (after) void sendQueued(after)
   }
-  watch(
-    disconnected,
-    (lost) => {
-      if (lost) pause()
-    },
-    { flush: 'sync' }
-  )
   onScopeDispose(() => {
     disposed = true
     pause()
@@ -97,7 +100,12 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     unsaved: () => feed.persisted.unsaved.value,
     retryDraft: feed.persisted.commit,
     conflict: () => !!feed.persisted.conflict.value,
-    choose: feed.persisted.choose
+    notice: feed.persisted.notice,
+    choose(stored) {
+      feed.persisted.choose(stored)
+      // Auch bei gleichem Wortlaut ist der übernommene Entwurf eine neue Eingabe.
+      if (stored && !feed.persisted.conflict.value) nextInput()
+    }
   })
 
   async function loadOptions() {
@@ -187,6 +195,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     if (!available() || state?.phase !== 'active' || state.pending.length || state.control) return false
     if (capabilities.value?.features.steer !== 'confirmed' || !messages.canSteer(draft)) return false
     const text = draft.text
+    nextSend()
+    const confirmInput = trackInput({ text })
     pause()
     busy.value = true
     try {
@@ -195,7 +205,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
         accountStopped(result.reason)
         return false
       }
-      if (draft.text === text) draft.text = ''
+      confirmInput()
       return true
     } catch {
       return false
@@ -203,36 +213,46 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       busy.value = false
     }
   }
-  async function sendQueued(after?: NativeDraft['after']) {
+  function nextQueued(automatic: boolean) {
     const item = queue.items[0]
     if (
       draft.review ||
       !item ||
-      !messages.queueReady(item, draft.options, !!after) ||
+      !messages.queueReady(item, draft.options, automatic) ||
       status.value !== 'free' ||
       !available()
     )
       return
-    // Erst ein ausdrücklich wiederholter, unbestätigter Start erhält eine neue ID.
-    if (queue.failed) item.id = crypto.randomUUID()
-    const commandId = item.id
+    return item
+  }
+  function failedAttempt(commandId: string, result: { reason: NativeReason }) {
+    if ('refusedCommandId' in result && result.refusedCommandId === commandId) feed.persisted.refused(commandId)
+    if (queue.items[0]?.id === commandId) queue.failed = true
+    accountStopped(result.reason)
+  }
+  async function sendQueued(after?: NativeDraft['after']) {
+    const item = nextQueued(!!after)
+    if (!item) return
     queue.sending = true
     busy.value = true
-    queue.failed = false
     try {
-      const result = await sendMessage(item, commandId, after)
-      if ('reason' in result) {
-        queue.failed = true
-        accountStopped(result.reason)
-        return
-      }
+      const context = sendContext()
+      const saving = feed.persisted.prepareStart(item)
+      if (saving && (!(await saving) || queue.items[0] !== item)) return
+      const commandId = item.id
+      item.attempted = commandId
+      queue.failed = false
+      const result = await sendMessage(item, commandId, after, context)
+      if ('reason' in result) return failedAttempt(commandId, result)
+      // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
+      // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
+      if (queue.items[0] !== item || item.id !== commandId) return
       queue.items.shift()
-      feed.reset(result.value)
-      const [upcoming] = queue.items
-      if (!disposed && followsAlone(item.options.profile) && upcoming && followsAlone(upcoming.options.profile))
+      if (!disconnected.value) feed.reset(result.value)
+      if (context.active() && followsAlone(item.options.profile) && messages.followsAutomatically(queue.items[0]))
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
-      queue.failed = true
+      if (queue.items[0]?.id === item.id) queue.failed = true
       feed.disconnected.value = true
     } finally {
       queue.sending = false
@@ -253,6 +273,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     if (!options) return
     const context = sendContext(draft.review)
     const message = messages.capture(draft, options)
+    const confirmInput = trackInput(message)
     const commandId = crypto.randomUUID()
     if (implement || draft.planning) {
       if (!beginPlan(draft, message, commandId, implement, capabilities.value)) return
@@ -266,9 +287,9 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if ('reason' in result) return rejected(result.reason, options, 'contextChanged' in result)
       reason.value = undefined
       refused.value = false
-      if (!implement) messages.consume(draft, message)
+      if (!implement && result.value.snapshot.sessionId === sessionId) confirmInput()
       if (draft.options === options && isUnattended(options.profile)) options.profile = 'read-only'
-      feed.reset(result.value)
+      if (!disconnected.value) feed.reset(result.value)
     } catch {
       feed.disconnected.value = true
     } finally {
@@ -279,9 +300,41 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   // Rückfrage und Bitte um Darstellung (native-agent-sessions/47): nur Text, nur lesend, nur bei freier Session.
   const free = () => available() && status.value === 'free'
   const sendText = useNativeText({ draft, free, busy, sendMessage, feed })
+  function sameFirst(
+    history: NonNullable<typeof feed.unconfirmed.value>[],
+    turn: NonNullable<typeof feed.unconfirmed.value>
+  ) {
+    return history.length === 1 && history[0]?.commandId === turn.commandId && history[0].prompt === turn.prompt
+  }
   const resume = async () => {
-    if (status.value === 'ended')
-      await reopen((id) => store.resume(id, sessions.sessions?.find((row) => row.id === id)?.unclear))
+    if (status.value !== 'ended') return
+    const turn = feed.unconfirmed.value
+    if (!turn) return reopen((id) => store.resume(id, sessions.sessions?.find((row) => row.id === id)?.unclear))
+    const context = sendContext()
+    pause()
+    await reopen(async (id) => {
+      const restored = await store.resume(id, true)
+      if ('reason' in restored) return restored
+      const { snapshot: state, history } = restored.value
+      if (
+        !context.active() ||
+        !context.current() ||
+        state.phase !== 'free' ||
+        state.sessionId !== id ||
+        !sameFirst(history, turn)
+      )
+        return { reason: 'wrong-run' }
+      const options = draft.options
+      if (!options) return { reason: 'unsupported' }
+      return store.start({
+        sessionId: id,
+        commandId: crypto.randomUUID(),
+        expectedSequence: state.sequence,
+        options: { ...options },
+        prompt: turn.prompt,
+        references: turn.references ?? []
+      })
+    })
   }
   /** Der Klick des Nutzers nach einer geänderten Anmeldung (mehrere-konten/20); der Entwurf bleibt und geht nicht mit. */
   const acceptLogin = () => {
@@ -293,7 +346,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const result = await request(sessionId)
-      reason.value = 'reason' in result ? result.reason : undefined
+      reason.value = 'register' in result ? 'register' : 'reason' in result ? result.reason : undefined
       refused.value = 'reason' in result
       if ('value' in result) {
         feed.reset(result.value)
@@ -335,14 +388,17 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     snapshot,
     /** Bis hierhin war der Verlauf im Fenster zu sehen (remote-control/294). */
     seen: (sequence: number) => store.seen(sessionId, sequence),
+    edited,
     draftConflict: feed.persisted.conflict,
     observing: feed.observing,
     draft,
     capabilities,
     profileRefused,
-    reason,
+    reason: computed(() => (reason.value === 'register' ? undefined : reason.value)),
+    registerFailure: computed(() => reason.value === 'register'),
     contextProblem,
     status,
+    resend: computed(() => !!feed.unconfirmed.value),
     rows: feed.rows,
     usage: feed.usage,
     disconnected,
