@@ -102,26 +102,29 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   async function restorePrompt(draft: PrDraft) {
     if (draft.revision || draft.busy) return
     const saved = await api.native.composerDraft({ composer: draft.composer })
-    if ('value' in saved && saved.value && !draft.revision) {
+    if ('value' in saved && saved.value && !draft.revision && !draft.busy) {
       const text = saved.value.text
       if (text !== draft.prompt) draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
       draft.revision = saved.value.revision
     }
   }
   const pending = new WeakMap<PrDraft, Promise<boolean>>()
-  function savePrompt(draft: PrDraft) {
-    const saved = (pending.get(draft) ?? Promise.resolve()).then(() => writePrompt(draft)).catch(() => false)
+  function savePrompt(draft: PrDraft, submitting = false) {
+    const saved = (pending.get(draft) ?? Promise.resolve())
+      .then(() => writePrompt(draft, submitting))
+      .catch(() => false)
     pending.set(draft, saved)
     return saved
   }
-  async function writePrompt(draft: PrDraft) {
+  async function writePrompt(draft: PrDraft, submitting: boolean) {
     const text = draft.prompt
     const revision = crypto.randomUUID()
     const saved = await api.native.composerDraft({
       composer: draft.composer,
       change: { previous: draft.revision ?? null, draft: { revision, text, quote: '', items: [], references: [] } }
     })
-    if ('reason' in saved) return false
+    // Der Start hat einen eigenen dauerhaften Beleg. Eine konkurrierende Fassung bleibt gesperrt.
+    if ('reason' in saved) return submitting && saved.reason === 'storage' && draft.prompt === text
     draft.revision = revision
     return draft.prompt === text
   }
@@ -201,7 +204,12 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const folder = folders.value.find((item) => sameFolder(item.path, path, pathPlatformFor(api.host.id)))
     if (!folder || (folder.busy && draft.approval)) return
     if (draft.session) return draft.session
-    const reply = await api.native.open({ folder: folder.key, providerId, composer: draft.composer })
+    const reply = await api.native.open({
+      folder: folder.key,
+      providerId,
+      composer: draft.composer,
+      revision: draft.revision
+    })
     if ('reason' in reply) return
     draft.session = reply.value.snapshot.sessionId
     draft.instance = providerId
@@ -343,7 +351,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     draft.error = undefined
     draft.damage = undefined
     try {
-      if (!(await savePrompt(draft))) {
+      if (!(await savePrompt(draft, true))) {
         draft.error = 'session'
         return
       }

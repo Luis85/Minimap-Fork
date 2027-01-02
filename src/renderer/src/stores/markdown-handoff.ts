@@ -96,9 +96,11 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     active: () => boolean
   ): Promise<'prepared' | 'blocked' | 'occupied'> {
     if (id && !empty(chats.existing(id))) return 'occupied'
-    const result = await nativeTarget(id, active, 'review-document:' + jsonFingerprint(source.path)).catch(
-      () => undefined
-    )
+    // Nur dieselbe Übergabe darf ihren Entwurf wiederfinden, auch beim selben Dokument.
+    const composer = id
+      ? undefined
+      : 'review-document:' + jsonFingerprint([source.path, source.version, source.notes, prompt, expected])
+    const result = await nativeTarget(id, active, composer).catch(() => undefined)
     if (!result || !active()) return 'blocked'
     if (result.session.hasNativeDraft) {
       if (id) return 'occupied'
