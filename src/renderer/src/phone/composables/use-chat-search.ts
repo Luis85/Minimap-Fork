@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
-import { listInbox } from './use-contact-avatars'
+import { listInbox } from '../api/inbox'
 import { useConnection } from './use-connection'
 
 /** Eine Suche holt nur Vorschauen. Eine späte Antwort darf die nächste Suche nicht ersetzen. */

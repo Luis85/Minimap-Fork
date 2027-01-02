@@ -15,9 +15,9 @@ export async function listAgents(send: Send) {
   return projects
 }
 
-export async function listInbox(send: Send, search?: Parameters<typeof fetchInbox>[1]) {
+export async function listInbox(send: Send) {
   const fill = avatarsFor(send, 'inbox')
-  const list = await fetchInbox(send, search)
+  const list = await fetchInbox(send)
   if ('projects' in list) {
     list.projects = reactive(list.projects)
     void fill(inboxPeople(list))
