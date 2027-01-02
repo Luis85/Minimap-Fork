@@ -8,6 +8,10 @@ export const routines = {
   noRuns: 'No runs yet. Run now executes the prompt once.',
   given: 'Input',
   pauseNote: 'Automatic runs are paused. A manual start keeps them paused.',
+  busyNote: 'Even an idle terminal session can keep the folder busy.',
+  dailyRetry: 'Minimap can retry after at least one minute and only on the scheduled day.',
+  manualRetry: 'Run the routine again when the folder is free.',
+  suppressed: 'Discarded event',
   latest: 'Latest',
   automatic: 'Start automatically',
   agentError: 'Could not load agents.',
@@ -30,7 +34,8 @@ export const routines = {
   changes: 'The agent can change the project even on automatic runs.',
   readOnly: 'The provider can read project files. Changes are blocked.',
   note: 'Each run starts without history. Keep Minimap and the project open. Automatic runs may incur charges.',
-  event: 'The prompt also receives the feature or epic ID or the relative ticket path.',
+  event:
+    'The prompt also receives the feature or epic ID or the relative ticket path. Events can start each routine at most 10 times per hour. Minimap discards events during the first minute after a run.',
   triggers: {
     manual: 'Manual',
     daily: 'Daily',
@@ -44,6 +49,7 @@ export const routines = {
     storage: 'Result not saved. Recreate this routine.',
     running: 'Running …',
     done: 'Completed',
+    'folder-busy': 'Folder busy',
     blocked: 'Check account, input and permissions. Save again for older Claude routines or changed permissions.',
     failed: 'Failed or unusable response',
     interrupted: 'Interrupted'
@@ -54,6 +60,7 @@ export const routines = {
     uncertain: 'No response yet. Retry the same action to check its status.',
     model: 'Choose an installed Ollama model with tool support. For an agent, set it in the profile.',
     unavailable: 'Project or connection unavailable.',
+    rebind: 'Save again on this phone. Choose Edit to do this.',
     conflict: 'Routine changed or still active. Please reload.',
     invalid: 'Remove sensitive information and try again.',
     storage: 'Could not read or save the log.',

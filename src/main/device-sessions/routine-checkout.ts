@@ -27,7 +27,7 @@ export async function withRoutineCheckout(
     )
     return signal.aborted ? { status: 'interrupted' } : { status: 'failed' }
   }
-  if ('reason' in claim) return { status: 'blocked' }
+  if ('reason' in claim) return { status: claim.reason === 'busy' ? 'folder-busy' : 'blocked' }
   try {
     if (signal.aborted) return { status: 'interrupted' }
     return await run()

@@ -58,7 +58,8 @@ const TIMERS: Record<string, string> = {
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',
-  'src/main/device-sessions/routines.ts': 'Der tägliche Zeitplan richtet sich nach der Ortszeit des Rechners.',
+  'src/main/device-sessions/routines.ts':
+    'Der Tagesplan folgt der Ortszeit. Laufende Routinen prüfen jede Sekunde die Rechte, weil externe Profiländerungen kein Ereignis auslösen. Mit dem letzten Lauf endet diese Prüfung.',
   'src/main/device-sessions/wakes.ts':
     'Verknüpfungen eines Chats mit Abo (239): Was jemand am Rechner verknüpft, meldet kein Ereignis.',
   'src/main/sessions/native-automations.ts': 'Zeitpläne der Automationen nativer Sessions.',
