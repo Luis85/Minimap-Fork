@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
  * Was am Chat hängt (composer/10): die Reihe über dem Feld und darüber genau das Feld, dessen Knopf man antippte. Der Knopf bleibt
- * markiert und nennt dasselbe Wort wie die Überschrift; ein anderer wechselt, derselbe schließt. Mit dem Plus hat es nichts zu tun.
+ * markiert und trägt dasselbe Zeichen wie die Überschrift; ein anderer wechselt, derselbe schließt. Mit dem Plus hat es nichts zu tun.
  */
-import { ArrowLeft, BookOpen, ChevronRight, FileDiff, FileText, Gauge, GitBranch, GitPullRequest, Layers, MessageSquare, Plus, Ticket, X } from '@lucide/vue'
+import { ArrowLeft, BookOpen, ChevronRight, FileDiff, FileText, GitBranch, GitPullRequest, Layers, MessageSquare, Plus, Ticket, X } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { branchesIn, countsOf, itemsOf, type Inside, type Part } from './mitgegeben'
+import Ring from './Ring.vue'
 import type { texts } from './texte'
 
 const props = defineProps<{ inside: Inside; filled: number; words: (typeof texts)['de']; touch: boolean }>()
 const emit = defineEmits<{ again: [part: Part, name: string]; release: [name: string]; branch: [id: string]; pull: []; compact: []; fork: [] }>()
 const open = defineModel<Part | undefined>('open', { required: true })
 const l = computed(() => props.words.linked)
-const icons: Record<Part, Component> = { changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: GitPullRequest, contexts: Layers, branches: GitBranch, context: Gauge }
+const icons: Record<Exclude<Part, 'context'>, Component> = { changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: GitPullRequest, contexts: Layers, branches: GitBranch }
 const parts = computed(() => [
   ...countsOf(props.inside, props.words).map(({ part, count }) => ({ part, count: String(count) })),
   { part: 'context' as const, count: `${props.filled} %` }
@@ -57,6 +58,7 @@ function pick(name: string): void {
     <section v-if="current" ref="box" class="feld" tabindex="-1" :aria-label="l.parts[current.part]">
       <header>
         <button v-if="shown" type="button" class="icon-button" :aria-label="words.brief.back" @click="shown = undefined"><ArrowLeft aria-hidden="true" /></button>
+        <Ring v-else-if="current.part === 'context'" :filled="filled" />
         <component :is="icons[current.part]" v-else :size="16" aria-hidden="true" />
         <h2 class="truncate">{{ shown ?? l.parts[current.part] }}</h2>
         <button type="button" class="icon-button" :aria-label="words.close" :title="words.close" @click="close"><X aria-hidden="true" /></button>
@@ -95,10 +97,13 @@ function pick(name: string): void {
         class="button zaehler"
         :data-part="one.part"
         :aria-expanded="open === one.part"
+        :aria-label="`${l.parts[one.part]}, ${one.part === 'context' ? words.find.filled(filled) : one.count}`"
+        :title="l.parts[one.part]"
         @mousedown.prevent
         @click="open = open === one.part ? undefined : one.part"
       >
-        <component :is="icons[one.part]" :size="14" aria-hidden="true" /> {{ l.parts[one.part] }} <span>· {{ one.count }}</span>
+        <Ring v-if="one.part === 'context'" :filled="filled" />
+        <template v-else><component :is="icons[one.part]" aria-hidden="true" /> <span>{{ one.count }}</span></template>
       </button>
     </div>
   </div>
@@ -200,15 +205,17 @@ ul + .taten {
   gap: 6px;
 }
 .zaehler {
+  min-width: 28px;
   height: 28px;
   min-height: 0;
-  padding: 0 11px;
+  gap: 5px;
+  padding: 0 9px;
   font-size: var(--text-s);
   border-radius: 14px;
 }
 .zaehler svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 .zaehler span {
   color: var(--muted);
@@ -229,10 +236,15 @@ ul + .taten {
 }
 .touch .zaehler {
   flex: none;
+  min-width: 44px;
   height: 44px;
-  padding-inline: 14px;
+  padding-inline: 12px;
   font-size: var(--text-m);
   border-radius: 22px;
+}
+.touch .zaehler svg {
+  width: 18px;
+  height: 18px;
 }
 .touch :is(.eintrag, .taten .button) {
   min-height: 44px;

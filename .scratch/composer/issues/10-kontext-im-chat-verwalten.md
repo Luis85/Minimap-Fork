@@ -14,7 +14,7 @@ Füllstand, Verdichten und Fortsetzen gibt es schon; hier bekommen sie einen gem
 
 ## Abnahmekriterien
 
-- [ ] Die Reihe zeigt Änderungen, Verknüpftes, Dateien, Zweige und Kontext, jeweils mit Zahl und nur, was es gibt.
+- [ ] Die Reihe zeigt Änderungen, Verknüpftes, Dateien, Zweige und Kontext, als Zeichen mit Anzahl und nur, was es gibt; der Kontext ist ein Ring. Das Wort steht im Tooltip und für Vorleser.
   - Prüfung: standard · Komponententest
 - [ ] Ein Klick öffnet direkt über der Reihe das Feld dieser Art. Der Knopf bleibt markiert, auch für Vorleser; ein anderer wechselt, derselbe und Esc schließen, und der Fokus kehrt zum Knopf zurück.
   - Prüfung: critical · Komponententest

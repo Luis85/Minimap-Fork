@@ -37,7 +37,7 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 
 ## Was am Chat hängt
 
-Über dem Feld steht eine Reihe: Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände, Zweige und Kontext, jeweils nur, was es gibt. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Am Handy öffnet der Kreis im Kopf denselben „Kontext“.
+Über dem Feld steht eine Reihe: Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände, Zweige und Kontext, jeweils nur, was es gibt. Die Knöpfe zeigen nur Zeichen und Anzahl, „Kontext“ einen Ring, der sich füllt (Nutzer, 2. Januar 2027); das Wort steht im Tooltip, für Vorleser und als Überschrift. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Am Handy öffnet der Kreis im Kopf denselben „Kontext“.
 
 ## Was vom Handy kommt
 
