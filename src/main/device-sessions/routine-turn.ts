@@ -10,6 +10,7 @@ import type { UnattendedAccount } from '../ports/unattended-account'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { Terminals } from '../terminal'
 import type { AgentProfiles } from './sources'
+import { watchRoutine } from './routine-watch'
 
 export const routineTimeout = 10 * 60_000
 
@@ -43,13 +44,15 @@ export function availableProviders(parts: TurnParts, root: AbsolutePath) {
 export async function roleOf(parts: TurnParts, { root, config }: Pick<RoutineTask, 'root' | 'config'>) {
   const capabilityProfile = config.capabilityProfile ?? 'read-only'
   if (!offeredCapabilities(config.provider).includes(capabilityProfile)) return
-  if (!config.agent)
+  if (!config.agent) {
+    const fallback = (config.provider ?? 'claude-code') === 'claude-code' ? 'sonnet' : undefined
     return {
       capabilityProfile,
       body: '',
-      model: config.model === 'default' ? undefined : config.model,
+      model: !config.model || config.model === 'default' ? fallback : config.model,
       effort: undefined
     }
+  }
   const profile = await parts.agents()?.read({ root, id: config.agent })
   if (!profile || !('value' in profile) || profile.value.review) return
   if (profile.value.fields.capabilityProfile !== capabilityProfile) return
@@ -88,7 +91,6 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
   const id = instance(parts, root, config.provider)
   if (!id) return blocked
   const account = id === 'gemini' || id === 'ollama' ? undefined : id
-  if (account && (await parts.accounts.hold(account, root))) return blocked
   const provider = parts.turnsFor(id, root)
   if (!provider || (id === 'ollama' && !model)) return blocked
   const target = { instanceId: id, kind: 'turn', model, autonomous: true } as const
@@ -113,19 +115,24 @@ async function agentTurn(parts: TurnParts, request: Request): Promise<Outcome> {
     deadline: run.started + routineTimeout
   }
   if (!allowed()) return blocked
-  // Kontoprüfung, Startplatz und die Vorbereitung beim Anbieter können jeweils warten.
-  let revoked = false
-  const mayStart = async () => {
-    const current = !config.agent || isDeepStrictEqual(role, await roleOf(parts, request))
-    revoked ||= !current || !allowed()
-    return !revoked
-  }
-  const reply = await parts.lease(sessionId, async () => {
-    if (!(await mayStart())) return
-    return parts.readRoutineReply(provider.turns, input, signal, mayStart)
+  const outcome = await parts.lease<Outcome>(sessionId, async () => {
+    const watch = watchRoutine(signal, allowed, async () => {
+      if (account && (await parts.accounts.hold(account, root))) return false
+      return !config.agent || isDeepStrictEqual(role, await roleOf(parts, request))
+    })
+    try {
+      if (!(await watch.mayStart())) return blocked
+      const answer = await parts.readRoutineReply(provider.turns, input, watch.signal, watch.mayStart)
+      if (!(await watch.mayStart())) return blocked
+      return answer && valid(answer) ? { status: 'done', result: answer } : failed
+    } catch (error) {
+      if (watch.signal.aborted) return blocked
+      throw error
+    } finally {
+      watch.close()
+    }
   })
-  if (revoked || !allowed()) return blocked
-  return reply && valid(reply) ? { status: 'done', result: reply } : failed
+  return allowed() ? (outcome ?? failed) : blocked
 }
 
 export async function routineTurn(parts: TurnParts, task: RoutineTask): Promise<Outcome> {
