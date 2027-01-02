@@ -52,4 +52,18 @@ describe('Längste Pause des Hauptprozesses', () => {
     expect(describePause({ longest: { from: 10_000, to: 20_000, cpu: 9_000 }, profile }).ran).toEqual(['darin 10 ms'])
     expect(describePause({ longest: { from: 90_000, to: 95_000, cpu: 0 }, profile }).text).toContain('nichts Erfasstes')
   })
+
+  it('nennt bei fehlenden Stichproben auch, worin der Thread danach stand', () => {
+    const node = (id: number, functionName: string) => ({ id, callFrame: { functionName, url: '', lineNumber: 0 } })
+    const profile = {
+      startTime: 0,
+      nodes: [node(1, 'from'), node(2, 'fsync')],
+      samples: [1, 2, 2],
+      timeDeltas: [0, 180_000, 2_000]
+    }
+    expect(describePause({ longest: { from: 0, to: 182_000, cpu: 1_000 }, profile }).ran).toEqual([
+      'from bis fsync 180 ms',
+      'fsync 2 ms'
+    ])
+  })
 })

@@ -12,6 +12,7 @@ import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
 import { startedRecord, type SessionStart } from './session-start'
 import { mergeRows, savedIds, storedRows } from './stored-rows'
+import { isObservation, saveSchedule } from './save-schedule'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
@@ -60,7 +61,6 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   let seq = 0
   const dirty = new Set<SessionId>()
   const stored = new Set<SessionId>()
-  let scheduled = false
 
   function index(row: SessionRecord) {
     records.set(row.id, row)
@@ -123,22 +123,19 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     return row.origin.singleTurn && interrupted.get(row.id) === row.seq ? afterRestart(row) : row
   }
 
-  function flush() {
-    scheduled = false
-    if ((!dirty.size && !compact) || !writable) return
-    let removed: SessionRecord[] = []
-    let standIns: SessionRecord[] = []
-    let refused: ReturnType<typeof mergeRows>['refused'] = []
-    const written = file.update((current) => {
-      const value = asObject(current)
-      if (current !== undefined && value['format'] !== FORMAT) return undefined
-      const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover })
-      ;({ removed, standIns, refused } = next)
-      const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
-      return {
+  /** Der neue Inhalt der Datei mit den eigenen Änderungen, und `saved` für danach. Ändert selbst nichts. */
+  function merged(current: unknown) {
+    const value = asObject(current)
+    if (current !== undefined && value['format'] !== FORMAT) return undefined
+    const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover })
+    const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
+    const rows = Array.from(dirty, (id) => [id, records.get(id)] as const)
+    return {
+      saved: () => afterSave(rows, next),
+      content: {
         ...value,
         format: FORMAT,
-        fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
+        fenceFloor: next.removed.reduce((max, row) => Math.max(max, row.fence), floor),
         turnOwners: turnOwners(
           value['turnOwners'],
           next.groups,
@@ -147,32 +144,53 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         ),
         byEnvironment: next.byEnvironment
       }
-    })
-    if (written.ok) {
-      for (const id of savedIds(dirty, refused, (text) => log.error('sessions.register', text))) stored.add(id)
-      dirty.clear()
-      interrupted.clear()
-      deleted.clear()
-      standIns.forEach(hold)
-      compact = false
-      for (const row of removed) {
-        const local = records.get(row.id)
-        if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
-      }
-      oldest = retentionFloor(records.values())
-    } else log.error('sessions.register', written.reason)
+    }
   }
-  function schedule() {
-    if (scheduled) return
-    scheduled = true
-    queueMicrotask(flush)
+  /** Was sich seit dem Zusammenstellen von `rows` wieder änderte, bleibt ungesichert. */
+  function afterSave(
+    rows: readonly (readonly [SessionId, SessionRecord | undefined])[],
+    { removed, standIns, refused }: ReturnType<typeof mergeRows>
+  ) {
+    const done = rows.flatMap(([id, row]) => (records.get(id) === row ? [id] : []))
+    for (const id of savedIds(done, refused, (text) => log.error('sessions.register', text))) stored.add(id)
+    for (const id of done) dirty.delete(id)
+    standIns.forEach(hold)
+    for (const row of removed) {
+      const local = records.get(row.id)
+      if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
+    }
+    oldest = retentionFloor(records.values())
   }
+
+  function flush() {
+    if ((!dirty.size && !compact) || !writable) return
+    let next: ReturnType<typeof merged>
+    const written = file.update((current) => (next = merged(current))?.content)
+    if (!written.ok) return log.error('sessions.register', written.reason)
+    next?.saved()
+    interrupted.clear()
+    deleted.clear()
+    compact = false
+  }
+  /** Wie `flush`, ohne auf die Platte zu warten. `true`: Seither kam noch etwas dazu. */
+  async function flushBehind(): Promise<boolean> {
+    // Aufräumen, Löschen und der Abschluss fremder Einzelturns warten nie.
+    if (compact || !file.updateBehind) flush()
+    if (!dirty.size || !file.updateBehind) return false
+    let next: ReturnType<typeof merged>
+    const written = await file.updateBehind((current) => (dirty.size ? (next = merged(current))?.content : undefined))
+    if (written.ok) next?.saved()
+    else if (dirty.size) log.error('sessions.register', written.reason)
+    return written.ok && dirty.size > 0
+  }
+  const schedule = saveSchedule(flush, flushBehind)
   function publish(value: SessionRecord, persist: boolean) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
+    const isObserved = isObservation(records.get(row.id), row)
     index(row)
     if (persist && writable) {
       dirty.add(row.id)
-      schedule()
+      schedule(isObserved)
     }
     changes.emit(row)
     return row

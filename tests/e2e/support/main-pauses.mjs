@@ -54,6 +54,9 @@ const place = ({ functionName, url, lineNumber }) => {
   return `${functionName || '(ohne Namen)'}${file && ` ${file}:${lineNumber + 1}`}`
 }
 
+/** Ab diesem Abstand (µs) fehlen Stichproben; üblich sind 2 ms. */
+const GAP = 20_000
+
 /** Je Funktion die Zeit an der Spitze des Stapels in `from` bis `to`, die längsten zuerst. */
 function spentIn({ nodes, samples = [], timeDeltas = [], startTime }, { from, to }) {
   const names = new Map(nodes.map(({ id, callFrame }) => [id, place(callFrame)]))
@@ -63,8 +66,11 @@ function spentIn({ nodes, samples = [], timeDeltas = [], startTime }, { from, to
     const before = at
     at += timeDeltas[index] ?? 0
     const inside = Math.min(at, to) - Math.max(before, from)
-    // Ein Abstand gehört zu dem, was an seinem Anfang lief.
-    const name = names.get(samples[index - 1] ?? id)
+    // Ein Abstand gehört zu dem, was an seinem Anfang lief. Wartet der Thread auf die Platte, fehlen die Stichproben, bis er
+    // zurück ist: Der Anfang nennt dann nur die Funktion davor, das Ende die, in der er wartete.
+    const first = names.get(samples[index - 1] ?? id)
+    const last = names.get(id)
+    const name = at - before < GAP || first === last ? first : `${first} bis ${last}`
     if (inside > 0) spent.set(name, (spent.get(name) ?? 0) + inside)
   })
   return [...spent].sort(([, a], [, b]) => b - a)

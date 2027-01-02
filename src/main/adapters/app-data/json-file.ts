@@ -1,5 +1,6 @@
 /** JSON-Dateien lesen und die eigenen der App schreiben. */
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 /**
@@ -49,6 +50,10 @@ const LEADING_BOM = /^\uFEFF/
 /** Zählt die Entwürfe dieses Prozesses. */
 let drafts = 0
 
+const draftOf = (file: string) => `${file}.${process.pid}.${++drafts}.tmp`
+const contentOf = (value: unknown, compact: boolean) =>
+  Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
+
 interface WriteOptions {
   retryBusy?: boolean
   compact?: boolean
@@ -80,14 +85,14 @@ export function writeJsonFiles(
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
   // nicht gegenseitig wegnehmen.
-  const all = files.map(([file, value]) => ({ file, value, draft: `${file}.${process.pid}.${++drafts}.tmp` }))
+  const all = files.map(([file, value]) => ({ file, value, draft: draftOf(file) }))
   let size = 0
   try {
     // `flush`: Der Entwurf liegt auf der Platte, bevor er das Original ersetzt; sonst kann die Datei
     // nach einem Stromausfall leer sein.
     for (const { file, value, draft } of all) {
       mkdirSync(dirname(file), { recursive: true })
-      const content = Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
+      const content = contentOf(value, compact)
       writeFileSync(draft, content, { flush: true })
       size += content.length
     }
@@ -100,7 +105,31 @@ export function writeJsonFiles(
   }
 }
 
-/** Ein Entwurf von `writeJsonFiles` mit dem Prozess, der ihn schrieb. */
+/**
+ * Schreibt nur den Entwurf und sichert ihn auf die Platte, ohne den Hauptthread warten zu lassen (remote-control/542).
+ * `replace` setzt ihn sofort an die Stelle der Datei und gibt ihre Größe in Byte zurück; wer es nicht ruft, ruft `discard`.
+ */
+export async function draftJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}) {
+  const draft = draftOf(file)
+  const discard = () => rm(draft, { force: true })
+  const content = contentOf(value, compact)
+  try {
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(draft, content, { flush: true })
+  } catch (error) {
+    await discard()
+    throw error
+  }
+  return {
+    discard,
+    replace() {
+      replaceWith(draft, file, retryBusy)
+      return content.length
+    }
+  }
+}
+
+/** Ein Entwurf von `writeJsonFiles` oder `draftJsonFile` mit dem Prozess, der ihn schrieb. */
 const DRAFT = /\.json\.(\d+)\.\d+\.tmp$/
 /** So lange schreibt niemand; danach gehört die Nummer eines laufenden Prozesses einem anderen. */
 const LEFT_MS = 60 * 60 * 1000

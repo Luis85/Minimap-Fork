@@ -107,6 +107,7 @@ export function jsonProfile(
     calls: jsonCallFiles(data),
     sessionRegister: {
       ...storedFile(data, APP_FILES.sessionRegister),
+      updateBehind: data.updateBehind && ((change) => data.updateBehind!(APP_FILES.sessionRegister, change)),
       decorate: linked.decorate,
       turnProcess: turnProcess()
     },
