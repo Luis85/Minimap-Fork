@@ -36,9 +36,9 @@ function period(run: RoutineRow['runs'][number]) {
 }
 const retryHint = computed(() => {
   const run = latest.value
-  if (!run || props.row.needsBinding || run.revision !== props.row.revision) return
+  if (!run || props.row.needsBinding || run.revision !== props.row.revision) return ''
   if (run.source === 'daily' && props.row.config.enabled) return words.value.dailyRetry
-  if (run.source === 'manual') return words.value.manualRetry
+  return run.source === 'manual' ? words.value.manualRetry : ''
 })
 </script>
 <template>
