@@ -1,8 +1,10 @@
 // Agenten unter „Einstellungen“ (remote-control/81): anlegen, ändern, freigeben.
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import * as images from '@src/renderer/src/agent-avatars/image'
+import { deferred } from '@tests/support/deferred'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, openTab, pairedPage, settle, stubResize } from './phone-page'
+import { button, click, narrow, openTab, pairedPage, settle, stubResize } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 const project = crypto.randomUUID()
@@ -17,6 +19,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -159,4 +162,23 @@ it('lässt sich vom Profilbild auf die Initialen zurückstellen', async () => {
   await click(page, 'Speichern')
   expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { name: 'Reviewer' } } }])
   expect(orders()[0]).not.toHaveProperty('write.fields.avatar')
+})
+
+it('sperrt Speichern während der Bildverarbeitung und übernimmt dann das fertige Bild', async () => {
+  const conversion = deferred<string>()
+  vi.spyOn(images, 'makeAvatar').mockReturnValueOnce(conversion.promise)
+  const page = await openAgent()
+  await field(page, 'Beschreibung').setValue('Prüft gründlich')
+  const input = page.get('.avatar-choice input[type=file]')
+  const file = new File(['bild'], 'bild.png', { type: 'image/png' })
+  Object.defineProperty(input.element, 'files', { value: [file] })
+  await input.trigger('change')
+  expect(button(page, 'Speichern').attributes('disabled')).toBeDefined()
+  await click(page, 'Speichern')
+  expect(orders()).toEqual([])
+  const avatar = 'data:image/jpeg;base64,/9j/2Q=='
+  conversion.resolve(avatar)
+  await settle()
+  await click(page, 'Speichern')
+  expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { avatar } } }])
 })

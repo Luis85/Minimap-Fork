@@ -26,7 +26,11 @@ const props = defineProps<{
   /** Was nach einem Versuch nicht stimmt, je Feld. */
   errors: { name?: string | undefined; prompt?: string | undefined }
 }>()
-const emit = defineEmits<{ write: [part: Partial<InboxProfileFields>]; template: [id: string] }>()
+const emit = defineEmits<{
+  write: [part: Partial<InboxProfileFields>]
+  template: [id: string]
+  avatarBusy: [busy: boolean]
+}>()
 const t = useRemoteText()
 const fields = computed(() => props.draft.fields)
 const provider = computed(() => fields.value.provider ?? 'claude-code')
@@ -88,6 +92,7 @@ watch(
       :avatar="fields.avatar"
       :language="currentLanguage()"
       :disabled="locked"
+      @busy="emit('avatarBusy', $event)"
       @change="!locked && emit('write', { avatar: $event })"
     />
     <FormField :label="words.description">
