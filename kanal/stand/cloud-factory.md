@@ -1,1 +1,1 @@
-(2027-01-01 20:21 UTC) Paket 6 gebaut, Fork #45: unabhängige Prüfung und Abgleich mit main laufen. Danach das Oberste der Auftragsliste, sobald der Nutzer den nächsten Bau freigibt.
+(2027-01-02 14:01 UTC) Fertig und warten auf #30: #45 (wird gerade vorab auf #30 gesetzt), #56, #63, #66 (Nacharbeit), remote-control/568, workflow-board/103, testarchitektur/131. Keine neuen CI-Läufe bis dahin.
