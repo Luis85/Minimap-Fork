@@ -5,7 +5,7 @@ name: Prüfungen
 #   Doku, testarchitektur/100), und sonst läuft nichts.
 # - Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung) als erstes Tor, genau einmal
 #   je Push.
-# - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in fünf Teilen (testarchitektur/72, `npm run test:shard`), danach
+# - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in sechs Teilen (testarchitektur/72, `npm run test:shard`), danach
 #   „Coverage und fallow“, das die Teile zusammenführt (`npm run test:merge`: coverage/coverage-final.json und die
 #   Schwellen) und fallow mit Coverage prüft; Build mit Budget, Clickdummy und PTY in einem eigenen Job; die Linux-E2E
 #   (electron-e2e-plattform.yml) bei jedem Pull Request. Node 26, die zweite Version aus `engines` (infrastructure/20), nur
@@ -140,10 +140,10 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
-  # Die Unit-Tests mit Coverage in fünf Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
+  # Die Unit-Tests mit Coverage in sechs Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
   # Testdateien nach Pfad auf, nicht nach Laufzeit. Jeder Teil schreibt einen Blob-Bericht samt Coverage nach
   # .vitest/blob/; die Schwellen prüft erst der Sammeljob (ein Teil misst nur einen Ausschnitt, vitest.config.ts).
-  # Fünf statt vier, damit ein langsamer Runner unter der Frist bleibt (testarchitektur/120); die Zahl steht nur in `matrix`.
+  # Sechs, damit ein langsamer Runner unter der Frist bleibt (testarchitektur/120, 132); die Zahl steht nur in `matrix`.
   # Ohne fail-fast: Ein roter Teil bricht die anderen nicht ab, alle Fehler stehen in einem Lauf.
   unit:
     name: Unit-Tests (Linux, ${{ matrix.teil }}/${{ strategy.job-total }})
@@ -154,7 +154,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3, 4, 5]
+        teil: [1, 2, 3, 4, 5, 6]
     env:
       TZ: Etc/UTC
     steps:
@@ -173,7 +173,7 @@ jobs:
           retention-days: 1
 
   # Die Unit-Tests eines Entwurfs (testarchitektur/99): nur die von der Änderung gegen die Basis betroffenen, bei Abhängigkeiten
-  # und Testkonfiguration alle; ohne Coverage. `umfang` legt die Zahl der Teile fest (höchstens zwei). Mit Geschichte,
+  # und Testkonfiguration alle; ohne Coverage. `umfang` legt die Zahl der Teile fest (höchstens drei). Mit Geschichte,
   # damit die Basis da ist, ohne Inhalte alter Dateien.
   unit-entwurf:
     name: Betroffene Unit-Tests (Linux, ${{ matrix.teil }}/${{ strategy.job-total }})
@@ -202,7 +202,7 @@ jobs:
           TEILE: ${{ strategy.job-total }}
 
   # Führt die Blob-Berichte der Teile zusammen: das Ergebnis aller Tests, coverage/coverage-final.json wie vorher aus
-  # `npm test` und die Coverage-Schwellen (quality/31). Startet nur nach fünf grünen Teilen.
+  # `npm test` und die Coverage-Schwellen (quality/31). Startet nur nach sechs grünen Teilen.
   coverage:
     name: Coverage und fallow (Linux)
     needs: [schnellpruefung, umfang, unit]

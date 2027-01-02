@@ -256,6 +256,16 @@ In diesem Repo fasst ein Epic Bereiche zusammen; ein Epic ist selbst kein Bereic
 _Avoid_: Gruppe, Themenfeld, Vorhaben, Projekt; Epic als Ordner unter `.scratch/`
 _English_: Epic
 
+**Epic-Karte**:
+Ein kurzes Dokument je *Epic* dieses Repositorys, `docs/ueberblick/epics/<id>.md`: Nutzen, für wen, was nicht dazugehört, woran man Erfolg sieht, und im Kopf unter `owner` das Kürzel der Rolle, die es verantwortet (`produkt` für den Product Manager). Minimap liest sie nicht; `npm run ueberblick -- epic` zeigt sie mit dem Stand.
+_Avoid_: Steckbrief, Charter
+_English_: Epic card
+
+**Product Owner**:
+Die Rolle, die ein *Epic* verantwortet: Reihenfolge und Zuschnitt darin, seine *Epic-Karte* und die Berichte daraus. Solange ein Epic keinen eigenen hat, ist es der Product Manager, der auch die Epics untereinander ordnet. Ziele, Merge und Release entscheidet weiter der Nutzer.
+_Avoid_: Epic-Verantwortlicher, Bereichsleiter
+_English_: Product owner
+
 **Feature Backlog**:
 Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen **Ribbon-Bereich**. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
 _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog (allein; das ist die Liste auf der *Handyseite*)

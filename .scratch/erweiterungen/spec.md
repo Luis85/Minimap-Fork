@@ -1,7 +1,7 @@
 ---
 title: "Erweiterungen"
 description: "Eine Plugin-API, über die Kern-Funktionen und Erweiterungen von Nutzern Befehle, Seiten, Einstellungen und eigene Logik in Minimap bringen."
-epic: "feature-backlog"
+epic: "integrations"
 ---
 
 # Erweiterungen

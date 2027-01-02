@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 381: Jede Ablage ist messbar und meldet sich, bevor sie bremst
 
 **What to build:** Minimap merkt selbst, wenn eine Datei zu groß wird oder ihr Lesen und Schreiben alles anhält, und niemand muss es erst am Handy spüren.
@@ -57,3 +61,4 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
   - **Eine Tabelle der Bestände** (`ports/app-data-stores.ts`): womit er wächst, geteilt, kompakt, alte Form und daraus die erwartete Größe. Eine neue Datei ohne Zeile ist ein Typfehler; der Adapter kennt keine Dateinamen mehr. **Aufbewahrung** sagen die Ordnerregeln (`folder-rules.ts`), die Regel je Chat kommt mit 382 dazu.
   - **Kostenbuch:** Gemessen am echten Bestand (nur gelesen, 87 Sessions, 3,8 MB) und an zehnfacher Größe (37,5 MB). Alles zu schreiben hieß je Speichern den alten Bestand lesen und umwandeln: rund 0,03 s, zehnfach rund 0,3 s Stillstand. Jetzt stehen nur geänderte Sessions in einer kleinen Datei daneben. Lesen und Schreiben zusammen, mit den größten Sessions des Bestands: eine 9 ms, drei 14 ms, zwanzig 26 ms (längstes 35 ms), unabhängig von der Größe des ganzen Buchs. Ab 21 geänderten Sessions kommt alles wieder in den Bestand, das hält bei zehnfacher Größe weiter einmal rund 0,3 s an.
   - **Ältere App:** Sie kennt die kleine Datei nicht und liest die fehlenden Zeilen aus den Transkripten nach; schreibt sie das Buch neu, zählt die kleine Datei nicht mehr (Test).
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

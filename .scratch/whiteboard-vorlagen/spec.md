@@ -1,7 +1,7 @@
 ---
 title: "Whiteboard-Vorlagen"
 description: "Wiederverwendbare Vorlagen aus Whiteboards erstellen, bearbeiten und für neue Boards auswählen."
-epic: "whiteboards"
+epic: "minimap-studio"
 ---
 
 # Whiteboard-Vorlagen

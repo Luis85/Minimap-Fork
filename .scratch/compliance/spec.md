@@ -1,7 +1,7 @@
 ---
 title: "Compliance"
 description: "Lizenzen der gebündelten Pakete und weitere Pflichten für die Veröffentlichung eines quelloffenen Desktop-Programms."
-epic: "cross-cutting-concerns"
+epic: "software-design"
 ---
 
 # Compliance
