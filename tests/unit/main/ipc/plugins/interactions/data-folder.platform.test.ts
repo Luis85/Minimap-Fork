@@ -27,11 +27,11 @@ it('die Operationen des Katalogs', () => {
     ...gitWorktreeOperations,
     ...gitShowOperations,
     // Ohne ihre Dateien: Diese Prüfung muss auch ohne diese Erweiterungen übersetzen.
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('design-studio.')),
     ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('canvas.')),
     ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('checks.')),
     ...interactionOperations,
-    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.')),
-    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('design-studio.'))
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.'))
   ])
 })
 
