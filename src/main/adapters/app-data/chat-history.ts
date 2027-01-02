@@ -9,6 +9,7 @@ import type { ChatFiles } from '../../ports/chat-files'
 import type { Logger } from '../../ports/logger'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { NativeEntry, NativeHistory, RestOfChats, StoredChatNotice } from '../../ports/native-history'
+import { chatCommandReceipts } from './chat-command-receipts'
 import { moveChats, takeOver, type Chats } from './chat-move'
 import { layAside, readChats } from './chat-reading'
 import { chatRenewal } from './chat-renewal'
@@ -41,6 +42,7 @@ export function chatHistory(
   let sweeping: { again: boolean } | undefined
   /** Ohne ihn bleibt jeder gelöschte Chat vermerkt. */
   let clearRest: RestOfChats | undefined
+  const receipts = chatCommandReceipts(data, files)
   const renewal = chatRenewal(now, log)
   /** Ein Umzug liest und schreibt alle Chats. Scheitert er, darf nicht jede Sicherung wieder so lange dauern. */
   const moving = growingPause(now)
@@ -91,6 +93,13 @@ export function chatHistory(
     return kept
   }
 
+  /** Erst zusammen mit den gelesenen Journalenden darf der Stand das nächste Sichern freigeben. */
+  function withStand(known: Stand, chats: Chats): NativeReply<Chats> {
+    writers = new Map([...chats].map(([id, read]) => [id, chatWriter(files, longEnd, id, read)]))
+    stand = known
+    return { value: chats }
+  }
+
   /** Der alte Bestand ist noch nicht umgezogen, oder sein Umzug brach ab. */
   function moved(): NativeReply<Chats> {
     const stamp = files.old.stamp()
@@ -100,9 +109,8 @@ export function chatHistory(
     const first = moveChats(files, stamp.value, old.value)
     if ('value' in first) {
       moving.succeeded()
-      stand = first.value.stand
       noted = []
-      return { value: first.value.chats }
+      return withStand(first.value.stand, first.value.chats)
     }
     log?.error('native-chats.move', first.reason)
     moving.failed()
@@ -121,7 +129,6 @@ export function chatHistory(
     const unread = new Set(read.value.damaged.keys())
     damaged = withMissing(read.value.damaged, chats, known)
     noted = cut
-    stand = known
     const found = files.old.stamp()
     if ('reason' in found) return untaken(known, found.reason)
     const stamp = found.value
@@ -129,14 +136,13 @@ export function chatHistory(
     // Fehlt die Datei eines Chats ganz, steht er vielleicht noch im alten Bestand.
     const isUnsettled = !!known.says?.length || known.waits?.some(isReadable)
     const isDue = stamp !== known.old || isUnsettled || damaged.size > unread.size
-    if (known.lost || !stamp || !isDue) return { value: chats }
+    if (known.lost || !stamp || !isDue) return withStand(known, chats)
     const old = readOldChats(data, log)
-    const taken = 'reason' in old ? old : takeOver(files, { chats, stand, damaged: unread }, stamp, old.value)
+    const taken = 'reason' in old ? old : takeOver(files, { chats, stand: known, damaged: unread }, stamp, old.value)
     if ('reason' in taken) return untaken(known, taken.reason)
-    stand = taken.value.stand
-    damaged = withMissing(read.value.damaged, chats, stand)
+    damaged = withMissing(read.value.damaged, chats, taken.value.stand)
     noted = [...cut, ...taken.value.notices]
-    return { value: chats }
+    return withStand(taken.value.stand, chats)
   }
 
   /** Dazu Chats, die der Stand nennt und von denen keine Datei mehr da ist. */
@@ -162,7 +168,7 @@ export function chatHistory(
     if ('reason' in again) return again
     damaged = withMissing(again.value.damaged, again.value.chats, known)
     noted = [...again.value.cut, { reason: 'not-imported' }]
-    return { value: again.value.chats }
+    return withStand(known, again.value.chats)
   }
 
   /** Der Stand fehlt oder ist nicht zu lesen, die Chats sind da: Sie gelten, und nichts wird von selbst übernommen. */
@@ -171,12 +177,13 @@ export function chatHistory(
     if ('reason' in stamp) return stamp
     const next: Stand = { old: stamp.value, seen: {}, gone: [], leaving: [], ...(stamp.value ? { lost: true } : {}) }
     const read = present(next)
+    if ('reason' in read) return read
     isBroken = true
-    if ('value' in read) settle(next)
+    settle(next)
     return read
   }
 
-  function placed(): NativeReply<Chats> {
+  function placed(mode: 'read' | 'write'): NativeReply<Chats> {
     const found = readStand(files)
     if ('reason' in found && found.reason !== 'corrupt') return found
     if ('reason' in found) log?.error('native-chats.stand', found.reason)
@@ -185,6 +192,8 @@ export function chatHistory(
     const names = files.names()
     if ('reason' in names) return names
     if (names.value.some(chatIn)) return withoutStand()
+    // Auch beim direkten Sichern ohne Laden gilt ein vorhandener Stand. Nur ein neuer braucht jetzt den Umzug.
+    if (mode === 'write') return moved()
     const stamp = files.old.stamp()
     if ('reason' in stamp) return stamp
     return stamp.value ? moved() : { value: new Map() }
@@ -257,7 +266,14 @@ export function chatHistory(
   /** Löschte eine Fassung, die nur die Chats selbst aufräumte, holt Minimap den Rest nach, auch nach jedem Rückweg. */
   function noteRest(): void {
     if (!stand) return
-    const known = new Set([...stand.leaving, ...(stand.restGone ?? [])])
+    // Eine frühere App konnte die Löschung als vollständig vermerken,
+    // obwohl sie die gemeinsame Belegdatei noch nicht kannte.
+    const known = new Set(stand.restGone)
+    if (known.size) {
+      const remaining = receipts.legacyIds()
+      if ('value' in remaining) for (const id of remaining.value) known.delete(id)
+    }
+    for (const id of stand.leaving) known.add(id)
     const missed = stand.gone.filter((id) => !known.has(id))
     if (missed.length) settle({ ...stand, leaving: [...stand.leaving, ...missed] })
   }
@@ -278,8 +294,13 @@ export function chatHistory(
     })
   }
 
-  function open(chats: Chats): void {
-    writers = new Map([...chats].map(([id, read]) => [id, chatWriter(files, longEnd, id, read)]))
+  function open(chats: Chats): NativeEntry[] {
+    const entries = Array.from(chats.values(), ({ entry }) => entry)
+    if (!stand) return receipts.restore(entries, 'read')
+    note()
+    noteRest()
+    clear()
+    return receipts.restore(entries, 'copy')
   }
   /** Der erste Schreibvorgang nach einem gescheiterten oder noch nicht nötigen Umzug. */
   function ready(): NativeReply<Stand> {
@@ -290,7 +311,7 @@ export function chatHistory(
     }
     // Lesen lassen sich die Chats inzwischen weiter, nur sichern noch nicht.
     if (!moving.isOver()) return { reason: 'storage' }
-    const again = moved()
+    const again = placed('write')
     if ('reason' in again) return again
     if (!stand) return { reason: 'storage' }
     open(again.value)
@@ -299,25 +320,25 @@ export function chatHistory(
 
   return {
     load() {
-      const read = placed()
+      const read = placed('read')
       refused = 'reason' in read ? read : undefined
       if ('reason' in read) return read
-      if (stand) open(read.value)
-      note()
-      noteRest()
-      clear()
-      const entries = Array.from(read.value.values(), ({ entry }) => entry)
+      const entries = open(read.value)
       return { value: entries.toSorted((one, other) => startedAt(one) - startedAt(other)) }
     },
     save(entry) {
       const id = idOf(entry)
-      // Zu dieser Kennung liegt eine Datei, die niemand lesen konnte. Sie wird nie überschrieben.
-      if (damaged.has(chatName(id))) return { reason: 'storage' }
       const current = ready()
       if ('reason' in current) return current
+      // Zu dieser Kennung liegt eine Datei, die niemand lesen konnte. Sie wird nie überschrieben.
+      if (damaged.has(chatName(id))) return { reason: 'storage' }
       // Erst muss weg sein, was von ihm noch daliegt: Sonst gälte es für den neuen.
       if (current.value.leaving.includes(id)) return { reason: 'storage' }
       if (current.value.gone.includes(id)) {
+        // Auch wenn sich der nachgeholte Löschvermerk nicht sichern ließ, bleibt die Kennung gesperrt.
+        if (!current.value.restGone?.includes(id)) return { reason: 'storage' }
+        const remaining = receipts.legacyIds()
+        if ('reason' in remaining || remaining.value.has(id)) return { reason: 'storage' }
         // Brach ein früheres Neuentstehen ab, liegen seine Dateien noch da.
         const removed = cleared(new Set([chatName(id)]))
         if ('reason' in removed) return removed
@@ -326,7 +347,7 @@ export function chatHistory(
       }
       const writer = writers.get(id) ?? chatWriter(files, longEnd, id)
       writers.set(id, writer)
-      const saved = writer.save(entry)
+      const saved = receipts.save(entry, writer.save)
       if ('reason' in saved) return saved
       const known = recorded(id, stand ?? current.value)
       if ('value' in known) renewal(writer)

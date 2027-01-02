@@ -219,6 +219,23 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(2))
   })
 
+  it('geht ein Ordner auf, während der Host die Teile holt, startet die Erweiterung trotzdem (erweiterungen/102)', async () => {
+    const activate = vi.fn()
+    let subscribed = ''
+    const opened = { name: 'environment.opened', id: 'b:1', at: 1, payload: { environment: '/projekt' } }
+    const { core, ready } = await hosted({ hoerer: { activate } }, [], {
+      [events.subscribe.channel]: (input) => ((subscribed += JSON.stringify(input)), { refused: [] }),
+      [extensionHost.parts.channel]: () => {
+        // Noch ohne Ordner entschieden (`start: false`), gleich danach geht er auf. Der Kern schickt nur Abonniertes.
+        if (subscribed.includes(opened.name)) queueMicrotask(() => core.send(opened.name, opened))
+        const start = false
+        return [{ key: 'hoerer', manifest: manifest('hoerer', [], [opened.name]), code: 'hoerer', start }]
+      }
+    })
+    await ready()
+    await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce())
+  })
+
   it.each(['b:1', null])(
     'puffert Live-Eingang bereits beim Aktivieren und leert ihn einmal, Cursor %s',
     async (cursor) => {

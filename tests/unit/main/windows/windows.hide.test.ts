@@ -58,6 +58,21 @@ beforeEach(async () => {
 })
 
 describe('Schließen verbirgt das Fenster (app-rahmen/79)', () => {
+  it('verbirgt auch eine geschützte Startseite ohne Rückfrage', () => {
+    windows.showStartWindow()
+    const window = created()[0]!
+    leave.registration.mockReturnValue(1)
+    try {
+      window.emit('close', closeEvent())
+      expect(window.hide).toHaveBeenCalledOnce()
+      expect(leave.askToLeave).not.toHaveBeenCalled()
+      expect(mayCloseShells).not.toHaveBeenCalled()
+      expect(window.isDestroyed()).toBe(false)
+    } finally {
+      leave.registration.mockReset()
+    }
+  })
+
   it('verbirgt das Fenster der Umgebung, ohne zu fragen; es bleibt offen und zählt weiter als offener Ordner', async () => {
     const inbox = { dispose: vi.fn() }
     windows = await load('win32', () => inbox)

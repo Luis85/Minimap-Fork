@@ -2,9 +2,10 @@
  * Phase 1 des Zusammenbaus: was alle brauchen. Profil, Einstellungen, Sprache und Prompttexte, Programmsuche und
  * Startdienst, der MCP-Endpunkt mit dem PTY-Port, Dialoge und Protokoll der Anbieter.
  */
+import { feedbackReady, feedbackText } from '../../../shared/feedback-text'
 import { messages } from '../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { placesOf } from '../../agent-api'
+import { createFeedbackService, placesOf } from '../../agent-api'
 import { logUncaught } from '../../diagnostics'
 import type { AppIpcEvent } from '../../ipc/sender'
 import { broadcaster } from '../../page/publish'
@@ -55,6 +56,14 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     () => broadcast
   )
   late.bind({ settings })
+  const feedback = createFeedbackService({
+    store: profile.feedbackDrafts,
+    github: parts.github.feedback,
+    text: (fields) =>
+      feedbackReady(fields)
+        ? feedbackText(fields, appFiles.info().version, parts.platform.id, messages().feedback)
+        : undefined
+  })
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) und die Abweichungen je Weg (08); jeder Start fragt sie neu.
   const { programs, callOverrides, stored } = callSettings(
     profile.calls,
@@ -109,7 +118,7 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
       dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   return {
     ...{ local, locks, appFiles, log, requests, traces, mainThread, lifecycle, own, on, broadcast },
-    ...{ profile, settings, connectSettings, language, prompts, programs, callOverrides, plainCalls },
+    ...{ profile, feedback, settings, connectSettings, language, prompts, programs, callOverrides, plainCalls },
     sessionDialog: systemParts.dialog,
     ...{ endpointParts, mcpEndpoint, pty, sessionTokens, offers, loggedParts, dialog },
     // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).

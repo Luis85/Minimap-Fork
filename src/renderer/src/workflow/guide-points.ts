@@ -34,6 +34,10 @@ export function manualKey(row: Row, head: string | null) {
   return JSON.stringify([head, row.index, criterion, evidence])
 }
 
+/** Gilt die Bestätigung des Punkts für genau diesen Commit? Er steht vorn in `manualKey`; ein unbekannter gilt nie. */
+export const confirms = ({ confirmation }: Pick<GuidePoint, 'confirmation'>, head: string | null) =>
+  !!head && !!confirmation?.startsWith('[' + JSON.stringify(head) + ',')
+
 // Die Nummer beschreibt den früheren Stand. Eine gekürzte oder
 // mehrdeutige Beschriftung erlaubt keinen Rückschluss auf den neuen Punkt.
 export function correctionCriterion(key: string, criteria: Ticket['criteria']) {

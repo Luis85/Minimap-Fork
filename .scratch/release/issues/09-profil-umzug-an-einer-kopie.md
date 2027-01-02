@@ -20,3 +20,4 @@ Bezug: `docs/breaking-changes.md` („Formate auf der Platte“), sessions/68 un
 ## Comments
 
 - 2026-12-28, angelegt vom Delivery Manager für Phase 4 des ersten Release.
+- 2026-12-29, Delivery Manager: Probe an erfundenen Profilen aus Beta 9 und `90a470280c` auf dem Probestand `2744353550` (#372 mit dem Release-Stand), Test und Beispiele auf `arbeit/leitung-umzugsprobe`. Kein Verlust, zweiter Start ohne Änderung, Abbruch nach jedem Schreiben aufgeholt. Offen: Lauf unter Windows, Chats einzeln gespeichert (remote-control/375, 382), Geltung gekoppelter Geräte und Tokens, Vergleich an einer Kopie des Nutzerprofils.

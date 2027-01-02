@@ -4,7 +4,7 @@ import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import { queueActions } from '../../composables/use-native-draft'
 import { useMessages } from '../../composables/use-i18n'
-import { canPrepare, enqueue, canSteer, type Draft } from '../../sessions/native-queue'
+import { canPrepare, enqueue, canSteer, queueFull, type Draft } from '../../sessions/native-queue'
 import { isUnattended } from '../../../../shared/sessions/native-values'
 const props = defineProps<{
   draft: Draft
@@ -18,7 +18,7 @@ const actions = inject(queueActions, null)
 const draft = props.draft
 const canAdd = computed(() => props.ready && canPrepare(draft, props.capabilities))
 const canQueue = computed(() => !draft.options || !isUnattended(draft.options.profile))
-const full = computed(() => draft.queue.items.length >= 50)
+const full = computed(() => queueFull(draft.queue))
 
 const failed = ref(false)
 const canRedirect = computed(

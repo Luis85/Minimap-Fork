@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { coreHeld } from '@src/main/quit'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
+import { deferred } from '@tests/support/deferred'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { sessionsWithFakes, type EnvironmentPage } from '@tests/fakes/sessions'
@@ -266,4 +267,47 @@ describe('was den Kern hält', () => {
     expect(setup({ nativeSessions: native({ runningCount: () => 1 }) }).now()).toBe('session-running')
     expect(setup({ sessions: async () => [session()] }).now()).toBeUndefined()
   })
+})
+
+it('gibt jede geschützte Eingabe erst nach der Prüfung ihres aktuellen Stands frei', async () => {
+  const revisions: number[] = []
+  const { now, by } = setup({ inputRevisions: () => [...revisions] })
+  expect(now()).toBeUndefined()
+  revisions.push(1, 2)
+  expect(now()).toBe('not-checked')
+  expect(await by()).toBeUndefined()
+  expect(now()).toBeUndefined()
+  revisions.shift()
+  expect(now()).toBeUndefined()
+  revisions[0] = 3
+  expect(now()).toBe('not-checked')
+  expect(await by()).toBeUndefined()
+  expect(now()).toBeUndefined()
+})
+
+it('verwirft stille Freigaben bei einem ausbleibenden oder überholten Befund', async () => {
+  let revision = 1
+  const unsaved = vi.fn(async (): Promise<boolean | 'unknown'> => false)
+  const { now, by } = setup({ inputRevisions: () => [revision], unsaved })
+  expect(await by()).toBeUndefined()
+  unsaved.mockResolvedValueOnce('unknown')
+  expect(await by()).toBe('not-checked')
+  expect(now()).toBe('not-checked')
+  const waiting = by()
+  revision++
+  expect(await waiting).toBe('not-checked')
+  expect(now()).toBe('not-checked')
+  expect(await by()).toBeUndefined()
+  expect(now()).toBeUndefined()
+})
+
+it('ein spätes Nein zu Ungespeichertem ersetzt die neuere ergebnislose Prüfung nicht', async () => {
+  const first = deferred<boolean>()
+  const unsaved = vi.fn(async (): Promise<boolean | 'unknown'> => 'unknown').mockReturnValueOnce(first.promise)
+  const { by, now } = setup({ inputRevisions: () => [1], unsaved })
+  const waiting = by()
+  expect(await by()).toBe('not-checked')
+  first.resolve(false)
+  expect(await waiting).toBe('not-checked')
+  expect(now()).toBe('not-checked')
 })

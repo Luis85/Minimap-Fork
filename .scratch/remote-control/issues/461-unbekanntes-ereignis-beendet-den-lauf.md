@@ -24,12 +24,12 @@ Im Code lehnt `stream()` (`src/main/adapters/claude-native/messages.ts`) vier Di
 
 Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt. Zu klären ist nur, ob seine bloße Ankündigung den Lauf beenden muss oder ob die Absage der CLI genügt.
 
-- [ ] Verwirft Minimap einen Lauf wegen `stream` oder `message`, nennt das Protokoll die Stelle (Form, Blocktyp, Delta, Werkzeug) und den Typ aus einer festen Liste, sonst „unbekannt“. Inhalte, Befehle und Werkzeugnamen stehen nicht darin.
+- [x] Verwirft Minimap einen Lauf wegen `stream` oder `message`, nennt das Protokoll die Stelle (Form, Blocktyp, Delta, Werkzeug) und den Typ aus einer festen Liste, sonst „unbekannt“. Inhalte, Befehle und Werkzeugnamen stehen nicht darin.
   - Prüfung: critical · nichts Privates im Protokoll · Unit-Test je Stelle
-- [ ] Ein unbekannter Blocktyp beendet den Lauf nicht mehr; er fällt weg, der Rest der Antwort kommt an.
+- [x] Ein unbekannter Blocktyp beendet den Lauf nicht mehr; er fällt weg, der Rest der Antwort kommt an.
   - Prüfung: review · Unit-Test mit einem erfundenen Blocktyp vor und nach Text
-- [ ] Kündigt Claude ein Werkzeug an, das der Lauf nicht hat, läuft nichts davon, und der Ausgang des Laufs ist bekannt statt offen.
-  - Prüfung: critical · keine Ausführung ohne Erlaubnis · Unit-Test und Probe mit echter CLI nach einem Profilwechsel
+- [x] Kündigt Claude ein Werkzeug an, das der Lauf nicht hat, läuft nichts davon, und der Ausgang des Laufs ist bekannt statt offen.
+  - Prüfung: critical · keine Ausführung ohne Erlaubnis · Unit-Test und Probe mit der echten CLI gegen einen Ersatz der API (vom Nutzer am 30.12.2026 so entschieden; nicht geprüft: echtes Modell, Profilwechsel)
 
 ## Comments
 
@@ -46,3 +46,4 @@ Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt.
 - 30.12.2026, Umsetzung: Der Nutzer hat den Pull Request freigegeben. Er enthält den Code, dieses Ticket, den Datensatz und einen Dauertest zu 466. Die Kriterien 1 und 2 hake ich nach grüner CI ab. Kriterium 3 bleibt offen: Die Probe oben lief mit der echten CLI, aber gegen einen Ersatz der API, ohne Modell und ohne Profilwechsel. Eine Probe mit echtem Modell braucht ein eigenes Ja des Nutzers.
 - 30.12.2026, unabhängiges Gegenlesen (eigener Agent, nur lesend, 15 Abläufe gegen `main` verglichen): nichts Schweres, drei mittlere Befunde, alle mit Tests behoben. Ohne die Absage der CLI bleibt der Ausgang jetzt auch dann offen, wenn der Lauf mit einem Fehler endet. `MultiEdit`, `NotebookEdit`, `PowerShell` und Unteragenten beenden den Lauf wie `Bash` schon beim Ankündigen. Ein Werkzeug ohne Namen ist unlesbar. Dazu: Die Absage muss dasselbe Werkzeug nennen, und Blocktypen mit „call“ gelten als Werkzeug.
   - Bleibt so: Besteht eine Antwort nur aus einem unbekannten Block, ist sie leer, und der Ausgang bleibt offen.
+- 30.12.2026, Umsetzung: Pull Request #431, `CI grün` auf `c271f1cbc3`. Die Kriterien sind damit abgehakt. Der Nutzer hat entschieden, dass die Probe mit der echten CLI gegen den Ersatz der API für Kriterium 3 genügt. **Nicht geprüft** sind ein echtes Modell und ein Profilwechsel. Der Claude-Lauf über 30 Minuten in der Abnahme von 0.1.0 (Phase F) bleibt.

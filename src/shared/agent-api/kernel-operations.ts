@@ -55,6 +55,7 @@ import {
   devicesRevokeAll,
   devicesSetRights
 } from './operations/manage-paired-devices'
+import { feedbackOperations } from './operations/give-feedback'
 import {
   goBack,
   openFile,
@@ -105,12 +106,7 @@ import {
   boardReviewNotes,
   boardRunbook
 } from './operations/read-the-review'
-import {
-  projectKitPreview,
-  projectKitRemove,
-  projectKitStatus,
-  projectKitWrite
-} from './operations/set-up-the-project-kit'
+import { PROJECT_KIT_OPERATIONS } from './operations/set-up-the-project-kit'
 import {
   boardAddCriterion,
   boardAddReference,
@@ -400,11 +396,9 @@ export const KERNEL_OPERATIONS = [
   devicesRevokeAll,
   devicesAcceptCertificate,
   devicesActivity,
+  ...feedbackOperations,
   eventsSubscribe,
-  projectKitStatus,
-  projectKitPreview,
-  projectKitWrite,
-  projectKitRemove,
+  ...PROJECT_KIT_OPERATIONS,
   sessionsList,
   sessionsGet,
   sessionsRead,

@@ -68,7 +68,7 @@ describe('Beenden mit Sandbox-Projekten', () => {
     const { result, decided, sandboxes } = ask()
     expect(await result).toBe(true)
     expect(order).toEqual(['dateien', 'frage', 'orte', 'verschieben'])
-    expect(sandboxes.choosePlaces).toHaveBeenCalledWith(reply.sandboxes, null)
+    expect(sandboxes.choosePlaces).toHaveBeenCalledWith(reply.sandboxes, null, expect.any(Function))
     expect(decided).toHaveBeenCalledOnce()
   })
 
@@ -116,7 +116,7 @@ describe('Beenden mit Sandbox-Projekten', () => {
     const native = ask()
     await native.result
     expect(order).toEqual(['dateien', 'frage', 'orte', 'stopp s0', 'stopp s1', 'verschieben'])
-    expect(native.sandboxes.choosePlaces).toHaveBeenCalledWith(undefined, null)
+    expect(native.sandboxes.choosePlaces).toHaveBeenCalledWith(undefined, null, expect.any(Function))
   })
 
   it('verschiebt nichts, wenn ein Fenster seine Zustimmung inzwischen zurücknahm', async () => {
