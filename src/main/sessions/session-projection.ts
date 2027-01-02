@@ -118,6 +118,7 @@ export function sessionProjection({
       const { terminalId: _old, ...backend } = before.backend
       change(row.id, { backend, holder: 'external' })
     }
+    if (row.status === 'ended' && before.lifecycle === 'ended') return
     if (row.status === 'ended' && before.own && before.kind === 'terminal' && !providerEnded(before)) return
     if (row.status === 'ended') finish(row.id, 'exited')
     else if (row.status) change(row.id, { lifecycle: 'live', reason: undefined })

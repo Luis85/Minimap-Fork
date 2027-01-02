@@ -33,6 +33,8 @@ export function starterCommands({
       if (row.place.environment !== root || !row.own || !pendingStart(row)) continue
       const state = settle(row.id)
       if (state === 'storage') return false
+      // Bis zur ersten Anbieterliste bleibt der Hintergrundstart reserviert und noch abgleichbar.
+      if (row.lifecycle === 'unreconciled' && row.kind === 'terminal' && row.holder === 'external') continue
       if (row.lifecycle === 'unreconciled' && (state === 'unclear' || state === 'running')) {
         markUnclear(row.id)
       }

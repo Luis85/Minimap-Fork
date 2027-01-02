@@ -109,3 +109,61 @@ it('reserviert beim gleichzeitigen Start in zwei Kernen Ticket und Arbeitsordner
   first.shutdown()
   second.shutdown()
 })
+
+it('lässt die Anbieterliste auch nach einem frühen Inbox-Start den Autopiloten bestätigen', () => {
+  const open = profile()
+  const book = open()
+  const prepared = book.commands.prepareTerminal({
+    direct: false,
+    provider: 'claude',
+    place: { environment: root, cwd: root },
+    starter: { starter: 'autopilot', starterRef: 'ticket' }
+  })
+  if ('reason' in prepared) throw Error(prepared.reason)
+  const id = sid('weiter')
+  expect(prepared.confirm(id)).toBe(true)
+  book.shutdown()
+  const next = open()
+  expect(next.commands.begin(start('inbox'))).toHaveProperty('id')
+  expect(next.commands.permits('autopilot', 'sessions.end', id)).toBe(false)
+  expect(next.commands.begin(start('autopilot'))).toEqual({ reason: 'busy' })
+  const listed = next.reports.listed(root, { id, cwd: root, status: 'running', lastActivity: 1, archived: false })
+  expect(listed.status).toBe('running')
+  expect(next.read.get(id)?.lifecycle).toBe('live')
+  expect(next.commands.permits('autopilot', 'sessions.end', id)).toBe(true)
+  next.shutdown()
+})
+
+it('liest für bereits beendete eigene Hintergrund-Sessions das Register nicht erneut', () => {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const book = testSessionRegister(file, { error: vi.fn() })
+  const rows = Array.from({ length: 50 }, (_, i) => {
+    const id = sid('ende-' + i)
+    book.background(id, root, root)
+    book.finish(id, 'exited')
+    return { id, cwd: root, status: 'ended' as const, lastActivity: 1, archived: false }
+  })
+  book.shutdown()
+  const next = testSessionRegister(file, { error: vi.fn() })
+  const read = vi.spyOn(file, 'read')
+  for (const row of rows) expect(next.reports.listed(root, row).status).toBe('ended')
+  expect(read).not.toHaveBeenCalled()
+  next.shutdown()
+})
+
+it('unterscheidet nach einem frühen Workflow-Start den eigenen Hintergrundlauf vom nie bestätigten Start', () => {
+  const open = profile()
+  const book = open()
+  const id = sid('manuell')
+  book.background(id, root, root)
+  const pending = book.commands.begin(start('autopilot'))
+  if ('reason' in pending) throw Error(pending.reason)
+  book.shutdown()
+  const next = open()
+  expect(next.commands.begin(start('workflow'))).toHaveProperty('id')
+  const listing = { cwd: root, status: 'running' as const, lastActivity: 1, archived: false }
+  expect(next.reports.listed(root, { ...listing, id }).status).toBe('running')
+  expect(next.reports.listed(root, { ...listing, id: pending.id }).unclear).toBe(true)
+  expect(next.commands.permits('autopilot', 'sessions.end', pending.id)).toBe(false)
+  next.shutdown()
+})

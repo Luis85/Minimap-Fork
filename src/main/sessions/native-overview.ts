@@ -133,7 +133,13 @@ export function nativeOverview(
     accounts.set(key, number)
     const row = summary(entry, number, { denied: denied.get(entry), settled: settled.get(entry) })
     if (unsaved?.(entry)) row.historyUnsaved = true
-    return sessionRegister?.reports.listed(entry.environment, row) ?? row
+    const listed = sessionRegister?.reports.listed(entry.environment, row) ?? row
+    // Der Verlauf bewahrt den Abbruch auch nach einer bestätigten Klärung im Register.
+    if (listed.status === 'ended' && listed.unclear) {
+      const { unclear: _resolved, ...resolved } = listed
+      return { ...resolved, location: 'nowhere' as const }
+    }
+    return listed
   }
   const listeners = new Map<Listener, AbsolutePath>()
   const changes = createStateSource<[root: AbsolutePath]>()

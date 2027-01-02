@@ -107,3 +107,13 @@ it('trennt eine bestätigte Workflow-Nutzung vom Autopiloten und von der Klärun
   // Für native Chats hat der Autopilot auch nach einer Klärung keinen eigenen Fortsetzen-Weg.
   expect(send('autopilot')).toBe(false)
 })
+
+it('entfernt nach bestätigter Klärung den Hinweis aus der Sessionliste', async () => {
+  const { register, sessions, sessionId } = await restarted()
+  const shown = () => sessions.overview.list(root).sessions.find((row) => row.id === sessionId)
+  expect(shown()?.unclear).toBe(true)
+  expect(await register.commands.settle(sessionId, confirmedSession())).toBe('clear')
+  expect(shown()?.status).toBe('ended')
+  expect(shown()?.location).toBe('nowhere')
+  expect(shown()?.unclear).toBeUndefined()
+})
