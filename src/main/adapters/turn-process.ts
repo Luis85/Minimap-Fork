@@ -92,8 +92,8 @@ function darwinGroup(session: number) {
       for (const row of rows) {
         if (row.pgid !== group) continue
         try {
-          const owner: number = sid(row.pid)
-          if (owner > 0 && pgid(row.pid) === group) return owner === session
+          const owner: unknown = sid(row.pid)
+          if (typeof owner === 'number' && owner > 0 && pgid(row.pid) === group) return owner === session
         } catch {
           // Ein anderes Mitglied kann die Gruppe noch belegen.
         }
