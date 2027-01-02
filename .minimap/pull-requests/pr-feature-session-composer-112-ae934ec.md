@@ -90,3 +90,5 @@ Die vier Fragen betreffen die Oberfläche. Der Unterbau kann unabhängig davon b
 - [ ] Profil einer älteren Version öffnen, bestehenden Entwurf lesen und den Fenstervertrag auf verbliebene Leerstarts prüfen.
 
 ## Kommentare
+
+- 2027-01-02, UX Designer: Klickbarer Entwurf zu den vier Fragen, mit Abgleich zum Handy: [neuer-chat](../../.scratch/sessions/prototype/neuer-chat/README.md). Offen für den Nutzer: die vier Antworten und ob der Ablehnungsgrund ein Wort oder ein Satz ist (E403).
