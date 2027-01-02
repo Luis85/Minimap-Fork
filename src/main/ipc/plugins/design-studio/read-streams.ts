@@ -13,8 +13,8 @@ import {
 import type { HandoffsSnapshot } from '../../../../shared/studio/handoff'
 import { maskText } from '../../../../shared/util/mask-secrets'
 import { callerScope, type StreamSource } from '../../../agent-api'
-import { createStateSource } from '../../../page/state-source'
-import { projectFileView } from '../../../ports/data-folder'
+import { createStateSource, type StateSource } from '../../../page/state-source'
+import { projectFileView, RECIPIENT } from '../../../ports/data-folder'
 import type { Disposable } from '../../../ports/disposable'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
@@ -45,13 +45,16 @@ export function createStudioReads() {
     notes: new WindowPart<Subscription>(),
     handoffs: new WindowPart<Subscription>()
   }
-  const changed = createStateSource<[AbsolutePath, Kind, Promise<void>[]]>()
   const closed = createStateSource<[AbsolutePath | undefined]>()
+  const sources = {
+    prototypes: sharedSource(studioPrototypes.snapshot, closed),
+    notes: sharedSource(studioNotes.snapshot, closed),
+    handoffs: sharedSource(studioHandoffs.snapshot, closed)
+  }
   let visible: ((root: AbsolutePath, send: (snapshot: HandoffsSnapshot) => void) => Reader) | undefined
   let journal: ((root: AbsolutePath) => HandoffsSnapshot['handoffs']) | undefined
   return {
-    changed,
-    closed,
+    sources,
     windows,
     // Die bloße Abfrage am Tor aktiviert weder die Übernahme noch die Nachführung des Journals.
     showing(caller: CallerInEnvironment, kind: Kind) {
@@ -78,9 +81,7 @@ export function createStudioReads() {
       }
     },
     async refresh(root: AbsolutePath, kind: Kind) {
-      const waiting: Promise<void>[] = []
-      changed.emit(root, kind, waiting)
-      await Promise.all(waiting)
+      await sources[kind].refresh(root)
     },
     end(root: AbsolutePath) {
       closed.emit(root)
@@ -92,60 +93,92 @@ export function createStudioReads() {
   }
 }
 
-/** Der erste gemeldete Stand ist die Momentaufnahme, danach bleibt der jüngste für langsame Leser abrufbar. */
-function source<T extends { revision: number }>(
-  reads: Parts['reads'],
-  environment: AbsolutePath,
-  kind: Kind,
+type View = 'window' | 'owner' | 'recipient'
+type Start<T> = (send: (value: T) => void, failed: () => void) => Reader
+
+/** Ein Leser je Umgebung und Sicht. Der Dateiport trennt Besitzer und Empfänger.
+ * Nur das gezeigte Studio führt Aufträge und Clickdummies nach. Der letzte Abonnent gibt den Leser frei. */
+function sharedSource<T extends { revision: number }>(
   schema: v.GenericSchema<unknown, T>,
-  owner: boolean,
-  start: (send: (value: T) => void, failed: () => void) => Reader
-): StreamSource<T, T> {
-  let first = (): void => undefined
-  let current: { seq: number; value: T } | undefined
-  const ready = new Promise<void>((resolve) => {
-    first = resolve
-  })
-  return {
-    async snapshot() {
-      await ready
-      if (!current) throw new Error('Studio: Lesen fehlgeschlagen')
-      return current
-    },
-    onEnd: (end) =>
-      reads.closed.on((root) => {
-        if (!root || root === environment) end()
-      }),
-    subscribe(listener, fail) {
-      const failed = () => {
-        first()
-        fail?.()
-      }
-      let initial = true
-      const reader = start((state) => {
+  closed: StateSource<[AbsolutePath | undefined]>
+) {
+  type Item = { seq: number; value: T }
+  function begin(view: View, start: Start<T>) {
+    const changes = createStateSource<[Item | undefined]>()
+    let current: Item | undefined
+    const reader = start(
+      (state) => {
         // Nur Freitext maskieren, niemals Struktur durch Ersetzungen in serialisiertem JSON verändern.
-        const value = owner
-          ? state
-          : v.parse(
-              schema,
-              JSON.parse(
-                JSON.stringify(state, (_key, item: unknown) => (typeof item === 'string' ? maskText(item) : item))
+        const value =
+          view !== 'recipient'
+            ? state
+            : v.parse(
+                schema,
+                JSON.parse(
+                  JSON.stringify(state, (_key, item: unknown) => (typeof item === 'string' ? maskText(item) : item))
+                )
               )
-            )
-        const item = { seq: state.revision, value }
-        current = item
-        if (initial) first()
-        else listener(item)
-        initial = false
-      }, failed)
-      const changes = reads.changed.on((root, key, waiting) => {
-        if (root === environment && key === kind) waiting.push(reader.refresh())
+        current = { seq: state.revision, value }
+        changes.emit(current)
+      },
+      () => changes.emit(undefined)
+    )
+    const refresh = () => reader.refresh().catch(() => changes.emit(undefined))
+    return { reader, refresh, changes, current: () => current, count: 0 }
+  }
+  const group = () => new Map<AbsolutePath, ReturnType<typeof begin>>()
+  const active = { window: group(), owner: group(), recipient: group() }
+
+  return {
+    async refresh(root: AbsolutePath) {
+      // Das Schreiben im Fenster wartet nur auf dessen eigenen neuen Stand.
+      void active.recipient.get(root)?.refresh()
+      void active.owner.get(root)?.refresh()
+      await active.window.get(root)?.refresh()
+    },
+    open(environment: AbsolutePath, view: View, start: Start<T>): StreamSource<T, T> {
+      const readers = active[view]
+      let first = (): void => undefined
+      let current: Item | undefined
+      const ready = new Promise<void>((resolve) => {
+        first = resolve
       })
       return {
-        dispose() {
-          first()
-          changes.dispose()
-          reader.dispose()
+        async snapshot() {
+          await ready
+          if (!current) throw new Error('Studio: Lesen fehlgeschlagen')
+          return current
+        },
+        onEnd: (end) =>
+          closed.on((root) => {
+            if (!root || root === environment) end()
+          }),
+        subscribe(listener, fail) {
+          const shared = readers.get(environment) ?? begin(view, start)
+          readers.set(environment, shared)
+          shared.count++
+          current = shared.current()
+          if (current) first()
+          const changes = shared.changes.on((item) => {
+            const initial = !current
+            current = item
+            if (initial) first()
+            if (!item) fail?.()
+            else if (!initial) listener(item)
+          })
+          let disposed = false
+          return {
+            dispose() {
+              if (disposed) return
+              disposed = true
+              first()
+              changes.dispose()
+              if (--shared.count === 0) {
+                readers.delete(environment)
+                shared.reader.dispose()
+              }
+            }
+          }
         }
       }
     }
@@ -210,49 +243,54 @@ export function studioStreams(parts: Parts): HandlersOf<typeof studioStreamOpera
     studioProfile: { assignments },
     list
   } = parts
+  function viewOf(caller: CallerInEnvironment, kind: Kind): View {
+    if (!isOwner(caller)) return 'recipient'
+    return reads.showing(caller, kind) ? 'window' : 'owner'
+  }
+  const filesFor = (view: View) => (view === 'recipient' ? projectFileView(files, RECIPIENT) : files)
   return {
     'design-studio.prototypes': {
       scope: callerScope,
       async open({ caller, scope: { environment } }) {
-        const visible = projectFileView(files, caller)
-        const sources = createStudioSources({
-          files: visible,
-          assignments,
-          sessionsOf: (root) => list.environmentSessions(root)
-        })
-        return source(reads, environment, 'prototypes', studioPrototypes.snapshot, isOwner(caller), (send, fail) =>
-          createStudioWatch(environment, {
+        const view = viewOf(caller, 'prototypes')
+        return reads.sources.prototypes.open(environment, view, (send, fail) => {
+          const visible = filesFor(view)
+          const sources = createStudioSources({
+            files: visible,
+            assignments,
+            sessionsOf: (root) => list.environmentSessions(root)
+          })
+          return createStudioWatch(environment, {
             files: visible,
             watcher,
             assignments,
             log,
             send,
             fail,
-            ...(reads.showing(caller, 'prototypes') && { sources })
+            ...(view === 'window' && { sources })
           })
-        )
+        })
       }
     },
     'design-studio.notes': {
       scope: callerScope,
       async open({ caller, scope: { environment } }) {
-        return source(reads, environment, 'notes', studioNotes.snapshot, isOwner(caller), (send, fail) =>
-          createNotesWatch(environment, { files: projectFileView(files, caller), watcher, log, send, fail })
+        const view = viewOf(caller, 'notes')
+        return reads.sources.notes.open(environment, view, (send, fail) =>
+          createNotesWatch(environment, { files: filesFor(view), watcher, log, send, fail })
         )
       }
     },
     'design-studio.handoffs': {
       scope: callerScope,
       async open({ caller, scope: { environment } }) {
-        return source(
-          reads,
+        const view = viewOf(caller, 'handoffs')
+        return reads.sources.handoffs.open(
           environment,
-          'handoffs',
-          studioHandoffs.snapshot,
-          isOwner(caller),
+          view,
           (send, fail) =>
-            (reads.showing(caller, 'handoffs') ? reads.visible(environment, send) : undefined) ??
-            handoffReader({ ...parts, files: projectFileView(files, caller) }, environment, send, fail)
+            (view === 'window' ? reads.visible(environment, send) : undefined) ??
+            handoffReader({ ...parts, files: filesFor(view) }, environment, send, fail)
         )
       }
     }

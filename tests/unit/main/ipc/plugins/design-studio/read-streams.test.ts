@@ -121,3 +121,50 @@ it('wartet bei gleichzeitiger Aktualisierung auf die erste Auftragsdatei und än
   expect(await contentsOf(environment)).toEqual(before)
   expect(watcher.watches.filter((one) => !one.closed)).toEqual([])
 })
+
+it('teilt die Beobachtung einer Sicht und wartet beim Schreiben nicht auf langsame externe Leser', async () => {
+  const path = '.minimap/studio/prototypes/' + prototype + '.json'
+  const body = await read('prototypes/' + prototype + '.json')
+  const { files, reads, watcher, environment, subscribe } = await setup({ [path]: body })
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const guarded = files.guarded!
+  let count = 0
+  files.guarded = (...args) => {
+    const view = guarded(...args)
+    return {
+      ...view,
+      async readText(...args) {
+        if (++count > 1) {
+          entered.resolve()
+          await release.promise
+        }
+        return view.readText(...args)
+      }
+    }
+  }
+  const open = subscribe('design-studio.prototypes')
+  const first = await readStream(open)
+  onTestFinished(() => first.stop())
+  expect(await first.next()).toHaveProperty('snapshot')
+  const second = await readStream(open)
+  onTestFinished(() => second.stop())
+  expect(await second.next()).toEqual(first.elements[0])
+  expect(count).toBe(1)
+  expect(watcher.watches).toHaveLength(2)
+  await first.stop()
+  expect(watcher.watches.every((w) => !w.closed)).toBe(true)
+  await writeFile(join(environment, path), body.replace('Kundenliste', 'Neu'))
+  let done = false
+  const refresh = reads.refresh(environment, 'prototypes').then(() => {
+    done = true
+  })
+  await entered.promise
+  const finishedBeforeRead = done
+  release.resolve()
+  await refresh
+  expect(finishedBeforeRead).toBe(true)
+  expect(await second.next()).toMatchObject({ change: { prototypes: [{ name: 'Neu' }] } })
+  await second.stop()
+  expect(watcher.watches.every((w) => w.closed)).toBe(true)
+})
