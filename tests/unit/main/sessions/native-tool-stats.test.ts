@@ -22,34 +22,40 @@ it('zählt jede Aktion nur einmal und behält Namen, Tag und Laufzeit ohne Inhal
   const completed = { ...file, status: 'completed', observedAt: observedAt + 72 } as const
   emit({ ...event, sequence: 4, tool: completed })
   emit({ ...event, sequence: 5, tool: { ...completed, target: 'Intern' } })
-  const other = { ...file, action: 'other', target: 'mcp__minimap__view_show' } as const
+  const other = { ...file, action: 'other', name: 'mcp__minimap__view_show' } as const
   emit({ ...event, sequence: 6, tool: { ...other, actionId: parse(actionId, 'b'), status: 'failed', durationMs: 0 } })
   emit({ ...event, sequence: 7, tool: { ...other, actionId: parse(actionId, 'c'), status: 'interrupted' } })
   const common = { sessionId, provider: 'fake', day: '2026-02-28' }
   const zone = 'America/New_York'
   expect(registry.toolStats(absolutePath('/a'), zone)).toEqual([
     { ...common, name: 'file', calls: 1, succeeded: 1, failed: 0, timed: 1, durationMs: 72 },
-    { ...common, name: other.target, calls: 2, succeeded: 0, failed: 1, timed: 1, durationMs: 0 }
+    { ...common, name: other.name, calls: 2, succeeded: 0, failed: 1, timed: 1, durationMs: 0 }
   ])
   expect(registry.toolStats(absolutePath('/a/other'), zone)).toEqual([])
   registry.dispose()
 })
 
-it('liest aus alten Ollama-Zielen weder Pfade noch vermeintliche fremde MCP-Namen', async () => {
+it.each(['ollama', 'claude'])('liest aus alten Zielen von %s keine vermeintlichen Werkzeugnamen', async (provider) => {
   const { registry, sessionId, item, send } = await setup()
   const runId = await send()
   const entry = structuredClone(item.entry)
-  entry.conversation.snapshot.providerId = parse(providerId, 'ollama')
+  entry.conversation.snapshot.providerId = parse(providerId, provider)
   const turn = entry.conversation.history[0]!
   delete turn.observed
   const event = { kind: 'tool', runId, sessionId } as const
   const other = { action: 'other', provenance: 'provider', status: 'completed' } as const
   turn.events.push(
-    { ...event, sequence: 3, tool: { ...other, actionId: parse(actionId, 'a'), target: 'mcp__private__file' } },
+    { ...event, sequence: 3, tool: { ...other, actionId: parse(actionId, 'a'), target: 'mcp__minimap__view_show' } },
     {
       ...event,
       sequence: 4,
-      tool: { ...other, actionId: parse(actionId, 'b'), target: 'mcp__docs__get', observedAt: 1000 }
+      tool: {
+        ...other,
+        actionId: parse(actionId, 'b'),
+        target: 'mcp__minimap__view_show',
+        name: 'mcp__docs__get',
+        observedAt: 1000
+      }
     }
   )
   expect(nativeToolStats([entry], 'UTC')).toMatchObject([

@@ -56,13 +56,21 @@ async function threadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<T
 }
 
 /** Was der Thread eines App Servers zuletzt meldete, solange es ihn gibt. */
-const reported = new WeakMap<object, { threadId: string; state: Promise<ThreadServer> }>()
+const reported = new WeakMap<object, { threadId: string; state: Promise<ThreadServer>; confirmed: boolean }>()
+
+/** Bereits belegt, ohne beim Auswerten eines Ereignisses eine neue Serveranfrage zu stellen. */
+export function confirmedServer(rpc: Pick<Rpc, 'call' | 'minimap'>): boolean {
+  return !!rpc.minimap && reported.get(rpc)?.confirmed === true
+}
 
 /** `threadServer`, gemerkt für `isOwnServer`. */
-export function reportThreadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<ThreadServer> {
+export async function reportThreadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<ThreadServer> {
   const state = threadServer(rpc, threadId)
-  reported.set(rpc, { threadId, state })
-  return state
+  const report = { threadId, state, confirmed: false }
+  reported.set(rpc, report)
+  const seen = await state
+  report.confirmed = seen !== 'missing'
+  return seen
 }
 
 /**

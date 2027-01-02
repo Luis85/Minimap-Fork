@@ -100,7 +100,7 @@ it('gruppiert ausschließlich eindeutig zugeordnete Lese- und Suchbefehle', () =
 
 it('übernimmt aus einem MCP-Aufruf nur Namen, Status und Dauer und schließt ihn genau einmal ab', () => {
   const send = vi.fn()
-  const stream = createToolStream(send)
+  const stream = createToolStream(send, () => true)
   const call = {
     type: 'mcpToolCall',
     server: 'minimap',
@@ -116,14 +116,35 @@ it('übernimmt aus einem MCP-Aufruf nur Namen, Status und Dauer und schließt ih
   expect(send.mock.calls[1]?.[0]).toEqual({
     action: 'other',
     actionId: 'a',
+    name: 'mcp__minimap__view_show',
     target: 'mcp__minimap__view_show',
     status: 'failed',
     provenance: 'provider',
     durationMs: 42,
     observedAt: expect.any(Number)
   })
+  expect(toolEvents(call)[0]?.name).toBe('mcp__external.minimap__view_show')
   expect(toolEvents({ ...call, server: 'elsewhere', status: 'completed' })[0]).toMatchObject({
     target: 'mcp__elsewhere__view_show',
     status: 'completed'
   })
+})
+
+it('misst eine beendete Websuche auch ohne Status, bei einem synthetischen Ende bleibt die Dauer offen', () => {
+  vi.useFakeTimers()
+  try {
+    const send = vi.fn()
+    const stream = createToolStream(send)
+    const search = { type: 'webSearch', id: 's', query: 'intern' }
+    stream.start(search)
+    vi.advanceTimersByTime(47)
+    stream.complete(search)
+    expect(send.mock.calls[1]?.[0]).toMatchObject({ name: 'webSearch', durationMs: 47, status: 'unknown' })
+    stream.start(search)
+    vi.advanceTimersByTime(12)
+    stream.end(false)
+    expect(send.mock.calls[3]?.[0]).not.toHaveProperty('durationMs')
+  } finally {
+    vi.useRealTimers()
+  }
 })

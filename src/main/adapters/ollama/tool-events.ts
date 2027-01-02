@@ -45,8 +45,9 @@ function argument(call: OllamaToolCall, key: string): string | undefined {
 function registeredName(name: string, source: ToolListing['source'] | undefined) {
   if (!source) return 'unknown'
   if (source === 'own') return safeToolName(name)
-  const prefix = source === 'foreign-mcp' ? 'mcp__' : SESSION_SERVER_PREFIX
-  return safeToolName(prefix + name)
+  if (source !== 'foreign-mcp') return safeToolName(SESSION_SERVER_PREFIX + name)
+  const qualified = 'mcp__' + name
+  return safeToolName(qualified.startsWith(SESSION_SERVER_PREFIX) ? 'mcp__external.' + name : qualified)
 }
 
 /** Das Ziel nennt bei MCP das registrierte Werkzeug, bei `search` das Muster, sonst den Pfad. */
@@ -55,17 +56,19 @@ export function runningTool(
   cwd: AbsolutePath,
   source: ToolListing['source'] | undefined
 ): ToolBody {
+  const name = registeredName(call.name, source)
   const exploration = reads[call.name]
   const action = exploration ? 'read' : writes.has(call.name) ? 'file' : 'other'
   // Wie bei Claude nennt ein MCP-Ereignis nur das Werkzeug, auch wenn die Eingabe ein Feld „path“ hat.
   const target =
     action === 'other'
-      ? registeredName(call.name, source)
+      ? name
       : call.name === 'search'
         ? argument(call, 'pattern')
         : (argument(call, 'path') ?? call.name)
   return {
     actionId: actionIdOf(call),
+    name,
     observedAt: Date.now(),
     action,
     ...(exploration && { exploration }),

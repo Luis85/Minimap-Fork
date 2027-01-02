@@ -1,3 +1,4 @@
+import { safeToolName } from '../../../shared/costs/tool-stats'
 import type { RunMeter } from '../../../shared/sessions/native-meter'
 import * as v from 'valibot'
 import type { Fault, Faults } from './fault'
@@ -279,6 +280,7 @@ export function activities(hooks: OutputHooks | undefined, fault: Faults) {
     if (entry.running) return entry.running.target === detail.target || fault.tool('retargeted')
     entry.running = {
       ...detail,
+      name: foreign ? 'unknown' : safeToolName(shownToolName(name, input)),
       actionId: id,
       status: 'running',
       provenance: detail.action === 'file' ? 'proposal' : 'provider'

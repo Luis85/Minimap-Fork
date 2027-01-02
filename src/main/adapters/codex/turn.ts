@@ -6,6 +6,7 @@ import { identifier } from '../../../shared/sessions/native-values'
 import { asObject } from '../../../shared/util/as-object'
 import { codexInputs } from './context'
 import { codexSteerText } from '../../../shared/prompts/encode/codex'
+import { confirmedServer } from './thread-server'
 import { createToolStream } from './tool-stream'
 import { approvals, isAsked } from './approvals'
 import { codexQuestions } from './questions'
@@ -39,7 +40,10 @@ export function createTurn(
   const decisions = approvals(input, rpc, emit)
   const questions = codexQuestions(rpc, emit)
   const handleMail = mailRequests(input, rpc, mail)
-  const tools = createToolStream((tool) => emit({ kind: 'tool', tool }))
+  const tools = createToolStream(
+    (tool) => emit({ kind: 'tool', tool }),
+    () => confirmedServer(rpc)
+  )
   const reasoning = reasoningStream(emit)
   function completed(turn: Record<string, unknown>) {
     if (turn['error']) failure = classify(turn['error'])

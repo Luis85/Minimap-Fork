@@ -1,8 +1,6 @@
 /** Werkzeugstatistik aus dem geladenen Chatjournal. Je Auftrag zählt jede Aktionskennung nur einmal,
  * auch bei mehreren Dateipfaden oder Zwischenständen. Inhalte und Ziele bleiben im Journal. */
 import { isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
-import { isSessionServerTool } from '../../shared/agent-api/session-tools'
-import { targets } from '../../shared/provider-settings'
 import type { SessionId } from '../../shared/brands'
 import { dayReader } from '../../shared/claude-data/usage-sums'
 import { mergeToolStats, safeToolName, type ToolSessionStat, type ToolStat } from '../../shared/costs/tool-stats'
@@ -14,18 +12,13 @@ type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 type Call = { tool: Tool; start?: number | undefined; end?: number | undefined }
 
 function nameOf(tool: Tool, provider: string) {
+  if (tool.name) return tool.name
+  // Das Ziel eines älteren Aufrufs kann ein beliebiger Pfad, eine Frage oder ein Befehl sein.
   if (isClaudeInstance(provider)) {
     if (tool.action === 'command') return 'Bash'
     if (tool.exploration === 'read') return 'Read'
   }
-  if (tool.action !== 'other' || !tool.target) return tool.exploration ?? tool.action
-  if (isSessionServerTool(tool.target)) return tool.target
-  // Nur diese Adapter schreiben unter „other“ ausschließlich registrierte Namen. Ältere
-  // Ollama-Ereignisse ohne Zeitstempel konnten hier auch einen Pfad enthalten.
-  const named =
-    provider === targets.chat.instanceId || (provider === targets.ollama.instanceId && tool.observedAt !== undefined)
-  if (named && (tool.target.startsWith('mcp__') || tool.target === 'webSearch')) return safeToolName(tool.target)
-  return 'other'
+  return tool.exploration ?? tool.action
 }
 
 function callsOf(turn: Turn) {

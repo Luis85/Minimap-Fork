@@ -1,5 +1,5 @@
 /** Werkzeugmeldungen des App Servers für den Chat und seine Auswertung. */
-import { shownToolName } from '../../../shared/agent-api/session-tools'
+import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
 import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
 import { MAIL_TOOL_NAMES } from '../../../shared/sessions/mail-tools'
 import { safeToolName } from '../../../shared/costs/tool-stats'
@@ -76,22 +76,29 @@ const named = v.object({
 })
 
 /** Nur Werkzeugkennung und Ausführungsdaten, weder Argumente noch Suchanfrage oder Antwort. */
-function namedEvent(item: unknown): Tool[] {
+function namedEvent(item: unknown, ownServer: boolean): Tool[] {
   const parsed = v.safeParse(named, item)
   if (!parsed.success) return []
   const data = parsed.output
   let name = data.type === 'webSearch' ? 'webSearch' : safeToolName(data.tool ?? '')
   if (data.type === 'mcpToolCall') {
     const qualified = `mcp__${safeToolName(data.server ?? '')}__${name}`
-    name = safeToolName(shownToolName(qualified, data.arguments))
+    const own = ownServer && isSessionServerTool(qualified)
+    name = safeToolName(
+      qualified.startsWith(SESSION_SERVER_PREFIX) && !own
+        ? 'mcp__external.' + qualified.slice('mcp__'.length)
+        : shownToolName(qualified, data.arguments)
+    )
   }
-  if (data.type === 'dynamicToolCall' && MAIL_TOOL_NAMES.some((mail) => mail === name))
-    name = SESSION_SERVER_PREFIX + name
+  if (data.type === 'dynamicToolCall') {
+    name = MAIL_TOOL_NAMES.some((mail) => mail === name) ? SESSION_SERVER_PREFIX + name : 'dynamicToolCall'
+  }
   const failed = data.error != null || data.result?.isError || data.success === false
   return [
     {
       action: 'other',
       actionId: data.id,
+      name,
       target: name,
       provenance: 'provider',
       status: failed ? 'failed' : status(data.status ?? 'unknown'),
@@ -101,7 +108,7 @@ function namedEvent(item: unknown): Tool[] {
 }
 
 // Nur Nachweise aus dem Werkzeug. Für einen Anbieterpatch ist keine lokale Vergleichsbasis belegt.
-export function toolEvents(item: unknown): Tool[] {
+export function toolEvents(item: unknown, ownServer = false): Tool[] {
   const result = v.safeParse(command, item)
   if (result.success) {
     const data = result.output
@@ -120,7 +127,7 @@ export function toolEvents(item: unknown): Tool[] {
     return [event]
   }
   const changes = v.safeParse(files, item)
-  if (!changes.success) return namedEvent(item)
+  if (!changes.success) return namedEvent(item, ownServer)
   const data = changes.output
   const state = status(data.status)
   return data.changes.map((change) => ({
