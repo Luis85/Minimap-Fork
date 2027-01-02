@@ -78,7 +78,7 @@ flowchart LR
   L --> B[npm run ueberblick]
 ```
 
-**Vorhaben:** Von unterwegs weiterarbeiten
+**Vorhaben:** Der ganze Weg am Handy
 
 ## Tickets
 
@@ -90,7 +90,6 @@ flowchart LR
 
 ## Offen
 
-- Fork #15 muss vorher nach `main`: Dieser Stand baut darauf auf, sein Inhalt steht bis dahin mit im Vergleich.
 - Gemergte und offene Pull Requests liest die App noch nicht. Die Antwort sagt das unter `missingSources`; nur der Befehl nennt sie.
 - Die Handyseite fragt noch nicht danach. Das Tor beantwortet die Frage eines gekoppelten Handys, den Weg im Server der Seite baut remote-control/569.
 - `AGENT_API_VERSION` ist 1.28, weil #45 (1.26) und #56 (1.27) voraussichtlich vorher nach `main` gehen. Mit #56 entsteht ein Konflikt an dieser Zahl und an einer Zeile in `docs/breaking-changes.md`.
