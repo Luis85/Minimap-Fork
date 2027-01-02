@@ -12,7 +12,7 @@ Lesen und Rechnen baut 570. Verwandt: projektkarte/13 (Roadmap in der App, eigen
 
 **Entschieden vom Nutzer am 1. Januar 2027:** Die Ansicht gehört zum Factory-Ziel und hat Vorrang, in der ersten Fassung nur lesend. Umordnen kommt danach. Meilensteine, Pläne und Releases erscheinen nicht im Umschalter; der Platz für weitere Einträge muss reichen.
 
-**Offen:** Der Clickdummy des UX Designers ist noch nicht vom Nutzer bestätigt. Danach wird das Ticket baubar.
+**Offen:** Der Clickdummy des UX Designers liegt seit dem 2. Januar 2027 beim Nutzer (`.scratch/remote-control/prototype/roadmap` auf `arbeit/ux-zielbild-session`, `4785ab711f`) und ist noch nicht bestätigt. Zu entscheiden ist auch, ob die Liste unter jedem Vorhaben Stand und „entschieden“ zeigt oder nur, was abweicht; UX empfiehlt das Zweite. Dann ändert sich das Kriterium dazu. Danach wird das Ticket baubar.
 
 ## Abnahmekriterien
 

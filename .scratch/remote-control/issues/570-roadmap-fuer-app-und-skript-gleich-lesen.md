@@ -13,7 +13,8 @@ Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Fo
 ## Grenzen
 
 - Nur lesen. Umordnen und Entscheiden kommen später.
-- Das Format von `roadmap.md` bleibt, wie es ist. „wartet auf …“ hat darin noch kein Feld; das legt der Clickdummy zu 569 fest und ist nicht Teil dieses Tickets.
+- Das Format von `roadmap.md` bleibt für vorhandene Dateien gültig. Der Clickdummy zu 569 braucht zwei Angaben dazu, die der Nutzer mit ihm bestätigt: eine Zeile **Wartet auf:** und welches Vorhaben das nächste Release ist. Bis dahin liefert die Antwort für beides „nicht angegeben“.
+- Der Fortschritt zählt heute alle Tickets der genannten Bereiche, auch alte. „Mehrere Factories“ gälte so mit 69 von 131 als halb gebaut, obwohl es gerade beginnt. Die Antwort nennt darum die Zahlen und woraus sie stammen; einen Anteil zeigt die Ansicht vorerst nur beim Release.
 - Merges und offene Pull Requests sind eine Zugabe: Ohne GitHub oder ohne Git zählen die Tickets, und die Antwort sagt, was fehlt.
 - Der Hauptprozess liest das Board über den vorhandenen Weg, nicht ein zweites Mal.
 
@@ -35,3 +36,4 @@ Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Fo
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories auf Anregung des Orchestrators, damit der lesende Teil vor dem Clickdummy gebaut werden kann.
+- 2027-01-02: Hinweise von UX aus dem Clickdummy (`arbeit/ux-zielbild-session`, `4785ab711f`) eingearbeitet.
