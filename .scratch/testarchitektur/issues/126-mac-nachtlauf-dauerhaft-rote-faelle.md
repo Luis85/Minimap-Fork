@@ -39,4 +39,4 @@ Beide Fälle sind also dauerhaft rot und lassen sich verlässlich nachstellen. D
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories. Vor den ersten Mac-Nutzertests klären.
-- 2027-01-02: Gemessen. Ein Job endete an seiner Zeitgrenze, darum 14 statt 16 Durchgänge mit #472. Apple Silicon ist nicht gemessen. Weil die Fälle dauerhaft rot sind, ist das Ticket baubar; der Nachweis geht über die CI.
+- 2027-01-02: Gemessen. Ein Job endete an seiner Zeitgrenze, darum 14 statt 16 Durchgänge mit #472. Apple Silicon, ein Rechner mit vier Durchgängen je Stand, zeigt dasselbe: #420 in allen acht rot, #422 in sieben von acht (vor #472 einmal grün), der dritte Fall einmal. Weil die Fälle dauerhaft rot sind, ist das Ticket baubar; der Nachweis geht über die CI.
