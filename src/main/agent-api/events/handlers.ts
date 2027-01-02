@@ -1,5 +1,5 @@
 /**
- * Die Handler von `events.list` und `events.describe` (agenten-zugriff/79, `src/shared/agent-api/event-catalog.ts`) und
+ * Die Handler von `events.list` und `events.describe` (agenten-zugriff/79, `src/shared/contract/events/catalog.ts`) und
  * der von `events.subscribe` (agenten-zugriff/42): die Ereignisse des Ordners des Aufrufers aus dem Sink des
  * Hauptprozesses, ohne Fenster und ohne Verbindung. Verpasstes liest er aus dem Journal nach.
  *
@@ -10,7 +10,7 @@
 import type { eventsSubscribe } from '../../../shared/agent-api/operations/follow-what-happens'
 import { CALLER_EVENTS } from '../../../shared/agent-api/operations/follow-what-happens'
 import type { Caller } from '../../../shared/agent-api/caller'
-import { describeEvent, listEvents, usesFor, type EventSources } from '../../../shared/agent-api/event-catalog'
+import { describeEvent, listEvents, usesFor, type EventSources } from '../../../shared/contract/events/catalog'
 import type { eventsDescribe, eventsList } from '../../../shared/agent-api/operations/look-up-events'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'

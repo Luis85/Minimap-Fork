@@ -5,22 +5,26 @@
  * `tests/support/event-catalog.ts` schreibt mit derselben Folge `docs/ereignisse.md`. Rein.
  */
 import * as v from 'valibot'
-import { coreEvents, eventOwner } from '../contract/events'
-import { EVENT_GROUPS, type CoreEventEntry } from '../contract/events/define'
-import { toJson } from '../contract/manifest'
-import type { ExtensionManifest } from '../extension-api/manifest'
-import { manifestEvents } from '../extension-api/manifest-events'
-import { ownEventCatalog } from '../extension-tools/catalog'
-import { asObject } from '../util/as-object'
-import { shownFields } from '../workflows/event-list'
-import { requiredFields } from '../workflows/required-filter'
-import { filterFieldsOf, isCoreName } from '../workflows/trigger-events'
-import type { OperationCatalog } from './define-operation'
-import { CALLER_EVENTS } from './operations/follow-what-happens'
-import { EVENT_USES, type eventsDescribe, type eventsList } from './operations/look-up-events'
+import { coreEvents, eventOwner } from '.'
+import type { CoreEventEntry, EventGroup } from './define'
+import { EVENT_GROUPS } from '../../agent-api/event-groups'
+import { toJson } from '../manifest'
+import type { ExtensionManifest } from '../../extension-api/manifest'
+import { manifestEvents } from '../../extension-api/manifest-events'
+import { ownEventCatalog } from '../../extension-tools/catalog'
+import { asObject } from '../../util/as-object'
+import { shownFields } from '../../workflows/event-list'
+import { requiredFields } from '../../workflows/required-filter'
+import { filterFieldsOf, isCoreName } from '../../workflows/trigger-events'
+import type { OperationCatalog } from '../../agent-api/define-operation'
+import { CALLER_EVENTS } from '../../agent-api/operations/follow-what-happens'
+import { EVENT_USES, type eventsDescribe, type eventsList } from '../../agent-api/operations/look-up-events'
 
 type EventUse = (typeof EVENT_USES)[number]
 type Filter = v.InferOutput<typeof eventsList.input>
+
+/** Die Folge der Gruppen. Übersetzt nur, solange die Operationen und die Definitionen dieselben Gruppen nennen. */
+const placeOf = (group: EventGroup): number => (EVENT_GROUPS satisfies readonly EventGroup[]).indexOf(group)
 
 /** Woher der Katalog weiß, was gerade läuft. */
 export interface EventSources {
@@ -77,7 +81,7 @@ function inCatalogOrder<E extends Pick<CoreEventEntry, 'name' | 'group'>>(events
   const compare = (one: string, other: string) => (one < other ? -1 : one > other ? 1 : 0)
   return events.toSorted(
     (one, other) =>
-      EVENT_GROUPS.indexOf(one.group) - EVENT_GROUPS.indexOf(other.group) ||
+      placeOf(one.group) - placeOf(other.group) ||
       compare(areaOf(one.name), areaOf(other.name)) ||
       compare(one.name, other.name)
   )

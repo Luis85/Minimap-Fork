@@ -1,10 +1,10 @@
 /** Der Eventkatalog (agenten-zugriff/79): vollständig, geordnet, eingrenzbar, und jeder Eintrag ganz aus seiner Definition. */
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { areaOf, describeEvent, listEvents, type EventSources } from '@src/shared/agent-api/event-catalog'
+import { areaOf, describeEvent, listEvents, type EventSources } from '@src/shared/contract/events/catalog'
 import { EVENT_USES, eventsDescribe, eventsList } from '@src/shared/agent-api/operations/look-up-events'
 import { coreEvents, eventOwner } from '@src/shared/contract/events'
-import { EVENT_GROUPS } from '@src/shared/contract/events/define'
+import { EVENT_GROUPS } from '@src/shared/agent-api/event-groups'
 import { toJson } from '@src/shared/contract/manifest'
 import { ownEventPayloadOf } from '@src/shared/extension-api/manifest'
 import { coreEventCatalog, ownEventCatalog } from '@src/shared/extension-tools/catalog'
