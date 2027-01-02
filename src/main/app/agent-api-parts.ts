@@ -28,6 +28,7 @@ import type { MainThreadWatch } from '../diagnostics'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { Settings } from '../settings'
+import type { RuntimeSpans } from '../ports/runtime-spans'
 
 /** Erkennt niemanden: bis die Tokens da sind (Ticket 15), bekommt jeder Aufruf `no-caller`. */
 export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
@@ -35,6 +36,7 @@ export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
 interface AgentApiWiring {
   /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
   during?: MainThreadWatch['during'] | undefined
+  runtimeSpans?: RuntimeSpans | undefined
   log?: Pick<Logger, 'warn'> | undefined
   sessionReaders?: AgentApiHandlerParts['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
@@ -230,6 +232,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     access: parts.access,
     contributed: parts.operations,
     during: parts.during,
+    runtimeSpans: parts.runtimeSpans,
     environmentOpen: parts.environmentOpen,
     isOpen: parts.isOpen
   })

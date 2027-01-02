@@ -1,6 +1,7 @@
 /** Seiten der Werkzeuganalyse der eigenen Umgebung. Nur freigegebene Vorschauen enthalten maskierte Inhalte. */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../brands'
+import { runtimeSpanSchema } from '../../costs/runtime-spans'
 import { bucketSchema } from '../../costs/cost-schema'
 import type { ToolDataset } from '../../costs/tool-dataset'
 import { technicalCallSchema, callRetentionSchema, toolDetailSchema } from '../../costs/tool-details'
@@ -20,7 +21,7 @@ const filters = {
 }
 const input = v.strictObject({
   ...filters,
-  section: v.picklist(['daily', 'calls', 'agents', 'sessions', 'previews']),
+  section: v.picklist(['daily', 'calls', 'agents', 'spans', 'sessions', 'previews']),
   offset: v.exactOptional(count),
   snapshot: v.exactOptional(snapshot)
 })
@@ -69,6 +70,7 @@ const agent = v.pick(technical, [
   'usage'
 ])
 const output = v.variant('section', [
+  v.strictObject({ ...page, section: v.literal('spans'), rows: v.pipe(v.array(runtimeSpanSchema), v.maxLength(50)) }),
   v.strictObject({ ...page, section: v.literal('calls'), rows: v.pipe(v.array(technical), v.maxLength(50)) }),
   v.strictObject({ ...page, section: v.literal('agents'), rows: v.pipe(v.array(agent), v.maxLength(50)) }),
   v.strictObject({
@@ -137,7 +139,7 @@ export const analyticsRead = defineOperation({
   output,
   reasons,
   description:
-    'Read up to 50 tool analytics rows for your environment. Choose calls for content-free events, agents for observed actor and turn links per call, daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
+    'Read up to 50 tool analytics rows for your environment. Choose spans for observed app and harness timings, calls for content-free events, agents for observed actor and turn links per call, daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
   example: { section: 'daily', range: 7 }
 })
 
@@ -147,6 +149,7 @@ export type AnalyticsPage = Omit<v.InferInput<typeof output>, 'section' | 'rows'
   rows:
     | ToolDataset['calls']
     | ToolDataset['agents']
+    | ToolDataset['spans']
     | ToolDataset['daily']
     | ToolDataset['sessions']
     | NonNullable<ToolDataset['previews']>

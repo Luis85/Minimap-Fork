@@ -21,6 +21,7 @@ import type { ServeRun } from '../serve-run'
 import type { StartFailure } from '../start-failure'
 import { uncaughtDialog, unseenDialogs } from '../unseen-dialog'
 import type { Late } from './late-parts'
+import { createRuntimeSpans } from '../../costs'
 
 type Setup = Extract<ReturnType<typeof prepareProcess>, { locked: false }>
 
@@ -50,6 +51,14 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     ...kept,
     history: mainThread.named(kept.history, { load: 'chats.load', save: 'chats.save', remove: 'chats.remove' })
   }
+  // Der Autopilot-Prozess teilt das Profil mit der App, also schreibt nur der Kern die lokale Messdatei.
+  const runtimeSpans = own(
+    createRuntimeSpans({
+      appVersion: appFiles.info().version,
+      retention: profile.costs.callRetentionDays,
+      ...(headless ? {} : profile.costs.runtimeSpans)
+    })
+  )
   // Die Prompttexte (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
   const { settings, connectSettings, language, prompts } = settingsParts(
     { profile, log, shell, parts, file: appFiles.file, paths },
@@ -119,6 +128,7 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
   return {
     ...{ local, locks, appFiles, log, requests, traces, mainThread, lifecycle, own, on, broadcast },
     ...{ profile, feedback, settings, connectSettings, language, prompts, programs, callOverrides, plainCalls },
+    runtimeSpans,
     sessionDialog: systemParts.dialog,
     ...{ endpointParts, mcpEndpoint, pty, sessionTokens, offers, loggedParts, dialog },
     // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).

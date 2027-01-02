@@ -23,6 +23,7 @@ import type { EpicSessions } from '../workflow/epic-sessions'
 import type { WorkflowEpic, WorkflowSnapshot } from '../workflow/model'
 import { assignCosts, type CostAssignment } from './assignment'
 import type { CallRetention, TechnicalCall } from './tool-details'
+import type { RuntimeSpan } from './runtime-spans'
 import type { ToolSessionStat } from './tool-stats'
 import type { PriceRead } from './price-file'
 import { PRICES_AS_OF, type PriceEntry } from './prices'
@@ -122,6 +123,8 @@ export interface CostData {
   running: SessionId[]
   /** Lokale Werkzeugstatistik. Kein Bestandteil der Team-Momentaufnahme. */
   toolStats?: ToolSessionStat[]
+  /** Lokale Laufzeitspannen der Umgebung für die Werkzeuganalyse. */
+  spans?: RuntimeSpan[]
   team?: CostTeam
 }
 

@@ -13,6 +13,7 @@ import {
 import type { OfferRequest, ProviderOffer } from '../../shared/sessions/provider-offer'
 import type { LimitReport } from '../../shared/provider-quota'
 import type { AgentTurns } from '../ports/agent-provider'
+import type { RuntimeSpans } from '../ports/runtime-spans'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderProfile } from '../ports/provider-profile'
 
@@ -40,7 +41,8 @@ export function createProviderPolicy(
   developmentReady: () => boolean = () => true,
   runtime?: RuntimeObserver,
   choice: ProviderProfile['accountChoice'] = () => undefined,
-  begin?: BeginTurn
+  begin?: BeginTurn,
+  runtimeSpans?: RuntimeSpans
 ) {
   /**
    * Warum das Konto in diesem Projekt nicht gilt (mehrere-konten/18, D19, D24), sonst nichts. Es zählt jede Auswahl, in deren Ordner die Umgebung
@@ -94,7 +96,7 @@ export function createProviderPolicy(
             provider,
             input,
             signal,
-            begin && { begin, provider: instanceId, source, environment },
+            begin && { begin, provider: instanceId, source, environment, runtimeSpans },
             mayStart
           )) {
             if (event.kind === 'started') finish ??= runtime?.(input.runId, input.cwd, instanceId)

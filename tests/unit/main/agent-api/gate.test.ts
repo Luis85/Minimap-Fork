@@ -10,6 +10,10 @@ import {
 } from '@src/main/agent-api'
 import { workflowsAskAssistant } from '@src/shared/agent-api/operations/ask-the-workflow-assistant'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
+import { operationSpans } from '@src/main/agent-api/operation-spans'
+import { analyticsRead } from '@src/shared/agent-api/operations/analytics'
+import { createRuntimeSpans } from '@src/main/costs'
+import type { RuntimeSpans } from '@src/main/ports/runtime-spans'
 import { absolutePath } from '@src/shared/brands'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -27,7 +31,7 @@ import {
 
 type Example = typeof EXAMPLE_OPERATIONS
 
-function setup(verdict: AccessVerdict = { ok: true, level: 'see' }) {
+function setup(verdict: AccessVerdict = { ok: true, level: 'see' }, runtimeSpans?: RuntimeSpans) {
   const ran: string[] = []
   const check = vi.fn<AccessRegister['check']>(() => verdict)
   const handlers: OperationHandlers<Example> = {
@@ -47,7 +51,12 @@ function setup(verdict: AccessVerdict = { ok: true, level: 'see' }) {
       }
     }
   }
-  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: check } })
+  const gate = createAgentApiGate({
+    operations: EXAMPLE_OPERATIONS,
+    handlers,
+    access: { check, peek: check },
+    runtimeSpans
+  })
   return { gate, check, ran, handlers }
 }
 
@@ -85,6 +94,34 @@ describe('die Umgebung des Aufrufers ohne Fenster (agenten-zugriff/47)', () => {
 })
 
 describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
+  it('zeichnet Lesezugriffe auf den Messbestand und den Katalog nicht selbst auf', async () => {
+    const source = createRuntimeSpans({ appVersion: '1.2.3' })
+    const measure = operationSpans(source)
+    const caller = ownAgent
+    const catalog = { ...echo, id: 'catalog.list' as const }
+    for (const operation of [analyticsRead, catalog]) {
+      const read = () => ({ value: 1 })
+      await expect(measure('agent-api', operation, { caller }, read)).resolves.toEqual(read())
+      await expect(measure('operation', operation, { caller }, read)).resolves.toEqual(read())
+    }
+    expect(source.read(U)).toEqual([])
+    source.dispose()
+  })
+
+  it('misst den Handler separat und hält ungültige Eingaben aus dem Verlauf', async () => {
+    const source = createRuntimeSpans({ appVersion: '1.2.3' })
+    const { gate } = setup(undefined, source)
+    await gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'geheime Frage' } })
+    await gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { hidden: 'geheime Antwort' } })
+    const spans = source.read(U)
+    const [rejected, call, handler] = spans
+    expect(rejected).toMatchObject({ kind: 'agent-api', failure: 'input' })
+    expect(call).toMatchObject({ kind: 'agent-api', operation: 'demo.echo' })
+    expect(handler).toMatchObject({ kind: 'operation', operation: 'demo.echo', parentId: call?.id })
+    expect(JSON.stringify(spans)).not.toContain('geheim')
+    source.dispose()
+  })
+
   it('mit Zugriff läuft der Handler, sein Wert kommt nach dem Ausgabeschema', async () => {
     const { gate, check, ran } = setup()
     await expect(gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'hi' } })).resolves.toEqual({

@@ -37,6 +37,7 @@ export interface CostRequestNeeds {
   nativeSessions: Pick<NativeSessions, 'toolStats' | 'toolDetails'>
   agentProvider: Pick<AgentProvider, 'sessions'>
   costs: CostParts
+  runtimeSpans?: Parameters<typeof createCostView>[0]['runtimeSpans']
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
   list: Pick<Sessions, 'environmentSessions' | 'onListed'>
   boardConfig: BoardConfig
@@ -67,6 +68,7 @@ function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView &
         parts.nativeSessions.toolDetails(root, since, parts.agentProvider.sessions?.localId, 'technical'),
       transcripts: (root, since) => parts.costs.book.toolDetails(root, since, 'technical')
     }),
+    runtimeSpans: parts.runtimeSpans,
     nativeTools: (root, zone) => parts.nativeSessions.toolStats(root, zone, parts.agentProvider.sessions?.localId),
     sessionsOf: (environment) => parts.list.environmentSessions(environment),
     registry: parts.registry,

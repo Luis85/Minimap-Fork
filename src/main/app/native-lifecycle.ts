@@ -68,10 +68,12 @@ export function nativeRegistry(
   prompts?: Pick<Prompts, 'filled'>,
   /** Was außerhalb der Chats mit ihnen geht (remote-control/382). */
   remains?: readonly SessionRemains[],
-  recordTool?: CostParts['recordTool']
+  recordTool?: CostParts['recordTool'],
+  runtimeSpans?: import('../ports/runtime-spans').RuntimeSpans
 ) {
   return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
     recordTool,
+    runtimeSpans,
     index: native.index,
     readInventory: native.inventory,
     readFolderFacts: native.folderFacts,

@@ -1,4 +1,5 @@
 /** Einstieg von src/main/costs: nur, was andere Ordner brauchen (architecture/108). */
+export { createRuntimeSpans } from './runtime-spans'
 export { createPrices } from './prices'
 export { createCostBook, type CostBookRead } from './cost-book'
 export { createCostView, type CostParts, type CostView } from './cost-view'

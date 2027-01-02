@@ -60,6 +60,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
   return {
     ...{ platform, files, watcher, gitFiles },
     ...{ appFiles, system, language, prompts, settings, programs, callOverrides, pty, mcpEndpoint },
+    runtimeSpans: base.runtimeSpans,
     ...{ providers, preferences, policy, ownership, accounts, claudeCalls, unattendedAccount, agentProvider },
     ...{ terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events },
     ...{ userExtensions, startReport, tray, contributions, guests, capabilities },

@@ -22,7 +22,10 @@ export interface ToolDatasetSelection {
   selected: string
 }
 
-type DatasetSource = Pick<CostData, 'today' | 'timeZone' | 'sessions' | 'toolStats' | 'toolCalls' | 'callRetentionDays'>
+type DatasetSource = Pick<
+  CostData,
+  'today' | 'timeZone' | 'sessions' | 'toolStats' | 'toolCalls' | 'callRetentionDays' | 'spans'
+>
 type DayFilter = (day: string) => boolean
 
 function firstDay(today: string, range: ToolDatasetSelection['range']): string | null {
@@ -162,6 +165,9 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
     .flatMap((call) => parsedOr(technicalCallSchema, call) ?? [])
     .filter((call) => matchesTool(call, selection) && days(dayOf(new Date(call.at).toISOString())))
     .sort((a, b) => bySession(a, b) || a.at - b.at || compareText(a.id, b.id) || byFields(a, b))
+  const spans = (data.spans ?? [])
+    .filter((span) => (!session || span.sessionId === session) && days(dayOf(new Date(span.startedAt).toISOString())))
+    .sort((a, b) => b.startedAt - a.startedAt || compareText(a.id, b.id))
   const calls = previews?.enabled
     ? previews.calls
         .filter((call) => matchesTool(call, selection) && days(dayOf(new Date(call.at).toISOString())))
@@ -193,6 +199,7 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
       coverage: 'partial-local-sources',
       usagePer: 'distinct-provider-session-actor-turn'
     },
+    spans,
     previewCoverage: {
       included: calls !== undefined,
       ...(previews?.enabled && previews.since !== undefined && { since: previews.since }),

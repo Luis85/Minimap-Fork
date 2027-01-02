@@ -37,10 +37,11 @@ export function analyticsHandlers(
           ok: true,
           value: {
             schema: 'minimap.tool-dataset.v1',
-            sections: ['daily', 'sessions', 'calls', 'agents', 'previews'],
+            sections: ['daily', 'sessions', 'calls', 'agents', 'spans', 'previews'],
             sources: ['Claude transcripts', 'native session journal', 'live tools'],
             limits: [
               'Partial local sources. Calls use unix ms. Usage belongs to the distinct provider, session, actor and turn. Never sum repeated usage per call.',
+              'App and harness spans may overlap, including API and its child operation. Session and date filters apply to spans. The profile keeps at most 2048.',
               'Daily durations are sums over timed calls. Unknown status = calls - succeeded - failed.',
               'Session usage covers matching Claude sessions only. Whole-session totals can extend beyond the period.',
               'Masked previews require separate sharing, cover at most 500 recent calls in seven days and may be truncated at 2048 characters.'

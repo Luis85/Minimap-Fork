@@ -103,3 +103,9 @@ Für Einzelereignisse zählt die Aufrufkennung. Für bereits aggregierte Tageswe
 Die technische Auswahl liest vorhandene Verläufe unabhängig von Vorschauen. Sie reicht normalerweise 30 Tage zurück. Ohne Zeitlimit gelten weiterhin die Verfügbarkeit der Quellen und die Lesegrenzen der Transkripte. Eine Änderung der Frist ändert die Sicht auf die ursprünglichen Anbieterdateien. Sie löscht diese Dateien nicht. Die zuletzt gespeicherte Frist gilt beim nächsten Abruf auch ohne Fenster.
 
 `analytics.read` liefert unter `calls` die verfügbaren technischen Aufrufe, unter `agents` die belegten Zuordnungen je Aufruf. `analytics.trace` nimmt die Kennung eines Aufrufs als `call`. Es verbindet Aufrufe desselben Anbieters bei gleicher Delegation oder innerhalb derselben Session beim selben Akteur und Turn. Ein fehlender Bezug bleibt offen. Bei parallelen Aufrufen gehören wiederholte Verbrauchswerte zur selben Nachricht bzw. zum selben Turn und zählen nur einmal. Die Frist der Vorschauen bleibt bei sieben Tagen.
+
+### Laufzeiten
+
+`analytics.read` mit `section=spans` liefert beobachtete Messintervalle. Die Messung endet beim Abschluss einer Operation oder beim Ende der beobachteten Phase. Die Dauer stammt aus der monotonen Uhr. Ein Intervall kann weitere Intervalle enthalten und überlappen. Ihre Summe ergibt daher keine Gesamtlaufzeit. Versionsfelder stehen nur bei bekanntem Wert zur Verfügung. Derselbe Zeitbereich und die Sessionauswahl gelten für Laufzeiten, die Werkzeuggruppe und der Werkzeugname nur für Werkzeugdaten.
+
+Maximal 2048 Intervalle liegen im lokalen Profil. Das Zeitfenster der Umgebung gilt zusätzlich. Ein separater Autopilot-Prozess misst im Arbeitsspeicher. Er überschreibt keine Messungen der laufenden App.

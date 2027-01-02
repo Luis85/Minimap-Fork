@@ -110,7 +110,8 @@ export function composeWorkPhase(
         ...profile.sessionRemains,
         { name: 'work-contexts', clear: async (ids) => 'value' in (await workContexts.forgetSessions([...ids])) }
       ],
-      costs.recordTool
+      costs.recordTool,
+      base.runtimeSpans
     )
   )
   late.bind({ sessions, actions, nativeSessions })
