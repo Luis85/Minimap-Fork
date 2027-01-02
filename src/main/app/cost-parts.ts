@@ -39,7 +39,7 @@ export function costParts(
       try {
         recordLiveTool(costProfile, root, call)
       } catch {
-        log.warn('Kosten: Werkzeugvorschau nicht gespeichert', {})
+        log.warn('costs.tool-details.write', {})
       }
     },
     prices: createPrices({ costProfile, log }),

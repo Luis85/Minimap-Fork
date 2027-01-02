@@ -2,7 +2,7 @@
 /** Aufrufvorschauen bleiben im aufgeklappten lokalen Dashboard. Beim Zuklappen verfallen auch laufende Antworten. */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { TOOL_DETAIL_RETENTION_MS, type ToolDetails } from '../../../../shared/costs/tool-details'
-import { api } from '../../app/api'
+import { useCostsStore } from '../../stores/costs'
 import { useMessages } from '../../composables/use-i18n'
 import type { CostContext } from '../../costs/cost-totals'
 import { visibleDetails, type ToolGroup } from '../../costs/tool-analysis'
@@ -11,6 +11,7 @@ import CostToolCalls from './CostToolCalls.vue'
 
 const props = defineProps<{ context: CostContext; session: string; group: ToolGroup; selected: string }>()
 const t = useMessages()
+const store = useCostsStore()
 const words = computed(() => t.value.costs.details)
 const data = shallowRef<ToolDetails>()
 const failure = ref<'read' | 'write'>()
@@ -47,7 +48,7 @@ async function request(enabled?: boolean): Promise<void> {
   data.value = undefined
   failure.value = undefined
   try {
-    const next = enabled === undefined ? await api.costs.toolDetails() : await api.costs.setToolDetails({ enabled })
+    const next = await store.toolDetails(enabled)
     if (!closed) data.value = next
   } catch {
     // IPC-Fehler können vertrauliche Daten tragen. Nur die Art des Fehlers anzeigen.

@@ -31,14 +31,15 @@ export function jsonCosts(data: Data, platform: PathPlatform): CostProfile {
   return {
     recordings() {
       const read = data.read(APP_FILES.toolDetails)
-      if (!read.ok) throw new Error('tool-details-read')
+      if (!read.ok) throw new Error(read.reason)
       const parsed = v.safeParse(recordings, read.value ?? {})
-      if (!parsed.success) throw new Error('tool-details-format')
+      if (!parsed.success) throw new Error('corrupt')
       return parsed.output
     },
     saveRecordings(value) {
       const write = data.update(APP_FILES.toolDetails, () => value, { onCorrupt: 'preserve' })
-      if (writeFailure(write)) throw new Error('tool-details-write')
+      const failure = writeFailure(write)
+      if (failure) throw new Error(failure)
     },
     epics: createEpicSessions(data, platform),
     ...costBooks(data, platform),

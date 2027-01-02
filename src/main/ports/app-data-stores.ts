@@ -94,7 +94,7 @@ const FILES = {
   toolDetails: {
     grows: 'content',
     compact: true,
-    chat: { by: 'Werkzeuganalyse, höchstens sieben Tage ab Aufruf oder bis zum Ausschalten' }
+    chat: { by: 'costs/tool-recording.ts' }
   },
   machineLabel: { grows: 'choices', chat: 'none' },
   layouts: { grows: 'folders', chat: VIEW },

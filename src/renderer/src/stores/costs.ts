@@ -141,6 +141,8 @@ export const useCostsStore = defineStore('costs', () => {
   }
 
   return {
+    toolDetails: (enabled?: boolean) =>
+      enabled === undefined ? api.costs.toolDetails() : api.costs.setToolDetails({ enabled }),
     data,
     context,
     failed,
