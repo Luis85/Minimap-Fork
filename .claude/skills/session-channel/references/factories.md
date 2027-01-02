@@ -26,6 +26,19 @@ Je Factory eine Rolle im Kanal und je Factory ein Journal:
 
 Rollen heißen nach ihrer Aufgabe, nie nach einem Konto oder einer Person. Der Kanal kann öffentlich sein.
 
+## Ausstatten
+
+Eine Subfactory liefert erst, wenn ihre Umgebung stimmt. Zugänge richtet der Nutzer je Konto selbst ein, am besten vor dem ersten Startprompt:
+
+| Nötig | Wofür |
+| --- | --- |
+| Zugriff auf das Repository aus der Liste, mit Schreibrecht | Anspruch, Lieferung und Kanal |
+| eine Umgebung mit den Programmen, die das Projekt verlangt | Bauen und Prüfen |
+| Netz zu den Paketquellen des Projekts | Installation |
+| das Recht, einen Pull Request zu öffnen | Lieferung; ohne GitHub genügt der Branch |
+
+**Vor dem ersten Anspruch** prüft die Subfactory das selbst: mit dem Befehl, den das Projekt dafür in `ENVIRONMENT.md` nennt, sonst von Hand. Lassen sich die Pakete installieren, läuft „Beim Arbeiten“ aus dem Abschnitt „Prüfen“ auf der unveränderten Basis grün, und nimmt `origin` einen Branch an (`git push --dry-run origin HEAD:refs/heads/probe/<rolle>`)? Was fehlt und was nur ein anderer Rechner beweisen kann, steht danach in ihrem Stand und in jeder Meldung unter „Nicht geprüft“. Fehlt ein Zugang, sagt sie es dem Nutzer und belegt keine Arbeit.
+
 ## 1. Übergabe
 
 Übergeben wird ein Ticket oder ein **Paket**, das ist eine Gruppe von Tickets für genau eine Factory. Was sonst zu der Idee entstanden ist, Plan, Entwürfe und Dokumente, liegt mit den Tickets in einem Pull Request, den das Paket nennt. Wie sie die Tickets darin einteilt, entscheidet die Subfactory.

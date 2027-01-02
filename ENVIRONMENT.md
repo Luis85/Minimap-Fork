@@ -22,6 +22,8 @@ Minimap ist eine Desktop-App für die Produktentwicklung mit Coding-Agenten mehr
 - Node.js 24 oder 26 (`.nvmrc`), dann die Befehle unter `setup` der Reihe nach. Die Browser von Playwright braucht nur der Rauchtest im Browser (`npm run test:web`).
 - Starten: `npm run dev`. Prüfen beim Arbeiten: `npm run check:fast`; mehr unter „Commands“ in [AGENTS.md](AGENTS.md).
 
+- In einer Cloud-Session: `npm run werkbank` sagt vor dem ersten Ticket, was fehlt (Node, Pakete, Electron, Git ab 2.45, `ssh-keygen`, Schreibrecht auf `origin`) und wie man es nachholt. Einen Worktree legt `npm run worktree:add` an; passen die Pakete des Hauptordners nicht, installiert es selbst.
+
 ## Prüfen
 
 Womit dieses Projekt prüft. Skills nennen nur den Anlass und lesen den Befehl hier; „keiner“ heißt, dass es für einen Anlass nichts gibt. Was die Befehle tun, steht unter „Commands“ in [AGENTS.md](AGENTS.md).
