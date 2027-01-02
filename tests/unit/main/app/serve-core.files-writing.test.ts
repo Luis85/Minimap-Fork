@@ -1,7 +1,7 @@
 /** Dateiänderungen über die CLI mit zwei Ordnern am selben Kern ohne Fenster (dateien/94). */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { sha1OfBytes } from '@src/main/adapters/node-hash'
 import { asObject } from '@src/shared/util/as-object'
 import { writeExamples } from '@tests/support/file-examples'

@@ -46,13 +46,20 @@ it.each(['external', 'minimap-agent'] as const)(
   }
 )
 
-it('lässt keinen Schreibzugriff über einen Verweis nach draußen zu', async () => {
-  const world = await dataFolderWorld('beside', { 'docs/Plan.md': SECRET_TEXT }, { open: true })
+it.each([
+  { situation: 'link', open: false },
+  { situation: 'link', open: true },
+  { situation: 'beside', open: true }
+] as const)('lässt keine Schreiboperation über Verweise zu ($situation, offen $open)', async ({ situation, open }) => {
+  const world = await dataFolderWorld(situation, { 'docs/Plan.md': SECRET_TEXT }, { open })
   onTestFinished(world.dispose)
   const gate = gateOver(world, { fileWriting: writingOver(world.files) })
   const before = await contentsOf(world.root)
   for (const [operation, input] of Object.entries(writeExamples('docs/Plan.md'))) {
-    expect((await gate.answer(operation, input)).answer, operation).toMatchObject({ reason: 'outside-scope' })
+    for (const caller of ['external', 'minimap-agent'] as const) {
+      if (operation === 'files.save-review-note' && caller === 'minimap-agent') continue
+      expect((await gate.answer(operation, input, caller)).answer, operation).toMatchObject({ reason: 'outside-scope' })
+    }
   }
   expect(await contentsOf(world.root)).toEqual(before)
 })

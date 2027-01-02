@@ -60,11 +60,12 @@ it.each([codex, ownAgent])(
     for (const level of ['see', 'control'] as const) {
       access.grant(holder, U, level)
       if (level === 'see') {
+        // Die frühere Anfrage nach Steuerung wurde nur teilweise gewährt. Für den Rest gilt die Ablehnung.
         for (const { id } of fileWrites) {
           const answer = await gate.answer({ caller, operation: id, input: inputs[id] })
           if (id === 'files.history-list') expect(answer).toMatchObject({ value: { entries: [] } })
           else if (id === 'files.history-open') expect(answer).toEqual({ reason: 'missing' })
-          else expect(answer, id).toMatchObject({ reason: 'access-pending' })
+          else expect(answer, id).toMatchObject({ reason: 'no-access' })
         }
       }
       expect(
