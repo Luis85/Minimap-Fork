@@ -128,6 +128,8 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'files.markdown-links': [{ path: TICKET }],
   'files.markdown-suggestions': [{}],
   'files.read': [{ path: TICKET }],
+  'files.search-snapshot': [{}],
+  'files.search-text-snapshot': [{ query: 'Anforderung' }],
   ...eachOnce({
     ...writeExamples('README.md'),
     // Flags übergeben Text. Nur das JSON-Argument kann für eine neue Datei null tragen.
@@ -261,6 +263,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'sessions.send': [{ session: 's1', prompt: 'Hallo' }],
   'sessions.steer': [{ session: 's1', prompt: 'Hallo' }],
   'sessions.interrupt': [{ session: 's1' }],
+  'sessions.timeline-snapshot': [{ session: 's1' }],
   'sessions.answer': [
     { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' }
   ],

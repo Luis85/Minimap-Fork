@@ -87,22 +87,43 @@ const event = v.strictObject({
   text: v.optional(v.string()),
   runId: v.optional(runId)
 })
+const timelineInput = { session, after: v.optional(number, 0) }
+const timelineOutput = {
+  phase: v.string(),
+  events: v.array(event),
+  pending: v.array(pending)
+}
 export const sessionsTimeline = defineOperation({
   ...common,
   id: 'sessions.timeline',
   kind: 'stream',
   access: 'see',
   effect: 'read',
-  input: v.strictObject({ session, after: v.optional(number, 0), details: v.optional(v.boolean()) }),
+  input: v.strictObject({ ...timelineInput, details: v.optional(v.boolean()) }),
   snapshot: v.strictObject({
     replay: v.optional(v.union([conversation, v.strictObject({ events: v.array(nativeEvent) })])),
-    phase: v.string(),
-    events: v.array(event),
-    pending: v.array(pending)
+    ...timelineOutput
   }),
   change: event,
   description:
     'Watch native events. The details flag is reserved for the app window. The snapshot includes saved events after the supplied sequence.'
+})
+
+export const sessionsTimelineSnapshot = defineOperation({
+  ...common,
+  id: 'sessions.timeline-snapshot',
+  access: sessionsTimeline.access,
+  effect: sessionsTimeline.effect,
+  input: v.strictObject(timelineInput),
+  output: v.strictObject({
+    ...timelineOutput,
+    events: v.array(v.omit(event, ['native', 'reset'])),
+    sequence: number,
+    missed: v.boolean(),
+    truncated: v.boolean()
+  }),
+  description:
+    'Reads a bounded prefix of native session events after a sequence, plus current pending requests. missed means replay starts after a gap; truncated means events or pending requests were omitted. sequence identifies the current state. To continue after this page, pass the sequence of the last returned event as after. Use the sessions.timeline stream for live replay.'
 })
 
 export const NATIVE_TURN_OPERATIONS = [
@@ -110,5 +131,6 @@ export const NATIVE_TURN_OPERATIONS = [
   sessionsSteer,
   sessionsInterrupt,
   sessionsTimeline,
+  sessionsTimelineSnapshot,
   sessionsAnswer
 ] as const

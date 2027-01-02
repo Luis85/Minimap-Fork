@@ -52,7 +52,8 @@ export interface OperationHandler<Op extends AgentCall = AgentCall> {
   device?: true | import('./device-views').DeviceView
   scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Target<Op> | Promise<Target<Op>>
   run(
-    request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
+    request: OperationRequest<Op['input'], CallerFor<Op>> &
+      WithOnward & { scope: ScopeFor<Op>; canControl?: () => boolean }
   ): Promise<HandlerValue<Op> | CallRefusal<ReasonOf<Op>>>
 }
 

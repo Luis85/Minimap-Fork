@@ -2,7 +2,10 @@ import type { OperationRow, gateOver } from './data-folder-operations'
 import { SECRET_NAME, SECRET_TEXT } from './data-folder-world'
 
 /** Eine frühere Werkzeugausgabe bleibt privat. Nur ein zugelassener Dateiverweis erzeugt eine Textantwort. */
-export function timelineRow(open: typeof gateOver): OperationRow {
+export function timelineRow(
+  open: typeof gateOver,
+  operation: 'sessions.timeline' | 'sessions.timeline-snapshot'
+): OperationRow {
   const file = `bericht-${SECRET_NAME}.md`
   return {
     files: 'rule',
@@ -31,7 +34,7 @@ export function timelineRow(open: typeof gateOver): OperationRow {
         })
         const session = 's1'
         await answer('sessions.steer', { session, prompt: 'Hallo', references: [{ path }] }, caller)
-        return answer('sessions.timeline', { session }, caller)
+        return answer(operation, { session }, caller)
       }
     })
   }

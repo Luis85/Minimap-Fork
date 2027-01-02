@@ -260,6 +260,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'sessions.steer': { session: 's1', prompt: 'Hallo' },
   'sessions.interrupt': { session: 's1' },
   'sessions.timeline': { session: 's1' },
+  'sessions.timeline-snapshot': { session: 's1' },
   'sessions.answer': { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' },
   'providers.connection': { provider: 'codex' },
   'providers.runtime': { provider: 'codex' },

@@ -16,6 +16,8 @@ export const fileExamples = (path: string, version: string) => ({
   'files.watch-folder': { path: '' },
   'files.search': {},
   'files.search-text': { query: 'finde' },
+  'files.search-snapshot': {},
+  'files.search-text-snapshot': { query: 'finde' },
   ...writeExamples(path),
   'files.show-preview': { slot: 'p1', path }
 })

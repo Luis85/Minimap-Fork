@@ -39,10 +39,11 @@ export function denied(
   return 'reason' in verdict ? verdict.reason : undefined
 }
 
-/** Eine höhere Stufe für einzelne Felder des Stroms prüfen, ohne eine Anfrage anzulegen. */
-export function mayControl(peek: AskAccess, caller: Caller, scope: AccessScope<AbsolutePath | undefined>) {
+/** Eine höhere Stufe für einzelne Felder der Antwort prüfen, ohne eine Anfrage anzulegen. */
+export function mayControl(peek: AskAccess | undefined, caller: Caller, scope: AccessScope<AbsolutePath | undefined>) {
+  if (caller.kind === 'device') return caller.control
   const { environment } = scope
-  if (!hasHolder(caller) || !environment) return false
+  if (!peek || !hasHolder(caller) || !environment) return false
   const verdict = peek({ ...scope, environment, caller, required: 'control' })
   return 'ok' in verdict && verdict.level === 'control'
 }
