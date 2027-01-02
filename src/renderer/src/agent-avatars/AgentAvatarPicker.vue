@@ -6,11 +6,12 @@ import AvatarImage from './AvatarImage.vue'
 import { avatarInitials, makeAvatar, types } from './image'
 
 const props = defineProps<{ name: string; avatar?: string | undefined; language: 'de' | 'en'; disabled?: boolean }>()
-const emit = defineEmits<{ change: [value: string | undefined] }>()
+const emit = defineEmits<{ change: [value: string | undefined]; busy: [value: boolean] }>()
 const words = computed(() => avatarLabels[props.language])
 const initials = computed(() => avatarInitials(props.name))
 const input = ref<HTMLInputElement>()
 const busy = ref(false)
+watch(busy, (value) => emit('busy', value), { flush: 'sync' })
 const failed = ref(false)
 let request = 0
 function reset() {
@@ -20,6 +21,7 @@ function reset() {
 watch(() => [props.avatar, props.disabled], reset)
 onBeforeUnmount(reset)
 function choose(value?: string) {
+  if (props.disabled) return
   reset()
   emit('change', value)
 }
@@ -93,6 +95,18 @@ async function upload() {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.625rem;
+}
+.avatar-options {
+  max-width: 15.625rem;
+}
+.avatar-choice {
+  container-type: inline-size;
+}
+@container (min-width: 29rem) {
+  .avatar-options {
+    max-width: none;
+    gap: 0.3rem;
+  }
 }
 .avatar-controls input[hidden] {
   display: none;

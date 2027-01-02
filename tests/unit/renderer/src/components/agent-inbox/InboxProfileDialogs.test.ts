@@ -208,7 +208,7 @@ it('zeigt Initialen ohne Bild und behält gespeicherte Symbole', async () => {
   const { wrapper, pinia } = show('list')
   await flushPromises()
   expect(wrapper.get('.agent-mark').text()).toBe('T')
-  useInboxViewStore(pinia).preferences.marks = { tester: { symbol: '□', accent: 'neutral' } }
+  useInboxViewStore(pinia).configure({ marks: { tester: { symbol: '□', accent: 'neutral' } } })
   await flushPromises()
   expect(wrapper.get('.agent-mark').text()).toBe('□')
 })

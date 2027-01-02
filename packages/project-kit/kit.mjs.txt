@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 0088896785094a4dbf6ba29740d5d2d335973f348d452d5db339147bbce25007
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9b15ccc56b282d32f944d56e027d1de77ea869108d3cb9706e03684bc352b917
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -380,6 +380,30 @@ var ValiError = class extends Error {
 	}
 };
 /**
+* [Base64](https://en.wikipedia.org/wiki/Base64) regex.
+*
+* Hint: We decided against the `i` flag to avoid matching non-ASCII characters.
+* The group is written out instead of using `{4}` because V8 otherwise throws a
+* `RangeError` for inputs longer than a few megabytes.
+*/
+const BASE64_REGEX = /^(?:[\da-zA-Z+/][\da-zA-Z+/][\da-zA-Z+/][\da-zA-Z+/])*(?:[\da-zA-Z+/]{2}==|[\da-zA-Z+/]{3}=)?$/u;
+/* @__NO_SIDE_EFFECTS__ */
+function base64(message$1) {
+	return {
+		kind: "validation",
+		type: "base64",
+		reference: base64,
+		async: false,
+		expects: null,
+		requirement: BASE64_REGEX,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && !this.requirement.test(dataset.value)) _addIssue(this, "Base64", dataset, config$1);
+			return dataset;
+		}
+	};
+}
+/**
 * Creates a brand transformation action.
 *
 * @param name The brand name.
@@ -566,6 +590,22 @@ function safeInteger(message$1) {
 		message: message$1,
 		"~run"(dataset, config$1) {
 			if (dataset.typed && !this.requirement(dataset.value)) _addIssue(this, "safe integer", dataset, config$1);
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function startsWith(requirement, message$1) {
+	return {
+		kind: "validation",
+		type: "starts_with",
+		reference: startsWith,
+		async: false,
+		expects: `"${requirement}"`,
+		requirement,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && !dataset.value.startsWith(this.requirement)) _addIssue(this, "start", dataset, config$1, { received: `"${dataset.value.slice(0, this.requirement.length)}"` });
 			return dataset;
 		}
 	};
@@ -2206,6 +2246,22 @@ const FILE_REASONS = [
 	"failed"
 ];
 
+/** In Leserichtung der Bildtafel. Nur der Name der Vorlage steht im Profil. */
+const agentAvatars = [
+	"nova",
+	"echo",
+	"wave",
+	"sprout",
+	"sunny",
+	"pixel",
+	"diver",
+	"coral",
+	"onyx"
+];
+const avatarLimit = 12288;
+const uploaded = pipe(string(), maxLength(avatarLimit), startsWith("data:image/jpeg;base64,/9j/"), check((value) => is(pipe(string(), base64()), value.slice(23))));
+const agentAvatarSchema = union([picklist(agentAvatars), uploaded]);
+
 /**
 * Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. Kein Grund
 * des Zusammensetzens (`CliCallReason`): Vorschau und Abweichungen in den Einstellungen kennen ihn nicht.
@@ -2505,6 +2561,7 @@ const schemaVersion = optional(literal(2));
 const agentProfileSchema = object({
 	id: profileIdSchema,
 	name,
+	avatar: optional(agentAvatarSchema),
 	description: optional(fallback(text$3(1e3), ""), ""),
 	schemaVersion,
 	capabilities: optional(pipe(array(profileIdSchema), maxLength(100), check(unique))),
@@ -2527,6 +2584,7 @@ const profileDocumentSchema = looseObject({
 	schema_version: literal(2),
 	id: profileIdSchema,
 	name: profile.name,
+	avatar: profile.avatar,
 	description: optional(pipe(string(), maxLength(1e3))),
 	provider: picklist(profileProviders),
 	capabilities: profile.capabilities,

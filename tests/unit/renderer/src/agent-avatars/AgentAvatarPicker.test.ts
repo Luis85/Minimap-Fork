@@ -70,6 +70,7 @@ it('schneidet die Mitte aus und gibt nur das neu gezeichnete Bild weiter', async
   expect(drawImage).toHaveBeenCalledWith(bitmap, 100, 0, 300, 300, 0, 0, 160, 160)
   expect(bitmap.close).toHaveBeenCalledOnce()
   expect(view.emitted('change')).toEqual([[jpeg]])
+  expect(view.emitted('busy')).toEqual([[true], [false]])
   await view.setProps({ avatar: jpeg })
   await flushPromises()
   expect(drawImage).toHaveBeenCalledTimes(2)
