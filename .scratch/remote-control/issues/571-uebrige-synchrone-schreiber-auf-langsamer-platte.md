@@ -10,7 +10,7 @@
 
 ## Befund
 
-542 (Fork #60) nimmt dem Session-Register das synchrone Sichern von Beobachtungen ab. Andere Bestände schreiben weiter mit `fsync` im Hauptthread. Auf langsamer Platte standen Projekt öffnen, Layout ändern, eigene Starts und Shells in der Messung von 542 noch 1 bis 4 s. Unter sehr hoher Plattenlast lagen danach 3 von 10 Läufen mit zwanzig Sessions über 500 ms, vermutlich wegen des Protokolls und einer SQLite-Sperre.
+542 (Fork #60) nimmt dem Session-Register das synchrone Sichern von Beobachtungen ab. Andere Bestände schreiben weiter mit `fsync` im Hauptthread. Auf langsamer Platte standen Projekt öffnen, Layout ändern, eigene Starts und Shells in der Messung von 542 noch 1 bis 4 s. Unter sehr hoher Plattenlast lagen danach 3 von 10 Läufen mit zwanzig Sessions über 500 ms (678, 767 und 807 ms). Protokoll und SQLite-Sperre als Ursache sind nur vermutet.
 
 Verwandt: 313, 350, performance/19 (Start blockiert gut eine Sekunde; dort liefen `chats.load`, `store.session-register.write` und `store.environments.read`).
 
@@ -31,3 +31,4 @@ Verwandt: 313, 350, performance/19 (Start blockiert gut eine Sekunde; dort liefe
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories aus dem Bericht zu 542.
+- 2027-01-02, Product Manager: nicht für 0.1.0. Erst messen, was im Alltag auffällt, das Öffnen eines Projekts zuerst, dann ändern. Das Protokoll bleibt absichtlich sofort geschrieben.
