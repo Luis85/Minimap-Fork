@@ -1,7 +1,8 @@
 // Epics als Verantwortungsbereiche: die Karten unter docs/ueberblick/epics/ und der Bericht eines Epics je Zielgruppe.
 // Reine Auswertung; gelesen wird in lesen.ts, geschrieben wird der Text in epic-text.ts.
+import { labelledField } from '../../src/shared/roadmap/parser.ts'
 import { frontmatterField, normalize, scalar, splitMarkdown } from '../../src/shared/workflow/markdown.ts'
-import { type Befund, ORDNER, type Vorhaben, feld } from './dokumente.ts'
+import { type Befund, ORDNER, type Vorhaben } from './dokumente.ts'
 import {
   type Bestand,
   type Gruppe,
@@ -37,10 +38,10 @@ export function leseKarte(datei: string, markdown: string): Karte {
     datei,
     epic: datei.replace(/^.*\//, '').replace(/\.md$/, ''),
     owner: Array.isArray(owner) ? '' : scalar(owner),
-    nutzen: feld(body, 'Nutzen'),
-    fuerWen: feld(body, 'Für wen'),
-    grenze: feld(body, 'Gehört nicht dazu'),
-    gutWenn: feld(body, 'Gut, wenn')
+    nutzen: labelledField(body, 'Nutzen'),
+    fuerWen: labelledField(body, 'Für wen'),
+    grenze: labelledField(body, 'Gehört nicht dazu'),
+    gutWenn: labelledField(body, 'Gut, wenn')
   }
 }
 

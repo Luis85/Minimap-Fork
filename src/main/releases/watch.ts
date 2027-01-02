@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { releases as contract } from '../../shared/contract/releases'
 import type { ReleaseFolder } from '../../shared/releases/change'
+import { planFolder } from '../../shared/releases/folder'
 import { follow, type Follower } from '../../shared/util/follow'
 import { publish } from '../page/publish'
 import type { Connection } from '../ports/connection'
@@ -14,7 +15,7 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatch, FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
-import { planFolder, readReleases } from './folder'
+import { readReleases } from './folder'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 100

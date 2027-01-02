@@ -58,10 +58,12 @@ const config = {
 const ticket = (feature: string, status: string, stage = '', type = 'task') => ({
   path: `.scratch/${feature}/issues/01-x.md` as Ticket['path'],
   feature,
+  number: '01',
   title: `Frage zu ${feature}`,
   type,
   status,
-  stage
+  stage,
+  archivedFrom: ''
 })
 const pr = (nummer: number, bereiche: string[], stufe = 'in-development', labels: string[] = []): OffenerPr => ({
   pr: nummer,
@@ -75,9 +77,9 @@ const pr = (nummer: number, bereiche: string[], stufe = 'in-development', labels
 const bestand: Bestand = {
   config,
   bereiche: [
-    { id: 'doku', title: 'Doku', epic: 'start' },
-    { id: 'paket', title: 'Paket', epic: 'start' },
-    { id: 'suche', title: 'Suche', epic: '' }
+    { id: 'doku', title: 'Doku', epic: 'start', sunset: false },
+    { id: 'paket', title: 'Paket', epic: 'start', sunset: false },
+    { id: 'suche', title: 'Suche', epic: '', sunset: false }
   ],
   tickets: [
     ticket('doku', 'resolved'),

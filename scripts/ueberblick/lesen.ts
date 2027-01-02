@@ -4,12 +4,16 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
+import { planEntry } from '../../src/shared/releases/folder.ts'
+import { readRelease } from '../../src/shared/releases/read.ts'
+import { isReleaseVersion, releaseFileName } from '../../src/shared/releases/version.ts'
+import type { ReleasePlan } from '../../src/shared/roadmap/progress.ts'
 import { areaFolders, featureShape, ticketFiles, visibleEntries } from '../../src/shared/workflow/board-folders.ts'
 import { defaultConfig } from '../../src/shared/workflow/config.ts'
 import { featureInfo, readTicket } from '../../src/shared/workflow/markdown.ts'
 import type { Ticket, WorkflowConfig } from '../../src/shared/workflow/model.ts'
 import { parseRepoConfig } from '../../src/shared/workflow/repo-config.ts'
-import { ORDNER } from './dokumente.ts'
+import { ORDNER, type Vorhaben } from './dokumente.ts'
 import type { Bereich, Merge, OffenerPr, TicketStand } from './stand.ts'
 
 const run = promisify(execFile)
@@ -73,14 +77,16 @@ async function leseBereich(
   const issues = inhalt.folders.includes('issues') ? await eintraege(join(ordner, 'issues')) : undefined
   const form = featureShape(inhalt, issues)
   if (!form) return undefined
-  const { title, epic } = featureInfo(id, form.hasSpec ? await text(join(ordner, 'spec.md')) : undefined)
+  const { title, epic, sunset } = featureInfo(id, form.hasSpec ? await text(join(ordner, 'spec.md')) : undefined)
   const tickets = await Promise.all(
     ticketFiles(issues).map(async (name) => {
       const pfad = `${basis}/${id}/issues/${name}`
-      return readTicket(pfad as Ticket['path'], (await text(join(root, pfad))) ?? '', '')
+      const inhalt = await text(join(root, pfad))
+      // Was sich nicht lesen lässt, zählt auch das Board nicht.
+      return inhalt === undefined ? undefined : readTicket(pfad as Ticket['path'], inhalt, '')
     })
   )
-  return { bereich: { id, title, epic }, tickets: tickets.filter((ticket) => ticket !== undefined) }
+  return { bereich: { id, title, epic, sunset }, tickets: tickets.filter((ticket) => ticket !== undefined) }
 }
 
 /** Die Bereiche und Tickets im Basisordner, nach derselben Regel wie das Board (`board-folders.ts`). */
@@ -88,6 +94,23 @@ export async function leseBereiche(root: string, basis: string) {
   const ids = areaFolders((await eintraege(join(root, basis))) ?? { folders: [] })
   const alle = (await Promise.all(ids.map((id) => leseBereich(root, basis, id)))).filter((eins) => eins !== undefined)
   return { bereiche: alle.map(({ bereich }) => bereich), tickets: alle.flatMap(({ tickets }) => tickets) }
+}
+
+/** Die Plandateien der Releases, die Vorhaben nennen; eine ungültige Version hat keine. */
+export async function lesePlaene(
+  root: string,
+  basis: string,
+  roadmap: readonly Pick<Vorhaben, 'release'>[]
+): Promise<Map<string, ReleasePlan>> {
+  const versionen = new Set(roadmap.flatMap(({ release }) => (isReleaseVersion(release) ? [release] : [])))
+  const gelesen = [...versionen].map(async (version) => {
+    const datei = planEntry(basis, version)
+    const inhalt = datei && (await text(join(root, datei)))
+    const plan: ReleasePlan =
+      inhalt === undefined ? { state: 'missing' } : readRelease(releaseFileName(version), inhalt)
+    return [version, plan] as const
+  })
+  return new Map(await Promise.all(gelesen))
 }
 
 /** Was die Beschreibung eines Pull Requests über ihn sagt. */

@@ -1,26 +1,40 @@
 // Die eingecheckten Dokumente unter docs/ueberblick/: Roadmap, Themen und Wochenrückblicke. Reine Auswertung von Text.
+import {
+  HORIZON_HEADINGS,
+  HORIZONS,
+  type Reference,
+  type Undertaking,
+  type UndertakingProblem,
+  readRoadmap,
+  undertakingProblems
+} from '../../src/shared/roadmap/parser.ts'
 import { frontmatterField, normalize, readList, scalar, splitMarkdown } from '../../src/shared/workflow/markdown.ts'
 
 export const ORDNER = 'docs/ueberblick'
-export const HORIZONTE = ['Jetzt', 'Danach', 'Später', 'Nicht'] as const
-type Horizont = (typeof HORIZONTE)[number]
+export const HORIZONTE = HORIZONS.map((horizon) => HORIZON_HEADINGS[horizon])
 
 /**
- * Was zu einem Vorhaben gehört: ein Epic, ein Bereich unter `.scratch/`, ein Pull Request, alle Tickets (`alle`) oder
- * alle Bug-Tickets (`bugs`). `ohne:<bereich>` nimmt einen Bereich davon aus.
+ * Was zu einem Vorhaben gehört (`Reference` im Format der Roadmap), mit den deutschen Wörtern, die `--json` nennt:
+ * `ohne` nimmt einen Bereich davon aus.
  */
 export type Verweis =
   | { art: 'epic' | 'bereich' | 'ohne'; id: string }
   | { art: 'pr'; id: number }
   | { art: 'alle' | 'bugs' }
 
+/** Ein Vorhaben, wie `--json` es nennt; gelesen wird es mit `src/shared/roadmap/parser.ts`, demselben Code wie in der App. */
 export interface Vorhaben {
   titel: string
-  horizont: Horizont
+  /** Die Überschrift des Abschnitts, etwa „Jetzt“. */
+  horizont: string
   warum: string
   fertigWenn: string
   /** Der Tag der Entscheidung und das GitHub-Konto, das sie traf; leer heißt Vorschlag. */
   entschieden: string
+  /** Nur, wenn die Datei es nennt. */
+  wartetAuf?: string
+  /** Die Version, die es ausliefert; nur, wenn die Datei eine nennt. */
+  release?: string
   verweise: Verweis[]
 }
 
@@ -38,58 +52,54 @@ export interface Befund {
   text: string
 }
 
-function verweis(text: string): Verweis {
-  if (text === 'alle' || text === 'bugs') return { art: text }
-  const pr = /^#(\d+)$/.exec(text)
-  if (pr) return { art: 'pr', id: Number(pr[1]) }
-  const [, art, id] = /^(epic|ohne):(.+)$/.exec(text) ?? []
-  return art && id ? { art: art === 'epic' ? 'epic' : 'ohne', id } : { art: 'bereich', id: text }
-}
-
-/** `**Label:** Wert` bis zum Ende des Absatzes. */
-export function feld(block: string, label: string): string {
-  const treffer = new RegExp(
-    `^\\*\\*${label}:\\*\\*[ \\t]*([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\*\\*|$(?![\\s\\S]))`,
-    'm'
-  ).exec(block)
-  return (treffer?.[1] ?? '').replace(/\s+/g, ' ').trim()
-}
-
-function abschnitte(text: string, ebene: string): { titel: string; block: string }[] {
-  return text
-    .split(new RegExp(`^${ebene} +`, 'm'))
-    .slice(1)
-    .map((teil) => ({ titel: (teil.split('\n', 1)[0] ?? '').trim(), block: teil.slice(teil.indexOf('\n') + 1) }))
-}
-
-/** `2026-12-24 · Luis85`: Tag und GitHub-Konto. */
-function istEntscheidung(text: string): boolean {
-  const tag = /^(\d{4}-\d{2}-\d{2}) · [\w-]+$/.exec(text)?.[1]
-  return tag !== undefined && !Number.isNaN(Date.parse(tag))
-}
-
-function vorhabenAus(horizont: Horizont, { titel, block }: { titel: string; block: string }): Vorhaben {
-  return {
-    titel,
-    horizont,
-    warum: feld(block, 'Warum'),
-    fertigWenn: feld(block, 'Fertig, wenn'),
-    entschieden: feld(block, 'Entschieden'),
-    verweise: feld(block, 'Gehört dazu')
-      .split(',')
-      .map((teil) => teil.replace(/`/g, '').trim())
-      .filter(Boolean)
-      .map(verweis)
+function alsVerweis(reference: Reference): Verweis {
+  switch (reference.kind) {
+    case 'epic':
+      return { art: 'epic', id: reference.id }
+    case 'area':
+      return { art: 'bereich', id: reference.id }
+    case 'without':
+      return { art: 'ohne', id: reference.id }
+    case 'pull-request':
+      return { art: 'pr', id: reference.number }
+    case 'all':
+      return { art: 'alle' }
+    case 'bugs':
+      return { art: 'bugs' }
   }
 }
 
-/** Die Vorhaben der Roadmap in ihrer Reihenfolge. Ein unbekannter Abschnitt zählt nicht; das meldet `roadmapBefunde`. */
-export function leseRoadmap(markdown: string): Vorhaben[] {
-  return abschnitte(splitMarkdown(normalize(markdown)).body, '##').flatMap(({ titel, block }) => {
-    const horizont = HORIZONTE.find((name) => name === titel)
-    return horizont ? abschnitte(block, '###').map((teil) => vorhabenAus(horizont, teil)) : []
-  })
+/** Zurück zu den Verweisen, mit denen `src/shared/roadmap/progress.ts` zählt. */
+export function alsReference(verweis: Verweis): Reference {
+  switch (verweis.art) {
+    case 'epic':
+      return { kind: 'epic', id: verweis.id }
+    case 'bereich':
+      return { kind: 'area', id: verweis.id }
+    case 'ohne':
+      return { kind: 'without', id: verweis.id }
+    case 'pr':
+      return { kind: 'pull-request', number: verweis.id }
+    case 'alle':
+      return { kind: 'all' }
+    case 'bugs':
+      return { kind: 'bugs' }
+  }
 }
+
+const alsVorhaben = (undertaking: Undertaking): Vorhaben => ({
+  titel: undertaking.title,
+  horizont: HORIZON_HEADINGS[undertaking.horizon],
+  warum: undertaking.why,
+  fertigWenn: undertaking.doneWhen,
+  entschieden: undertaking.decided,
+  ...(undertaking.waitsFor && { wartetAuf: undertaking.waitsFor }),
+  ...(undertaking.release && { release: undertaking.release }),
+  verweise: undertaking.references.map(alsVerweis)
+})
+
+/** Die Vorhaben der Roadmap in ihrer Reihenfolge. Ein unbekannter Abschnitt zählt nicht; das meldet `roadmapBefunde`. */
+export const leseRoadmap = (markdown: string): Vorhaben[] => readRoadmap(markdown).undertakings.map(alsVorhaben)
 
 export function leseThema(datei: string, markdown: string): Thema {
   const { frontmatter } = splitMarkdown(normalize(markdown))
@@ -112,29 +122,25 @@ interface Bestand {
   gibtEs: (pfad: string) => boolean
 }
 
-function verweisFehler(v: Verweis, { epics, bereiche }: Bestand): string[] {
-  if (v.art === 'epic') return epics.has(v.id) ? [] : [`unbekanntes Epic ${v.id}`]
-  if (v.art === 'bereich' || v.art === 'ohne') return bereiche.has(v.id) ? [] : [`unbekannter Bereich ${v.id}`]
-  return []
+const FEHLER: Record<UndertakingProblem['kind'], (value: string) => string> = {
+  'title-missing': () => 'ohne Titel',
+  'why-missing': () => 'ohne „Warum“',
+  'done-when-missing': () => 'ohne „Fertig, wenn“',
+  'decision-unreadable': (value) => `„Entschieden“ braucht Tag und Konto wie „2026-12-24 · name“: ${value}`,
+  'epic-unknown': (value) => `unbekanntes Epic ${value}`,
+  'area-unknown': (value) => `unbekannter Bereich ${value}`,
+  'release-invalid': (value) => `„Release“ braucht eine Version wie „0.1.0“: ${value}`
 }
 
-function vorhabenFehler({ titel, warum, fertigWenn, entschieden, horizont, verweise }: Vorhaben, bestand: Bestand) {
-  const fehler: string[] = []
-  if (!warum) fehler.push('ohne „Warum“')
-  if (!fertigWenn && horizont !== 'Nicht') fehler.push('ohne „Fertig, wenn“')
-  if (entschieden && !istEntscheidung(entschieden))
-    fehler.push(`„Entschieden“ braucht Tag und Konto wie „2026-12-24 · name“: ${entschieden}`)
-  fehler.push(...verweise.flatMap((v) => verweisFehler(v, bestand)))
-  return fehler.map((text) => `${titel}: ${text}`)
-}
-
-export function roadmapBefunde(markdown: string, bestand: Bestand): Befund[] {
-  const datei = `${ORDNER}/roadmap.md`
-  const fremd = abschnitte(splitMarkdown(normalize(markdown)).body, '##')
-    .filter(({ titel }) => !HORIZONTE.some((name) => name === titel))
-    .map(({ titel }) => `unbekannter Abschnitt „${titel}“, erlaubt sind ${HORIZONTE.join(', ')}`)
-  const fehler = leseRoadmap(markdown).flatMap((vorhaben) => vorhabenFehler(vorhaben, bestand))
-  return [...fremd, ...fehler].map((text) => ({ datei, art: 'fehler', text }))
+export function roadmapBefunde(markdown: string, { epics, bereiche }: Bestand): Befund[] {
+  const { undertakings, unknownSections } = readRoadmap(markdown)
+  const fremd = unknownSections.map((titel) => `unbekannter Abschnitt „${titel}“, erlaubt sind ${HORIZONTE.join(', ')}`)
+  const fehler = undertakings.flatMap((undertaking) =>
+    undertakingProblems(undertaking, { epics, areas: bereiche }).map(
+      ({ kind, value = '' }) => `${undertaking.title}: ${FEHLER[kind](value)}`
+    )
+  )
+  return [...fremd, ...fehler].map((text) => ({ datei: `${ORDNER}/roadmap.md`, art: 'fehler', text }))
 }
 
 export function themaBefunde(thema: Thema, bestand: Bestand): Befund[] {
