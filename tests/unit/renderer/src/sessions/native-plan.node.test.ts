@@ -5,7 +5,7 @@ import { nativeEvent } from '@src/shared/sessions/native-session'
 import { savedDraft } from '@src/shared/sessions/native-draft'
 import { nativePlan } from '@src/shared/sessions/native-plan'
 import { newDraft, capture } from '@src/renderer/src/sessions/native-queue'
-import { planMonitor, editSteps, beginPlan, rejectPlan } from '@src/renderer/src/sessions/native-plan'
+import { planMonitor, editSteps, beginPlan, rejectPlan, setPlanStep } from '@src/renderer/src/sessions/native-plan'
 import { restoreDraft, snapshotDraft } from '@src/renderer/src/sessions/native-draft'
 const sessionId = '75cc9116-cc41-48df-a12e-8daf5cd164a1'
 const bound = { sessionId, runId: 'r' }
@@ -91,4 +91,73 @@ it('startet bei fehlender Bindung oder unzulässigen Rechten keine Umsetzung', (
   expect(plan.phase).toBe('drafting')
   rejectPlan(plan, 'c')
   expect(plan.phase).toBe('unconfirmed')
+})
+
+const confirmed = { ...turn(text('1. Ergebnis prüfen'), { kind: 'completed' }), prompt: initial.goal }
+const pending = { ...confirmed, events: [] }
+
+it('behält den noch offenen Plan auch bei einem nachgereichten älteren Verlauf ohne Startzeile', () => {
+  const { draft, plan, monitor } = setup()
+  monitor.reset([pending])
+  monitor.reset([])
+  expect(plan.phase).toBe('unconfirmed')
+  expect.soft(snapshotDraft(draft).plan).toMatchObject({ commandId: plan.commandId, phase: 'drafting' })
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'review', steps: [{ text: 'Ergebnis prüfen', done: false }] })
+})
+
+it('ordnet einen später bestätigten Start nur anhand des passenden Auftrags im Verlauf zu', () => {
+  const { plan, monitor } = setup()
+  monitor.reset([pending])
+  rejectPlan(plan, 'fremd')
+  for (const event of confirmed.events) monitor.append(event)
+  monitor.reset([pending, { ...confirmed, commandId: 'fremd' }])
+  expect(plan).toMatchObject({ phase: 'unconfirmed', steps: [] })
+
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'review', steps: [{ text: 'Ergebnis prüfen', done: false }] })
+})
+
+it.each([
+  { reason: 'fehlendem Auftrag', history: [] },
+  { reason: 'bereits vorhandener Antwort ohne Start', history: [{ ...confirmed, events: confirmed.events.slice(1) }] },
+  { reason: 'abweichendem Ziel', history: [{ ...pending, prompt: 'Anderes Ziel' }] }
+])('übernimmt bei $reason keinen späteren Start', ({ history }) => {
+  const { plan, monitor } = setup()
+  monitor.reset(history)
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'unconfirmed', steps: [] })
+})
+
+it('behält eine Änderung der Schritte auch nach einer verspäteten Planantwort', () => {
+  const { plan, monitor } = setup()
+  monitor.reset([pending])
+  setPlanStep(plan, 0, { text: 'Selbst prüfen', done: false })
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'unconfirmed', steps: [{ text: 'Selbst prüfen', done: false }] })
+})
+
+it('schreibt die verspätete Antwort weder in den entfernten noch in einen neuen Plan mit derselben Kennung', () => {
+  const { draft, plan, monitor } = setup()
+  monitor.reset([pending])
+  draft.plan = undefined
+  monitor.reset([confirmed])
+  expect(draft.plan).toBeUndefined()
+
+  draft.plan = { ...plan, steps: [] }
+  monitor.reset([confirmed])
+  expect(draft.plan).toMatchObject({ phase: 'unconfirmed', steps: [] })
+
+  draft.plan = plan
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'unconfirmed', steps: [] })
+})
+
+it('übernimmt nach einer Ablehnung auch einen nachträglich bestätigten Start nicht', () => {
+  const { draft, plan, monitor } = setup()
+  monitor.reset([pending])
+  rejectPlan(plan, plan.commandId)
+  expect(snapshotDraft(draft).plan?.phase).toBe('unconfirmed')
+  monitor.reset([confirmed])
+  expect(plan).toMatchObject({ phase: 'unconfirmed', steps: [] })
 })

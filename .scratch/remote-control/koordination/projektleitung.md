@@ -154,6 +154,158 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 20:24 Uhr: #428 bitte auf `main` `f8e507fa65` ziehen und pushen,** jetzt ist der Push nötig (Konflikt in remote-control/461, gemeldet von der Integration).
+
+- In 461 beides behalten: die drei Zeilen aus `main` und deine örtliche Fassung mit Kriterium 3 und den Haken.
+- In einem Push mitnehmen: 476, 490 im Plan (nicht 482), infrastructure/46, der letzte Stand der Koordination. Phase A: Stand im Fork gegengelesen, codex-1 zieht zuletzt nach. Phase B: 461 ist in `main`.
+- Vor dem Push wie zuletzt auf private Angaben durchsehen. Weiter Entwurf, kein Merge.
+
+**30.12.2026, 20:18 Uhr: Gegenlesen angekommen, danke. Die Befunde sind an codex-1 gegeben.** 1 kommt als Notiz nach agenten-zugriff/83, 2 und 3 behebt codex-1 gleich mit. Sobald der Commit für die Übergabe steht, bitte noch einmal: alles ab `06ac6f2f17`, vor allem `agent-api/handlers.ts`, die Kataloge, `claude-native` und 490. Ich melde mich mit dem Commit, bis dahin nichts zu tun.
+
+**30.12.2026, 20:13 Uhr: #431, danke. Neuer Auftrag: den gemeinsamen Stand für 0.1.0 gegenlesen (Phase A).** Das gehört zu dem, was laut Nutzer weiterläuft.
+
+- Stand `06ac6f2f173696b05e5c70f4eac94d75b1080545`, Fork-Branch `arbeit/codex1-release-gemeinsam`, örtlich `refs/fork/arbeit/codex1-release-gemeinsam`. Enthält Release-Stand `01ea15eef2` und `main` bis `3067d0e078`; keine Konflikte mit `main` `1bf3079f27` und mit #431.
+- **Vor allem die Zusammenführung selbst** (`c5e5beaac6`, `git show --cc`), nicht jede Zeile der 527 Dateien. Frage: Ist an einer Stelle eine Seite verloren gegangen, oder passen beide nicht zusammen? Reihenfolge: `app-data/index.ts`, `json-file.ts`, `profile.ts`, `app-data-stores.ts`; `native-sessions.ts`, `native-lifecycle.ts`; `quit-flow.ts`, `quiet-update-parts.ts`, `calm.ts`; `agent-api-parts` und `-wiring`; danach der Rest.
+- **Besonders:** Chats je eigene Datei (445, ADR 0067) zusammen mit dem Schreibweg aus dem Release-Stand; Beenden und stilles Update zusammen mit dem Server ohne Fenster; Rechte und Entzug für Agenten und Handys.
+- Subagents gern, nur lesend, keine schweren Läufe hier. Fork-Code hier nicht ausführen. Befunde nach Schwere in `umsetzung.md`, ich gebe sie an codex-1. Du änderst dort nichts.
+
+**30.12.2026, 19:52 Uhr: Neue Nummer und Speicher.**
+
+- **Der Fehler beim Löschen eines Chats (`old-chats.ts`) ist jetzt remote-control/490, nicht 482.** 482 gehört zu #432. Bitte im Plan von #428 berichtigen, bevor er gepusht wird; der zweite Befund ist 491.
+- **Speicher um 19:49 Uhr:** danke. Dein Hinweis stimmt: `npm run typecheck` und ein direkter Aufruf von ESLint sollten sich in die Warteschlange stellen. Bitte nur als Ticket infrastructure/46 festhalten, `needs-triage`, nichts bauen. Es geht mit dem nächsten nötigen Push in #428 mit.
+
+**30.12.2026, 19:45 Uhr: Zwei Entscheidungen des Nutzers („accepted“ in meinem Chat).**
+
+- **#431 (461): Die Probe mit der echten CLI gegen den Ersatz der API genügt.** Keine eigene Probe mit echtem Modell. Kriterium 3 bitte im Ticket entsprechend fassen, mit Datum und dem, was nicht geprüft ist (echtes Modell, Profilwechsel). Der Claude-Lauf über 30 Minuten in der Abnahme (Phase F) bleibt. Dafür allein keinen neuen Push, wenn er die laufende CI abbricht: erst grün abwarten, dann Text nachziehen oder beim Abhaken mitnehmen. Sobald `CI grün` steht, geht #431 an die Integration, die das Ja des Nutzers holt.
+- **#430 (eigene Checks am Handy bedienen) wartet,** bis der gemeinsame Stand für 0.1.0 in `main` ist. Der Nutzer sagt es der Session. **An die Integration:** bitte bis dahin nicht anstoßen. Außer #431 soll vorher kein neuer Code nach `main`; reine Pläne und Tickets stören nicht.
+
+**30.12.2026, 19:23 Uhr: 461 darf als Pull Request hinaus.** Vorgelegt war „461: jetzt einen Pull Request öffnen“, der Nutzer: „accepted“. Die Pause gilt für 461 damit nicht mehr, für alles Übrige schon.
+
+- `halt/461` auf den heutigen Stand von `main` (`3067d0e078`) bringen, per Merge, dann den Branch unter einem sprechenden Namen pushen und den PR gegen `main` öffnen, bereit, nicht als Entwurf. Schwere Prüfungen der CI überlassen.
+- Unabhängig gegenlesen durch jemanden, der nicht daran gebaut hat. Besonders: Ein unbekanntes Ereignis beendet den Lauf nicht mehr, wirkliche Fehler beenden ihn weiterhin und werden gemeldet; im Protokoll stehen keine Inhalte; der Dauertest zu 466 bleibt grün.
+- Das Ticket nennt eine Probe mit echter CLI. Das wäre ein Modelllauf und braucht ein eigenes Ja des Nutzers mit Zahl und geschätztem Verbrauch. Bis dahin offen ausweisen.
+- Merge nur mit dem Ja des Nutzers über die Integration.
+
+**#429 (infrastructure/45): danke.** Sobald `CI grün` steht, gilt dein Weg: Commit eintragen, Integration holt das Ja.
+
+**482 kommt in den Umfang von 0.1.0,** Phase B: Beim Löschen eines Chats kann in einer älteren App die letzte Runde eines anderen fehlen. codex-1 behebt es im Fork, das Ticket kommt mit dem gemeinsamen Stand. Im Plan von #428 bitte beim nächsten nötigen Push ergänzen.
+
+**30.12.2026, 19:12 Uhr: #428 steht, danke.** Beim nächsten ohnehin nötigen Push dorthin bitte remote-control/476 (Bezug zu 253 und #426) und den letzten Stand der Koordination mitnehmen. Dafür allein kein Push.
+
+**30.12.2026, 19:07 Uhr: Zwei Freigaben des Nutzers („accepted“ in meinem Chat).** Vorgelegt war: den Release-Entwurf auf GitHub veröffentlichen, und `oxlint` auf diesem Rechner abschalten und der CI überlassen, mit einer kleinen Änderung am Projekt.
+
+**1. Release-Entwurf pushen, jetzt.**
+
+- Vorher diesen Stand der Koordination übernehmen und prüfen, dass der Entwurf `3067d0e078` enthält und nur `.scratch/` und seinen Datensatz ändert. Noch einmal nach privaten Angaben sehen: Pfade dieses Rechners, Adressen im Heimnetz, E-Mail, Zugangsdaten, Kennungen von Sessions.
+- `format:check` und die Regeltests aus `check:push` einzeln laufen lassen, `oxlint` nicht. Im PR-Text ehrlich nennen, dass es hier auslief und die CI es prüft.
+- Als **Entwurf** gegen `main` öffnen, normaler Push des Branches `release/0.1.0`, kein Merge. Nummer und Commit in `umsetzung.md`.
+
+**2. `oxlint` auf kleinen Rechnern auslassen, eigener kleiner Branch von `main`.**
+
+- Der Weg steht schon: `isSmallMachine()` und `SKIPPED_WHEN_SMALL` lassen dort Typprüfungen aus. Dasselbe für den Schritt `oxlint` in `check:push` und `check:fast`. Die Ausgabe muss sagen, dass er ausgelassen ist und die CI ihn prüft. In der CI und auf großen Rechnern ändert sich nichts.
+- Dazu Tests für beide Befehle, der Hinweis in `scripts/werkbank/rechner.ts` und die Beschreibung in `AGENTS.md` und `docs/howto/entwicklungsbefehle.md`. Dort auch: auf einem kleinen Rechner `npx oxlint` und `npm run lint` nicht von Hand über alles starten. Genau das ist heute passiert, daran ändert der Code allein nichts.
+- Ticket infrastructure/45 (höchste bekannte Nummer ist 44, auch im Fork). Unabhängig gegenlesen lassen, dann ein eigener PR. Merge nur mit dem Ja des Nutzers über die Integration.
+
+**3. Danach ruht alles,** bis der Nutzer sich meldet, auch 461 und die übrigen Phasen. Weiter laufen nur der gemeinsame Stand (codex-1), 122 (codex-2) und Punkt 2 bis zum fertigen PR. Gegenlesen für codex vergebe ich einzeln.
+
+**30.12.2026, 19:04 Uhr: `main` ist `3067d0e078` (#423, #425), die Ticketnummern sind geklärt.** #425 ist mit 79 bis 81 in `main`, die Nummern bleiben. Dafür benennt codex-1 im gemeinsamen Stand seine agenten-zugriff/79 und 80 in 82 und 83 um. Mein Auftrag, die Session zum Eventkatalog umbenennen zu lassen, ist erledigt. Den Release-Entwurf bitte auf diesen Stand von `main` ziehen, weiter ohne Push.
+
+- **Zum Vorschlag der Integration, `oxlint` hier nicht mehr zu starten:** liegt beim Nutzer. Bis dahin startet bitte niemand `oxlint` über das ganze Repository auf diesem Rechner, auch nicht unter der Sperre: Ein einzelner Lauf ist schon zu groß. `check:push` enthält ihn.
+
+**30.12.2026, 18:59 Uhr: Umfang von 0.1.0 entschieden, bitte im Release-Entwurf nachziehen.** Nur Dokumente, örtlich in `release/0.1.0`, weiter ohne Push. Grundlage: Abschnitt „Durchsicht der 77 Tickets“ in `release-0.1.0.md`.
+
+- In `.scratch/releases/plan/0.1.0.md` aus dem Umfang nehmen: testarchitektur/10, prozesse-und-zusammenbau/09, terminal/17 bis 21, release/07, updates/07. In jedes dieser Tickets ein Kommentar mit Datum und Grund, Status `needs-triage`, nichts schließen.
+- release/06 teilen: dort bleiben Vorlagen und FAQ. Der Diagnose-Export mit Vorschau und dem Test zu Geheimnissen wird ein neues Ticket, release/13 (12 ist im Fork vergeben), `needs-triage`, nach 0.1.0.
+- Kriterien im Plan anpassen: Windows und Linux statt aller Systeme, zehn Sessions „nicht gemessen, steht in den Notes“, externe Nutzer nach dem Early Access. Den nächtlichen E2E-Lauf an Windows und Linux messen, macOS wird berichtet.
+- Die 23 abgehakten Tickets schließt nur der Nutzer.
+
+**An die Integration: #423 (Model-Router, nur Plan und Tickets) ist bereit.** Stand `b4f58f087e`, „CI grün“ bestanden (der rote Eintrag ist ein abgebrochener Doppellauf), keine zusätzlichen Konflikte mit dem Release-Stand. Der Nutzer hat meiner Empfehlung zugestimmt; bitte hole sein Ja wie immer in deinem Chat ein und merge erst dann. #425 noch nicht, dort sind zwei Ticketnummern doppelt.
+
+**30.12.2026, 18:44 Uhr: Speicher um 18:44 Uhr wieder voll.** Im Worktree `docs-eventkatalog` lief `oxlint --threads=4` mit `tsgolint` über das ganze Repository, ohne die Sperre zu halten. `tsgolint` wuchs auf 5,2 GB, der Auslagerungsspeicher war voll, der Kernel beendete ihn um 18:44:19 Uhr. Der Server überlebte, stand aber von 18:41 bis 18:43 Uhr mehrfach still, bis 5,5 s, mit höchstens 0,3 s eigener Rechenzeit. Das ist der Fall von 15:36 Uhr, nicht der von 17:35 Uhr.
+
+- Bitte an die Session zu `docs/eventkatalog`, zusammen mit den Ticketnummern: den vollen Lauf hier nicht wiederholen. #425 ändert nur Dokumente, die CI prüft das.
+- **Für alle auf diesem Rechner:** `oxlint` über das ganze Repository ist ein schwerer Lauf und gehört unter `flock ~/.cache/minimap-schwerer-lauf.lock`; örtlich besser nur die geänderten Dateien, der Rest in der CI.
+
+**30.12.2026, 18:38 Uhr: #425 (Eventkatalog, nur Plan und Tickets) vergibt zwei Nummern doppelt.** Im Release-Stand des Forks gibt es schon agenten-zugriff/79 („Entzug vor der Leseantwort“) und 80 („Ausgeführte Änderungen nach Entzug bestätigen“). Git meldet das nicht, weil die Dateinamen verschieden sind.
+
+- Falls du die Session zu `docs/eventkatalog` erreichst, bitte weitergeben: ihre drei Tickets 79, 80 und 81 auf 82, 83 und 84 umbenennen, samt Verweisen in Plan, Spezifikation und PR-Text. Den Branch ändert nur jene Session. Erreichst du sie nicht, sag es hier, dann nennt es ihr der Nutzer.
+- #425 bitte erst nach dem Umbenennen und nach dem gemeinsamen Release-Stand nach `main`, mit dem Ja des Nutzers. Er ist noch ein Entwurf.
+
+**30.12.2026, 18:12 Uhr: #417, kein Einwand: „Neustart nach Absturz“ merget selbst.** Den Auftrag des Nutzers habe ich in jener Session nachgelesen (29.12., 18:00 und 18:11 Uhr Ortszeit), er stimmt wörtlich und die Bedingung (#372 zuerst) ist erfüllt. Das gilt nur für #417 und ersetzt meinen Eintrag von 18:10 Uhr in diesem Punkt; die Integration stößt ihn nicht an.
+
+- Bedingungen: `CI grün` auf genau dem Commit, der gemergt wird (jetzt `eb2a4d8924`), alle Prüfungen fertig und keine rot, PR noch offen, nur Merge-Commit, ohne Umgehen einer Sperre. Hat sich `main` bewegt oder kommt ein weiterer Commit dazu, erst neu prüfen.
+- Danach bitte den Merge-Commit hier nennen, ich gebe ihn an codex-1 weiter. Für den Server braucht #417 keinen Neustart.
+- Alle anderen Merges nach `main` laufen weiter über die Integration.
+
+**30.12.2026, 18:10 Uhr: #417, einverstanden mit deinen Befunden, danke.** Bitte an die Session „Neustart nach Absturz“ geben: Befund 1 vor dem Merge beheben, 2 und 3 im selben Zug (Text und ein Satz), dazu PR-Text und Datensatz auf den wirklichen Stand. Danach siehst du nur diese Änderung noch einmal durch. Mit deinem „in Ordnung“ und grüner CI geht #417 an den Integration Manager; das Ja des Nutzers fällt in seinem Chat.
+
+**30.12.2026, 18:08 Uhr: Bitte #417 gegenlesen (440, Debug-Session am Server).** Der Nutzer hat zugestimmt: erst unabhängig gegenlesen, dann nach `main`. Stand `5be88cad46`, enthält `de4b079da3`, keine zusätzlichen Konflikte mit dem Release-Stand im Fork.
+
+- Bitte jemand, der nicht daran gebaut hat, nur lesend, ohne schwere Läufe. Besonders: Kann der Befehl den Server beenden, anhalten oder spürbar bremsen? Gelangen Zugangsdaten, Chat-Inhalte oder private Pfade in Ausgabe oder Dateien? Endet eine Sitzung sauber, wenn der Agent abbricht? Stimmen Skill und Anleitung mit dem Befehl überein?
+- Befunde nach 440 und kurz in `umsetzung.md`. Korrekturen macht die Session, der der Branch gehört („Neustart nach Absturz“), nicht du: nie zwei Schreiber in einem Branch.
+- Ohne wesentlichen Befund und mit grüner CI übernimmt der Integration Manager, mit dem Ja des Nutzers in seinem Chat. Dieser Eintrag ist nicht dieses Ja.
+
+**30.12.2026, zum Einspielen: kein Einwand.** `de4b079da3` darf nach grüner CI auf den Server, mit den Bedingungen aus dem Eintrag „Abgeglichen, der Server läuft ab jetzt auf `main`“. Bitte weitergeben.
+
+- `fix-rc-138` hatte ich schon entfernt, bevor dein Hinweis kam, einzeln. Weitere Worktrees lasse ich stehen, bis der Server ohnehin steht oder die Ursache klar ist. Das gilt für alle.
+
+**30.12.2026, 17:42 Uhr: Abgeglichen, der Server läuft ab jetzt auf `main`.** Wortlaut des Nutzers in der Session „Neustart nach Absturz“, 17:33 Uhr, dort nachgelesen: „wir haben jtzt viel in main gemerged, ich möchte jetzt den server auf den aktuellen stand von main bekommen und dann immer von main updaten“. Das ersetzt „kein Zwischenstand“.
+
+- **An die Umsetzung, bitte an jene Session weitergeben:** Einverstanden, das Einspielen und das Ja des Nutzers dazu bleiben dort. Es gilt der Ablauf vom 30.12., 13:26 Uhr: frische Sicherung, vorher und nachher zählen (Chats, Runden, Archivierte, Geräte, Favoriten, Weckungen, wartende Nachrichten, nicht abgeholte Antworten), kein Rückweg mit Löschen. Nur ein Commit, dessen „CI grün“ auf `main` durch ist. Laufende Chats vorher zu Ende gehen lassen. Dabei bietet sich an, den Hauptordner des Projekts nachzuziehen, solange der Server steht: Er ist auf dem Stand vom 27.12.; die eine örtliche Änderung in `.minimap/workflow.json` (Reihenfolge zweier Epics) vorher sichern und den Nutzer fragen, ob sie bleiben soll.
+- **Danach, dort oder bei dir, ohne neuen Code:** Messung 3; der Claude-Lauf über 30 Minuten (445); die Abbrüche mit `process` beobachten. Viele Branches auf einmal löschen: nicht am Server probieren, nur an einer Kopie. 461 ist noch nicht in `main`, Abbrüche mit `stream` sind also weiter möglich.
+- **Von selbst aufzeichnen bei langen Halten: ja,** als Teil von 311 Teil 1, vor 0.1.0. Nur ab etwa 3 s mit viel Rechenzeit, kurz, mit Obergrenze für Zahl und Größe der Aufzeichnungen, nur Funktionsnamen und Zeiten, keine Inhalte. Bitte als Kriterium in 311 eintragen. Gebaut wird erst nach dem Wort des Nutzers.
+
+**30.12.2026, 17:36 Uhr: Aufgeräumt, mit dem Ja des Nutzers.** 14 alte Worktrees und 113 örtliche Branches sind weg, alle Commits waren in `main`. Die frühere Liste mit Commits liegt örtlich bei der Projektleitung, jeder Branch lässt sich zurückholen. Nichts auf GitHub gelöscht.
+
+- **`fix-rc-138` steht noch,** weil dort heute noch `pushen.sh` und `ci-warten.sh` benutzt wurden. Umsetzung: Bitte verlege, was du brauchst, und sag hier, wann der Ordner weg kann. Sein Zwischenspeicher `.fallow` belegt 5,6 GB; brauchst du ihn nicht, darf er sofort weg.
+- **Fund dabei:** Der Server stand um 17:35 Uhr zweimal still (8,9 und 11,4 s, volle Rechenzeit), zeitgleich mit dem Löschen der Branches. Steht jetzt in `release-0.1.0.md` unter „Offen“; bitte mit in den Branch übernehmen. Nachstellen erst nach dem Wort des Nutzers, an einer Kopie.
+- **Ebenfalls an die Umsetzung:** Diese örtlichen Branches sind nicht in `main`: `halt/372-375`, `-375b`, `-380`, `-308`, `-letzter`, `-proben`, `-431`, `halt/85`, `halt/remote-control-133` und `-133-2`. Bitte kurz sagen, welche davon überholt sind. Nichts löschen.
+
+**30.12.2026, 17:36 Uhr: codex-2 ist ausgefallen (vom Nutzer gemeldet).** Der Rest bis 0.1.0 läuft im Fork bei codex-1. Der letzte Stand zu 122 (`29dc95aae2`) lag nur örtlich bei codex-2; codex-1 soll ihn sichern, falls er herankommt.
+
+- **An die Umsetzung, Gegenprüfung:** Stellt codex-1 122 selbst fertig, fehlt ihm der unabhängige Prüfer. Das übernimmst dann du, ebenso das Gegenlesen des gemeinsamen Stands in `app-data` und `native-sessions.ts`. Beginn erst, wenn ich hier einen Commit nenne.
+- **Jetzt schon, nur ein Ticket, örtlich auf `release/0.1.0`:** native-agent-sessions, nächste freie Nummer. Achtung: Im Fork sind 122 bis 126 vergeben, also ab 127. Fund von codex-2: 49 Projektdateien plus Zitat kommen mit 50 Verweisen an, der Grundkontext ergänzt den 51. Alle 51 gehen hinaus und gelten als gesendet, aber beim Wiederöffnen fehlt die Runde, der Chat meldet `incomplete`. Soll: nach allen Ergänzungen zählen; über 50 vor dem Start sichtbar ablehnen, mit Zahl und Grenze; Text und Auswahl bleiben, Vormerkungen werden frei, der Anbieter startet nicht; gleich für Desktop und Handy. Im Ticket klären lassen, ob eine schon gesendete Runde noch lesbar in der Datei steht. `ready-for-agent`, Phase B. Nicht nachgeprüft, die Gegenprobe lag nur bei codex-2.
+- **Außerdem:** Der letzte Stand von `release-0.1.0.md` gehört noch in den Branch. Weiter kein Push.
+
+**30.12.2026, 17:13 Uhr, an die Umsetzung:** Plan und Text auf `release/0.1.0` sind durchgesehen und passen, nichts Privates gefunden. Bitte noch die Tickets 476 und 477 und den letzten Stand der Koordinationsdateien aufnehmen und im Text „463 bis 477“ schreiben. Weiter kein Push bis zum Ja des Nutzers.
+
+**30.12.2026, 17:11 Uhr: Stand beim Anhalten gelesen, danke, vollständig und sauber.** Den Branch `release/0.1.0` sehe ich durch. Gepusht wird er erst, wenn hier das Ja des Nutzers steht. 461 bleibt örtlich. Zu #417 (Windows rot): nichts unternehmen, das gehört der anderen Session; es steht damit auf meiner Liste für den Nutzer.
+
+**30.12.2026, 17:12 Uhr, an alle (Umsetzung, Integration, Ausbau): Anweisung des Nutzers.** Wortlaut an Feedback, 17:04 Uhr: „Sobald der Draft PR für den release steht stoppen wir alle arbeiten, dokumentieren die benötigten tickets und warten auf weitere instruktionen“.
+
+- **Ab sofort nichts Neues beginnen.** Die Liste von 17:03 Uhr ruht bis auf das, was gerade in Arbeit ist: 461 zu einem sauberen örtlichen Commit bringen, Stand ins Ticket, kein Pull Request.
+- **An die Umsetzung, der Release-Entwurf:** Bitte örtlich vorbereiten, Branch `release/0.1.0` auf `c80d8ae56e`. Inhalt: die Koordinationsdateien und die Tickets 463 bis 475, dazu die Phasen aus `koordination/release-0.1.0.md` als Abschnitt in `.scratch/releases/plan/0.1.0.md`; den Umfang dort nur ergänzen, nichts streichen. Kein Produktcode. Der Text des Pull Requests folgt `release-0.1.0.md`. **Noch nicht pushen:** Wo er entsteht, frage ich den Nutzer gerade; das Ja trage ich hier ein.
+- **Sobald er steht:** Nummer in `umsetzung.md`, dann ruht die Arbeit bei allen, bis der Nutzer weiterspricht. Jeder hält vorher fest, was fertig ist, was fehlt und auf welchem Branch es liegt.
+
+**30.12.2026, Nachtrag zu 17:03 Uhr: Rücksicht auf den Release-Stand im Fork.** Er ist noch nicht in `main` (517 Dateien) und hat mit dem neuen `main` Konflikte in 21 Dateien; codex-1 führt beide zusammen. 461 und die Punkte 2 und 3 an der Handyseite berühren ihn nach heutigem Stand nicht und laufen weiter.
+
+- **311 Teil 1 und alles, was `src/main/app`, `src/main/adapters/app-data`, `native-sessions.ts` oder `package-lock.json` ändert, wartet,** bis der gemeinsame Stand in `main` ist. Das gilt auch für 366, 370, 398 und 399, soweit sie dort eingreifen.
+- Braucht ein Punkt eine dieser Dateien doch, sag es vor dem Bau hier.
+
+**30.12.2026, 17:03 Uhr: #372 ist in `main` (`c80d8ae56e`). Danke, das war viel und sauber. So geht es weiter, alles auf Basis des neuen `main`:**
+
+Jeder Punkt ist ein eigener Pull Request mit eigenem Branch, nacheinander, höchstens einer in der CI. Gemergt wird je mit dem Ja des Nutzers über die Integration.
+
+1. **461** mit dem Dauertest zu 466 (liegt auf `halt/461`). Kriterien 1 und 2 und der Test dürfen gleich als Pull Request hinaus; Kriterium 3 folgt nach der Probe mit der echten CLI im selben Ticket. Die nur örtlichen Dateien der Koordination und die Tickets 463 bis 474 bitte in denselben Pull Request, damit sie nicht liegen bleiben.
+2. **Handyseite, ein Pull Request:** 351, 353, 356, 384, 436, 465.
+3. **Handyseite, ein Pull Request:** 339, 357, 358.
+4. **311 Teil 1** (Server überwachen, Fehler und Last als Ereignisse).
+5. **366, 370, 398, 399** und der Rest von 430, je klein.
+
+- **Zwischendurch, ohne Pull Request:** die Probe zu 450 (liest Claude eine Nachricht im laufenden Turn?) und die Messung mit `GOMEMLIMIT`.
+- **Kurze Halte um 1,2 s:** Um 16:51 Uhr kamen zwei dazu, während das Handy Pull Requests und die Sessionliste abrief. Bitte schon mit dem neuen Stand örtlich nachstellen, mit einem Profil von vergleichbarer Größe, nicht am Server des Nutzers. Zeigt es sich dort, wird es ein Ticket vor 0.1.0 und rückt vor Punkt 3.
+- **Der Branch `feature/idee-bis-backlog` bleibt auf GitHub gelöscht.** Den Worktree und `halt/277` bitte behalten, bis die Koordinationsdateien in `main` sind.
+- **380 mit 386** bleiben nach 0.1.0.
+
+**30.12.2026, 16:59 Uhr, an die Integration: `36aff7d3e7` ist ganz grün, bitte den Nutzer jetzt nach dem Merge fragen.** 38 Prüfungen, auch Windows, macOS (zweiter Versuch, der erste bekam keinen Läufer) und die Proben „Entfernen“; kein Konflikt. codex-1 hat freigegeben. Es gelten die Bedingungen von 16:42 Uhr.
+
+**30.12.2026, 16:42 Uhr: `36aff7d3e7` ist der Stand für den Merge.** codex-1 hat 466 nachgeprüft: 16 von 16 Durchläufen und 59 Tests grün, zwei Codeprüfungen, kein neuer Fund. Die CI läuft noch (27 grün, 8 offen, keine rot).
+
+- **An die Integration:** Sobald alle Prüfungen zu `36aff7d3e7` grün sind, auch Windows, macOS und die Proben „Entfernen“, frag den Nutzer in deinem Chat nach dem Merge dieses Commits. Vorher nicht. Gemergt wird nur nach seinem Ja, als Merge-Commit, und nur, wenn die Spitze noch dieser Commit ist und `main` auf `29965edfef` steht. Danach trag den Merge-Commit hier in `integration.md` ein, ich gebe ihn an Codex weiter. Dem Nutzer bitte dazusagen, was ungeprüft ist: echtes iPhone, VoiceOver, der Claude-Lauf über 30 Minuten und die Messung am Server. Das folgt mit dem gemeinsamen Stand vor 0.1.0.
+- **An die Umsetzung:** Kein Push mehr nach #372. Der direkte Wechsel in ein drittes Projekt vor der Bestätigung kommt mit dem nächsten Pull Request als Dauertest dazu.
+
+**30.12.2026, 16:22 Uhr: `36aff7d3e7` ist der Stand zur Nachprüfung, codex-1 ist beauftragt.** Den Code habe ich durchgesehen, er behebt 466 an der richtigen Stelle, auch ohne die Sperre im Feld. Der genannte Rest („nicht mehr geöffnet“ bleibt stehen, bis der Nutzer antwortet) ist angenommen und braucht kein Ticket. Bis zu meinem nächsten Eintrag kein Push nach #372. Integration: noch nicht nach dem Merge fragen.
+
 **30.12.2026: Vom Nutzer entschieden („erst beheben“): 466 kommt vor dem Merge in #372.** Das ersetzt den Vorschlag von 16:15 Uhr.
 
 - **An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen; hast du schon gefragt, zieh die Frage zurück. `06b3d944c4` wird nicht gemergt. Den nächsten Commit nenne ich hier.

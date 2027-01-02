@@ -56,7 +56,7 @@ const joined = (sections: readonly Section[]): MenuItemConstructorOptions[] =>
 export function menuTemplate(
   host: PlatformId,
   actions: MenuActions,
-  { messages, language, recording, inEnvironment, packaged, autoSave, sidebarCollapsed, user = [] }: MenuState,
+  { messages, language, recording, inEnvironment, packaged, autoSave, updates, sidebarCollapsed, user = [] }: MenuState,
   pageOf: PageOf
 ): MenuItemConstructorOptions[] {
   const mac = host === 'darwin'
@@ -69,6 +69,9 @@ export function menuTemplate(
     'new-terminal': { registerAccelerator: false },
     // Die Tasten der Tabs ebenso, auch vor dem Terminal (app-rahmen/98, `frame/tab-keys.ts`).
     ...Object.fromEntries(TAB_KEY_COMMANDS.map((id) => [id, { registerAccelerator: false }])),
+    'check-updates': { enabled: !!updates },
+    'update-automatically': { type: 'checkbox', enabled: !!updates, checked: updates?.automatic ?? false },
+    'update-prereleases': { type: 'checkbox', enabled: !!updates, checked: updates?.prereleases ?? false },
     'auto-save': { type: 'checkbox', checked: autoSave },
     // Das Fenster entscheidet und meldet den Stand zurück; das Häkchen folgt ihm (`menu/menu.ts`).
     'sidebar-toggle': { type: 'checkbox', checked: !sidebarCollapsed },
@@ -141,7 +144,10 @@ export function menuTemplate(
     role: 'appMenu',
     label: 'Minimap',
     submenu: [
-      { role: 'about', label: m.app.about },
+      { ...item('about'), label: m.app.about },
+      item('check-updates'),
+      item('update-automatically'),
+      item('update-prereleases'),
       separator,
       { role: 'services', label: m.app.services },
       separator,

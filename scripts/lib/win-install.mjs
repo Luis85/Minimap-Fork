@@ -20,6 +20,20 @@ export function uninstallEntries(output) {
   return entries
 }
 
+// Auf einem frischen englischen Windows-Runner gibt es den Zweig oft noch nicht.
+// Eine verweigerte oder unvollständige Abfrage ist keine Freigabe zur Installation.
+export function queriedMinimap({ error, status, stdout, stderr }) {
+  if (error) throw error
+  if (
+    status === 1 &&
+    !stdout.trim() &&
+    stderr.trim() === 'ERROR: The system was unable to find the specified registry key or value.'
+  )
+    return undefined
+  if (status !== 0) throw new Error('Uninstall konnte nicht abgefragt werden.')
+  return minimapUninstall(uninstallEntries(stdout))
+}
+
 /** Der Eintrag von Minimap: electron-builder schreibt `<productName> <Version>` als Anzeigenamen. */
 export function minimapUninstall(entries) {
   return entries.find(({ values }) => /^Minimap( |$)/.test(values.DisplayName ?? ''))

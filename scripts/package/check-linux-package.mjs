@@ -11,6 +11,7 @@
 import { accessSync, constants, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { extractAppImage, isAppImage } from '../lib/appimage.mjs'
+import { updateFeedProblems } from '../lib/check-update-feed.mjs'
 import { fuseProblems } from '../lib/fuses.mjs'
 import {
   inboxPackageProblems,
@@ -38,6 +39,7 @@ const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const problems = inboxPackageProblems(resources, 'minimap-inbox')
 problems.push(...inboxPackageProblems(resources, 'minimap'))
 const wanted = manifest.dependencies['node-pty']
+problems.push(...updateFeedProblems(resources))
 const phonePage = phonePageProblem(resources)
 if (phonePage) problems.push(phonePage)
 const versionProblem = nodePtyVersionProblem(nodePty, wanted)

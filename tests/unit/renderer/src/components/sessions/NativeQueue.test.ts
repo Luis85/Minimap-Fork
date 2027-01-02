@@ -1,32 +1,14 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
+import { deferred } from '@tests/support/deferred'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
-import { conversation, type NativeDraft } from '@src/shared/contract/native'
+import type { NativeDraft } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
+import { first, running, sessionId } from './native-queue-world'
 
-const sessionId = '338c78d8-15cd-4ce0-95ad-c5cf05580c77'
-const config = { cwd: '/repo', model: 'test', profile: 'read-only', effort: null }
-function running(runId: string, sequence: number, commandId: string) {
-  return parse(conversation, {
-    snapshot: {
-      sessionId,
-      phase: 'active',
-      providerId: 'fake',
-      accountId: 'user',
-      threadId: 'thread',
-      sequence,
-      runId,
-      config,
-      pending: [],
-      lastRun: null
-    },
-    history: [{ commandId, prompt: 'Auftrag', events: [{ sessionId, kind: 'started', runId, sequence, config }] }]
-  })
-}
-const first = running('a', 1, 'start')
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
   mounted?.unmount()
@@ -113,6 +95,63 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
     options: { model: 'anderes' },
     queue: { items: [] }
   })
+})
+
+it('lässt den zweiten Folgeauftrag nach einem abgelaufenen Nachlesen und einer späten Startbestätigung pausiert', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const startReply = deferred<void>()
+  const snapshotReply = deferred<void>()
+  onTestFinished(async () => {
+    startReply.resolve()
+    snapshotReply.resolve()
+    await flushPromises()
+    vi.useRealTimers()
+  })
+
+  const { add, api, draft, emit, saveDraft, start, wrapper } = await setup()
+  start
+    .mockImplementationOnce(async ({ commandId }) => {
+      await startReply.promise
+      return { value: running('b', 3, commandId) }
+    })
+    .mockImplementationOnce(async ({ commandId }) => ({ value: running('c', 5, commandId) }))
+  saveDraft.mockResolvedValue({ reason: 'busy' })
+  api.native.snapshot.mockImplementation(async () => {
+    await snapshotReply.promise
+    return { value: first }
+  })
+
+  await add('Zuerst')
+  await add('Danach')
+  emit('completed')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ prompt: 'Zuerst', after: { runId: 'a', sequence: 2 } })
+  )
+  expect(saveDraft).not.toHaveBeenCalled()
+
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(10_000)
+  startReply.resolve()
+  await flushPromises()
+
+  emit('completed', { runId: 'b', sequence: 4 })
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Danach' }] })
+
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+  expect(wrapper.get<HTMLButtonElement>('.queue .next').element.disabled).toBe(false)
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start.mock.calls[1]?.[0]).toMatchObject({ prompt: 'Danach' })
+  expect(start.mock.calls[1]?.[0]).not.toHaveProperty('after')
+  expect(draft.queue.items).toEqual([])
 })
 
 it.each([

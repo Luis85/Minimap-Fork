@@ -52,8 +52,14 @@ function referenceIndex(items: Reference[], entry: Reference) {
   const key = referenceKey(entry)
   return items.findIndex((item) => referenceKey(item) === key)
 }
-export function addReference(items: Reference[], entry: Reference) {
-  if (referenceIndex(items, entry) >= 0) return true
+/** Bei erneuter Wahl hält eine eigene Objektidentität den Verweis nach der Bestätigung der alten Sendung im Entwurf. */
+export function addReference(items: Reference[], entry: Reference, selection?: 'reselect') {
+  const index = referenceIndex(items, entry)
+  const existing = items[index]
+  if (existing) {
+    if (selection === 'reselect') items[index] = { ...existing }
+    return true
+  }
   if (items.length >= maxDraftReferences) return false
   items.push(entry)
   return true

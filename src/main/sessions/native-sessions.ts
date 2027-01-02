@@ -24,7 +24,7 @@ import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
-import { nativeFolderWork } from './native-folder-work'
+import { nativeFolderWork, nativeStop } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
@@ -79,8 +79,9 @@ export function createNativeSessions(
   /** Nimmt schon aus dem Register genommene Chats auch aus dem Speicher, alle zusammen oder keinen. */
   function remove(items: readonly NativeConversation[]): NativeReply<true> {
     if (disposed) return { reason: 'storage' }
-    const threads = items.map(({ snapshot: { sessionId: id, providerId, threadId } }) => [id, { providerId, threadId }])
-    const ids = items.map(({ snapshot }) => snapshot.sessionId)
+    const gone = items.map(({ snapshot }) => snapshot)
+    const threads = gone.map(({ sessionId: id, providerId, threadId }) => [id, { providerId, threadId }] as const)
+    const ids = gone.map(({ sessionId }) => sessionId)
     const removed = store.remove(ids, Object.fromEntries(threads))
     if ('reason' in removed) return removed
     for (const { entry } of items) discard(entry)
@@ -340,9 +341,7 @@ export function createNativeSessions(
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
-  async function stop(root?: AbsolutePath) {
-    await Promise.allSettled(active(root).map((item) => item.stop()))
-  }
+  const stop = nativeStop(active)
   function shutdown() {
     return runningCount() ? stop().then(logs.flush) : logs.flush()
   }

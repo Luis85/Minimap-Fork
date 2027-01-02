@@ -4,7 +4,7 @@
  * zusammen dauerhaft oder gar nicht. Der Vorgang wird vor der Ausgangsrevision geprüft: Eine
  * Wiederholung nach verlorener Antwort liefert den aktuellen Stand und beim Ändern die damalige Revision.
  */
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
@@ -17,6 +17,7 @@ import {
 } from '../../../shared/work-contexts/entries'
 import { idSchema, revisionSchema } from '../../../shared/work-contexts/model'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
+import { digestOf, draftOperation } from './work-context-operation'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
 import { decisionsOf, markDecisions } from './work-context-resolve'
@@ -26,16 +27,6 @@ import { guardLifecycle } from './work-context-lifecycle'
 import { firstDraftReceipt, forgetDraftReceipt, matchesFirstDraft } from './work-context-draft-receipts'
 
 type Op<K> = Extract<WorkContextRequest, { op: K }>
-
-/** Der Inhalt eines Vorgangs ohne Zeitpunkt: Gleicher Inhalt ergibt dieselbe Prüfsumme. */
-function digestOf(request: Op<'create'> | Op<'update'>) {
-  // Die Prüfung des Empfängers gehört nicht zum Inhalt: Eine Wiederholung trägt einen neuen Zeitpunkt.
-  const { at: _at, operationId: _id, ...content } = request
-  if ('as' in content) delete content.as
-  // Auch der Sicherungsstand nicht: Zwischen Vorgang und Wiederholung sicherte das Fenster vielleicht noch einmal.
-  if ('draftSaved' in content) delete content.draftSaved
-  return createHash('sha256').update(JSON.stringify(content)).digest('hex')
-}
 
 const operationRow = v.object({ digest: v.string(), contextId: v.string(), revision: revisionSchema })
 /** Schon bekannt: der gespeicherte Vorgang oder `operation-reused`; sonst `undefined`. */
@@ -237,23 +228,8 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
 const revisionRow = v.object({ revision: v.number() })
 const ownerRow = v.object({ contextId: v.string(), saved: v.number() })
 
-/** Wie die Bestätigung am Port, einschließlich der damaligen Zeile. Die Vorgangs-ID allein genügt
- * nicht: Ein anderes Fenster kann denselben Entwurf inzwischen verändert haben. */
 function confirmedDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'save-draft'>) {
-  const { operationId, base, title, titleBase, changes } = draft
-  const previous = known(db, {
-    op: 'update',
-    projectId,
-    id,
-    at,
-    operationId,
-    base,
-    title: title?.trim(),
-    titleBase: title !== undefined && titleBase !== base ? titleBase : undefined,
-    changes,
-    provenance: { origin: 'user' },
-    draftId: draft.id
-  })
+  const previous = known(db, draftOperation(projectId, id, draft, at))
   return previous !== undefined && 'revision' in previous
 }
 

@@ -78,7 +78,9 @@ describe('Ordner kopieren', () => {
 
   it('behält Rechte und relative Verweise', async ({ skip }) => {
     skip(isWindows, 'nicht unter Windows: Verweise auf Dateien brauchen dort besondere Rechte')
-    await writeFile(at('quelle', 'lauf.sh'), '#!/bin/sh\n', { mode: 0o755 })
+    await writeFile(at('quelle', 'lauf.sh'), '#!/bin/sh\n')
+    // Nicht über `mode` beim Schreiben: Davon zieht das System die `umask` des Rechners ab.
+    await chmod(at('quelle', 'lauf.sh'), 0o755)
     await symlink('a.txt', at('quelle', 'relativ'))
     await chmod(at('quelle', 'tief'), 0o500)
     expect(await copyFolder(at('quelle'), at('kopie'), never())).toHaveProperty('stamp')
