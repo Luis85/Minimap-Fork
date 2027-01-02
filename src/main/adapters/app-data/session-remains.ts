@@ -64,6 +64,7 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     heldMessages: (key) => stores.heldMessages.save(key, []),
     chatLinks: (key) => stores.chatLinks.save(key, []),
     answerSenders: (key) => !writeFailure(data.setKey(APP_FILES.answerSenders, key, undefined)),
+    nativeDrafts: (key) => !writeFailure(data.setKey(APP_FILES.nativeDrafts, key, undefined)),
     studioTool: (key) => !writeFailure(data.setKey(APP_FILES.studioTool, key, undefined))
   }
   /**
@@ -126,7 +127,8 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     chatGroups: fromOld('chatGroups', 'sessions'),
     chatOrder: fromOld('chatOrder', 'order'),
     nativeOwnerOptions: fromOld('nativeOwnerOptions', 'sessions'),
-    nativeAllowedBy: fromOld('nativeAllowedBy', 'sessions')
+    nativeAllowedBy: fromOld('nativeAllowedBy', 'sessions'),
+    nativeCommandReceipts: fromOld('nativeCommandReceipts', 'sessions')
   }
   const byRow = (name: StoresWith<'rows'>): SessionRemains => ({ name, clear: rows[name] })
   return [
@@ -142,6 +144,7 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     byRow('chatGroups'),
     byRow('chatOrder'),
     { ...byRow('nativeOwnerOptions'), afterOld: true },
-    { ...byRow('nativeAllowedBy'), afterOld: true }
+    { ...byRow('nativeAllowedBy'), afterOld: true },
+    { ...byRow('nativeCommandReceipts'), afterOld: true }
   ]
 }

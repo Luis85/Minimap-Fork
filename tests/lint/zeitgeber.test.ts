@@ -10,6 +10,8 @@ import { sources } from './quellen'
 
 /** Datei → warum sie nach der Uhr sieht. */
 const TIMERS: Record<string, string> = {
+  'src/main/updates/index.ts':
+    'Prüfung alle sechs Stunden (Updates, Entscheidung 5). GitHub meldet neue Releases nicht von selbst.',
   'src/renderer/src/composables/use-turn-log.ts':
     'Nur auf der sichtbaren Harness-Seite: Werkzeugzeiten, Teilantworten und Terminalverlauf ohne Session-Übernahme lesen. Diese Zwischenstände meldet der Ereigniskatalog nicht.',
   'src/extension-host/run.ts':
@@ -56,7 +58,8 @@ const TIMERS: Record<string, string> = {
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',
-  'src/main/device-sessions/routines.ts': 'Der tägliche Zeitplan richtet sich nach der Ortszeit des Rechners.',
+  'src/main/device-sessions/routines.ts':
+    'Der Tagesplan folgt der Ortszeit. Laufende Routinen prüfen jede Sekunde die Rechte, weil externe Profiländerungen kein Ereignis auslösen. Mit dem letzten Lauf endet diese Prüfung.',
   'src/main/device-sessions/wakes.ts':
     'Verknüpfungen eines Chats mit Abo (239): Was jemand am Rechner verknüpft, meldet kein Ereignis.',
   'src/main/sessions/native-automations.ts': 'Zeitpläne der Automationen nativer Sessions.',

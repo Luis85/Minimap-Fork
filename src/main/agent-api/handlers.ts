@@ -50,6 +50,7 @@ import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import { fileReadHandlers, type FileReadHandlerParts } from './files/read-handlers'
 import { fileWatchHandlers, type FileWatchHandlerParts } from './files/watch-handlers'
 import { eventHandlers, type EventHandlerParts } from './events/handlers'
+import { feedbackHandlers, type FeedbackHandlerParts } from './feedback/handlers'
 import type { OperationHandlers } from './gate'
 import { ownChatHandlers, type OwnChatHandlerParts } from './own-chat/handlers'
 import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
@@ -92,6 +93,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   FileReadHandlerParts &
   FileWatchHandlerParts &
   EventHandlerParts &
+  FeedbackHandlerParts &
   ProjectKitHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
@@ -162,6 +164,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowSkillHandlers(parts),
       ...accessHandlers(parts),
       ...deviceHandlers(parts),
+      ...feedbackHandlers(parts),
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),

@@ -8,6 +8,8 @@ export const nativeQueue = {
   remove: 'Entfernen',
   edit: 'Nachricht bearbeiten',
   apply: 'Übernehmen',
+  different: 'Im Verlauf steht ein anderer Text. Du kannst diese Fassung in die pausierte Warteschlange übernehmen.',
+  discard: 'Verwerfen',
   next: 'Nächste senden',
   retry: 'Als neuen Auftrag senden',
   failed: 'Start nicht bestätigt. Prüfe vor dem erneuten Senden den Verlauf.',
@@ -23,6 +25,16 @@ export const nativeQueue = {
   choose: 'Wähle die passenden Rechte oder übernimm die Nachricht als Entwurf mit Leserechten.',
   clear: 'Leere zuerst den aktuellen Entwurf.',
   conflict: 'Es gibt zwei Entwürfe. Welchen möchtest du behalten?',
+  changed: (name: string, other: string) =>
+    `„${name}“ und die gespeicherte Fassung „${other}“ unterscheiden sich. Gleiche den Auftrag an oder entferne die lokale Fassung und wähle erneut.`,
+  removed: (name: string) =>
+    `„${name}“ wurde anderswo entfernt. Kopiere den geänderten Text, entferne den Auftrag hier und wähle erneut.`,
+  edited: (name: string) =>
+    `Die frühere Fassung von „${name}“ steht im Verlauf. Die Änderung bleibt als neuer Auftrag pausiert.`,
+  kept: (name: string) =>
+    `Der hier entfernte Auftrag „${name}“ wurde anderswo geändert. Er bleibt bei beiden Wahlen erhalten. Du kannst ihn danach entfernen.`,
+  excess: (name: string, count: number) =>
+    `Zusammen sind es ${count === 1 ? '1 Auftrag' : count + ' Aufträge'} zu viel. Entferne hier überzählige Aufträge wie „${name}“ und wähle erneut.`,
   stored: 'Gespeicherten Entwurf',
   local: 'Aktuellen Entwurf',
   unsaved: 'Entwurf nicht lokal gespeichert. Prüfe Änderungen in einem anderen Fenster.',

@@ -120,7 +120,7 @@ Fehlt das Sub-Agenten-Werkzeug oder fehlt ein belastbarer Nachweis der Grenzen, 
 
 ## Arbeit im Work Backlog
 
-Der Projektchat bleibt die gemeinsame Anlaufstelle. Du kannst einen Auftrag an die [Work Backlog Factory](../../../delivery-system/spec.md) richten. Deren Orchestrator führt den Faden zum Ticket und wählt den nächsten ausführbaren Schritt. Bei einer Rückfrage kann der Projektchat dieselbe offene Frage zeigen. Du musst dafür keinen zweiten Auftrag formulieren.
+Der Projektchat bleibt die gemeinsame Anlaufstelle. Du kannst einen Auftrag an die [Work Backlog Factory](../../../delivery-system/spec.md#work-backlog-factory) richten. Deren Orchestrator führt den Faden zum Ticket und wählt den nächsten ausführbaren Schritt. Bei einer Rückfrage kann der Projektchat dieselbe offene Frage zeigen. Du musst dafür keinen zweiten Auftrag formulieren.
 
 Lokal teilen sich Umsetzung und Prüfung im [CSV-Beispiel](../../../delivery-system/specs/work-backlog-factory-ablauf.md#was-im-ticket-steht) einen Platz und laufen in getrennten Chats. Im Verbund übernimmt eine Subfactory den Auftrag. Die Main-Factory führt das Backlog ohne eigene Worker. Für den Projektchat gelten [dieselben Übergaben](../../../delivery-system/specs/work-backlog-factory-uebergaben.md).
 

@@ -15,9 +15,18 @@ export function createDraftRows({ inOrder, asSame, isUpTo, isFrom }: ReturnType<
    */
   const known = new Map<string, { saved: number; draft: LocalDraft }>()
 
+  // Der Nachweis gehört zur gelesenen Fassung. Niemals mit einer neuen Eingabe wieder speichern.
+  const titleAt = new WeakMap<WorkContextDraftState | LocalDraft, number>()
+  function read({ confirmedTitleAt, ...draft }: WorkContextDraftState) {
+    if (confirmedTitleAt !== undefined) titleAt.set(draft, confirmedTitleAt)
+    return draft
+  }
+
   /** Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. */
   function opened(stored: WorkContextDraftState): LocalDraft {
     const draft = inOrder(localDraftOf(stored))
+    const revision = titleAt.get(stored)
+    if (revision !== undefined) titleAt.set(draft, revision)
     const own = known.get(stored.id)
     if (own?.saved === stored.saved) asSame(draft, own.draft)
     known.set(stored.id, { saved: stored.saved, draft })
@@ -53,5 +62,21 @@ export function createDraftRows({ inOrder, asSame, isUpTo, isFrom }: ReturnType<
     }
   }
 
-  return { opened, saved, update, get: (id: string) => known.get(id), forget: (id: string) => known.delete(id) }
+  /** Erst eine weitere Eingabe beginnt einen neuen Vorgang. Der alte Titel ist keine neue Umbenennung. */
+  function edited(draft: LocalDraft): LocalDraft {
+    const revision = titleAt.get(draft)
+    if (revision === undefined) return draft
+    const { title: _confirmed, ...rest } = draft
+    return { ...rest, titleBase: revision, operationId: crypto.randomUUID() }
+  }
+
+  return {
+    read,
+    edited,
+    opened,
+    saved,
+    update,
+    get: (id: string) => known.get(id),
+    forget: (id: string) => known.delete(id)
+  }
 }

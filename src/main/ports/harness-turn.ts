@@ -3,7 +3,7 @@ import { turnEventSchema } from '../../shared/agent-provider'
 import type { AbsolutePath } from '../../shared/brands'
 import type { TurnInput, TurnEvent } from '../../shared/agent-provider'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
-import type { AgentTurns } from './agent-provider'
+import type { AgentTurns, TurnGuard } from './agent-provider'
 
 export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought' | 'routine'
 export type BeginTurn = (
@@ -49,9 +49,10 @@ export function harnessTurn(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
-  binding?: { begin: BeginTurn; provider: string; source: TurnSource; environment?: AbsolutePath | undefined }
+  binding?: { begin: BeginTurn; provider: string; source: TurnSource; environment?: AbsolutePath | undefined },
+  mayStart?: TurnGuard
 ): AsyncIterable<TurnEvent> {
-  if (!binding) return turns.startTurn(input, signal)
+  if (!binding) return turns.startTurn(input, signal, mayStart)
   return tracked(binding)
 
   async function* tracked({
@@ -68,7 +69,7 @@ export function harnessTurn(
     let bound = false
     let reason: SessionEndReason = 'connection-lost'
     try {
-      for await (const event of turns.startTurn(input, signal)) {
+      for await (const event of turns.startTurn(input, signal, mayStart)) {
         if (reason !== 'failed') {
           reason = signal.aborted ? 'stopped' : resultOf(event, input.session, source, bound)
         }

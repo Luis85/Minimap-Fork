@@ -6,7 +6,7 @@
 
 **Blocked by:** 19
 
-**Status:** ready-for-human — Luis entscheidet
+**Status:** needs-triage
 
 ## Fragen
 
@@ -22,3 +22,4 @@
 ## Comments
 
 - 2026-12-12, Welle 0. Bis zur belastbaren Messung aus terminal/19 und der Entscheidung des Nutzers gelten die bisherigen Ziele. Keine zusätzliche Bremse ohne Messnachweis.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Die Messung mit zehn Sessions braucht einen Windows-Rechner mit mindestens 16 GB. Die Notes nennen sie als nicht gemessen. Status bisher: „ready-for-human — Luis entscheidet“.

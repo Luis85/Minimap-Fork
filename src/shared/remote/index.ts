@@ -112,8 +112,8 @@ export const remoteItems = {
   pageTicket: '/page-ticket/',
   /** Ein gesendetes Bild, wie `imagePath` es schreibt (`./images`). */
   image: '/image/',
-  /** Womit ein Chat verknüpft ist, zum Lesen, wie `linkedPath` es schreibt (`./about`). */
-  linked: '/linked/',
+  /** Ein verknüpftes Ziel zum Lesen und die Ziele der Sessions eines Agenten, wie `./about` sie schreibt. */
+  ...{ linked: '/linked/', agentLinks: '/agent-links/' },
   /** Einträge aus Minimap suchen, wie `findPath` es schreibt (`./mentions`). */
   find: '/find/'
 } as const
@@ -253,6 +253,7 @@ const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
 const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages', 'links'])
 export const remoteRow = v.object({
+  unclear: v.optional(v.literal(true)),
   id: v.string(),
   title: v.string(),
   project: v.string(),
@@ -261,12 +262,7 @@ export const remoteRow = v.object({
   kind: v.picklist(['native', 'terminal']),
   ...sessionState,
   /** Aus ihr entsteht ein Draft-PR (remote-control/20); `question`: was als Nächstes zu klären ist, `complete`: nichts mehr. */
-  idea: v.optional(
-    v.object({
-      question: v.optional(v.string()),
-      complete: v.optional(v.literal(true))
-    })
-  ),
+  idea: v.optional(v.object({ question: v.optional(v.string()), complete: v.optional(v.literal(true)) })),
   /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
   /** So viele Nachrichten vom Handy warten noch; bei `needs-you` hängen sie fest (remote-control/245). */

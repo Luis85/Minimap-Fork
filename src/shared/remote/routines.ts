@@ -33,11 +33,27 @@ const routineRun = v.object({
   capabilityProfile: routineConfig.entries.capabilityProfile,
   ended: v.optional(v.number()),
   source: v.picklist(routineTriggers),
-  status: v.picklist(['running', 'done', 'failed', 'interrupted', 'blocked', 'storage', 'start-storage']),
+  status: v.picklist([
+    'running',
+    'done',
+    'failed',
+    'interrupted',
+    'blocked',
+    'folder-busy',
+    'storage',
+    'start-storage'
+  ]),
   result: v.optional(v.pipe(v.string(), v.maxLength(16000)))
 })
 export type RoutineRun = v.InferOutput<typeof routineRun>
-export const routineRow = v.object({ id: uuid, revision: v.number(), config: routineConfig, runs: v.array(routineRun) })
+export const routineRow = v.object({
+  id: uuid,
+  revision: v.number(),
+  config: routineConfig,
+  runs: v.array(routineRun),
+  needsBinding: v.optional(v.boolean()),
+  suppressedAt: v.optional(v.number())
+})
 export type RoutineRow = v.InferOutput<typeof routineRow>
 const target = { id: uuid, revision: v.number() }
 const routineAction = v.variant('kind', [
@@ -50,6 +66,6 @@ export const routineOrder = v.strictObject({ project: uuid, request: v.optional(
 export type RoutineOrder = v.InferOutput<typeof routineOrder>
 export const routineReply = v.union([
   v.object({ rows: v.array(routineRow), providers: v.optional(v.array(provider)) }),
-  v.object({ reason: v.picklist(['unavailable', 'model', 'conflict', 'invalid', 'storage', 'limit']) })
+  v.object({ reason: v.picklist(['unavailable', 'model', 'rebind', 'conflict', 'invalid', 'storage', 'limit']) })
 ])
 export type RoutineReply = v.InferOutput<typeof routineReply>

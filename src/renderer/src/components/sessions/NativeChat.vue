@@ -141,6 +141,7 @@ useEndSeen(
 )
 
 function quote(text: string) {
+  chat.edited('quote')
   draft.quote = text
   field.value?.focus()
 }
@@ -239,6 +240,7 @@ function quote(text: string) {
       <footer>
         <div class="column">
           <NativeChatNotices
+            :resend="chat.resend.value"
             :session-id="sessionId"
             :reading="reading"
             :observing="observing"
@@ -279,6 +281,7 @@ function quote(text: string) {
               :grants="grants"
               :tokens="usage"
               :dropped-path="drag.marks.droppedPath"
+              @edit-text="chat.edited('text')"
               @submit="submit"
               @interrupt="interrupt"
               @context="showContext"

@@ -1,6 +1,6 @@
 # Work Backlog Factory
 
-[Überblick über die Entwürfe](../spec.md) · [Einrichtung](work-backlog-factory-konfiguration.md) · [Beispiel](work-backlog-factory-ablauf.md) · [Software-Design](work-backlog-factory-architektur.md)
+[Überblick über die Entwürfe](../spec.md#work-backlog-factory) · [Einrichtung](work-backlog-factory-konfiguration.md) · [Beispiel](work-backlog-factory-ablauf.md) · [Software-Design](work-backlog-factory-architektur.md)
 
 **Du priorisierst Epics und Features. Die Factory macht aus einem klaren Wunsch ein Ticket mit lokalem Draft-PR und führt es Schritt für Schritt bis zu deiner Abnahme.**
 

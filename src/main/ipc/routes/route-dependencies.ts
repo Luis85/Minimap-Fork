@@ -176,6 +176,7 @@ export interface RouteDependencies
   automaticReview?: ReviewSources['automaticReview']
   /** Die Rückfragen mit ihrem Zustand (architecture/94). */
   leave: Leave
+  feedback: Pick<import('../../agent-api').FeedbackService, 'beginInput' | 'forget'>
   quit: Quit
   registry: WindowRegistry
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
@@ -186,6 +187,7 @@ export interface RouteDependencies
   environmentFile: EnvironmentFile
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
+  updates: import('./updates').UpdateActions
   /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
   previewFields: PreviewFields
   images: ImageResources

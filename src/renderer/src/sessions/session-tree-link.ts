@@ -3,10 +3,10 @@
  * Session sich ziehen lässt und welche Zeile sie aufnimmt. Jede oberste
  * Session (nicht die Nachkommen unter ihrer startenden Session) lässt sich
  * auf die Überschrift eines Features oder die Zeile eines Tickets ziehen und
- * hängt danach dort, auch wenn sie vorher woanders hing; auf „Ohne Ticket“
- * gezogen ist sie nicht mehr verknüpft.
+ * hängt danach dort statt an der Zeile, unter der sie stand; auf „Ohne Ticket“
+ * gezogen ist sie nur von dieser gelöst (remote-control/536).
  */
-import type { TreeNode, TreeRow, TreeSession } from './session-tree'
+import { HOSTED_KEY, LOOSE_KEY, type TreeNode, type TreeRow, type TreeSession } from './session-tree'
 
 /** Wohin eine gezogene Session kommt; `none`: Verknüpfung lösen. */
 type LinkTarget = { kind: 'ticket'; path: string } | { kind: 'feature'; id: string } | { kind: 'none' }
@@ -15,6 +15,15 @@ type LinkTarget = { kind: 'ticket'; path: string } | { kind: 'feature'; id: stri
 export function linkableRow(row: Pick<TreeRow, 'node' | 'parentKey'>): boolean {
   const parent = row.parentKey
   return row.node.kind === 'session' && !!parent && !parent.startsWith('s:') && !parent.startsWith('fold:s:')
+}
+
+/** Wo die Session dieser Zeile steht; `undefined` unter „Ohne Ticket“ und „In anderer App“. */
+export function linkSourceOf({
+  parentKey = ''
+}: Pick<TreeRow, 'parentKey'>): { path: string } | { feature: string } | undefined {
+  const key = parentKey.replace(/^fold:/, '')
+  if (key.startsWith('t:')) return { path: key.slice(2) }
+  return key.startsWith('f:') && key !== LOOSE_KEY && key !== HOSTED_KEY ? { feature: key.slice(2) } : undefined
 }
 
 /** Nimmt diese Zeile eine gezogene Session auf, und wohin kommt sie dann? */

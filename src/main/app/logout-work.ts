@@ -31,9 +31,10 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     refresh,
     reason(): CoreHeldReason | undefined {
       const definite = held.now()
-      if (definite) return definite
+      if (definite && definite !== 'not-checked') return definite
       if (!result || result.key !== scope() || performance.now() - result.at > 2500) return 'not-checked'
-      return result.reason
+      // Ein frischer Grund bleibt aussagekräftig. Eine frühere Freigabe überstimmt dagegen keine ungeprüfte Eingabe.
+      return result.reason ?? definite
     },
     dispose() {
       disposed = true

@@ -4,6 +4,7 @@
 // node scripts/package/check-mac-package.mjs [Pfad zu Minimap.app]
 import { accessSync, constants, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { updateFeedProblems } from '../lib/check-update-feed.mjs'
 import { fuseProblems } from '../lib/fuses.mjs'
 import {
   inboxPackageProblems,
@@ -45,6 +46,7 @@ if (existsSync(program)) problems.push(...fuseProblems(program))
 requireFile(join(resources, 'app.asar'))
 for (const name of ['THIRD-PARTY-LICENSES.txt', 'CascadiaMono-OFL.txt']) requireFile(join(resources, 'licenses', name))
 
+problems.push(...updateFeedProblems(resources))
 const phonePage = phonePageProblem(resources)
 if (phonePage) problems.push(phonePage)
 const versionProblem = nodePtyVersionProblem(nodePty, wanted)

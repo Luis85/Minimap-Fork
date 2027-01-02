@@ -18,12 +18,22 @@ import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
 
+function unclearFirst({ history, snapshot }: Conversation) {
+  if (history.length !== 1 || snapshot.phase !== 'ended') return
+  const [first] = history
+  // Nach einem bestätigten Start wird die Session fortgesetzt, ohne den Auftrag zu wiederholen.
+  if (snapshot.lastRun) return
+  const event = first?.events[0]
+  return event?.kind === 'connection-lost' && event.sequence === snapshot.sequence ? first : undefined
+}
+
 export function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void, pane?: PaneId) {
-  const persisted = useNativeDraft(sessionId, pane)
   const stream = useNativeStream()
   const store = useNativeChatStore()
   const plans = planMonitor(store.draftFor(sessionId))
+  const persisted = useNativeDraft(sessionId, pane, plans.reset)
   const snapshot = shallowRef<NativeSnapshot>()
+  const unconfirmed = shallowRef<Conversation['history'][number]>()
   const disconnected = ref(false)
   const observing = ref(false)
   // Nur aus dem Hauptprozess und den bestätigten Ereignissen, nie aus dem gespeicherten Verlauf (G15).
@@ -38,7 +48,11 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
   function reset(value: Conversation) {
     if (disposed || value.snapshot.sessionId !== sessionId || value.snapshot.sequence < (snapshot.value?.sequence ?? 0))
       return
-    if (!observing.value) plans.reset(value.history)
+    if (!observing.value) {
+      persisted.remember(value)
+      plans.reset(value.history)
+    }
+    unconfirmed.value = unclearFirst(value)
     stream.reset(value.history)
     usage.value = lastTokens(value.history)
     snapshot.value = value.snapshot
@@ -52,11 +66,15 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (event.kind === 'started') return false
     const next = applyNativeEvent(state, event)
     if ('reason' in next) return false
-    if (!observing.value) plans.append(event)
+    if (!observing.value) {
+      persisted.append(event)
+      plans.append(event)
+    }
     grants.value = nextGrants(grants.value, state, event)
     if (event.kind === 'usage') usage.value = tokensOf(event)
     stream.append(event)
     snapshot.value = next
+    if (event.kind === 'connection-lost') void sync()
     return true
   }
   async function replay(after: number) {
@@ -71,7 +89,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if ('reason' in result || disposed) return false
     observing.value = !!result.value.observing
     grants.value = result.value.grants ?? []
-    if (!observing.value) persisted.restore(result.value.draft, result.value.history)
+    if (!observing.value) persisted.restore(result.value.draft, result.value)
     reset(result.value)
     return true
   }
@@ -146,5 +164,5 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     store.unsubscribe(sessionId)
   })
   void sync()
-  return { ...stream, usage, snapshot, reset, disconnected, sync, persisted, observing, grants }
+  return { ...stream, unconfirmed, usage, snapshot, reset, disconnected, sync, persisted, observing, grants }
 }

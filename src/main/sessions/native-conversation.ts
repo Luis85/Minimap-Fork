@@ -7,7 +7,7 @@ import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
 import { nativeReads } from './native-reads'
-import { steerTurn, interruptRun } from './native-commands'
+import { commandStartGuard, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -295,6 +295,7 @@ export function createNativeConversation(
     save,
     lost,
     persist,
+    markFirst: service?.commands.markFirst,
     blocked: () => closing || changes.modifying,
     attached: () => attached && !closing,
     starting: (value) => {
@@ -394,6 +395,7 @@ export function createNativeConversation(
     gitStatus: changes.gitStatus,
     gitAction: observeGitActions(changes.gitAction, entry, observe),
     ...reads,
+    prepareStart: commandStartGuard(),
     start,
     resume,
     acceptLogin: () => acceptChangedLogin(login),

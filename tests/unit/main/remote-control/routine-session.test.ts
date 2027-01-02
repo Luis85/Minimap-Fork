@@ -25,7 +25,7 @@ async function connected() {
     undefined,
     beginTurn(book)
   )
-  const { service, ticket, latest, publish } = await setup(config, {
+  const { service, ticket, latest, publish, target, withoutLastFinished } = await setup(config, {
     turnsFor: (id) => ({
       current: () => true,
       turns: policy.turns(
@@ -41,7 +41,7 @@ async function connected() {
       )
     })
   })
-  return { file, book, service, ticket, latest, publish }
+  return { file, book, service, ticket, latest, publish, target, withoutLastFinished }
 }
 it('verbindet Ereignis, Protokoll und Agentensession über dieselbe Laufkennung', async () => {
   const { book, service, ticket, latest, publish } = await connected()
@@ -61,15 +61,41 @@ it('verbindet Ereignis, Protokoll und Agentensession über dieselbe Laufkennung'
 
 it('meldet einen fehlgeschlagenen Start im Protokoll und erlaubt die Wiederholung', async () => {
   const { file, book, service, ticket, latest, publish } = await connected()
-  vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
-  ticket(root)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(await latest()).toMatchObject({ status: 'start-storage' })
+  for (let attempt = 0; attempt < 10; attempt++) {
+    vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
+    ticket(root)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await latest()).toMatchObject({ status: 'start-storage' })
+  }
   expect(publish).not.toHaveBeenCalled()
   expect(book.read.snapshot().records).toHaveLength(0)
   ticket(root)
   await vi.advanceTimersByTimeAsync(1)
   expect(await latest()).toMatchObject({ status: 'done' })
+  service.dispose()
+  book.dispose()
+})
+
+it.each(['alt', 'neu'])('behält nach fehlenden Startbelegen den Ereignisabstand (Profil %s)', async (profile) => {
+  const { file, book, service, ticket, latest, publish, target, withoutLastFinished } = await connected()
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect((await latest())?.status).toBe('done')
+  if (profile === 'alt') withoutLastFinished()
+  // Auch wenn das Protokoll den erfolgreichen Lauf bereits verdrängt hat.
+  for (let attempt = 0; attempt < 10; attempt++) {
+    vi.spyOn(file, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
+    await service.order(root, { kind: 'run', ...target })
+    await vi.advanceTimersByTimeAsync(1)
+    expect((await latest())?.status).toBe('start-storage')
+  }
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(publish).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(60000)
+  ticket(root)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(publish).toHaveBeenCalledTimes(2)
   service.dispose()
   book.dispose()
 })

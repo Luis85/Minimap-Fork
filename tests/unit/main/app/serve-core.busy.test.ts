@@ -440,3 +440,16 @@ describe('bricht Electron das Ende ab, gilt danach alles wie vorher (KERN33-5)',
     expect(end).toHaveBeenCalledOnce()
   })
 })
+
+it('prüft nach Terminalende auch eine bisher ungeprüfte Eingabe im Tray', async () => {
+  const { on, end, state, by } = core()
+  state.held = 'not-checked'
+  by.mockImplementationOnce(async () => {
+    state.held = undefined
+    return undefined
+  })
+  on.end()
+  await flush()
+  expect(by).toHaveBeenCalledWith({ fresh: false })
+  expect(end).toHaveBeenCalledOnce()
+})

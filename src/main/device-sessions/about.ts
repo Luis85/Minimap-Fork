@@ -14,6 +14,7 @@ import { incomingTokens } from '../../shared/sessions/native-meter'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { RemoteAbouts } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
+import { agentLinks, type AgentChats } from './agent-links'
 import { activityOf } from './chat-activity'
 import type { ChatLinks } from './chat-links'
 import type { ChatReferences } from './chat-references'
@@ -26,9 +27,11 @@ interface AboutParts {
   targetOf: (id: string) => RemoteTarget | undefined
   /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
   chatAt: (target: RemoteTarget) => NativeItem | undefined
-  links: Pick<ChatLinks, 'of' | 'look'>
+  links: Pick<ChatLinks, 'of' | 'ofEach' | 'look'>
   /** Liest ein Ticket, das der Chat nennt (275). */
   named: ChatReferences['ticket']
+  /** Wessen Chats zu einem Agenten gehören, für ihre Ziele (536). */
+  agents: AgentChats
   /** Was der Agent dieses Chats angelegt hat. */
   pagesOf: (target: RemoteTarget) => Promise<RemotePageRow[]>
   sessions: Pick<NativeSessions, 'relations'>
@@ -118,6 +121,7 @@ export function remoteAbouts({
   chatAt,
   links,
   named,
+  agents,
   pagesOf,
   sessions,
   workOf,
@@ -152,6 +156,7 @@ export function remoteAbouts({
     }
   }
   return {
+    ofAgent: agentLinks(agents, { chatAt, links }),
     readAtOnce: known,
     async read(id) {
       const target = targetOf(id)

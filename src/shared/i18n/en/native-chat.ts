@@ -3,6 +3,8 @@ import { nativeBlocks } from './native-blocks'
 import { nativeIntent } from './native-intent'
 import { nativeReading } from './native-reading'
 export const nativeChat = {
+  contextOmitted:
+    'Work contexts could not be verified. Minimap did not attach any knowledge sources or handoffs from those contexts.',
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
     git: 'Git operation',
@@ -205,6 +207,7 @@ export const nativeChat = {
   },
   claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',
   closed: 'Session ended',
+  sendAgain: 'Send again',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',
   observed: 'Observed change',

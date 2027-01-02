@@ -379,6 +379,11 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     diagnostics: fakeDiagnostics,
     github: {
       kind: 'github' as const,
+      feedback: {
+        account: async () => ({ reason: 'offline' as const }),
+        create: async () => ({ reason: 'offline' as const }),
+        find: async () => ({ reason: 'offline' as const })
+      },
       repositoryOf: () => undefined,
       account: async () => ({ reason: 'forbidden' }),
       login: async () => undefined,

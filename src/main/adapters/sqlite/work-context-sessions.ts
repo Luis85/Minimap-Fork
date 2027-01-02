@@ -60,9 +60,34 @@ export function sessionLinks(db: DatabaseSync, { projectId }: Op<'session-links'
   return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base', 'continuation']) }
 }
 
+/** Eine gemeinsame Sicht auf Grundkontext, Quellen und Übergabe. Die Zuordnung
+ * zum Projekt kann beim Wiederholen gerade belegt sein. Kein Kontexttext verlässt den Bestand. */
+export function commandUses(db: DatabaseSync, { session, commandId }: Op<'command-uses'>) {
+  return db
+    .prepare(
+      'SELECT c.projectId,u.contextId,u.revision,u.outcome FROM context_uses u ' +
+        'JOIN contexts c ON c.contextId=u.contextId WHERE u.session=? AND u.commandId=? ' +
+        'UNION ALL SELECT NULL,NULL,NULL,outcome FROM source_uses WHERE session=? AND commandId=? ' +
+        'UNION ALL SELECT NULL,NULL,NULL,outcome FROM continuations WHERE session=? AND commandId=?'
+    )
+    .all(session, commandId, session, commandId, session, commandId)
+}
+
+/** Noch nicht abgerechnete Grundkontexte desselben Chats und Arbeitsstands. */
+function reserved(db: DatabaseSync, session: string, id: string, revision: number | null = null) {
+  return db
+    .prepare(
+      "SELECT 1 FROM context_uses WHERE session=? AND contextId=? AND outcome='pending' AND (? IS NULL OR revision=?)"
+    )
+    .get(session, id, revision, revision)
+}
+
 export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<'attach-session'>) {
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
+    // Eine geänderte Abschnittsüberschrift ändert die Prüfsumme, aber nicht die Revision.
+    // Die alte Abrechnung könnte die neue Wahl dann nicht unterscheiden (Ticket 122).
+    if (link.attached && reserved(db, link.session, id, link.attached.revision)) return refuse('busy')
     nextGeneration(db)
     // Höchstens ein Schreibziel je Session: Alle anderen Beziehungen werden früher zugeordnet.
     db.prepare(
@@ -148,6 +173,9 @@ function beforeRead(db: DatabaseSync, id: string, reservation: Reservation) {
   const { session, recipient, revision, digest, commandId } = reservation
   if (db.prepare('SELECT 1 FROM context_uses WHERE session=? AND commandId=?').get(session, commandId))
     return { kind: 'repeat' }
+  // Der einmalige Anhang gehört bis zur Abrechnung genau einem Auftrag. Auch eine
+  // zweite Kennung darf ihn innerhalb derselben Session nicht noch einmal abholen.
+  if (reserved(db, session, id)) return refuse('busy')
   const blocked = lifecycleBlocks(lifecycleState(db, id), 'other')
   if (blocked) return deny(blocked)
   const row = db.prepare('SELECT * FROM session_links WHERE session=? AND contextId=?').get(session, id)
@@ -226,14 +254,15 @@ export function settleOrphanedUses(db: DatabaseSync) {
   if (hasTable(db, 'context_uses')) {
     db.prepare(
       'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL WHERE EXISTS(SELECT 1 FROM context_uses u ' +
-        "WHERE u.outcome='pending' AND u.session=session_links.session AND u.contextId=session_links.contextId)"
+        "WHERE u.outcome='pending' AND u.session=session_links.session AND u.contextId=session_links.contextId " +
+        'AND u.revision=session_links.attachedRevision)'
     ).run()
     db.prepare("UPDATE context_uses SET outcome='unclear' WHERE outcome='pending'").run()
   }
   if (hasTable(db, 'source_uses')) db.prepare("UPDATE source_uses SET outcome='unclear' WHERE outcome='pending'").run()
 }
 
-const useRow = v.object({ grantId: v.optional(v.string()) })
+const useRow = v.object({ revision: v.number(), grantId: v.optional(v.string()) })
 export function settleContext(
   db: DatabaseSync,
   { projectId, id, session, commandId, outcome, at }: Op<'settle-context'>
@@ -241,13 +270,16 @@ export function settleContext(
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
     const row = db
-      .prepare("SELECT grantId FROM context_uses WHERE session=? AND commandId=? AND contextId=? AND outcome='pending'")
+      .prepare(
+        "SELECT revision,grantId FROM context_uses WHERE session=? AND commandId=? AND contextId=? AND outcome='pending'"
+      )
       .get(session, commandId, id)
-    if (!row) return refuse('not-found')
+    const use = row && rowOf(useRow, present(row))
+    if (!use) return refuse('not-found')
     nextGeneration(db)
     if (outcome === 'refused') {
       // Nichts ging hinaus: Vormerkung und die eben erteilte Freigabe entfallen, der Anhang bleibt.
-      const grantId = rowOf(useRow, present(row))?.grantId
+      const { grantId } = use
       db.prepare('DELETE FROM context_uses WHERE session=? AND commandId=?').run(session, commandId)
       // Ein inzwischen erklärter Widerruf bleibt stehen: Er geht jeder späteren Bestätigung vor (D54).
       if (grantId) db.prepare('DELETE FROM grants WHERE grantId=? AND revoked IS NULL').run(grantId)
@@ -259,10 +291,11 @@ export function settleContext(
       session,
       commandId
     )
-    // Einmalig: Nach Versand oder ungewissem Ausgang ist der Anhang verbraucht, nichts wird wiederholt.
+    // Nur die vorgemerkte Fassung ist verbraucht. Im selben Chat kann inzwischen
+    // eine neuere Fassung desselben Arbeitsstands angehängt sein.
     db.prepare(
-      'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId=?'
-    ).run(at, session, id)
+      'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL,updated=? WHERE session=? AND contextId=? AND attachedRevision=?'
+    ).run(at, session, id, use.revision)
     return true
   })
 }

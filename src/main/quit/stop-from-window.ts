@@ -43,6 +43,9 @@ interface StopRequest {
 const notStopped: StopSessionResult = { ok: true, stopped: false }
 const stopped: StopSessionResult = { ok: true, stopped: true }
 
+/** Der ausdrücklich verlangte Stopp bleibt gültig, auch wenn ein gleichzeitiges App-Ende abbricht. */
+const requestedHere = () => true
+
 const lookup = (deps: StopDependencies, sessionId: SessionId, fresh: boolean) =>
   timeOperation('sessions:stop.lookup', () => runningOf(deps, sessionId, fresh))
 
@@ -71,14 +74,14 @@ async function stopWithTerminal({
       })) && !contents.isClosed()
     )
   }
-  const first = await deps.stopTerminal({ ...deps, confirmForce }, sessionId, progress)
+  const first = await deps.stopTerminal({ ...deps, confirmForce }, sessionId, progress, undefined, requestedHere)
   if (!first.ok || first.stopped) return first
   // Ist die bisherige ID verschwunden, kann /bg sie weitergeführt haben.
   const continuation = await deps.continuationOf(sessionId)
   if (continuation && continuation !== sessionId) {
     progress('checking')
     const running = await lookup(deps, continuation, true)
-    const next = running && (await deps.stopTerminal(deps, running.id, progress, running))
+    const next = running && (await deps.stopTerminal(deps, running.id, progress, running, requestedHere))
     if (next && !next.ok) return next
   }
   return stopped
@@ -99,7 +102,7 @@ async function stopListed(
     running = await lookup(deps, sessionId, fresh)
   }
   if (running) {
-    const result = await deps.stopTerminal(deps, running.id, progress, fresh ? running : undefined)
+    const result = await deps.stopTerminal(deps, running.id, progress, fresh ? running : undefined, requestedHere)
     if (!result.ok) return result
     return stopped
   }

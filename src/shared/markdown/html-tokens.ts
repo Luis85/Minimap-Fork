@@ -1,6 +1,6 @@
 /**
- * HTML eines Felds in Text und Tags zerlegt (azure-devops/03). Kein Browser und keine Prüfung: Was kein vollständiges Tag
- * ist, bleibt Text. Jede Stelle wird einmal gelesen, auch bei absichtlich kaputtem HTML.
+ * Zerlegt HTML ohne Browser in Text und Tags. Unvollständige Tags bleiben Text.
+ * Jede Stelle wird einmal gelesen, auch bei absichtlich kaputtem HTML.
  */
 
 export type HtmlToken = { text: string } | { open: string; source: string } | { close: string }

@@ -11,7 +11,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import CodeCopy from './CodeCopy.vue'
 import { Check, Copy, FileDown, Pencil, Reply } from '@lucide/vue'
 
-defineProps<{
+const props = defineProps<{
   kind: 'assistant' | 'user'
   text: string
   html: string | undefined
@@ -22,6 +22,7 @@ defineProps<{
   copied: boolean
   cwd: string | undefined
   references: NativeDraft['references'] | undefined
+  contextOmitted?: true | undefined
   ended: boolean
 }>()
 const emit = defineEmits<{ copy: [text: string]; quote: [text: string]; restore: [trigger: EventTarget | null] }>()
@@ -35,6 +36,9 @@ const excerpt = ref<string>()
 const field = useTemplateRef('field')
 const answer = useTemplateRef<HTMLElement>('answer')
 const validQuote = computed(() => !!excerpt.value?.trim() && excerpt.value.length <= 4096)
+const showSaveAnswer = computed(
+  () => props.kind === 'assistant' && props.html !== undefined && props.rest === undefined
+)
 let trigger: HTMLElement | undefined
 
 const copyCode = async (text: string) => !!(await api.clipboard.writeText(text).catch(() => undefined))?.ok
@@ -75,6 +79,7 @@ function created(path: string) {
     </div>
     <p v-if="!html || rest" data-find-text dir="auto" :class="{ rest }">{{ rest ?? text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
+    <div v-if="contextOmitted" class="context-omitted" role="status">{{ t.contextOmitted }}</div>
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
       <AppIcon name="file" />{{ saved }}
     </button>
@@ -90,7 +95,7 @@ function created(path: string) {
         <Check v-if="copied" aria-hidden="true" /><Copy v-else aria-hidden="true" />
       </button>
       <button
-        v-if="kind === 'assistant' && html !== undefined && rest === undefined"
+        v-if="showSaveAnswer"
         class="icon-button save"
         type="button"
         :aria-label="t.saveAnswer"
@@ -188,6 +193,11 @@ textarea {
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+}
+.context-omitted {
+  margin: 4px 14px 0;
+  font-size: var(--text-m);
+  user-select: none;
 }
 .user .tools {
   justify-content: flex-end;

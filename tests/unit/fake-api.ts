@@ -163,6 +163,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.userExtensions.list, () => [])
   // Ohne Vorgabe hat noch kein Kern-Hauptteil seinen Zustand gemeldet.
   fake.answer(contract.app.pluginLifecycle, () => [])
+  fake.answer(contract.updates.state, () => ({ status: 'off' }))
   // Ohne Vorgabe schlug der Start keiner Kern-Erweiterung fehl (erweiterungen/07).
   fake.answer(contract.app.pluginFailures, () => [])
   // Kein abgesicherter Start (erweiterungen/12).

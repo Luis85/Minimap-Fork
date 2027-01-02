@@ -78,6 +78,8 @@ export interface MenuState {
   packaged: boolean
   /** „Automatisch speichern“ ist an. */
   autoSave: boolean
+  /** Ohne Release-Kennung bleiben alle drei Update-Einträge aus. */
+  updates?: { automatic: boolean; prereleases: boolean }
   /** Die Seitenleiste ist eingeklappt: „Seitenleiste“ unter „Ansicht“ ist ohne Häkchen. */
   sidebarCollapsed: boolean
   /** Die Befehle der Nutzer-Erweiterungen des Fensters vorn (erweiterungen/28). */

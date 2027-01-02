@@ -1,9 +1,8 @@
 import { nativeResumption } from './session-decision'
 import { glanceFrom } from './native-glance'
-import { nativeLogin } from './native-login'
+import { nativeAccess } from './native-login'
 import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
-import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { nativeDevices } from './native-devices'
 import type { RemoteSources } from '../../device-sessions'
 import type { DeviceAdminOf } from './paired-devices'
@@ -11,12 +10,11 @@ import type { DeviceAdmin } from '../../remote-control'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { native, type NativeArchiveReply } from '../../../shared/contract/native'
-import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
-import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type { NativeReply } from '../../ports/native-agent-provider'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { sessionControl, type NativeSessions, type NativeAutomations } from '../../sessions'
@@ -26,7 +24,7 @@ import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
-import { nativeCommands } from './native-commands'
+import { nativeCommands, windowStartReply } from './native-commands'
 import { sendWindowTurn, startWindowChat, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
@@ -102,34 +100,7 @@ export function routeNative(
     })
   }
 
-  const managesLogin = (id: string) => !isClaudeInstance(id)
-  const login = nativeLogin(scopeOf)
-  function access(
-    page: Connection,
-    id: ProviderId,
-    method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
-  ): NativeConnection | Promise<NativeConnection> {
-    const root = rootOf(page)
-    const provider = sessions.providerFor(id)
-    if (!root || !provider || (method !== 'connection' && !managesLogin(id)))
-      return { state: 'unavailable', subscription: false, reason: 'unsupported' }
-    if ((method === 'connection' || method === 'signIn') && !sessions.canProbe(root, id))
-      return { state: 'unavailable', subscription: false, ...sessions.refusal(root, id) }
-    if (method === 'connection') return provider.connection()
-    return changeLogin(page, id, provider, method)
-  }
-  function changeLogin(
-    page: Connection,
-    id: ProviderId,
-    provider: NativeAgentProvider,
-    method: 'signOut' | 'signIn' | 'cancelSignIn'
-  ): NativeConnection | Promise<NativeConnection> {
-    if (method === 'signOut' && sessions.runningCount(undefined, id))
-      return { state: 'unavailable', subscription: false, reason: 'busy' }
-    if (method === 'signOut') mail.revokeProvider(id)
-    return login(page, provider, method)
-  }
-
+  const access = nativeAccess(scopeOf, rootOf, sessions, mail)
   async function within<T>(
     page: Connection,
     action: (root: AbsolutePath) => NativeReply<T> | Promise<NativeReply<T>>
@@ -264,7 +235,11 @@ export function routeNative(
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => {
-        const open = () => nativeStarts.open(sessions, root, folder, id)
+        const composer =
+          typeof input !== 'string' && 'composer' in input
+            ? { composer: input.composer, restore: input.restore }
+            : undefined
+        const open = () => nativeStarts.open(sessions, root, folder, id, undefined, undefined, composer)
         return remote?.operations
           ? startWindowChat(remote.operations, page, {
               provider: id,
@@ -288,13 +263,12 @@ export function routeNative(
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: glanceFrom(page, glance)
         }
-        return remote?.operations
-          ? sendWindowTurn(remote.operations, page, {
-              draft: input,
-              run: (signal) =>
-                nativeStarts.send(item, input, { ...options, current: () => !signal.aborted && options.current() })
-            })
-          : nativeStarts.send(item, input, options)
+        const run = (signal: AbortSignal) =>
+          nativeStarts.send(item, input, { ...options, current: () => !signal.aborted && options.current() })
+        const reply = remote?.operations
+          ? await sendWindowTurn(remote.operations, page, { draft: input, run })
+          : await nativeStarts.send(item, input, options)
+        return windowStartReply(reply, input.commandId, item.entry)
       }),
     interrupt: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -348,6 +322,15 @@ export function routeNative(
       }),
     fork: (input, page) =>
       write(page, input.sessionId, (item) => nativeStarts.fork(sessions, item.entry.environment, input)),
+    composerDraft: ({ composer, change, clear, cancel }, page) => {
+      if (cancel)
+        return write(page, cancel, async (item) => {
+          if (!sessions.belongsToComposer(cancel, composer) || !(await nativeStarts.discard(sessions, item)))
+            return { reason: 'busy' as const }
+          return { value: null }
+        })
+      return within(page, (root) => sessions.composerDraft(root, composer, change, clear))
+    },
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
     saveHistory: (id, page) =>

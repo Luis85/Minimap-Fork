@@ -134,6 +134,7 @@ function latest(existing: SessionRecord | undefined, row: SessionRecord) {
 /** Eine Übernahme durch den Nutzer geht auch bei einem neueren Schreiber nie verloren. */
 export function recordedState(existing: SessionRecord | undefined, row: SessionRecord) {
   const current = latest(existing, row)
+  if (existing?.origin.firstTurn === 'sent' && current.origin.firstTurn === 'prepared') return existing
   if (existing?.origin.userWritten || row.origin.userWritten)
     return { ...current, origin: { ...current.origin, userWritten: true } }
   return current

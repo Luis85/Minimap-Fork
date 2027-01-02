@@ -82,3 +82,13 @@ export type RemoteLinked = v.InferOutput<typeof remoteLinked>
 
 export const linkedPath = (session: string, { kind, id }: LinkRef): string =>
   `${remoteItems.linked}${session}/${kind}/${encodeURIComponent(id)}`
+
+/** Ein Ziel der Sessions eines Agenten (remote-control/536). `session`: eine, die es trägt; über sie liest das Handy es. */
+const remoteAgentLink = v.object({ ...v.omit(chatLink, ['by', 'was']).entries, session: v.string() })
+export type RemoteAgentLink = v.InferOutput<typeof remoteAgentLink>
+export const remoteAgentLinks = v.object({ links: v.array(remoteAgentLink) })
+export type RemoteAgentLinks = v.InferOutput<typeof remoteAgentLinks>
+
+/** `address`: wie die Inbox den Agenten nennt, etwa `agent:design`. */
+export const agentLinksPath = (project: string, address: string): string =>
+  `${remoteItems.agentLinks}${project}/${encodeURIComponent(address)}`

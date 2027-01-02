@@ -1,3 +1,4 @@
+import { recordReceipt, sameCommand, withdrawReceipt, type SubmittedDraft } from './native-command-receipts'
 import { messages } from '../../shared/i18n/current'
 import { MAX_PROMPT } from '../../shared/contract/values'
 import { remainingSteps, validSteps } from '../../shared/sessions/native-plan'
@@ -11,9 +12,32 @@ import type { WokenBy } from '../../shared/sessions/woken-by'
 type Conversation = NativeEntry['conversation']
 /**
  * Ein Auftrag; `frame` geht dahinter an den Anbieter und steht nicht im Verlauf (remote-control/43). `woken`: Minimap
- * weckt den Chat (233); beides setzt nur der Hauptprozess.
+ * weckt den Chat (233). Bei unlesbaren Arbeitsständen zeigt der laufende Chat an der Nachricht
+ * an, dass Quellen und Übergaben fehlten. Alle drei Angaben setzt nur der Hauptprozess.
  */
-export type FramedDraft = NativeDraft & { frame?: string | undefined; woken?: WokenBy[] | undefined }
+export type FramedDraft = SubmittedDraft & {
+  frame?: string | undefined
+  woken?: WokenBy[] | undefined
+  contextOmitted?: true
+}
+
+/** Genau ein Start je Auftragskennung und Chat darf Anhänge vormerken,
+ * auch bevor die erste Runde im Verlauf steht. */
+export function commandStartGuard() {
+  const preparing = new Set<string>()
+  return async function prepareStart(
+    commandId: string,
+    send: () => Promise<NativeReply<Conversation>>
+  ): Promise<NativeReply<Conversation>> {
+    if (preparing.has(commandId)) return { reason: 'busy' }
+    preparing.add(commandId)
+    try {
+      return await send()
+    } finally {
+      preparing.delete(commandId)
+    }
+  }
+}
 
 export async function steerTurn(
   provider: NativeAgentProvider,
@@ -51,7 +75,10 @@ export function withdrawPrompt(history: Conversation['history'], commandId: stri
   if (index >= 0) history.splice(index, 1)
 }
 
-export function recordPrompt(history: Conversation['history'], draft: FramedDraft) {
+export function recordPrompt(entry: NativeEntry, draft: FramedDraft) {
+  const { history } = entry.conversation
+  const submittedAt = Date.now()
+  recordReceipt(entry, draft, submittedAt)
   const { commandId, prompt, references, frame, woken } = draft
   const sent = providerPrompt(draft)
   history.push({
@@ -59,8 +86,9 @@ export function recordPrompt(history: Conversation['history'], draft: FramedDraf
     prompt,
     references,
     events: [],
-    submittedAt: Date.now(),
+    submittedAt,
     ...(woken && { woken }),
+    ...(draft.contextOmitted && { contextOmitted: draft.contextOmitted }),
     ...(draft.planAction && { promptPrefix: sent.slice(0, sent.length - prompt.length).trimEnd() })
   })
   return frame ? `${sent.trim()}\n\n${frame}` : sent
@@ -87,13 +115,15 @@ export function acceptsPlan(entry: NativeEntry, draft: NativeDraft) {
   )
 }
 /** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
-export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeReply<Conversation> | undefined {
+export function checkCommand(entry: NativeEntry, draft: SubmittedDraft): NativeReply<Conversation> | undefined {
   const { commandId: id, after, options, expectedSequence } = draft
   if (!acceptsPlan(entry, draft)) return { reason: 'invalid-input' }
   if (options.shell && options.profile !== 'approval') return { reason: 'unsupported' }
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
+  // Nur derselbe Auftrag darf die alte Bestätigung erhalten, auch nach einem Fensterwechsel.
+  if (turn && !sameCommand(entry, turn, draft)) return { reason: 'wrong-request' }
   if (turn)
     return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
   // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.
@@ -116,6 +146,7 @@ export function refusedStart(entry: NativeEntry, commandId: string, reason: Nati
   const turn = history.find((item) => item.commandId === commandId)
   if (!turn || turn.events.length || uncertainStart(reason)) return { reason: 'unclear' }
   withdrawPrompt(history, commandId)
+  withdrawReceipt(entry, commandId)
   entry.refusals ??= []
   entry.refusals.push({ commandId, reason })
   return { reason }

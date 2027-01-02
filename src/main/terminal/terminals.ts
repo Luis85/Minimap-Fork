@@ -14,7 +14,8 @@ import { terminalCloser } from './close-terminal'
 import { failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { PathPlatform } from '../../shared/path-containment'
-import type { ResumeSessionResult, StopSessionResult } from '../../shared/session'
+import { sessionStops } from './session-stops'
+import type { ResumeSessionResult } from '../../shared/session'
 import { nextAccess, noAccess, type AccessEffect, type AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, isResuming, resumingOwner } from '../../shared/sessions/session-access-queries'
 import { endingOf, type LifecycleEffect, type LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
@@ -115,8 +116,6 @@ export function createTerminals({
   const attempts = new Map<number, AttemptRun>()
   /** Ein Ergebnis je Fortsetzungsversuch; ein Doppelklick bekommt das laufende. */
   const resumes = new Map<number, ResumeRun>()
-  /** Das laufende Beenden je Session. */
-  const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
   const directCommands = createDirectCommands()
 
@@ -343,35 +342,7 @@ export function createTerminals({
     return result
   }
 
-  /**
-   * Beendet die Session mit `run`. Der Eintrag entsteht ohne Warten: So kommt
-   * kein Anhängen dazwischen. Läuft schon ein Beenden, gilt dessen Ergebnis.
-   */
-  function stopSession(sessionId: SessionId, run: () => Promise<StopSessionResult>): Promise<StopSessionResult> {
-    if (!mayEnter(sessionId)) return Promise.resolve({ ok: false, failure: detachIncomplete() })
-    const effects = dispatch({ type: 'stop-begin', sessionId })
-    if (effects.some((effect) => effect.kind === 'stop-joined')) return stops.get(sessionId)!
-    if (effects.some((effect) => effect.kind === 'stop-refused'))
-      return Promise.resolve({ ok: false, failure: { kind: 'busy', message: messages().failures.rename.changing } })
-    const done = (stopped: boolean): void => {
-      stops.delete(sessionId)
-      dispatch({ type: 'stop-done', sessionId, ...(stopped && { stopped: true }) })
-    }
-    const result = Promise.resolve()
-      .then(run)
-      .then(
-        (result) => {
-          done(result.ok)
-          return result
-        },
-        (error: unknown) => {
-          done(false)
-          throw error
-        }
-      )
-    stops.set(sessionId, result)
-    return result
-  }
+  const { stopSession, stopsSucceeded } = sessionStops(mayEnter, dispatch, detachIncomplete)
 
   // Nur im unbenutzten Hintergrund. Reserviert vor dem ersten Warten auch gegen lokales Anhängen.
   function withBackgroundLease<T>(id: SessionId, work: () => Promise<T>): Promise<T | undefined> {
@@ -433,10 +404,7 @@ export function createTerminals({
     /** Ob gerade irgendeine Session beendet wird; dann wartet das Beenden der App darauf (app-rahmen/37). */
     anyStopping: (): boolean => Object.keys(state.stopping).length > 0,
     /** Wartet auf jedes laufende Beenden. `false`: Mindestens eines ist gescheitert. */
-    async stopsSucceeded(): Promise<boolean> {
-      const results = await Promise.allSettled(stops.values())
-      return results.every((result) => result.status === 'fulfilled' && result.value.ok)
-    },
+    stopsSucceeded,
     ...typingAccess(mayEnter, dispatch),
     currentWriter: writers.currentWriter,
     inputRevision: (id: SessionId) => attachedRuntime(id)?.inputRevision ?? 0,

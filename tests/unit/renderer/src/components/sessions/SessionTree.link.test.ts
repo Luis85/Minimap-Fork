@@ -79,7 +79,7 @@ describe('SessionTree: Verknüpfen durch Ziehen (sessions/54, sessions/55)', () 
     await heading.trigger('dragover', { dataTransfer: transfer })
     expect(heading.classes()).toContain('drop-target')
     await heading.trigger('drop', { dataTransfer: transfer })
-    expect(relink).toHaveBeenCalledWith('frei', { feature: 'alpha' })
+    expect(relink).toHaveBeenCalledWith('frei', { feature: 'alpha' }, undefined)
     expect(heading.classes()).not.toContain('drop-target')
   })
 
@@ -88,10 +88,35 @@ describe('SessionTree: Verknüpfen durch Ziehen (sessions/54, sessions/55)', () 
     const transfer = dataTransfer()
     await wrapper.get('[data-key="s:am-ticket"]').trigger('dragstart', { dataTransfer: transfer })
     await wrapper.get('[data-key="f:loose"]').trigger('drop', { dataTransfer: transfer })
-    expect(relink).toHaveBeenCalledWith('am-ticket')
+    expect(relink).toHaveBeenCalledWith('am-ticket', undefined, { path: '.scratch/alpha/issues/01-t.md' })
     await wrapper.get('[data-key="s:frei"]').trigger('dragstart', { dataTransfer: transfer })
     await wrapper.get('[data-key="t:.scratch/alpha/issues/01-t.md"]').trigger('drop', { dataTransfer: transfer })
-    expect(relink).toHaveBeenCalledWith('frei', { path: '.scratch/alpha/issues/01-t.md' })
+    expect(relink).toHaveBeenCalledWith('frei', { path: '.scratch/alpha/issues/01-t.md' }, undefined)
+  })
+})
+
+describe('SessionTree: mehrere Verknüpfungen (remote-control/536)', () => {
+  it('zieht nur von der Zeile um, unter der sie steht, und die ist das Ticket, an dem sie arbeitet', async () => {
+    const { wrapper, pinia, relink } = await tree()
+    useWorkflowStateStore(pinia).snapshot = snapshot({
+      features: [feature({ id: 'alpha', title: 'Alpha', sessions: ['am-ticket', 'am-feature'] })],
+      tickets: [
+        ticket({
+          feature: 'alpha',
+          number: '01',
+          path: 'a/01.md',
+          sessions: ['am-ticket'],
+          onlyLinked: [sid('am-ticket')]
+        }),
+        ticket({ feature: 'alpha', number: '02', path: 'a/02.md', sessions: ['am-ticket'] })
+      ]
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-key="t:a/01.md"]').exists()).toBe(false)
+    const transfer = dataTransfer()
+    await wrapper.get('[data-key="s:am-ticket"]').trigger('dragstart', { dataTransfer: transfer })
+    await wrapper.get('[data-key="f:alpha"]').trigger('drop', { dataTransfer: transfer })
+    expect(relink).toHaveBeenCalledWith('am-ticket', { feature: 'alpha' }, { path: 'a/02.md' })
   })
 })
 

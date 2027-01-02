@@ -40,6 +40,15 @@ function stopRun() {
 const title = computed(() =>
   editing.value ? (row.value ? words.value.edit : words.value.create) : (row.value?.config.name ?? words.value.title)
 )
+function showBinding(action: RoutineOrder['action']) {
+  if (action.kind !== 'run' && action.kind !== 'toggle') return false
+  const item = rows.value.find((entry) => entry.id === action.id)
+  if (!item) return false
+  item.needsBinding = true
+  item.config.enabled = false
+  error.value = ''
+  return true
+}
 async function update(action: RoutineOrder['action']) {
   if (busy.value) {
     if (action.kind === 'list') refreshPending = true
@@ -51,6 +60,11 @@ async function update(action: RoutineOrder['action']) {
   busy.value = false
   if ('reason' in reply) {
     stopping.value = ''
+    if (reply.reason === 'rebind' && showBinding(action)) return
+    if (reply.reason === 'confirmed') {
+      back()
+      loaded.value = false
+    }
     error.value = words.value.problem[reply.reason]
     return
   }
@@ -88,7 +102,10 @@ watch(
   <BottomSheet :title="title" :note="name" steady @close="$emit('close')">
     <div class="px-4 pb-4">
       <div v-if="error" role="alert" class="text-error">
-        {{ error }}<UButton v-if="!editing" variant="ghost" class="min-h-11" @click="load">{{ t.retry }}</UButton>
+        {{ error }}
+        <UButton v-if="!editing" variant="ghost" class="min-h-11" :disabled="busy" @click="load">
+          {{ words.reload }}
+        </UButton>
       </div>
       <p v-if="!loaded && busy" role="status">{{ t.loading }}</p>
       <RoutineForm

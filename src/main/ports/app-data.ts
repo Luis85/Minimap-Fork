@@ -3,11 +3,14 @@
  * Claude Code). Lesen, einen Schlüssel setzen, eine Datei ändern.
  * Umgesetzt in `adapters/app-data/`.
  */
+import type { FeedbackRestart } from './feedback-drafts'
 import type { StoredRead, StoredWrite } from './stored-content'
 
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
   settings: 'settings.json',
+  /** Rückmeldungen zu Minimap, unabhängig vom geöffneten Projekt (release/08). */
+  feedbackDrafts: 'feedback-drafts.json',
   /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
   settingValues: 'setting-values.json',
   folderSettings: 'folder-settings.json',
@@ -35,14 +38,17 @@ export const APP_FILES = {
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
-  /** Der alte gemeinsame Bestand der Chats und die drei Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
+  /** Der alte gemeinsame Bestand der Chats und die vier Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
   nativeSessions: 'native-sessions.json',
   /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
   nativeSessionsTail: 'native-sessions-tail.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
+  nativeDrafts: 'native-drafts.json',
   nativeOwnerOptions: 'native-owner-options.json',
   /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
   nativeAllowedBy: 'native-allowed-by.json',
+  /** Startbelege aus dem gemeinsamen Bestand vor dem Umzug der Chats. */
+  nativeCommandReceipts: 'native-command-receipts.json',
   routines: 'routines.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
@@ -183,6 +189,8 @@ export type HistoryIndex = `markdown-history/${string}/index.json`
  * Kein Aufruf wirft wegen der Datei; das Protokoll nennt den Fehler des Systems.
  */
 export interface AppData {
+  /** Bindet die einmalige Bestätigung ausschließlich an die Rückmeldungen dieses Profils. */
+  prepareFeedbackRestart?(): FeedbackRestart
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
   removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**

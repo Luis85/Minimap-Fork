@@ -22,11 +22,9 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import type { PluginList } from '../../shared/agent-api/operations/plugins'
-import { app as appContract } from '../../shared/contract/app'
 import { pluginList } from '../ipc/plugins/plugin-list'
 import { createPluginService } from '../ipc/plugins/plugin-service'
 import { userExtensions as userContract } from '../../shared/contract/user-extensions'
-import { publish } from '../page/publish'
 import { isSwitchedOff, USER_EXTENSIONS } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ContributedOperations } from '../agent-api'
@@ -53,7 +51,9 @@ import type { ConnectionScopes } from '../page/connection-scope'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { LocalEvents } from '../page/local-events'
-import type { Broadcast } from '../page/publish'
+import { app as contract } from '../../shared/contract/app'
+import { messages } from '../../shared/i18n/current'
+import { publish, type Broadcast } from '../page/publish'
 import { createUserMenu, type UserMenu } from '../ipc/plugins/user-menu'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { DataFolder, KnowsDataFolder } from '../ports/data-folder'
@@ -123,13 +123,13 @@ interface Options {
    * Die offenen Ordner: Wartet ein Haupt-Teil auf `environment.opened`, startet er dann gleich (erweiterungen/19); nur
    * deren Ordner zählen am MCP-Endpunkt (mcp-server/04, Q18).
    */
-  registry: Pick<WindowRegistry, 'environmentPages'>
+  registry: Pick<WindowRegistry, 'environmentPages' | 'focusedPage'>
   openEnvironments(): readonly AbsolutePath[]
   /**
    * Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`.
    * `isQuitting`: ob sie gerade endet (für die Erweiterungs-Entwicklung, erweiterungen/32).
    */
-  quit(): { request(cancelled: () => void): void; isQuitting?(): boolean }
+  quit(): { request(cancelled: () => void): void; isQuitting(): boolean; isAsking(): boolean }
   /** Minimaps Datenordner für die Werkzeuge „extensions“ (agenten-zugriff/65). */
   dataFolder?: DataFolder | undefined
 }
@@ -219,7 +219,7 @@ export function extensionHostParts(options: Options): Disposable &
     () => {
       if (initial) void host.refresh()
     },
-    (rows) => options.broadcast(appContract.pluginLifecycleChanged, rows)
+    (rows) => options.broadcast(contract.pluginLifecycleChanged, rows)
   )
   const host: ExtensionHost = createExtensionHost({
     runtime: parts ? options.runtime : undefined,
@@ -360,9 +360,19 @@ export function extensionHostParts(options: Options): Disposable &
     status: (key, word) => status.set(key, word),
     statusOf: (key) => status.wordOf(key),
     restart(safeMode) {
+      const quit = options.quit()
+      const quitting = quit.isQuitting()
+      if (relaunch !== undefined || quit.isAsking() || quitting) {
+        const page = options.registry.focusedPage()
+        const text = messages().extensions.safeMode
+        const notice = { message: quitting ? text.quitting : text.restartBlocked, calm: true } as const
+        if (page) publish(page, contract.notice, notice)
+        else options.broadcast(contract.notice, notice)
+        return
+      }
       relaunch = safeMode
       // Bricht der Nutzer das Beenden ab, gilt der Neustart nicht mehr: Ein späteres Beenden endet einfach.
-      options.quit().request(() => (relaunch = undefined))
+      quit.request(() => (relaunch = undefined))
     }
   }
   return {
@@ -376,7 +386,7 @@ export function extensionHostParts(options: Options): Disposable &
       extensionHost: routed,
       extensionToolAnswers: tools,
       coreApi,
-      quitting: () => options.quit().isQuitting?.() ?? false
+      quitting: () => options.quit().isQuitting()
     },
     inProcess,
     userMenu,

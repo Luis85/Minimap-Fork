@@ -25,8 +25,10 @@ export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
   return (root: AbsolutePath, cwd: AbsolutePath, folder: string, provider: NativeAgentProvider, seed?: NativeSeed) =>
     reserveNative(ownership, (ticket) => open(ticket, root, cwd, folder, provider, seed))
 }
+export type FirstTurn = true | { composer: string; restore?: boolean | undefined }
 interface Reservation {
   id: NativeSnapshot['sessionId']
+  firstTurn?: FirstTurn | undefined
   starter?: import('../ports/starter-access').StarterOrigin | undefined
   request?: string | undefined
   writer: WriterLease
@@ -65,7 +67,7 @@ interface Opening {
 }
 
 export async function openRegistered({
-  ticket: { id, writer, request, starter },
+  ticket: { id, writer, request, starter, firstTurn },
   service,
   root,
   cwd,
@@ -87,6 +89,8 @@ export async function openRegistered({
     place: { environment: root, cwd },
     origin: {
       source: 'app',
+      ...(typeof firstTurn === 'object' && { composer: firstTurn.composer }),
+      ...(firstTurn && { firstTurn: 'prepared' as const }),
       ...starter,
       ...(parent?.kind === 'automation' && { starter: 'automation', starterRef: parent.id }),
       ...(request && { request }),
@@ -116,7 +120,7 @@ export async function openRegistered({
     throw error
   }
   if ('reason' in result) {
-    if (uncertainStart(result.reason)) {
+    if (!firstTurn && uncertainStart(result.reason)) {
       writer.release(true)
       start?.uncertain()
     } else service?.commands.remove(id)
@@ -132,7 +136,8 @@ export function openInFolder(
   provider: NativeAgentProvider,
   key?: string,
   request?: string,
-  starter?: import('../ports/starter-access').StarterOrigin
+  starter?: import('../ports/starter-access').StarterOrigin,
+  firstTurn?: FirstTurn
 ) {
   return reserveNative(
     ownership,
@@ -140,7 +145,7 @@ export function openInFolder(
       const claim = await folders.claim(root, key, false)
       if ('reason' in claim) return claim
       try {
-        return await open({ ...ticket, starter }, root, claim.value.path, claim.value.key, provider)
+        return await open({ ...ticket, starter, firstTurn }, root, claim.value.path, claim.value.key, provider)
       } finally {
         claim.value.dispose()
       }

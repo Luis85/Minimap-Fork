@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 30.12.2026, 14:54 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 30.12.2026, 19:11 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -175,6 +175,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-165 | 30.12.2026 | Verbesserung | Epic „Experiences“ mit User, Developer und Agent Experience | stört | remote-control/459 | übergeben (angenommen, mit dem Schnitt nach Epics nach #372; Nutzer: Developer Experience meint beide) |
 | FB-166 | 30.12.2026 | Verbesserung | Gesamtleiter auf der Startseite: alle Projekte überblicken und steuern | stört | remote-control/463, 464 | übergeben (angenommen, Clickdummy in 0.1.2, 463 nach 457, 464 zuletzt; Nutzer: jede Wirkung bestätigen) |
 | FB-167 | 30.12.2026 | Bug | Über der Liste im Backlog steht wieder die Zeile zum Abgleich | stört | remote-control/465 | übergeben (freigegeben, direkt nach dem Merge von #372, vor 0.1.0) |
+| FB-168 | 30.12.2026 | Verbesserung | Grundlagen ohne Voraussetzungen: Git-Ersatz, Basisablauf ohne KI, lokaler Stand zuerst | stört | remote-control/467, 468, 469 | übergeben (angenommen, nach 0.1.0: Liste zu 469, Probe zu 467, Liste zu 468; Nutzer: Worktrees gehören nicht zum Basisablauf) |
+| FB-169 | 30.12.2026 | Verbesserung | Nudges: Session in festem Abstand mit eigenem Text wecken | stört | remote-control/470 | übergeben (angenommen, 0.1.2, vom Nutzer bestätigt; Zeit zählt seit der letzten Aktivität) |
+| FB-170 | 30.12.2026 | Verbesserung | Journal je Session: Agent führt Logbuch mit eigenem Schema, andere lesen mit | stört | remote-control/471, 472, 473 | übergeben (angenommen, nicht in #372; Nutzer: nicht ins Git-Repository, eigenes Schema im zweiten Schritt; nach 0.1.2, vom Nutzer bestätigt) |
+| FB-171 | 30.12.2026 | Verbesserung | Jedes Journal ist von selbst ein Faden in der Inbox | stört | remote-control/474 | übergeben (angenommen, nach 0.1.2 mit dem Journal) |
+| FB-172 | 30.12.2026 | Idee | Merge feiern: Konfetti, Glückwunsch und Feier-Emoji am Reiter „Backlog“ | Idee | remote-control/475 | übergeben (angenommen, 0.1.2, zuerst der Clickdummy) |
+| FB-173 | 30.12.2026 | Verbesserung | Gruppenchat des Projekts: Sessions von selbst dabei, Faden in der Inbox, eigenes Journal | stört | remote-control/476, 477 | übergeben (Nutzer: Nachricht eines Agenten an alle weckt niemanden, nur Angesprochene; angenommen, nach 0.1.2, nach dem Journal) |
 
 ## Retro 27.12.2026
 
@@ -193,7 +199,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-166:** Antwort des Nutzers: Er bestätigt jede Wirkung des Gesamtleiters. In 463 steht jetzt, dass Zahlen und Listen aus derselben Quelle kommen wie bei `projekt-dashboard`. Von mir ist nichts offen.
+- **Stopp nach Anweisung des Nutzers, 30.12.2026, 19:11 Uhr:** Der Release-Entwurf steht (#428). Alle Meldungen bis FB-173 sind Tickets, die letzten sind 467 bis 477. Ich sammle nur noch neue Meldungen und warte auf Anweisungen des Nutzers. In #428 ist nur 476 noch ein älterer Stand (es fehlt der Bezug zu 253 und #426); bitte bei Gelegenheit nachziehen.
+- **FB-173:** Eingeordnet, deine Vorgaben stehen in 476. Neu: 476 berührt 253 und #426 (Nachrichten zwischen Sessions, Freigabe je Zielsession für höchstens acht Stunden). Bitte im ADR klären, ob das Einschalten der Gruppe diese Freigabe ersetzt; bis dahin gelten die Regeln aus 253.
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

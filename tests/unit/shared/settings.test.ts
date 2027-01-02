@@ -57,6 +57,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupHintDismissed: [],
       setupOffered: [],
       setupAutoOffer: true,
+      updateAutomatically: true,
+      updatePrereleases: false,
       contextThresholds: [70, 85, 95],
       closeHintShown: false,
       closeButton: 'tray',

@@ -19,7 +19,7 @@ import { CREDENTIAL_FILE } from '../credential-files'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.26'
+export const AGENT_API_VERSION = '1.28'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -121,6 +121,22 @@ type OperationIdText = `${string}.${string}`
 
 type AnySchema = v.GenericSchema
 
+/**
+ * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Mehrere Einschränkungen zugleich gehen nicht (E145).
+ * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
+ *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
+ * - `human`: nur der Mensch löst sie aus, am Fenster (`owner`). Andere sehen sie nicht und bekommen `human-only`, mit
+ *   jeder Stufe und ohne Anfrage (agenten-zugriff/44).
+ * - `device`: nur ein gekoppeltes Gerät am Gerätetor. Der Besitzer sieht die Operation im Katalog (agenten-zugriff/60).
+ */
+type CallerRule =
+  | { readonly callers?: 'own-runs' | 'human' | 'device'; readonly directWindow?: never }
+  | {
+      readonly callers: 'human'
+      /** Nur direkt aus dem Fenster. Jeder Weiterruf scheitert auch mit geerbtem `owner` vor dem Ziel (release/08). */
+      readonly directWindow: true
+    }
+
 /** Was jede Operation des Katalogs angibt, ob Aufruf oder Strom. */
 interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Reason extends string> {
   readonly id: Id
@@ -145,15 +161,6 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    * der CLI kommen daher.
    */
   readonly publishedInput?: JsonObject | ((derived: JsonObject) => JsonObject)
-  /**
-   * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Mehrere Einschränkungen zugleich gehen nicht (E145).
-   * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
-   *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
-   * - `human`: nur der Mensch löst sie aus, am Fenster (`owner`). Andere sehen sie nicht und bekommen `human-only`, mit
-   *   jeder Stufe und ohne Anfrage (agenten-zugriff/44).
-   * - `device`: nur ein gekoppeltes Gerät am Gerätetor. Der Besitzer sieht die Operation im Katalog (agenten-zugriff/60).
-   */
-  readonly callers?: 'own-runs' | 'human' | 'device'
   /**
    * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
    * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
@@ -180,51 +187,53 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
 }
 
 /** Ein Aufruf: eine Eingabe, genau eine Antwort. */
-export interface AgentCall<
+export type AgentCall<
   Id extends OperationIdText = OperationIdText,
   Input extends AnySchema = AnySchema,
   Output extends AnySchema = AnySchema,
   Reason extends string = string
-> extends OperationBase<Id, Input, Reason> {
-  readonly kind?: 'call'
-  readonly output: Output
-  readonly snapshot?: never
-  readonly change?: never
-  /** Erscheint sie als eigenes MCP-Werkzeug? Tor, CLI und Hilfe kennen sie auch ohne das Merkmal. */
-  readonly mcpTool?: true
-  /** `false`: Ein zweiter gleicher Aufruf wirkt noch einmal (`go.back`), anders als es die Wirkung sonst sagt. */
-  readonly idempotent?: false
-  /**
-   * Gibt sie ein Bild zurück (agenten-zugriff/09)? Dann geht es über MCP als Inhalt `image` hinaus, und die CLI
-   * verlangt `--out <datei>|-`; eine Operation ohne Bild nimmt `--out` nicht an.
-   */
-  readonly image?: boolean
-  /**
-   * So lange darf sie höchstens auf etwas warten, etwa auf die Antwort eines Menschen (agenten-zugriff/30); ohne: sie
-   * wartet nicht. Der Client der Tür wartet immer länger (`doorAnswerWithin`).
-   */
-  readonly longestWaitMs?: number
-}
+> = OperationBase<Id, Input, Reason> &
+  CallerRule & {
+    readonly kind?: 'call'
+    readonly output: Output
+    readonly snapshot?: never
+    readonly change?: never
+    /** Erscheint sie als eigenes MCP-Werkzeug? Tor, CLI und Hilfe kennen sie auch ohne das Merkmal. */
+    readonly mcpTool?: true
+    /** `false`: Ein zweiter gleicher Aufruf wirkt noch einmal (`go.back`), anders als es die Wirkung sonst sagt. */
+    readonly idempotent?: false
+    /**
+     * Gibt sie ein Bild zurück (agenten-zugriff/09)? Dann geht es über MCP als Inhalt `image` hinaus, und die CLI
+     * verlangt `--out <datei>|-`; eine Operation ohne Bild nimmt `--out` nicht an.
+     */
+    readonly image?: boolean
+    /**
+     * So lange darf sie höchstens auf etwas warten, etwa auf die Antwort eines Menschen (agenten-zugriff/30); ohne: sie
+     * wartet nicht. Der Client der Tür wartet immer länger (`doorAnswerWithin`).
+     */
+    readonly longestWaitMs?: number
+  }
 
 /** Ein Strom (agenten-zugriff/38): zuerst der Stand, danach jede Änderung, je mit Folgenummer. */
-export interface AgentStream<
+export type AgentStream<
   Id extends OperationIdText = OperationIdText,
   Input extends AnySchema = AnySchema,
   Snapshot extends AnySchema = AnySchema,
   Change extends AnySchema = AnySchema,
   Reason extends string = string
-> extends OperationBase<Id, Input, Reason> {
-  readonly kind: 'stream'
-  /** Der ganze Stand: das erste Element, und noch einmal, wenn der Aufrufer zu weit zurücklag. */
-  readonly snapshot: Snapshot
-  /** Eine Änderung seit dem Stand davor. */
-  readonly change: Change
-  readonly output?: never
-  /** Ein Strom ist nie ein MCP-Werkzeug. */
-  readonly mcpTool?: never
-  readonly image?: never
-  readonly longestWaitMs?: never
-}
+> = OperationBase<Id, Input, Reason> &
+  CallerRule & {
+    readonly kind: 'stream'
+    /** Der ganze Stand: das erste Element, und noch einmal, wenn der Aufrufer zu weit zurücklag. */
+    readonly snapshot: Snapshot
+    /** Eine Änderung seit dem Stand davor. */
+    readonly change: Change
+    readonly output?: never
+    /** Ein Strom ist nie ein MCP-Werkzeug. */
+    readonly mcpTool?: never
+    readonly image?: never
+    readonly longestWaitMs?: never
+  }
 
 /** Eine Operation des Katalogs: ein Aufruf oder ein Strom. */
 export type AgentOperation = AgentCall | AgentStream
@@ -262,6 +271,9 @@ export type JsonObject = Readonly<Record<string, unknown>>
 /** Der Werkzeugname einer Kennung am MCP-Server: `view.show` → `view_show`. */
 export const toolNameOf = (id: string): string => id.replace('.', '_')
 
+// Wer die Felder eines Eintrags ohne directWindow übernimmt, darf callers weiter frei festlegen.
+type WindowMark<Direct extends true> = { readonly directWindow?: Direct }
+
 /**
  * Legt eine Operation an. Die Form der Kennung (`<bereich>.<verb>`, klein) prüft der Test über `AGENT_OPERATIONS`
  * (`tests/unit/shared/agent-api/define-operation.test.ts`), nicht das Laden.
@@ -272,32 +284,40 @@ export function defineOperation<
   Input extends AnySchema,
   Snapshot extends AnySchema,
   Change extends AnySchema,
-  const Reason extends string
+  const Reason extends string,
+  const Direct extends true = never
 >(
-  operation: AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
-): AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
+  operation: AgentStream<Id, Input, Snapshot, Change, Reason> & WindowMark<Direct> & { readonly wholeProfile: true }
+): AgentStream<Id, Input, Snapshot, Change, Reason> & WindowMark<Direct> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,
   Snapshot extends AnySchema,
   Change extends AnySchema,
-  const Reason extends string
->(operation: AgentStream<Id, Input, Snapshot, Change, Reason>): AgentStream<Id, Input, Snapshot, Change, Reason>
-export function defineOperation<
-  const Id extends OperationIdText,
-  Input extends AnySchema,
-  Output extends AnySchema,
-  const Reason extends string
+  const Reason extends string,
+  const Direct extends true = never
 >(
-  operation: AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
-): AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
+  operation: AgentStream<Id, Input, Snapshot, Change, Reason> & WindowMark<Direct>
+): AgentStream<Id, Input, Snapshot, Change, Reason> & WindowMark<Direct>
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,
   Output extends AnySchema,
-  const Reason extends string
->(operation: AgentCall<Id, Input, Output, Reason>): AgentCall<Id, Input, Output, Reason>
-export function defineOperation(operation: AgentOperation): AgentOperation {
+  const Reason extends string,
+  const Direct extends true = never
+>(
+  operation: AgentCall<Id, Input, Output, Reason> & WindowMark<Direct> & { readonly wholeProfile: true }
+): AgentCall<Id, Input, Output, Reason> & WindowMark<Direct> & { readonly wholeProfile: true }
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Output extends AnySchema,
+  const Reason extends string,
+  const Direct extends true = never
+>(
+  operation: AgentCall<Id, Input, Output, Reason> & WindowMark<Direct>
+): AgentCall<Id, Input, Output, Reason> & WindowMark<Direct>
+export function defineOperation<Op extends AgentOperation>(operation: Op): Op {
   return operation
 }
 

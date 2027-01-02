@@ -8,6 +8,7 @@
 // `node scripts/package/check-win-package.mjs [Ordner der entpackten App]`
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { updateFeedProblems } from '../lib/check-update-feed.mjs'
 import { fuseProblems } from '../lib/fuses.mjs'
 import {
   inboxPackageProblems,
@@ -27,6 +28,7 @@ const prebuilds = join(nodePty, 'prebuilds', 'win32-x64')
 const problems = inboxPackageProblems(join(unpacked, 'resources'), 'minimap-inbox.exe')
 problems.push(...inboxPackageProblems(join(unpacked, 'resources'), 'minimap.exe'))
 const wanted = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies['node-pty']
+problems.push(...updateFeedProblems(join(unpacked, 'resources')))
 const phonePage = phonePageProblem(join(unpacked, 'resources'))
 if (phonePage) problems.push(phonePage)
 const versionProblem = nodePtyVersionProblem(nodePty, wanted)

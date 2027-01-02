@@ -75,6 +75,7 @@ export interface LateParts {
   historyGuard: ReturnType<typeof nativeHistoryGuard>
   /** Ein Ordner schließt, Ollama fragt Werkzeuge; der Erweiterungs-Host braucht den Router der Fenster. Nur mit Fenstern. */
   hosted: ReturnType<typeof hostOf>
+  updates: Pick<import('../../updates').Updates, 'restarting'>
   /** Die Dienste je Umgebung gehören zu den Fenstern; die Läufe brauchen Ausführer und Ereignisse der Routen. Nur mit Fenstern. */
   workflowRuns: EnvironmentRuns['create']
   /** Fenster, Tray und Host fragen, ob die App endet; der Ablauf fragt sie alle. Nur mit Fenstern. */

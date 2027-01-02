@@ -36,6 +36,7 @@ export function quietUpdateOf({ request, base, core, window, work, quitting, sha
       starting: (root: Parameters<typeof autopilot.stateOf>[0]) => autopilot.stateOf(root).starting.length
     },
     workflows: base.profile.workflows.runs,
+    hasProtectedPage: leave.hasProtectedPage,
     // Ein Fenster, das nicht antwortet, zählt als ungespeichert.
     unsaved: async (page: WindowConnection) => (await leave.hasUnsaved([page], scopeOf)) !== false
   }

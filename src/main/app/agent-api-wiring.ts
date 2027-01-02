@@ -70,6 +70,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 }
 
 interface AgentApiSources {
+  feedback?: Parameters<typeof composeAgentApi>[0]['feedback']
   sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
@@ -306,6 +307,7 @@ export function composeAgentApiWiring(
       fileReading: api.fileReading,
       previewFields: api.previewFields,
       ticketCopies: api.ticketCopies,
+      feedback: api.feedback,
       projectChecks: api.projectChecks,
       pullTickets: api.pullTickets,
       boardRoot: api.boardRoot,

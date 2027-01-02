@@ -7,6 +7,7 @@ import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
+import { withdrawReceipt } from './native-command-receipts'
 import {
   acceptsPlan,
   recordPrompt,
@@ -69,6 +70,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
   resume(): Promise<NativeReply<Conversation>>
   claim(write: boolean, attended: boolean): Promise<NativeReply<Disposable>>
   release(): void
+  markFirst?: ((id: NativeDraft['sessionId']) => boolean) | undefined
   save(): NativeReply<true>
   lost(): void
   persist(): NativeReply<Conversation>
@@ -77,6 +79,15 @@ interface Parts extends ReturnType<typeof conversationAccess> {
   starting(value: boolean): void
   expectRun(id: NativeInterrupt['runId']): void
   hold(folder: Disposable): void
+}
+
+/** Nach der Annahme durch den Anbieter ist ein fehlerhafter Startbeleg ein Speicherfehler.
+ * Der Versand bleibt ungewiss und der Anhang verbraucht (D22). */
+function afterAcceptance(saved: NativeReply<Conversation>): NativeReply<Conversation> {
+  if ('reason' in saved && (saved.reason === 'corrupt' || saved.reason === 'wrong-request')) {
+    return { reason: 'storage' }
+  }
+  return saved
 }
 
 /** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
@@ -96,6 +107,7 @@ export function nativeTurns({
   claim,
   release,
   save,
+  markFirst,
   lost,
   persist,
   blocked,
@@ -182,6 +194,12 @@ export function nativeTurns({
       starting(false)
     }
   }
+  function saveBeforeStart(sessionId: NativeDraft['sessionId']): NativeReply<true> {
+    const saved = save()
+    if ('reason' in saved) return saved
+    if (entry.conversation.history.length === 1 && markFirst && !markFirst(sessionId)) return { reason: 'storage' }
+    return saved
+  }
   async function send(
     draft: FramedDraft,
     { fence, owner }: Turn,
@@ -212,15 +230,16 @@ export function nativeTurns({
     }
     const expected = parse(runId, randomUUID())
     expectRun(expected)
-    const sent = recordPrompt(history, draft)
+    const sent = recordPrompt(entry, draft)
     const previous = entry.ownerOptions
     entry.ownerOptions = owner
     // `save` ist synchron: Zwischen der Prüfung oben und dem Start kommt nichts dazwischen, auch kein Beenden. Wer es
     // je warten lässt, muss danach Schreibrecht, Verbindung und Beenden noch einmal prüfen.
-    const saved = save()
+    const saved = saveBeforeStart(sessionId)
     if ('reason' in saved) {
       entry.ownerOptions = previous
       withdrawPrompt(history, draft.commandId)
+      withdrawReceipt(entry, draft.commandId)
       release()
       return saved
     }
@@ -244,7 +263,7 @@ export function nativeTurns({
       }
       return refusal
     }
-    return persist()
+    return afterAcceptance(persist())
   }
   return start
 }

@@ -55,7 +55,10 @@ const nothing: Pick<
   assign: async () => ({ reason: 'gone' }),
   image: async () => undefined,
   find: async () => undefined,
-  abouts: { read: async () => undefined, readAtOnce: async () => undefined, linked: async () => undefined },
+  abouts: {
+    ...{ read: async () => undefined, readAtOnce: async () => undefined },
+    ...{ linked: async () => undefined, ofAgent: async () => undefined }
+  },
   projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
   groups: { list: () => [], order: () => ({ reason: 'gone' }) },
   update: () => ({}),

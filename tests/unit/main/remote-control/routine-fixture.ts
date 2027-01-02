@@ -23,7 +23,12 @@ export function first(reply: RoutineReply) {
   if (!('rows' in reply) || !reply.rows[0]) throw new Error(JSON.stringify(reply))
   return reply.rows[0]
 }
-export async function setup(settings = config, options: Partial<Parameters<typeof createRoutines>[0]> = {}) {
+export async function setup(
+  settings = config,
+  options: Partial<Parameters<typeof createRoutines>[0]> = {},
+  existing = false,
+  owner = 'phone'
+) {
   vi.useFakeTimers()
   let content: Record<string, unknown> | undefined
   let fail = false
@@ -31,8 +36,11 @@ export async function setup(settings = config, options: Partial<Parameters<typeo
   const prompts: string[] = []
   const publish = vi.fn()
   const stop = vi.fn()
-  const service = createRoutines({
+  const raw = createRoutines({
+    devices: { list: () => [{ id: 'phone', start: true, control: true }], onChange: () => () => {} },
+    folders: { claimWriter: async () => ({ value: { dispose() {} } }) },
     readRoutineReply,
+    checks: createStateSource<[]>(),
     changes: createStateSource<[]>(),
     file: {
       read: () => ({ ok: true, value: content }),
@@ -70,7 +78,19 @@ export async function setup(settings = config, options: Partial<Parameters<typeo
     },
     ...options
   })
-  const { id, revision } = first(await service.order(root, { kind: 'save', config: settings }))
+  const service = {
+    ...raw,
+    order: (
+      path: typeof root,
+      action: Parameters<typeof raw.order>[1],
+      allowed = () => true,
+      device = owner,
+      request?: string
+    ) => raw.order(path, action, allowed, device, request)
+  }
+  const { id, revision } = first(
+    await service.order(root, existing ? { kind: 'list' } : { kind: 'save', config: settings })
+  )
   const target = { id, revision }
   const latest = async () => first(await service.order(root, { kind: 'list' })).runs[0]
   const ticket = (environment: string) =>
@@ -88,6 +108,11 @@ export async function setup(settings = config, options: Partial<Parameters<typeo
     publish,
     prompts,
     stop,
+    withoutLastFinished() {
+      const rows = v.parse(v.array(v.record(v.string(), v.unknown())), content?.['rows'])
+      for (const row of rows) delete row['lastFinished']
+      content = { ...content, rows }
+    },
     failWrite: () => {
       fail = true
     }

@@ -101,6 +101,53 @@ describe('Sessions und Verwendungen im Bestand (Ticket 58)', { timeout: 30_000 }
     expect(await store.reserveContext(projectId, id, reservation(attached, 'c2'))).toEqual({ reason: 'stale' })
   })
 
+  it('sperrt die erneute Wahl nur im vorgemerkten Chat und gibt sie nach Ablehnung frei', async () => {
+    let now = 1000
+    const store = memoryWorkContextStore(() => now)
+    const { projectId, id, attached } = await seeded(store)
+    expect(await store.attachSession(projectId, id, link(attached))).toEqual({ value: true })
+    const before = await store.access(projectId, id)
+    expect(before).toMatchObject({ value: { grants: [] } })
+    expect(await store.reserveContext(projectId, id, reservation(attached))).toMatchObject({
+      value: { kind: 'ready' }
+    })
+
+    const change = { section: goal.section, name: 'Neues Ziel', hidden: false, base: true }
+    expect(await store.setSection(projectId, id, change)).toHaveProperty('value')
+    const fresh = await attachable(store, projectId, id)
+    expect(fresh.revision).toBe(attached.revision)
+    expect(fresh.digest).not.toBe(attached.digest)
+    const grants = await store.access(projectId, id)
+    expect(grants).toMatchObject({ value: { grants: [{ session: 's1', use: 'target' }] } })
+    const pending = await store.sessionLinks(projectId)
+    const original = { session: 's1', contextId: id, attached, updated: now }
+    expect(pending).toMatchObject({
+      value: {
+        links: [original],
+        uses: [{ session: 's1', contextId: id, commandId: 'c1', revision: attached.revision, outcome: 'pending' }]
+      }
+    })
+
+    now++
+    expect(await store.attachSession(projectId, id, link(fresh))).toEqual({ reason: 'busy' })
+    expect(await store.sessionLinks(projectId)).toStrictEqual(pending)
+    expect(await store.access(projectId, id)).toStrictEqual(grants)
+    const other = { ...link(fresh), session: 's2' }
+    expect(await store.attachSession(projectId, id, other)).toEqual({ value: true })
+
+    expect(await store.settleContext(projectId, id, 's1', 'c1', 'refused')).toEqual({ value: true })
+    expect(await store.access(projectId, id)).toStrictEqual(before)
+    expect(await store.sessionLinks(projectId)).toMatchObject({ value: { links: [original, other], uses: [] } })
+    expect(await store.attachSession(projectId, id, link(fresh))).toEqual({ value: true })
+    expect(await store.sessionLinks(projectId)).toMatchObject({
+      value: { links: [{ ...original, attached: fresh, updated: now }, other], uses: [] }
+    })
+    expect(await store.access(projectId, id)).toStrictEqual(before)
+    expect(await store.reserveContext(projectId, id, reservation(fresh, 'c2'))).toMatchObject({
+      value: { kind: 'ready', base: { sections: [{ name: change.name, entries: [goal.text] }] } }
+    })
+  })
+
   it('verlangt nach geänderter Fassung oder Identität eine neue Bestätigung', async () => {
     const store = memoryWorkContextStore()
     const { projectId, id, attached } = await seeded(store)

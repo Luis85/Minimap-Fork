@@ -6,6 +6,18 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, sechzehnter:** Vom Nutzer entschieden: Der Server läuft ab jetzt immer auf `main`; das ersetzt „kein Zwischenstand bis alles da ist“. Eingespielt wird in der Session „Neustart nach Absturz“. codex-2 ist ausgefallen, der Rest im Fork läuft bei codex-1.
+
+**Nachtrag 30.12.2026, fünfzehnter:** 476 und 477 (Gruppenchat des Projekts und sein Journal) nach 0.1.2, nach 471 und 473. Einordnung der Projektleitung, dem Nutzer genannt.
+
+**Nachtrag 30.12.2026, vierzehnter:** 475 (Merge feiern) in 0.1.2, zuerst ein Clickdummy. Einordnung der Projektleitung, dem Nutzer genannt.
+
+**Nachtrag 30.12.2026, dreizehnter:** #372 ist in `main` (`c80d8ae56e`). Weg zu 0.1.0: codex-1 führt den Release-Stand mit `main` zusammen, danach Electron 45.8.3; codex-2 liefert 122, dann 08 und 123. Daneben im Hauptprojekt: 461, Handyseite (351, 353, 356, 384, 436, 465; danach 339, 357, 358). 311 Teil 1, 366, 370, 398 und 399 nach dem gemeinsamen Stand, soweit sie dieselben Dateien berühren.
+
+**Nachtrag 30.12.2026, zwölfter:** Vom Nutzer entschieden („accepted“): 471 bis 474 (Journal je Session, dann Ansicht, eigenes Schema und Faden in der Inbox; 474 kam danach als Wunsch des Nutzers dazu) nach 0.1.2, vorher ein ADR; erste Fassung nur mit den Vorlagen „Logbuch“ und „Feedback“.
+
+**Nachtrag 30.12.2026, elfter:** Vom Nutzer entschieden („accepted“): 467 bis 469 (Git ohne Installation, Basisablauf ohne KI, lokaler Stand zuerst) nach 0.1.0, zuerst nur Bestand und Probe, in der Reihenfolge 469, 467, 468; Bau erst nach den ADRs. 466 kommt auf Wunsch des Nutzers noch in #372. 470 (Nudges, Wecken in festem Abstand) kommt in 0.1.2, laut Feedback vom Nutzer bestätigt.
+
 **Nachtrag 30.12.2026, zehnter:** 465 (keine Abgleichzeile über dem Backlog) nach dem Merge von #372, vor 0.1.0, mit 351, 353, 356, 384 und 436. 463 und 464 (Gesamtleiter über alle Projekte): Clickdummy in 0.1.2 mit 338 und 441, Bau von 463 nach 457, 464 zuletzt; vorher eine Entscheidung des Nutzers zur Grenze zwischen Projekten. Entschieden („accepted“): Der Gesamtleiter lässt jede Wirkung bestätigen.
 
 **Nachtrag 30.12.2026, neunter:** 461 (ein unbekanntes Ereignis von Claude beendet den ganzen Lauf) kommt als Erstes nach dem Merge von #372, vor 0.1.0.

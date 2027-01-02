@@ -3,7 +3,7 @@ import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
-import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
+import { sessionDrafts } from './session-drafts'
 import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
 import { is } from 'valibot'
@@ -25,7 +25,7 @@ import { sendNative } from './native-starts'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { allowingIn, entriesIn, nativeRegister, type Registry } from './native-registry'
-import { nativeFolderWork } from './native-folder-work'
+import { nativeFolderWork, nativeStop } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
@@ -65,7 +65,11 @@ export function createNativeSessions(
   const access = nativeAccess(allows, accountStop, () => disposed, providerFor)
   const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
   let disposed = false
-  const held = nativeRegister(store, { restore: (entry) => restore(entry), isClosed: () => disposed })
+  const held = nativeRegister(store, {
+    recover: sessionRegister ? (entries) => sessionRegister.commands.recoverFirst(store, entries) : undefined,
+    restore: (entry) => restore(entry),
+    isClosed: () => disposed
+  })
   const { registry, active, find, isDeleted, holds } = held
   const unattended = unattendedChats(held.present)
   const deletions = createStateSource()
@@ -77,13 +81,15 @@ export function createNativeSessions(
   const logs = createRunLogs(find, save, relations)
   observers.observe(logs.observe)
   function write(entry: NativeEntry): NativeReply<true> {
+    if (drafts.pending(entry)) return { value: true }
     return held.write(entry, () => retainTimings(entry, logs.enabled()))
   }
   /** Nimmt schon aus dem Register genommene Chats auch aus dem Speicher, alle zusammen oder keinen. */
   function remove(items: readonly NativeConversation[]): NativeReply<true> {
     if (disposed) return { reason: 'storage' }
-    const threads = items.map(({ snapshot: { sessionId: id, providerId, threadId } }) => [id, { providerId, threadId }])
-    const ids = items.map(({ snapshot }) => snapshot.sessionId)
+    const gone = items.map(({ snapshot }) => snapshot)
+    const threads = gone.map(({ sessionId: id, providerId, threadId }) => [id, { providerId, threadId }] as const)
+    const ids = gone.map(({ sessionId }) => sessionId)
     const removed = store.remove(ids, Object.fromEntries(threads))
     if ('reason' in removed) return removed
     for (const { entry } of items) discard(entry)
@@ -128,6 +134,8 @@ export function createNativeSessions(
   const changed = (root: AbsolutePath) => overview.changed(root)
   const shelf = nativeArchive(registry, ({ entry }) => save(entry), remove, changed)
 
+  const drafts = sessionDrafts(store, sessionRegister, find, save, changed, () => disposed)
+  observers.observe(drafts.started)
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
     return 'reason' in entries ? entries : { value: entries.value.map((entry) => entry.conversation.snapshot) }
@@ -176,19 +184,6 @@ export function createNativeSessions(
     return permitted() ? reply : { reason: 'permission-required' }
   }
 
-  function saveDraft(root: AbsolutePath, input: NativeDraftWrite): NativeReply<true> {
-    const found = find(root, input.sessionId)
-    if ('reason' in found) return found
-    const { entry } = found.value
-    if ((entry.draft?.revision ?? null) !== input.previous) return { reason: 'busy' }
-    const previous = entry.draft
-    entry.draft = input.draft
-    const result = save(entry)
-    if ('reason' in result) entry.draft = previous
-    else if (previous?.items.length || previous?.plan || previous?.review) overview.changed(root)
-    return result
-  }
-
   /** `localId`: der Name einer Session in der App, wenn zwei Konten dieselbe ID haben (mehrere-konten/03). */
   function claudeIds(localId: (account: string, id: SessionId) => SessionId = (_account, id) => id): SessionId[] {
     const all = registry()
@@ -202,12 +197,13 @@ export function createNativeSessions(
     key?: string,
     providerId = primary.id,
     request?: string,
-    starter?: import('../ports/starter-access').StarterOrigin
+    starter?: import('../ports/starter-access').StarterOrigin,
+    firstTurn?: import('./native-opening').FirstTurn
   ): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
     if (!accessFor(provider.id)(root, root)) return refusalFor(provider.id)(root, root)
-    return openInFolder(ownership, folders, openBound, root, provider, key, request, starter)
+    return openInFolder(ownership, folders, openBound, root, provider, key, request, starter, firstTurn)
   }
 
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
@@ -247,12 +243,12 @@ export function createNativeSessions(
       refusal: () =>
         !allowed(root, cwd) ? refusalFor(provider.id)(root, cwd) : disposed ? { reason: 'wrong-session' } : undefined,
       abandon,
-      register: (snapshot) => register(ticket.writer, all.value, snapshot, root, cwd, folder, provider, seed)
+      register: (snapshot) => register(ticket, all.value, snapshot, root, cwd, folder, provider, seed)
     })
   }
 
   async function register(
-    writer: import('../providers').WriterLease,
+    { writer, firstTurn }: Parameters<typeof openRegistered>[0]['ticket'],
     all: Registry,
     snapshot: NativeSnapshot,
     root: AbsolutePath,
@@ -278,6 +274,13 @@ export function createNativeSessions(
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
       sessionRegister
     )
+    const loaded = drafts.restore(root, firstTurn)
+    if ('reason' in loaded) {
+      await abandon(provider, snapshot)
+      item.dispose()
+      return loaded
+    }
+    if (loaded.value) item.entry.draft = loaded.value
     if (!item.attach(snapshot, writer)) {
       await abandon(provider, snapshot)
       return { reason: 'busy' }
@@ -338,12 +341,8 @@ export function createNativeSessions(
   function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
     return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
-  async function stop(root?: AbsolutePath) {
-    await Promise.allSettled(active(root).map((item) => sessionControl.stop('drain', item)))
-  }
-  function shutdown() {
-    return runningCount() ? stop().then(logs.flush) : logs.flush()
-  }
+  const stop = nativeStop(active)
+  const shutdown = () => (runningCount() ? stop().then(logs.flush) : logs.flush())
   function dispose() {
     history.dispose()
     disposed = true
@@ -397,7 +396,7 @@ export function createNativeSessions(
       notices.mayHideIn
     ),
     fork,
-    saveDraft,
+    ...drafts.commands,
     open,
     openLinked: linkedStart(ownership, openBound),
     claimFolder: folders.claim,
