@@ -22,6 +22,7 @@ let closed = false
 const rows = computed(() => visibleDetails(data.value?.calls ?? [], props))
 const selection = computed(() => JSON.stringify([props.session, props.group, props.selected, props.context.range]))
 const action = computed(() => (data.value?.enabled ? words.value.disable : words.value.enable))
+const sharing = computed(() => (data.value?.shared ? words.value.revoke : words.value.share))
 const status = computed(() => (data.value?.enabled ? words.value.enabled : words.value.disabled))
 
 /** Auch ein dauerhaft geöffnetes Fenster verwirft Vorschauen beim Ablauf der Frist. */
@@ -96,14 +97,14 @@ onBeforeUnmount(() => {
           data-tool-share
           @click="request(!data.shared, true)"
         >
-          {{ data.shared ? words.revoke : words.share }}
+          {{ sharing }}
         </button>
         <button v-if="data.enabled" type="button" class="button quiet" @click="request()">{{ words.refresh }}</button>
       </div>
-      <template v-if="data.enabled">
-        <CostToolCalls v-if="rows.length" :key="selection" :rows="rows" />
-        <p v-else role="status" class="cost-footnote">{{ words.empty }}</p>
-      </template>
+    </template>
+    <template v-if="data?.enabled">
+      <CostToolCalls v-if="rows.length" :key="selection" :rows="rows" />
+      <p v-else role="status" class="cost-footnote">{{ words.empty }}</p>
     </template>
     <CostToolExport :context="context" :group="group" :session="session" :selected="selected" :previews="data" />
   </section>

@@ -91,6 +91,14 @@ async function sampleOf(parts: Parts, root: AbsolutePath, input: AnalyticsInput,
   return { sample: { today, timeZone, rows: data[input.section] } }
 }
 
+function remember(stands: Map<string, Stand>, key: string, result: { sample: Sample; hashes?: string[] }, now: number) {
+  const snapshot = fingerprint([key, result.sample, result.hashes])
+  const sample = result.hashes ? { ...result.sample, rows: [] } : result.sample
+  if (stands.size >= 8) stands.delete(stands.keys().next().value ?? '')
+  stands.set(snapshot, { key, sample, until: now + 300000, ...(result.hashes && { hashes: result.hashes }) })
+  return snapshot
+}
+
 export function createAnalyticsRead(parts: Parts): AnalyticsRead {
   const stands = new Map<string, Stand>()
   return async (root, input) => {
@@ -108,10 +116,7 @@ export function createAnalyticsRead(parts: Parts): AnalyticsRead {
     if (input.offset) return { reason: 'stale-snapshot' }
     const result = await sampleOf(parts, root, input, filter)
     if (!result) return { reason: 'previews-not-shared' }
-    const snapshot = fingerprint([key, result.sample, result.hashes])
-    const sample = result.hashes ? { ...result.sample, rows: [] } : result.sample
-    if (stands.size >= 8) stands.delete(stands.keys().next().value ?? '')
-    stands.set(snapshot, { key, sample, until: now + 300000, ...(result.hashes && { hashes: result.hashes }) })
+    const snapshot = remember(stands, key, result, now)
     return page(input, snapshot, result.sample)
   }
 }
