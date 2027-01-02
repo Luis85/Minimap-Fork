@@ -23,8 +23,11 @@ const rechner = (mehr: Partial<Rechner> = {}): Rechner => ({
     speicherFrei: 40 * GB,
     klein: false,
     kerne: 16,
-    abhaengigkeiten: true,
+    abhaengigkeiten: 'da',
+    electron: true,
     hauptordner: false,
+    flach: false,
+    schreibrecht: true,
     github: 'ja'
   },
   ...mehr
@@ -40,7 +43,13 @@ describe('Rechner', () => {
   })
   it.each([
     [{ node: '22.1.0' }, 'halt: Node 22.1.0; das Projekt braucht 24 oder 26.'],
-    [{ abhaengigkeiten: false }, 'halt: `node_modules` fehlt'],
+    [{ node: '22.1.0', nodeDaneben: '/opt/node24/bin' }, 'Liegt schon da: `export PATH=/opt/node24/bin:$PATH`'],
+    [{ abhaengigkeiten: 'fehlen' }, 'halt: `node_modules` fehlt'],
+    [{ abhaengigkeiten: 'anders' }, '`package-lock.json`: `node scripts/install/prepare-worktree.mjs`'],
+    [{ abhaengigkeiten: 'anders', hauptordner: true }, '`package-lock.json`: `npm ci`.'],
+    [{ schreibrecht: false }, 'einschraenkung: `origin` nimmt keinen neuen Branch an'],
+    [{ electron: false }, 'einschraenkung: Electron ist nicht geladen'],
+    [{ flach: true }, 'hinweis: Flacher Klon'],
     [{ git: '2.43.0' }, 'einschraenkung: Git 2.43.0 ist älter als 2.45'],
     [{ sshKeygen: false }, 'einschraenkung: `ssh-keygen` fehlt'],
     [{ root: true }, 'einschraenkung: Läuft als root'],
@@ -108,7 +117,7 @@ describe('Ausgabe', () => {
     expect(text).toContain('**kasse/99** nicht gefunden.')
   })
   it('stellt an den Anfang, was das Bauen verhindert', () => {
-    const text = alsMarkdown(rechner({ abhaengigkeiten: false }), auftrag)
+    const text = alsMarkdown(rechner({ abhaengigkeiten: 'fehlen' }), auftrag)
     expect(text).toMatch(/\*\*Noch nicht bereit\.\*\*\n\n## Erst beheben/)
   })
 })
@@ -126,6 +135,20 @@ describe('Lesen', () => {
     expect(await mit(fehler('1'))).toMatchObject({ sshKeygen: true, git: '2.51.0', github: 'rest', hauptordner: true })
     expect((await mit(fehler('ENOENT'))).sshKeygen).toBe(false)
     expect((await mit(fehler('1'))).nodeErlaubt).toEqual([24, 26])
+  })
+  it('fragt das Schreibrecht mit einem Push ab, der nichts überträgt, und erkennt einen flachen Klon', async () => {
+    const pushes: string[] = []
+    const mit = (erlaubt: boolean) =>
+      messeRechner((file, args) => {
+        if (file === 'git' && args.includes('push')) {
+          pushes.push(args.join(' '))
+          return erlaubt ? Promise.resolve('') : Promise.reject(fehler('128'))
+        }
+        return Promise.resolve(args.includes('--is-shallow-repository') ? 'true\n' : 'x\n')
+      })
+    expect(await mit(true)).toMatchObject({ schreibrecht: true, flach: true })
+    expect(await mit(false)).toMatchObject({ schreibrecht: false })
+    expect(pushes.every((push) => push.includes('push --dry-run origin '))).toBe(true)
   })
   it('liest ein Ticket dieses Projekts und nennt nur Tests, die es gibt', async () => {
     const auftrag = await leseAuftrag(['gibt/99'], 'main', '.', () =>

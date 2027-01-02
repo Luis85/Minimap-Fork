@@ -15,6 +15,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, rmdirSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
 import { runWorktree } from '../lib/worktree-commands.mjs'
+import { whyNotShared } from '../lib/worktree-modules.mjs'
 
 const windows = process.platform === 'win32'
 const cwd = process.cwd()
@@ -67,6 +68,7 @@ const context = {
   git: (args, options = {}) => run('git', args, options.cwd ?? cwd),
   gh: (args) => run('gh', args, cwd),
   npmInstall,
+  whyNotShared,
   fs: {
     exists: existsSync,
     linkKind,

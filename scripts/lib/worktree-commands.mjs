@@ -22,6 +22,7 @@ const VALUED = ['--from', '--base', '--pr', '--into']
  *   git: (args: string[], options?: { cwd?: string }) => Run,
  *   gh: (args: string[]) => Run,
  *   npmInstall: (cwd: string) => boolean,
+ *   whyNotShared: (main: string, tree: string) => string | undefined,
  *   fs: {
  *     exists: (path: string) => boolean,
  *     linkKind: (path: string) => 'none' | 'folder' | 'link',
@@ -82,19 +83,22 @@ function unlinkModules(ctx, tree) {
 }
 
 /**
- * Verlinkt node_modules des Hauptcheckouts in den Worktree; mit `install` oder ohne Quelle installiert npm.
+ * Verlinkt node_modules des Hauptcheckouts in den Worktree. Mit `install`, ohne Quelle oder wenn dort andere Pakete liegen,
+ * als der Branch verlangt, installiert npm.
  * @param {Context} ctx @param {string} tree @param {string} main @param {boolean} install
  */
 function linkModules(ctx, tree, main, install) {
   const source = join(main, 'node_modules')
-  if (install || !ctx.fs.exists(source))
+  const other = !install && ctx.fs.exists(source) ? ctx.whyNotShared(main, tree) : undefined
+  if (other) ctx.log(`Eigene Installation: ${other}.`)
+  if (install || other || !ctx.fs.exists(source))
     return ctx.npmInstall(tree) ? done('installiert') : fail('npm install ist fehlgeschlagen')
   ctx.fs.symlink(source, join(tree, 'node_modules'))
   return done(`verlinkt auf ${source}`)
 }
 
 /**
- * Nummer und Kopf-Branch aus einer Antwort von `gh`. Von Hand statt mit Valibot gelesen: Die Befehle laufen auch im frischen
+ * Nummer und Kopf-Branch aus einer Zeile von `gh api` (`PR_FIELDS`). Von Hand statt mit Valibot gelesen: Die Befehle laufen auch im frischen
  * Klon, bevor Pakete installiert sind (delivery-system/07).
  * @param {unknown} answer
  */
@@ -103,11 +107,15 @@ function openPr(answer) {
   return typeof number === 'number' && typeof headRefName === 'string' ? { number, headRefName } : undefined
 }
 
+/** Je PR eine Zeile JSON. Über REST, weil Cloud-Sessions `gh pr` ablehnen (delivery-system/45). */
+const PR_FIELDS = '{number, headRefName: .head.ref}'
+
 /** Offene PRs (Nummer, Kopf-Branch); ohne `gh` oder bei fremder Ausgabe eine leere Liste. @param {Context} ctx */
 export function openPrs(ctx) {
-  const result = ctx.gh(['pr', 'list', '--state', 'open', '--limit', '500', '--json', 'number,headRefName'])
-  const list = result.ok ? parseJson(result.out) : undefined
-  const prs = Array.isArray(list) ? list.map(openPr) : []
+  const path = 'repos/{owner}/{repo}/pulls?state=open&per_page=100'
+  const result = ctx.gh(['api', '--paginate', path, '--jq', `.[] | ${PR_FIELDS}`])
+  const lines = result.ok ? result.out.split('\n').filter(Boolean) : []
+  const prs = lines.map((line) => openPr(parseJson(line)))
   return prs.every((pr) => pr !== undefined) ? prs : []
 }
 
@@ -122,9 +130,9 @@ function parseJson(text) {
 
 /** Kopf-Branch eines PRs, lokal vorhanden (aus `origin` geholt, falls nötig). @param {Context} ctx @param {number} number */
 function prHead(ctx, number) {
-  const view = ctx.gh(['pr', 'view', String(number), '--json', 'headRefName'])
-  const head = view.ok ? asObject(parseJson(view.out)).headRefName : undefined
-  if (typeof head !== 'string') return fail(`PR #${number} nicht gefunden: ${view.err}`)
+  const view = ctx.gh(['api', `repos/{owner}/{repo}/pulls/${number}`, '--jq', PR_FIELDS])
+  const head = view.ok ? openPr(parseJson(view.out))?.headRefName : undefined
+  if (head === undefined) return fail(`PR #${number} nicht gefunden: ${view.err}`)
   if (!branchExists(ctx, head)) {
     const fetched = ctx.git(['fetch', 'origin', `pull/${number}/head:${head}`])
     if (!fetched.ok) return fail(fetched.err)

@@ -20,6 +20,8 @@ type Options = {
   folders?: string[]
   mtime?: number
   npm?: boolean
+  /** Warum die Pakete im Hauptcheckout nicht passen. */
+  other?: string
 }
 
 function porcelain(trees: Tree[]) {
@@ -56,6 +58,7 @@ function fake(options: Options = {}) {
       calls.push(`npm install@${cwd}`)
       return options.npm ?? true
     },
+    whyNotShared: () => options.other,
     fs: {
       exists: (p) => [...(options.exists ?? []), ...(options.links ?? []), ...(options.folders ?? [])].includes(p),
       linkKind: (p) => (options.links?.includes(p) ? 'link' : options.folders?.includes(p) ? 'folder' : 'none'),
@@ -69,8 +72,12 @@ function fake(options: Options = {}) {
 
 const missing = (branch: string) => ({ [`rev-parse --verify --quiet refs/heads/${branch}`]: { ok: false } })
 const prView = (n: number, head: string) => ({
-  [`pr view ${n} --json headRefName`]: { out: JSON.stringify({ headRefName: head }) }
+  [`api repos/{owner}/{repo}/pulls/${n} --jq {number, headRefName: .head.ref}`]: {
+    out: JSON.stringify({ number: n, headRefName: head })
+  }
 })
+const openList =
+  'api --paginate repos/{owner}/{repo}/pulls?state=open&per_page=100 --jq .[] | {number, headRefName: .head.ref}'
 const added = (calls: string[]) => calls.filter((c) => c.startsWith('git worktree add'))
 
 describe('runWorktree', () => {
@@ -98,6 +105,15 @@ describe('add', () => {
       `node_modules verlinkt auf ${modules(main)}`
     ])
     expect(result).toEqual({ ok: true, message: expect.stringContaining('EnterWorktree') })
+  })
+
+  it('installiert selbst, wenn im Hauptcheckout andere Pakete liegen (delivery-system/45)', () => {
+    const other = 'im Hauptordner ist node_modules/vue nicht so installiert'
+    const { calls, logs, run } = fake({ git: missing('feature/x'), exists: [modules(main)], other })
+    expect(run('add', 'feature/x').ok).toBe(true)
+    expect(calls).toContain(`npm install@${wt('feature-x')}`)
+    expect(calls.some((call) => call.startsWith('symlink'))).toBe(false)
+    expect(logs).toContain(`Eigene Installation: ${other}.`)
   })
 
   it('checkt einen vorhandenen Branch aus; --from gilt dann nicht', () => {
@@ -165,7 +181,9 @@ describe('add', () => {
     const unknown = fake()
     expect(unknown.run('add', '--pr', '9', 'x').message).toBe('PR #9 nicht gefunden: kein gh')
     expect(added(unknown.calls)).toEqual([])
-    const garbled = fake({ gh: { 'pr view 9 --json headRefName': { out: '{"x":1}' } } })
+    const garbled = fake({
+      gh: { 'api repos/{owner}/{repo}/pulls/9 --jq {number, headRefName: .head.ref}': { out: '{"x":1}' } }
+    })
     expect(garbled.run('add', '--pr', '9').ok).toBe(false)
     const fetch = fake({
       gh: prView(9, 'h'),
@@ -183,7 +201,7 @@ describe('list', () => {
     { path: wt('los') }
   ]
   const gh = {
-    'pr list --state open --limit 500 --json number,headRefName': { out: '[{"number":276,"headRefName":"claude/k"}]' }
+    [openList]: { out: '{"number":276,"headRefName":"claude/k"}\n{"number":277,"headRefName":"x"}' }
   }
 
   it('zeigt mit --pr nur die Worktrees des PRs, Teil gegen den Kopf gezählt', () => {
@@ -218,9 +236,8 @@ describe('list', () => {
   })
 
   it('liest fremde gh-Ausgabe als leere PR-Liste', () => {
-    const list = 'pr list --state open --limit 500 --json number,headRefName'
-    expect(openPrs(fake({ gh: { [list]: { out: 'kein json' } } }).ctx)).toEqual([])
-    const ctx = { gh: () => ({ ok: true, out: '[{"number":"x"}]', err: '' }) } as unknown as WorktreeContext
+    expect(openPrs(fake({ gh: { [openList]: { out: 'kein json' } } }).ctx)).toEqual([])
+    const ctx = { gh: () => ({ ok: true, out: '{"number":"x"}', err: '' }) } as unknown as WorktreeContext
     expect(openPrs(ctx)).toEqual([])
     expect(openPrs({ gh: () => ({ ok: false, out: '', err: '' }) } as unknown as WorktreeContext)).toEqual([])
   })

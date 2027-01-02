@@ -6,6 +6,8 @@ export type WorktreeContext = {
   git: (args: string[], options?: { cwd?: string }) => Run
   gh: (args: string[]) => Run
   npmInstall: (cwd: string) => boolean
+  /** Warum die Installation im Hauptcheckout nicht taugt; nichts, wenn sie passt. */
+  whyNotShared: (main: string, tree: string) => string | undefined
   fs: {
     exists: (path: string) => boolean
     linkKind: (path: string) => 'none' | 'folder' | 'link'
