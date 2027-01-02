@@ -1,7 +1,7 @@
 ---
 title: "Agent Driven Interactions"
 description: "Agenten führen Nutzer durch Entscheidungen, erstellen Quizze mit Feedback und zeigen prüfbare Berichte mit Quellen und Folgeaktionen."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Agent Driven Interactions

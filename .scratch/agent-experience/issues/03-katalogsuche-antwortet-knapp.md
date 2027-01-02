@@ -1,16 +1,16 @@
-# 460: Die Suche im Katalog antwortet Agenten zuerst knapp
+# 03: Die Suche im Katalog antwortet Agenten zuerst knapp
 
 **What to build:** `search-catalog` nennt zu jedem Treffer nur Kennung, einen Satz und das nötige Recht. Schemas kommen erst auf Verlangen und nur für die gewählte Operation.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Meldung: FB-164 · Verwandt: 457 (Messung), 458 (Werkzeuge verständlich und sparsam), agenten-zugriff/41 (Katalog nennt den Grund)
+Meldung: FB-164 · Früher: remote-control/460 · Verwandt: 01 (Messung), 02 (Werkzeuge verständlich und sparsam), agenten-zugriff/41 (Katalog nennt den Grund)
 
 ## Anlass
 
-Der Nutzer am 30.12.2026: Agenten müssen sich „ohne weiteres und ohne großen token verbrauch“ zurechtfinden (ganzes Zitat in 457). Die Projektleitung hat zugestimmt, diesen Teil aus 458 vorzuziehen.
+Der Nutzer am 30.12.2026: Agenten müssen sich „ohne weiteres und ohne großen token verbrauch“ zurechtfinden (ganzes Zitat in 01). Die Projektleitung hat zugestimmt, diesen Teil aus 02 vorzuziehen.
 
 **Nutzen:** Eine Funktion zu finden kostet einen Bruchteil der Tokens.
 
@@ -41,3 +41,5 @@ Der Nutzer am 30.12.2026: Agenten müssen sich „ohne weiteres und ohne großen
 
 - 30.12.2026, Feedback: Aus 458 herausgelöst. Das Fünftel ist ein Vorschlag. Nicht in #372.
 - 30.12.2026, Feedback: Geprüft auf Hinweis der Projektleitung: `catalog.describe` kann das gezielte Holen schon. Vorgesehen für 0.1.2; das Ticket zieht später nach `agent-experience`.
+- 01.01.2027, Product Manager: Umgezogen aus `remote-control/460`, Inhalt unverändert. Zahlen in älteren Kommentaren meinen die alten Nummern.
+- 01.01.2027, Product Manager: Zum Bau frei, keine Entscheidung offen.

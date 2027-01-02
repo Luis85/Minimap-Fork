@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 46: Typprüfung, ESLint und Vitest stellen sich in die Warteschlange
 
 **What to build:** Auch eine einzeln gestartete Typprüfung, ESLint und Vitest warten, bis auf dem Rechner genug Speicher frei ist, so wie `check:fast` und `build` es schon tun.
@@ -35,3 +39,4 @@ Gemessen am 30.12.2026, 19:49 Uhr, auf einem Rechner mit 7,7 GB: Eine Typprüfun
 - Bekannt: Auch ein Test über eine einzelne Datei wartet auf einem kleinen Rechner, bis ein laufender Bau oder E2E-Lauf fertig ist. Ohne Warten: `MINIMAP_WARTESCHLANGE=aus`. Ein direktes `npx eslint` wartet nicht, weil ein Editor dieselbe Konfiguration lädt.
 - 30.12.2026, Umsetzung: Unabhängig gegengelesen, kein P0 oder P1. Behoben: Ohne Schreibrecht am Ordner läuft die Prüfung ohne Warteschlange weiter, und ein abgebrochenes ESLint läuft nicht im Hintergrund weiter. Bewusst so gelassen: Wer `schwer.mjs` mit SIGKILL beendet, lässt die Prüfung ohne Sperre weiterlaufen (gilt schon immer); startet jemand die App selbst unter `flock`, bremsen darin nur die Marken; `test:pty` stellt sich nicht an.
 - 30.12.2026, Umsetzung: Die einzelne Typprüfung ist von der Speichergrenze für kleine Rechner ausgenommen, sonst endete sie hier nach 47 s bei 3,1 GB. Gemessen ohne Grenze: 181 s, höchstens 3,4 GB, 1,4 GB blieben frei. Geht der Speicher des Rechners aus, endet sie vor der App.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.
