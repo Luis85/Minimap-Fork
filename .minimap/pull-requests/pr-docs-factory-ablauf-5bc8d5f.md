@@ -15,13 +15,13 @@ branch: "docs/factory-ablauf"
 base: "main"
 worktree: ".claude/worktrees/docs-factory-ablauf"
 created_at: "2027-01-01T18:48:02.224Z"
-updated_at: "2027-01-01T18:48:02.224Z"
+updated_at: "2027-01-02T11:30:00.000Z"
 github: null
 ---
 
 # Ablauf der Factories: Umsetzer nehmen immer das oberste Ticket
 
-`pr-docs-factory-ablauf-5bc8d5f` · noch nicht auf GitHub · Stufe: design
+`pr-docs-factory-ablauf-5bc8d5f` · Fork #43 · Stufe: design
 
 ## Worum es geht
 
@@ -41,24 +41,30 @@ flowchart LR
   M --> A[Abnahme]
 ```
 
-**Vorhaben:** Von unterwegs weiterarbeiten
+**Vorhaben:** Mehrere Factories vom Handy steuern
 
 ## Tickets
 
-- `.scratch/remote-control/issues/560-tickets-am-handy-schreiben.md` · neu, in Triage
-- `.scratch/workflow-board/issues/101-folge-einzelner-tickets.md` · neu, baubar
-- `.scratch/workflow-board/issues/102-ticketfolge-auf-klick-teilen.md` · neu, in Triage
+Neu angelegt, hier nicht gebaut:
+
+- Baubar: testarchitektur/126 und 131, workflow-board/103 und 104
+- In Triage: remote-control/560, 567 und 571, workflow-board/102, testarchitektur/128, 129 und 133, performance/19, agent-inbox/74
+- Wartet auf eine Antwort: remote-control/569
+
+Ergänzt: dateien/97 (drei Kriterien), testarchitektur/115 (Beobachtung), testarchitektur/132 (Belege nach dem Merge).
+
+Die Tickets workflow-board/101, testarchitektur/127, remote-control/568 und 570 kommen mit den Pull Requests, die sie bauen, damit niemand sie ein zweites Mal beginnt.
 
 ## Von Hand prüfen
 
 - Passt der Ablauf in `docs/factory-ablauf.md` für Claude und Codex?
-- Stimmt die Reihenfolge im Plan `factory-am-handy.md`?
+- Stimmt die Reihenfolge im Plan `.scratch/remote-control/specs/factory-am-handy.md`?
 
 ## Offen
 
-- Vier Entscheidungen des Nutzers, F1 bis F4 im Plan.
+- Zwei Entscheidungen des Nutzers, F1 und F2 im Plan. Für F3 und F4 gilt die Empfehlung, solange er nichts anderes sagt. Sie halten diesen Pull Request nicht auf.
 - Gegengelesen von Produkt, Delivery Manager und Delivery System, Punkte eingearbeitet. Die Ablage der Folge ist mit dem Architekten geklärt. Der Entwurf von UX zu 560 und 314 steht aus.
-- Der Ablauf soll ins Delivery System übergehen, sobald dessen Version 1.4 in `main` ist.
+- Der Ablauf soll später ins Delivery System übergehen.
 - Was heute geht, ist im Code gelesen, nicht ausprobiert.
 
 ## Änderungen
@@ -77,9 +83,8 @@ flowchart LR
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run check:push`
+- [x] Tests, die Doku, Tickets und Akten lesen
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
