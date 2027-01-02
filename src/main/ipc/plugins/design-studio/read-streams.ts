@@ -6,9 +6,9 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import { Failed } from '../../../../shared/failure'
 import { LANGUAGES, messagesFor } from '../../../../shared/i18n'
 import {
-  studioHandoffs,
-  studioNotes,
-  studioPrototypes,
+  studioHandoffsStream,
+  studioNotesStream,
+  studioPrototypesStream,
   type studioStreamOperations
 } from '../../../../shared/plugins/design-studio/operations'
 import type { HandoffsSnapshot } from '../../../../shared/studio/handoff'
@@ -48,9 +48,9 @@ export function createStudioReads() {
   }
   const closed = createStateSource<[AbsolutePath | undefined]>()
   const sources = {
-    prototypes: sharedSource(studioPrototypes.snapshot, closed),
-    notes: sharedSource(studioNotes.snapshot, closed),
-    handoffs: sharedSource(studioHandoffs.snapshot, closed)
+    prototypes: sharedSource(studioPrototypesStream.snapshot, closed),
+    notes: sharedSource(studioNotesStream.snapshot, closed),
+    handoffs: sharedSource(studioHandoffsStream.snapshot, closed)
   }
   let visible: ((root: AbsolutePath, send: (snapshot: HandoffsSnapshot) => void) => Reader) | undefined
   let journal: ((root: AbsolutePath) => HandoffsSnapshot['handoffs']) | undefined

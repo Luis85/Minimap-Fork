@@ -14,7 +14,7 @@ import { studioNotes as notes } from '../../contract/studio-notes'
 const read = { useCase: 'read-studio', access: 'see', effect: 'read', needsApp: true, reasons: {} } as const
 const watch = { ...read, kind: 'stream', input: v.strictObject({}) } as const
 
-export const studioPrototypes = defineOperation({
+export const studioPrototypesStream = defineOperation({
   ...watch,
   id: 'design-studio.prototypes',
   snapshot: studio.snapshot.value,
@@ -22,7 +22,7 @@ export const studioPrototypes = defineOperation({
   description: 'List the prototypes of your environment and follow changes. Each update replaces the full list.'
 })
 
-export const studioNotes = defineOperation({
+export const studioNotesStream = defineOperation({
   ...watch,
   id: 'design-studio.notes',
   snapshot: notes.snapshot.value,
@@ -30,7 +30,7 @@ export const studioNotes = defineOperation({
   description: 'List feedback on prototypes in your environment and follow changes. Each update replaces the full list.'
 })
 
-export const studioHandoffs = defineOperation({
+export const studioHandoffsStream = defineOperation({
   ...watch,
   id: 'design-studio.handoffs',
   snapshot: handoffs.snapshot.value,
@@ -58,7 +58,7 @@ export const studioDevTarget = defineOperation({
     'Read the Dev Browser target for a session in your environment and whether its agent has the studio tool.'
 })
 
-export const studioCheck = defineOperation({
+export const studioCheckStream = defineOperation({
   ...watch,
   id: 'design-studio.check',
   access: 'view',
@@ -70,39 +70,39 @@ export const studioCheck = defineOperation({
     'Read and follow check tab approval for a window of your environment. Each update replaces the previous state. No approval is null. no-window: no matching window.'
 })
 
-export const studioStreamOperations = [studioPrototypes, studioNotes, studioHandoffs] as const
-export const studioCallOperations = [studioResolveSource, studioDevTarget, studioCheck] as const
+export const studioStreamOperations = [studioPrototypesStream, studioNotesStream, studioHandoffsStream] as const
+export const studioCallOperations = [studioResolveSource, studioDevTarget, studioCheckStream] as const
 
 // Einmalige Abfragen und Ströme teilen Eingabe, Stufe und Schema der Momentaufnahme.
 const snapshots = [
   defineOperation({
     ...read,
     id: 'design-studio.read-prototypes',
-    input: studioPrototypes.input,
-    output: studioPrototypes.snapshot,
+    input: studioPrototypesStream.input,
+    output: studioPrototypesStream.snapshot,
     description: 'List the current prototypes of your environment once, including unregistered click dummies.'
   }),
   defineOperation({
     ...read,
     id: 'design-studio.read-notes',
-    input: studioNotes.input,
-    output: studioNotes.snapshot,
+    input: studioNotesStream.input,
+    output: studioNotesStream.snapshot,
     description: 'List the current feedback on prototypes in your environment once.'
   }),
   defineOperation({
     ...read,
     id: 'design-studio.read-handoffs',
-    input: studioHandoffs.input,
-    output: studioHandoffs.snapshot,
+    input: studioHandoffsStream.input,
+    output: studioHandoffsStream.snapshot,
     description: 'List the current studio handoffs and their delivery records in your environment once.'
   }),
   defineOperation({
     ...read,
     id: 'design-studio.read-check',
-    access: studioCheck.access,
-    reasons: studioCheck.reasons,
-    input: studioCheck.input,
-    output: studioCheck.snapshot,
+    access: studioCheckStream.access,
+    reasons: studioCheckStream.reasons,
+    input: studioCheckStream.input,
+    output: studioCheckStream.snapshot,
     description:
       'Read one window’s check tab approval in your environment. Returns null when no approval exists. no-window: no matching window.'
   })

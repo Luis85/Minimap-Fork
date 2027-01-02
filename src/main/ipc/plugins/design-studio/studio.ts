@@ -8,7 +8,10 @@ import { sessionByAnyId } from '../../../../shared/session'
 import { receivesStudioFeedback } from '../../../../shared/studio/session-target'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import { studio, type StudioWriteResult } from '../../../../shared/contract/studio'
-import { studioPrototypes as operation, studioResolveSource } from '../../../../shared/plugins/design-studio/operations'
+import {
+  studioPrototypesStream as operation,
+  studioResolveSource
+} from '../../../../shared/plugins/design-studio/operations'
 import { askOperation } from '../../routes/gate-answers'
 import type { StudioWriteReason } from '../../../../shared/studio/model'
 import type { Refused } from '../../../../shared/file-problem'

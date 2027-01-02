@@ -8,9 +8,10 @@ import { memoryAppData } from './app-data'
 import { testStudioCalls } from './studio-calls'
 
 type CallParts = Parameters<typeof testStudioCalls>[0]
+type StreamParts = Parameters<typeof studioStreams>[0]
 type Parts = Pick<CallParts, 'files' | 'scopeOf'> &
-  Partial<Pick<CallParts, 'studioProfile' | 'sessionsOf'>> &
-  Pick<Parameters<typeof studioStreams>[0], 'watcher'>
+  Partial<Pick<CallParts, 'sessionsOf'> & Pick<StreamParts, 'studioProfile'>> &
+  Pick<StreamParts, 'watcher'>
 
 export function studioReadGate({
   files,

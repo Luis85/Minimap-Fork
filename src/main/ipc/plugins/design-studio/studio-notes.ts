@@ -12,7 +12,7 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Connection } from '../../../ports/connection'
 import type { AppRouter } from '../../sender'
 
-import { studioNotes as operation } from '../../../../shared/plugins/design-studio/operations'
+import { studioNotesStream as operation } from '../../../../shared/plugins/design-studio/operations'
 import { followWindow } from '../../routes/agent-operations'
 import { publish } from '../../../page/publish'
 import { showStudio, type ReadParts } from './read-streams'

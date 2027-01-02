@@ -5,7 +5,7 @@
 import { studioCheck } from '../../../../shared/contract/studio-check'
 import type { CheckApprovals } from '../../../studio'
 import { windowSnapshot, type AgentOperationParts } from '../../routes/agent-operations'
-import { studioCheck as checkStream } from '../../../../shared/plugins/design-studio/operations'
+import { studioCheckStream as checkStream } from '../../../../shared/plugins/design-studio/operations'
 import type { AppRouter } from '../../sender'
 
 /** `approvals` erst bei einer Anfrage gefragt; freigeben nur in der Umgebung des Fensters. */

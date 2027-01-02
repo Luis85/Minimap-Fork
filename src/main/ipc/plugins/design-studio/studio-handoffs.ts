@@ -27,7 +27,7 @@ import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
 import type { AppRouter } from '../../sender'
 
-import { studioHandoffs as operation } from '../../../../shared/plugins/design-studio/operations'
+import { studioHandoffsStream as operation } from '../../../../shared/plugins/design-studio/operations'
 import { followWindow } from '../../routes/agent-operations'
 import { publish } from '../../../page/publish'
 import { showStudio, type ReadParts } from './read-streams'
