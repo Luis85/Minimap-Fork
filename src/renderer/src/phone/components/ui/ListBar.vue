@@ -30,6 +30,7 @@ async function keep({ target }: Event): Promise<void> {
   <div class="chips" role="group" :aria-label="t.pulls.filter.name" @change="keep">
     <slot name="first" />
     <FilterChip
+      v-if="sorts.length"
       :label="t.pulls.filter.sort"
       :value="sort"
       :options="sorts"

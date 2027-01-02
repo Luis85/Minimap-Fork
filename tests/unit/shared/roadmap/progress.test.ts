@@ -81,9 +81,32 @@ describe('Mit Release', () => {
       missing: 1,
       partly: false,
       columns: [
-        { title: 'Inbox', role: 'triage', count: 1 },
         { title: 'Verify', role: 'review', count: 1 },
-        { title: 'Closed', role: 'done', count: 2 }
+        { title: 'Closed', role: 'done', count: 1 }
+      ]
+    })
+  })
+
+  it('zählt beide Prüfspalten und lässt ein offen archiviertes Ticket aus', () => {
+    const columns = board.config.columns.flatMap((column) =>
+      column.id === 'verify' ? [column, { ...column, id: 'accept', title: 'Abnahme' }] : [column]
+    )
+    const tickets = [
+      ticket('paket', '01', 'ready-for-agent', { stage: 'verify' }),
+      ticket('paket', '02', 'ready-for-agent', { stage: 'accept' }),
+      ticket('paket', '03', 'archived', { stage: 'accept', archivedFrom: 'ready-for-agent' })
+    ]
+    const progress = undertakingProgress(
+      from('0.1.0'),
+      { ...board, config: { ...board.config, columns }, tickets },
+      plan(scope)
+    )
+    expect(progress).toMatchObject({
+      total: 2,
+      discarded: 1,
+      columns: [
+        { title: 'Verify', role: 'review', count: 1 },
+        { title: 'Abnahme', role: 'review', count: 1 }
       ]
     })
   })
@@ -108,6 +131,7 @@ describe('Mit Release', () => {
 
   it.each([
     ['bald', undefined, 'invalid-version'],
+    ['0.1.0', plan('status: "cancelled"\n'), 'cancelled'],
     ['0.1.0', undefined, 'missing'],
     ['0.1.0', { state: 'missing' } as const, 'missing'],
     ['0.1.0', { state: 'unreadable' } as const, 'unreadable'],

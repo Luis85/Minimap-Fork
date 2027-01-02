@@ -20,6 +20,7 @@ describe('Wege des Servers', () => {
     const none = fakeRemoteChat()
     const chat = fakeRemoteChat({
       read: some,
+      roadmap: some,
       earlier: some,
       starts: { ...none.starts, offer: async () => ({ providers: [] }) as never },
       pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some, ticket: some },

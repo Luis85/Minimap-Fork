@@ -18,7 +18,42 @@ export const remotePulls: typeof german = {
     done: 'Done',
     clear: 'Clear filters'
   },
-  views: { name: 'View', work: 'Work', features: 'Features' },
+  views: { name: 'View', work: 'Work', features: 'Features', roadmap: 'Roadmap' },
+  roadmap: {
+    missing: 'No roadmap in this project',
+    unreadable: 'Could not read the roadmap',
+    empty: 'No items in the roadmap',
+    chooseProject: 'Choose a project to see its roadmap',
+    loading: 'Loading roadmap…',
+    reload: 'Reload roadmap',
+    sections: { release: 'Next release', now: 'Now', next: 'Next', later: 'Later', not: 'Not planned' },
+    untitled: 'Untitled item',
+    closed: (done: number, total: number): string => `${done} of ${total} closed`,
+    review: (count: number): string => `${count} awaiting acceptance`,
+    partial: 'Ticket counts are incomplete',
+    ticketsUnavailable: 'Ticket counts unavailable',
+    plan: {
+      missing: 'Release plan missing',
+      unreadable: 'Could not read the release plan',
+      'invalid-version': 'Invalid release version',
+      cancelled: 'Release cancelled'
+    },
+    shipped: 'Released',
+    why: 'Why',
+    doneWhen: 'Done when',
+    waitsFor: 'Waiting for',
+    decision: 'Decision',
+    proposed: 'Proposal',
+    decisionUnreadable: 'Could not read the decision',
+    decided: (date: string, person: string): string => `Decided on ${date} by ${person}`,
+    release: 'Release',
+    releaseProgress: 'Release plan progress',
+    referencedTickets: 'Linked tickets',
+    referenceCount: (count: number): string =>
+      `${count === 1 ? '1 ticket' : `${count} tickets`}. Includes older tickets.`,
+    noTickets: 'No tickets linked',
+    source: 'Source'
+  },
   features: {
     across: 'Across features',
     loose: 'No epic',

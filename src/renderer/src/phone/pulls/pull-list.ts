@@ -15,8 +15,8 @@ export interface PullFilter {
   folds: TreeFolds
   /** Dasselbe für „Nach Aufbau“: Der Baum dort ist ein anderer. */
   stackFolds: TreeFolds
-  /** Statt der Arbeit für sich die Features mit ihr (`feature-tree.ts`); Stufe und Sortierung gelten dort nicht. */
-  view?: 'features' | undefined
+  /** Statt der Arbeit für sich die Features mit ihr (`feature-tree.ts`) oder die Roadmap des Projekts. */
+  view?: 'features' | 'roadmap' | undefined
   /** Was dort von der Vorgabe abweicht. */
   featureFolds: TreeFolds
 }

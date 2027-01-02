@@ -24,6 +24,7 @@ import OpenPull from '../components/pulls/OpenPull.vue'
 import { accessKey, checkKey } from '../checks/check-rows'
 import { featureRow } from '../pulls/feature-tree'
 import PullList from '../components/pulls/PullList.vue'
+import RoadmapScreen from '../components/pulls/RoadmapScreen.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
 import OpenSession from '../components/sessions/OpenSession.vue'
 import AgentChats from '../components/agent-chats/AgentChats.vue'
@@ -43,7 +44,7 @@ const lists: Record<Tab, Component> = {
   device: SettingsView
 }
 
-type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened' | 'inbox'>
+type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened' | 'inbox' | 'backlog'>
 
 /** Von oben nach unten: Es gilt die erste, die etwas zu zeigen hat. `key`: Wechselt er, beginnt die Ansicht neu. */
 const details: { view: Component; key: (place: Place) => string | undefined }[] = [
@@ -133,6 +134,7 @@ export function useViews(place: Place) {
     /** Die Liste des gewählten Reiters. */
     list: computed(() => {
       const tab = place.navigation.route.value.tab
+      if (tab === 'pulls' && place.backlog.filter.value.view === 'roadmap') return RoadmapScreen
       return tab === 'chats' && place.inbox.showingAgents.value ? AgentChats : lists[tab]
     }),
     /** Was darüber offen ist. */

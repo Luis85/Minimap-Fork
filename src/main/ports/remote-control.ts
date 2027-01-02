@@ -49,6 +49,7 @@ import type {
   RemoteWaiting
 } from '../../shared/remote/pulls'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
+import type { RemoteRoadmap } from '../../shared/remote/roadmap'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
 import type { RemoteGrant, RemoteGrantDecision, RemoteGrantRefusal } from '../../shared/remote/grants'
@@ -263,6 +264,8 @@ export interface RemoteChat {
   answer(order: RemoteAnswer): Promise<RemoteAnswered>
   /** Hängt Sessions an einen Agenten oder löst sie (535); braucht das Recht zu steuern. */
   assign(order: RemoteAssignment): Promise<RemoteAssigned>
+  /** Die Roadmap dieses offenen Projekts, mit der Kopplung am Tor gelesen. */
+  roadmap(project: string): Promise<RemoteRoadmap | undefined>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */

@@ -125,7 +125,11 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   /** Ob das Haus einen Pull Request als letzte Stelle zeigt; `useLastPlace` braucht dafür selbst das Backlog. */
   const homePulls = ref(false)
   const pullsSeen = (): boolean => route.value.tab === 'pulls' && (wide.value || !route.value.pull)
-  const pulls = usePulls(() => (route.value.tab === 'home' ? homePulls.value : pullsSeen()), pullsSeen)
+  const pulls = usePulls((view) => {
+    const { tab, pull, feature } = route.value
+    // Beim Lesen der Roadmap ist die Arbeitsliste nur für ein geöffnetes Arbeitselement nötig.
+    return tab === 'home' ? homePulls.value : pullsSeen() && (view !== 'roadmap' || !!pull || !!feature)
+  }, pullsSeen)
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(
     () => route.value.tab === 'chats' || (route.value.tab === 'inbox' && (wide.value || !route.value.inbox))

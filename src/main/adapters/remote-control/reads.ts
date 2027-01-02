@@ -1,7 +1,7 @@
 /** Die lesenden Wege vom Handy: Sessions, Angebote, Pull Requests und der Strom der Änderungen. */
 import type { ServerResponse } from 'node:http'
 import * as v from 'valibot'
-import { idIn, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths, remoteStart, type RemoteView } from '../../../shared/remote'
 import { inboxSearchPath } from '../../../shared/remote/inbox'
 import { remoteHeaders } from '../../../shared/remote/headers'
 import { MAX_FIND } from '../../../shared/remote/mentions'
@@ -252,6 +252,13 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.aboutAtOnce, (id, scope) => readSlowly(scope, () => scope.chat.abouts.readAtOnce(id))],
   [remoteItems.about, (id, scope) => readSlowly(scope, () => scope.chat.abouts.read(id))],
   [remoteItems.offer, (project, scope) => readStarts(scope, project)],
+  [
+    remoteItems.roadmap,
+    (project, scope) =>
+      v.is(remoteStart.entries.project, project)
+        ? readSlowly(scope, () => scope.chat.roadmap(project))
+        : scope.finish(400)
+  ],
   [remoteItems.place, (id, scope) => readAhead(scope, () => scope.chat.ideas.place(id))],
   [remoteItems.work, (id, scope) => readAhead(scope, () => scope.chat.works.look(id))],
   [remoteItems.pullSessions, readPullSessions],

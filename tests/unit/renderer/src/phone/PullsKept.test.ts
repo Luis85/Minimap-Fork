@@ -1,6 +1,7 @@
 // Das Backlog steht nach dem Neuladen sofort da und bleibt während einer Abfrage bedienbar (remote-control/213). Filter und Sortierung bleiben am Gerät (215).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { remoteItems, remotePaths } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
@@ -116,6 +117,43 @@ const pick = async (page: Page, name: string, value: string) => {
   await settle()
 }
 const chosen = (page: Page, name: string) => page.get<HTMLSelectElement>(`select[aria-label="${name}"]`).element.value
+
+it('merkt sich die lesende Roadmap und behält Sortierung und Stufe der Arbeit', async () => {
+  const project = { id: crypto.randomUUID(), name: 'minimap' }
+  computer.projects.push(project)
+  const request = vi.fn(async (path: string, init?: RequestInit) =>
+    path === remoteItems.roadmap + project.id
+      ? Response.json({ reason: 'roadmap-missing' })
+      : computer.fetch(path, init)
+  )
+  vi.stubGlobal('fetch', request)
+  const before = await pairedPage()
+  await openTab(before, 'Backlog')
+  await pick(before, 'Sortierung', 'own')
+  await pick(before, 'Stufe', 'in-review')
+  const options = before.get('.master select[aria-label="Ansicht"]').findAll('option')
+  expect(options.map((option) => option.text())).toEqual(['Arbeit', 'Features', 'Roadmap'])
+  await pick(before, 'Ansicht', 'roadmap')
+  expect(before.findAll('.master .chips select').map((select) => select.attributes('aria-label'))).toEqual(['Ansicht'])
+  expect(before.findAll('.master header button').map((button) => button.attributes('aria-label'))).toEqual([
+    'Roadmap neu laden'
+  ])
+  expect(before.get('.master').text()).toContain('Keine Roadmap in diesem Projekt')
+  const workReads = computer.reads.filter((path) => path === remotePaths.pulls).length
+  await click(before, 'Roadmap neu laden')
+  await settle(30_000)
+  expect(computer.reads.filter((path) => path === remotePaths.pulls)).toHaveLength(workReads)
+  expect(
+    request.mock.calls.filter(([path]) => path === remoteItems.roadmap + project.id).map(([, init]) => init?.method)
+  ).toEqual(['GET', 'GET'])
+  before.unmount()
+
+  const page = await openPage()
+  expect(chosen(page, 'Ansicht')).toBe('roadmap')
+  expect(computer.reads.filter((path) => path === remotePaths.pulls)).toHaveLength(workReads)
+  await pick(page, 'Ansicht', 'work')
+  expect([titles(page), chosen(page, 'Sortierung'), chosen(page, 'Stufe')]).toEqual([['Hilfe'], 'own', 'in-review'])
+})
 
 it('behält Filter und Sortierung über das Neuladen und wenn der Rechner vorübergehend kein Backlog anbietet', async () => {
   const before = await pairedPage()

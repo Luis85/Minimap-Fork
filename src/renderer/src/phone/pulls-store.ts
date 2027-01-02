@@ -45,7 +45,7 @@ const pullFilter = v.object({
   sort: v.fallback(v.picklist(treeSorts), noFilter().sort),
   folds,
   stackFolds: folds,
-  view: v.fallback(v.optional(v.literal('features')), undefined),
+  view: v.fallback(v.optional(v.picklist(['features', 'roadmap'])), undefined),
   featureFolds: folds
 })
 

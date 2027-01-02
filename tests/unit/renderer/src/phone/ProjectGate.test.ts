@@ -1,7 +1,7 @@
 // Chats, Backlog und Inbox zeigen genau ein Projekt, das zuletzt benutzte (remote-control/150).
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
-import { remotePaths } from '@src/shared/remote'
+import { remoteItems, remotePaths } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, openPage, openTab, settle } from './phone-page'
 
@@ -55,6 +55,46 @@ it.each(lists)('öffnet „%s“ nach einem Neustart gleich im zuletzt benutzten
   expect(heading()).toBe('shop')
   expect(page.text()).toContain(`${title} shop`)
   expect(page.text()).not.toContain(`${title} wiki`)
+})
+
+it('liest die Roadmap des gewählten gleichnamigen Projekts und verwirft die späte Antwort für das vorige', async () => {
+  computer.projects[1] = { ...wiki, name: shop.name }
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const roads: { path: string; signal: AbortSignal | null | undefined }[] = []
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (path === remotePaths.pulls) return new Response('', { status: 404 })
+    if (!path.startsWith(remoteItems.roadmap)) return computer.fetch(path, init)
+    roads.push({ path, signal: init?.signal })
+    if (path === remoteItems.roadmap + wiki.id) return Response.json({ reason: 'roadmap-unreadable' })
+    await held
+    return Response.json({ reason: 'roadmap-missing' })
+  })
+  await start('shop')
+  await openTab(page, 'Backlog')
+  await page.get('.master select[aria-label="Ansicht"]').setValue('roadmap')
+  await settle()
+  expect(page.get('.master').text()).toContain('Wähle ein Projekt für die Roadmap')
+  expect(roads).toEqual([])
+
+  async function pickProject(index: number): Promise<void> {
+    await openTab(page, 'Projekte')
+    const projects = page.findAll('.master [data-slot=row]').filter((row) => row.text().startsWith(shop.name))
+    await projects[index]!.trigger('click')
+    await settle()
+    await openTab(page, 'Backlog')
+  }
+  await pickProject(0)
+  expect(page.get('.master .loading-notice').text()).toBe('Roadmap wird geladen …')
+  await pickProject(1)
+  expect(roads.map(({ path }) => path)).toEqual([remoteItems.roadmap + shop.id, remoteItems.roadmap + wiki.id])
+  expect(roads[0]?.signal?.aborted).toBe(true)
+  release()
+  await settle()
+  expect(heading()).toBe(shop.name)
+  expect(page.get('.master [role=alert]').text()).toContain('Roadmap nicht lesbar')
+  expect(page.get('.master [role=alert] code').text()).toBe('docs/ueberblick/roadmap.md')
+  expect(page.text()).not.toContain('Keine Roadmap in diesem Projekt')
 })
 
 const unusable: [string, string | undefined, () => void][] = [

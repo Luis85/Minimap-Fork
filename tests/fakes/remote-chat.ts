@@ -20,6 +20,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
     markRead: async () => false,
     answer: async () => ({ reason: 'gone' }),
     assign: async () => ({ reason: 'gone' }),
+    roadmap: async () => undefined,
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
     groups: { list: () => [], order: () => ({ reason: 'gone' }) },
     update: () => ({}),

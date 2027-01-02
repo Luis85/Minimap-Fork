@@ -5,6 +5,7 @@
  */
 import type { ReadRelease } from '../releases/model'
 import {
+  countedTickets,
   releaseEntries,
   releaseProgress,
   ticketsOf,
@@ -13,7 +14,7 @@ import {
   type TicketProgress
 } from '../releases/scope'
 import { isReleaseVersion } from '../releases/version'
-import { columnOf, reviewColumn } from '../workflow/board'
+import { columnOf, isReviewColumn } from '../workflow/board'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
 import type { Reference, Undertaking } from './parser'
 
@@ -40,7 +41,7 @@ export interface ProgressBoard {
 }
 
 function roleOfColumn(column: string, config: WorkflowConfig): ColumnRole {
-  if (column === reviewColumn(config)?.id) return 'review'
+  if (isReviewColumn(column, config)) return 'review'
   const { mapping } = config
   const roles: [string, ColumnRole][] = [
     [mapping.resolved, 'done'],
@@ -94,7 +95,7 @@ export function belongsTo(
 }
 
 /** Warum es zum Release eines Vorhabens keine Zahlen gibt. */
-export const PLAN_PROBLEMS = ['invalid-version', 'missing', 'unreadable'] as const
+export const PLAN_PROBLEMS = ['invalid-version', 'missing', 'unreadable', 'cancelled'] as const
 type PlanProblem = (typeof PLAN_PROBLEMS)[number]
 
 /** Die Plandatei eines Release (`<Basisordner>/releases/plan/<version>.md`), oder warum sie nicht zählt. */
@@ -105,7 +106,7 @@ export type ReleasePlan = ReadRelease | { state: 'missing' } | { state: 'unreada
  * - `release`: der Umfang des genannten Release; `missing` Einträge darin gibt es auf dem Board nicht, `partly`: Ein Teil
  *   der Plandatei ist ungültig und zählt nicht. Nur hier ist ein Anteil aussagekräftig.
  * - `shipped`: Das Release ist veröffentlicht, die Zahl steht fest.
- * - `release-unavailable`: Es nennt ein Release, dessen Umfang sich nicht lesen ließ. Die Bereiche zählen dann nicht
+ * - `release-unavailable`: Es nennt ein Release, das abgesagt wurde oder dessen Umfang sich nicht lesen ließ. Die Bereiche zählen dann nicht
  *   ersatzweise, sonst sähe eine andere Zahl aus wie die des Release.
  * - `references`: alle Tickets, auf die es zeigt, auch alte.
  * - `none`: Es zeigt auf keine Tickets.
@@ -121,6 +122,7 @@ function planOf(version: string, planned: ReleasePlan | undefined) {
   if (!isReleaseVersion(version)) return { reason: 'invalid-version' } as const
   if (!planned || planned.state === 'missing') return { reason: 'missing' } as const
   if (planned.state === 'unreadable' || planned.state === 'invalid') return { reason: 'unreadable' } as const
+  if (planned.release.status === 'cancelled') return { reason: 'cancelled' } as const
   return planned
 }
 
@@ -133,12 +135,11 @@ function releaseCounts(
   const plan = planOf(version, planned)
   if ('reason' in plan) return { basis: 'release-unavailable', reason: plan.reason }
   const board = { features: areas, tickets, epics: config.epics }
-  const columns = countColumns(ticketsOf(releaseEntries(plan.release, board)), config)
+  const scope = ticketsOf(releaseEntries(plan.release, board))
   const progress = releaseProgress(plan.release, board)
   const partly = plan.state === 'partly-invalid'
-  return 'shipped' in progress
-    ? { basis: 'shipped', columns, partly, ...progress }
-    : { basis: 'release', columns, partly, ...progress }
+  if ('shipped' in progress) return { basis: 'shipped', columns: countColumns(scope, config), partly, ...progress }
+  return { basis: 'release', columns: countColumns(countedTickets(scope, board), config), partly, ...progress }
 }
 
 /** Die Verweise, die Tickets meinen; ein Pull Request ist keines, und `without` nimmt nur weg. */

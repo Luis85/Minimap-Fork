@@ -41,6 +41,7 @@ const nothing: Pick<
   | 'find'
   | 'abouts'
   | 'projects'
+  | 'roadmap'
   | 'groups'
   | 'update'
   | 'inbox'
@@ -59,6 +60,7 @@ const nothing: Pick<
     ...{ read: async () => undefined, readAtOnce: async () => undefined },
     ...{ linked: async () => undefined, ofAgent: async () => undefined }
   },
+  roadmap: async () => undefined,
   projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
   groups: { list: () => [], order: () => ({ reason: 'gone' }) },
   update: () => ({}),

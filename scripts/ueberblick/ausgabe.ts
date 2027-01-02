@@ -66,7 +66,8 @@ function umfangText(umfang: Umfang): string {
     const gruende = {
       'ungueltige-version': 'keine gültige Version',
       fehlt: 'ohne Plandatei',
-      unlesbar: 'Plandatei nicht lesbar'
+      unlesbar: 'Plandatei nicht lesbar',
+      abgesagt: 'Release abgesagt'
     }
     return gruende[umfang.grund]
   }

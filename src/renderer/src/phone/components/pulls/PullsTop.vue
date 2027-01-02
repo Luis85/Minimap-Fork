@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Der Kopf des Backlogs: das Projekt, was anderswo wartet, dann Zuklappen, Abgleichen und eine neue Idee. */
+/** Der Kopf des Backlogs: das Projekt, was anderswo wartet und die Aktionen der gewählten Ansicht. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { ChevronsDownUp, ChevronsUpDown, Lightbulb, RefreshCw } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
@@ -19,8 +19,10 @@ const props = defineProps<{
   elsewhere: number
   /** Ohne Baum (`none`) gibt es nichts zuzuklappen; der Knopf behält seinen Platz. */
   folded: ReturnType<typeof foldState>
+  /** Beim Lesen der Roadmap führt der Knopf direkt zu ihrer Datei. */
+  roadmap?: { loading: boolean; canReload: boolean } | undefined
 }>()
-defineEmits<{ fold: [] }>()
+const emit = defineEmits<{ fold: []; reload: [] }>()
 const { navigation, backlog } = usePhone()
 /** `syncing`: Der Abgleich, den jemand hier verlangte, läuft. */
 const { syncing, loading, failed } = backlog
@@ -29,9 +31,11 @@ const messages = usePrMessages()
 const { online } = useConnection()
 /** Auch das Laden von selbst kündigt den neuen Stand an; Vorleser hören nur den verlangten Abgleich. */
 const turning = useTurning(
-  () => syncing.value || loading.value,
-  () => !online.value || (failed.value && !loading.value)
+  () => props.roadmap?.loading ?? (syncing.value || loading.value),
+  () => !online.value || (!props.roadmap && failed.value && !loading.value)
 )
+const busy = computed(() => props.roadmap?.loading ?? syncing.value)
+const refreshable = computed(() => online.value && !busy.value && (props.roadmap?.canReload ?? true))
 const create = useTemplateRef<{ $el: HTMLElement }>('create')
 useRowFocus(
   computed(() => create.value?.$el ?? null),
@@ -41,6 +45,10 @@ const toggle = computed(() => {
   const { unfold, foldAll } = t.value.pulls
   return props.folded === 'shut' ? { icon: ChevronsUpDown, word: unfold } : { icon: ChevronsDownUp, word: foldAll }
 })
+function refresh(): void {
+  if (props.roadmap) emit('reload')
+  else void backlog.sync()
+}
 </script>
 
 <template>
@@ -52,6 +60,7 @@ const toggle = computed(() => {
     }}</span>
     <template #end>
       <UButton
+        v-if="!roadmap"
         :icon="toggle.icon"
         color="neutral"
         variant="ghost"
@@ -66,12 +75,13 @@ const toggle = computed(() => {
         variant="ghost"
         square
         :ui="{ leadingIcon: turning ? 'motion-safe:animate-spin motion-reduce:opacity-50' : '' }"
-        :aria-label="messages.pullRequests.sync(undefined)"
-        :aria-busy="syncing"
-        :disabled="syncing || !online"
-        @click="backlog.sync"
+        :aria-label="roadmap ? t.pulls.roadmap.reload : messages.pullRequests.sync(undefined)"
+        :aria-busy="busy"
+        :disabled="!refreshable"
+        @click="refresh"
       />
       <UButton
+        v-if="!roadmap"
         ref="create"
         :icon="Lightbulb"
         color="neutral"
