@@ -47,7 +47,7 @@ export function createNativeTeam(sessions: NativeSessions) {
     const members: TeamState['members'] = []
     for (const entry of all.value) {
       if (entry.parentLink?.sessionId !== source.snapshot.sessionId) continue
-      const item = member(entry)
+      const item = member(entry, source.entry.failedTeam)
       if (item) members.push(item)
     }
     for (const failed of source.entry.failedTeam ?? [])

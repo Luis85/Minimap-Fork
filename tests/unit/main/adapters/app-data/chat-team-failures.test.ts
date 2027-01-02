@@ -116,3 +116,21 @@ it('erhält getrennte Belege auch wenn der alte gemeinsame Bestand eine neuere A
   older(data, [newer])
   expect(entriesOf(data)).toEqual([{ ...newer, failedTeam: marked.failedTeam }])
 })
+
+it.each([false, true])('vereinigt Belege nach erneutem Start der Zwischenfassung (Schreibfehler %s)', (full) => {
+  const { data, files, entry, name, read, history, side } = setup()
+  mark(entry)
+  expect(history.save(entry)).toEqual({ value: true })
+  const second = { ...failed(), id: 'second', files: [] }
+  const path = wholeName(name)
+  const whole = JSON.parse(read(path)!)
+  files.write(path, JSON.stringify({ ...whole, entry: { ...whole.entry, failedTeam: [second] } }))
+  const write = files.write
+  if (full) files.write = (file, text) => (file === side ? { reason: 'storage' } : write(file, text))
+  const expected = { ...entry, failedTeam: [...entry.failedTeam!, second] }
+  expect(chatHistory(data, files).load()).toEqual({ value: [expected] })
+  if (full) expect(read(path)).toContain('second')
+  expect(entriesOf(data)).toEqual([expected])
+  expect(read(path)).not.toContain('failedTeam')
+  expect(entriesOf(data)).toEqual([expected])
+})

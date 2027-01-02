@@ -21,6 +21,18 @@ function read(files: Files, name: string, id: string) {
   }
 }
 
+// Beim Wechsel über eine Zwischenfassung können beide Dateien neue Belege enthalten.
+function combined(known: NonNullable<NativeEntry['failedTeam']>, inline: NativeEntry['failedTeam']) {
+  if (!inline) return known
+  const byId = new Map(known.map((row) => [row.id, row]))
+  for (const row of inline) {
+    const previous = byId.get(row.id)
+    if (previous && (previous.sessionId !== row.sessionId || previous.failure !== row.failure)) return
+    byId.set(row.id, row)
+  }
+  return [...byId.values()]
+}
+
 export function teamWriter(
   files: Files,
   name: string,
@@ -43,8 +55,9 @@ export function teamWriter(
   }
   if (entry && present) {
     known = read(files, name, id)
-    if (!known) entry.teamUnreadable = true
-    else entry.failedTeam = known
+    const merged = known && combined(known, entry.failedTeam)
+    if (!merged) entry.teamUnreadable = true
+    else entry.failedTeam = merged
   }
   return save
 }
