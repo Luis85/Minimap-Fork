@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 13:50 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
+Stand 02.01.2027, 14:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -10,6 +10,7 @@ Stand 02.01.2027, 13:50 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Im Plan für 0.1.1 (Fork #68) | main | Linux | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei, aber erst nach Fork #30 (ändert src/main/terminal) |
 | testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
+| remote-control/578 | Ein zurückgenommenes Recht bleibt nach einem gescheiterten Speichern nicht auf der Platte stehen | main nach Fork #30, Ticket folgt mit der nächsten Lieferung | Linux | frei, sobald Fork #30 in main ist |
 | remote-control/573 | Das Handy zeigt keinen Chat aus einem am Rechner geschlossenen Projekt mehr, auch wenn sein letzter Auftrag unklar ist | main nach Fork #30, Ticket in Fork #72 | Linux | frei, sobald Fork #30 in main ist |
 | remote-control/442 | Bilder in PR-Beschreibungen sind am Handy zu sehen, statt nur ein Platzhalter (Meldung des Nutzers) | main | Linux, Blick am Handy durch den Nutzer | frei |
 | remote-control/438 | Befehle der Agenten stehen im Chat lesbar als „Werkzeug: Argument“ (Meldung des Nutzers) | main | Linux | frei |
@@ -27,9 +28,9 @@ Stand 02.01.2027, 13:50 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
 | remote-control/570 (Factory-Ziel) | Fork #66 auf aa316978a1, geprüft: zwei P2 in Nacharbeit (Grenze für die Rechenzeit, Tests). Merge nach Fork #30, #45 und #56 | Cloud Factory |
-| remote-control/568 | Branch ticket/remote-control-568 auf 24eb2dc9f7, gebaut, zweimal unabhängig geprüft, frei. Entwurfs-PR nach den Läufen von Fork #30, dann leitung | Cloud Factory |
+| workflow-board/103 | Branch ticket/workflow-board-103 auf 712bf6457c, fertig und gegengelesen. PR nach Fork #30 | Cloud Factory |
+| remote-control/568 | Branch ticket/remote-control-568, ein weiterer P2 von leitung in Arbeit (fehlender Beleg). PR nach Fork #30 | Cloud Factory |
 | testarchitektur/131 | Branch ticket/testarchitektur-131, örtlich ganz grün. Entwurfs-PR nach den drei Läufen von Fork #30 | Cloud Factory |
-| workflow-board/103 | Branch ticket/workflow-board-103, seit 02.01., 12:55 UTC | Cloud Factory |
 | testarchitektur/127 | Fork #63 auf d71b05e049, von leitung inhaltlich frei. Nach Fork #30: voller Lauf mit macOS, dann das Ja des Nutzers | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #30 und danach Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
