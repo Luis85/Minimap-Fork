@@ -95,7 +95,7 @@ const FILES = {
   runtimeSpans: {
     grows: 'nothing',
     compact: true,
-    chat: { stays: 'Begrenzte technische Zeitreihe ohne Gesprächsinhalte' }
+    chat: { stays: 'Inhaltsfreie Laufzeitmessungen mit eigener Frist' }
   },
   toolDetails: {
     grows: 'content',
