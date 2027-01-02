@@ -28,7 +28,7 @@ function setup(read?: AnalyticsRead) {
   })
   const gate = createAgentApiGate({
     operations: [analyticsRead] as const,
-    handlers: analyticsHandlers(read ? { analyticsRead: read } : {}),
+    handlers: { 'analytics.read': analyticsHandlers(read ? { analyticsRead: read } : {})['analytics.read'] },
     access
   })
   const ask = (input: unknown) => gate.answer({ caller: codex, operation: analyticsRead.id, input })
