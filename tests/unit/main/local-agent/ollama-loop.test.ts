@@ -58,9 +58,13 @@ describe('Minimaps eigene Werkzeuge in der Schleife (G12)', () => {
   it('ruft ein Werkzeug der Erweiterung im Prozess, ohne Freigabe für Lesen', async () => {
     const { fake, cwd, made, record, sessionId, sources } = await opened({ name: 'validate_manifest', arguments: {} })
     const input = startInput(sessionId, cwd, 'Prüfe das Manifest')
-    await made.native.start(input)
+    const capture = vi.fn()
+    await made.native.start(input, capture)
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
     expect(sources.calls).toEqual([{ source: 'extensions', name: 'validate_manifest', input: {} }])
+    const detail = { actionId: 'call_eins', input: {}, at: expect.any(Number) }
+    expect(capture).toHaveBeenNthCalledWith(1, detail)
+    expect(capture).toHaveBeenNthCalledWith(2, { ...detail, result: expect.stringContaining('"valid":true') })
     expect(toolMessage(fake)).toMatchObject({ role: 'tool', content: expect.stringContaining('"valid":true') })
     expect(record.events.filter((event) => event.kind === 'tool').at(-1)).toMatchObject({
       tool: {

@@ -25,6 +25,9 @@ export type SkillCatalog = NativeReply<string[]> & {
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 
+/** Nur während des Aufrufs im Hauptprozess. Direkt nach dem Werkzeugereignis, nie als Teil davon. */
+export type NativeToolCapture = (detail: { actionId: string; at: number; input?: unknown; result?: unknown }) => void
+
 export type MailToolAction =
   | { kind: 'list' }
   | { kind: 'status'; id: string }
@@ -96,7 +99,7 @@ export interface NativeAgentProvider {
    * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
    */
   ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
-  start(input: NativeStart): Acknowledgement
+  start(input: NativeStart, capture?: NativeToolCapture): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
   /**

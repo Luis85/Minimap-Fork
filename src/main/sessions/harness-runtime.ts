@@ -1,11 +1,16 @@
 /** Die Adapter behalten ihre Session mit dem gebundenen MCP-Zugang. Die Laufzeit überwacht genau einen Turn. */
 import type { HarnessRuntime } from '../ports/harness-runtime'
-import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeToolCapture } from '../ports/native-agent-provider'
 import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, limitMs = DAY_MS): HarnessRuntime {
+export function harnessRuntime(
+  backend: NativeAgentProvider,
+  lost: () => void,
+  limitMs = DAY_MS,
+  capture?: NativeToolCapture
+): HarnessRuntime {
   let active: NativeInterrupt | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   function stop() {
@@ -40,7 +45,11 @@ export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, l
       const run = { sessionId: input.sessionId, runId: input.runId }
       monitor(run)
       try {
-        const reply = await backend.start(input)
+        const reply = await (capture
+          ? backend.start(input, (detail) => {
+              if (active === run) capture(detail)
+            })
+          : backend.start(input))
         if ('reason' in reply && active === run) stop()
         return reply
       } catch (error) {

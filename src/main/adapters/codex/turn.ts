@@ -11,7 +11,7 @@ import { createToolStream } from './tool-stream'
 import { approvals, isAsked } from './approvals'
 import { codexQuestions } from './questions'
 import { classify, type Message, type Rpc } from './rpc'
-import type { MailToolHandler } from '../../ports/native-agent-provider'
+import type { NativeToolCapture, MailToolHandler } from '../../ports/native-agent-provider'
 import { mailRequests } from './mail-tools'
 import { codexTurnPolicy } from '../../../shared/cli-calls/codex'
 import { reasoningStream } from './reasoning'
@@ -31,7 +31,8 @@ export function createTurn(
   approvalEnabled: boolean,
   emit: (body: object) => void,
   finish: () => void,
-  mail?: MailToolHandler
+  mail?: MailToolHandler,
+  capture?: NativeToolCapture
 ) {
   let turnId: string | undefined
   let writer: Disposable | undefined
@@ -42,7 +43,8 @@ export function createTurn(
   const handleMail = mailRequests(input, rpc, mail)
   const tools = createToolStream(
     (tool) => emit({ kind: 'tool', tool }),
-    () => confirmedServer(rpc)
+    () => confirmedServer(rpc),
+    capture
   )
   const reasoning = reasoningStream(emit)
   function completed(turn: Record<string, unknown>) {

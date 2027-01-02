@@ -13,7 +13,7 @@ import type { NativeStart, ProviderAnswer } from '../../../shared/sessions/nativ
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
-import type { MailToolHandler, NativeReply } from '../../ports/native-agent-provider'
+import type { NativeToolCapture, MailToolHandler, NativeReply } from '../../ports/native-agent-provider'
 import type { ToolRegistry, ToolRun } from '../../ports/local-tools'
 import type { OllamaApi } from '../../ports/ollama-api'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -135,7 +135,12 @@ export function ollamaConversation(
    * Beginnt den Lauf; `false`, wenn die Session schloss, während Register oder Systemprompt warteten: Dann folgt kein
    * Ereignis mehr nach `closed`, und das Ende der Session hat ihre Server schon geschlossen.
    */
-  async function begin(input: NativeStart, model: OllamaModel, text: string): Promise<boolean> {
+  async function begin(
+    input: NativeStart,
+    model: OllamaModel,
+    text: string,
+    capture?: NativeToolCapture
+  ): Promise<boolean> {
     const readOnly = !offeredApprovals(input.config.profile)?.includes('required')
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
     if (closed) return false
@@ -173,6 +178,7 @@ export function ollamaConversation(
         context,
         save: () => deps.store.write(threadId, context),
         emit: (body) => send(body, run.runId),
+        capture,
         ask: (request) =>
           new Promise<Decision>((settle) => {
             if (run.controller.signal.aborted) return settle('deny')
@@ -198,7 +204,7 @@ export function ollamaConversation(
     if (input.config.cwd !== cwd) return 'missing-folder'
   }
 
-  async function start(input: NativeStart): Promise<NativeReply<true>> {
+  async function start(input: NativeStart, capture?: NativeToolCapture): Promise<NativeReply<true>> {
     const reason = blocked(input)
     if (reason) return { reason }
     const text = userText(input)
@@ -209,7 +215,7 @@ export function ollamaConversation(
       if ('reason' in model) return model
       const refused = refusal(input, context, model.value)
       if (refused) return { reason: refused }
-      if (closed || !(await begin(input, model.value, text.value))) return { reason: 'connection-lost' }
+      if (closed || !(await begin(input, model.value, text.value, capture))) return { reason: 'connection-lost' }
       return { value: true }
     } finally {
       starting = false

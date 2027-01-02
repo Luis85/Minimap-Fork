@@ -3,6 +3,8 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
+import type { NativeExtras } from './native-extras'
+import { liveToolCapture } from './native-tool-stats'
 import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
@@ -41,7 +43,7 @@ export function createNativeConversation(
   access?: NativeAccess,
   observe?: NativeObserver,
   sessions?: Pick<SessionEventSource, 'watchNative'>,
-  service?: import('./session-service').SessionService
+  { sessionRegister: service, recordTool }: NativeExtras = {}
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const save = () => store(entry)
@@ -62,7 +64,7 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
-  const harness = harnessRuntime(provider, () => lost())
+  const harness = harnessRuntime(provider, () => lost(), undefined, recordTool && liveToolCapture(entry, recordTool))
   const writer = nativeWriter(ownership, current)
   const first = nativeFirstMessage({ entry, provider, writer, refresh, save }, () => attached, lost)
   const compactions = nativeCompactions(entry, provider, {

@@ -1,8 +1,9 @@
 /** Werkzeugstatistik aus dem geladenen Chatjournal. Je Auftrag zählt jede Aktionskennung nur einmal,
- * auch bei mehreren Dateipfaden oder Zwischenständen. Nur die gesonderte Detailabfrage nach
- * Freigabe liefert Inhalte zur Maskierung im Hauptprozess. */
+ * auch bei mehreren Dateipfaden oder Zwischenständen. Nur die gesonderten Wege für Aufrufdetails
+ * liefern Inhalte an die lokale Freigabeprüfung und Maskierung im Hauptprozess. */
 import { isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
-import type { NativeReply } from '../ports/native-agent-provider'
+import type { NativeExtras } from './native-extras'
+import type { NativeReply, NativeToolCapture } from '../ports/native-agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RawToolDetail } from '../../shared/costs/tool-details'
 import { dayReader } from '../../shared/claude-data/usage-sums'
@@ -104,6 +105,32 @@ function contentOf({ target, output, exitCode, name }: Tool) {
   }
 }
 
+function rawCall(session: ReturnType<typeof identity>, turn: Turn, tool: Tool, at: number): RawToolDetail {
+  return {
+    ...session,
+    at,
+    id: JSON.stringify([turn.commandId, tool.actionId]),
+    name: nameOf(tool, session.provider),
+    status: outcome(tool)
+  }
+}
+
+/** Nur für das zuletzt angenommene Werkzeug des laufenden Auftrags. Die Inhalte bleiben außerhalb des Journals. */
+export function liveToolCapture(
+  entry: NativeEntry,
+  record: NonNullable<NativeExtras['recordTool']>
+): NativeToolCapture {
+  return ({ actionId, at, input, result }) => {
+    const { snapshot, history } = entry.conversation
+    const turn = history.at(-1)
+    const event = turn?.events.at(-1)
+    if (!turn || snapshot.phase !== 'active' || event?.kind !== 'tool') return
+    if (event.runId !== snapshot.runId || event.tool.actionId !== actionId) return
+    const call = rawCall(identity(snapshot), turn, event.tool, at)
+    record(entry.environment, { ...call, input, result })
+  }
+}
+
 /** Nur für die lokale Maskierung. Ohne Zeitpunkt lässt sich die Freigabe für den Aufruf nicht belegen. */
 function detailsOf({ snapshot, history }: NativeEntry['conversation'], since: number, localId?: LocalId) {
   const session = identity(snapshot, localId)
@@ -113,11 +140,7 @@ function detailsOf({ snapshot, history }: NativeEntry['conversation'], since: nu
       const at = start ?? end
       if (!at || at < since) continue
       rows.push({
-        ...session,
-        id: JSON.stringify([turn.commandId, tool.actionId]),
-        at,
-        name: nameOf(tool, session.provider),
-        status: outcome(tool),
+        ...rawCall(session, turn, tool, at),
         ...contentOf(tool)
       })
     }
