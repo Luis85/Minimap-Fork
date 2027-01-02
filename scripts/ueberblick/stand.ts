@@ -102,7 +102,7 @@ export interface VorhabenStand extends Ausschnitt {
 export type Umfang =
   | { erledigt: number; gesamt: number; verworfen: number; fehlen: number; ungueltig: boolean }
   | { ausgeliefert: number; ungueltig: boolean }
-  | { grund: 'ungueltige-version' | 'fehlt' | 'unlesbar' }
+  | { grund: 'ungueltige-version' | 'fehlt' | 'unlesbar' | 'abgesagt' }
 
 const alsSpalten = (counts: readonly ColumnCount[]): Ausschnitt['spalten'] =>
   counts.map(({ title, role, count }) => ({ titel: title, rolle: ROLLEN[role], anzahl: count }))
@@ -139,7 +139,12 @@ export const bereicheVon = (verweise: readonly Verweis[], bereiche: readonly Ber
 const ticketsVon = (verweise: readonly Verweis[], bereiche: readonly Bereich[]): ((ticket: TicketStand) => boolean) =>
   belongsTo(verweise.map(alsReference), bereiche)
 
-const GRUENDE = { 'invalid-version': 'ungueltige-version', missing: 'fehlt', unreadable: 'unlesbar' } as const
+const GRUENDE = {
+  'invalid-version': 'ungueltige-version',
+  missing: 'fehlt',
+  unreadable: 'unlesbar',
+  cancelled: 'abgesagt'
+} as const
 
 function umfangAus(progress: Progress): { umfang?: Umfang } {
   switch (progress.basis) {
