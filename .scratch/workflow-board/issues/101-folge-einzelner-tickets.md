@@ -53,3 +53,19 @@ Regeln:
   - Prüfung: standard · Test am Hauptprozess
 
 ## Comments
+
+- 2027-01-02, Umsetzung (Claude Cloud Factory): Gebaut auf `7904251941`, Entwurf Fork #56. Die Kriterien bleiben offen, bis „Entwurf grün“ vorliegt: Während des Baus kam das Hauptprojekt #472 nach `main`, der Entwurf hat dort zwei Textkonflikte, und solange startet GitHub keinen Lauf.
+  - **Form:** `.minimap/ticket-order.json`, gelesen mit `board.ticket-order` („Sehen“), geändert mit `board.order-tickets` („Steuern“, wie die Rangfolge der Features). Der Aufrufer schickt die ganze Folge und den gelesenen Stand. Gründe: `revision-changed`, `order-unreadable`, `write-failed`, `outside-scope`.
+  - **Belege je Kriterium** (alle grün, und vorher rot ohne die Änderung oder nach dem Zurücknehmen der Regel):
+    1. Folge zuerst: `tests/unit/shared/autopilot/queue.order.test.ts`, `tests/unit/main/autopilot/ticket-order.test.ts` (auch vor freigegebenen Pull Requests).
+    2. Nächstes baubares, je Fall: dieselben zwei Dateien.
+    3. Fenster, CLI und Agent: `tests/unit/main/app/ticket-order-parity.test.ts`.
+    4. Zwei Geräte zugleich, auch gegen ein anderes Programm: dieselbe Datei.
+    5. Erledigt, archiviert, fehlend, Bereich umbenannt, Lesen schreibt nichts: `queue.order.test.ts`, `tests/unit/shared/workflow/ticket-order.test.ts`, `ticket-order-parity.test.ts`.
+    6. Abweichende Fassung im Worktree: `tests/unit/main/app/ticket-order-folders.platform.test.ts` mit zwei Ordnern.
+    7. Unlesbar oder neuer: `ticket-order.test.ts`, `ticket-order-parity.test.ts`, der Hinweis im Feature Backlog in `FeatureProblems.test.ts`.
+    8. Dokumente: ADR 0074, `docs/agents/issue-tracker.md` („Order of single tickets“), `GLOSSARY.md`.
+    9. Ohne Git-Repository: `ticket-order-folders.platform.test.ts` am Kern ohne Fenster.
+  - **Lokal** (Linux): Typen, `quality:change`, `quality:static` und `check:push` bestanden. `check:fast` über alle betroffenen Tests: 43 272 bestanden, 82 rot. 81 davon sind auf dem Ausgangspunkt `5115a0e47c` genauso rot (root und altes Git), der letzte (`AgentChats`, Zeitgrenze unter Last) ist einzeln grün. E2E, ganze erste Stufe (284 Fälle): 6 rot, dieselben 6 auf dem Ausgangspunkt.
+  - **Grenze:** Nennt Git nicht jeden Worktree, kann ein Ticket, das es nur dort gibt, beim Ordnen herausfallen; die Antwort nennt es unter `dropped`.
+  - **Nicht geprüft:** macOS und Windows; der Hinweis in der laufenden App nur als Komponententest.
