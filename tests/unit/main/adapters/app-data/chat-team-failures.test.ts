@@ -134,3 +134,28 @@ it.each([false, true])('vereinigt Belege nach erneutem Start der Zwischenfassung
   expect(read(path)).not.toContain('failedTeam')
   expect(entriesOf(data)).toEqual([expected])
 })
+
+it.each(['corrupt', 'conflict'])('sichert den Chat und beide Belege auch bei Widerspruch (%s)', (problem) => {
+  const { data, files, entry, name, read, history, side } = setup()
+  mark(entry)
+  expect(history.save(entry)).toEqual({ value: true })
+  if (problem === 'corrupt') files.write(side, '{')
+  const before = read(side)
+  const other = { ...failed(), sessionId: chat(2, 0).conversation.snapshot.sessionId, files: [] }
+  const path = wholeName(name)
+  const whole = JSON.parse(read(path)!)
+  files.write(path, JSON.stringify({ ...whole, entry: { ...whole.entry, failedTeam: [other] } }))
+  const next = chatHistory(data, files)
+  const result = next.load()
+  if ('reason' in result) throw Error(result.reason)
+  const restored = result.value[0]!
+  expect(restored.teamUnreadable).toBe(true)
+  answer(restored, 'weiter')
+  expect(next.save(restored)).toEqual({ value: true })
+  expect(read(side)).toBe(before)
+  expect(read(side + '.pending')).toContain(other.sessionId)
+  expect(read(path)).not.toContain('failedTeam')
+  const again = entriesOf(data)[0]!
+  expect(again.teamUnreadable).toBe(true)
+  expect(again.conversation).toEqual(restored.conversation)
+})

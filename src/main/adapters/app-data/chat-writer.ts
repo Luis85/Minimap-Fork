@@ -99,7 +99,7 @@ export function chatWriter(files: Files, longEnd: number, id: string, start?: Re
   // Erst nach gesichertem Beleg den Chat vollständig ersetzen, damit main keine Zeile verliert.
   const migrate = start?.entry.failedTeam !== undefined
   const write = teamWriter(files, `${chat}.team.json`, id, save, start?.entry, start?.hasTeamFile)
-  if (start && migrate && !start.entry.teamUnreadable) {
+  if (start && migrate) {
     isCut = true
     write(start.entry)
   }

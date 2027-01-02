@@ -9,12 +9,15 @@ const stored = v.strictObject({ format: v.literal(1), id: v.string(), rows: v.ar
 type Files = Pick<ChatFiles, 'read' | 'write'>
 type Save = (entry: NativeEntry) => NativeReply<true>
 const storage = { reason: 'storage' } as const
+type Rows = NonNullable<NativeEntry['failedTeam']>
 
-function read(files: Files, name: string, id: string) {
-  const found = files.read(name)
-  if ('reason' in found || !found.value) return
+export function teamFileIn(names: ReadonlySet<string>, chat: string) {
+  return names.has(chat + '.team.json') || names.has(chat + '.team.json.pending')
+}
+
+function decode(text: string, id: string) {
   try {
-    const parsed = v.safeParse(stored, JSON.parse(found.value))
+    const parsed = v.safeParse(stored, JSON.parse(text))
     if (parsed.success && parsed.output.id === id) return parsed.output.rows
   } catch {
     // Eine beschädigte Nebendatei darf weder überschrieben werden noch den Chat selbst sperren.
@@ -22,7 +25,7 @@ function read(files: Files, name: string, id: string) {
 }
 
 // Beim Wechsel über eine Zwischenfassung können beide Dateien neue Belege enthalten.
-function combined(known: NonNullable<NativeEntry['failedTeam']>, inline: NativeEntry['failedTeam']) {
+function combined(known: Rows, inline: NativeEntry['failedTeam']) {
   if (!inline) return known
   const byId = new Map(known.map((row) => [row.id, row]))
   for (const row of inline) {
@@ -31,6 +34,16 @@ function combined(known: NonNullable<NativeEntry['failedTeam']>, inline: NativeE
     byId.set(row.id, row)
   }
   return [...byId.values()]
+}
+
+// Widersprüche nie durch die Wahl einer Fassung entscheiden. Die zweite bleibt getrennt erhalten.
+function preserve(files: Files, name: string, id: string, rows: Rows): NativeReply<true> {
+  const found = files.read(name)
+  if ('reason' in found) return found
+  const previous = found.value === undefined ? [] : decode(found.value, id)
+  if (!previous) return storage
+  const kept = new Map([...previous, ...rows].map((row) => [JSON.stringify(row), row]))
+  return files.write(name, JSON.stringify({ format: 1, id, rows: [...kept.values()] }))
 }
 
 export function teamWriter(
@@ -46,16 +59,19 @@ export function teamWriter(
     if (!current.failedTeam && !current.teamUnreadable) return journal(current)
     const { failedTeam, teamUnreadable, ...plain } = current
     if (failedTeam && failedTeam !== known) {
-      if (teamUnreadable) return storage
-      const result = files.write(name, JSON.stringify({ format: 1, id, rows: failedTeam }))
+      const result = teamUnreadable
+        ? preserve(files, name + '.pending', id, failedTeam)
+        : files.write(name, JSON.stringify({ format: 1, id, rows: failedTeam }))
       if ('reason' in result) return result
       known = failedTeam
     }
     return journal(plain)
   }
   if (entry && present) {
-    known = read(files, name, id)
-    const merged = known && combined(known, entry.failedTeam)
+    const found = files.read(name)
+    if ('value' in found && found.value !== undefined) known = decode(found.value, id)
+    const pending = files.read(name + '.pending')
+    const merged = known && 'value' in pending && pending.value === undefined && combined(known, entry.failedTeam)
     if (!merged) entry.teamUnreadable = true
     else entry.failedTeam = merged
   }

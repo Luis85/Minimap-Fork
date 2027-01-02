@@ -2,6 +2,7 @@
  * Der Umzug der Chats aus der gemeinsamen Datei in je eine eigene (remote-control/375). Umgezogen ist erst, was
  * zurückgelesen und verglichen ist; bis der Stand geschrieben ist, gilt der alte Bestand. Er bleibt danach als Sicherung.
  */
+import { teamFileIn } from './chat-team-failures'
 import { createHash } from 'node:crypto'
 import { isUnattended } from '../../../shared/sessions/native-values'
 import type { ChatFiles } from '../../ports/chat-files'
@@ -99,7 +100,7 @@ export function moveChats(
   for (const [id, chat] of chats) {
     const name = chatName(id)
     kept.add(wholeName(name))
-    if (present.has(name + '.team.json')) chat.hasTeamFile = true
+    if (teamFileIn(present, name)) chat.hasTeamFile = true
   }
   // Die Startbelege sind vom Journal getrennt. Auch ein neuer Anlauf muss sie noch lesen können.
   for (const name of names.value)
@@ -107,6 +108,7 @@ export function moveChats(
       isOwnName(name) &&
       !name.endsWith('.receipts.json') &&
       !name.endsWith('.team.json') &&
+      !name.endsWith('.team.json.pending') &&
       !kept.has(name) &&
       'reason' in files.remove(name)
     )
