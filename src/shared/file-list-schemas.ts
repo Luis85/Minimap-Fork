@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { filledEntry, revision } from './file-values'
+import { filledEntry, revision } from './util/value-schemas'
 /** So viele Einträge prüft `existingFiles` höchstens, die Kandidaten einer Zeile im Terminal. */
 export const MAX_CHECKED_FILES = 64
 export const listing = v.object({

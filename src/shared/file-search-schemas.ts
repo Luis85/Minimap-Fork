@@ -1,6 +1,6 @@
 import { TEXT_SEARCH_FAILURES, TEXT_SEARCH_LIMITS } from './text-search'
 import * as v from 'valibot'
-import { entry, requestId } from './file-values'
+import { entry, requestId } from './util/value-schemas'
 
 export const fileSearchChunk = v.object({
   searchId: v.number(),

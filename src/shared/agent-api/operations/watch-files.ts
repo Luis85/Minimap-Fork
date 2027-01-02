@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { listing } from '../../file-list-schemas'
 import { previewRead } from '../../file-preview-schemas'
 import { fileSearchChunk, textSearchChunk, textSearchStart } from '../../file-search-schemas'
-import { entry, filledEntry, paneId, requestId } from '../../file-values'
+import { entry, filledEntry, paneId, requestId } from '../../util/value-schemas'
 import { CREDENTIAL_WORDS, defineOperation } from '../define-operation'
 import { windowReferenceSchema } from '../view'
 

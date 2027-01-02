@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { MAX_PANE_ID, PANE_ID } from './pane'
+import { MAX_PANE_ID, PANE_ID } from '../pane'
 /** Ein Pfad, wie ihn Windows und macOS höchstens kennen, mit Luft. */
 export const MAX_PATH = 4_096
 /** Zählt die Oberfläche selbst hoch, um Antworten zuzuordnen. */
@@ -14,7 +14,7 @@ export const path = v.pipe(v.string(), v.maxLength(MAX_PATH))
 export const filledPath = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH))
 
 /**
- * Ein Eintrag der Umgebung, relativ zu ihr (`EntryPath` in `./brands`, architecture/101);
+ * Ein Eintrag der Umgebung, relativ zu ihr (`EntryPath` in `../brands`, architecture/101);
  * `''` ist die Umgebung selbst. Ob er wirklich drin liegt, prüft der Datei-Port.
  */
 export const entry = v.pipe(path, v.brand('EntryPath'))

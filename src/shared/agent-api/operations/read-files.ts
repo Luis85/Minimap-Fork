@@ -1,6 +1,6 @@
 /** Dateien und Verweise der eigenen Umgebung lesen (dateien/93), mit den Schemas der Vorschau und der Suche. */
 import * as v from 'valibot'
-import { entry, filledPath, filledEntry } from '../../file-values'
+import { entry, filledPath, filledEntry } from '../../util/value-schemas'
 import { targetOutput, checkedPaths, checkedFiles } from '../../file-list-schemas'
 import { reviewVersion, markdownVersion } from '../../file-preview-schemas'
 import { reviewPath, reviewList } from '../../review-notes'
