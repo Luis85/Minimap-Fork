@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Meldung: FB-166 · Verwandt: 464 (steuern), 338 und 441 (neues Projekt auf der Startseite), 208 (Startseite), 268 und 289 (Agent je Seite), 332 (Ansicht „Agenten“), 345 (Kosten über alle Projekte), 457 und 458 (sparsame Werkzeuge), projekt-dashboard (Überblick über alle Ordner), minimap-agenten, agents-actors-and-personas/71
+Meldung: FB-166 · Verwandt: 464 (steuern), 338 und 441 (neues Projekt auf der Startseite), 208 (Startseite), 268 und 289 (Agent je Seite), 332 (Ansicht „Agenten“), 345 (Kosten über alle Projekte), agent-experience/01 und 458 (sparsame Werkzeuge), projekt-dashboard (Überblick über alle Ordner), minimap-agenten, agents-actors-and-personas/71
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -50,7 +50,7 @@ Ein Feld, zwei klare Ziele: Es spricht mit dem Gesamtleiter, und „Neues Projek
   - Prüfung: critical · Test mit eingeschleuster Anweisung, Sicherheitsprüfung
 - [ ] Zugangsdaten und gesperrte Dateien bleiben auch ihm verschlossen.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Der Überblick kostet je Frage begrenzt viele Tokens, auch bei vielen Projekten; die Grenze folgt aus 457.
+- [ ] Der Überblick kostet je Frage begrenzt viele Tokens, auch bei vielen Projekten; die Grenze folgt aus agent-experience/01.
   - Prüfung: critical · Messung
 - [ ] Sein Chat gehört zu keinem Projekt, ist über die Startseite erreichbar und bleibt nach einem Neustart erhalten.
   - Prüfung: standard · Test am Hauptprozess

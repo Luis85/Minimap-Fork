@@ -54,6 +54,7 @@ Ihre Dateien sind unverändert. Der Vertrag steht hier, soweit die Kette ihn bra
 | `final-check` | Aufbau einer fertigen Änderung prüfen: Abstraktionen, Schnittstellen, Doppeltes, Erweiterbarkeit | Pull Request, Branch oder Pfad | Befunde, gewählte gleich umgesetzt | vor `prepare-pr-review`; Fehler sucht `code-review`, Zusammenspiel `integration-review` |
 | `prepare-pr-review`, `prove-pr-done` | Übergabe, unabhängiger Beleg | Pull Request | CI, Urteil | Mensch mergt |
 | `manage-product`, `decision-brief` | Produktmanagement: Lage, Reihenfolge, Kanal zwischen Sessions, normale Features mit eigenem Team, eine Entscheidung vorbereiten | Lagebild, Feedback, Frage | Lagebericht, Reihenfolge, `docs/entscheidungen/` | Mensch entscheidet Ziele, Merge, Release |
+| `own-epic` | Ein Epic als Product Owner führen: übernehmen, schneiden, ordnen, je Zielgruppe berichten | Epic, seine Karte | Epic-Karte, Zuschnitt, Bericht | `manage-product`, `slice-tickets` |
 | `pr-retro` | Retro eines Pull Requests | Pull Request | `docs/retros/` | ein PR |
 | `foundation-review`, `design-system-audit` | Wiederkehrende Prüfung des Ganzen | Repo | Bericht, Tickets | laufend, keine Phase |
 | `start-pr`, `continue-pr`, `claim-pr`, `contribute-to-pr`, `release-pr`, `block-pr`, `stage-pr`, `ready-for-dev-pr`, `ready-for-feedback-pr`, `sync-prs`, `triage-prs`, `update-pr`, `pr-report` | Pull Request als Inkrement führen | Pull Request | Datensatz, Labels | neben jeder Phase |

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 368: Erlaubnisse gelten am Server wie in der App
 
 **What to build:** Am Server gelten „Für diesen Chat erlauben“ und „Alles erlauben“ wie in der App. Was der Nutzer für einen Chat schon erlaubt hat, wird dort nicht wieder gefragt.
@@ -73,3 +77,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 - 29.12.2026, Projektleitung: „Fortsetzen“ darf die wartende Nachricht eines anderen Geräts weiter abschicken, wenn deren Absender das Recht hat und das fortsetzende Gerät es ebenfalls hat. Es bleibt, wie es war.
 - 29.12.2026, Umsetzung: Die gemerkten Erlaubnisse mit ihrem Gerät sind mit 369 gebaut, auch die zu Ereignissen. In der App stehen sie in der Geräteliste, am Terminal unter `geräte` mit `zurücknehmen 1`. Tests: `left-allowances.test.ts`, `RemoteDevices.test.ts`, `serve-devices.test.ts`, `server-wakes.test.ts`. Noch nicht gepusht.
 - 29.12.2026, Umsetzung: Rückmeldung des Nutzers am iPhone mit `c2d9553dcd`: Er konnte eine Frage von Minimap beantworten, ohne dass nur „busy“ kam.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

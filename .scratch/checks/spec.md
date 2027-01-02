@@ -1,7 +1,7 @@
 ---
 title: "Lokale Checks"
 description: "Eigene Prüfungen als kleine YAML-Dateien, die Minimap bei Pull Requests von selbst auf dem eigenen Rechner ausführt und deren Laufzeit es misst."
-epic: "pruefen-und-abnehmen"
+epic: "feature-backlog"
 ---
 
 # Lokale Checks

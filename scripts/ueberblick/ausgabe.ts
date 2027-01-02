@@ -5,7 +5,7 @@ import type { Daneben, Gruppe, Merge, OffenerPr, Rolle, VorhabenStand, Wartendes
 const zahl = (anzahl: number, einzahl: string, mehrzahl: string): string =>
   `${anzahl} ${anzahl === 1 ? einzahl : mehrzahl}`
 
-function prZeile({ pr, titel, stufe, entwurf, labels }: OffenerPr): string {
+export function prZeile({ pr, titel, stufe, entwurf, labels }: OffenerPr): string {
   // Ein Entwurf ist vor dem Review der Normalfall; erst dort überrascht er.
   const zusatz = [stufe === 'in-review' && entwurf ? 'noch Entwurf' : '', labels.includes('blocked') ? 'blockiert' : '']
   return [`- #${pr} ${titel}`, stufe || 'ohne Stufe', ...zusatz.filter(Boolean)].join(' · ')
@@ -21,7 +21,7 @@ const WORTE: Record<Exclude<Rolle, ''>, string> = {
   fertig: 'abgenommen'
 }
 
-const spaltenText = (spalten: Gruppe['spalten']): string =>
+export const spaltenText = (spalten: Gruppe['spalten']): string =>
   spalten.map(({ titel, rolle, anzahl }) => `${anzahl} ${rolle ? WORTE[rolle] : titel}`).join(' · ') || 'keine Tickets'
 
 /** Was nur der Nutzer tun kann. */
@@ -41,7 +41,7 @@ function ticketZeilen(spalten: Gruppe['spalten']): string[] {
   ]
 }
 
-const absatz = (titel: string, zeilen: string[]): string[] => (zeilen.length ? ['', titel, '', ...zeilen] : [])
+export const absatz = (titel: string, zeilen: string[]): string[] => (zeilen.length ? ['', titel, '', ...zeilen] : [])
 
 /** Woher die Zahlen stammen: ohne diese Zeile ist ein Stand wertlos. */
 export interface Herkunft {
@@ -127,7 +127,7 @@ function kurz(text: string): string {
   return satz.length > KURZ ? `${satz.slice(0, KURZ).replace(/\s+\S*$/, '')} …` : satz
 }
 
-const mergeZeile = ({ pr, titel, tag, nurDoku, worum }: Merge): string =>
+export const mergeZeile = ({ pr, titel, tag, nurDoku, worum }: Merge): string =>
   `- **${titel}** (#${pr}, ${tag}${nurDoku ? ', nur Doku' : ''})${worum && `: ${kurz(worum)}`}`
 
 export function neuText(gruppen: readonly Gruppe[]): string[] {
