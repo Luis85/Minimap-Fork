@@ -22,6 +22,7 @@ interface ReviewStorage {
   files: EnvironmentFiles
   editor: Pick<EditorProfile, 'confirmations' | 'confirm'>
   check?: CheckWrite | undefined
+  signal?: AbortSignal | undefined
 }
 
 /** Nur dieses Profil kann einen Abschluss für genau diese Version bestätigen. */
@@ -50,9 +51,10 @@ const invalid = { reason: 'invalid' } as const
 const outside = { reason: 'outside' } as const
 
 /** Auch ein Verweis innerhalb der Umgebung darf die Ablage nicht auf das Original umlenken. */
-async function prepare(files: EnvironmentFiles, root: AbsolutePath, create: boolean) {
+async function prepare(files: EnvironmentFiles, root: AbsolutePath, create: boolean, signal?: AbortSignal) {
   for (const path of [base, reviews, folder]) {
     if (create) {
+      signal?.throwIfAborted()
       const result = await files.makeFolder(root, path)
       if (typeof result !== 'string') return result
     }
@@ -112,7 +114,7 @@ export async function readReviewNotes(
 }
 
 async function createNote(
-  { files, check }: ReviewStorage,
+  { files, check, signal }: ReviewStorage,
   root: AbsolutePath,
   change: Extract<ReviewChange, { action: 'create' }>
 ): Promise<ReviewSaved> {
@@ -122,14 +124,15 @@ async function createNote(
   if (!entry) return invalid
   const denied = (await check?.(change.path)) ?? (await check?.(entry))
   if (denied) return denied
-  const problem = await prepare(files, root, true)
+  const problem = await prepare(files, root, true, signal)
   if (problem) return problem
+  signal?.throwIfAborted()
   const saved = await files.createExclusive(root, entry, markdown(note), undefined, 'atomic')
   return 'reason' in saved ? saved : { note, version: saved.version }
 }
 
 async function changeNote(
-  { files, editor, check }: ReviewStorage,
+  { files, editor, check, signal }: ReviewStorage,
   root: AbsolutePath,
   entry: EntryPath,
   change: Exclude<ReviewChange, { action: 'create' }>
@@ -140,6 +143,7 @@ async function changeNote(
   if (!editor.confirmations(root)) return { reason: 'failed' }
   let note: ReviewNote | undefined
   let denied: Awaited<ReturnType<CheckWrite>>
+  signal?.throwIfAborted()
   const saved = await files.update(
     root,
     entry,
@@ -148,6 +152,7 @@ async function changeNote(
       if (!current) return undefined
       if (change.action === 'reanchor' && change.path !== current.path) return undefined
       denied = await check?.(current.path)
+      signal?.throwIfAborted()
       if (denied) return undefined
       note =
         change.action === 'status'

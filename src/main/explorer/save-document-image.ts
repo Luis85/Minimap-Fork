@@ -30,7 +30,8 @@ export async function saveDocumentImage(
   files: EnvironmentFiles,
   root: AbsolutePath,
   request: Request,
-  check?: CheckWrite
+  check?: CheckWrite,
+  signal?: AbortSignal
 ): Promise<OutputOf<typeof preview.saveDocumentImage>> {
   const { path, name, data } = request
   const folder = destination(request)
@@ -48,9 +49,11 @@ export async function saveDocumentImage(
     const denied = await check?.(entry)
     if (denied) return denied
     if (n === 1) {
+      signal?.throwIfAborted()
       const prepared = await files.makeFolder(root, folder, { parents: true })
       if (typeof prepared !== 'string') return prepared
     }
+    signal?.throwIfAborted()
     const saved = await files.createExclusive(root, entry, data, undefined, 'atomic')
     if (!('reason' in saved)) return { path: request.folder + '/' + filename }
     if (saved.reason !== 'exists') return saved

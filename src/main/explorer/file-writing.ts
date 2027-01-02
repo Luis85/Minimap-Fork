@@ -26,13 +26,14 @@ export function createFileWriting(parts: WritingParts): FileWriting {
     const policy = parts.settings.get('markdownHistory')
     return { ...policy, bytes: policy.mib * 1024 * 1024 }
   })
-  return (root, caller) => {
+  return (root, caller, signal) => {
     const files = projectFileView(parts.files, caller)
     const owner = isOwner(caller)
-    const check = owner ? undefined : checkWrite(files, root, caller)
+    const check = owner ? undefined : checkWrite(files, root, caller, signal)
     return {
       async save({ path, text, expectedHash, overwrite }) {
         const denied = await check?.(path)
+        signal?.throwIfAborted()
         if (denied) return denied
         return saveFile(
           files,
@@ -45,25 +46,28 @@ export function createFileWriting(parts: WritingParts): FileWriting {
         )
       },
       async markdownHistory(request) {
-        return (await check?.(request.path)) ?? history.run(root, request)
+        const denied = await check?.(request.path)
+        signal?.throwIfAborted()
+        return denied ?? history.run(root, request)
       },
       async saveDocumentImage(request) {
-        return (await check?.(request.path)) ?? saveDocumentImage(files, root, request, check)
+        return (await check?.(request.path)) ?? saveDocumentImage(files, root, request, check, signal)
       },
       async exportDiagram(request) {
-        return (await check?.(request.path)) ?? exportDiagram(files, root, request, check)
+        return (await check?.(request.path)) ?? exportDiagram(files, root, request, check, signal)
       },
       saveReviewNote(change) {
         const actor = owner || caller.kind === 'external' ? 'user' : 'agent'
-        return saveReviewNote({ files, editor: parts.editor, check }, root, change, actor)
+        return saveReviewNote({ files, editor: parts.editor, check, signal }, root, change, actor)
       },
       async delete({ paths, permanent }) {
         if (check)
           for (const path of paths) {
             const denied = await check(path, true)
+            signal?.throwIfAborted()
             if (denied) return denied
           }
-        return deleteEntries(root, paths, permanent, { files, trash: parts.trash, log: parts.log })
+        return deleteEntries(root, paths, permanent, { files, trash: parts.trash, log: parts.log, signal })
       }
     }
   }
