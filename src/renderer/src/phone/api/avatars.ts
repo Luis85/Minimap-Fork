@@ -50,7 +50,11 @@ function trim(photos: Photos, keys: Set<string>) {
 
 async function fill(send: Send, source: AvatarSource, access: Access, people: Person[]) {
   const { photos, controller } = access
-  if (controller.signal.aborted) return false
+  if (controller.signal.aborted) {
+    // Auch eine verspätete Liste darf keine alten Bildverweise zurückbringen.
+    for (const person of people) delete person.avatar
+    return false
+  }
   const keys = new Set<string>()
   for (const { avatar } of people) if (v.is(avatarHash, avatar)) keys.add(avatar)
   if (!keys.size) return true

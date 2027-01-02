@@ -117,3 +117,15 @@ it('verwirft späte Antworten des alten Zugangs nach erneutem Koppeln', async ()
   expect(first).not.toHaveProperty('projects.0.contacts.0.avatar')
   expect(second).toMatchObject({ projects: [{ contacts: [{ avatar }] }] })
 })
+
+it('lässt bei einer verspäteten Liste nach der Abmeldung auch die Bildverweise weg', async () => {
+  const delayed = deferred<ReturnType<typeof answer>>()
+  const send = vi.fn(() => delayed.promise)
+  const pending = listInbox(send)
+  forgetAvatars(send)
+  delayed.resolve(list)
+  const stale = await pending
+  expect(send).toHaveBeenCalledOnce()
+  expect(stale).not.toHaveProperty('projects.0.contacts.0.avatar')
+  expect(stale).not.toHaveProperty('projects.0.resting.0.avatar')
+})
