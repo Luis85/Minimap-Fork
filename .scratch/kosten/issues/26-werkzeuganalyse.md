@@ -40,3 +40,7 @@ Die Kostenübersicht zeigt hier 84 synthetische Aufrufe über acht Tage. Das Bil
 Der Nutzer hat zusätzlich zur Statistik eine getrennte, ausdrücklich einzuschaltende lokale Aufzeichnung von Eingaben und Ergebnissen mit Maskierung und sieben Tagen Aufbewahrung gewählt. Die Grenze von 500 Aufrufen und 2.048 Zeichen pro Feld begrenzt den Platz und die Datenmenge im Fenster.
 
 Die [erste Entwurfsprüfung mit Dashboard](https://github.com/Luis85/Minimap-Fork/actions/runs/53284151885) scheiterte in „Betroffene Unit-Tests (Linux, 1/2)“ in `ollama-loop.test.ts:65`. Erwartet war `target: "validate_manifest"`, erhalten hatte der Test `target: "mcp__minimap__validate_manifest"`. Der vollständige Werkzeugname steht jetzt getrennt vom Anzeigeziel. Der Test bestand lokal. Den alten lokalen Gesamtlauf habe ich nach Zeitfehlern und während der Erweiterung der Detailansicht abgebrochen.
+
+![Maskierte Eingabe und Ergebnis, getrennte Freigabe für Agenten und JSON-Export in Electron](assets/26-werkzeuganalyse-2.png)
+
+Die Freigabe für Agenten ist je Umgebung unabhängig von der Aufzeichnung. Der Nutzer möchte die Fakten für eigene Fragen auswerten. Automatische Erklärungen und Bewertungen sind nicht Teil des Datensatzes.
