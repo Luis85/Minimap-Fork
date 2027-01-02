@@ -28,25 +28,6 @@ export const costs: CostsMessages = {
     missing: 'Not recorded',
     status: { open: 'Outcome unknown', failed: 'Failed', succeeded: 'Succeeded' }
   },
-  efficiency: {
-    harness: 'Harness · selected tool calls',
-    app: 'App · Minimap MCP in selection',
-    agent: (name) => `Agent · ${name}`,
-    empty: 'No calls in the selection.',
-    noApp: 'This measures neither UI responsiveness nor CPU or memory use.',
-    overlap: 'Times may overlap. Harness overhead is not measured separately.',
-    outcomes: (failed, known, rate) => `Failure rate ${rate} (${failed}/${known} known outcomes)`,
-    noOutcomes: 'No known outcomes',
-    duration: (average, timed, total) => `Timed calls ${timed} · Avg. ${average} · Total ${total}`,
-    noDuration: 'No timing data',
-    times: (sessions, model, runtime) =>
-      `Complete sessions with both times in the period (${sessions}) · Model time ${model} · Runtime ${runtime}`,
-    noTimes: 'No complete sessions with both times in the period.',
-    tokens: (sessions, answers, average) =>
-      `Matching sessions with token data in the period (${sessions}) · Model responses ${answers} · Avg. ${average} tokens per response including cache`,
-    split: (own, subagents) => `Total tokens · Main agent ${own} · Subagents ${subagents}`,
-    noTokens: 'No token data for model responses in the period.'
-  },
   analysis: {
     title: 'Tool analysis',
     group: 'Tool group',

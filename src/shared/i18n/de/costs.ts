@@ -34,26 +34,6 @@ export const costs = {
     missing: 'Nicht erfasst',
     status: { open: 'Ausgang offen', failed: 'Fehlgeschlagen', succeeded: 'Erfolgreich' }
   },
-  efficiency: {
-    harness: 'Harness · gewählte Werkzeugaufrufe',
-    app: 'App · Minimap MCP in der Auswahl',
-    agent: (name: string) => `Agent · ${name}`,
-    empty: 'Keine Aufrufe in der Auswahl.',
-    noApp: 'Die Messung erfasst weder die Reaktionszeit der Oberfläche noch CPU- oder Speicherverbrauch.',
-    overlap: 'Zeiten können sich überschneiden. Der Eigenaufwand des Harness ist nicht separat gemessen.',
-    outcomes: (failed: string, known: string, rate: string) =>
-      `Fehlerquote ${rate} (${failed}/${known} bekannte Ergebnisse)`,
-    noOutcomes: 'Keine bekannten Ergebnisse',
-    duration: (average: string, timed: string, total: string) => `Messungen ${timed} · Ø ${average} · Summe ${total}`,
-    noDuration: 'Keine Zeitmessung',
-    times: (sessions: string, model: string, runtime: string) =>
-      `Vollständige Sessions mit beiden Zeitangaben im Zeitraum (${sessions}) · Modellzeit ${model} · Laufzeit ${runtime}`,
-    noTimes: 'Keine vollständigen Sessions mit beiden Zeitangaben im Zeitraum.',
-    tokens: (sessions: string, answers: string, average: string) =>
-      `Passende Sessions mit Tokenangaben im Zeitraum (${sessions}) · Modellantworten ${answers} · Ø ${average} Tokens je Antwort inkl. Cache`,
-    split: (own: string, subagents: string) => `Tokens insgesamt · Hauptagent ${own} · Subagenten ${subagents}`,
-    noTokens: 'Keine Tokenangaben zu Modellantworten im Zeitraum.'
-  },
   analysis: {
     title: 'Werkzeuganalyse',
     group: 'Werkzeuggruppe',
