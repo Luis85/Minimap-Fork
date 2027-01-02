@@ -71,6 +71,8 @@ Solange Minimap keine Liste über mehrere Features führt, liegt sie als gemeins
 
 Ein Umsetzer nimmt das oberste Ticket, das frei ist und das er auf seinem Rechner belegen kann. Überspringt er eines, sagt er warum. Er hat höchstens eines in Arbeit.
 
+Darf die Session nicht in dieses Repository pushen, hält sie vor dem Belegen an und fragt den Nutzer. Ein Ticket, das sie nicht liefern kann, belegt sie nicht.
+
 Der Push entscheidet, wer es hat. Der Umsetzer beginnt auf dem neuesten `main`, setzt im Ticket `**Status:** claimed` und schiebt diesen eigenen Commit hoch. In der Commit-Nachricht steht eine Zufallszahl, damit zwei Sessions nie denselben Commit erzeugen:
 
 ```bash
@@ -78,7 +80,7 @@ B=ticket/<bereich>-<nn>
 git push origin HEAD:refs/heads/$B
 ```
 
-Lehnt Git ab oder bricht die Verbindung ab, zeigt `git ls-remote origin refs/heads/$B`, was dort steht:
+Nach jedem Push, auch einem gelungenen, zeigt `git ls-remote origin refs/heads/$B`, was dort steht:
 
 - der eigene Commit: genommen;
 - ein anderer: vergeben, das nächste nehmen;

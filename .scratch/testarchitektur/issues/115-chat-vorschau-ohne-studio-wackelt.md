@@ -22,3 +22,4 @@ Ursache offen. Naheliegend ist ein Wettlauf beim Abschalten: Der Hauptprozess ni
 ## Comments
 
 - 2026-12-29, angelegt vom Delivery Manager.
+- 2027-01-02: Wieder rot im Nachtlauf 53228305525 auf `cf634144f8`, Linux 3/3, `chat-vorschau-ohne-studio.e2e.mjs:79`, „No handler registered for 'studio-check.show'“, einzeln grün. Höher einordnen: „CI grün“ hängt an Linux, der Fall kann jede Lieferung aufhalten.
