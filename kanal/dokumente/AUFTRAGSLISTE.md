@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und #478 sind drin). **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Neue Tickets ohne Fork-Nummer stehen in Fork #43.
+Stand 02.01.2027, 10:25 UTC. **Basis: main `c0f04f6f29`**, grün (#472, #486 und #479 sind drin). Sobald codex-2 seinen Stand für Fork #30 festlegt, ruhen Merges mit Code, bis #30 in main ist. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Neue Tickets ohne Fork-Nummer stehen in Fork #43.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -23,12 +23,12 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| remote-control/570 (Factory-Ziel) | Branch ticket/remote-control-570, seit 02.01., 08:55 UTC | Cloud Factory |
-| testarchitektur/127 | Branch ticket/testarchitektur-127, seit 02.01., 09:15 UTC | Cloud Factory |
+| remote-control/570 (Factory-Ziel) | Fork #66, Entwurf; Bericht, unabhängige Durchsicht und voller Lauf fehlen. Kommt erst nach Fork #15 ins Hauptprojekt | Cloud Factory |
+| testarchitektur/127 | Fork #63 auf a71d8a6431, Entwurf grün; Durchsicht und voller Lauf fehlen | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
-| workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei; Bestätigung des Architekten zu ADR 0074 und das Ja des Nutzers fehlen | Cloud Factory |
-| agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 auf a8a0534283, CI grün, von leitung frei; Ja des Nutzers fehlt | Cloud Factory |
-| CI: große Entwürfe in drei Testteilen | Fork #59 auf d152beab76, CI grün, von leitung frei; Ja des Nutzers fehlt | Cloud Factory |
+| workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
+| agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489; Pflichtprüfung und voller Lauf laufen | Cloud Factory |
+| testarchitektur/132: Unit-Tests der CI in sechs Teilen | Fork #67 auf fb81eca4cd, voller Lauf 53283623076 läuft; danach leitung und das Ja des Nutzers | Cloud Factory |
 | dateien/95 | Steckt vollständig in Fork #30 und kommt mit ihm; Fork #44 bleibt bis dahin offen und unverändert | codex-2 |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
 | remote-control/346 (Statuswörter) | Hauptprojekt; baubare Fassung in Fork #49 | Umsetzung von remote-control |
@@ -48,6 +48,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 | remote-control/571 (übrige synchrone Schreiber auf langsamer Platte) | 542 und Triage |
 | performance/19 (Start blockiert gut eine Sekunde) | Triage: Vergleich mit dem Stand vor #472; passt zu architecture/121 |
 | testarchitektur/128, 129 (seltene rote Fälle unter Windows und macOS) | Triage; vor den ersten Nutzertests klären |
+| testarchitektur/131 (mittlere Entwürfe nahe an der Zeitgrenze) | Triage; Ticket in Fork #43 |
 | testarchitektur/115 | Triage; höher eingestuft, macht „CI grün“ unter Linux manchmal rot |
 | agent-inbox/74, remote-control/567 | Triage nach dem Merge von Fork #30 |
 | dateien/97 | dateien/96; drei neue Kriterien sind eingetragen |
