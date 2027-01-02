@@ -12,7 +12,7 @@ export function firstTurns(
 ) {
   /** Nur aus einem früheren Kern. Ein anderer Prozess kann das Profil noch verwenden. */
   function recoverFirst(
-    store: Pick<NativeHistory, 'remove' | 'fateOf'>,
+    store: Pick<NativeHistory, 'remove' | 'fateOf' | 'draftInChat'>,
     entries: NativeEntry[]
   ): NativeReply<NativeEntry[]> {
     const pending = snapshot().records.filter(
@@ -22,10 +22,12 @@ export function firstTurns(
     const hidden = new Set(pending.map((row) => row.id))
     const ids = new Set(pending.filter(abandoned).map((row) => row.id))
     // Nach einem Rückwechsel konnte die ältere App den Chat bereits fortführen.
-    const gone = entries.filter(({ conversation: { snapshot, history } }) => {
+    const gone = entries.filter(({ draft, conversation: { snapshot, history } }) => {
       const id = snapshot.sessionId
       if (!ids.has(id)) return false
-      if (history.length <= 1 && !history[0]?.events.length) return true
+      // Die interne Kopie entsteht schon vor dem Versand und belegt keine Bearbeitung im alten Chat.
+      const edited = store.draftInChat?.(id) ?? !!draft
+      if (!edited && history.length <= 1 && !history[0]?.events.length) return true
       ids.delete(id)
       if (markFirst(id)) hidden.delete(id)
       return false

@@ -14,9 +14,10 @@ import { memoryHistory } from '@tests/fakes/native-history'
 function open(appData: ReturnType<typeof memoryAppData>['appData']) {
   const service = testSessionRegister(storedFile(appData, APP_FILES.sessionRegister), { error: vi.fn() })
   const history = withNativeDrafts(memoryHistory(appData), appData)
+  const provider = fakeNativeProvider('complete')
   const sessions = testNativeSessions(
     history,
-    fakeNativeProvider('complete'),
+    provider,
     fakeNativeFolders(),
     undefined,
     undefined,
@@ -24,7 +25,7 @@ function open(appData: ReturnType<typeof memoryAppData>['appData']) {
     [],
     { sessionRegister: service }
   )
-  return { service, history, sessions }
+  return { service, history, sessions, provider }
 }
 it.each(['Schreibfehler nach Neustart', 'PR', 'erneut', 'geändert', 'Schreibfehler', 'Schreibfehler mit Änderung'])(
   'löscht nach Start nur die bestätigte Fassung (%s)',
@@ -81,3 +82,36 @@ it.each(['Schreibfehler nach Neustart', 'PR', 'erneut', 'geändert', 'Schreibfeh
     expect(history.drafts!.read(root, composer)).toEqual({ value: expected ?? undefined })
   }
 )
+
+it('behält beim Tippen während des Anbieterstarts nur den neuen Chatentwurf', async () => {
+  const { appData } = memoryAppData()
+  const { sessions, provider, history, service } = open(appData)
+  onTestFinished(() => sessions.dispose())
+  const root = absolutePath('/repo')
+  const composer = 'übergabe'
+  const draft = { text: 'Auftrag', revision: 'A', quote: '', items: [], references: [] }
+  expect(sessions.composerDraft(root, composer, { previous: null, draft })).toEqual({ value: draft })
+  const opened = await sessions.open(root, undefined, undefined, undefined, undefined, { composer, restore: true })
+  if ('reason' in opened) throw Error(opened.reason)
+  const { sessionId } = opened.value.snapshot
+  const found = sessions.find(root, sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  const next = { ...draft, revision: 'B', text: 'Neue Frage' }
+  const start = provider.start.bind(provider)
+  vi.spyOn(provider, 'start').mockImplementationOnce((input) => {
+    expect(sessions.saveDraft(root, { sessionId, previous: 'A', draft: next })).toEqual({ value: true })
+    return start(input)
+  })
+  expect(
+    await found.value.start({
+      commandId: 'erste',
+      sessionId,
+      prompt: draft.text,
+      references: [],
+      options: { profile: 'read-only', model: 'm', effort: null }
+    })
+  ).toHaveProperty('value')
+  expect(found.value.entry.draft).toEqual(next)
+  expect(history.drafts!.read(root, composer)).toEqual({ value: undefined })
+  expect(service.read.get(sessionId)?.origin.composerRevision).toBe('A')
+})
