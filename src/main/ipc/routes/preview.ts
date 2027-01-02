@@ -63,7 +63,7 @@ function writeProblem<Reason extends string>({
   reason: Reason | 'outside-scope'
   detail: RefusalDetail | undefined
 }) {
-  return { reason: detail?.file?.reason ?? (reason === 'outside-scope' ? ('outside' as const) : reason) }
+  return { reason: detail?.fileReason ?? (reason === 'outside-scope' ? ('outside' as const) : reason) }
 }
 
 function base64(data: Uint8Array) {

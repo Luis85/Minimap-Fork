@@ -38,6 +38,7 @@ import {
 } from '../../shared/agent-api/cli-face'
 import { isStream, traitsOf, type OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
+  AGENT_DOOR_MAX_LINE,
   doorReplyOf,
   doorReplyOfAsked,
   doorRequest,
@@ -65,6 +66,7 @@ type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer
 export interface MinimapCliRun {
   /** Die Argumente ohne Programmnamen. */
   argv: readonly string[]
+  stdin?: AsyncIterable<Uint8Array>
   env: Readonly<Record<string, string | undefined>>
   cwd: string
   /** Die Sprache des Systems (`Intl.DateTimeFormat().resolvedOptions().locale`). */
@@ -167,11 +169,31 @@ async function operationOutput(
   const local = operation.needsApp ? undefined : run.local?.[operation.id]
   if (local) return cliOutput(doorReplyOf(await local(input, folder)), json, words, [], operations)
   const frame = doorRequest({ operation: operation.id, input, tokens, folder })
+  if (Buffer.byteLength(JSON.stringify(frame)) > AGENT_DOOR_MAX_LINE)
+    return cliOutput(refusedReply('invalid-input'), json, words)
   if (isStream(operation)) return followStream(door, frame, run.outlet, { json, words, operations })
   const reply = await askDoor(door, frame, operation.longestWaitMs)
   if (out === undefined) return cliOutput(reply, json, words, [], operations)
   const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
   return imageOutput(reply, { out, cwd: run.cwd, json, write }, words)
+}
+
+// Große Eingaben passen nicht in ein Argument des Betriebssystems. Nur ein JSON-Objekt darf es ersetzen.
+async function withStdin({ argv, stdin, interactive }: MinimapCliRun) {
+  if (argv[2] !== '-' || !stdin || interactive) return argv
+  const chunks: Uint8Array[] = []
+  let size = 0
+  try {
+    for await (const chunk of stdin) {
+      size += chunk.byteLength
+      if (size > AGENT_DOOR_MAX_LINE) return undefined
+      chunks.push(chunk)
+    }
+    const json = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)).trim()
+    return json.startsWith('{') ? [argv[0]!, argv[1]!, json, ...argv.slice(3)] : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
@@ -188,7 +210,9 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
     operations,
     words
   }
-  const request = parseCli(operations, run.argv)
+  const argv = await withStdin(run)
+  if (!argv) return cliOutput(refusedReply('invalid-input'), run.argv.includes('--json'), words)
+  const request = parseCli(operations, argv)
   if (request.kind === 'help') return helpOutput(request, surroundings, run.serve ? CLI_OWN_COMMANDS : [])
   if (request.kind === 'refused') {
     const fields = 'fields' in request ? request.fields : []

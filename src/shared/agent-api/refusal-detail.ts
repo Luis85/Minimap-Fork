@@ -53,6 +53,8 @@ export interface RefusalDetail {
   /** Der Bericht der Veröffentlichungsprüfung. */
   check?: PublicationReport
   /** Woran ein Schreiben scheiterte; nur zu einer Datei, die der Aufrufer sehen darf. */
+  /** Der Port kennt den Grund, aber kein eindeutiges Ziel, etwa bei der Bildablage. */
+  fileReason?: FileReason
   save?: (typeof SAVE_KEYS)[number]
   file?: RefusedFile
 }
@@ -64,6 +66,7 @@ const fields = {
   rule: v.picklist(INPUT_RULES),
   docs: text,
   check: publicationReportSchema,
+  fileReason: v.picklist(FILE_REASONS),
   save: v.picklist(SAVE_KEYS),
   file: v.object({
     reason: v.picklist(FILE_REASONS),
@@ -83,6 +86,7 @@ export const publishedDetailSchema = v.object({
   rule: v.optional(v.string()),
   docs: v.optional(v.string()),
   check: v.optional(v.record(v.string(), v.unknown())),
+  fileReason: v.optional(v.string()),
   save: v.optional(v.string()),
   file: v.optional(v.record(v.string(), v.unknown()))
 })

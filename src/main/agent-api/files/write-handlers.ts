@@ -17,7 +17,7 @@ const valueOf = <T>(value: T) => ({ ok: true, value }) as const
 const pathReason = (reason: 'outside' | 'credential-file') =>
   ({ reason: reason === 'outside' ? 'outside-scope' : reason }) as const
 
-function refused(reason: FileReason | 'invalid', entry: string) {
+function refused(reason: FileReason | 'invalid') {
   switch (reason) {
     case 'credential-file':
     case 'outside':
@@ -28,7 +28,7 @@ function refused(reason: FileReason | 'invalid', entry: string) {
     case 'exists':
       return { reason } as const
     default:
-      return { reason: 'failed', detail: { file: { entry, reason } } } as const
+      return { reason: 'failed', detail: { fileReason: reason } } as const
   }
 }
 
@@ -59,7 +59,7 @@ export function fileWriteHandlers({ fileWriting }: FileWriteHandlerParts): Opera
       }) {
         // Nach Beginn lässt der Datei-Port den atomaren Austausch auch bei einem Abbruch zu Ende laufen.
         if (!fileWriting || signal.aborted) return { reason: 'operation-failed' } as const
-        return run(fileWriting(environment, caller), input, caller)
+        return run(fileWriting(environment, caller, signal), input, caller)
       }
     }
   }
@@ -73,19 +73,17 @@ export function fileWriteHandlers({ fileWriting }: FileWriteHandlerParts): Opera
       const answer = await view.exportDiagram(
         input.format === 'svg' ? input : { ...input, data: Buffer.from(input.data, 'base64') }
       )
-      return 'reason' in answer ? refused(answer.reason, input.path) : valueOf(answer)
+      return 'reason' in answer ? refused(answer.reason) : valueOf(answer)
     }),
     'files.save-document-image': use(async (view, { directory, data, ...input }) => {
       const answer = await view.saveDocumentImage({ ...input, folder: directory, data: Buffer.from(data, 'base64') })
       if (!('reason' in answer)) return valueOf(answer)
-      return answer.reason === 'type' ? ({ reason: answer.reason } as const) : refused(answer.reason, input.path)
+      return answer.reason === 'type' ? ({ reason: answer.reason } as const) : refused(answer.reason)
     }),
     'files.save-review-note': use(async (view, input) => {
       const answer = await view.saveReviewNote(input)
       if (!('reason' in answer)) return valueOf(answer)
-      return answer.reason === 'forbidden'
-        ? ({ reason: 'review-forbidden' } as const)
-        : refused(answer.reason, 'path' in input ? input.path : '')
+      return answer.reason === 'forbidden' ? ({ reason: 'review-forbidden' } as const) : refused(answer.reason)
     }),
     'files.save': use(async (view, input, caller) => {
       const answer = await view.save(input)

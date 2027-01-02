@@ -2,6 +2,7 @@
  * Das Programm `minimap` (agenten-zugriff/16): über die Tür zum Tor der App, ohne App sofort `app-not-running`,
  * Tokens aus der Umgebung, Ordner aus `--folder` oder dem Arbeitsordner, Ausgabe und Exitcode.
  */
+import { Readable } from 'node:stream'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -347,4 +348,14 @@ describe('minimap ecs (studio-ecs/35)', () => {
     }
     expect(asked).toEqual([])
   })
+})
+
+it('liest große JSON-Objekte über die Standardeingabe und verwirft zu große oder ungültige Rahmen', async () => {
+  const { door, asked } = await withApp()
+  const call = (json: string) =>
+    run(door, ['demo', 'echo', '-', '--json'], { stdin: Readable.from([Buffer.from(json)]) })
+  expect((await call(' '.repeat(150000) + '{"text":"Hallo"}')).exitCode).toBe(0)
+  expect((await call('--help')).exitCode).toBe(2)
+  expect((await call(' '.repeat(8 * 1024 * 1024 + 1))).exitCode).toBe(2)
+  expect(asked).toHaveLength(1)
 })

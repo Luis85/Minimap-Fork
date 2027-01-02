@@ -235,7 +235,7 @@ Ab Version 1.29 legt `minimap files save '{"path":"Plan.md","text":"Anfang","exp
 
 `minimap files history-list --path Plan.md --json` und `files.history-open` benötigen `see`. Alle Änderungen brauchen `control` im betroffenen Ordner. `files.history-restore` sichert den aktuellen Text und liefert die gewählte Fassung zurück. Erst `files.save` schreibt sie ins Dokument. `files.delete` fragt nicht nach. Ohne `permanent` bleibt ein Eintrag bei fehlendem Papierkorb erhalten.
 
-PNG und Dokumentbilder als Base64 in `data` senden. Bei Dokumentbildern heißt der Zielordner `directory`. Bei Prüfnotizen bestimmt der Aufrufer die Rolle. Ein Minimap-Agent darf nur den Status auf `review` setzen.
+PNG und Dokumentbilder als Base64 in `data` senden. Für größere Eingaben liest `minimap files save-document-image - --json < bild.json` das JSON-Objekt von der Standardeingabe. Für die lokale Verbindung gilt weiterhin die Grenze von 8 MiB je vollständiger Anfrage einschließlich Base64 und Metadaten. Bei Dokumentbildern heißt der Zielordner `directory`. Bei Prüfnotizen bestimmt der Aufrufer die Rolle. Ein Minimap-Agent darf nur den Status auf `review` setzen.
 
 ## Der Katalog nennt sie von selbst
 
