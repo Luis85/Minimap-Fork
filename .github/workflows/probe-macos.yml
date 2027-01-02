@@ -1,0 +1,59 @@
+# Wegwerf-Lauf, nie mergen: #420 und #422 unter macOS, vor und nach #472.
+name: Probe 420 und 422 (macOS)
+on:
+  push:
+    branches: [ci/probe-macos-420-422]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.rechner }} ${{ matrix.teil }}, zuerst ${{ matrix.folge }}
+    runs-on: ${{ matrix.rechner }}
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        folge: ['vorher nachher', 'nachher vorher']
+        # Intel dazu: Bei Apple Silicon fand GitHub am 1. Januar keinen freien Rechner.
+        rechner: [macos-15, macos-15-intel]
+        # Auf mehrere Rechner verteilt, damit das Ergebnis früher da ist.
+        teil: [1, 2]
+        exclude:
+          - { rechner: macos-15, teil: 2 }
+    env:
+      TZ: Etc/UTC
+      MINIMAP_E2E_TRACE: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: b12968a31a2915728ddfc09ee41a508da45dbec8, path: vorher, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: 06991be7c1f26aa764928fb002d90337e4c20807, path: nachher, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: vorher/.nvmrc }
+      - name: Einrichten und bauen
+        timeout-minutes: 25
+        run: |
+          for d in vorher nachher; do
+            (cd $d && git log -1 --format="$d %H" && npm ci >/dev/null && npm run build:e2e | tail -5)
+          done
+      - name: Vier Durchgänge je Stand, abwechselnd
+        shell: bash
+        env:
+          FOLGE: ${{ matrix.folge }}
+        run: |
+          set +e; mkdir -p probe
+          for i in $(seq 1 4); do
+            for d in $FOLGE; do
+              (cd $d && rm -rf artifacts/e2e && node tests/e2e/run.mjs --stage=fake --files=eigenschaften/kern-ohne-fenster,eigenschaften/sessions-ohne-fenster) 2>&1 | tee probe/$d-$i.log
+              c=${PIPESTATUS[0]}
+              echo "ERG $d $i exit=$c rot: $(grep -aE "^ +✘" probe/$d-$i.log | grep -oE "[a-z-]+\.e2e\.mjs:[0-9]+" | sort -u | tr "\n" " ")" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ $c = 0 ] || cp -R $d/artifacts/e2e probe/e2e-$d-$i
+            done
+          done
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-${{ matrix.rechner }}-${{ matrix.teil }}-${{ matrix.folge == 'vorher nachher' && 'a' || 'b' }}
+          path: probe/
+          retention-days: 7
