@@ -12,12 +12,12 @@ The commands of the project stand in `ENVIRONMENT.md`, section "Prüfen", one ro
 **Without GitHub** a branch stands in for the PR:
 
 - Step 1: the branch the user names, else the one just delivered; its tickets must be in the review column (`stage: verify`). Head commit is its last commit.
-- Step 2: no fetch; name the folder after the branch.
+- Step 2: no fetch; name the folder `proof-<branch>`.
 - Step 3: the tickets the branch changes, and its record under `.minimap/pull-requests/` if there is one.
 - Step 4: without CI, run "Alles" yourself on the head commit and call it a local run.
-- Step 5: no labels and no comment on GitHub. Give the user the table and the verdict, and on their yes add the verdict lines to `## Comments` of the tickets, naming the commit that was proven.
+- Step 5: no labels and no comment on GitHub. Give the user the table and the verdict, and on their yes add the verdict lines to `## Comments` of the tickets, naming the commit that was proven; this is the one edit of a ticket this skill makes, because nobody else would.
 
-If the same session built the change, say so in the verdict: it is then no independent proof.
+If you built the change yourself or know how it was built, say so in the verdict: it is then no independent proof. A fresh agent that got only the branch and the tickets is independent, whoever started it.
 
 ## 1. Check the gate
 

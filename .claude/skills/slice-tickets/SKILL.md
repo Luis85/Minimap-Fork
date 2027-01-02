@@ -45,7 +45,7 @@ Criteria describe observable behaviour, one per line, each followed by `  - Prü
 
 A ticket that replaces an existing way gets one criterion for what the old way could do: the new way can do it too, or the plan names the decision to drop it.
 
-Commit the tickets on the branch of the plan; without one, on a new branch that the implementation goes on from, never on the main branch.
+Commit the tickets on the branch of the plan; without one, on a new branch `feature/<area>-<topic>`, never on the main branch. The implementation starts from that branch, and its ticket branches go back into it.
 
 Done when: each ticket is committed and has What to build, Type, Status `needs-triage`, criteria with checks, and its requirements.
 
@@ -59,4 +59,4 @@ Done when: the blockers have no cycle and at least one ticket is free.
 
 Run the command for "Spur des Plans" from `ENVIRONMENT.md` and close the gaps it lists, or record a reason in the plan. A project without one ("keiner", no such row, no such file) gets the same check by reading: list each requirement ID of the plan with the tickets that name it.
 
-Done when: no must-requirement is uncovered, and the user has seen the list of tickets.
+Done when: no must-requirement is uncovered, and the user has seen the list of tickets. When the user asked for slicing and building in one go, show the list with the delivery and go on.

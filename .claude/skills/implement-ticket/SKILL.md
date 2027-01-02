@@ -14,7 +14,7 @@ How this project checks stands in `ENVIRONMENT.md`, section "Prüfen": one row p
 - "keiner" or a missing row: skip that check and say so in the hand-over.
 - No section "Prüfen": ask the user once which command checks the project, and offer to write the section. Never invent a command.
 - A document or skill named below that the project does not have: go on without it and name it in the hand-over once. `CLAUDE.md` or `AGENTS.md` then sets the standard alone.
-- No row for worktrees: `git worktree add -b <branch> <folder> <base>`, with a `<folder>` that Git ignores or beside the project, and `git worktree remove <folder>`; install the dependencies there as `setup` in `ENVIRONMENT.md` says.
+- No row for worktrees: `git worktree add -b <branch> <folder> <base>`, with a `<folder>` that Git ignores or beside the project (neither possible: `.claude/worktrees/<name>`, entered in `.git/info/exclude`), and `git worktree remove <folder>`; install the dependencies there as `setup` in `ENVIRONMENT.md` says.
 
 ## 1. Gate
 
@@ -28,7 +28,7 @@ A clickdummy built with the Werkbank (`.scratch/<area>/prototype/<topic>/`, see 
 
 Find where the code the ticket builds on lives: its blockers may be implemented on another session's branch, not on the PR branch (`git worktree list`, `git log <branch> --oneline`, the blockers' `**Status:**`/`stage`). Another session's worktree is read-only for you.
 
-Ask the user, with a recommendation, which branch to start from and where the result goes (PR branch now, or merge later). Then create the worktree for the branch `feature/<area>-<NN>-<slug>` from that base ("Worktree anlegen"). Merge the PR branch in if the ticket files live only there. A ticket branch without a pull request runs the expensive checks of step 6 locally; offer `start-pr "<ticket title>" in-development` for it (branch, worktree, record and draft in one, in place of the command above). The PR the result goes to moves to `in-development` with `stage-pr`.
+Ask the user, with a recommendation, which branch to start from and where the result goes (PR branch now, or merge later). Then create the worktree for the branch `feature/<area>-<NN>-<slug>` from that base ("Worktree anlegen"). A single ticket whose branch already exists from `slice-tickets` is built on that branch. Merge the PR branch in if the ticket files live only there. A ticket branch without a pull request runs the expensive checks of step 6 locally; offer `start-pr "<ticket title>" in-development` for it (branch, worktree, record and draft in one, in place of the command above). The PR the result goes to moves to `in-development` with `stage-pr`.
 
 Done when: the worktree builds on the code the ticket needs, and the user has said where the result goes.
 

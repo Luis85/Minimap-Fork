@@ -28,7 +28,7 @@ github: null
 
 **Nutzen:** Die drei Skills funktionieren auch in Projekten ohne Minimap und ohne GitHub. Fehlt die Angabe, fragen sie einmal, statt einen Befehl zu erfinden.
 
-**Outcome:** In einem fremden Projekt hat ein Agent damit ein Ticket geschnitten, gebaut und belegt. In einem zweiten ohne die Angabe hat er vor dem Bauen gefragt.
+**Outcome:** In einem fremden Projekt hat ein Agent damit ein Ticket geschnitten und gebaut, und ein zweiter hat es unabhängig belegt. Ohne die Angabe hat ein Agent vor dem Bauen gefragt.
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,6 @@ flowchart LR
 
 - Baut auf #9 auf und geht danach nach `main`.
 - Ein echtes Ticket in diesem Projekt mit den geänderten Skills fehlt noch. Der Durchlauf mit zwei Factories kann es liefern.
-- Nach den Korrekturen aus den zwei Proben lief keine dritte.
 - Die übrigen Skills nennen weiter Befehle dieses Projekts. Sie folgen, wenn sich der Weg bewährt.
 
 ## Änderungen
