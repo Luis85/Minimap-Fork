@@ -36,7 +36,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Worauf |
 | --- | --- |
-| **Factory-Ziel, Vorrang:** remote-control/569 (Roadmap-Ansicht am Handy, zuerst nur lesend) | 570 und Bestätigung des Clickdummys durch den Nutzer; den Clickdummy baut die Cloud Factory seit 02.01., 07:25 UTC |
+| **Factory-Ziel, Vorrang:** remote-control/569 (Roadmap-Ansicht am Handy, zuerst nur lesend) | 570 und Bestätigung des Clickdummys, der seit 02.01., 07:35 UTC in der Session von UX beim Nutzer liegt |
 | **Factory-Ziel:** workflow-board/102 (Ticketfolge auf Klick teilen) | 101, danach der Weg bei geschütztem main vom Architekten |
 | **Factory-Ziel:** remote-control/314 und 560 (bisher 540) | gemeinsamer Entwurf von UX, beauftragt nach der Roadmap |
 | **Factory-Ziel:** remote-control/565 (Repositorys je Projekt), danach 566 (mehrere je Factory) | Hochladen durch produkt, Ablage vom Architekten, Clickdummy |
