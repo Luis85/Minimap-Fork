@@ -26,3 +26,9 @@ Plan: [Werkzeuganalyse](../specs/werkzeuganalyse.md)
 ## Comments
 
 Ergänzt kosten/12. Die Auswertung nutzt den Kostenstand aus kosten/06 und bleibt beim späteren Umzug von kosten/24 Bestandteil des lokalen Datenmodells.
+
+### Vorschau mit Beispieldaten
+
+Die Kostenübersicht zeigt hier 84 synthetische Aufrufe über acht Tage. Das Bild stammt aus der laufenden Electron-App.
+
+![Werkzeuganalyse mit drei Werkzeugen und dem Verlauf von Fehlerquote und Dauer](assets/26-werkzeuganalyse-1.png)
