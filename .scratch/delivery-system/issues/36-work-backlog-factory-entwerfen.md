@@ -29,7 +29,7 @@ Plan: [Work Backlog Factory](../specs/work-backlog-factory.md)
 - [ ] Rückfragen, Pause, Übernahme, ein unbekannter Startausgang und die Wiederholung eines Ereignisses sind ohne zweite Beauftragung durchgespielt.
   - Prüfung: critical · Gegenproben aus dem Ablauf am Entwurf nachvollziehen · manual
 - [ ] Lokal und im Verbund sind Übernahme, Rückfrage und Ergebnis zum selben Auftrag nachvollziehbar. Im Verbund braucht die Main-Factory keinen eigenen Worker.
-  - Prüfung: review · Den [CSV-Auftrag](../specs/work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) lokal und mit zwei Subfactories vergleichen. Doppelte Antwort und verspätete Lieferung wie in [44](44-uebergaben-zwischen-factories.md) durchspielen · manual
+  - Prüfung: review · Den [CSV-Auftrag](../specs/work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) lokal und mit zwei Subfactories vergleichen. Doppelte Antwort und verspätete Lieferung wie in [49](49-dieselben-uebergaben-lokal-und-zwischen-factories.md) durchspielen · manual
 - [ ] Nutzerentscheidungen, Vorschläge und offene Grenzen für den späteren Bau sind erkennbar.
   - Prüfung: critical · Fachlichen Schnitt und offene Entscheidungen mit dem Nutzer besprechen · manual
 
@@ -63,4 +63,4 @@ Plan: [Work Backlog Factory](../specs/work-backlog-factory.md)
   ```
 
 - 2027-01-01 · Beide betroffenen Testdateien vollständig mit `vitest run --maxWorkers=1 tests/unit/scripts/typecheck-vue.test.ts tests/unit/scripts/ueberblick.test.ts` wiederholt. Alle 27 Tests bestanden mit unveränderten Zeitgrenzen. `quality:change` hat die Codeanalyse für die reine Dokumentationsänderung ausgelassen.
-- 2027-01-01 · Der Nutzer hat beide Betriebsarten gleichgestellt. Die zusätzliche Anforderung A11 und ein weiteres Prüfkriterium verbinden das Beispiel mit Ticket 44. Die fachliche Abnahme und der Nachweis der gemeinsamen Reservierung stehen aus.
+- 2027-01-01 · Der Nutzer hat beide Betriebsarten gleichgestellt. Die zusätzliche Anforderung A11 und ein weiteres Prüfkriterium verbinden das Beispiel mit den gemeinsamen Übergaben aus Ticket 49. Die fachliche Abnahme und der Nachweis der gemeinsamen Reservierung stehen aus.

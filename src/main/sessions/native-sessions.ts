@@ -15,12 +15,11 @@ import { openInFolder, openRegistered, reserveNative, linkedStart } from './nati
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
-import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { availableDecisions } from './native-recovery'
-import { fileContent } from './native-context'
+import { fileContent, type ContextFiles } from './native-context'
 import { sendNative } from './native-starts'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
@@ -42,7 +41,7 @@ export function createNativeSessions(
   store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
-  files: (Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list' | 'checkReference'>>) | undefined,
+  files: ContextFiles | undefined,
   allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
   ownership: SessionOwnership,
   others: NativeAgentProvider[] = [],

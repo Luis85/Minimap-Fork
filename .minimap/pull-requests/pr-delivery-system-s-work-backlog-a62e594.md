@@ -20,6 +20,7 @@ tickets:
   - ".scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md"
   - ".scratch/delivery-system/issues/45-subfactory-ausstatten.md"
   - ".scratch/delivery-system/issues/46-minimap-in-minimap.md"
+  - ".scratch/delivery-system/issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md"
 claim:
   status: "claimed"
   since: "2027-01-01T17:15:48.249Z"
@@ -76,9 +77,10 @@ flowchart TD
 - `.scratch/delivery-system/issues/41-idee-gebuendelt-an-die-factory.md` · [Idee gebündelt übergeben](../../.scratch/delivery-system/issues/41-idee-gebuendelt-an-die-factory.md) · offen
 - `.scratch/delivery-system/issues/42-factory-meldet-ready-for-review.md` · [Bereit zur Review melden](../../.scratch/delivery-system/issues/42-factory-meldet-ready-for-review.md) · offen
 - `.scratch/delivery-system/issues/43-vom-konto-zur-ersten-factory.md` · [Vom Konto zur Factory](../../.scratch/delivery-system/issues/43-vom-konto-zur-ersten-factory.md) · offen
-- `.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md` · [Übergaben festlegen](../../.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md) · offen
+- `.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md` · [Kanalvertrag zwischen Factories](../../.scratch/delivery-system/issues/44-uebergaben-zwischen-factories.md) · zur Abnahme
 - `.scratch/delivery-system/issues/45-subfactory-ausstatten.md` · [Subfactory ausstatten](../../.scratch/delivery-system/issues/45-subfactory-ausstatten.md) · offen
 - `.scratch/delivery-system/issues/46-minimap-in-minimap.md` · [Abnahme: Minimap in Minimap](../../.scratch/delivery-system/issues/46-minimap-in-minimap.md) · offen
+- `.scratch/delivery-system/issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md` · [Dieselben Übergaben lokal und zwischen Factories](../../.scratch/delivery-system/issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md) · offen
 
 ## Von Hand prüfen
 
@@ -95,7 +97,7 @@ flowchart TD
 
 ## Offen
 
-- Für [Ticket 44](../../.scratch/delivery-system/specs/work-backlog-factory-anspruch.md) den Abgleich mit PR 50, die bestätigte Herkunft und den Ausschluss eines zweiten Starts nach einem Absturz unabhängig prüfen.
+- Für [Ticket 49](../../.scratch/delivery-system/specs/work-backlog-factory-anspruch.md) den Abgleich mit PR 50, die bestätigte Herkunft und den Ausschluss eines zweiten Starts nach einem Absturz unabhängig prüfen.
 - Die Übernahme vorhandener Tickets mit gemeinsamem PR und die Rechte beim Wechsel einer Besetzung prüfen.
 - Der Designstand wird im Fork `Luis85/Minimap-Fork` mit [PR 30](https://github.com/Luis85/Minimap-Fork/pull/30) zusammengeführt. Umsetzung und Merge nach `main` bleiben offen.
 
@@ -119,8 +121,8 @@ flowchart TD
 <summary>Prüfungen am Factory-Entwurf im Quellzweig</summary>
 
 - Der [Prüfplan](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md) enthält die offenen Kriterien für das Designreview.
-- [Technische Vorprüfung zu Ticket 44](../../.scratch/delivery-system/specs/work-backlog-factory-anspruch-pruefung.md) mit drei lokalen Klonen, 37 bestandenen Kanaltests auf dem [Stand von PR 50](https://github.com/Luis85/Minimap-Fork/commit/543a9e01b4a6c073b055a103fc4c0b3f91611e23) und 60 modellierten Reihenfolgen. Kein Lauf mit echten Cloud-Konten.
-- Ticket 36 trägt elf Anforderungen und sieben offene Kriterien. Der ergänzende Plan mit zwölf Anforderungen ordnet die gemeinsame Übergabe insbesondere Ticket 44 zu. Die Designprüfungen sind offen.
+- [Technische Vorprüfung zur Vergabe in Ticket 49](../../.scratch/delivery-system/specs/work-backlog-factory-anspruch-pruefung.md) mit drei lokalen Klonen, 37 bestandenen Kanaltests auf dem [Stand von PR 50](https://github.com/Luis85/Minimap-Fork/commit/543a9e01b4a6c073b055a103fc4c0b3f91611e23) und 60 modellierten Reihenfolgen. Kein Lauf mit echten Cloud-Konten.
+- Ticket 36 trägt elf Anforderungen und sieben offene Kriterien. Der ergänzende Plan mit vierzehn Anforderungen trennt den Kanalvertrag in Ticket 44 von den gemeinsamen Übergaben in Ticket 49. Die Designprüfungen sind offen.
 - `npm run check:fast -- origin/delivery-system/v1` zur Einrichtung und Rollenzuordnung. 2.441 von 2.444 Tests bestanden, drei Zeitüberschreitungen. Beim [Nachlauf beider betroffenen Dateien](../../.scratch/delivery-system/issues/36-work-backlog-factory-entwerfen.md#comments) mit einem Worker bestanden alle 27 Tests mit unveränderten Zeitgrenzen. Die Prüfung mit `oxlint` war erfolgreich. Die Typprüfung entfiel für die reine Dokumentationsänderung.
 - `npm run quality:change -- --base origin/delivery-system/v1` hat die Änderung als Dokumentation erkannt und die Codeanalyse ausgelassen.
 - Die Angaben betreffen den Entwurf auf `delivery-system/s-work-backlog-factory`. Die [Prüfungen von PR 30](https://github.com/Luis85/Minimap-Fork/pull/30/checks) beziehen sich auf den Integrationsstand. Ein ausführbarer Factory-Workflow ist nicht Teil dieses Entwurfs.

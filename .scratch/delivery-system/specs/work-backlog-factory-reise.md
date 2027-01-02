@@ -1,6 +1,6 @@
 # Vom Konto bis zur laufenden Factory
 
-Auftrag des Nutzers vom 1. Januar 2027, Ergänzung zum Entwurf [Work Backlog Factory](work-backlog-factory.md) · Tickets 37 bis 46 · nichts davon gebaut oder freigegeben
+Auftrag des Nutzers vom 1. Januar 2027, Ergänzung zum Entwurf [Work Backlog Factory](work-backlog-factory.md) · Tickets 37 bis 47 und 49 · Entwurf
 
 **Deine Wahl im Work Backlog** · Eine lokale Factory mit eigenen Workern oder eine Main-Factory mit Subfactories. Beide Wege führen durch [dieselben vier Übergaben](work-backlog-factory-uebergaben.md#vier-gemeinsame-übergaben). Die Beispiele mit Tablet und zwei Cloud-Konten beschreiben den Verbund.
 
@@ -58,7 +58,7 @@ Du kannst eine Idee vom ersten Chat bis zur geprüften Lieferung verfolgen. Im l
 | 2 · Factory einrichten | In der [Vorschau](work-backlog-factory-konfiguration.md) zwischen eigenem Worker und verbundenen Factories wählen. | [37](../issues/37-factory-im-work-backlog-konfigurieren.md) |
 | 3 · Ausführung vorbereiten | Lokal Vorlage und Rechte prüfen. Im Verbund Subfactories verbinden und für die Lieferung ausstatten. | [38](../issues/38-orchestrator-startet-agents-und-worker.md) · [40](../issues/40-subfactories.md) · [45](../issues/45-subfactory-ausstatten.md) |
 | 4 · Idee klären | Im [Projektchat](../../remote-control/specs/projektstart.md) beginnen. [Von der Idee zum Backlog](../../remote-control/specs/idee-bis-pr.md) führt zu Tickets, Draft und Unterlagen. | [41](../issues/41-idee-gebuendelt-an-die-factory.md) |
-| 5 · Arbeit übergeben | Ticketreihenfolge und erlaubten Umfang sehen. Am Auftrag steht, wer ihn übernommen hat. | [44](../issues/44-uebergaben-zwischen-factories.md) · [Ablauf am Handy](https://github.com/Luis85/Minimap-Fork/blob/fe52c16a1bee00bd8a5d07f5892477077e4739f6/.scratch/remote-control/specs/factory-am-handy.md) |
+| 5 · Arbeit übergeben | Ticketreihenfolge, vereinbarte Pakete und erlaubten Umfang sehen. Am Auftrag steht, wer ihn übernommen hat. | [44 · Vertrag](../issues/44-uebergaben-zwischen-factories.md) · [49 · Beide Betriebsarten](../issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md) · [Ablauf am Handy](https://github.com/Luis85/Minimap-Fork/blob/fe52c16a1bee00bd8a5d07f5892477077e4739f6/.scratch/remote-control/specs/factory-am-handy.md) |
 | 6 · Entscheiden | Eine Frage in der Inbox beantworten, den geprüften Stand ansehen, abnehmen oder zurückgeben. | [42](../issues/42-factory-meldet-ready-for-review.md) |
 | 7 · An Minimap erproben | Den CSV-Fall in beiden Betriebsarten vergleichen. Für den Verbund folgt die eigene Abnahme mit zwei echten Cloud-Konten. | [36](../issues/36-work-backlog-factory-entwerfen.md) · [46](../issues/46-minimap-in-minimap.md) |
 
@@ -66,7 +66,7 @@ Ein [einzelner entfernter Worker](../issues/39-entfernte-worker-nehmen-vom-stape
 
 ## Anforderungen
 
-- **A1** · muss · Im Work Backlog lassen sich Orchestrator und Inbox einrichten. Für die Ausführung stehen eigene Worker oder verbundene Subfactories zur Wahl. · Quelle: Nutzeraufträge und R5, 01.01.2027
+- **A1** · muss · Im Work Backlog lassen sich Orchestrator und Inbox einrichten. Für die Ausführung stehen eigene Worker oder verbundene Subfactories zur Wahl. · Quelle: Nutzeraufträge und R8, 01.01.2027
 - **A2** · muss · Der Orchestrator der ausführenden Factory startet Agents und Worker im bestätigten Umfang. · Quelle: Auftrag des Nutzers, 01.01.2027
 - **A3** · muss · Eine freie Factory übernimmt die nächste passende Arbeit in der bestätigten Reihenfolge. Im Verbund gilt das auch bei geschlossener Main-Factory, solange der gemeinsame Kanal erreichbar ist. Auf eine offene Entscheidung wartet der betroffene Schritt. · Quelle: Nutzerauftrag, 01.01.2027, [R7](#entscheidungen)
 - **A4** · muss · Eine Main-Factory ohne Worker führt mehrere Subfactories, jede mit eigenem Konto, lokal oder in der Cloud. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
@@ -77,13 +77,19 @@ Ein [einzelner entfernter Worker](../issues/39-entfernte-worker-nehmen-vom-stape
 - **A9** · muss · Braucht eine Subfactory eine Entscheidung, erreicht die Frage den Nutzer am Handy und seine Antwort die Subfactory. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
 - **A10** · muss · Eine Subfactory bekommt alles, was sie zum Liefern braucht, ohne Handarbeit je Session. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
 - **A11** · muss · Minimap selbst wird so weiterentwickelt, bedient am Handy. Das ist Abnahmekriterium des 1. Releases. · Quelle: Zweiter Auftrag des Nutzers, 01.01.2027
-- **A12** · muss · Lokal und im Verbund gelten dieselben Übergaben, Rückfragen und Nachweise. Beide Wege sind gleichwertig. · Quelle: Nutzerentscheidung R5, 01.01.2027
+- **A12** · muss · Eine Factory kennt mehrere Repositorys des Projekts, jedes mit Zweck und eigenem Recht, anfangs nur lesen. · Quelle: Nutzer, 01.01.2027, gemeldet vom Orchestrator
+- **A13** · muss · Das heutige System lässt sich vollständig in Minimap bedienen, steuern und verwalten, ohne andere Apps oder Webseiten. · Quelle: Nutzer, 01.01.2027, gemeldet vom Orchestrator
+- **A14** · muss · Lokal und im Verbund gelten dieselben Übergaben, Rückfragen und Nachweise. Beide Wege sind gleichwertig. · Quelle: Nutzerentscheidung R8, 01.01.2027
 
 ## Gemeinsames erstes Inkrement
 
-1. [Übergaben](../issues/44-uebergaben-zwischen-factories.md) und [Einrichtung](../issues/37-factory-im-work-backlog-konfigurieren.md) an demselben Ticket entwerfen. [Ticket 25](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/25-kanalformat-als-vertrag.md) beschreibt den Kanal für die Übertragung.
+**Vor der Oberfläche** steht der [manuelle Durchlauf mit zwei Cloud-Factories](../issues/47-durchlauf-zwei-factories.md) nach R5. Er nutzt den [bestehenden Vertrag](../issues/44-uebergaben-zwischen-factories.md). Der Nutzer gibt Start und Kontingent für beide Konten frei, wie im [Ablauf des Durchlaufs](durchlauf-zwei-factories.md#voraussetzungen) beschrieben.
+
+Danach prüfen wir den gemeinsamen Entwurf für beide Betriebsarten.
+
+1. [Übergaben](../issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md) und [Einrichtung](../issues/37-factory-im-work-backlog-konfigurieren.md) an demselben Ticket entwerfen. [Ticket 25](../issues/25-kanalformat-als-vertrag.md) beschreibt den Kanal für die Übertragung.
 2. Den [CSV-Auftrag](work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) in beiden Betriebsarten durchspielen. Die lokale Factory verwendet den Session-Dienst. Die Main-Factory im Verbund braucht nur eine bestätigte Übergabe samt Rückweg.
-3. Beide Ergebnisse gegen dieselben Kriterien prüfen. Danach den Weg von der ersten Einrichtung und die Abnahme an Minimap selbst untersuchen. Dies ist ein Vorschlag für die Designprüfung. Die Reihenfolge der Implementierung bleibt offen.
+3. Beide Ergebnisse gegen dieselben Kriterien prüfen. Danach den Weg von der ersten Einrichtung und die Abnahme an Minimap selbst untersuchen. Dies ist ein Vorschlag für die Designprüfung. Welche Betriebsart zuerst gebaut wird, bleibt offen. Nach dem Durchlauf entscheidet der Nutzer anhand der Ergebnisse.
 
 ## Abgrenzung
 
@@ -96,11 +102,15 @@ Ein [einzelner entfernter Worker](../issues/39-entfernte-worker-nehmen-vom-stape
 
 - **R1 · Verbund** · Subfactories gehören von Beginn an zum Entwurf.
 - **R2 · Einsatz im Verbund** · Zwei Cloud-Sessions in zwei weiteren Konten führen je eine Factory.
-- **R3 · Merge im Verbund** · Laut [Entscheidung im parallelen Entwurf](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.scratch/delivery-system/specs/work-backlog-factory-reise.md#entscheidungen) holt die Main-Factory das Ja des Menschen zu genau diesem Commit ein. Eine Subfactory liefert bis zur Meldung. Die Vergabe selbst erteilt keine Merge-Freigabe.
-- **R5 · Gleichwertige Betriebsarten** · „Beide Betriebsarten sind gleichwertig und sollen dieselben Übergaben verwenden.“ Nutzerentscheidung vom 01.01.2027. [Der gemeinsame Ablauf](work-backlog-factory-uebergaben.md) gilt für beide. Der lokale Weg ist eigenständig.
-- **R7 · Tablet geschlossen** · „Selbstständig das nächste freigegebene Ticket übernehmen. Bei offenen Entscheidungen warten sie.“ Nutzerentscheidung vom 02.01.2027. [Der Ablauf](work-backlog-factory-anspruch.md) setzt einen erreichbaren gemeinsamen Kanal voraus.
 
-Die Kennungen gelten je Planfassung. Im [Parallelentwurf T](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.scratch/delivery-system/specs/work-backlog-factory-reise.md) bezeichnet R5 den Cloud-Durchlauf und A12 die Repositorys des Projekts. Hier in S stehen beide für die gleichwertigen Betriebsarten.
+Der Orchestrator hat die Nutzerentscheidungen R3, R5 und R6 vom 01.01.2027 gemeldet.
+
+- **R3 · Wer mergt in `main`:** die Main-Factory, mit seinem Ja zu jedem Merge in ihrer Session. Subfactories liefern bis zur Meldung und mergen nicht.
+- **R5 · Durchlauf:** Der erste Durchlauf mit zwei Cloud-Factories kommt direkt nach dem Merge von #472 ([47](../issues/47-durchlauf-zwei-factories.md)).
+- **R6 · Kontonamen:** Die Regel in der Anleitung genügt.
+
+- **R7 · Tablet geschlossen** · „Selbstständig das nächste freigegebene Ticket übernehmen. Bei offenen Entscheidungen warten sie.“ Nutzerentscheidung vom 02.01.2027. [Der Ablauf](work-backlog-factory-anspruch.md) setzt einen erreichbaren gemeinsamen Kanal voraus.
+- **R8 · Gleichwertige Betriebsarten** · „Beide Betriebsarten sind gleichwertig und sollen dieselben Übergaben verwenden.“ Nutzerentscheidung vom 01.01.2027. [Der gemeinsame Ablauf](work-backlog-factory-uebergaben.md) gilt für beide. Der lokale Weg ist eigenständig.
 
 ## Offene Entscheidungen
 

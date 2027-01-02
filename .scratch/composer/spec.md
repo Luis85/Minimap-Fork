@@ -1,7 +1,7 @@
 ---
 title: "Composer"
 description: "Die Eingabe, mit der man einem Agenten einen Auftrag gibt, und der Verlauf seiner Antworten darüber, in der Agenten-Session und in der Inbox."
-epic: "user-interface"
+epic: "agentic-development"
 ---
 
 # Composer

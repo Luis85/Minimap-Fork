@@ -1,6 +1,6 @@
 # Gegenproben zur Auftragsübernahme
 
-[Vergaberegel](work-backlog-factory-anspruch.md#welcher-versuch-zählt) · [Ticket 44](../issues/44-uebergaben-zwischen-factories.md) · [Kanal aus PR 50](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.claude/skills/session-channel/channel.mjs)
+[Vergaberegel](work-backlog-factory-anspruch.md#welcher-versuch-zählt) · [Ticket 49](../issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md) · [Kanal aus PR 50](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.claude/skills/session-channel/channel.mjs)
 
 **Technische Vorprüfung vom 2. Januar 2027.** Drei lokale Klone mit erfundenen Aufträgen, ausschließlich lokale Git-Remotes, Git 2.56.1, Node 24.22.3 und Kanalformat 1 aus [`543a9e01b4`](https://github.com/Luis85/Minimap-Fork/commit/543a9e01b4a6c073b055a103fc4c0b3f91611e23). Die Versuche trennen das beobachtete Git-Verhalten von den vorgeschlagenen Produktregeln. Es gab keinen Lauf in echten Cloud-Konten.
 
@@ -59,4 +59,4 @@ Alle 37 ausgeführten Tests zu [Factories](https://github.com/Luis85/Minimap-For
 - Den Ausführer nach gespeicherter Startabsicht und direkt nach dem tatsächlichen Start unterbrechen. Ein zweiter Klon derselben Factory muss in beiden Fällen auf den Nachweis warten.
 - Herkunft unbestätigt, Kanalhistorie unvollständig, Rechte entzogen oder Pause aktiv. Jeder Fall muss vor dem Start anhalten.
 - Einen belegten Auftrag an einen Menschen zurückgeben. Eine späte Antwort und eine Lieferung der alten Vergabe müssen sichtbar bleiben, ohne den neuen Stand zu ändern.
-- Die gleiche Folge ohne Netz in der lokalen Factory durchgehen. Ticket, Frage und Prüfstand müssen dieselben bleiben. Für den Verbund den getrennten [Versuch mit echten Konten](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.scratch/delivery-system/issues/47-durchlauf-zwei-factories.md) auswerten.
+- Die gleiche Folge ohne Netz in der lokalen Factory durchgehen. Ticket, Frage und Prüfstand müssen dieselben bleiben. Für den Verbund den getrennten [Versuch mit echten Konten](../issues/47-durchlauf-zwei-factories.md) auswerten.

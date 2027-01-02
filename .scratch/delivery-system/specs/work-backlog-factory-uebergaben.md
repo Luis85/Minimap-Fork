@@ -1,6 +1,6 @@
 # Ein Auftrag, zwei Betriebsarten
 
-[Work Backlog Factory](work-backlog-factory.md) · [Einrichtung](work-backlog-factory-konfiguration.md) · [Datenmodell](work-backlog-factory-architektur.md#datenmodell-und-zuständigkeit) · [Ticket 44](../issues/44-uebergaben-zwischen-factories.md)
+[Work Backlog Factory](work-backlog-factory.md) · [Einrichtung](work-backlog-factory-konfiguration.md) · [Datenmodell](work-backlog-factory-architektur.md#datenmodell-und-zuständigkeit) · [Ticket 49](../issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md)
 
 **Entscheidung vom 01.01.2027** · „Beide Betriebsarten sind gleichwertig und sollen dieselben Übergaben verwenden.“
 

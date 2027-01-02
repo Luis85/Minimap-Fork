@@ -1,6 +1,6 @@
 # 42: Die Factory meldet: bereit zur Review
 
-**What to build:** Sind die Tickets eines Auftrags gebaut und geprüft, meldet sich die Factory einmal beim Nutzer und führt den PR über Review und Abnahme bis zum Merge.
+**What to build:** Sind die Tickets eines Auftrags gebaut und geprüft, meldet sich die Factory einmal beim Nutzer und führt den PR bis zur Abnahme. Im Verbund mergt die Main-Factory mit dem Ja des Nutzers zum geprüften Commit.
 
 **Type:** task
 
@@ -10,11 +10,9 @@
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
-**Anforderungen:** A6, A9, A12
+**Anforderungen:** A6, A9, A14
 
-Die Meldung kommt von der ausführenden Factory nach [44](44-uebergaben-zwischen-factories.md). Sie ist lokal für ihren eigenen Auftrag oder im Verbund für die übernommene Arbeit zuständig. Der Mensch erhält das Ergebnis und das unabhängige Urteil zur selben Lieferung. Ob das Team selbst mergt, regelt [19](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/19-mergen-und-schliessen-durch-das-team.md).
-
-**Zu entscheiden:** R3.
+Die ausführende Factory meldet den Stand über den Vertrag aus [44](44-uebergaben-zwischen-factories.md). Lokal verantwortet sie ihren eigenen Auftrag, im Verbund die übernommene Arbeit. [49](49-dieselben-uebergaben-lokal-und-zwischen-factories.md) vergleicht die Übergaben beider Betriebsarten. Der Mensch erhält das Ergebnis und das unabhängige Urteil zur selben Lieferung. Für den lokalen Betrieb gilt [19](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/19-mergen-und-schliessen-durch-das-team.md).
 
 ## Abnahmekriterien
 
@@ -32,3 +30,4 @@ Die Meldung kommt von der ausführenden Factory nach [44](44-uebergaben-zwischen
 ## Comments
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
+- 2027-01-01 · R3 ist entschieden: Die Main-Factory mergt mit dem Ja des Nutzers.

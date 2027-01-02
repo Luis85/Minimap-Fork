@@ -1,7 +1,7 @@
 ---
 title: "Agenten-Anbindung"
 description: "Wie Minimap Claude Code, Codex und Gemini anbindet: Sessions, Terminals, Anbieterregister, Autopilot, Agent Inbox und Studio-Werkzeuge."
-epic: "software-design"
+epic: "anbieter"
 ---
 
 # Agenten-Anbindung

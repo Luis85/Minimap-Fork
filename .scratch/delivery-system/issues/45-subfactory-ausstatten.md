@@ -28,3 +28,13 @@ Zugänge richtet der Nutzer je Konto selbst ein. Hier entsteht nur die Liste, we
 ## Comments
 
 - 2027-01-01 · Aus dem zweiten Auftrag des Nutzers angelegt.
+- 2027-01-01 · Woran eine frische Cloud-Session hing, gemeldet von der Cloud Factory, Lösungen von der Leitung, hier nicht nachgeprüft:
+  - Node 22 ist Vorgabe, das Projekt braucht 24. Node 24 liegt unter `/opt/node24/bin`, steht aber nicht im PATH.
+  - `node_modules` gehörte zu einem alten Stand, und `worktree:add` verlinkt genau diesen. Nötig war `npm ci` je Worktree.
+  - Git 2.43 ist zu alt, `ssh-keygen` fehlt. Die Cloud-Umgebung „Minimap“ bringt beides passend mit, „Default“ nicht.
+  - Tests mit Schreibschutz sind als root rot. Mit `setpriv` ohne `dac_override` und `dac_read_search` laufen sie richtig.
+  - `oxlint` bricht aus Speichermangel ab. `GOMEMLIMIT=9GiB` oder `--threads=1` hilft. Mehr als zwei Umsetzer trägt der Rechner nicht.
+  - `gh pr` geht nicht, nur REST. Dem flachen Klon fehlt Historie.
+  - Ein Unteragent verliert seine Shell, wenn die startende Session den Worktree wechselt. Er braucht einen eigenen.
+  - Freigaben gibt der Nutzer je Session einzeln.
+- 2027-01-01 · Beim Anlegen des Durchlaufs gefunden: `product-team` legt seinen Kanal fest unter `koordination/<thema>` an. Gibt es im Repository schon einen Branch `koordination`, lehnt Git das ab. Der Skill muss dann einen anderen Namen vorschlagen; heute scheitert er mit der Meldung von Git.

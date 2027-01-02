@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 459: Epic „Experiences“ mit User, Developer und Agent Experience anlegen
 
 **What to build:** Im Backlog gibt es das Epic „Experiences“ mit drei Features: User Experience, Developer Experience und Agent Experience. Dort sammelt sich alles, was Minimap als Produkt dauerhaft besser bedienbar macht.
@@ -6,7 +10,7 @@
 
 **Status:** needs-triage
 
-Meldung: FB-165 · Verwandt: 457 und 458 (Agent Experience), agentenrechte (Rechte und Werkzeuge der Agenten), user-interface (gemeinsame Bausteine der Oberfläche), dreaming-and-agentic-improvement, workflow-board/50 (Epics anlegen) und 98 (einzelne Tickets einem Epic zuordnen)
+Meldung: FB-165 · Verwandt: agent-experience/01 und 02 (früher 457 und 458), agentenrechte (Rechte und Werkzeuge der Agenten), user-interface (gemeinsame Bausteine der Oberfläche), dreaming-and-agentic-improvement, workflow-board/50 (Epics anlegen) und 98 (einzelne Tickets einem Epic zuordnen)
 
 ## Anlass
 
@@ -39,18 +43,23 @@ Abgrenzung: Quality, Testing und Infrastructure bleiben für Regeln und Technik 
 
 - [ ] Das Epic und die drei Features stehen im Backlog, am Rechner und am Handy, mit Titel und Beschreibung.
   - Prüfung: standard · Prüfung der Dateien, Blick ins Backlog · Nutzer
-- [ ] Jede `spec.md` nennt Ziel, Abgrenzung zu den Nachbarn und woran man eine Verbesserung erkennt. Für Agent Experience sind das die Zahlen aus 457.
+- [x] Jede `spec.md` nennt Ziel, Abgrenzung zu den Nachbarn und woran man eine Verbesserung erkennt. Für Agent Experience sind das die Zahlen aus 457.
   - Prüfung: review · Durchsicht · Nutzer
-- [ ] Die Features sind als dauerhaft beschrieben: Sie enden nicht mit dem letzten Ticket, und jede Verbesserung ist ein eigenes, abschließbares Ticket.
+  - Beleg: review · .scratch/user-experience/spec.md, developer-experience/spec.md, agent-experience/spec.md
+- [x] Die Features sind als dauerhaft beschrieben: Sie enden nicht mit dem letzten Ticket, und jede Verbesserung ist ein eigenes, abschließbares Ticket.
   - Prüfung: review · Durchsicht
-- [ ] 457 und 458 gehören zu Agent Experience. Verweise auf ihre alten Nummern bleiben auffindbar.
+  - Beleg: review · zweiter Absatz jeder der drei spec.md
+- [x] 457 und 458 gehören zu Agent Experience. Verweise auf ihre alten Nummern bleiben auffindbar.
   - Prüfung: standard · Prüfung der Verweise
+  - Beleg: review · „Früher:“ in den drei umgezogenen Tickets und Abschnitt „Tickets“ in agent-experience/spec.md
 - [ ] Andere vorhandene Tickets und Features ziehen nur um, wenn der Nutzer oder die Projektleitung es einzeln bestätigt.
   - Prüfung: review · Liste der Umzüge · Nutzer
-- [ ] Angelegt wird mit oder nach dem Schnitt nach Epics, nicht daran vorbei.
+- [x] Angelegt wird mit oder nach dem Schnitt nach Epics, nicht daran vorbei.
   - Prüfung: review · Reihenfolge der Pull Requests
+  - Beleg: review · Teil des Schnitts nach Epics, Fork #15
 
 ## Comments
 
 - 30.12.2026, Feedback: Angelegt statt des Epics selbst: `workflow.json` und neue Bereiche gehören nicht zu meinen Dateien, und vor dem Merge von #372 sollen keine Epics entstehen.
 - 30.12.2026, Feedback: Entscheidung c eingetragen. Die Abgrenzung zu Quality, Testing und Infrastructure ist mein Vorschlag. Laut Projektleitung wird das Epic mit dem Schnitt nach Epics angelegt, nach dem Merge von #372.
+- 01.01.2027, Product Manager: Epic und drei Features mit dem Schnitt nach Epics angelegt. 457, 458 und 460 sind umgezogen; 460 kam nach dem Vermerk in seinem Kommentar dazu. Die Ansicht am Rechner und am Handy ist nicht geprüft, und den Umzug von 460 bestätigt der Nutzer mit der Abnahme.

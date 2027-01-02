@@ -75,7 +75,7 @@ flowchart TD
 
 **Vom Nutzer festgelegt am 01.01.2027**
 
-- Lokale Factory und Verbund sind gleichwertig. Beide verwenden dieselben Übergaben. [Entscheidung R5](work-backlog-factory-reise.md#entscheidungen)
+- Lokale Factory und Verbund sind gleichwertig. Beide verwenden dieselben Übergaben. [Entscheidung R8](work-backlog-factory-reise.md#entscheidungen)
 - Im ersten Inkrement gilt ein gemeinsamer Ticket-Workflow für alle ausgewählten Epics und Features. Die fachlichen Kriterien stammen aus dem jeweiligen Auftrag und Feature.
 - Der Workflow verlangt Rollen. Die Factory schlägt passende Agenten und Worker-Vorlagen vor. Der Mensch kann die Besetzung ändern. [Einrichtung am Beispiel Nordlicht](work-backlog-factory-konfiguration.md#wie-aus-einer-rolle-ein-einsatz-wird)
 - Der Mensch setzt die Reihenfolge der Epics und der Features. Der Factory-Orchestrator entscheidet über die Tickets innerhalb dieser Ordnung und delegiert die Arbeit gemäß Workflow und Ticketspalte.
@@ -104,7 +104,7 @@ flowchart TD
 - **A8** · muss · Veröffentlichungen brauchen je Ticket eine menschliche Entscheidung. Die lokale Factory startet, arbeitet und prüft ohne GitHub-Verbindung. Für geteilte Arbeit braucht der Verbund eine bestätigte Übernahme. · Quelle: Nutzerentscheidung zur lokalen Arbeit
 - **A9** · muss · Pause, menschliche Übernahme, Abbruch und Wiederanlauf dürfen weder den Schreiber verdoppeln noch einen alten Stand freigeben. · Quelle: [Factory am Backlog](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/specs/factory-am-backlog.md), [Produktvision](../../../VISION.md)
 - **A10** · muss · Das Ticket bleibt mit Feature, Epic, Draft-PR, Workflow-Lauf, Einsätzen und Belegen auffindbar. Geschützte Inhalte werden nur mit Leserecht angezeigt. · Quelle: Nutzerauftrag und [Projektchat](../../remote-control/specs/projektstart/datenmodell.md#projektchat-und-rückmeldungen)
-- **A11** · muss · In beiden Betriebsarten kann der Mensch denselben Auftrag von der Übergabe über den bestätigten Anspruch und jede Frage bis zur geprüften Meldung verfolgen. · Quelle: [Nutzerentscheidung R5](work-backlog-factory-reise.md#entscheidungen)
+- **A11** · muss · In beiden Betriebsarten kann der Mensch denselben Auftrag von der Übergabe über den bestätigten Anspruch und jede Frage bis zur geprüften Meldung verfolgen. · Quelle: [Nutzerentscheidung R8](work-backlog-factory-reise.md#entscheidungen)
 
 ## Gates
 

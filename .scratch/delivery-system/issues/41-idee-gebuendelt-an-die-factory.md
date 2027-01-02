@@ -10,7 +10,7 @@
 
 Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.md)
 
-**Anforderungen:** A5, A12
+**Anforderungen:** A5, A14
 
 Den Weg bis zum Draft-PR gibt es im Plan [Von der Idee zum Backlog](../../remote-control/specs/idee-bis-pr.md); er wird erweitert, kein zweiter gebaut. Neu sind die Factory als Empfängerin und der vollständige Inhalt. Der [Projektstart](../../remote-control/specs/projektstart.md) führt in den Chat. [Der Weg in die Factory](../specs/work-backlog-factory-architektur.md#vom-projektchat-in-die-factory) bewahrt die ursprüngliche Eingangskennung.
 

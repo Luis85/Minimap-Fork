@@ -1,7 +1,7 @@
 ---
 title: "Early-Access-Release"
 description: "Was vor dem ersten öffentlichen Release stehen muss: Release-Stand, Pakete, Abnahme, aktuelle Doku, Sicherheit und ein Weg, Fehler zu melden."
-epic: "early-access-release"
+epic: "releasing-and-publishing"
 ---
 
 # Early-Access-Release

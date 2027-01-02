@@ -33,4 +33,4 @@ Die Grundlage ist die [Hauptsession](../../sessions/issues/97-hauptsession-orche
 
 - 2027-01-01 · Aus dem Auftrag des Nutzers angelegt.
 - 2027-01-01 · Nach dem zweiten Auftrag später: Der 1. Release braucht es nicht, siehe [damalige Reihenfolge](https://github.com/Luis85/Minimap-Fork/blob/b407163dfeded2b20c93966fb2a889c228e5f407/.scratch/delivery-system/specs/work-backlog-factory-reise.md#reihenfolge).
-- 2027-01-01 · [R5](../specs/work-backlog-factory-reise.md#entscheidungen) · Der lokale Start ist Teil des gemeinsamen Entwurfs. Im Verbund liegt der Start bei der zuständigen Subfactory.
+- 2027-01-01 · [R8](../specs/work-backlog-factory-reise.md#entscheidungen) · Der lokale Start ist Teil des gemeinsamen Entwurfs. Im Verbund liegt der Start bei der zuständigen Subfactory.

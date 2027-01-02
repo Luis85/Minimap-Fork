@@ -1,6 +1,6 @@
 # Wer übernimmt bei geschlossenem Tablet?
 
-[Ticket 44](../issues/44-uebergaben-zwischen-factories.md) · [Vier Übergaben](work-backlog-factory-uebergaben.md#vier-gemeinsame-übergaben) · [Software-Design](work-backlog-factory-architektur.md#anspruch-und-einsatz) · [Gegenproben](work-backlog-factory-anspruch-pruefung.md)
+[Ticket 49](../issues/49-dieselben-uebergaben-lokal-und-zwischen-factories.md) · [Vier Übergaben](work-backlog-factory-uebergaben.md#vier-gemeinsame-übergaben) · [Software-Design](work-backlog-factory-architektur.md#anspruch-und-einsatz) · [Gegenproben](work-backlog-factory-anspruch-pruefung.md)
 
 **Das Tablet darf offline sein.** Solange der gemeinsame Git-Kanal erreichbar ist, übernehmen die Cloud-Factories die nächste freigegebene Arbeit selbstständig. Fehlt eine Entscheidung, wartet der betroffene Schritt. So ist der [Ablauf entschieden](work-backlog-factory-reise.md#entscheidungen). Die technische Lösung steht zur Diskussion.
 
@@ -105,7 +105,7 @@ Der Anspruch bindet eine Factory, der [Einsatz](work-backlog-factory-architektur
 
 ## Was vor der Umsetzung zu klären ist
 
-**Geltungsbereich.** Der [Vertrag aus PR 50](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.claude/skills/session-channel/references/factories.md#2-anspruch) wertet den ersten Push auf den Arbeitsbranch aus. Im Vorschlag für Ticket 44 entscheidet die geordnete Vergabe im Kanal. Beide Verfahren dürfen nie für dieselben Tickets gleichzeitig aktiv sein. Vor einer Umstellung bisherige Starts anhalten, alte Ansprüche abgleichen, die Teilnehmer auf denselben Stand bringen und den Wechsel bestätigen. Der für PR 50 geplante Probelauf bleibt getrennt.
+**Geltungsbereich.** Der [Vertrag aus PR 50](https://github.com/Luis85/Minimap-Fork/blob/543a9e01b4a6c073b055a103fc4c0b3f91611e23/.claude/skills/session-channel/references/factories.md#2-anspruch) wertet den ersten Push auf den Arbeitsbranch aus. Im Vorschlag für Ticket 49 entscheidet die geordnete Vergabe im Kanal. Beide Verfahren dürfen nie für dieselben Tickets gleichzeitig aktiv sein. Vor einer Umstellung bisherige Starts anhalten, alte Ansprüche abgleichen, die Teilnehmer auf denselben Stand bringen und den Wechsel bestätigen. Der [manuelle Durchlauf](../issues/47-durchlauf-zwei-factories.md) nutzt den [bestehenden Vertrag](../issues/44-uebergaben-zwischen-factories.md).
 
 **Vertrauen.** Jeder Stand muss den zuletzt bestätigten Stand enthalten. Auf dem Kanal-Branch sind ab dem vereinbarten Ausgangspunkt nur lineare Ergänzungen zulässig. Bei Umschreiben, Lücken oder unklarer Herkunft bleiben Starts gesperrt. Alle Teilnehmer müssen Kanal, Rolle und Absender prüfen können. Ein Rollenname im Text genügt dafür im heutigen Format nicht. Eine automatische Git-Schreiboperation der App bedarf einer eigenen Architekturentscheidung.
 
