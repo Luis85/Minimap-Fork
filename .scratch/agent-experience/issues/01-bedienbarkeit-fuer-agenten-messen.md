@@ -1,4 +1,4 @@
-# 457: Messen, wie gut und sparsam Agenten mit Minimap arbeiten
+# 01: Messen, wie gut und sparsam Agenten mit Minimap arbeiten
 
 **What to build:** Eine wiederholbare Messung zeigt, ob ein Agent, der nur die Werkzeuge von Minimap hat, sich zurechtfindet, seine Aufgabe schafft und was das an Tokens kostet. Daraus entstehen feste Obergrenzen, die jede Änderung einhalten muss.
 
@@ -6,7 +6,7 @@
 
 **Status:** needs-triage
 
-Meldung: FB-164 · Verwandt: 458 (Werkzeuge verbessern), 361 bis 363 (Leistung messen), agentenrechte/01 (Test: nur mit Werkzeugen von Minimap), agentenrechte/05 bis 07 (Dateiwerkzeuge, Rechte, bash), agenten-zugriff/14 und 16 (Katalog, MCP, CLI), harness-evaluation/01 (Prüfstand)
+Meldung: FB-164 · Früher: remote-control/457 · Verwandt: 02 (Werkzeuge verbessern), remote-control/361 bis 363 (Leistung messen), agentenrechte/01 (Test: nur mit Werkzeugen von Minimap), agentenrechte/05 bis 07 (Dateiwerkzeuge, Rechte, bash), agenten-zugriff/14 und 16 (Katalog, MCP, CLI), harness-evaluation/01 (Prüfstand)
 
 ## Anlass
 
@@ -51,3 +51,4 @@ Der Nutzer am 30.12.2026: „Ich möchte ausserdem die AX verbessern, also die U
 
 - 30.12.2026, Feedback: Angelegt. Der Bereich passt nur aus dem Grund hierher, dass Feedback seine Tickets in `remote-control` schreibt; inhaltlich gehört es zu `agentenrechte` und `agenten-zugriff`. Die Projektleitung darf es umziehen. Vorschlag: mit agentenrechte/01 zusammen planen, damit die Läufe nur einmal Kontingent kosten.
 - 30.12.2026, Feedback: Laut Projektleitung zusammen mit agentenrechte/01 nach 0.1.0 geplant. Der Umzug in einen anderen Bereich kommt nach dem Merge von #372; seit 459 ist auch „Agent Experience“ ein Ziel dafür.
+- 01.01.2027, Product Manager: Umgezogen aus `remote-control/457`, Inhalt unverändert. Zahlen in älteren Kommentaren meinen die alten Nummern.

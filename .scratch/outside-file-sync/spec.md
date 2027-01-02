@@ -1,6 +1,7 @@
 ---
 title: "Import & Sync"
 description: "Externe Dateien und Ordner ins Projekt kopieren, Änderungen prüfen und Ordner auf Wunsch automatisch von außen aktualisieren."
+epic: "user-interface"
 ---
 
 # Import & Sync
