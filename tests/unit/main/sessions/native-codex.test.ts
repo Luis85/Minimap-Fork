@@ -233,16 +233,25 @@ it('liefert MCP-Inhalte nur an die lokale Maskierung desselben Aufrufs, ohne sie
   latest().send('item/started', { ...bound, item: { ...tool, arguments: input } })
   latest().send('item/completed', { ...bound, item: { ...tool, result, status: 'completed' } })
   const [detail] = sessions.toolDetails(open.cwd, 0)
-  expect(detail).toEqual({
+  const common = {
     sessionId,
     provider: 'codex',
     name: 'mcp__docs__search',
-    status: 'succeeded',
     id: JSON.stringify(['live', 'tool']),
-    at: expect.any(Number)
+    at: expect.any(Number),
+    turn: 'live',
+    model: config.model
+  }
+  expect(detail).toEqual({
+    ...common,
+    source: 'journal',
+    status: 'succeeded',
+    endedAt: expect.any(Number),
+    durationMs: expect.any(Number),
+    durationSource: 'observed'
   })
-  expect(recordTool).toHaveBeenNthCalledWith(1, open.cwd, { ...detail, status: 'open', input })
-  expect(recordTool).toHaveBeenNthCalledWith(2, open.cwd, { ...detail, result })
+  expect(recordTool).toHaveBeenNthCalledWith(1, open.cwd, { ...common, source: 'live', status: 'open', input })
+  expect(recordTool).toHaveBeenNthCalledWith(2, open.cwd, { ...detail, source: 'live', result })
   expect(JSON.stringify([item.entry, item.replay(0)])).not.toContain('private')
   latest().send('turn/completed', { threadId: 'thread', turn: { id: 'turn', status: 'completed' } })
   sessions.dispose()

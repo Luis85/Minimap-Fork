@@ -102,12 +102,15 @@ it('liefert für die Maskierung nur belegte Details der Umgebung ab Freigabe des
     }
   })
   const root = absolutePath('/a')
-  const common = { sessionId, provider: 'fake' }
+  const common = { sessionId, provider: 'fake', turn: 'one', model: 'm', source: 'journal' }
   const open = { ...common, at: 1300, status: 'open', name, id: JSON.stringify(['one', 'b']) }
   expect(registry.toolDetails(root, 1000)).toEqual([
     {
       ...common,
       at: 1000,
+      endedAt: 1200,
+      durationMs: 200,
+      durationSource: 'observed',
       name: 'Bash',
       status: 'failed',
       input: 'echo a',

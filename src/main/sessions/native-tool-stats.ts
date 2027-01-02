@@ -54,11 +54,16 @@ function outcome(tool: Tool): RawToolDetail['status'] {
   return tool.exitCode ? 'failed' : 'succeeded'
 }
 
-function statOf({ tool, start, end }: Call, dayOf: ReturnType<typeof dayReader>, provider: string): ToolStat {
+function durationOf({ tool, start, end }: Call) {
+  if (tool.durationMs !== undefined) return tool.durationMs
+  if (outcome(tool) === 'open' || start === undefined || end === undefined || end < start) return
+  return end - start
+}
+
+function statOf(call: Call, dayOf: ReturnType<typeof dayReader>, provider: string): ToolStat {
+  const { tool, start, end } = call
   const status = outcome(tool)
-  const elapsed =
-    status !== 'open' && start !== undefined && end !== undefined && end >= start ? end - start : undefined
-  const duration = tool.durationMs ?? elapsed
+  const duration = durationOf(call)
   return {
     day: calendarDay(start ?? end, dayOf),
     name: nameOf(tool, provider),
@@ -105,14 +110,56 @@ function contentOf({ target, output, exitCode, name }: Tool) {
   }
 }
 
-function rawCall(session: ReturnType<typeof identity>, turn: Turn, tool: Tool, at: number): RawToolDetail {
+/** Der konkrete Modellname vom Start dieses Auftrags. Weder der letzte Lauf noch eine Vorgabe belegen ihn. */
+function modelOf(turn: Turn) {
+  const first = turn.events[0]
+  if (first?.kind !== 'started') return
+  const { model } = first.config
+  if (model === 'default' || model === 'auto' || !/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(model)) return
+  return model
+}
+
+/** Das Journal trennt die Dauer des Anbieters nicht von einer Messung des Adapters.
+ * Ein synthetischer Abschluss ohne Messung belegt keinen Endzeitpunkt. */
+function timing(call: Call, at: number) {
+  const durationMs = durationOf(call)
+  const closed = durationMs !== undefined || outcome(call.tool) !== 'open'
+  return {
+    ...(closed && call.end !== undefined && call.end >= at && { endedAt: call.end }),
+    ...(durationMs !== undefined && { durationMs, durationSource: 'observed' as const })
+  }
+}
+
+function rawCall(
+  session: ReturnType<typeof identity>,
+  turn: Turn,
+  call: Call,
+  at: number,
+  source: 'journal' | 'live'
+): RawToolDetail {
+  const model = modelOf(turn)
   return {
     ...session,
     at,
-    id: JSON.stringify([turn.commandId, tool.actionId]),
-    name: nameOf(tool, session.provider),
-    status: outcome(tool)
+    source,
+    turn: turn.commandId,
+    ...(model && { model }),
+    ...timing(call, at),
+    id: JSON.stringify([turn.commandId, call.tool.actionId]),
+    name: nameOf(call.tool, session.provider),
+    status: outcome(call.tool)
   }
+}
+
+/** Bei einem einzelnen Abschluss ohne Start ist `at` die Endzeit. Nur ein belegter Start
+ * in derselben Millisekunde zählt dann als gemessene Null. */
+function liveCall(turn: Turn, tool: Tool, at: number): Call {
+  const end = tool.status === 'running' ? undefined : tool.observedAt
+  if (end !== at || tool.durationMs !== undefined) return { tool, start: at, end }
+  const started = turn.events.some(
+    (event) => event.kind === 'tool' && event.tool.actionId === tool.actionId && event.tool.status === 'running'
+  )
+  return { tool, start: started ? at : undefined, end }
 }
 
 /** Nur für das zuletzt angenommene Werkzeug des laufenden Auftrags. Die Inhalte bleiben außerhalb des Journals. */
@@ -126,8 +173,9 @@ export function liveToolCapture(
     const event = turn?.events.at(-1)
     if (!turn || snapshot.phase !== 'active' || event?.kind !== 'tool') return
     if (event.runId !== snapshot.runId || event.tool.actionId !== actionId) return
-    const call = rawCall(identity(snapshot), turn, event.tool, at)
-    record(entry.environment, { ...call, input, result })
+    const call = liveCall(turn, event.tool, at)
+    const detail = rawCall(identity(snapshot), turn, call, at, 'live')
+    record(entry.environment, { ...detail, input, result })
   }
 }
 
@@ -136,12 +184,12 @@ function detailsOf({ snapshot, history }: NativeEntry['conversation'], since: nu
   const session = identity(snapshot, localId)
   const rows: RawToolDetail[] = []
   for (const turn of history) {
-    for (const { start, end, tool } of callsOf(turn)) {
-      const at = start ?? end
+    for (const call of callsOf(turn)) {
+      const at = call.start ?? call.end
       if (!at || at < since) continue
       rows.push({
-        ...rawCall(session, turn, tool, at),
-        ...contentOf(tool)
+        ...rawCall(session, turn, call, at, 'journal'),
+        ...contentOf(call.tool)
       })
     }
   }
