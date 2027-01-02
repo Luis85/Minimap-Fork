@@ -1,7 +1,10 @@
 // `npm run werkbank`: Befunde zum Rechner und was zu einem Auftrag gehört, ohne System und Dateien. Nur die Liste der
 // Lektüre prüft gegen das Projekt.
 import { existsSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { alsMarkdown } from '../../../scripts/werkbank/ausgabe.ts'
 import {
   LEKTUERE,
@@ -12,7 +15,7 @@ import {
   testfilter
 } from '../../../scripts/werkbank/auftrag.ts'
 import { aufrufAus } from '../../../scripts/werkbank/aufruf.ts'
-import { leseAuftrag, messeRechner } from '../../../scripts/werkbank/lesen.ts'
+import { leseAuftrag, messeRechner, paketeIn } from '../../../scripts/werkbank/lesen.ts'
 import { type Rechner, befundeAus, schreiber } from '../../../scripts/werkbank/rechner.ts'
 
 const GB = 1024 ** 3
@@ -116,9 +119,52 @@ describe('Ausgabe', () => {
     )
     expect(text).toContain('**kasse/99** nicht gefunden.')
   })
+  it('sagt ohne Schreibrecht, dass hier niemand liefern kann', () => {
+    expect(alsMarkdown(rechner({ schreibrecht: false }), auftrag)).toContain('**Bereit zum Bauen, nicht zum Liefern.**')
+  })
   it('stellt an den Anfang, was das Bauen verhindert', () => {
     const text = alsMarkdown(rechner({ abhaengigkeiten: 'fehlen' }), auftrag)
     expect(text).toMatch(/\*\*Noch nicht bereit\.\*\*\n\n## Erst beheben/)
+  })
+})
+
+describe('Pakete', () => {
+  let ordner = ''
+  beforeEach(async () => {
+    ordner = await mkdtemp(join(tmpdir(), 'minimap-werkbank-'))
+  })
+  afterEach(() => rm(ordner, { recursive: true, force: true }))
+
+  const sperre = (version: string): string =>
+    JSON.stringify({ packages: { '': {}, 'node_modules/kasse': { version, integrity: version } } })
+  async function projekt(name: string, verlangt: string, installiert?: string): Promise<string> {
+    const root = join(ordner, name)
+    await mkdir(join(root, 'node_modules', 'kasse'), { recursive: true })
+    await writeFile(join(root, 'package-lock.json'), sperre(verlangt))
+    if (installiert) await writeFile(join(root, 'node_modules', '.package-lock.json'), sperre(installiert))
+    return root
+  }
+
+  it('unterscheidet passende, andere, abgebrochene und fehlende Installation', async () => {
+    const passend = await projekt('passend', '1', '1')
+    expect(await paketeIn(passend, passend)).toBe('da')
+    expect(await paketeIn(await projekt('anders', '2', '1'), passend)).toBe('anders')
+    expect(await paketeIn(await projekt('abgebrochen', '1'), passend)).toBe('anders')
+    expect(await paketeIn(join(ordner, 'leer'), passend)).toBe('fehlen')
+  })
+
+  it('misst einzeln verknüpfte Pakete am Hauptordner', async () => {
+    const main = await projekt('main', '1', '1')
+    for (const [version, erwartet] of [
+      ['1', 'da'],
+      ['2', 'anders']
+    ] as const) {
+      const baum = join(ordner, `baum-${version}`)
+      await mkdir(join(baum, 'node_modules'), { recursive: true })
+      await writeFile(join(baum, 'package-lock.json'), sperre(version))
+      await symlink(join(main, 'node_modules', 'kasse'), join(baum, 'node_modules', 'kasse'), 'junction')
+      expect(await paketeIn(baum, main)).toBe(erwartet)
+    }
   })
 })
 
@@ -148,7 +194,7 @@ describe('Lesen', () => {
       })
     expect(await mit(true)).toMatchObject({ schreibrecht: true, flach: true })
     expect(await mit(false)).toMatchObject({ schreibrecht: false })
-    expect(pushes.every((push) => push.includes('push --dry-run origin '))).toBe(true)
+    expect(pushes.every((push) => push.includes('push --dry-run --no-verify origin '))).toBe(true)
   })
   it('liest ein Ticket dieses Projekts und nennt nur Tests, die es gibt', async () => {
     const auftrag = await leseAuftrag(['gibt/99'], 'main', '.', () =>

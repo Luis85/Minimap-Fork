@@ -37,7 +37,7 @@ Eine Subfactory liefert erst, wenn ihre Umgebung stimmt. Zugänge richtet der Nu
 | Netz zu den Paketquellen des Projekts | Installation |
 | das Recht, einen Pull Request zu öffnen | Lieferung; ohne GitHub genügt der Branch |
 
-**Vor dem ersten Anspruch** prüft die Subfactory das selbst: mit dem Befehl, den das Projekt dafür in `ENVIRONMENT.md` nennt, sonst von Hand. Lassen sich die Pakete installieren, läuft „Beim Arbeiten“ aus dem Abschnitt „Prüfen“ auf der unveränderten Basis grün, und nimmt `origin` einen Branch an (`git push --dry-run origin HEAD:refs/heads/probe/<rolle>`)? Was fehlt und was nur ein anderer Rechner beweisen kann, steht danach in ihrem Stand und in jeder Meldung unter „Nicht geprüft“. Fehlt ein Zugang, sagt sie es dem Nutzer und belegt keine Arbeit.
+**Vor dem ersten Anspruch** prüft die Subfactory das selbst: mit dem Befehl, den das Projekt dafür in `ENVIRONMENT.md` nennt, sonst von Hand. Lassen sich die Pakete installieren, läuft „Beim Arbeiten“ aus dem Abschnitt „Prüfen“ auf der unveränderten Basis grün, und nimmt `origin` einen Branch an (`git push --dry-run origin HEAD:refs/heads/probe/<rolle>`; er überträgt nichts, und ein Nein eines Hooks im Projekt ist kein fehlendes Recht)? Was fehlt und was nur ein anderer Rechner beweisen kann, steht danach in ihrem Stand und in jeder Meldung unter „Nicht geprüft“. Fehlt ein Zugang, sagt sie es dem Nutzer und belegt keine Arbeit.
 
 ## 1. Übergabe
 

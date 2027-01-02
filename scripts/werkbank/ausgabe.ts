@@ -18,6 +18,11 @@ function blockerSatz({ blocker }: AuftragsTicket): string {
 const ticketZeile = (ticket: AuftragsTicket): string =>
   `- **${ticket.id}** ${ticket.titel}: ${ticket.fertig ? 'schon in der Prüfspalte' : `${blockerSatz(ticket)}, ${ticket.offeneKriterien} offene Kriterien`} (\`${ticket.pfad}\`)`
 
+function bereit(halt: boolean, schreibrecht: boolean): string {
+  if (halt) return '**Noch nicht bereit.**'
+  return schreibrecht ? '**Bereit.**' : '**Bereit zum Bauen, nicht zum Liefern.**'
+}
+
 export function alsMarkdown(rechner: Rechner, auftrag: Auftrag): string {
   const befunde = befundeAus(rechner)
   const halt = befunde.filter(({ art }) => art === 'halt')
@@ -46,7 +51,7 @@ export function alsMarkdown(rechner: Rechner, auftrag: Auftrag): string {
   ]
   return [
     '# Werkbank',
-    halt.length > 0 ? '**Noch nicht bereit.**' : '**Bereit.**',
+    bereit(halt.length > 0, rechner.schreibrecht),
     ...teile.filter(([, inhalt]) => inhalt.length > 0).map(([titel, inhalt]) => `## ${titel}\n\n${inhalt.join('\n')}`)
   ].join('\n\n')
 }

@@ -22,7 +22,7 @@ const VALUED = ['--from', '--base', '--pr', '--into']
  *   git: (args: string[], options?: { cwd?: string }) => Run,
  *   gh: (args: string[]) => Run,
  *   npmInstall: (cwd: string) => boolean,
- *   whyNotShared: (main: string, tree: string) => string | undefined,
+ *   whyPackagesDiffer: (main: string, tree: string) => string | undefined,
  *   fs: {
  *     exists: (path: string) => boolean,
  *     linkKind: (path: string) => 'none' | 'folder' | 'link',
@@ -89,7 +89,7 @@ function unlinkModules(ctx, tree) {
  */
 function linkModules(ctx, tree, main, install) {
   const source = join(main, 'node_modules')
-  const other = !install && ctx.fs.exists(source) ? ctx.whyNotShared(main, tree) : undefined
+  const other = !install && ctx.fs.exists(source) ? ctx.whyPackagesDiffer(main, tree) : undefined
   if (other) ctx.log(`Eigene Installation: ${other}.`)
   if (install || other || !ctx.fs.exists(source))
     return ctx.npmInstall(tree) ? done('installiert') : fail('npm install ist fehlgeschlagen')

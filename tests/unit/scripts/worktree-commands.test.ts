@@ -58,7 +58,7 @@ function fake(options: Options = {}) {
       calls.push(`npm install@${cwd}`)
       return options.npm ?? true
     },
-    whyNotShared: () => options.other,
+    whyPackagesDiffer: () => options.other,
     fs: {
       exists: (p) => [...(options.exists ?? []), ...(options.links ?? []), ...(options.folders ?? [])].includes(p),
       linkKind: (p) => (options.links?.includes(p) ? 'link' : options.folders?.includes(p) ? 'folder' : 'none'),
