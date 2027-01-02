@@ -340,7 +340,7 @@ export function createSessionService(
   })
   const commands = {
     markFirst: book.markFirst,
-    ...firstTurns(snapshot, book.abandoned, remove),
+    ...firstTurns(snapshot, book.abandoned, remove, book.markFirst),
     permits: starters.permits,
     userWritten: starters.userWritten,
     ...sessionControl,

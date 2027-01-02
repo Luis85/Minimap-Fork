@@ -11,8 +11,10 @@ type Item = NativeConversation
 async function discard(store: Store, item: Item) {
   const { environment, conversation } = item.entry
   if (conversation.history.length || item.running()) return false
-  const closed = await sessionControl.stop('native', item)
-  if ('reason' in closed || conversation.history.length) return false
+  if (conversation.snapshot.phase !== 'ended') {
+    const closed = await sessionControl.stop('native', item)
+    if ('reason' in closed || conversation.history.length) return false
+  }
   const removed = store.deleteHistory(environment, conversation.snapshot.sessionId)
   return 'value' in removed
 }

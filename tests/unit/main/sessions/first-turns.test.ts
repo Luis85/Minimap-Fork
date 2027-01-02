@@ -43,6 +43,7 @@ function setup() {
     id,
     book,
     open,
+    history,
     restart,
     fail: () => {
       failed = true
@@ -102,4 +103,12 @@ it('verweigert die Übergabe, wenn ein anderer Kern den Eintrag entfernt hat', (
   persist()
   expect(other.commands.remove(id)).toBe(true)
   expect(book.commands.markFirst(id)).toBe(false)
+})
+
+it.each([1, 2])('behält nach einem Rückwechsel weitergeführte Chats mit %i Aufträgen', (turns) => {
+  const { history, restart } = setup()
+  const entry = chat(0, turns)
+  if (turns === 2) for (const turn of entry.conversation.history) turn.events.length = 0
+  expect(history.save(entry)).toEqual({ value: true })
+  for (let i = 0; i < 2; i++) expect(restart().recovered).toMatchObject({ value: [entry] })
 })

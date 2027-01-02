@@ -119,3 +119,49 @@ it('meldet Lese- und Löschfehler am Composer, ohne einen leeren Entwurf vorzut�
   expect(sessions.composerDraft(entry.environment, 'new:', undefined, 'A')).toEqual({ reason: 'storage' })
   sessions.dispose()
 })
+
+it('aktualisiert bei erneuter Übergabe nach einem Registerfehler die Kopie am Chat', () => {
+  const { open } = setup()
+  const store = open()
+  store.load()
+  const item = chat(1, 1)
+  item.draft = draft('erst')
+  expect(store.save(item)).toEqual({ value: true })
+  item.draft = draft('erneut')
+  expect(store.save(item)).toEqual({ value: true })
+  expect(open().load()).toMatchObject({
+    value: expect.arrayContaining([expect.objectContaining({ draft: item.draft })])
+  })
+  expect(store.drafts!.save({ ...item, draft: draft('danach') }, 'erneut')).toEqual({ value: true })
+})
+
+it('bewahrt eine unlesbare Zeile und lässt den Chat wieder speichern', () => {
+  const { open, appData, entry } = setup()
+  const key = entry.conversation.snapshot.sessionId
+  const damaged = { draft: { text: 'retten' }, künftigesFeld: 42 }
+  appData.update(APP_FILES.nativeDrafts, () => ({ [key]: damaged }))
+  const a = open(),
+    b = open()
+  const left = first(a),
+    right = first(b)
+  expect(a.drafts!.save({ ...left, draft: draft('neu') }, 'alt')).toEqual({ value: true })
+  expect(b.drafts!.save({ ...right, draft: draft('zweiter') }, 'alt')).toEqual({ reason: 'busy' })
+  expect(first(open()).draft).toEqual(draft('neu'))
+  expect(contentIn(appData, APP_FILES.nativeDrafts)?.[key]).toMatchObject({ unreadable: [damaged] })
+})
+
+it('weist beim Rückwechsel auf den zweiten Entwurf hin, ohne seinen Zugriff zu übernehmen', () => {
+  const { open, appData } = setup()
+  const current = open()
+  const entry = first(current)
+  const restricted = { ...draft('neu'), options: { model: 'm', profile: 'read-only' as const, effort: null } }
+  expect(current.drafts!.save({ ...entry, draft: restricted }, 'alt')).toEqual({ value: true })
+  const old = memoryHistory(appData)
+  const before = first(old)
+  old.save({ ...before, draft: { ...draft('älter'), options: { model: 'm', profile: 'approval', effort: null } } })
+  const next = open()
+  expect(first(next).draft).toEqual(restricted)
+  expect(next.notices()).toContainEqual(
+    expect.objectContaining({ reason: 'draft-versions', environment: entry.environment })
+  )
+})

@@ -131,6 +131,20 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       return denied
     return { value: { ...input, model } }
   }
+  /** Ein sicher nicht übergebener Auftrag kann nach voller Platte als leerer Chat übrig sein. */
+  async function cleanPrepared(root: AbsolutePath, request: string) {
+    const row = book.read
+      .snapshot()
+      .records.find(
+        (item) =>
+          item.place.environment === root && item.origin.firstTurn === 'prepared' && item.origin.request === request
+      )
+    if (!row) return true
+    const found = native.find(root, row.id)
+    if ('reason' in found) return native.isDeleted(row.id) && book.commands.remove(row.id)
+    if (found.value.snapshot.phase !== 'ended') return false
+    return (await nativeStarts.discard(native, found.value)) && book.commands.remove(row.id)
+  }
   async function chat(
     root: AbsolutePath,
     cwd: string,
@@ -148,6 +162,8 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     if (!folder) return missing
     if (signal.aborted) return unavailable
     if (!prompt.trim()) return { reason: 'no-history' }
+    if (input.request && !(await cleanPrepared(root, input.request))) return busy
+    if (signal.aborted) return unavailable
     const result = await nativeStarts.begin(
       native,
       { root, folder: folder.key, provider: id, request: input.request },
@@ -211,7 +227,13 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         (item) =>
           item.origin.firstTurn !== 'prepared' && item.place.environment === root && matches(item.origin.request)
       )
-    if (row) return { session: row.id, command: row.origin.request }
+    if (row) {
+      const command = row.origin.request
+      const chat =
+        'value' in entries && entries.value.find(({ conversation }) => conversation.snapshot.sessionId === row.id)
+      const rejected = chat && chat.refusals?.find((item) => item.commandId === command)
+      return { session: row.id, command, ...(rejected && { failure: failure(rejected.reason) }) }
+    }
     if ('reason' in entries) return
     const saved = entries.value.find(({ conversation }) => matches(conversation.history[0]?.commandId))?.conversation
     if (saved) return { session: saved.snapshot.sessionId, command: saved.history[0]?.commandId }

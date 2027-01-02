@@ -25,7 +25,7 @@ export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
   return (root: AbsolutePath, cwd: AbsolutePath, folder: string, provider: NativeAgentProvider, seed?: NativeSeed) =>
     reserveNative(ownership, (ticket) => open(ticket, root, cwd, folder, provider, seed))
 }
-export type FirstTurn = true | { composer: string; restore?: boolean | undefined }
+export type FirstTurn = true | { composer: string; revision?: string | undefined; restore?: boolean | undefined }
 interface Reservation {
   id: NativeSnapshot['sessionId']
   firstTurn?: FirstTurn | undefined
@@ -89,7 +89,10 @@ export async function openRegistered({
     place: { environment: root, cwd },
     origin: {
       source: 'app',
-      ...(typeof firstTurn === 'object' && { composer: firstTurn.composer }),
+      ...(typeof firstTurn === 'object' && {
+        composer: firstTurn.composer,
+        ...(firstTurn.revision && { composerRevision: firstTurn.revision })
+      }),
       ...(firstTurn && { firstTurn: 'prepared' as const }),
       ...starter,
       ...(parent?.kind === 'automation' && { starter: 'automation', starterRef: parent.id }),

@@ -216,6 +216,7 @@ export const native = {
         providerId,
         folder: v.optional(identifier),
         composer: identifier,
+        revision: v.optional(identifier),
         restore: v.optional(v.boolean())
       })
     ]),

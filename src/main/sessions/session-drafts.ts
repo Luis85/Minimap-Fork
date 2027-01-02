@@ -16,20 +16,31 @@ export function sessionDrafts(
   disposed: () => boolean
 ) {
   // Erst ein bestätigter Start löst die Kopie des Entwurfs vor der Session ab.
-  function composerOf(id: SessionId, phase: 'prepared' | 'sent') {
+  function originOf(id: SessionId, phase: 'prepared' | 'sent') {
     const origin = sessionRegister?.read.get(id)?.origin
-    return origin?.firstTurn === phase ? origin.composer : undefined
+    return origin?.firstTurn === phase ? origin : undefined
   }
   const started: NativeObserver = ({ environment }, event) => {
     if (event.kind !== 'started' || !store.drafts) return
-    const composer = composerOf(event.sessionId, 'sent')
-    if (!composer) return
+    const origin = originOf(event.sessionId, 'sent')
+    if (!origin?.composer) return
+    // Bei „Erneut senden“ ist der abgerissene Auftrag noch im Verlauf. Die
+    // Revision, nicht die Zahl der Aufträge, schützt einen neueren Entwurf.
     const item = find(environment, event.sessionId)
-    if ('value' in item && item.value.entry.draft && item.value.entry.conversation.history.length === 1)
-      store.drafts.clear(environment, composer, item.value.entry.draft.revision)
+    if ('reason' in item) return
+    const {
+      conversation: { history },
+      draft
+    } = item.value.entry
+    if (
+      history.some((turn, index) => index < history.length - 1 && turn.events.some((prior) => prior.kind === 'started'))
+    )
+      return
+    const revision = origin.composerRevision ?? draft?.revision
+    if (revision) store.drafts.clear(environment, origin.composer, revision)
   }
   function write(entry: NativeEntry, input: NativeDraftWrite): NativeReply<true> {
-    const composer = composerOf(input.sessionId, 'prepared')
+    const composer = originOf(input.sessionId, 'prepared')?.composer
     return composer && store.drafts
       ? store.drafts.write(entry.environment, composer, input.previous, input.draft)
       : (store.drafts?.save(entry, input.previous) ?? save(entry))

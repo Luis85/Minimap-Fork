@@ -298,3 +298,16 @@ it('weist einen überholten Reviewentwurf auch vor dem ersten Anbieteraufruf ab'
   expect(await call(native.start, { ...draft, expectedSequence: 1 }, a)).toEqual({ reason: 'busy' })
   expect(start).not.toHaveBeenCalled()
 })
+
+it('trennt die Entwürfe zweier Fenster auch beim gleichen PR', async () => {
+  const { sessions, a, b, call, scopes } = setup()
+  const save = vi.spyOn(sessions, 'composerDraft').mockReturnValue({ value: null })
+  for (const page of [a, b, a, b]) await call(native.composerDraft, { composer: 'pr:5' }, page)
+  const keys = save.mock.calls.map(([, key]) => key)
+  expect(keys[0]).not.toBe(keys[1])
+  expect(keys.slice(2)).toEqual(keys.slice(0, 2))
+  scopes.endScopeOf(a)
+  scopes.endScopeOf(b, 'reload')
+  await call(native.composerDraft, { composer: 'pr:5' }, b)
+  expect(save.mock.calls.at(-1)?.[1]).toBe(keys[1])
+})

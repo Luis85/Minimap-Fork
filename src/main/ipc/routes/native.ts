@@ -1,3 +1,4 @@
+import { composerSlots } from './composer-slots'
 import { nativeResumption } from './session-decision'
 import { glanceFrom } from './native-glance'
 import { nativeAccess } from './native-login'
@@ -59,6 +60,7 @@ export function routeNative(
   const commands = remote?.operations && nativeCommands(remote.operations)
   const devices = nativeDevices(sessions, remote, gate)
   const transfers = createHandoffs(sessions)
+  const composerOf = composerSlots(scopeOf)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
   // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
@@ -237,7 +239,7 @@ export function routeNative(
       return within(page, (root) => {
         const composer =
           typeof input !== 'string' && 'composer' in input
-            ? { composer: input.composer, restore: input.restore }
+            ? { composer: composerOf(page, root, input.composer), restore: input.restore, revision: input.revision }
             : undefined
         const open = () => nativeStarts.open(sessions, root, folder, id, undefined, undefined, composer)
         return remote?.operations
@@ -325,11 +327,14 @@ export function routeNative(
     composerDraft: ({ composer, change, clear, cancel }, page) => {
       if (cancel)
         return write(page, cancel, async (item) => {
-          if (!sessions.belongsToComposer(cancel, composer) || !(await nativeStarts.discard(sessions, item)))
+          if (
+            !sessions.belongsToComposer(cancel, composerOf(page, item.entry.environment, composer)) ||
+            !(await nativeStarts.discard(sessions, item))
+          )
             return { reason: 'busy' as const }
           return { value: null }
         })
-      return within(page, (root) => sessions.composerDraft(root, composer, change, clear))
+      return within(page, (root) => sessions.composerDraft(root, composerOf(page, root, composer), change, clear))
     },
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
