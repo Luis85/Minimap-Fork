@@ -1,0 +1,37 @@
+# 570: Die Roadmap mit ihrem Fortschritt lesen, für App und Skript gleich
+
+**What to build:** Der Hauptprozess liefert die Roadmap eines Projekts mit dem Fortschritt jedes Vorhabens, und `npm run ueberblick` rechnet mit demselben Code. Noch ohne Ansicht.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Teil von 569 (Ansicht am Handy; Vorrang des Nutzers vom 1. Januar 2027). Verwandt: projektkarte/13, geteilte-domaene/15.
+
+Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Format von `docs/ueberblick/roadmap.md`), `stand.ts` (Auswertung), `lesen.ts` (Dateien, Git, GitHub). Die App kann davon nichts nutzen.
+
+## Grenzen
+
+- Nur lesen. Umordnen und Entscheiden kommen später.
+- Das Format von `roadmap.md` bleibt, wie es ist. „wartet auf …“ hat darin noch kein Feld; das legt der Clickdummy zu 569 fest und ist nicht Teil dieses Tickets.
+- Merges und offene Pull Requests sind eine Zugabe: Ohne GitHub oder ohne Git zählen die Tickets, und die Antwort sagt, was fehlt.
+- Der Hauptprozess liest das Board über den vorhandenen Weg, nicht ein zweites Mal.
+
+## Abnahmekriterien
+
+- [ ] Format und Auswertung liegen als reine Funktionen in `src/shared`; das Skript nutzt sie, und seine Ausgabe (`--json` und Text) ist für dieses Repository vorher und nachher gleich.
+  - Prüfung: critical · Unit-Test und Vergleich beider Ausgaben im Ticket
+- [ ] Eine Operation im Katalog, Stufe „Sehen“, liefert die Abschnitte „Jetzt“, „Danach“, „Später“ und „Nicht“ in ihrer Folge, je Vorhaben Titel, Warum, Fertig wenn, entschieden mit Datum und Person oder Vorschlag, und den Fortschritt. Über Fenster, Handy und CLI gleich.
+  - Prüfung: critical · Vertragstest je Aufrufer
+- [ ] Die Zahlen der Operation und des Skripts stimmen für dieselben Dateien überein.
+  - Prüfung: critical · Test über beide Wege
+- [ ] Ohne Datei, mit unlesbarer Datei und mit einem einzelnen fehlerhaften Vorhaben kommt je eine eigene, geschlossene Antwort; die übrigen Vorhaben bleiben lesbar. Nichts wird geschrieben.
+  - Prüfung: critical · Unit-Test je Fall
+- [ ] Es geht ohne GitHub und in einem Ordner ohne Git-Repository.
+  - Prüfung: critical · Test am Hauptprozess
+- [ ] Mit 75 Bereichen und 2.400 Tickets blockiert das Lesen den Hauptprozess nicht länger als 50 ms am Stück.
+  - Prüfung: standard · Messung mit erzeugtem Projekt
+
+## Comments
+
+- 2027-01-02, angelegt von der Inbox der Factories auf Anregung des Orchestrators, damit der lesende Teil vor dem Clickdummy gebaut werden kann.
