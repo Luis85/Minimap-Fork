@@ -50,7 +50,9 @@ describe('Lokale Grenzen', () => {
       },
       'gemini'
     )
-    await Array.fromAsync(provider.startTurn(input, new AbortController().signal))
+    const observed = []
+    for await (const event of provider.startTurn(input, new AbortController().signal)) observed.push(event.kind)
+    expect(observed).toEqual(['started', 'text-delta', 'result'])
     const [session, wait, adapter] = runtimeSpans.read(root)
     expect(session).toMatchObject({ kind: 'session', durationMs: 25, provider: 'gemini' })
     expect(wait).toMatchObject({ kind: 'model-wait', durationMs: 14, parentId: session?.id })

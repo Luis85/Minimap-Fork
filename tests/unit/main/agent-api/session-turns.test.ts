@@ -1,3 +1,5 @@
+import { parse } from 'valibot'
+import { runId } from '@src/shared/sessions/native-values'
 import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
 import { dataFolderWorld } from '@tests/files/data-folder-world'
 import { firstOf, readStream } from '@tests/support/stream-reader'
@@ -140,7 +142,7 @@ it('meldet ein ausgelassenes Ereignis, wenn es das Bytebudget der Momentaufnahme
   const text = (sequence: number, text: string) => ({
     kind: 'text-delta' as const,
     sessionId: sid(session),
-    runId: 'r',
+    runId: parse(runId, 'r'),
     sequence,
     text
   })

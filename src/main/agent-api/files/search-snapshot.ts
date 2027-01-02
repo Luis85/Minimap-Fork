@@ -14,7 +14,10 @@ type Search<Part> = {
 export async function searchSnapshot<Part extends Chunk, Row>(
   { start, signal, ended }: Search<Part>,
   rowsOf: (chunk: Part) => readonly Row[]
-) {
+): Promise<
+  | { reason: 'environment-not-open' | 'operation-failed' }
+  | { latest: Part | undefined; rows: Row[]; truncated: boolean }
+> {
   const deadline = AbortSignal.timeout(SEARCH_SNAPSHOT_WAIT_MS)
   const active = AbortSignal.any(ended ? [signal, ended, deadline] : [signal, deadline])
   const result = snapshotRows<Row>()
