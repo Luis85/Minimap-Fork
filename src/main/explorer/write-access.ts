@@ -16,17 +16,21 @@ async function checkTree(
   files: EnvironmentFiles,
   root: AbsolutePath,
   folder: EntryPath,
-  caller: CallerInEnvironment
+  caller: CallerInEnvironment,
+  signal?: AbortSignal
 ): Promise<Refusal | undefined> {
+  signal?.throwIfAborted()
   const children = await files.list(root, folder)
+  signal?.throwIfAborted()
   if (!Array.isArray(children)) return outside
   const credentials = await files.dataFolder?.credentialsIn(join(root, folder), caller, { projects: [root] })
   for (const { name, kind } of children) {
+    signal?.throwIfAborted()
     const path = childEntry(folder, name)
     if (!path || !outsideGitFolder(name)) return outside
     if (await credentials?.(name)) return { reason: 'credential-file' }
     if (kind === 'folder') {
-      const denied = await checkTree(files, root, path, caller)
+      const denied = await checkTree(files, root, path, caller, signal)
       if (denied) return denied
     }
   }
@@ -48,15 +52,21 @@ async function directEntry(files: EnvironmentFiles, root: AbsolutePath, path: st
   return undefined
 }
 
-export function checkWrite(files: EnvironmentFiles, root: AbsolutePath, caller: CallerInEnvironment): CheckWrite {
+export function checkWrite(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  caller: CallerInEnvironment,
+  signal?: AbortSignal
+): CheckWrite {
   const closed = files.dataFolder && closedAt(files.dataFolder, caller)
   return async (path, tree = false) => {
+    signal?.throwIfAborted()
     if (!isRelativeInside(path) || !outsideGitFolder(path)) return outside
     const target = await directEntry(files, root, path)
     if (!target) return outside
     const denied = await closed?.(join(root, path), { content: true, tree, projects: [root] })
     if (denied) return denied === 'credential-file' ? { reason: denied } : outside
-    if (tree && target.kind === 'folder') return checkTree(files, root, target.entry, caller)
+    if (tree && target.kind === 'folder') return checkTree(files, root, target.entry, caller, signal)
     return undefined
   }
 }

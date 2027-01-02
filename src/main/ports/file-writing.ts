@@ -7,7 +7,7 @@ import type { explorer } from '../../shared/contract/explorer'
 import type { preview } from '../../shared/contract/preview'
 import type { Refused } from './environment-files'
 
-export type FileWriting = (root: AbsolutePath, caller: CallerInEnvironment) => FileWriterView
+export type FileWriting = (root: AbsolutePath, caller: CallerInEnvironment, signal?: AbortSignal) => FileWriterView
 
 type Operation<T extends RequestEntry<v.GenericSchema, unknown>> = (
   input: v.InferOutput<T['input']>

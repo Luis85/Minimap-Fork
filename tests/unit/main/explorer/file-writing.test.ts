@@ -5,7 +5,10 @@ import { it, expect, vi, onTestFinished } from 'vitest'
 import { jsonEditor } from '@src/main/adapters/app-data/editor-profile'
 import { createFileWriting } from '@src/main/explorer/file-writing'
 import { clientIdSchema } from '@src/shared/agent-api/caller'
-import { entryPath } from '@src/shared/brands'
+import { entryPath, absolutePath } from '@src/shared/brands'
+import { memoryFiles } from '../../../fakes/memory-files'
+import { writingOver } from '../../../fakes/file-writing'
+import { deferred } from '../../../support/deferred'
 import { settingDefaults, type SettingKey } from '@src/shared/settings'
 import { memoryAppData } from '../../../fakes/app-data'
 import { contentsOf, dataFolderWorld, linkTo } from '../../../files/data-folder-world'
@@ -77,4 +80,75 @@ it('prüft Verweise, Git, Quellen und neue Bildziele vor Änderungen', async () 
     await external.saveDocumentImage({ path, folder: 'bilder', name: 'Bild', data: Uint8Array.of(255, 216, 255) })
   ).toEqual(credential)
   expect(await contentsOf(world.environment)).toEqual(before)
+})
+
+function abortable() {
+  const files = memoryFiles({ 'Ordner/A.md': 'Alt', 'Plan.md': 'Text' })
+  const environment = absolutePath('/projekt')
+  const caller = { kind: 'plugin', environment, id: 'test' } as const
+  const controller = new AbortController()
+  const trash = vi.fn(async () => {})
+  const writer = writingOver(files, { trash })(environment, caller, controller.signal)
+  return { writer, controller, files, trash }
+}
+
+it.each([true, false])(
+  'bricht während der rekursiven Prüfung vor dem ersten Löschen ab (endgültig: %s)',
+  async (permanent) => {
+    const { writer, controller, files, trash } = abortable()
+    const started = deferred<void>()
+    const release = deferred<void>()
+    const list = files.list
+    vi.spyOn(files, 'list').mockImplementationOnce(async (...args) => {
+      started.resolve()
+      await release.promise
+      return list(...args)
+    })
+    const remove = vi.spyOn(files, 'remove')
+    const pending = writer.delete({ paths: [path, entryPath('Ordner')], permanent })
+    await started.promise
+    controller.abort()
+    release.resolve()
+    await expect(pending).rejects.toBe(controller.signal.reason)
+    expect(remove).not.toHaveBeenCalled()
+    expect(trash).not.toHaveBeenCalled()
+  }
+)
+
+it('beendet nach einem Abbruch das laufende Löschen und beginnt kein weiteres', async () => {
+  const { writer, controller, files } = abortable()
+  const remove = files.remove
+  const removed = vi.spyOn(files, 'remove').mockImplementationOnce(async (...args) => {
+    controller.abort()
+    return remove(...args)
+  })
+  await expect(writer.delete({ paths: [path, entryPath('Ordner')], permanent: true })).rejects.toMatchObject({
+    name: 'AbortError'
+  })
+  expect(removed).toHaveBeenCalledOnce()
+})
+
+it('prüft den Abbruch nach der letzten Pfadauflösung noch vor dem Papierkorb', async () => {
+  const { writer, controller, files, trash } = abortable()
+  const resolve = files.resolve
+  vi.spyOn(files, 'resolve').mockImplementationOnce(async (...args) => {
+    const found = await resolve(...args)
+    controller.abort()
+    return found
+  })
+  await expect(writer.delete({ paths: [path], permanent: false })).rejects.toMatchObject({ name: 'AbortError' })
+  expect(trash).not.toHaveBeenCalled()
+})
+
+it('beginnt nach Abbruch bei der Pfadprüfung keinen Schreibvorgang', async () => {
+  const { writer, controller, files } = abortable()
+  const kind = files.kind
+  vi.spyOn(files, 'kind').mockImplementationOnce(async (...args) => {
+    const found = await kind(...args)
+    controller.abort()
+    return found
+  })
+  const update = vi.spyOn(files, 'update')
+  await expect(writer.save(save)).rejects.toMatchObject({ name: 'AbortError' })
+  expect(update).not.toHaveBeenCalled()
 })

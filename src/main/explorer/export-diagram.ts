@@ -18,7 +18,8 @@ export async function exportDiagram(
   files: EnvironmentFiles,
   root: AbsolutePath,
   request: Export,
-  check?: CheckWrite
+  check?: CheckWrite,
+  signal?: AbortSignal
 ): Promise<OutputOf<typeof preview.exportDiagram>> {
   const { path, name, format } = request
   const refused = { reason: 'invalid' } as const
@@ -36,6 +37,7 @@ export async function exportDiagram(
         ? request.data
         : undefined
   if (!payload) return refused
+  signal?.throwIfAborted()
   const result = await files.createExclusive(root, target, payload, undefined, 'atomic')
   return 'reason' in result ? result : { path: target }
 }
