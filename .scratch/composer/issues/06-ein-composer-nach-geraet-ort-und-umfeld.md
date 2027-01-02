@@ -22,7 +22,7 @@ Ausgangspunkt ist die Tabelle des Handys (remote-control/288). Inbox und Pull Re
   - Prüfung: critical · Komponententest je Ort
 - [ ] In Ruhe ist der Composer eine Kapsel. Beim Öffnen springt das Textfeld nicht, und der Fokus bleibt.
   - Prüfung: critical · Test im Browser, der misst
-- [ ] Ein Tipp auf Plus, Zähler, Senden oder einen Knopf im Verlauf trifft beim ersten Mal, in Ruhe wie beim Schreiben. In Ruhe nennt eine Zeile, was gewählt ist.
+- [ ] Ein Tipp auf Plus, Zähler, Senden oder einen Knopf im Verlauf trifft beim ersten Mal, in Ruhe wie beim Schreiben. Am iPhone bleibt das Feld auch beim allerersten Antippen offen, und der Tipp löst nichts anderes aus. In Ruhe nennt eine Zeile, was gewählt ist.
   - Prüfung: critical · Test im Browser mit Maus und Finger
 - [ ] Alles aus der Tabelle „Was vom Handy kommt“ im Plan geht danach an jedem Ort, an dem es Sinn ergibt: Unterbrechen am Sendeplatz, „An“ mit laufenden Chats und Agenten, Freigaben und Fragen, Zwischenablage, Platzhalter je Lage.
   - Prüfung: critical · vorhandene Tests des Handys und Komponententest je Ort

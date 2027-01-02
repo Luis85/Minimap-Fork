@@ -95,4 +95,4 @@ Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon und Frage
 
 ## Geprüft
 
-Mit Playwright durchgeklickt, 178 Prüfungen, dazu 85 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.
+Mit Playwright durchgeklickt, 185 Prüfungen, dazu 96 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.

@@ -26,5 +26,7 @@ Heute stehen `NativeTranscript.vue` und `ChatHistory.vue` nebeneinander, mit zwe
   - Prüfung: critical · Komponententest
 - [ ] Unter eigenen Nachrichten stehen Kopieren, „Ins Feld übernehmen“ und Abzweigen. Abzweigen nimmt den Verlauf bis davor mit und legt den Text zum Ändern ins Feld.
   - Prüfung: critical · Komponententest
+- [ ] Ein geöffneter Chat steht am Ende und bleibt dort, auch wenn Composer oder Tastatur wachsen. Wer weiter oben liest, wird nicht verschoben.
+  - Prüfung: critical · Test im Browser, der misst
 
 ## Comments

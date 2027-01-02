@@ -20,6 +20,7 @@ import { shown, useDraftWords, type DraftStatus } from '../chat-status/woerter'
 import '../chat-status/status.css'
 import { briefText, filledFields, newBrief, nextBrief, withKind } from './auftrag'
 import Composer from './Composer.vue'
+import { useEnd } from './ende'
 import Liste from './Liste.vue'
 import { useRun, type Own, type Running } from './lauf'
 import { insideOf, nothing } from './mitgegeben'
@@ -213,20 +214,8 @@ watch(scene, setUp, { immediate: true })
 watch([drafts, chats, open], () => store({ scene: scene.value, drafts: drafts.value, chats: chats.value, open: open.value }), { deep: true })
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
-/** Ein offener Chat steht am Ende; Neues kommt dort dazu. */
-let atEnd = true
-const toEnd = () => scroller.value?.scrollTo({ top: scroller.value.scrollHeight })
-watch([() => chat.value?.messages.length, open], () => void nextTick(toEnd))
-// Wächst der Composer, bleibt das Ende stehen, wo man es liest.
-const sizes = new ResizeObserver(() => atEnd && toEnd())
-watch(scroller, (box) => {
-  sizes.disconnect()
-  if (!box) return
-  atEnd = true
-  toEnd()
-  sizes.observe(box)
-  box.addEventListener('scroll', () => (atEnd = box.scrollTop + box.clientHeight > box.scrollHeight - 24), { passive: true })
-}, { flush: 'post' })
+/** Springt ans Ende, wenn ein Chat aufgeht oder der Nutzer etwas sendet; sonst folgt es nur, wer schon unten liest. */
+useEnd(() => scroller.value, [open, () => chat.value?.messages.filter(({ kind }) => kind === 'own').length, () => parts.viewed.value?.id])
 /** Ein leerer Entwurf bleibt nicht zurück. */
 function leave(): void {
   const one = draft.value

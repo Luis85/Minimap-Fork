@@ -107,16 +107,39 @@ const open = ref(false)
 const awake = ref(false)
 function wake({ target }: FocusEvent): void {
   if (!(target instanceof Element)) return
-  if (!target.closest('.add, .send, .anfaenge, .im-chat, .gewaehlt, .halt, .frage')) awake.value = true
+  if (!target.closest('.add, .send, .anfaenge, .im-chat, .gewaehlt, .halt, .frage') && !awake.value) {
+    awake.value = true
+    woke = performance.now()
+  }
   // In einer wischbaren Reihe kommt ein angeschnittener Knopf mit dem Fokus ganz herein.
   if (target.closest('.anfaenge, .ziel')) target.scrollIntoView({ block: 'nearest', inline: 'center' })
 }
+/**
+ * Eben erst aufgegangen: Das Feld ist unter dem Finger weggerutscht, und iOS schickt den Rest des Tipps an die neue Stelle. Er nimmt
+ * weder den Fokus noch löst er dort etwas aus, wie im Composer der Handyseite (`keepFocus`, `useTapGuard`).
+ */
+let woke = -Infinity
+let touched = -Infinity
+/** Noch derselbe Tipp: Seit dem Öffnen kam kein neuer, und er ist keine Sekunde her. */
+const fresh = () => touched <= woke && woke - touched < 700 && performance.now() - woke < 700
+useDomEvent('document', 'pointerdown', () => (touched = performance.now()), { capture: true })
+function keepFocus(event: MouseEvent): void {
+  if (event.target instanceof Element && !event.target.closest('textarea, select, input')) event.preventDefault()
+}
+function guard(event: MouseEvent): void {
+  if (!fresh() || !(event.target instanceof Element) || event.target.closest('textarea')) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+// Ging der Fokus dabei doch verloren, schließt erst der nächste Tipp daneben.
+useDomEvent('document', 'pointerdown', ({ target }) => target instanceof Node && !whole.value?.contains(target) && awake.value && window.setTimeout(() => window.setTimeout(settle, 250)), { capture: true })
 /** Ein gedrückter Finger zielt noch auf etwas: Erst wenn er loslässt, geht der Composer zu. Sonst rutschte das Ziel weg. */
 let pressed = false
 useDomEvent('document', 'mousedown', () => (pressed = true), { capture: true })
 useDomEvent('document', 'mouseup', () => (pressed = false), { capture: true })
 const whole = useTemplateRef('whole')
 function settle(): void {
+  if (fresh()) return
   if (!whole.value?.contains(document.activeElement)) awake.value = false
 }
 function rest({ relatedTarget }: FocusEvent): void {
@@ -190,7 +213,7 @@ const setBrief = (brief: Brief) => emit('change', { brief })
 /** Der echte Plus-Knopf öffnet das Menü; von dort geht es weiter in die Dateisuche der App. */
 let through = false
 function press(event: MouseEvent): void {
-  if (through || !(event.target instanceof Element) || !plus.value?.contains(event.target)) return
+  if (event.defaultPrevented || through || !(event.target instanceof Element) || !plus.value?.contains(event.target)) return
   event.stopPropagation()
   event.preventDefault()
   linked.value = undefined
@@ -311,7 +334,7 @@ watch(
       <button type="button" class="icon-button" :aria-label="words.cancel" :title="words.cancel" @click="emit('end')"><X :size="14" aria-hidden="true" /></button>
     </div>
     <button v-if="chosen" type="button" class="gewaehlt" @click="focus"><span class="truncate">{{ chosen }}</span></button>
-    <div ref="frame" class="rahmen" @click.capture="press" @keydown.capture="keys">
+    <div ref="frame" class="rahmen" @mousedown="keepFocus" @click.capture="((guard($event), press($event)))" @keydown.capture="keys">
       <div v-if="place.place || around.seen" class="ziel">
         <template v-if="place.place">
         <Wahl :label="words.to" :icon="entry.kind === 'chat' ? MessageSquare : SquareTerminal" :value="entry.to ?? entry.kind" :options="receivers" :differs="!!entry.to || entry.kind !== 'chat'" :disabled="sending" @pick="receive" />
@@ -391,8 +414,8 @@ watch(
 .entwurf .rahmen :deep(form) {
   padding-top: 4px;
 }
-/* Im Entwurf nennt schon die Zeile darüber den Ordner; nach dem Start nennt ihn der Composer. */
-.entwurf :deep(.session-folder) {
+/* Im Entwurf nennt die Zeile darüber den Ordner; danach ändert er sich nicht mehr und steht nicht im Feld (Nutzer, 2. Januar 2027). */
+.rahmen :deep(.session-folder) {
   display: none;
 }
 .ziel {

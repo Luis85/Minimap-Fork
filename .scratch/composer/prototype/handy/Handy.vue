@@ -34,6 +34,7 @@ import { entry, lastChoice, remember, shares, type DraftEntry } from '../../../s
 import { useRun, type Own, type Running } from '../../../sessions/prototype/neuer-chat/lauf'
 import { insideOf, nothing } from '../../../sessions/prototype/neuer-chat/mitgegeben'
 import { firstPrototype, openDecision } from '../../../sessions/prototype/neuer-chat/beispiele'
+import { useEnd } from '../../../sessions/prototype/neuer-chat/ende'
 import { useParts } from '../../../sessions/prototype/neuer-chat/teile'
 import Vorschau from '../../../sessions/prototype/neuer-chat/Vorschau.vue'
 import { texts } from '../../../sessions/prototype/neuer-chat/texte'
@@ -141,7 +142,6 @@ watch(open, () => (spotAt.value = undefined))
 const recipients = computed(() => chats.value.map(({ row }) => ({ id: row.id, name: row.title })))
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
 const scroller = useTemplateRef<HTMLElement>('end')
-const toEnd = () => void nextTick(() => scroller.value?.scrollIntoView({ block: 'end' }))
 
 watch(
   state,
@@ -155,7 +155,6 @@ watch(
     tab.value = name === 'pull' ? 'pulls' : 'chats'
     pullOpen.value = name === 'pull'
     open.value = ['chat', 'verknuepft', 'laeuft', 'entscheidung', 'clickdummy', 'schreiben', 'menue', 'suche'].includes(name) ? 'h1' : name === 'freigabe' ? 'h2' : undefined
-    if (open.value) toEnd()
     if (['neu', 'schreiben', 'auftrag'].includes(name)) void nextTick(() => composer.value?.focus())
   },
   { immediate: true }
@@ -167,6 +166,7 @@ function note(target: string, text: string): void {
   const one = chat.value?.entry
   if (row && one) one.brief = { ...one.brief, notes: [...one.brief.notes, w.card.note(one.brief.notes.length + 1, row.title, row.version, target, text)] }
 }
+useEnd(() => scroller.value?.closest<HTMLElement>('.scroll'), [open, sending, () => chat.value?.messages.filter(({ kind }) => kind === 'own').length, () => parts.viewed.value?.id])
 function reuse(text: string): void {
   const draft = field(current.value)
   draft.text = [draft.text.trim(), text].filter(Boolean).join('\n\n')
@@ -189,7 +189,7 @@ const own = (one: DraftEntry, text: string, files: string[]): Own => ({
   carried: { from: undefined, files, ticket: one.ticket, items: [...one.brief.items], notes: [...one.brief.notes], extra: briefText(one.brief, w.brief) }
 })
 function send(): void {
-  if (chat.value && parts.take()) return toEnd()
+  if (chat.value && parts.take()) return
   parts.view(undefined)
   const one = current.value
   const draft = field(one)
@@ -203,7 +203,7 @@ function send(): void {
     one.brief = nextBrief(one.brief)
     if (spotAt.value === undefined) run.send(chat.value, message)
     else branchOff(chat.value, spotAt.value, message)
-    return toEnd()
+    return
   }
   const existing = one.to ? chats.value.find(({ row }) => row.id === one.to) : undefined
   if (existing) {
@@ -212,7 +212,7 @@ function send(): void {
     tab.value = 'chats'
     open.value = existing.row.id
     run.send(existing, message)
-    return toEnd()
+    return
   }
   const from = spot.value
   sending.value = true
@@ -240,7 +240,6 @@ function branchOff(from: Chat, at: number, message: Own): void {
 }
 function judge(text: string): void {
   if (chat.value) run.send(chat.value, { kind: 'own', text })
-  toEnd()
 }
 function withdraw(index: number): void {
   const back = chat.value && run.withdraw(chat.value, index)
@@ -258,7 +257,6 @@ function pull(): void {
 }
 function show(id: string): void {
   open.value = id
-  toEnd()
 }
 function back(): void {
   open.value = undefined
@@ -281,7 +279,6 @@ function compact(): void {
   const to = Math.min(one.filled, 6)
   one.messages.push({ kind: 'wake', text: w.find.compacted(one.filled, to) })
   one.filled = to
-  toEnd()
 }
 function fork(): void {
   const title = chat.value?.row.title

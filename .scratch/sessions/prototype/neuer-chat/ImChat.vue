@@ -14,9 +14,10 @@ const emit = defineEmits<{ again: [part: Part, name: string]; release: [name: st
 const open = defineModel<Part | undefined>('open', { required: true })
 const l = computed(() => props.words.linked)
 const icons: Record<Exclude<Part, 'context'>, Component> = { decisions: ListTodo, prototypes: AppWindow, changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: GitPullRequest, contexts: Layers, branches: GitBranch }
+/** Der Füllstand steht immer vorn: Er ist immer da, alles andere kommt und geht. */
 const parts = computed(() => [
-  ...countsOf(props.inside, props.words).map(({ part, count }) => ({ part, count: String(count) })),
-  { part: 'context' as const, count: `${props.filled} %` }
+  { part: 'context' as const, count: `${props.filled} %` },
+  ...countsOf(props.inside, props.words).map(({ part, count }) => ({ part, count: String(count) }))
 ])
 const current = computed(() => parts.value.find(({ part }) => part === open.value))
 const rows = computed(() => (open.value ? itemsOf(props.inside, open.value, props.words) : []))

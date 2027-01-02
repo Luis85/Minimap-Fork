@@ -37,7 +37,7 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 
 ## Was am Chat hängt
 
-Über dem Feld steht eine Reihe: Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände, Zweige und Kontext, jeweils nur, was es gibt. Die Knöpfe zeigen nur Zeichen und Anzahl, „Kontext“ einen Ring, der sich füllt (Nutzer, 2. Januar 2027); das Wort steht im Tooltip, für Vorleser und als Überschrift. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Der Kreis im Kopf am Handy und die Anzeige im Composer am Rechner entfallen dafür (Nutzer, 2. Januar 2027).
+Über dem Feld steht eine Reihe: zuerst immer der Kontext, danach Entscheidungen, Clickdummys, Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände und Zweige, jeweils nur, was es gibt. Die Knöpfe zeigen nur Zeichen und Anzahl, „Kontext“ einen Ring, der sich füllt (Nutzer, 2. Januar 2027); das Wort steht im Tooltip, für Vorleser und als Überschrift. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Der Kreis im Kopf am Handy und die Anzeige im Composer am Rechner entfallen dafür (Nutzer, 2. Januar 2027).
 
 ## Entscheidungen und Clickdummys
 
@@ -98,6 +98,8 @@ Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessio
 - **Ein Auftrag gilt für eine Nachricht.** Danach beginnt das Feld wieder mit den Vorgaben.
 - **Leere Angaben gehen nicht mit.**
 - **Nichts rutscht weg:** Der Composer öffnet beim Schreiben und schließt erst nach dem Loslassen. Ein Tipp trifft, worauf er zielt.
+- **Der Verlauf bleibt am Ende,** wenn ein Chat aufgeht, man schreibt oder Composer und Tastatur wachsen. Wer weiter oben liest, bleibt dort.
+- **Der Ordner steht nicht im Feld,** sobald der Chat läuft.
 - **Was gewählt ist, bleibt sichtbar,** auch in Ruhe.
 - **Eigene Wahl geht vor:** Eine andere Auftragsart überschreibt weder Ausgefülltes noch ein selbst gewähltes Ergebnis.
 - **Ein Ticket steht einmal da:** Das erste im neuen Chat ist seine Zuordnung.
