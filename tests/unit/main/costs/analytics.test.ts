@@ -95,3 +95,17 @@ it('fordert eine eigene Freigabe und prüft sie vor jeder Folgeseite und nach de
   vi.setSystemTime(Date.now() + TOOL_DETAIL_RETENTION_MS)
   expect(await read(root, { section })).toMatchObject({ value: { rows: [] } })
 })
+
+it('liest Tageswerte, Sitzungen und Vorschauen desselben Stands über Abschnittsgrenzen', async () => {
+  const { read, save, recording, refresh } = setup()
+  save()
+  recording.share(root, true)
+  const first = await read(root, { section: 'daily' })
+  if ('reason' in first) throw new Error(first.reason)
+  const { snapshot } = first.value
+  expect(await read(root, { section: 'sessions', snapshot })).toMatchObject({ value: { snapshot, total: 0 } })
+  expect(await read(root, { section: 'previews', snapshot })).toMatchObject({ value: { snapshot, total: 6 } })
+  expect(refresh).toHaveBeenCalledOnce()
+  recording.share(root, false)
+  expect(await read(root, { section: 'previews', snapshot })).toEqual({ reason: 'previews-not-shared' })
+})

@@ -1,3 +1,4 @@
+import { mergePreviews, technicalCall } from '@src/main/costs/tool-preview'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createToolRecording, recordLiveTool } from '@src/main/costs/tool-recording'
 import { jsonCosts } from '@src/main/adapters/app-data/cost-profile'
@@ -82,4 +83,21 @@ describe('Lokale Werkzeugvorschauen', () => {
     expect((await recording.read(root)).calls).toHaveLength(500)
     recording.dispose()
   })
+})
+
+it('behält ergänzende Journalaufrufe und trennt technische Daten von Inhalten', () => {
+  const raw: RawToolDetail = {
+    provider: 'claude',
+    sessionId: sid('a'),
+    at: 1,
+    status: 'open',
+    name: 'Read',
+    id: 'a',
+    input: 'privat',
+    result: 'privat'
+  }
+  const other = { ...raw, id: 'b', name: 'Bash' }
+  const rows = mergePreviews([], [raw], [raw, other], 0, 2)
+  expect(rows.map((row) => row.name).sort()).toEqual(['Bash', 'Read'])
+  expect(JSON.stringify(technicalCall(raw))).not.toContain('privat')
 })

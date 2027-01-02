@@ -86,6 +86,12 @@ Die Operation `analytics.read` nutzt ab `see` ausschließlich die vom Tor bestim
 {"operation":"analytics.read","input":{"section":"daily","group":"minimap","range":7}}
 ```
 
-Die Abschnitte heißen `daily`, `sessions` und `previews`. Optional sind `range` (7, 30 oder `"all"`), `group` (`minimap`, `mcp`, `ordinary`, `all`), `session` und `selected` für einen exakten Werkzeugnamen. Für Folgeaufrufe dieselben Filter und den Abschnitt beibehalten, `snapshot` übernehmen und `nextOffset` als `offset` senden. Ohne `nextOffset` ist der Abschnitt vollständig. Der Dienst hält bis zu acht Stände für jeweils fünf Minuten vor. Die Stände gelten je Abschnitt. Bei `stale-snapshot` den Abschnitt neu beginnen. Für die Vorschauen bleiben nur die Fingerabdrücke der Seitenzeilen im Zwischenspeicher.
+Die Abschnitte heißen `daily`, `sessions` und `previews`. Optional sind `range` (7, 30 oder `"all"`), `group` (`minimap`, `mcp`, `ordinary`, `all`), `session` und `selected` für einen exakten Werkzeugnamen. Für Folgeaufrufe dieselben Filter beibehalten, `snapshot` übernehmen und `nextOffset` als `offset` senden. Ohne `nextOffset` ist der Abschnitt vollständig. Der Dienst hält bis zu acht Stände für jeweils fünf Minuten vor. Ein Stand gilt für alle Abschnitte derselben Auswahl. Bei `stale-snapshot` den Abschnitt neu beginnen. Für die Vorschauen bleiben nur die Fingerabdrücke der Seitenzeilen im Zwischenspeicher.
 
 „Vorschauen für Agenten freigeben“ gilt für alle gespeicherten Vorschauen dieser Umgebung und alle berechtigten Leser. Inhalte können dadurch an Modellanbieter gelangen. Ohne Freigabe und nach Widerruf gilt `previews-not-shared`, auch für Folgeseiten. Ausschalten der lokalen Aufzeichnung entfernt auch die Freigabe. Bereits empfangene Daten lassen sich nicht zurückrufen. Ein neuer Aufruf kann selbst in die Messwerte eingehen.
+
+### Gemeinsamer Lesestand ab API 1.31
+
+`analytics.describe` erklärt Quellen und Grenzen. `analytics.snapshot` friert alle Rubriken für dieselbe Auswahl ein. Auch jede erste Seite von `analytics.read` liefert diese Kennung. Mit ihr lassen sich die Abschnitte wechseln. Auf Folgeseiten müssen Umgebung und Auswahl gleich bleiben. Der Dienst legt keine zweite Kopie der Vorschauinhalte an. Die Freigabe und die noch vorhandenen Zeilen prüft er beim Abruf erneut. Die Auswahl der Sitzungswerte hängt nicht von der Vorschaufreigabe ab.
+
+Für Einzelereignisse zählt die Aufrufkennung. Für bereits aggregierte Tageswerte hat das Claude-Transkript innerhalb desselben Tages, derselben Session und desselben Werkzeugnamens Vorrang. Innerhalb eines solchen Summenwerts lassen sich teilweise Überschneidungen nicht rekonstruieren.

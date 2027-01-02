@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-analytics-basis-6e8b774"
 title: "Gemeinsamer Analysestand für MCP und Export"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2027-01-02T15:06:21.832Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/analytics-basis"
 base: "feature/tool-analyse"
 worktree: ".claude/worktrees/feature-analytics-basis"
 created_at: "2027-01-02T15:06:21.832Z"
-updated_at: "2027-01-02T15:06:21.832Z"
-github: null
+updated_at: "2027-01-02T15:18:51.072Z"
+github:
+  number: 74
+  url: "https://github.com/Luis85/Minimap-Fork/pull/74"
+  node_id: "PR_kwDOWhOD9c8AAAABcVleuQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "stage:in-development"
+    - "claimed"
+  milestone: null
+  head_sha: "d9bb474bb6551c33875a3faf23df0bdbb0cb3500"
+  head_repository: "Luis85/Minimap-Fork"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 62
+  deletions: 0
+  changed_files: 1
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2027-01-02T15:18:18Z"
+  updated_at: "2027-01-02T15:18:19Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2027-01-02T15:18:51.072Z"
 ---
 
 # Gemeinsamer Analysestand für MCP und Export
 
-`pr-feature-analytics-basis-6e8b774` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-analytics-basis-6e8b774` · [#74](https://github.com/Luis85/Minimap-Fork/pull/74) · Stufe: in-development
 
 ## Worum es geht
 
@@ -58,5 +96,8 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+## Kommentare
+<!-- minimap-pr: pr-feature-analytics-basis-6e8b774 -->
 
 ## Kommentare

@@ -24,7 +24,7 @@ import { NATIVE_TURN_OPERATIONS } from './operations/native-turns'
 import { NATIVE_PREFLIGHT_OPERATIONS } from './operations/native-preflight'
 import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
-import { analyticsRead } from './operations/analytics'
+import { analyticsRead, analyticsSnapshot, analyticsDescribe } from './operations/analytics'
 import { fileReads } from './operations/read-files'
 import { fileWatches } from './operations/watch-files'
 import { fileWrites } from './operations/write-files'
@@ -397,6 +397,8 @@ export const KERNEL_OPERATIONS = [
   eventsSubscribe,
   ...projectKitOperations,
   analyticsRead,
+  analyticsSnapshot,
+  analyticsDescribe,
   ...fileReads,
   ...fileWatches,
   ...fileWrites,

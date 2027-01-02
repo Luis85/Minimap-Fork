@@ -45,12 +45,19 @@ function provenance(raw: RawToolDetail) {
   }
 }
 
-function masked(raw: RawToolDetail): ToolDetail | undefined {
+const journalId = v.pipe(v.string(), v.parseJson(), v.tuple([v.string(), v.string()]))
+/** Im Claude-Journal ist die tool_use_id um den Turn ergänzt. Im Transkript steht sie allein. */
+function sourceId(raw: RawToolDetail) {
+  if (raw.provider !== 'claude' || (raw.source !== 'journal' && raw.source !== 'live')) return raw.id
+  const parsed = v.safeParse(journalId, raw.id)
+  return parsed.success ? parsed.output[1] : raw.id
+}
+
+export function technicalCall(raw: RawToolDetail): ToolDetail | undefined {
   const { provider, sessionId, name, at, status } = raw
   const id = createHash('sha256')
-    .update(JSON.stringify([provider, sessionId, raw.id]))
+    .update(JSON.stringify([provider, sessionId, sourceId(raw)]))
     .digest('hex')
-  const catalog = catalogResult(raw)
   const parsed = v.safeParse(toolDetailSchema, {
     provider,
     sessionId,
@@ -59,12 +66,21 @@ function masked(raw: RawToolDetail): ToolDetail | undefined {
     status,
     id,
     ...provenance(raw),
-    ...(raw.actor && { actor: createHash('sha256').update(raw.actor).digest('hex') }),
+    ...(raw.actor && { actor: createHash('sha256').update(raw.actor).digest('hex') })
+  })
+  return parsed.success ? parsed.output : undefined
+}
+
+function masked(raw: RawToolDetail): ToolDetail | undefined {
+  const call = technicalCall(raw)
+  if (!call) return
+  const catalog = catalogResult(raw)
+  return {
+    ...call,
     ...(catalog && { catalog }),
     ...(raw.input !== undefined && { input: preview(raw.input) }),
     ...(raw.name !== 'mcp__minimap__analytics_read' && raw.result !== undefined && { result: preview(raw.result) })
-  })
-  return parsed.success ? parsed.output : undefined
+  }
 }
 
 export function mergePreviews(
@@ -74,13 +90,8 @@ export function mergePreviews(
   since: number,
   now: number
 ) {
-  const covered = new Set(transcript.map((call) => call.sessionId))
-  const rows = new Map(
-    previous
-      .filter((call) => !(call.provider === 'claude' && call.source === 'journal' && covered.has(call.sessionId)))
-      .map((call) => [call.id, call])
-  )
-  const fresh = [...transcript, ...native.filter((call) => !covered.has(call.sessionId))]
+  const rows = new Map(previous.map((call) => [call.id, call]))
+  const fresh = [...transcript, ...native]
   for (const raw of fresh
     .filter((call) => call.at >= since && call.at <= now)
     .sort((a, b) => b.at - a.at || compareText(a.id, b.id))
