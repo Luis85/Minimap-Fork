@@ -10,7 +10,7 @@ Plan: [Vom Konto bis zur laufenden Factory](../specs/work-backlog-factory-reise.
 
 **Anforderungen:** A10
 
-Zuerst feststellen, woran eine frische Session heute scheitert, dann nur diese Lücken schließen. Dazu gehören Regeln und Skills ([07](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/07-pr-skills-ohne-npm-install.md), [08](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/08-pruefbefehle-aus-dem-projekt.md), [09](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/09-projekt-kit-im-eigenen-repo.md), [10](https://github.com/Luis85/Minimap-Fork/blob/f92b88967545893d023bfe72b1b71bb2c5cffc1e/.scratch/delivery-system/issues/10-einrichten-und-aktualisieren-ohne-app.md)), Installation, Prüfbefehle, der Kanal und die Angabe, was nur ein lokaler Rechner prüfen kann.
+Zuerst feststellen, woran eine frische Session heute scheitert, dann nur diese Lücken schließen. Dazu gehören Regeln und Skills ([07](07-pr-skills-ohne-npm-install.md), [08](08-pruefbefehle-aus-dem-projekt.md), [09](09-projekt-kit-im-eigenen-repo.md), [10](10-einrichten-und-aktualisieren-ohne-app.md)), Installation, Prüfbefehle, der Kanal und die Angabe, was nur ein lokaler Rechner prüfen kann.
 
 Zugänge richtet der Nutzer je Konto selbst ein. Hier entsteht nur die Liste, welche nötig sind und wofür.
 
