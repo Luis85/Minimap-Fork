@@ -3,6 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { emptyAnalytics } from '@tests/fakes/analytics'
 import { readingOver } from '../fakes/file-reading'
 import { fileRows } from './data-folder-file-reads'
 import { fileWriteRows } from './data-folder-file-writes'
@@ -103,6 +104,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     operations: KERNEL_OPERATIONS,
     devices: probeDevices,
     handlers: agentApiHandlers({
+      analyticsRead: emptyAnalytics,
       fileReading: readingOver(files),
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
