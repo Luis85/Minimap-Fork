@@ -266,6 +266,8 @@ const byPlace = (operation: string, input: object = {}, stored?: Readonly<Record
   files: 'rule',
   probe: () => placed(operation, input, stored)
 })
+const fixedWatch = (id: string, stored: Record<string, string>) => byPlace(id, {}, stored)
+
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 32)
 export const record = 'value' in recorded ? recorded.value : ''
@@ -308,20 +310,12 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'chat.request-pages': none(),
   // Der Handler reicht die Kennung nur weiter; die Regel prüft `link-places.test.ts`.
   'chat.links': none(),
-  'board.watch-config': byPlace(
-    'board.watch-config',
-    {},
-    {
-      '.minimap/workflow.json': JSON.stringify({ version: 1, root: `.scratch/${SECRET_NAME}` })
-    }
-  ),
-  'board.watch-templates': byPlace(
-    'board.watch-templates',
-    {},
-    {
-      [`.minimap/templates/${SECRET_NAME}.md`]: `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
-    }
-  ),
+  'board.watch-config': fixedWatch('board.watch-config', {
+    '.minimap/workflow.json': JSON.stringify({ version: 1, root: `.scratch/${SECRET_NAME}` })
+  }),
+  'board.watch-templates': fixedWatch('board.watch-templates', {
+    [`.minimap/templates/${SECRET_NAME}.md`]: `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
+  }),
   ...boardRows((world, more) => gateOver(world, more)),
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),

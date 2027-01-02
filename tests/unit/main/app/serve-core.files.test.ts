@@ -1,7 +1,18 @@
 /** Dateien durch die CLI ohne Fenster. Jedes Token kennt genau sein Projekt (dateien/93, 97). */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { WindowConnection } from '@src/main/ports/connection'
+import { routeSearch } from '@src/main/ipc/routes/search'
+import { absolutePath, entryPath } from '@src/shared/brands'
+import { search } from '@src/shared/contract/search'
+import { servicesOf } from '@tests/fakes/agent-board'
+import { fileServicesOver } from '@tests/fakes/file-reading'
+import { fileWindowGate } from '@tests/fakes/file-window-gate'
+import { fakePage } from '@tests/fakes/connection'
+import { routeHarness } from '@tests/support/route-harness'
 import { started, useComposeFolder } from './compose-fakes'
 import { project, serveFolders } from './serve-core.board.testutil'
 
@@ -58,3 +69,31 @@ it('liefert bei Sehen den Inhalt als Ergebnis und als Strom mit Änderungen', as
     await ask(folder, ['files', 'external-image', JSON.stringify({ address: 'https://example.org/a.png', once: true })])
   ).toMatchObject({ ok: false, reason: 'human-only' })
 }, 20000)
+
+it('liefert für dieselben Dokumente dieselben Links und Vorschläge über Fenster und CLI', async () => {
+  const folder = project()
+  const path = entryPath('station.md')
+  writeFileSync(join(folder, path), readFileSync(join(process.cwd(), 'fixtures/markdown/section.md')))
+  writeFileSync(join(folder, 'weg.md'), 'Siehe [Station](station.md)')
+  const { ask } = await serveFolders([folder], { level: 'see' })
+  const home = { path: absolutePath(folder), name: 'Projekt' }
+  const scopes = createConnectionScopes(() => {})
+  const services = servicesOf(fileServicesOver(environmentFiles), () => [home.path])
+  onTestFinished(() => {
+    scopes.dispose()
+    services.dispose()
+  })
+  const route = routeHarness<WindowConnection>((router) =>
+    routeSearch(router, {
+      gate: fileWindowGate({ files: environmentFiles, services }),
+      scopeOf: scopes.scopeOf,
+      registry: { environmentOf: () => home }
+    })
+  )
+  const page = fakePage(1)
+  const links = await route.call(search.markdownLinks, path, page)
+  expect(links.incoming[0]?.context).toContain('Station')
+  expect((await ask(folder, ['files', 'markdown-links', '--path', path])).result).toEqual(links)
+  const suggestions = await route.call(search.markdownSuggestions, undefined, page)
+  expect((await ask(folder, ['files', 'markdown-suggestions'])).result).toEqual(suggestions)
+})

@@ -10,9 +10,8 @@ import {
 import { fileShowPreview } from '../../../shared/agent-api/operations/watch-files'
 import { askAsWindow, type AgentOperationParts } from './agent-operations'
 import { askExplained, askOperation } from './gate-answers'
-import { entryPath } from '../../../shared/brands'
 import { markdownPath } from '../../../shared/markdown-draft'
-import { is } from 'valibot'
+import { is, parse } from 'valibot'
 import { preview } from '../../../shared/contract/preview'
 import type { Settings } from '../../settings'
 import type { EditorProfile } from '../../ports/editor-profile'
@@ -88,7 +87,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
       return image(answer.value)
     },
     reviewNotes: async (path, sender) => {
-      const answer = await notes({ path: entryPath(path) }, sender)
+      const answer = await notes({ path: parse(filesReviewNotes.input.entries.path, path) }, sender)
       if ('reason' in answer)
         return { reason: answer.reason === 'outside-scope' ? ('outside' as const) : answer.reason }
       return answer.value

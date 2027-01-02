@@ -121,6 +121,29 @@ function collectLinks(path: EntryPath, snapshot: Snapshot): Links {
   return result
 }
 
+/** Ein Absatz kann weitere Ziele enthalten. Nur Absätze prüfen, die tatsächlich in die Antwort kommen. */
+async function protectContexts(links: Links, snapshot: Snapshot, visibility: Visibility) {
+  const shown = new Map<string, Set<string>>()
+  for (const { source, context } of [...links.incoming, ...links.outgoing]) {
+    const texts = shown.get(source) ?? new Set<string>()
+    texts.add(context)
+    shown.set(source, texts)
+  }
+  let remaining = limit
+  for (const doc of snapshot.documents) {
+    const texts = shown.get(doc.path)
+    if (!texts) continue
+    const blocked = blockedTarget(visibility, doc.path)
+    for (const link of doc.links) {
+      if (!texts.has(link.context)) continue
+      if (visibility.signal.aborted) return
+      if (visibility.named(link.context) || remaining-- <= 0 || (await blocked(link))) texts.delete(link.context)
+    }
+  }
+  for (const link of [...links.incoming, ...links.outgoing])
+    if (!shown.get(link.source)?.has(link.context)) link.context = ''
+}
+
 /** Nur für die höchstens 500 ausgehenden Links nachsehen, wohin Verweise auf der Platte zeigen. */
 export async function linksOf(path: EntryPath, snapshot: Snapshot, visibility?: Visibility): Promise<Links> {
   const links = collectLinks(path, snapshot)
@@ -134,7 +157,6 @@ export async function linksOf(path: EntryPath, snapshot: Snapshot, visibility?: 
     if (visibility.signal.aborted) return empty
     if (!(await blocked(link))) outgoing.push(link)
   }
-  // Derselbe Absatz kann neben dem sichtbaren Link weitere, gesperrte Ziele nennen.
-  for (const link of [...incoming, ...outgoing]) link.context = ''
+  await protectContexts({ ...links, incoming, outgoing }, snapshot, visibility)
   return visibility.signal.aborted ? empty : { ...links, incoming, outgoing }
 }

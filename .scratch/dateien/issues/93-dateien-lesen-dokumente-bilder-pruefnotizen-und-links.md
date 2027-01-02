@@ -35,7 +35,7 @@ Einträge (11): `explorer.linkTarget`, `explorer.existingFiles`, `preview.review
 
 ## Comments
 
-- 2027-01-02 (Dienstprüfung vor dem Bau, #55). Alle elf Einträge aus D1 lesen ab `see` und antworten als Ergebnis. Entwürfe der Dokumentprüfung und die einmalige Bildfreigabe bleiben dem Besitzer vorbehalten. Der Index aus 96 gehört der Umgebung und lässt für andere Aufrufer den Kontext von Links weg. Bilder gehen als Base64 durch die Tür, deren Antwortgrenze von 4 MiB auch hier gilt.
+- 2027-01-02 (Dienstprüfung vor dem Bau, #55). Alle elf Einträge aus D1 lesen ab `see` und antworten als Ergebnis. Entwürfe der Dokumentprüfung und die einmalige Bildfreigabe bleiben dem Besitzer vorbehalten. Der Index aus 96 gehört der Umgebung und filtert geschützte Verweise auch im Linkkontext. Die Sammelabfrage `existingFiles` bewahrt die Reihenfolge und gibt für unzugängliche Ziele je Eintrag `null` zurück. Bilder gehen als Base64 durch die Tür, deren Antwortgrenze von 4 MiB auch hier gilt.
 
 - 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-2): Das letzte Kriterium kam dazu. Bisher wies das Ticket nur Pfade außerhalb des Ordners ab; persönliche Whiteboards wären über ihren Pfad lesbar oder änderbar gewesen, sobald das Profil in der Umgebung liegt oder umgekehrt. Geschützt ist nur, was E267 nennt, nicht das übrige Profil. Die Prüfung baut 96, das vor 93, 97 und 94 kommt.
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Die Art `plugin` bringt erst agenten-zugriff/48, das hier kein Blocker ist. Die Regel fragt darum nur, ob der Aufrufer `owner` ist: Jede spätere Art ist ohne weitere Änderung ausgeschlossen, und der Test umfasst die Arten, die es beim Bau gibt.

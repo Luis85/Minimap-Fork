@@ -4,6 +4,7 @@
  * Entscheidung, und erst danach ändert sich die Liste hier. Gefragt wird durch das Tor mit den echten Handlern des
  * Kerns, je Operation mit einer gültigen Eingabe, damit auch eine Ablehnung nach der Eingabe auffällt.
  */
+import { fileExamples } from '@tests/support/file-examples'
 import { describe, expect, it, vi } from 'vitest'
 import {
   agentApiHandlers,
@@ -237,23 +238,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.request-pages': {},
   'chat.links': {},
   'core.status': {},
-  'files.link-target': { path: TICKET },
-  'files.existing-files': { paths: [TICKET] },
-  'files.review-source': { path: TICKET, version: CHANGED.revision },
-  'files.review-current': { path: TICKET, version: CHANGED.revision },
-  'files.markdown-current': { path: TICKET, expectedHash: 'a'.repeat(40) },
-  'files.external-image': { address: 'https://example.org/a.png', once: false },
-  'files.document-image': { path: 'bild.svg' },
-  'files.review-notes': { path: TICKET },
-  'files.link-excerpt': { path: TICKET },
-  'files.markdown-links': { path: TICKET },
-  'files.markdown-suggestions': {},
-  'files.read': { path: TICKET },
-  'files.watch': { path: TICKET },
-  'files.watch-folder': { folder: '' },
-  'files.search': {},
-  'files.search-text': { query: 'finde' },
-  'files.show-preview': { slot: 'p1', path: TICKET },
+  ...fileExamples(TICKET, CHANGED.revision),
   'plugins.list': {},
   'core.start-recording': {},
   'core.stop-recording': {},
