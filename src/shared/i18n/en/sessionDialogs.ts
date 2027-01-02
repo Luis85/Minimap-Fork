@@ -9,8 +9,8 @@ export const sessionDialogs: SessionDialogsMessages = {
   roleDetails: 'Full role instructions',
   cloud: {
     recent: {
-      codex: 'Recent Codex tasks',
-      claude: 'Recent Claude sessions',
+      codex: 'Recent Codex tasks in this window',
+      claude: 'Recent Claude sessions in this window',
       pick: (target) => `Use in the input field: ${target}`,
       copy: 'Copy',
       copied: 'Copied',

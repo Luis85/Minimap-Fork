@@ -19,6 +19,8 @@ const store = useInboxStore()
 const memory = useInboxViewStore()
 const delivery = useInboxDelivery()
 const t = useMessages()
+// Der Inspector zum Auswerten der Messpunkte gehört nur zur Entwicklungsumgebung.
+const showMetricsExport = import.meta.env.DEV
 const excerpt = listExcerpts()
 const query = ref('')
 const searchField = useTemplateRef('searchField')
@@ -123,6 +125,7 @@ function open(threadId: string, messageId: string) {
         <option v-for="s in states" :key="s" :value="s">{{ label(s) }}</option>
       </select>
       <button
+        v-if="showMetricsExport"
         class="button"
         type="button"
         :disabled="!delivery.loaded || !delivery.snapshot.journalAvailable"

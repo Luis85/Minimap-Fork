@@ -212,7 +212,7 @@ it('hält die Entscheidung und Notiz über einen Dateiverweis hinweg im Fenster'
   back.unmount()
 })
 
-it('exportiert nur mit geladenem Journal einen datierten Messpunkt', async () => {
+it('exportiert in der Entwicklung nur mit geladenem Journal einen datierten Messpunkt', async () => {
   const { wrapper, pinia } = show()
   const store = useInboxDelivery(pinia)
   const button = wrapper.get('.controls button')
@@ -228,5 +228,19 @@ it('exportiert nur mit geladenem Journal einen datierten Messpunkt', async () =>
   } finally {
     click.mockRestore()
     create.mockRestore()
+  }
+})
+
+it('zeigt den Messpunktexport in der ausgelieferten App auch mit verfügbarem Journal nicht an', async () => {
+  vi.stubEnv('DEV', false)
+  try {
+    const { wrapper, pinia } = show()
+    const store = useInboxDelivery(pinia)
+    store.snapshot = { ...store.snapshot, revision: 7, journalAvailable: true }
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Messpunkt exportieren')
+    wrapper.unmount()
+  } finally {
+    vi.unstubAllEnvs()
   }
 })

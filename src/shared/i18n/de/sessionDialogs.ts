@@ -11,8 +11,8 @@ export const sessionDialogs = {
   roleDetails: 'Vollständige Rollenanweisung',
   cloud: {
     recent: {
-      codex: 'Letzte Codex-Aufträge',
-      claude: 'Letzte Claude-Sessions',
+      codex: 'Letzte Codex-Aufträge in diesem Fenster',
+      claude: 'Letzte Claude-Sessions in diesem Fenster',
       pick: (target: string) => `Ins Eingabefeld übernehmen: ${target}`,
       copy: 'Kopieren',
       copied: 'Kopiert',
