@@ -31,22 +31,30 @@ export const previewSlot = paneId
 /** Was nicht zu lesen ist; auch für eine Canvas. */
 export const unavailableReason = v.picklist(['missing', 'outside', 'unreadable'])
 
+const textPreview = v.object({
+  kind: v.literal('text'),
+  text: v.string(),
+  truncated: v.boolean(),
+  readOnly: v.exactOptional(v.boolean()),
+  markdownMode: v.exactOptional(v.picklist(['deferred', 'large'])),
+  hash: v.string(),
+  frameUrl: v.exactOptional(v.string()),
+  tooLargeToRender: v.exactOptional(v.boolean())
+})
+const noPreview = [
+  v.object({ kind: v.literal('none'), tooLarge: v.exactOptional(v.boolean()) }),
+  v.object({ kind: v.literal('unavailable'), reason: unavailableReason, movedTo: v.exactOptional(markdownPath) })
+] as const
+
+/** Was ein Leser ohne Fenster bekommt: Nur das Fenster vergibt eine Adresse für ein Bild. */
+export const previewRead = v.variant('kind', [
+  v.omit(textPreview, ['frameUrl']),
+  v.object({ kind: v.literal('image') }),
+  ...noPreview
+])
+
 export const filePreview = schemaOf<FilePreview>()(
-  v.variant('kind', [
-    v.object({
-      kind: v.literal('text'),
-      text: v.string(),
-      truncated: v.boolean(),
-      readOnly: v.exactOptional(v.boolean()),
-      markdownMode: v.exactOptional(v.picklist(['deferred', 'large'])),
-      hash: v.string(),
-      frameUrl: v.exactOptional(v.string()),
-      tooLargeToRender: v.exactOptional(v.boolean())
-    }),
-    v.object({ kind: v.literal('image'), url: v.string() }),
-    v.object({ kind: v.literal('none'), tooLarge: v.exactOptional(v.boolean()) }),
-    v.object({ kind: v.literal('unavailable'), reason: unavailableReason, movedTo: v.exactOptional(markdownPath) })
-  ])
+  v.variant('kind', [textPreview, v.object({ kind: v.literal('image'), url: v.string() }), ...noPreview])
 )
 
 const previewUpdate = schemaOf<PreviewUpdate>()(v.object({ slot: previewSlot, path: v.string(), preview: filePreview }))

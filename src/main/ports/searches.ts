@@ -8,10 +8,14 @@ import type { TextSearchChunk } from '../../shared/text-search'
 import type { Disposable } from './disposable'
 
 export interface FileSearch {
+  /** Das Ende der Umgebung, auch wenn gerade keine Meldung ansteht. */
+  readonly ended?: AbortSignal
   start(subscriber: object, searchId: number, emit: (chunk: FileSearchChunk) => void): Disposable
 }
 
 export interface TextSearches {
+  /** Das Ende der Umgebung, auch wenn gerade keine Meldung ansteht. */
+  readonly ended?: AbortSignal
   start(
     subscriber: object,
     input: { searchId: number; query: string },

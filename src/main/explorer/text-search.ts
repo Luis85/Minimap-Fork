@@ -30,6 +30,7 @@ export function createTextSearches(parts: TextSearchParts, limits: Limits = TEXT
     return {
       for(viewer) {
         return {
+          ended: runs.ended,
           start(subscriber, { searchId, query }, emit) {
             return runs.start(subscriber, (signal) =>
               search(parts, limits, environment, viewer, query, signal, (chunk) => emit({ searchId, ...chunk }))

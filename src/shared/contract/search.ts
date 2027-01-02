@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import { event, message, none, request, schemaOf } from './define'
 import { entry, filledEntry, requestId } from './values'
 
-const fileSearchChunk = schemaOf<FileSearchChunk>()(
+export const fileSearchChunk = schemaOf<FileSearchChunk>()(
   v.object({
     searchId: v.number(),
     files: v.array(v.string()),
@@ -17,7 +17,7 @@ const fileSearchChunk = schemaOf<FileSearchChunk>()(
 
 const textRange = v.object({ start: v.number(), end: v.number() })
 
-const textSearchChunk = schemaOf<TextSearchChunk>()(
+export const textSearchChunk = schemaOf<TextSearchChunk>()(
   v.object({
     searchId: v.number(),
     matches: v.array(
@@ -35,7 +35,7 @@ const textSearchChunk = schemaOf<TextSearchChunk>()(
   })
 )
 
-const textSearchStart = v.object({
+export const textSearchStart = v.object({
   searchId: requestId,
   query: v.pipe(v.string(), v.minLength(1), v.maxLength(TEXT_SEARCH_LIMITS.queryLength))
 })

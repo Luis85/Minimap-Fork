@@ -13,7 +13,7 @@ export const MAX_CHECKED_FILES = 64
 /** Der Name der Session in „In … einfügen“; die Oberfläche kürzt ihn vorher. */
 const MAX_INSERT_TITLE = 200
 
-const listing = schemaOf<ExplorerListing>()(
+export const listing = schemaOf<ExplorerListing>()(
   v.object({
     folder: v.string(),
     revision,

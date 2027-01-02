@@ -15,6 +15,8 @@ export type FolderListing = Omit<ExplorerListing, 'revision'>
 export type PreviewRead = Exclude<FilePreview, { kind: 'image' }> | { kind: 'image' }
 
 export interface FileWatching {
+  /** Das Ende der Umgebung, auch wenn gerade keine Meldung ansteht. */
+  readonly ended?: AbortSignal
   /** Der Inhalt des Ordners, ohne seine Unterordner, und danach jede Änderung. */
   folder(folder: EntryPath, on: (listing: FolderListing) => void): Disposable
   /**
