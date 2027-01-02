@@ -21,6 +21,10 @@ export interface FileWatchHandlerParts {
 
 type Target = { caller: CallerInEnvironment; environment: AbsolutePath }
 
+function windowOf(caller: CallerInEnvironment, requested: string | undefined) {
+  return isOwner(caller) && 'window' in caller ? (caller.window ?? requested) : requested
+}
+
 /** Auch zum einmaligen Lesen gilt der erste Stand der Vorschau, einschließlich der Rücksicht auf laufendes Schreiben. */
 async function readOnce(watching: FileWatching, path: EntryPath, signal: AbortSignal) {
   let stop = (): void => {}
@@ -124,19 +128,11 @@ export function fileWatchHandlers({
     'files.show-preview': {
       async scope({ caller, input: { slot, window } }) {
         const { environment } = caller
-        const field = fieldOf(
-          environment,
-          slot,
-          isOwner(caller) && 'window' in caller ? (caller.window ?? window) : window
-        )
+        const field = fieldOf(environment, slot, windowOf(caller, window))
         return 'reason' in field ? field : { environment, pageIncluded: field.included }
       },
       async run({ caller, signal, scope: { environment }, input: { slot, window, path } }) {
-        const field = fieldOf(
-          environment,
-          slot,
-          isOwner(caller) && 'window' in caller ? (caller.window ?? window) : window
-        )
+        const field = fieldOf(environment, slot, windowOf(caller, window))
         if ('reason' in field) return field
         const target = { caller, environment }
         const follow = followInField(services, target)

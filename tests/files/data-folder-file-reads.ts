@@ -1,4 +1,5 @@
 /** Dieselbe Datei als Ziel, Suchtreffer, Indexeintrag und Vorschau (dateien/93, 97). */
+import { isRecord } from '@src/shared/util/as-object'
 import { sha1OfBytes, sha256OfText } from '@src/main/adapters/node-hash'
 import { servicesOf } from '../fakes/agent-board'
 import { fieldShowing, fileServicesOver } from '../fakes/file-reading'
@@ -17,16 +18,11 @@ const stored = {
 
 /** Bei bloßen Bestätigungen zeigt erst ein Treffer, ob der geschützte Pfad erreichbar war. */
 function evidence(operation: string, answer: unknown) {
-  if (!answer || typeof answer !== 'object' || !('value' in answer)) return answer
-  if (answer.value === true || operation === 'files.show-preview' || operation === 'files.review-notes')
+  if (!isRecord(answer) || !('value' in answer)) return answer
+  if (answer['value'] === true || operation === 'files.show-preview' || operation === 'files.review-notes')
     return SECRET_NAME
-  if (
-    operation === 'files.document-image' &&
-    answer.value &&
-    typeof answer.value === 'object' &&
-    'data' in answer.value
-  )
-    return Buffer.from(String(answer.value.data), 'base64').toString()
+  if (operation === 'files.document-image' && isRecord(answer['value']) && typeof answer['value']['data'] === 'string')
+    return Buffer.from(answer['value']['data'], 'base64').toString()
   return answer
 }
 
