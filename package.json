@@ -43,6 +43,8 @@
     "server:debug": "node scripts/server-debug/befehl.ts",
     "clickdummy:build": "node scripts/clickdummy/build.mjs",
     "diagrams:build": "node scripts/package/diagrams-bundle.mjs",
+    "pr-record:build": "node scripts/package/pr-record-bundle.mjs",
+    "pr-record:check": "node scripts/package/pr-record-bundle.mjs --pruefen",
     "kit:build": "node scripts/package/project-kit-bundle.mjs",
     "kit:check": "node scripts/package/project-kit-bundle.mjs --pruefen",
     "code-doku": "node --max-old-space-size=8192 scripts/code-doku/build.mjs",

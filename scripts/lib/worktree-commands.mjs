@@ -3,7 +3,7 @@
 // sich jeder Zweig mit einem falschen Kontext prüfen. Fortschritt geht an `ctx.log`, das Ergebnis ist `{ ok, message }`:
 // `ok: false` ist eine Ablehnung, die das Skript nach stderr schreibt und mit Exit 1 beendet.
 import { join, resolve } from 'node:path'
-import * as v from 'valibot'
+import { asObject } from '../../src/shared/util/as-object.ts'
 import { listLines, parseWorktrees, prBranch, prOf, tidyCandidates, worktreeFolder } from './worktree-plan.mjs'
 
 const USAGE = 'Aufruf: node scripts/dev/worktree.mjs add|list|merge|remove|tidy …'
@@ -32,9 +32,6 @@ const VALUED = ['--from', '--base', '--pr', '--into']
  * }} Context Was die Befehle von außen brauchen; `git` läuft ohne `cwd` in `ctx.cwd`.
  * @typedef {import('./worktree-plan.mjs').Worktree} Tree
  */
-
-const prListSchema = v.array(v.object({ number: v.number(), headRefName: v.string() }))
-const prViewSchema = v.object({ headRefName: v.string() })
 
 /** @param {string} message */
 const fail = (message) => ({ ok: /** @type {const} */ (false), message })
@@ -96,11 +93,22 @@ function linkModules(ctx, tree, main, install) {
   return done(`verlinkt auf ${source}`)
 }
 
+/**
+ * Nummer und Kopf-Branch aus einer Antwort von `gh`. Von Hand statt mit Valibot gelesen: Die Befehle laufen auch im frischen
+ * Klon, bevor Pakete installiert sind (delivery-system/07).
+ * @param {unknown} answer
+ */
+function openPr(answer) {
+  const { number, headRefName } = asObject(answer)
+  return typeof number === 'number' && typeof headRefName === 'string' ? { number, headRefName } : undefined
+}
+
 /** Offene PRs (Nummer, Kopf-Branch); ohne `gh` oder bei fremder Ausgabe eine leere Liste. @param {Context} ctx */
 export function openPrs(ctx) {
   const result = ctx.gh(['pr', 'list', '--state', 'open', '--limit', '500', '--json', 'number,headRefName'])
-  const parsed = result.ok ? v.safeParse(prListSchema, parseJson(result.out)) : undefined
-  return parsed?.success ? parsed.output : []
+  const list = result.ok ? parseJson(result.out) : undefined
+  const prs = Array.isArray(list) ? list.map(openPr) : []
+  return prs.every((pr) => pr !== undefined) ? prs : []
 }
 
 /** @param {string} text */
@@ -115,9 +123,8 @@ function parseJson(text) {
 /** Kopf-Branch eines PRs, lokal vorhanden (aus `origin` geholt, falls nötig). @param {Context} ctx @param {number} number */
 function prHead(ctx, number) {
   const view = ctx.gh(['pr', 'view', String(number), '--json', 'headRefName'])
-  const parsed = view.ok ? v.safeParse(prViewSchema, parseJson(view.out)) : undefined
-  if (!parsed?.success) return fail(`PR #${number} nicht gefunden: ${view.err}`)
-  const head = parsed.output.headRefName
+  const head = view.ok ? asObject(parseJson(view.out)).headRefName : undefined
+  if (typeof head !== 'string') return fail(`PR #${number} nicht gefunden: ${view.err}`)
   if (!branchExists(ctx, head)) {
     const fetched = ctx.git(['fetch', 'origin', `pull/${number}/head:${head}`])
     if (!fetched.ok) return fail(fetched.err)

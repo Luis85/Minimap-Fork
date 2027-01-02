@@ -26,6 +26,7 @@
     "tests/lint/typbasiert-proben/**",
     "packages/extension-api/types/**",
     "fixtures/erweiterungen/entfernen-probe/**",
+    ".claude/skills/claim-pr/pr-record.mjs",
     ".claude/skills/explain-system/diagrams.mjs"
   ],
   "rules": {

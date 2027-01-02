@@ -1,5 +1,5 @@
 ---
-version: "1.5"
+version: "1.6"
 ---
 
 # Delivery System
@@ -38,6 +38,12 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
 ## Verlauf
+
+### 1.6 · noch nicht im Einsatz
+
+- **Gleich nach dem Klonen:** Die Skills für Pull Requests legen Akten an, ändern sie und gleichen sie ab, ohne dass vorher Pakete installiert sind. Auch die Befehle für Worktrees starten dort. Zum Bauen braucht ein Projekt seine Pakete weiterhin.
+
+**Umstieg:** Nichts zu tun, der Aufruf bleibt gleich.
 
 ### 1.5 · noch nicht im Einsatz
 

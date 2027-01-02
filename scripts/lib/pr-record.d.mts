@@ -58,7 +58,7 @@ export interface UpdateOptions {
   contributor?: string
   worktree?: string
   stage?: string
-  features?: string[]
+  features?: string[] | undefined
   block?: string
   reason?: string
   unblock?: string
@@ -84,7 +84,7 @@ export declare function newMeta(input: {
   assignee?: string | null
   worktree?: string | null
   stage?: string
-  features?: string[]
+  features?: string[] | undefined
   now: string
   seed?: string
 }): PrMeta

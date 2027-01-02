@@ -1,6 +1,7 @@
 // Befehle von `npm run worktree:*` mit falschem Kontext: welche git-, gh- und Dateiaufrufe sie machen, was sie melden
 // und wann sie ablehnen, ohne weiterzumachen.
 import { join, resolve } from 'node:path'
+import { rolldown } from 'rolldown'
 import { describe, expect, it } from 'vitest'
 import { openPrs, runWorktree, type Run, type WorktreeContext } from '../../../scripts/lib/worktree-commands.mjs'
 
@@ -383,4 +384,20 @@ describe('tidy', () => {
     orphan.run('tidy')
     expect(orphan.logs).toEqual([`verwaist ${wt('weg')}`])
   })
+})
+
+it('braucht keine installierten Pakete, damit die Befehle im frischen Klon laufen (delivery-system/07)', async () => {
+  const bundle = await rolldown({
+    input: 'scripts/dev/worktree.mjs',
+    platform: 'node',
+    external: (id) => !/^(\.|\/|[a-z]:[\\/])/i.test(id)
+  })
+  try {
+    const { output } = await bundle.generate({ format: 'esm', codeSplitting: false })
+    const [{ imports }] = output
+    expect(imports.length).toBeGreaterThan(0)
+    expect(imports.filter((name) => !name.startsWith('node:'))).toEqual([])
+  } finally {
+    await bundle.close()
+  }
 })

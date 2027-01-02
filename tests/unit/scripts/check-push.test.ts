@@ -19,6 +19,7 @@ describe('checkPushLanes', () => {
       'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien, App-Rahmen)',
       'npm run format:check',
       'npm run kit:check',
+      'npm run pr-record:check',
       'oxlint'
     ])
   })
@@ -41,6 +42,7 @@ describe('checkPushLanes', () => {
       'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien, App-Rahmen)',
       'npm run format:check',
       'npm run kit:check',
+      'npm run pr-record:check',
       'oxlint',
       'npm run quality:static'
     ])
