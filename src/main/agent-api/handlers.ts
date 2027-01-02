@@ -47,6 +47,8 @@ import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
+import { fileReadHandlers, type FileReadHandlerParts } from './files/read-handlers'
+import { fileWatchHandlers, type FileWatchHandlerParts } from './files/watch-handlers'
 import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
 import { ownChatHandlers, type OwnChatHandlerParts } from './own-chat/handlers'
@@ -87,6 +89,8 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   BoardDecisionHandlerParts &
   BoardFeatureHandlerParts &
   BoardSettingsHandlerParts &
+  FileReadHandlerParts &
+  FileWatchHandlerParts &
   EventHandlerParts &
   ProjectKitHandlerParts &
   BoardWatchHandlerParts &
@@ -171,6 +175,8 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...assignAgentHandler(),
       ...checkDeviceHandlers(parts),
       ...accessRequestDeviceHandlers(parts),
+      ...fileReadHandlers(parts),
+      ...fileWatchHandlers(parts),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
-import { agentView } from '../ports/data-folder'
+import { projectFileView } from '../ports/data-folder'
 import type { EditorProfile } from '../ports/editor-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileReading } from '../ports/file-reading'
@@ -27,7 +27,7 @@ interface ReadingParts {
 export function createFileReading(parts: ReadingParts): FileReading {
   const platform = pathPlatformFor(parts.host)
   return (root, caller) => {
-    const files = agentView(parts.files, caller)
+    const files = projectFileView(parts.files, caller)
     const owner = isOwner(caller)
     const rule = owner ? undefined : parts.files.dataFolder
     return {

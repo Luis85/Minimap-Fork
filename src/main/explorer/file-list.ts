@@ -1,10 +1,10 @@
 /**
- * Alle Dateien einer Umgebung für die Suche nach Dateinamen, ohne Ausnahmen,
- * also auch in `.git` und `node_modules`. Gelesen werden nur Namen.
+ * Alle Dateien einer Umgebung für die Suche nach Dateinamen. Nur der Besitzer sieht auch `.git`.
+ * Gelesen werden nur Namen.
  */
 import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
-import { agentView, type PathCaller } from '../ports/data-folder'
+import { projectFileView, type PathCaller } from '../ports/data-folder'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { MAX_SEARCH_FILES, type FileListChunk } from '../../shared/explorer'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
@@ -66,8 +66,8 @@ async function contentsOf(
 
 /** Ein Verweis kann einen ansonsten verborgenen Namen verraten. */
 function reader(files: EnvironmentFiles, environmentPath: AbsolutePath, signal?: AbortSignal, viewer?: PathCaller) {
-  const seen = viewer ? agentView(files, viewer) : files
-  const rule = files.dataFolder
+  const seen = viewer ? projectFileView(files, viewer) : files
+  const rule = seen.dataFolder
   const hiddenLink =
     viewer && !isOwner(viewer) && rule
       ? (entry: EntryPath) => rule.closed(join(environmentPath, entry), viewer)

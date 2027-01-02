@@ -13,7 +13,7 @@ import { follow } from '../../shared/util/follow'
 import { timeOperation } from '../../shared/util/timing'
 import { resolveFolder } from '../environment'
 import { createStateSource } from '../page/state-source'
-import { agentView } from '../ports/data-folder'
+import { projectFileView } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
@@ -250,7 +250,7 @@ export const createFileWatchings =
 
     return {
       for(caller) {
-        const seen: Reader = { files: agentView(parts.files, caller), log: parts.log, caller }
+        const seen: Reader = { files: projectFileView(parts.files, caller), log: parts.log, caller }
         return {
           ended: lifetime.signal,
           folder(folder, on) {

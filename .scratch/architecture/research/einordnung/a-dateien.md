@@ -70,29 +70,29 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben). **Antwo
 
 | Kennung | Zweck | Einordnung | Stufe | Antwortform | Umgebung | Bemerkung | Gruppe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `explorer.linkTarget` | Löst einen Pfad zu Datei oder Ordner auf | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | D1 |
-| `explorer.showFolders` | Beobachtet den Inhalt der gezeigten Ordner | lesend | `see` | Strom (heute `explorer.listing`) | vom Fenster, dazu Zustand je Fenster | Antwortet nur als Ereignis. Die Eingabe ist die ganze Menge der aufgeklappten Ordner des Fensters; die Operation nimmt einen Ordner je Strom. (Nachricht, mit `reads`) | D2 |
+| `explorer.linkTarget` | Löst einen Pfad zu Datei oder Ordner auf | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.link-target`.  (Anfrage, mit `reads`) | D1 |
+| `explorer.showFolders` | Beobachtet den Inhalt der gezeigten Ordner | lesend | `see` | Strom (heute `explorer.listing`) | Umgebung des Aufrufers | `files.watch-folder`. Ein Ordner je Strom.| D2 |
 | `explorer.showMenu` | Zeigt das Rechtsklick-Menü einer Datei oder eines Ordners | fensterprivat | – | – | nur Fenster | Menü. Die Wahl kommt über 13 Ereignisse `…Chosen` zurück; auch sie bleiben fensterprivat. (Nachricht, mit `reads`) | – |
-| `explorer.existingFiles` | Prüft, welche Einträge Dateien der Umgebung sind | lesend | `see` | Ergebnis | vom Fenster | Für Dateipfade in der Ausgabe eines Terminals. (Anfrage, mit `reads`) | D1 |
+| `explorer.existingFiles` | Prüft, welche Einträge Dateien der Umgebung sind | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.existing-files`. Für Dateipfade in der Ausgabe eines Terminals. (Anfrage, mit `reads`) | D1 |
 | `explorer.delete` | Löscht Einträge, in den Papierkorb oder endgültig | schreibend | `control` | Ergebnis | vom Fenster | Fragt nicht nach; gefragt hat die Oberfläche. Ohne `permanent` in den Papierkorb des Systems. (Anfrage, ohne `reads`) | D3 |
 
 ### `preview` (Kern)
 
 | Kennung | Zweck | Einordnung | Stufe | Antwortform | Umgebung | Bemerkung | Gruppe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `preview.reviewSource` | Liest den Text einer gemerkten Fassung eines Dokuments | lesend | `see` | Ergebnis | vom Fenster | Für die Prüfung eines Markdown-Dokuments. (Anfrage, mit `reads`) | D1 |
-| `preview.reviewCurrent` | Prüft, ob eine gemerkte Fassung noch gilt | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | D1 |
-| `preview.markdownCurrent` | Prüft, ob eine Datei noch den erwarteten Stand hat | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | D1 |
+| `preview.reviewSource` | Liest den Text einer gemerkten Fassung eines Dokuments | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.review-source`. Für die Prüfung eines Markdown-Dokuments. (Anfrage, mit `reads`) | D1 |
+| `preview.reviewCurrent` | Prüft, ob eine gemerkte Fassung noch gilt | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.review-current`.  (Anfrage, mit `reads`) | D1 |
+| `preview.markdownCurrent` | Prüft, ob eine Datei noch den erwarteten Stand hat | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.markdown-current`.  (Anfrage, mit `reads`) | D1 |
 | `preview.exportDiagram` | Schreibt ein Diagramm als SVG oder PNG in die Umgebung | schreibend | `control` | Ergebnis | vom Fenster | Die Zeichnung rechnet die Oberfläche; die Eingabe trägt ihre Teile oder Bytes. (Anfrage, ohne `reads`) | D3 |
-| `preview.externalImage` | Lädt ein Bild von einem freigegebenen fremden Host | lesend | `see` | Ergebnis | vom Fenster | Greift ins Netz. `once: true` ist eine einmalige Freigabe des Hosts durch den Nutzer; im Katalog nur vom `owner` annehmen, sonst gelten allein die gespeicherten Regeln (`markdownImageAccess`). Antwort mit Bytes. (Anfrage, mit `reads`) | D1 |
+| `preview.externalImage` | Lädt ein Bild von einem freigegebenen fremden Host | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.external-image`. Greift ins Netz. `once: true` ist eine einmalige Freigabe des Hosts durch den Nutzer; im Katalog nur vom `owner` annehmen, sonst gelten allein die gespeicherten Regeln (`markdownImageAccess`). Antwort mit Bytes. (Anfrage, mit `reads`) | D1 |
 | `preview.markdownHistory` | Listet, öffnet, benennt, stellt lokale Fassungen wieder her | schreibend | `control` | Ergebnis | vom Fenster | Gemischt nach `action`: `list` und `open` lesen, `checkpoint`, `name`, `restore`, `remove` schreiben ins Profil. Teilen empfohlen: Lesen `see`, Rest `control`. (Anfrage, ohne `reads`) | D3 |
 | `preview.saveDocumentImage` | Speichert ein eingefügtes Bild neben dem Dokument | schreibend | `control` | Ergebnis | vom Fenster | Eingabe mit Bytes. (Anfrage, ohne `reads`) | D3 |
 | `preview.readMarkdownDraft` | Liest den ungespeicherten Entwurf eines Markdown-Dokuments | offen | offen | Ergebnis | vom Fenster | Frage O2. Aus dem Profil, je Ordner und Datei. (Anfrage, mit `reads`) | D4 |
 | `preview.writeMarkdownDraft` | Schreibt oder verwirft diesen Entwurf | offen | offen | Ergebnis | vom Fenster | Frage O2. (Anfrage, ohne `reads`) | D4 |
-| `preview.documentImage` | Liest ein Bild der Umgebung als Bytes | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | D1 |
-| `preview.reviewNotes` | Liest die Prüfnotizen zu einem Dokument | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | D1 |
+| `preview.documentImage` | Liest ein Bild der Umgebung als Bytes | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.document-image`.  (Anfrage, mit `reads`) | D1 |
+| `preview.reviewNotes` | Liest die Prüfnotizen zu einem Dokument | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.review-notes`.  (Anfrage, mit `reads`) | D1 |
 | `preview.saveReviewNote` | Speichert eine Prüfnotiz zu einem Dokument | schreibend | `control` | Ergebnis | vom Fenster | Die Route schreibt den Autor fest als `user`; im Katalog kommt er vom Aufrufer. (Anfrage, ohne `reads`) | D3 |
-| `preview.show` | Zeigt eine Datei in der Vorschau eines Feldes | navigate | `control` (Vorschlag) | Strom (heute `preview.update`) | vom Fenster, dazu Zustand je Fenster | Nimmt `slot`; ohne `path` endet die Vorschau. Antwortet nur als Ereignis. Heute der einzige Weg, den Inhalt einer Datei zu lesen: Dazu gehört eine lesende Operation, siehe „Weitere Punkte“. (Nachricht, mit `reads`) | D4 |
+| `preview.show` | Zeigt die Vorschau eines Feldes | navigate | `view` | Ergebnis | Fenster der Umgebung | `files.show-preview` (E121). Ohne Fenster `no-window`. Nur das Fenster selbst belegt das Feld neu. Für den Inhalt nach Pfad gibt es `files.read` und `files.watch` ab `see` (E126). | D2 |
 | `preview.openFile` | Öffnet eine Datei im Standardprogramm des Systems | offen | offen | Ergebnis | vom Fenster, dazu Zustand je Fenster | Frage O1. Vor einem Programm fragt ein nativer Dialog (ausführen, im Ordner zeigen, abbrechen). (Anfrage, mit `reads`) | D4 |
 | `preview.save` | Schreibt den Text einer Datei der Umgebung | schreibend | `control` | Ergebnis | vom Fenster | Nur über den geladenen Stand (`expectedHash`), sonst mit `overwrite`. Markdown bekommt dabei eine lokale Fassung in der Historie. (Anfrage, ohne `reads`) | D3 |
 
@@ -100,19 +100,19 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben). **Antwo
 
 | Kennung | Zweck | Einordnung | Stufe | Antwortform | Umgebung | Bemerkung | Gruppe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `search.linkExcerpt` | Liest einen Ausschnitt einer Datei oder eines Ordners | lesend | `see` | Ergebnis | vom Fenster | Für die Vorschau eines Links: Zeilen, Abschnitt oder Namen im Ordner. (Anfrage, mit `reads`) | D1 |
-| `search.markdownLinks` | Listet ein- und ausgehende Links eines Dokuments | lesend | `see` | Ergebnis | vom Fenster, dazu Zustand je Fenster | Nutzt den Index der Markdown-Dateien je Fenster. (Anfrage, mit `reads`) | D1 |
-| `search.markdownSuggestions` | Liefert Dokumente, Überschriften und Dateien für Vorschläge | lesend | `see` | Ergebnis | vom Fenster, dazu Zustand je Fenster | Nutzt denselben Index. (Anfrage, mit `reads`) | D1 |
+| `search.linkExcerpt` | Liest einen Ausschnitt einer Datei oder eines Ordners | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.link-excerpt`. Für die Vorschau eines Links: Zeilen, Abschnitt oder Namen im Ordner. (Anfrage, mit `reads`) | D1 |
+| `search.markdownLinks` | Listet ein- und ausgehende Links eines Dokuments | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.markdown-links`. Index je Umgebung, Kontext nur für den Besitzer.| D1 |
+| `search.markdownSuggestions` | Liefert Dokumente, Überschriften und Dateien für Vorschläge | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.markdown-suggestions`. Index je Umgebung.| D1 |
 | `search.markdownPaths` | Liefert die Pfade aller Markdown-Dokumente | entfällt | – | – | vom Fenster | Tot: Außer Vertrag und Route nennt keine Datei unter `src`, `tests`, `packages`, `scripts` oder `docs` `markdownPaths` oder `markdown-paths`. Die Liste steckt in `markdownSuggestions`. (Anfrage, mit `reads`) | – |
-| `search.start` | Listet alle Dateien der Umgebung in Stücken | lesend | `see` | Strom (heute `search.files`) | vom Fenster, dazu Zustand je Fenster | Antwortet nur als Ereignis. Je Fenster eine Liste; eine neue beendet die vorige. (Nachricht, mit `reads`) | D2 |
+| `search.start` | Listet alle Dateien der Umgebung in Stücken | lesend | `see` | Strom (heute `search.files`) | Umgebung des Aufrufers | `files.search`. Abmelden beendet den Lauf.| D2 |
 | `search.stop` | Beendet das Listen der Dateien | Strom-Ende | – | – | nur Fenster | Wird das Abmelden vom Strom von `search.start`. (Nachricht, mit `reads`) | – |
-| `search.textStart` | Durchsucht die Inhalte der Dateien | lesend | `see` | Strom (heute `search.text`) | vom Fenster, dazu Zustand je Fenster | Antwortet nur als Ereignis. Je Fenster eine Suche; eine neue beendet die vorige. (Nachricht, mit `reads`) | D2 |
+| `search.textStart` | Durchsucht die Inhalte der Dateien | lesend | `see` | Strom (heute `search.text`) | Umgebung des Aufrufers | `files.search-text`. Abmelden beendet den Lauf.| D2 |
 | `search.textStop` | Beendet die Textsuche | Strom-Ende | – | – | nur Fenster | Wird das Abmelden vom Strom von `search.textStart`. (Nachricht, mit `reads`) | – |
 
 
 ## Nachtrag: Ausgang der offenen Zeilen
 
-Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+Stand: 24. Dezember 2026. Die Zeilen D1 und D2 sind nach der Dienstprüfung für dateien/93 und 97 aktualisiert. Die Zusammenfassung dokumentiert die Ersterhebung. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
 
 Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132.
 

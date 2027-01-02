@@ -3,6 +3,8 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { readingOver } from '../fakes/file-reading'
+import { fileRows } from './data-folder-file-reads'
 import { deviceRows, deviceAnswer, probeDevices, deviceParts } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
@@ -102,6 +104,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     operations: KERNEL_OPERATIONS,
     devices: probeDevices,
     handlers: agentApiHandlers({
+      fileReading: readingOver(files),
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
       files,
@@ -322,6 +325,8 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   ...boardRows((world, more) => gateOver(world, more)),
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
+  ...fileRows((world, more) => gateOver(world, more)),
+  'files.external-image': none({ address: 'https://example.org/a.png', once: false }),
   ...{ 'core.status': none(), 'plugins.list': none() },
   ...{ 'core.start-recording': none(), 'core.stop-recording': none(), 'core.recording': none() },
   'catalog.list': none(),
@@ -354,6 +359,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
 export const ANSWERED = [
+  'approval',
   'gone',
   'not-found',
   'missing',

@@ -5,7 +5,7 @@ import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import type { FileSearchChunk } from '../../../shared/explorer'
 import type { TextSearchChunk } from '../../../shared/text-search'
 import { untilAborted } from '../../../shared/util/until-aborted'
-import { agentView } from '../../ports/data-folder'
+import { projectFileView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EnvironmentServices, KernelServices } from '../../ports/environment-services'
 import type { FileWatching, FolderListing, PreviewRead } from '../../ports/file-watching'
@@ -66,7 +66,7 @@ export function fileWatchHandlers({
     const probe =
       caller.kind === 'owner'
         ? await files.stat(environment, path)
-        : await agentView(files, caller).readBytes(environment, path, 0, { mode: 'start' })
+        : await projectFileView(files, caller).readBytes(environment, path, 0, { mode: 'start' })
     if (!('reason' in probe)) return
     if (probe.reason === 'outside') return { reason: 'outside-scope' } as const
     if (probe.reason === 'credential-file') return { reason: probe.reason } as const
@@ -96,7 +96,7 @@ export function fileWatchHandlers({
     'files.watch-folder': {
       scope: callerScope,
       async open({ caller, signal, scope: { environment }, input: { folder } }) {
-        const found = await agentView(files, caller).stat(environment, folder)
+        const found = await projectFileView(files, caller).stat(environment, folder)
         if ('reason' in found && found.reason === 'outside') return { reason: 'outside-scope' }
         const watching = services.until(signal, 'fileWatching', { caller, environment })
         return 'reason' in watching

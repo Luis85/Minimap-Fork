@@ -30,6 +30,8 @@ import {
 import { NATIVE_PREFLIGHT_OPERATIONS } from './operations/native-preflight'
 import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
+import { fileReads } from './operations/read-files'
+import { fileWatches } from './operations/watch-files'
 import { pluginsList } from './operations/plugins'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
@@ -404,6 +406,8 @@ export const KERNEL_OPERATIONS = [
   projectKitPreview,
   projectKitWrite,
   projectKitRemove,
+  ...fileReads,
+  ...fileWatches,
   pluginsList,
   sessionsList,
   sessionsGet,

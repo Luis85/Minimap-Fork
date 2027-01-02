@@ -15,7 +15,7 @@ import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { eventFeed } from '../event-feed'
 import { composeEnvironmentServices } from '../environment-service-parts'
-import type { PreviewWatch } from '../../explorer'
+import { createFileReading, type PreviewWatch } from '../../explorer'
 import type { AssistantRuntime } from '../../workflows'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
@@ -208,6 +208,14 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
+      previewFields,
+      fileReading: createFileReading({
+        files,
+        host: platform.id,
+        editor: profile.editor,
+        imageNetwork: parts.imageNetwork,
+        rules: (root) => settings.applied('markdownImageAccess')[root] ?? {}
+      }),
       ticketCopies: createTicketCopyViews(previewFields),
       projectChecks: () => core.capabilities.get('project-checks'),
       pullTickets: () => core.capabilities.get('pull-request-tickets'),

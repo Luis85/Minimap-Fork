@@ -162,7 +162,7 @@ export const createMarkdownIndexes =
       if (signal.aborted) return { snapshot: empty }
       const snapshot = await read()
       if (signal.aborted) return { snapshot: empty }
-      const { dataFolder } = files
+      const dataFolder = files.dataFolder?.explorer ?? files.dataFolder
       if (!dataFolder || isOwner(caller)) return { snapshot }
       // Der Scan folgt keinen Verweisen. Linkziele können dagegen selbst Verweise sein.
       const [closed, named] = await Promise.all([
