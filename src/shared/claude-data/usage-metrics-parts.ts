@@ -123,9 +123,9 @@ function recordResult(
   const { tool_use_id: id, is_error: error } = result
   if (metrics.analysis?.settled[id]) return
   const call = metrics.pending[id]
+  // Ein Ergebnis ohne `is_error` zählt den Pfad (kosten/12), der Erfolg bleibt aber offen (kosten/26).
   if (error === true) addCount(metrics.failedTools, call?.name ?? UNKNOWN)
-  else if (error === false && call?.path && !metrics.changedPaths.includes(call.path))
-    metrics.changedPaths.push(call.path)
+  else if (call?.path && !metrics.changedPaths.includes(call.path)) metrics.changedPaths.push(call.path)
   if (!call) return
   delete metrics.pending[id]
   if (!metrics.analysis) return

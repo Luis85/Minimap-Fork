@@ -72,6 +72,16 @@ describe('Geänderte Dateien je Datei', () => {
     expect(metrics.changedPaths).toEqual(['/work/demo/src/a.ts', '/work/demo/n.ipynb'])
   })
 
+  it('zählt ohne Fehlerangabe den geänderten Pfad, lässt den Werkzeugstatus aber offen', () => {
+    const usage = read('editUse')
+    const result = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_m1' }] } }
+    takeUsageLines(usage, JSON.stringify(result), { seen: new Map(), file: 'a', dayOf: dayReader('UTC') })
+    expect(usage.metrics.changedPaths).toEqual(['/work/demo/src/a.ts'])
+    expect(Object.values(usage.metrics.analysis!.stats)).toMatchObject([
+      { name: 'Edit', calls: 1, succeeded: 0, failed: 0 }
+    ])
+  })
+
   it('wartet beim stückweisen Lesen auf das Ergebnis', () => {
     const usage = read('editUse')
     expect(usage.metrics.changedPaths).toEqual([])
