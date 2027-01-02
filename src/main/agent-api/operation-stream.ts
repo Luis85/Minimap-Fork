@@ -52,7 +52,7 @@ export interface StreamSource<State = unknown, Change = unknown> {
   /** Der Stand jetzt. Er enthält jede Änderung, die vor diesem Aufruf gemeldet wurde. */
   snapshot(): Snapshot<State> | Promise<Snapshot<State>>
   /** Der Leser fragt nach dem nächsten Element. Quellen mit eigener Flusssteuerung dürfen wieder liefern. */
-  resume?(): void
+  allowNext?(): void
   /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
   subscribe(
     listener: (change: Numbered<Change> & { prepare?: () => Promise<Change> }) => void,
@@ -273,7 +273,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
       }
       if (element) {
         yield element
-        if (!state.end) source.resume?.()
+        if (!state.end) source.allowNext?.()
       }
     }
   }

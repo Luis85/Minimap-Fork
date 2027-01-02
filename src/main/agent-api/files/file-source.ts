@@ -47,13 +47,13 @@ export function searchSource<T extends { done: boolean; truncated: boolean }>(
   let report: ((change: { seq: number; value: T }) => void) | undefined
   let end: ((how: 'finished') => void) | undefined
 
-  function resume() {
+  function allowNext() {
     next?.()
     next = undefined
   }
 
   return {
-    resume,
+    allowNext,
     snapshot() {
       if (latest) {
         missed = true
@@ -77,7 +77,7 @@ export function searchSource<T extends { done: boolean; truncated: boolean }>(
       return {
         dispose() {
           run?.dispose()
-          resume()
+          allowNext()
         }
       }
     },
