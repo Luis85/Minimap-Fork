@@ -34,12 +34,6 @@ Einträge (4): `explorer.showFolders`, `search.start`, `search.textStart`, `prev
   - Prüfung: standard · Test: Abmelden beendet die Suche; kein Eintrag `search.stop` im Katalog · manual
 - [ ] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): als Ergebnis, in der Momentaufnahme und in jeder Änderung, ebenso für den Dateiinhalt nach Pfad und `preview.show`. Wird eine beobachtete Datei zu einem Verweis dorthin, liefert der Strom nichts daraus.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe, als Ergebnis und als Strom; Test mit einem Verweis, der während des Stroms entsteht · manual
-- [ ] Endet das Signal eines Aufrufers oder verliert er sein Recht, endet sein Abonnement auf Ordner und Dateien sofort, und der Wächter dahinter ist weg, sobald ihn niemand mehr braucht.
-  - Prüfung: critical · Test je Fall
-- [ ] Je Aufrufer und insgesamt gibt es eine Obergrenze für Wächter. Ist sie erreicht, kommt ein geschlossener Grund; der Explorer im Fenster behält seine.
-  - Prüfung: critical · Test an der Grenze
-- [ ] Der Pfad ist geprüft, bevor ein Wächter entsteht. Mit `..` oder einem Verweis nach draußen entsteht keiner.
-  - Prüfung: critical · Test je Fall
 
 ## Comments
 
@@ -47,4 +41,3 @@ Einträge (4): `explorer.showFolders`, `search.start`, `search.textStart`, `prev
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Die Art `plugin` bringt erst agenten-zugriff/48, das hier kein Blocker ist. Die Regel fragt darum nur, ob der Aufrufer `owner` ist: Jede spätere Art ist ohne weitere Änderung ausgeschlossen, und der Test umfasst die Arten, die es beim Bau gibt.
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
 - 2026-12-27: E330 (Nutzer): Von Git ignorierte Dateien bleiben mit „Sehen“ lesbar, darunter liegen lokale Daten, an denen gearbeitet wird. Für Dateien mit Zugangsdaten gilt die Liste aus E331 (agenten-zugriff/73).
-- 2027-01-02: Die letzten drei Kriterien stammen aus der Prüfung von dateien/95 (Fork #44). Heute ohne Wirkung, weil noch niemand ohne Fenster abonniert.

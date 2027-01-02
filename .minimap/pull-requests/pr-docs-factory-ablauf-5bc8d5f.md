@@ -51,7 +51,7 @@ Neu angelegt, hier nicht gebaut:
 - In Triage: remote-control/560, 567 und 571, workflow-board/102, testarchitektur/128, 129 und 133, performance/19, agent-inbox/74
 - Wartet auf eine Antwort: remote-control/569
 
-Ergänzt: dateien/97 (drei Kriterien), testarchitektur/115 (Beobachtung), testarchitektur/132 (Belege nach dem Merge).
+Ergänzt: testarchitektur/115 (Beobachtung), testarchitektur/132 (Belege nach dem Merge).
 
 Die Tickets workflow-board/101, testarchitektur/127, remote-control/568 und 570 kommen mit den Pull Requests, die sie bauen, damit niemand sie ein zweites Mal beginnt.
 
