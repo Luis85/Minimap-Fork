@@ -250,6 +250,13 @@ describe('Review und Weiterarbeit am Arbeitsstand', () => {
     await send()
     expect(submit.mock.calls[1]?.[1].review?.diff).toBe(inspection.diff)
     const draft = drafts.get('review:' + foreign.id)
+    Object.assign(draft, { unclearPrompt: ' Prüfen ', error: 'dispatchUnclear' })
+    await send()
+    expect(wrapper.get('[role=alert]').text()).toContain('Versand unklar')
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('textarea').setValue('Noch einmal prüfen')
+    expect(wrapper.find('[role=alert]').exists()).toBe(false)
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
     draft.busy = true
     await send()
     draft.busy = false
