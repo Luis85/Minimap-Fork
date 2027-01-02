@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Folgt auf Fork #59 (große Entwürfe in drei Teilen).
 
