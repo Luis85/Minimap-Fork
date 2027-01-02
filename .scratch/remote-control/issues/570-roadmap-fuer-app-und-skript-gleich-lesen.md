@@ -19,6 +19,13 @@ Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Fo
 - Merges und offene Pull Requests sind eine Zugabe: Ohne GitHub oder ohne Git zählen die Tickets, und die Antwort sagt, was fehlt.
 - Der Hauptprozess liest das Board über den vorhandenen Weg, nicht ein zweites Mal.
 
+## Ablage (Solution Architekt, 2. Januar 2027)
+
+- Format und reine Auswertung in `src/shared/roadmap/` mit `parser.ts` und `progress.ts`, gemeinsam für Skript und App.
+- Operation `roadmap.read`, Stufe „Sehen“, in der Umgebung des Aufrufers, ohne Schreibwirkung.
+- Der Handler im Hauptprozess nutzt die vorhandene Sicht auf das Board und den Datei-Port. Git und GitHub sind optional; eine zweite Inventur der Tickets gibt es nicht.
+- Der Umfang eines Release geht der Zählung der Bereiche vor. Zahlen kommen mit ihrer Herkunft und den fehlenden Quellen.
+
 ## Abnahmekriterien
 
 - [ ] Format und Auswertung liegen als reine Funktionen in `src/shared`; das Skript nutzt sie, und seine Ausgabe (`--json` und Text) ist für dieses Repository vorher und nachher gleich.
