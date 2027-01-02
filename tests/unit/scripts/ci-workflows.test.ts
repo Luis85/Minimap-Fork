@@ -59,9 +59,9 @@ describe('Electron-E2E in CI (infrastructure/19)', () => {
       })
   })
 
-  it('führt die Fake-Stufe in drei Teilen und die weiteren Stufen einmal aus, im Entwurf die Teile der Auswahl', () => {
+  it('führt die Fake-Stufe unter Linux in drei, sonst in vier Teilen und die weiteren Stufen einmal aus, im Entwurf die Teile der Auswahl', () => {
     expect(runs(platform).filter(([, run]) => run.startsWith('node tests/e2e/run.mjs'))).toEqual([
-      ['electron', 'node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/3"'],
+      ['electron', 'node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/$TEILE"'],
       ['electron', 'node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard="$TEIL/$TEILE"'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=real'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=sprache'],
@@ -71,12 +71,19 @@ describe('Electron-E2E in CI (infrastructure/19)', () => {
     const steps = platform['electron']?.steps.filter(({ run }) => run?.startsWith('node tests/e2e/run.mjs')) ?? []
     for (const step of steps) {
       expect(step.run).not.toContain('${{')
-      expect(step).toMatchObject({ shell: 'bash', env: { TEIL: '${{ matrix.shard }}' } })
+      expect(step).toMatchObject({
+        shell: 'bash',
+        env: { TEIL: '${{ matrix.shard }}', TEILE: '${{ strategy.job-total }}' }
+      })
     }
-    // Ohne Auswahl (`alle`) ist die Ausgabe leer: dann wie bisher drei Teile. Nachts ohne fail-fast (testarchitektur/86).
+    // Ohne Auswahl (`alle`) ist die Ausgabe leer: dann je System drei oder vier Teile (testarchitektur/127). Nachts ohne
+    // fail-fast (testarchitektur/86).
     expect(platform['electron']?.strategy).toEqual({
       'fail-fast': "${{ github.event_name != 'schedule' }}",
-      matrix: { shard: "${{ fromJSON(needs.build.outputs.teile || '[1, 2, 3]') }}" }
+      matrix: {
+        shard:
+          "${{ fromJSON(needs.build.outputs.teile || (inputs.platform == 'linux' && '[1, 2, 3]' || '[1, 2, 3, 4]')) }}"
+      }
     })
   })
 

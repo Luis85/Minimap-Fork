@@ -1,6 +1,6 @@
 // Teile der ersten Stufe in der CI: `run.mjs --shard=<i>/<n>` teilt nach tests/e2e/timings.json (infrastructure/21).
 import { describe, expect, it } from 'vitest'
-import { SHIFT_LIMIT, timedShard, timingShift } from '../../../scripts/lib/e2e-plan.mjs'
+import { SHIFT_LIMIT, largestShift, timedShard, timingShift } from '../../../scripts/lib/e2e-plan.mjs'
 
 const specs = ['a.e2e.mjs', 'b.e2e.mjs', 'c.e2e.mjs', 'd.e2e.mjs', 'e.e2e.mjs']
 const timings = { 'a.e2e.mjs': 10, 'b.e2e.mjs': 10, 'c.e2e.mjs': 30, 'd.e2e.mjs': 5, 'e.e2e.mjs': 5 }
@@ -60,5 +60,23 @@ describe('timingShift', () => {
   it('verschiebt nichts ohne Messung, schlägt aber die ersten Zeiten vor', () => {
     expect(timingShift(specs, {}, {}, 3)).toEqual({ before: [], after: [], shift: 0 })
     expect(timingShift(specs, {}, timings, 3).shift).toBe(1)
+  })
+})
+
+describe('largestShift', () => {
+  it('meldet die Teilung, die sich am stärksten verschiebt: vier Teile rutschen, obwohl drei bleiben (testarchitektur/127)', () => {
+    const next = { ...timings, 'd.e2e.mjs': 20, 'e.e2e.mjs': 20 }
+    expect(timingShift(specs, timings, next, 3).shift).toBe(0)
+    const found = largestShift(specs, timings, next, [3, 4])
+    expect(found.before).toEqual([10, 10, 30, 40])
+    expect(Math.max(...found.after)).toBe(30)
+    expect(found.shift).toBeGreaterThan(SHIFT_LIMIT)
+  })
+
+  it('bleibt bei drei Teilen, wenn vier sich weniger verschieben', () => {
+    const next = { ...timings, 'c.e2e.mjs': 10, 'e.e2e.mjs': 22 }
+    expect(largestShift(specs, timings, next, [3, 4])).toEqual(
+      [3, 4].map((parts) => timingShift(specs, timings, next, parts)).sort((a, b) => b.shift - a.shift)[0]
+    )
   })
 })

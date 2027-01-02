@@ -116,7 +116,7 @@ jobs:
   # trotzdem auf sie. Die Eingaben der E2E-Stränge gleichen denen in electron-e2e.yml (ein Test vergleicht sie), ohne
   # README-Screenshots; den Rauchtest im Browser (dev:web, kein Paket) fahren nur die nächtlichen Läufe.
   # macOS ohne E2E-Strang (Entscheidung 29): Das Konto hat fünf macOS-Runner für alle Branches, der Strang allein braucht
-  # sechs Jobs. Vor einer Beta prüfen „Plattform (macos)“ und der Paket-Job das System; die macOS-E2E laufen nachts.
+  # sieben Jobs. Vor einer Beta prüfen „Plattform (macos)“ und der Paket-Job das System; die macOS-E2E laufen nachts.
   # Systemübergreifend, Voraussetzung aller drei Pakete.
   pruefungen:
     name: Prüfungen
