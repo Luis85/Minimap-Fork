@@ -18,18 +18,10 @@ const pathReason = (reason: 'outside' | 'credential-file') =>
   ({ reason: reason === 'outside' ? 'outside-scope' : reason }) as const
 
 function refused(reason: FileReason | 'invalid') {
-  switch (reason) {
-    case 'credential-file':
-    case 'outside':
-      return pathReason(reason)
-    case 'invalid':
-    case 'changed':
-    case 'missing':
-    case 'exists':
-      return { reason } as const
-    default:
-      return { reason: 'failed', detail: { fileReason: reason } } as const
-  }
+  if (reason === 'credential-file' || reason === 'outside') return pathReason(reason)
+  if (reason === 'invalid' || reason === 'changed' || reason === 'missing' || reason === 'exists')
+    return { reason } as const
+  return { reason: 'failed', detail: { fileReason: reason } } as const
 }
 
 async function history(view: FileWriterView, request: HistoryAction) {

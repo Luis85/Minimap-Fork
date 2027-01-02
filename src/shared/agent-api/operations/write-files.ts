@@ -58,7 +58,8 @@ export const filesExportDiagram = defineOperation({
   // Die CLI liest die Felder des äußeren Objekts, die Variante prüft die Kombination je Format.
   input: v.pipe(
     v.strictObject({
-      ...diagramExportFields,
+      path: v.string(),
+      name: v.string(),
       format: v.picklist(['svg', 'png']),
       parts: v.optional(v.unknown()),
       data: v.optional(v.string())

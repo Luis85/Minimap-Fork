@@ -45,6 +45,8 @@ export async function saveDocumentImage(
   return storeImage(files, root, request, folder, ticketImageExtensions[type], check, signal)
 }
 
+const numberedName = (name: string, extension: string, n: number) => name + (n === 1 ? '' : '-' + n) + '.' + extension
+
 async function storeImage(
   files: EnvironmentFiles,
   root: AbsolutePath,
@@ -56,7 +58,7 @@ async function storeImage(
 ): Promise<OutputOf<typeof preview.saveDocumentImage>> {
   const { name, data } = request
   for (let n = 1; n <= 1000; n++) {
-    const filename = name + (n === 1 ? '' : '-' + n) + '.' + extension
+    const filename = numberedName(name, extension, n)
     const entry = childEntry(folder, filename)
     if (!entry) return { reason: 'invalid' }
     const denied = await check?.(entry)
