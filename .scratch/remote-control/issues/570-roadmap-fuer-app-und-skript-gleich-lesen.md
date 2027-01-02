@@ -13,7 +13,8 @@ Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Fo
 ## Grenzen
 
 - Nur lesen. Umordnen und Entscheiden kommen später.
-- Das Format von `roadmap.md` bleibt für vorhandene Dateien gültig. Der Clickdummy zu 569 braucht zwei Angaben dazu, die der Nutzer mit ihm bestätigt: eine Zeile **Wartet auf:** und welches Vorhaben das nächste Release ist. Bis dahin liefert die Antwort für beides „nicht angegeben“.
+- Das Format von `roadmap.md` bekommt zwei freiwillige Felder je Vorhaben (Product Manager, 2. Januar 2027): **Wartet auf:** mit einem Satz und **Release:** mit der Version, etwa 0.1.0. Fehlt eines, ist es „nicht angegeben“; erraten wird nichts. Vorhandene Dateien bleiben gültig.
+- Nennt ein Vorhaben ein Release, kommt sein Fortschritt aus dem Umfang in `.scratch/releases/plan/<version>.md`, also aus den Tickets, die dazugehören.
 - Der Fortschritt zählt heute alle Tickets der genannten Bereiche, auch alte. „Mehrere Factories“ gälte so mit 69 von 131 als halb gebaut, obwohl es gerade beginnt. Die Antwort nennt darum die Zahlen und woraus sie stammen; einen Anteil zeigt die Ansicht vorerst nur beim Release.
 - Merges und offene Pull Requests sind eine Zugabe: Ohne GitHub oder ohne Git zählen die Tickets, und die Antwort sagt, was fehlt.
 - Der Hauptprozess liest das Board über den vorhandenen Weg, nicht ein zweites Mal.
@@ -22,7 +23,7 @@ Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Fo
 
 - [ ] Format und Auswertung liegen als reine Funktionen in `src/shared`; das Skript nutzt sie, und seine Ausgabe (`--json` und Text) ist für dieses Repository vorher und nachher gleich.
   - Prüfung: critical · Unit-Test und Vergleich beider Ausgaben im Ticket
-- [ ] Eine Operation im Katalog, Stufe „Sehen“, liefert die Abschnitte „Jetzt“, „Danach“, „Später“ und „Nicht“ in ihrer Folge, je Vorhaben Titel, Warum, Fertig wenn, entschieden mit Datum und Person oder Vorschlag, und den Fortschritt. Über Fenster, Handy und CLI gleich.
+- [ ] Eine Operation im Katalog, Stufe „Sehen“, liefert die Abschnitte „Jetzt“, „Danach“, „Später“ und „Nicht“ in ihrer Folge, je Vorhaben Titel, Warum, Fertig wenn, entschieden mit Datum und Person oder Vorschlag, „wartet auf“, das Release und den Fortschritt. Über Fenster, Handy und CLI gleich.
   - Prüfung: critical · Vertragstest je Aufrufer
 - [ ] Die Zahlen der Operation und des Skripts stimmen für dieselben Dateien überein.
   - Prüfung: critical · Test über beide Wege
