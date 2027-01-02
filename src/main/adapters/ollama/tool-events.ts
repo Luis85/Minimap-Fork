@@ -4,6 +4,8 @@
  * Format wie bei Claude, damit Prüfstand und „Für diese Session erlauben“ (ollama-integration/07) gleich greifen.
  * Ein Werkzeug ohne Diff fragt mit einer Anfrage `tool` (ollama-integration/10).
  */
+import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
+import { safeToolName } from '../../../shared/costs/tool-stats'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
@@ -40,13 +42,31 @@ function argument(call: OllamaToolCall, key: string): string | undefined {
   return v.is(shortText, value) ? value : undefined
 }
 
-/** Das laufende Werkzeug; das Ziel ist der Pfad (bei `search` das Muster). */
-export function runningTool(call: OllamaToolCall, cwd: AbsolutePath): ToolBody {
+function registeredName(name: string, source: ToolListing['source'] | undefined) {
+  if (!source) return 'unknown'
+  if (source === 'own') return safeToolName(name)
+  const prefix = source === 'foreign-mcp' ? 'mcp__' : SESSION_SERVER_PREFIX
+  return safeToolName(prefix + name)
+}
+
+/** Das Ziel nennt bei MCP das registrierte Werkzeug, bei `search` das Muster, sonst den Pfad. */
+export function runningTool(
+  call: OllamaToolCall,
+  cwd: AbsolutePath,
+  source: ToolListing['source'] | undefined
+): ToolBody {
   const exploration = reads[call.name]
   const action = exploration ? 'read' : writes.has(call.name) ? 'file' : 'other'
-  const target = call.name === 'search' ? argument(call, 'pattern') : (argument(call, 'path') ?? call.name)
+  // Wie bei Claude nennt ein MCP-Ereignis nur das Werkzeug, auch wenn die Eingabe ein Feld „path“ hat.
+  const target =
+    action === 'other'
+      ? registeredName(call.name, source)
+      : call.name === 'search'
+        ? argument(call, 'pattern')
+        : (argument(call, 'path') ?? call.name)
   return {
     actionId: actionIdOf(call),
+    observedAt: Date.now(),
     action,
     ...(exploration && { exploration }),
     ...(target && { target }),
@@ -64,6 +84,7 @@ export function finishedTool(
 ): ToolBody {
   return {
     ...running,
+    observedAt: Date.now(),
     ...(preview && { target: preview.entry }),
     status,
     provenance: status === 'completed' ? 'provider' : running.provenance,

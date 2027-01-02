@@ -97,3 +97,33 @@ it('gruppiert ausschließlich eindeutig zugeordnete Lese- und Suchbefehle', () =
   expect(parse({ type: 'listFiles' }, { type: 'search' })).toMatchObject({ exploration: 'search' })
   expect(parse({ type: 'search' }, { type: 'unknown' })).not.toHaveProperty('exploration')
 })
+
+it('übernimmt aus einem MCP-Aufruf nur Namen, Status und Dauer und schließt ihn genau einmal ab', () => {
+  const send = vi.fn()
+  const stream = createToolStream(send)
+  const call = {
+    type: 'mcpToolCall',
+    server: 'minimap',
+    tool: 'view_show',
+    id: 'a',
+    arguments: { secret: 'intern' }
+  }
+  stream.start(call)
+  stream.delta(fragment)
+  stream.complete({ ...call, status: 'completed', durationMs: 42, result: { isError: true, content: 'intern' } })
+  stream.end(false)
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send.mock.calls[1]?.[0]).toEqual({
+    action: 'other',
+    actionId: 'a',
+    target: 'mcp__minimap__view_show',
+    status: 'failed',
+    provenance: 'provider',
+    durationMs: 42,
+    observedAt: expect.any(Number)
+  })
+  expect(toolEvents({ ...call, server: 'elsewhere', status: 'completed' })[0]).toMatchObject({
+    target: 'mcp__elsewhere__view_show',
+    status: 'completed'
+  })
+})

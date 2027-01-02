@@ -1,3 +1,8 @@
+/** Werkzeugmeldungen des App Servers für den Chat und seine Auswertung. */
+import { shownToolName } from '../../../shared/agent-api/session-tools'
+import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
+import { MAIL_TOOL_NAMES } from '../../../shared/sessions/mail-tools'
+import { safeToolName } from '../../../shared/costs/tool-stats'
 import * as v from 'valibot'
 import { actionId, subject, tool, cwd } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -57,6 +62,44 @@ function status(value: string): Tool['status'] {
   }
 }
 
+const named = v.object({
+  type: v.picklist(['mcpToolCall', 'dynamicToolCall', 'webSearch']),
+  id: actionId,
+  arguments: v.optional(v.unknown()),
+  server: v.optional(v.string()),
+  tool: v.optional(v.string()),
+  status: v.optional(v.string()),
+  durationMs: v.nullish(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  success: v.nullish(v.boolean()),
+  error: v.nullish(v.unknown()),
+  result: v.nullish(v.object({ isError: v.optional(v.boolean()) }))
+})
+
+/** Nur Werkzeugkennung und Ausführungsdaten, weder Argumente noch Suchanfrage oder Antwort. */
+function namedEvent(item: unknown): Tool[] {
+  const parsed = v.safeParse(named, item)
+  if (!parsed.success) return []
+  const data = parsed.output
+  let name = data.type === 'webSearch' ? 'webSearch' : safeToolName(data.tool ?? '')
+  if (data.type === 'mcpToolCall') {
+    const qualified = `mcp__${safeToolName(data.server ?? '')}__${name}`
+    name = safeToolName(shownToolName(qualified, data.arguments))
+  }
+  if (data.type === 'dynamicToolCall' && MAIL_TOOL_NAMES.some((mail) => mail === name))
+    name = SESSION_SERVER_PREFIX + name
+  const failed = data.error != null || data.result?.isError || data.success === false
+  return [
+    {
+      action: 'other',
+      actionId: data.id,
+      target: name,
+      provenance: 'provider',
+      status: failed ? 'failed' : status(data.status ?? 'unknown'),
+      ...(data.durationMs != null && { durationMs: data.durationMs })
+    }
+  ]
+}
+
 // Nur Nachweise aus dem Werkzeug. Für einen Anbieterpatch ist keine lokale Vergleichsbasis belegt.
 export function toolEvents(item: unknown): Tool[] {
   const result = v.safeParse(command, item)
@@ -77,7 +120,7 @@ export function toolEvents(item: unknown): Tool[] {
     return [event]
   }
   const changes = v.safeParse(files, item)
-  if (!changes.success) return []
+  if (!changes.success) return namedEvent(item)
   const data = changes.output
   const state = status(data.status)
   return data.changes.map((change) => ({

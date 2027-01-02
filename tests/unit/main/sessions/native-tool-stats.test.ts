@@ -1,0 +1,60 @@
+/** Werkzeugstatistik des geladenen Journals je Umgebung. */
+import { expect, it } from 'vitest'
+import { parse } from 'valibot'
+import { absolutePath } from '@src/shared/brands'
+import { nativeToolStats } from '@src/main/sessions/native-tool-stats'
+import { actionId, providerId } from '@src/shared/sessions/native-values'
+import { setup } from './native-session-setup'
+
+it('zählt jede Aktion nur einmal und behält Namen, Tag und Laufzeit ohne Inhalte', async () => {
+  const { registry, sessionId, send, emit } = await setup()
+  const runId = await send()
+  const event = { kind: 'tool', runId, sessionId } as const
+  const observedAt = Date.parse('2026-03-01T01:00:00Z')
+  const file = {
+    actionId: parse(actionId, 'a'),
+    action: 'file',
+    target: 'Privat',
+    provenance: 'provider',
+    observedAt
+  } as const
+  emit({ ...event, sequence: 3, tool: { ...file, status: 'running' } })
+  const completed = { ...file, status: 'completed', observedAt: observedAt + 72 } as const
+  emit({ ...event, sequence: 4, tool: completed })
+  emit({ ...event, sequence: 5, tool: { ...completed, target: 'Intern' } })
+  const other = { ...file, action: 'other', target: 'mcp__minimap__view_show' } as const
+  emit({ ...event, sequence: 6, tool: { ...other, actionId: parse(actionId, 'b'), status: 'failed', durationMs: 0 } })
+  emit({ ...event, sequence: 7, tool: { ...other, actionId: parse(actionId, 'c'), status: 'interrupted' } })
+  const common = { sessionId, provider: 'fake', day: '2026-02-28' }
+  const zone = 'America/New_York'
+  expect(registry.toolStats(absolutePath('/a'), zone)).toEqual([
+    { ...common, name: 'file', calls: 1, succeeded: 1, failed: 0, timed: 1, durationMs: 72 },
+    { ...common, name: other.target, calls: 2, succeeded: 0, failed: 1, timed: 1, durationMs: 0 }
+  ])
+  expect(registry.toolStats(absolutePath('/a/other'), zone)).toEqual([])
+  registry.dispose()
+})
+
+it('liest aus alten Ollama-Zielen weder Pfade noch vermeintliche fremde MCP-Namen', async () => {
+  const { registry, sessionId, item, send } = await setup()
+  const runId = await send()
+  const entry = structuredClone(item.entry)
+  entry.conversation.snapshot.providerId = parse(providerId, 'ollama')
+  const turn = entry.conversation.history[0]!
+  delete turn.observed
+  const event = { kind: 'tool', runId, sessionId } as const
+  const other = { action: 'other', provenance: 'provider', status: 'completed' } as const
+  turn.events.push(
+    { ...event, sequence: 3, tool: { ...other, actionId: parse(actionId, 'a'), target: 'mcp__private__file' } },
+    {
+      ...event,
+      sequence: 4,
+      tool: { ...other, actionId: parse(actionId, 'b'), target: 'mcp__docs__get', observedAt: 1000 }
+    }
+  )
+  expect(nativeToolStats([entry], 'UTC')).toMatchObject([
+    { name: 'other', day: '', timed: 0 },
+    { name: 'mcp__docs__get', day: '1970-01-01', timed: 0 }
+  ])
+  registry.dispose()
+})

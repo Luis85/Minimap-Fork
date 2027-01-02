@@ -174,7 +174,8 @@ async function callTool(
   offered: ReadonlySet<string>,
   call: OllamaToolCall
 ): Promise<{ text: string; images?: ToolImages }> {
-  const running = runningTool(call, setup.cwd)
+  const source = offered.has(call.name) ? registry.list().find((item) => item.name === call.name)?.source : undefined
+  const running = runningTool(call, setup.cwd, source)
   setup.emit({ kind: 'tool', tool: running })
   // Ein Aufruf eines nicht angebotenen Werkzeugs (etwa Schreiben im Profil „nur lesen“) läuft nie.
   if (!offered.has(call.name)) {

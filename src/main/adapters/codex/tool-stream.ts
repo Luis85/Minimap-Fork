@@ -30,7 +30,7 @@ export function createToolStream(emit: (value: Tool) => void) {
     const read = v.safeParse(fragment, value)
     if (!read.success) return
     const entry = running.get(read.output.itemId)
-    if (!entry || entry.raw.length > 65536) return
+    if (!entry || entry.tool.action !== 'command' || entry.raw.length > 65536) return
     const first = !entry.raw
     entry.raw = (entry.raw + read.output.delta).slice(0, 65537)
     const update = () => {
@@ -43,7 +43,7 @@ export function createToolStream(emit: (value: Tool) => void) {
   function complete(value: unknown) {
     for (const item of toolEvents(value)) {
       const entry = running.get(item.actionId)
-      if (entry && item.action === 'command') {
+      if (entry && item.action === entry.tool.action) {
         clearTimeout(entry.timer)
         running.delete(item.actionId)
         if (!item.output && entry.raw) item.output = capturedOutput(entry.raw)
