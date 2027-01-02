@@ -104,6 +104,10 @@ const known = (one: Partial<DraftEntry>): boolean => {
   const target = targets.find(({ value }) => value === one.target)
   return !!target && models[target.provider].some(({ id }) => id === one.model)
 }
+const SHARE = 'neuer-chat:ansicht-teilen'
+/** Anfangs aus; das Gerät merkt sich die Wahl (remote-control/353). */
+export const shares = (): boolean => localStorage.getItem(SHARE) === 'an'
+export const setShares = (on: boolean): void => localStorage.setItem(SHARE, on ? 'an' : 'aus')
 export function lastChoice(): Partial<DraftEntry> {
   const last = parsed(LAST) as Partial<DraftEntry>
   return known(last) ? last : {}
@@ -111,7 +115,7 @@ export function lastChoice(): Partial<DraftEntry> {
 
 /** Ein Entwurf ohne Text, Name, Datei, Angabe und Herkunft ist leer: Er verschwindet beim Schließen. */
 export const isEmpty = ({ text, name, files, from, brief }: DraftEntry): boolean =>
-  !filledFields(brief).length && !brief.items.length && !brief.kind && !text.trim() && !name.trim() && !files.length && !from
+  !filledFields(brief).length && !brief.items.length && !brief.notes.length && !brief.kind && !text.trim() && !name.trim() && !files.length && !from
 
 export interface Saved<Chat> {
   scene: string
@@ -129,7 +133,7 @@ function whole<One extends Partial<DraftEntry>>(one: One): One & DraftEntry {
     ...(known(one) ? {} : { target: base.target, model: base.model, effort: base.effort }),
     around: around && around in UMFELDER ? around : base.around,
     files: one.files ?? [],
-    brief: { ...base.brief, ...brief, fields: brief?.fields ?? {}, items: brief?.items ?? [], own: brief?.own ?? [] }
+    brief: { ...base.brief, ...brief, fields: brief?.fields ?? {}, items: brief?.items ?? [], notes: brief?.notes ?? [], own: brief?.own ?? [] }
   }
 }
 export function stored<Chat extends DraftEntry>(scene: string): Saved<Chat> | undefined {

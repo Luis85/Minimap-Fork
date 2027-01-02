@@ -16,6 +16,8 @@ await mountClickdummy({
     verlauf: 'Chat mit fertiger Antwort und Daumen',
     verknuepft: 'Ein Zähler ist offen',
     laeuft: 'Der Agent arbeitet, eine Nachricht wartet',
+    entscheidung: 'Eine Entscheidung im Verlauf',
+    clickdummy: 'Ein Clickdummy im Verlauf',
     freigabe: 'Der Agent braucht eine Freigabe',
     'handy-verlauf': 'Derselbe Verlauf am Handy',
     entwuerfe: 'Zwei Entwürfe warten in der Liste',

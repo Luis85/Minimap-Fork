@@ -24,5 +24,7 @@ Heute stehen `NativeTranscript.vue` und `ChatHistory.vue` nebeneinander, mit zwe
   - Prüfung: standard · Komponententest
 - [ ] Unter der neuesten Antwort stehen Daumen und „Bring mich auf Stand“, solange nichts auf sie folgt. Wartende Nachrichten lassen sich zurücknehmen oder sofort senden. Abzweigen geht an jeder Antwort.
   - Prüfung: critical · Komponententest
+- [ ] Unter eigenen Nachrichten stehen Kopieren, „Ins Feld übernehmen“ und Abzweigen. Abzweigen nimmt den Verlauf bis davor mit und legt den Text zum Ändern ins Feld.
+  - Prüfung: critical · Komponententest
 
 ## Comments

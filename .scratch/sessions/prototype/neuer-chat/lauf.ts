@@ -21,7 +21,12 @@ export function useRun<Chat extends Running>(words: (typeof texts)['de'], is: (c
   function finish(chat: Chat): void {
     if (!is(chat)) return
     chat.filled = Math.min(99, chat.filled + 3)
-    chat.messages.push({ kind: 'answer', text: words.work.reply })
+    // Auf Rückmeldung folgt die nächste Fassung, als eigene Karte.
+    const revised = chat.messages.findLast((row) => row.kind === 'prototype')
+    const noted = chat.messages.findLast((row) => row.kind === 'own')?.carried?.notes?.length
+    if (revised?.kind === 'prototype' && revised.state === 'noted' && noted)
+      chat.messages.push({ kind: 'answer', text: words.card.revised }, { ...revised, id: `${revised.id}+`, version: revised.version + 1, state: 'new' })
+    else chat.messages.push({ kind: 'answer', text: words.work.reply })
     const next = chat.waits.shift()
     if (!next) return set(chat, false)
     chat.messages.push(next)
@@ -30,6 +35,8 @@ export function useRun<Chat extends Running>(words: (typeof texts)['de'], is: (c
   return {
     begin,
     send(chat: Chat, row: Own): void {
+      const shown = row.carried?.notes?.length ? chat.messages.findLast((one) => one.kind === 'prototype') : undefined
+      if (shown?.kind === 'prototype') shown.state = 'noted'
       if (is(chat)) return void chat.waits.push(row)
       chat.asked = undefined
       chat.messages.push(row)

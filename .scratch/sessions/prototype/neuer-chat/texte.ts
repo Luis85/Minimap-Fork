@@ -4,8 +4,15 @@
  */
 export const texts = {
   de: {
+    card: {
+      decision: { open: 'offen', answered: 'beantwortet', declined: 'abgelehnt' }, prototype: { name: 'Clickdummy', new: 'neu', noted: 'Rückmeldung gegeben', accepted: 'abgenommen' },
+      version: (n: number) => `Fassung ${n}`, send: 'Antwort senden', view: 'Ansehen', accept: 'Abnehmen', mark: 'Markieren', add: 'Hinzufügen',
+      accepted: (title: string, n: number) => `„${title}“, Fassung ${n}, ist abgenommen.`, about: (title: string) => `Rückfrage zu „${title}“`, note: (n: number, title: string, version: number, target: string, text: string) => `Rückmeldung ${n} zu „${title}“, Fassung ${version}, ${target}: ${text}`, revised: 'Ich habe die Rückmeldung eingearbeitet.'
+    },
+    screen: { title: 'Anmelden', mail: 'E-Mail-Adresse', code: 'Passwort', submit: 'Weiter', help: 'Passwort vergessen?' },
+    toChat: 'Zurück zum Verlauf', reuse: 'Ins Feld übernehmen', share: 'Ansicht teilen',
     linked: {
-      parts: { changes: 'Änderungen', tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände', branches: 'Zweige', context: 'Kontext' },
+      parts: { decisions: 'Entscheidungen', prototypes: 'Clickdummys', changes: 'Änderungen', tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände', branches: 'Zweige', context: 'Kontext' },
       releasable: ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts'] as string[], release: (name: string) => `Verknüpfung lösen: ${name}`, again: 'Noch einmal mitgeben', pull: 'Lieferung erstellen', pulled: (name: string) => `Lieferung ${name} erstellt`, sample: 'Hier steht der Inhalt.'
     },
     ask: { allow: 'Erlauben', deny: 'Ablehnen', allowed: (what: string) => `Erlaubt: ${what}`, denied: (what: string) => `Abgelehnt: ${what}` },
@@ -18,8 +25,8 @@ export const texts = {
     },
     find: {
       field: 'Projekt durchsuchen', none: (query: string) => `Nichts passt zu „${query}“.`, recent: 'Im Chat', compact: 'Platz schaffen', compacted: (from: number, to: number) => `Platz geschaffen, von ${from} % auf ${to} %`, filled: (n: number) => `${n} % voll`, hits: (n: number) => `${n} Treffer`, all: (n: number) => `Alle ${n} zeigen`,
-      kinds: { tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände' },
-      one: { tickets: 'Ticket', files: 'Datei', pages: 'Dokument', chats: 'Chat', pulls: 'Lieferung', contexts: 'Arbeitsstand' }
+      kinds: { tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', decisions: 'Entscheidungen', prototypes: 'Clickdummys', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände' },
+      one: { tickets: 'Ticket', files: 'Datei', pages: 'Dokument', decisions: 'Entscheidung', prototypes: 'Clickdummy', chats: 'Chat', pulls: 'Lieferung', contexts: 'Arbeitsstand' }
     },
     quick: {
       title: 'Schnellaktionen', filled: 'Eingefügt',
@@ -30,9 +37,11 @@ export const texts = {
       sum: { name: 'Zusammenfassen', text: 'Fasse das Wichtigste in höchstens fünf Sätzen zusammen.' },
       ticket: { name: 'Als Ticket festhalten', text: 'Halte das Ergebnis als Ticket fest, und schreib dazu, woran man erkennt, dass es fertig ist.' },
       split: { name: 'In Schritte teilen', text: 'Teile das in kleine Schritte, die sich einzeln prüfen lassen.' },
+      interactive: { name: 'Interaktiv darstellen', text: 'Bitte stelle deine letzte Antwort interaktiv im Gespräch dar.' },
+      prototype: { name: 'Clickdummy bauen', text: 'Baue dazu einen Clickdummy, den ich ausprobieren kann.' },
       risks: { name: 'Risiken zeigen', text: 'Was kann hier schiefgehen? Sortiere nach Folgen für die Nutzer.' }
     },
-    remove: (what: string) => `Entfernen: ${what}`, details: (n: number) => (n === 1 ? '1 Angabe' : `${n} Angaben`), things: (n: number) => `${n} mitgegeben`, outgoing: 'So geht es hinaus', readOnly: 'Der Agent darf nur lesen', allow: 'Mit Freigabe ändern', starters: 'Worum geht es?',
+    remove: (what: string) => `Entfernen: ${what}`, details: (n: number) => (n === 1 ? '1 Angabe' : `${n} Angaben`), things: (n: number) => `${n} mitgegeben`, notes: (n: number) => (n === 1 ? '1 Rückmeldung' : `${n} Rückmeldungen`), outgoing: 'So geht es hinaus', readOnly: 'Der Agent darf nur lesen', allow: 'Mit Freigabe ändern', starters: 'Worum geht es?',
     brief: {
       open: 'Kontext und Auftrag', back: 'Zurück', chosen: 'Gewählt', give: 'Mitgeben', task: 'Auftrag', way: 'Vorgehen',
       files: 'Datei oder Bild vom Rechner …', filesTouch: 'Datei oder Bild …', seen: 'Was ich gerade sehe', given: 'Aus Minimap',
@@ -54,8 +63,15 @@ export const texts = {
     elsewhere: 'anderes Fenster', otherWindow: 'Anderes Fenster ist vorn'
   },
   en: {
+    card: {
+      decision: { open: 'open', answered: 'answered', declined: 'declined' }, prototype: { name: 'Click dummy', new: 'new', noted: 'feedback given', accepted: 'accepted' },
+      version: (n: number) => `Version ${n}`, send: 'Send answer', view: 'View', accept: 'Accept', mark: 'Mark', add: 'Add',
+      accepted: (title: string, n: number) => `“${title}”, version ${n}, is accepted.`, about: (title: string) => `Question about “${title}”`, note: (n: number, title: string, version: number, target: string, text: string) => `Feedback ${n} on “${title}”, version ${version}, ${target}: ${text}`, revised: 'I have worked in the feedback.'
+    },
+    screen: { title: 'Sign in', mail: 'E-mail address', code: 'Password', submit: 'Continue', help: 'Forgot password?' },
+    toChat: 'Back to the conversation', reuse: 'Put into field', share: 'Share view',
     linked: {
-      parts: { changes: 'Changes', tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts', branches: 'Branches', context: 'Context' },
+      parts: { decisions: 'Decisions', prototypes: 'Click dummies', changes: 'Changes', tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts', branches: 'Branches', context: 'Context' },
       releasable: ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts'] as string[], release: (name: string) => `Unlink: ${name}`, again: 'Include again', pull: 'Create delivery', pulled: (name: string) => `Created delivery ${name}`, sample: 'The content goes here.'
     },
     ask: { allow: 'Allow', deny: 'Deny', allowed: (what: string) => `Allowed: ${what}`, denied: (what: string) => `Denied: ${what}` },
@@ -68,8 +84,8 @@ export const texts = {
     },
     find: {
       field: 'Search project', none: (query: string) => `Nothing matches “${query}”.`, recent: 'In this chat', compact: 'Make room', compacted: (from: number, to: number) => `Made room, from ${from} % to ${to} %`, filled: (n: number) => `${n} % full`, hits: (n: number) => (n === 1 ? '1 hit' : `${n} hits`), all: (n: number) => `Show all ${n}`,
-      kinds: { tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts' },
-      one: { tickets: 'Ticket', files: 'File', pages: 'Document', chats: 'Chat', pulls: 'Delivery', contexts: 'Work context' }
+      kinds: { tickets: 'Tickets', files: 'Files', pages: 'Documents', decisions: 'Decisions', prototypes: 'Click dummies', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts' },
+      one: { tickets: 'Ticket', files: 'File', pages: 'Document', decisions: 'Decision', prototypes: 'Click dummy', chats: 'Chat', pulls: 'Delivery', contexts: 'Work context' }
     },
     quick: {
       title: 'Quick actions', filled: 'Inserted',
@@ -80,9 +96,11 @@ export const texts = {
       sum: { name: 'Summarise', text: 'Summarise the essentials in five sentences at most.' },
       ticket: { name: 'Save as ticket', text: 'Record the result as a ticket and say how to tell that it is done.' },
       split: { name: 'Split into steps', text: 'Split this into small steps that can be checked one by one.' },
+      interactive: { name: 'Show interactively', text: 'Please show your last answer as an interactive element in the conversation.' },
+      prototype: { name: 'Build click dummy', text: 'Build a click dummy for this that I can try out.' },
       risks: { name: 'Show risks', text: 'What can go wrong here? Sort by the effect on users.' }
     },
-    remove: (what: string) => `Remove: ${what}`, details: (n: number) => (n === 1 ? '1 detail' : `${n} details`), things: (n: number) => `${n} included`, outgoing: 'What gets sent', readOnly: 'The agent may only read', allow: 'Change with approval', starters: 'What is it about?',
+    remove: (what: string) => `Remove: ${what}`, details: (n: number) => (n === 1 ? '1 detail' : `${n} details`), things: (n: number) => `${n} included`, notes: (n: number) => `${n} feedback`, outgoing: 'What gets sent', readOnly: 'The agent may only read', allow: 'Change with approval', starters: 'What is it about?',
     brief: {
       open: 'Context and task', back: 'Back', chosen: 'Chosen', give: 'Include', task: 'Task', way: 'Approach',
       files: 'File or image from computer …', filesTouch: 'File or image …', seen: 'What I am looking at', given: 'From Minimap',

@@ -27,10 +27,11 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 5. **Einfache Wörter statt Fachwörter** (2. Januar 2027): überall in der App und im Glossar, zuerst „Platz schaffen“ statt „Verdichten“ ([11](issues/11-einfache-woerter.md)).
 6. **Kein „Pull Request“ in der Oberfläche** (2. Januar 2027): Das Wort steht nur noch dort, wo es um GitHub selbst geht. Der neue Name ist noch offen; der Entwurf sagt „Lieferung“ ([11](issues/11-einfache-woerter.md)).
 7. **Was am Chat hängt, hat ein eigenes Feld** (2. Januar 2027): Ein Zähler öffnet direkt über sich genau seine Art und bleibt markiert. Das Plus ist nur dafür da, etwas mitzugeben.
+8. **Entscheidungen und Clickdummys gehören in den gemeinsamen Chat** (2. Januar 2027): als Karten im Verlauf, mit dem Composer als einzigem Schreibfeld, am Rechner und am Handy.
 
 ## Pläne
 
-- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 11). Richtung angenommen.
+- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 13). Richtung angenommen.
 
 ## Clickdummy
 
@@ -51,6 +52,8 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 - [09 · Ein Verlauf für beide Geräte](issues/09-ein-verlauf-fuer-beide-geraete.md)
 - [10 · Kontext im Chat verwalten](issues/10-kontext-im-chat-verwalten.md)
 - [11 · Einfache Wörter statt Fachwörter](issues/11-einfache-woerter.md)
+- [12 · Entscheidungen im gemeinsamen Verlauf](issues/12-entscheidungen-im-gemeinsamen-verlauf.md)
+- [13 · Clickdummys im Chat](issues/13-clickdummys-im-chat.md)
 
 Verwandt, in ihrem Bereich:
 

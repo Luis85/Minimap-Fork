@@ -24,20 +24,34 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 | Ort | welche Teile es gibt | neuer Chat: Ordner, Konto, Vorschläge; laufender Chat: Zähler |
 | Umfeld | Vorschläge und was schon mitgeht | Ticket offen: Ticket zugeordnet, „Etwas bauen“ zuerst |
 
-**In Ruhe** ist er eine Kapsel mit Plus, Text und Senden; darüber stehen Zähler für den Kontext. Mit dem Fokus öffnet er sich. Am Rechner bleibt er offen, sobald etwas dasteht.
+**In Ruhe** ist er eine Kapsel mit Plus, Text und Senden; darüber stehen Zähler für den Kontext. Mit dem Fokus öffnet er sich und hat drei Zeilen: Kontext, Text, Einstellungen (remote-control/351). „Ansicht teilen“ steht in der ersten. Ist die Bildschirmtastatur offen, tritt die Reihe zurück, damit fünf Zeilen Verlauf lesbar bleiben. Am Rechner bleibt er offen, sobald etwas dasteht.
 
 **Das Plus öffnet das Kontextmenü**, überall dasselbe:
 
 1. Projektsuche
 2. Schnellaktionen zur Lage
-3. Mitgeben: Datei vom Gerät, was ich gerade sehe
+3. Mitgeben: Datei vom Gerät
 4. Auftrag: worum es geht, Ergebnis, Angaben
 5. Vorgehen: nachfragen, erst planen, Skills
 6. Der Wortlaut, der hinausgeht
 
 ## Was am Chat hängt
 
-Über dem Feld steht eine Reihe: Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände, Zweige und Kontext, jeweils nur, was es gibt. Die Knöpfe zeigen nur Zeichen und Anzahl, „Kontext“ einen Ring, der sich füllt (Nutzer, 2. Januar 2027); das Wort steht im Tooltip, für Vorleser und als Überschrift. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Am Handy öffnet der Kreis im Kopf denselben „Kontext“.
+Über dem Feld steht eine Reihe: Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände, Zweige und Kontext, jeweils nur, was es gibt. Die Knöpfe zeigen nur Zeichen und Anzahl, „Kontext“ einen Ring, der sich füllt (Nutzer, 2. Januar 2027); das Wort steht im Tooltip, für Vorleser und als Überschrift. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Der Kreis im Kopf am Handy und die Anzeige im Composer am Rechner entfallen dafür (Nutzer, 2. Januar 2027).
+
+## Entscheidungen und Clickdummys
+
+Beide erscheinen als Karte im Verlauf, in der Reihe über dem Feld und in der Projektsuche. Geschrieben wird immer im Composer.
+
+| | Entscheidung | Clickdummy |
+| --- | --- | --- |
+| Heute | Karte nur im Chat am Rechner (`NativeInteractionCard.vue`) mit eigener Ansicht „Entscheidungen“ | im Studio; der Weg in den Chat ist design-studio/23, noch nicht gebaut |
+| In der Karte | wählen, Antwort senden, ablehnen | ansehen, abnehmen |
+| Im Composer | „Eigene Antwort“ und „Rückfrage“ belegen das Feld; der angefangene Text kommt danach zurück | „Markieren“ macht aus einem Tipp eine nummerierte Rückmeldung, die mit der nächsten Nachricht geht |
+| Danach | eine Zeile mit dem Ergebnis | die nächste Fassung als eigene Karte |
+| Aus dem Plus | „Interaktiv darstellen“ | „Clickdummy bauen“ |
+
+Zustand und Rechte bleiben, wo sie heute sind: im Store der Interaktionen und im Studio. Der Verlauf zeigt sie nur. Eine offene Entscheidung macht den Chat zu „braucht dich“.
 
 ## Was vom Handy kommt
 
@@ -54,7 +68,7 @@ Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessio
 | „PR erstellen“ mit Zahl der Dateien (212, 277) | unter „Änderungen“ | im Entwurf |
 | Verknüpfungen öffnen und lösen (238) | in der Reihe | im Entwurf |
 | Aus der Zwischenablage einfügen (243) | im Plus, am Handy | im Entwurf |
-| Einträge aus Minimap, eigene Ansicht (246) | Projektsuche, „Was ich gerade sehe“ | im Entwurf |
+| Einträge aus Minimap (246), Ansicht teilen (353) | Projektsuche, Schalter in der ersten Zeile | im Entwurf |
 | Eigener Platzhalter je Lage | „Nachricht nachreichen“, „Eigene Antwort“, „Gedanke“ | im Entwurf |
 | Empfänger in der Inbox, Agenten als Empfänger | „An“ nimmt sie auf | offen, 06 |
 | Fragen mit mehreren Möglichkeiten | wie die Freigabe | offen, 06 |
@@ -67,7 +81,7 @@ Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessio
 
 | Methode | In der Oberfläche | Vorgabe |
 | --- | --- | --- |
-| Kontext geben | Suche, „Was ich gerade sehe“ | was offen ist, geht mit und lässt sich abwählen |
+| Kontext geben | Suche, Schalter „Ansicht teilen“ | anfangs aus, das Gerät merkt sich die Wahl (remote-control/353) |
 | Ziel und Form nennen | „Worum geht es“, „Ergebnis“ | offen; eine Wahl setzt die übliche Form |
 | Erfolg beschreiben | „Fertig, wenn“ | steht bei „Etwas bauen“ bereit |
 | Grenzen setzen | „Soll so bleiben“ | nur auf Wunsch |
@@ -90,7 +104,7 @@ Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessio
 
 ## Der Verlauf
 
-Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neuer-chat/Verlauf.vue)): eigene Nachricht, Antwort, Arbeit, Ereignis, Stand. Unter Antworten stehen Kopieren, Zitieren und Abzweigen, unter der neuesten dazu die Daumen. Das Gerät ändert nur Größen und ob die Knöpfe immer zu sehen sind. Was nur ein Gerät kann, etwa Belegsprünge am Rechner, kommt als Einschub dazu.
+Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neuer-chat/Verlauf.vue)): eigene Nachricht, Antwort, Arbeit, Ereignis, Stand. Unter Antworten stehen Kopieren, Zitieren und Abzweigen, unter der neuesten dazu die Daumen. Unter eigenen Nachrichten stehen Kopieren, „Ins Feld übernehmen“ und Abzweigen; dort steht der Text danach zum Ändern im Feld. Das Gerät ändert nur Größen und ob die Knöpfe immer zu sehen sind. Was nur ein Gerät kann, etwa Belegsprünge am Rechner, kommt als Einschub dazu.
 
 ## Offene Fragen
 
@@ -98,7 +112,9 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 2. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
 3. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
 4. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
-5. **Product Manager:** Ziehen die Felder der Inbox und der Lieferungen mit um oder später?
+5. **Nutzer:** Heißt „Skill“ in der Oberfläche „Anleitung“? Empfehlung: offen, denn Anbieter, Dateien und Hilfen im Netz sagen „Skill“.
+
+Beantwortet: Inbox und Lieferungen ziehen später um (Product Manager, 2. Januar 2027).
 
 ## Tickets
 
@@ -109,3 +125,5 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 - [09 · Ein Verlauf für beide Geräte](../issues/09-ein-verlauf-fuer-beide-geraete.md)
 - [10 · Kontext im Chat verwalten](../issues/10-kontext-im-chat-verwalten.md)
 - [11 · Einfache Wörter](../issues/11-einfache-woerter.md)
+- [12 · Entscheidungen im gemeinsamen Verlauf](../issues/12-entscheidungen-im-gemeinsamen-verlauf.md)
+- [13 · Clickdummys im Chat](../issues/13-clickdummys-im-chat.md)

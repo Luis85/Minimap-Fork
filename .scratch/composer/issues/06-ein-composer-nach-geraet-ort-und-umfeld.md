@@ -26,5 +26,7 @@ Ausgangspunkt ist die Tabelle des Handys (remote-control/288). Inbox und Pull Re
   - Prüfung: critical · Test im Browser mit Maus und Finger
 - [ ] Alles aus der Tabelle „Was vom Handy kommt“ im Plan geht danach an jedem Ort, an dem es Sinn ergibt: Unterbrechen am Sendeplatz, „An“ mit laufenden Chats und Agenten, Freigaben und Fragen, Zwischenablage, Platzhalter je Lage.
   - Prüfung: critical · vorhandene Tests des Handys und Komponententest je Ort
+- [ ] Aktiv hat das Feld drei Zeilen: Kontext, Text, Einstellungen. „Ansicht teilen“ steht in der ersten, ist anfangs aus, und das Gerät merkt sich die Wahl (remote-control/351 und 353). Mit offener Tastatur bleiben am Handy fünf Zeilen Verlauf lesbar.
+  - Prüfung: critical · Komponententest, Test im Browser, der misst
 
 ## Comments

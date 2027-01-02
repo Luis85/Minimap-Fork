@@ -22,7 +22,7 @@ Füllstand, Verdichten und Fortsetzen gibt es schon; hier bekommen sie einen gem
   - Prüfung: standard · Komponententest
 - [ ] Unter „Änderungen“ lässt sich eine Lieferung erstellen; danach steht sie in der Reihe.
   - Prüfung: critical · Komponententest
-- [ ] „Kontext“ zeigt den Füllstand, den der Anbieter meldet, mit „Platz schaffen“ und „In neuem Chat fortsetzen“. Meldet er keinen, steht keiner da. Am Handy öffnet ihn auch der Kreis im Kopf.
+- [ ] „Kontext“ zeigt den Füllstand, den der Anbieter meldet, mit „Platz schaffen“ und „In neuem Chat fortsetzen“. Meldet er keinen, steht keiner da. Der Kreis im Kopf am Handy und die Anzeige im Composer am Rechner sind entfernt.
   - Prüfung: critical · Komponententest
 
 ## Comments

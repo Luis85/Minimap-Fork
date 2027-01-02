@@ -8,7 +8,8 @@
 - `#menue`, `#suche`: das Kontextmenü am Plus mit Projektsuche und Schnellaktionen; `#handy-menue` am Handy.
 - `#auftrag`: „Fehler beheben“ mit zwei Angaben. Im Menü unter „So geht es hinaus“ steht der ganze Text.
 - `#ticket`, `#aenderungen`, `#seitenleiste`: Das Umfeld bestimmt Vorschläge, Schnellaktionen und was schon mitgeht.
-- `#verknuepft`: ein Zähler ist offen. `#laeuft`: Der Agent arbeitet, eine Nachricht wartet. `#freigabe`: Er braucht eine Entscheidung.
+- `#verknuepft`: ein Zähler ist offen. `#laeuft`: Der Agent arbeitet, eine Nachricht wartet. `#freigabe`: Er braucht eine Freigabe.
+- `#entscheidung`: eine Entscheidung mit Auswahl, eigener Antwort und Rückfrage. `#clickdummy`: ansehen, markieren, senden; danach kommt die nächste Fassung.
 - `#verlauf`, `#handy-verlauf`: derselbe Verlauf an beiden Geräten. Ein Klick neben das Feld zeigt den Composer in Ruhe.
 - `#handy`: derselbe Composer mit 390 px. Enter beginnt dort eine neue Zeile. In der echten Handyseite von Remote Control: [handy](../../../composer/prototype/handy/README.md).
 - `#entwuerfe`: zwei Entwürfe in der Liste. Neu laden ersetzt den Neustart, Entwürfe und begonnene Chats sind dann noch da.
@@ -22,7 +23,7 @@
 
 ## Echt und erfunden
 
-Plus-Menü und Angaben setzt der Entwurf von außen in den Composer der App ein; im Bau gehören sie hinein. Die Projektsuche sucht in erfundenen Daten.
+Plus-Menü und Angaben setzt der Entwurf von außen in den Composer der App ein; im Bau gehören sie hinein. Die Projektsuche sucht in erfundenen Daten. Die Karten für Entscheidung und Clickdummy sind nachgebaut, die Entscheidung mit den Wörtern der App; die Großansicht fehlt.
 
 Echt sind der Composer samt Dateien, Rechten, Modell, Aufwand und Tasten, die Zeilen der Chatliste und der Kopf des Chats. Die Statuswörter kommen aus [chat-status](../chat-status/README.md), Startschritte, Ordnernamen und die verfallene Wahl wörtlich von der Handyseite. Neu sind die Gruppe „Entwürfe“, die Zeile über dem Feld, die Vorschau der Übergabe und die Meldungen; ihre Wörter stehen in [texte.ts](texte.ts) auf Deutsch und Englisch. Erfunden sind Chats, Antworten, Anmeldung und die Terminalfläche; gespeichert wird nur im Browser.
 
@@ -94,4 +95,4 @@ Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon und Frage
 
 ## Geprüft
 
-Mit Playwright durchgeklickt, 154 Prüfungen, dazu 73 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.
+Mit Playwright durchgeklickt, 178 Prüfungen, dazu 85 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.

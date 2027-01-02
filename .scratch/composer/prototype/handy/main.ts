@@ -10,6 +10,8 @@ await mountClickdummy({
     chat: 'Chat, Composer in Ruhe',
     verknuepft: 'Ein Zähler ist offen',
     laeuft: 'Der Agent arbeitet, eine Nachricht wartet',
+    entscheidung: 'Eine Entscheidung im Verlauf',
+    clickdummy: 'Ein Clickdummy im Verlauf',
     freigabe: 'Der Agent braucht eine Freigabe',
     schreiben: 'Chat, beim Schreiben',
     menue: 'Kontextmenü im Chat',
@@ -17,6 +19,6 @@ await mountClickdummy({
     auftrag: 'Auftrag mit Angaben',
     pull: 'Lieferung mit Composer'
   },
-  hint: 'Unten in der Liste beginnt ein neuer Chat. Im Chat öffnen das Plus, die Zähler und der Kreis oben rechts den Kontext. Der dritte Reiter zeigt denselben Composer an einer Lieferung.',
+  hint: 'Unten in der Liste beginnt ein neuer Chat. Im Chat stehen über dem Feld die Zeichen für alles, was daran hängt. Der dritte Reiter zeigt denselben Composer an einer Lieferung.',
   language: 'de'
 })

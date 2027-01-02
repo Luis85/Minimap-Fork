@@ -19,7 +19,9 @@ export interface Brief {
   own: ('result' | 'plan')[]
   /** Eine Schnellaktion, die etwas anlegt. */
   writes?: boolean | undefined
-  /** „Was ich gerade sehe“. */
+  /** Rückmeldungen zu einem Clickdummy, nummeriert und mit Stelle. */
+  notes: string[]
+  /** „Ansicht teilen“: was gerade offen ist. Bleibt an, bis der Nutzer es ausschaltet. */
   seen?: string | undefined
   /** Treffer der Projektsuche, mit ihrer Art: „Ticket #01 …“. Dateien gehen den Weg der App (`references`). */
   items: string[]
@@ -27,7 +29,7 @@ export interface Brief {
 export const kinds: KindId[] = ['build', 'fix', 'understand', 'review', 'write']
 export const results: ResultId[] = ['change', 'proposal', 'short', 'list', 'table']
 export const fieldIds: FieldId[] = ['happens', 'expected', 'audience', 'done', 'keep', 'example']
-export const newBrief = (part: Partial<Brief> = {}): Brief => ({ fields: {}, ask: true, plan: false, own: [], items: [], ...part })
+export const newBrief = (part: Partial<Brief> = {}): Brief => ({ fields: {}, ask: true, plan: false, own: [], notes: [], items: [], ...part })
 
 /** Die Vorgaben je Auftrag: höchstens zwei Angaben, damit es eine Hilfe bleibt und kein Formular wird. */
 const presets: Record<KindId, { result: ResultId; plan: boolean; fields: FieldId[] }> = {
@@ -62,13 +64,14 @@ export interface BriefWords {
   planLine: string
 }
 /** Nach dem Senden gelten wieder die Vorgaben; ob er nachfragen soll, weiß der Agent jetzt. */
-export const nextBrief = ({ ask }: Brief): Brief => newBrief({ ask, told: ask })
+export const nextBrief = ({ ask, seen }: Brief): Brief => newBrief({ ask, told: ask, seen })
 /** Genau der Text, der zur Nachricht hinzukommt. */
 export function briefText(brief: Brief, w: BriefWords): string {
   const given = [brief.seen && `${w.seen}: ${brief.seen}`, ...brief.items.map((one) => `${w.given}: ${one}`)]
   const lines = [
     brief.kind && `${w.kind}: ${w.kinds[brief.kind]}`,
     ...given,
+    ...brief.notes,
     ...filledFields(brief).map(([id, value]) => `${w.fields[id]}: ${value}`),
     brief.result && `${w.result}: ${w.results[brief.result]}`,
     brief.ask !== (brief.told ?? false) && (brief.ask ? w.askLine : w.noAskLine),

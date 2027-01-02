@@ -3,17 +3,17 @@
  * Was am Chat hängt (composer/10): die Reihe über dem Feld und darüber genau das Feld, dessen Knopf man antippte. Der Knopf bleibt
  * markiert und trägt dasselbe Zeichen wie die Überschrift; ein anderer wechselt, derselbe schließt. Mit dem Plus hat es nichts zu tun.
  */
-import { ArrowLeft, BookOpen, ChevronRight, FileDiff, FileText, GitBranch, GitPullRequest, Layers, MessageSquare, Plus, Ticket, X } from '@lucide/vue'
+import { AppWindow, ArrowLeft, BookOpen, ChevronRight, FileDiff, FileText, GitBranch, GitPullRequest, Layers, ListTodo, MessageSquare, Plus, Ticket, X } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { branchesIn, countsOf, itemsOf, type Inside, type Part } from './mitgegeben'
 import Ring from './Ring.vue'
 import type { texts } from './texte'
 
 const props = defineProps<{ inside: Inside; filled: number; words: (typeof texts)['de']; touch: boolean }>()
-const emit = defineEmits<{ again: [part: Part, name: string]; release: [name: string]; branch: [id: string]; pull: []; compact: []; fork: [] }>()
+const emit = defineEmits<{ again: [part: Part, name: string]; release: [name: string]; branch: [id: string]; goto: [id: string]; pull: []; compact: []; fork: [] }>()
 const open = defineModel<Part | undefined>('open', { required: true })
 const l = computed(() => props.words.linked)
-const icons: Record<Exclude<Part, 'context'>, Component> = { changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: GitPullRequest, contexts: Layers, branches: GitBranch }
+const icons: Record<Exclude<Part, 'context'>, Component> = { decisions: ListTodo, prototypes: AppWindow, changes: FileDiff, tickets: Ticket, files: FileText, pages: BookOpen, chats: MessageSquare, pulls: GitPullRequest, contexts: Layers, branches: GitBranch }
 const parts = computed(() => [
   ...countsOf(props.inside, props.words).map(({ part, count }) => ({ part, count: String(count) })),
   { part: 'context' as const, count: `${props.filled} %` }
@@ -48,6 +48,8 @@ function release(name: string): void {
 function pick(name: string): void {
   const branch = open.value === 'branches' && branchesIn(props.inside).find((one) => one.name === name)
   if (branch) return emit('branch', branch.id)
+  const card = props.inside.cards.find((one) => one.part === open.value && one.name === name)
+  if (card) return emit('goto', card.id)
   shown.value = name
   void nextTick(() => box.value?.focus({ preventScroll: true }))
 }

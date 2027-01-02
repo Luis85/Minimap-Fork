@@ -23,7 +23,7 @@ const chips = computed(() => {
     brief.result && { key: 'result', label: b.value.results[brief.result], off: { ...brief, result: undefined } },
     brief.plan && { key: 'plan', label: b.value.plan, off: { ...brief, plan: false } },
     !brief.ask && { key: 'ask', label: b.value.noAsk, off: { ...brief, ask: true } },
-    brief.seen && { key: 'seen', label: brief.seen, off: { ...brief, seen: undefined } },
+    ...brief.notes.map((one) => ({ key: one, label: one, off: { ...brief, notes: brief.notes.filter((other) => other !== one) } })),
     ...brief.items.map((one) => ({ key: one, label: one, off: { ...brief, items: brief.items.filter((other) => other !== one) } }))
   ].filter((one) => !!one)
 })

@@ -3,21 +3,26 @@
  * Der eine Verlauf für Rechner und Handy (composer/06): deine Nachrichten rechts, Antworten links, die Arbeit dazwischen in einer
  * Zeile. Form und Worte sind überall gleich; das Gerät ändert nur Zielgrößen und ob Aktionen immer oder erst unter der Maus da sind.
  */
-import { CircleQuestionMark, Copy, CornerDownRight, FileText, GitFork, Quote, ThumbsDown, ThumbsUp, Ticket } from '@lucide/vue'
+import { CircleQuestionMark, Copy, CornerDownRight, FileText, GitFork, MousePointerClick, Quote, TextCursorInput, ThumbsDown, ThumbsUp, Ticket } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { remoteText } from '@src/shared/i18n/remote'
 import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { DraftEntry } from './entwuerfe'
+import Entscheidung from './Entscheidung.vue'
+import Prototyp from './Prototyp.vue'
+import type { Decision, Prototype } from './teile'
 import type { texts } from './texte'
 
-export type Carried = Pick<DraftEntry, 'from' | 'files' | 'ticket'> & { items?: string[]; extra?: string }
+export type Carried = Pick<DraftEntry, 'from' | 'files' | 'ticket'> & { items?: string[]; notes?: string[]; extra?: string }
 export type Row =
   | { kind: 'own'; text: string; carried?: Carried | undefined }
   | { kind: 'answer'; text: string }
   | { kind: 'work'; steps: { text: string; state: 'done' | 'running' | 'failed' }[] }
   | { kind: 'wake'; text?: string }
-const props = defineProps<{ rows: Row[]; words: (typeof texts)['de']; touch: boolean; /** Der Agent arbeitet noch. */ running: boolean; /** Was auf das Ende des Laufs wartet. */ waits?: readonly Extract<Row, { kind: 'own' }>[]; /** Ab welcher Zeile die nächste Nachricht abzweigt. */ spot?: number | undefined; /** Der Agent wartet auf eine Entscheidung; dann steht die an, kein Urteil. */ asks?: boolean }>()
-const emit = defineEmits<{ quote: [text: string]; branch: [index: number]; judge: [text: string]; steer: [index: number]; withdraw: [index: number] }>()
+  | Decision
+  | Prototype
+const props = defineProps<{ rows: Row[]; words: (typeof texts)['de']; touch: boolean; /** Der Agent arbeitet noch. */ running: boolean; /** Was auf das Ende des Laufs wartet. */ waits?: readonly Extract<Row, { kind: 'own' }>[]; /** Ab welcher Zeile die nächste Nachricht abzweigt. */ spot?: number | undefined; /** Der Agent wartet auf eine Entscheidung; dann steht die an, kein Urteil. */ asks?: boolean; /** Die Nachricht ist noch unterwegs. */ pending?: boolean }>()
+const emit = defineEmits<{ quote: [text: string]; branch: [index: number]; judge: [text: string]; steer: [index: number]; withdraw: [index: number]; reuse: [text: string]; choose: [id: string, option: string]; answer: [id: string]; intent: [id: string, kind: 'own' | 'ask']; decline: [id: string]; view: [id: string]; accept: [id: string] }>()
 const last = computed(() => props.rows.findLastIndex(({ kind }) => kind === 'answer'))
 function summary({ steps }: Extract<Row, { kind: 'work' }>): string {
   const count = (state: string) => steps.filter((one) => one.state === state).length
@@ -38,7 +43,7 @@ async function copy(text: string): Promise<void> {
   await navigator.clipboard?.writeText(text).catch(() => undefined)
   said.value = props.words.copied
 }
-const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(carried.from || carried.files.length || carried.ticket)
+const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(carried.from || carried.files.length || carried.ticket || carried.notes?.length)
 </script>
 
 <template>
@@ -46,11 +51,13 @@ const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(car
     <p class="visually-hidden" role="status">{{ said }}</p>
     <template v-for="(row, index) in rows" :key="index">
       <template v-if="row.kind === 'own' && !row.text && !keep(row) && !row.carried?.extra"></template>
-      <div v-else-if="row.kind === 'own'" class="eigene">
+      <div v-else-if="row.kind === 'own'" class="beitrag">
+      <div class="eigene">
         <p v-if="row.text">{{ row.text }}</p>
         <ul v-if="keep(row)">
           <li v-if="row.carried?.from"><CornerDownRight :size="13" aria-hidden="true" /> {{ words.from }} {{ row.carried.from.title }}</li>
           <li v-for="file in row.carried?.files" :key="file"><FileText :size="13" aria-hidden="true" /> <span class="truncate" :title="file">{{ file }}</span></li>
+          <li v-for="note in row.carried?.notes" :key="note"><MousePointerClick :size="13" aria-hidden="true" /> {{ note }}</li>
           <li v-if="row.carried?.ticket"><Ticket :size="13" aria-hidden="true" /> {{ words.ticket }} #{{ row.carried.ticket }}</li>
         </ul>
         <details v-if="row.carried?.extra">
@@ -58,6 +65,14 @@ const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(car
           <p>{{ row.carried.extra }}</p>
         </details>
       </div>
+      <div v-if="row.text && !pending" class="taten">
+        <button type="button" class="icon-button" :aria-label="words.copy" :title="words.copy" @click="copy(row.text)"><Copy aria-hidden="true" /></button>
+        <button type="button" class="icon-button" :aria-label="words.reuse" :title="words.reuse" @click="emit('reuse', row.text)"><TextCursorInput aria-hidden="true" /></button>
+        <button v-if="!asks" type="button" class="icon-button" :aria-label="words.branch" :title="words.branch" :aria-pressed="spot === index" @click="emit('branch', index)"><GitFork aria-hidden="true" /></button>
+      </div>
+      </div>
+      <Entscheidung v-else-if="row.kind === 'decision'" :row="row" :words="words" @choose="emit('choose', row.id, $event)" @send="emit('answer', row.id)" @own="emit('intent', row.id, 'own')" @ask="emit('intent', row.id, 'ask')" @decline="emit('decline', row.id)" />
+      <Prototyp v-else-if="row.kind === 'prototype'" :row="row" :words="words" @view="emit('view', row.id)" @accept="emit('accept', row.id)" />
       <p v-else-if="row.kind === 'wake'" class="leise">{{ row.text ?? words.work.woken }}</p>
       <details v-else-if="row.kind === 'work'" class="arbeit">
         <summary>{{ summary(row) }}</summary>
@@ -101,6 +116,17 @@ p {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+.beitrag {
+  display: grid;
+  justify-items: end;
+}
+.beitrag .taten {
+  /* Rückt in den Abstand zur nächsten Zeile, aber nie über sie: Dort stehen Knöpfe. */
+  margin: 2px -6px -12px 0;
+}
+.touch .beitrag .taten {
+  margin: 0 -13px -6px 0;
 }
 .eigene {
   width: fit-content;
@@ -214,11 +240,11 @@ summary {
   height: 15px;
 }
 /* Mit der Maus reicht es, wenn die neueste Antwort ihre Knöpfe zeigt; am Handy gibt es kein Darüberfahren. */
-.antwort:not(.letzte) .taten {
+:is(.antwort:not(.letzte), .beitrag) .taten {
   opacity: 0;
 }
-.antwort:is(:hover, :focus-within) .taten,
-.touch .antwort .taten {
+:is(.antwort, .beitrag):is(:hover, :focus-within) .taten,
+.touch :is(.antwort, .beitrag) .taten {
   opacity: 1;
 }
 .touch .taten {

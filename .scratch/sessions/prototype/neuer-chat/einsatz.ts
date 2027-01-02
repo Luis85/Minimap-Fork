@@ -33,7 +33,7 @@ export const ORTE = {
 } as const satisfies Record<string, Ort>
 
 export interface Umfeld {
-  /** Was offen ist; geht als „Was ich gerade sehe“ mit. */
+  /** Was offen ist; geht mit, solange „Ansicht teilen“ an ist. */
   seen?: string
   ticket?: string
   /** Die passendsten Aufträge zuerst; der Rest steht im Menü. */
@@ -41,12 +41,12 @@ export interface Umfeld {
   /** Fertige Aufträge für genau diese Lage; sie füllen das Feld, senden tut der Nutzer. */
   quick: readonly QuickId[]
 }
-export type QuickId = 'status' | 'next' | 'simple' | 'explain' | 'sum' | 'ticket' | 'split' | 'risks'
+export type QuickId = 'status' | 'next' | 'simple' | 'explain' | 'sum' | 'ticket' | 'split' | 'risks' | 'interactive' | 'prototype'
 /** In einem begonnenen Chat geht es um die letzte Antwort, egal wo er begann. */
-export const QUICK_IN_CHAT: readonly QuickId[] = ['simple', 'sum', 'next', 'ticket']
+export const QUICK_IN_CHAT: readonly QuickId[] = ['simple', 'sum', 'next', 'interactive', 'prototype', 'ticket']
 export const UMFELDER = {
-  projekt: { kinds: ['build', 'fix', 'understand', 'write'], quick: ['status', 'next'] },
-  ticket: { ticket: '02', kinds: ['build', 'understand', 'review'], quick: ['split', 'explain', 'risks'] },
+  projekt: { kinds: ['build', 'fix', 'understand', 'write'], quick: ['status', 'next', 'prototype'] },
+  ticket: { ticket: '02', kinds: ['build', 'understand', 'review'], quick: ['split', 'prototype', 'explain', 'risks'] },
   datei: { seen: 'README.md', kinds: ['understand', 'write', 'review'], quick: ['sum', 'explain'] },
   aenderungen: { seen: 'Änderungen an der Anmeldung', kinds: ['review', 'fix', 'understand'], quick: ['sum', 'risks'] }
 } as const satisfies Record<string, Umfeld>

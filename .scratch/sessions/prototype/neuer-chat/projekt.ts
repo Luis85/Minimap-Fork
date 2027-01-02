@@ -1,5 +1,5 @@
 /** Was die Projektsuche am Plus findet, erfunden; in der App antwortet die vorhandene Suche (Bereich `suche`) mit denselben Gruppen. */
-export type HitKind = 'tickets' | 'files' | 'pages' | 'chats' | 'pulls' | 'contexts'
+export type HitKind = 'tickets' | 'files' | 'pages' | 'chats' | 'pulls' | 'contexts' | 'decisions' | 'prototypes'
 export interface Hit {
   kind: HitKind
   name: string
@@ -23,9 +23,11 @@ const all: Hit[] = [
   { kind: 'pulls', name: '#12 Anmeldung erneuern' },
   { kind: 'pulls', name: '#14 Export als Datei', also: 'csv' },
   { kind: 'contexts', name: 'Anmeldung erneuern' },
-  { kind: 'contexts', name: 'Berichte 2027', also: 'export csv' }
+  { kind: 'contexts', name: 'Berichte 2027', also: 'export csv' },
+  { kind: 'decisions', name: 'Dauer der Anmeldung' },
+  { kind: 'prototypes', name: 'Anmeldung, Fassung 2' }
 ]
-export const hitKinds: HitKind[] = ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts']
+export const hitKinds: HitKind[] = ['tickets', 'files', 'pages', 'decisions', 'prototypes', 'chats', 'pulls', 'contexts']
 /** Alle Wörter müssen vorkommen; je Gruppe höchstens drei, damit jede Art sichtbar bleibt, außer der aufgeklappten (`full`). */
 export function search(query: string, full?: HitKind): { kind: HitKind; hits: Hit[]; total: number }[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)

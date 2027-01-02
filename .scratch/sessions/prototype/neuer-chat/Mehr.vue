@@ -3,7 +3,7 @@
  * Das Kontextmenü am Plus: oben die Suche über das ganze Projekt, darunter Schnellaktionen für die Lage, dann was mitgeht und wie
  * der Agent vorgeht. Höchstens zwei Ebenen, jede Zeile nennt ihren Stand, und am Ende steht, was wirklich hinausgeht. Dasselbe Menü am Rechner und am Handy, dort mit größeren Zeilen.
  */
-import { ArrowLeft, Bug, Check, ChevronRight, CircleHelp, ClipboardPaste, Eye, Files, FileText, Hammer, ListChecks, MessageCircleQuestion, PenLine, Route, Search, SearchCheck, Sparkles, SquarePlus, Target } from '@lucide/vue'
+import { ArrowLeft, Bug, Check, ChevronRight, CircleHelp, ClipboardPaste, Files, FileText, Hammer, ListChecks, MessageCircleQuestion, PenLine, Route, Search, SearchCheck, Sparkles, SquarePlus, Target } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, type Component } from 'vue'
 import NativePopover from '@src/renderer/src/components/sessions/NativePopover.vue'
 import { menuKey } from '@src/renderer/src/menus/menu-keyboard'
@@ -12,7 +12,7 @@ import type { Ort, QuickId } from './einsatz'
 import { search, type Hit, type HitKind } from './projekt'
 import type { texts } from './texte'
 
-const props = defineProps<{ anchor: HTMLElement; brief: Brief; place: Ort; seen: string | undefined; words: (typeof texts)['de']; outgoing: string; touch: boolean; quick: readonly QuickId[]; files: string[]; ticket: string; typed?: string | undefined }>()
+const props = defineProps<{ anchor: HTMLElement; brief: Brief; place: Ort; words: (typeof texts)['de']; outgoing: string; touch: boolean; quick: readonly QuickId[]; files: string[]; ticket: string; typed?: string | undefined }>()
 const emit = defineEmits<{ change: [brief: Brief]; files: []; file: [path: string]; ticket: [number: string]; quick: [id: QuickId]; paste: []; skills: []; field: [id: FieldId]; dismiss: [] }>()
 type Level = 'main' | 'kind' | 'result' | 'fields' | 'outgoing'
 const level = ref<Level>('main')
@@ -68,7 +68,6 @@ const groups = computed((): { title: string; rows: Row[] }[] => {
       rows: [
         { key: 'files', label: props.touch ? b.value.filesTouch : b.value.files, icon: Files, run: () => emit('files') },
         ...(props.touch ? [{ key: 'paste', label: w.paste, icon: ClipboardPaste, run: () => emit('paste') }] : []),
-        ...(props.seen ? [{ key: 'seen', label: b.value.seen, icon: Eye, value: props.seen, on: !!brief.seen, run: () => set({ seen: brief.seen ? undefined : props.seen }) }] : [])
       ]
     },
     brief: {

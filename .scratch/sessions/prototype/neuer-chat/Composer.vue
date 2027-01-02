@@ -4,7 +4,7 @@
  * wie am Handy: der Ort über dem Text, Angaben darunter, Rechte und Modell zuletzt. Den Kern stellt der Composer der App;
  * Plus-Menü und Angaben setzt der Entwurf von außen ein. Nach dem Senden bleibt dasselbe Feld stehen.
  */
-import { Bot, Folder, GitFork, MessageSquare, Square, SquareTerminal, Ticket, X } from '@lucide/vue'
+import { Bot, Eye, EyeOff, Folder, GitFork, ListTodo, MessageSquare, Square, SquareTerminal, Ticket, X } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { entryPath, sessionIdFrom } from '@src/shared/brands'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
@@ -13,7 +13,7 @@ import { useDomEvent } from '@src/renderer/src/composables/use-dom-event'
 import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import NativeComposer from '@src/renderer/src/components/sessions/NativeComposer.vue'
-import { handover, models, providerOf, targets, withTarget, type DraftEntry, type HandoverPart, type TargetId } from './entwuerfe'
+import { handover, models, providerOf, setShares, targets, withTarget, type DraftEntry, type HandoverPart, type TargetId } from './entwuerfe'
 import Angaben from './Angaben.vue'
 import { briefText, filledFields, withKind, type Brief, type FieldId } from './auftrag'
 import { GERAETE, ORTE, QUICK_IN_CHAT, UMFELDER, type QuickId, type Umfeld } from './einsatz'
@@ -23,8 +23,8 @@ import type { Inside, Part } from './mitgegeben'
 import type { texts } from './texte'
 import Wahl from './Wahl.vue'
 
-const props = defineProps<{ entry: DraftEntry; words: (typeof texts)['de']; started: boolean; sending: boolean; blocked: boolean; device: keyof typeof GERAETE; menuOpen?: boolean; typed?: string | undefined; inside: Inside; filled: number; /** Chats, in die sich statt eines neuen schreiben lässt. */ recipients?: readonly { id: string; name: string }[]; /** Der Agent arbeitet: Ohne Text steht statt „Senden“ „Unterbrechen“. */ running?: boolean; /** Die Antwort, ab der abgezweigt wird. */ spot?: string | undefined; asked?: { text: string; what: string } | undefined; /** Diese Reihe steht gleich offen. */ shows?: Part | undefined }>()
-const emit = defineEmits<{ send: []; empty: []; compact: []; fork: []; interrupt: []; end: []; decide: [allowed: boolean]; release: [name: string]; open: [id: string]; pull: []; change: [part: Partial<DraftEntry>] }>()
+const props = defineProps<{ entry: DraftEntry; words: (typeof texts)['de']; started: boolean; sending: boolean; blocked: boolean; device: keyof typeof GERAETE; menuOpen?: boolean; typed?: string | undefined; inside: Inside; filled: number; /** Chats, in die sich statt eines neuen schreiben lässt. */ recipients?: readonly { id: string; name: string }[]; /** Der Agent arbeitet: Ohne Text steht statt „Senden“ „Unterbrechen“. */ running?: boolean; /** Die Antwort, ab der abgezweigt wird. */ spot?: string | undefined; asked?: { text: string; what: string } | undefined; /** Eine eigene Antwort oder Rückfrage zu einer Entscheidung. */ intent?: { kind: 'own' | 'ask'; title: string } | undefined; /** Diese Reihe steht gleich offen. */ shows?: Part | undefined }>()
+const emit = defineEmits<{ send: []; empty: []; compact: []; fork: []; interrupt: []; end: []; away: []; goto: [id: string]; decide: [allowed: boolean]; release: [name: string]; open: [id: string]; pull: []; change: [part: Partial<DraftEntry>] }>()
 const language = currentLanguage()
 const phone = remoteText(language)
 const messages = useMessages()
@@ -67,7 +67,7 @@ function togglePart(part: HandoverPart): void {
   if (from) emit('change', { from: { ...from, parts: parts.filter((one) => (one === part) !== from.parts.includes(one)) } })
 }
 const canSend = computed(
-  () => !props.sending && !props.blocked && !props.entry.lapsed && !!(draft.text.trim() || draft.references.length || props.entry.brief.items.length || filledFields(props.entry.brief).length)
+  () => !props.sending && !props.blocked && !props.entry.lapsed && !!(draft.text.trim() || draft.references.length || props.entry.brief.items.length || props.entry.brief.notes.length || filledFields(props.entry.brief).length)
 )
 const folders = computed(() => [
   { value: 'main', name: phone.folders.main },
@@ -175,10 +175,17 @@ const receive = (value: string) => emit('change', value === 'chat' || value === 
 /** Im Lauf teilen sich „Unterbrechen“ und „Senden“ einen Platz, wie am Handy: Senden geht vor, sobald etwas dasteht. */
 const stops = computed(() => !!props.running && !canSend.value)
 const hint = computed(() => {
+  if (props.intent) return props.intent.kind === 'own' ? phone.ownAnswer : messages.value.interactions.chat.ask
   if (props.asked) return phone.ownAnswer
   if (props.spot) return phone.tree.thought
   return props.running ? phone.followUp : undefined
 })
+/** Was offen ist, geht mit jeder Nachricht mit, solange der Schalter an ist (remote-control/353). */
+function share(): void {
+  const on = !props.entry.brief.seen
+  setShares(on)
+  setBrief({ ...props.entry.brief, seen: on ? around.value.seen : undefined })
+}
 const setBrief = (brief: Brief) => emit('change', { brief })
 /** Der echte Plus-Knopf öffnet das Menü; von dort geht es weiter in die Dateisuche der App. */
 let through = false
@@ -240,7 +247,7 @@ const chosen = computed(() => {
   const details = filledFields(brief).length
   const things = brief.items.length + (brief.seen ? 1 : 0) + (from && !props.started ? 1 : 0)
   const w = props.words
-  return [brief.kind && w.brief.kinds[brief.kind], details && w.details(details), files.value.length && (files.value.length === 1 ? w.file : w.files(files.value.length)), things && w.things(things), locked.value && w.readOnly].filter(Boolean).join(' · ')
+  return [brief.kind && w.brief.kinds[brief.kind], details && w.details(details), files.value.length && (files.value.length === 1 ? w.file : w.files(files.value.length)), brief.notes.length && w.notes(brief.notes.length), things && w.things(things), locked.value && w.readOnly].filter(Boolean).join(' · ')
 })
 onMounted(() => {
   plus.value = frame.value?.querySelector<HTMLButtonElement>('button.add') ?? undefined
@@ -294,14 +301,19 @@ watch(
       <button type="button" class="button quiet" @click="emit('decide', false)">{{ words.ask.deny }}</button>
       <button type="button" class="button" @click="emit('decide', true)">{{ words.ask.allow }}</button>
     </div>
-    <ImChat v-if="place.inside" v-model:open="linked" :inside="inside" :filled="filled" :words="words" :touch="machine.touch" @again="again" @release="emit('release', $event)" @branch="((linked = undefined), emit('open', $event))" @pull="((linked = 'pulls'), emit('pull'))" @compact="((linked = undefined), emit('compact'))" @fork="emit('fork')" />
+    <ImChat v-if="place.inside" v-model:open="linked" :inside="inside" :filled="filled" :words="words" :touch="machine.touch" @again="again" @release="emit('release', $event)" @branch="((linked = undefined), emit('open', $event))" @goto="((linked = undefined), emit('goto', $event))" @pull="((linked = 'pulls'), emit('pull'))" @compact="((linked = undefined), emit('compact'))" @fork="emit('fork')" />
+    <div v-if="intent" class="zweig">
+      <ListTodo :size="14" aria-hidden="true" /> <span class="truncate">{{ intent.kind === 'own' ? messages.interactions.chat.own : messages.interactions.chat.ask }} · {{ intent.title }}</span>
+      <button type="button" class="icon-button" :aria-label="words.cancel" :title="words.cancel" @click="emit('away')"><X :size="14" aria-hidden="true" /></button>
+    </div>
     <div v-if="spot" class="zweig">
       <GitFork :size="14" aria-hidden="true" /> <span class="truncate">{{ phone.tree.at(spot) }}</span>
       <button type="button" class="icon-button" :aria-label="words.cancel" :title="words.cancel" @click="emit('end')"><X :size="14" aria-hidden="true" /></button>
     </div>
     <button v-if="chosen" type="button" class="gewaehlt" @click="focus"><span class="truncate">{{ chosen }}</span></button>
     <div ref="frame" class="rahmen" @click.capture="press" @keydown.capture="keys">
-      <div v-if="place.place" class="ziel">
+      <div v-if="place.place || around.seen" class="ziel">
+        <template v-if="place.place">
         <Wahl :label="words.to" :icon="entry.kind === 'chat' ? MessageSquare : SquareTerminal" :value="entry.to ?? entry.kind" :options="receivers" :differs="!!entry.to || entry.kind !== 'chat'" :disabled="sending" @pick="receive" />
         <template v-if="!entry.to">
         <Wahl :label="phone.folder" :icon="Folder" :value="entry.folder" :options="folders" :differs="entry.folder !== 'main'" :disabled="sending" @pick="emit('change', { folder: $event as DraftEntry['folder'] })" />
@@ -309,6 +321,10 @@ watch(
         <Wahl :label="words.ticket" :icon="Ticket" :value="entry.ticket" :options="tickets" :empty="words.ticket" :differs="!!entry.ticket" :disabled="sending" @pick="emit('change', { ticket: $event })" />
         </template>
         <button v-if="entry.kind === 'terminal' && !canSend && !sending && !entry.lapsed" type="button" class="button ohne" @click="emit('empty')">{{ words.startEmpty }}</button>
+        </template>
+        <button v-if="around.seen && !entry.to" type="button" class="teilen" :class="{ an: !!entry.brief.seen }" :aria-pressed="!!entry.brief.seen" :aria-label="`${words.share}: ${around.seen}`" :title="`${words.share}: ${around.seen}`" @click="share">
+          <component :is="entry.brief.seen ? Eye : EyeOff" :size="14" aria-hidden="true" /> <span class="truncate">{{ around.seen }}</span>
+        </button>
       </div>
       <NativeComposer
         ref="field"
@@ -332,7 +348,6 @@ watch(
         :anchor="plus"
         :brief="entry.brief"
         :place="place"
-        :seen="around.seen"
         :words="words"
         :outgoing="outgoing"
         :touch="machine.touch"
@@ -386,6 +401,33 @@ watch(
   align-items: center;
   gap: 2px 4px;
   padding: 7px 8px 0;
+}
+.teilen {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  min-height: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  color: var(--composer-label);
+  font: inherit;
+  font-size: var(--text-s);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.teilen:hover {
+  background: var(--composer-control);
+}
+.teilen.an {
+  color: var(--text);
+}
+.touch .teilen {
+  flex: none;
+  height: 44px;
 }
 .ohne {
   height: 28px;
@@ -476,6 +518,8 @@ watch(
 }
 /* Ist die Bildschirmtastatur offen, rollen die Angaben; Senden bleibt sichtbar. */
 @media (max-height: 560px) {
+  /* Fünf Zeilen Verlauf bleiben lesbar (remote-control/351): Beim Schreiben tritt die Reihe zurück. */
+  .touch.wach .im-chat:not(:has(.feld)),
   .touch .vorschlaege {
     display: none;
   }
