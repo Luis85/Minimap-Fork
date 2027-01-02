@@ -1,0 +1,44 @@
+# Wegwerf-Lauf, nie mergen (remote-control/542): längste Pause des Hauptprozesses beim Anhängen vieler Sessions, main gegen Änderung.
+name: Probe 542 Platte (Linux)
+on:
+  push:
+    branches: ['ci/probe-542-*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: zuerst ${{ matrix.folge }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        folge: ['alt neu', 'neu alt']
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: 43233e774f1affaef4b2b13607598a59ba3957fb, path: alt, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: fa7a11f1d3de424c327a0fbe0c937a21c73f8fdd, path: neu, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: alt/.nvmrc }
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Einrichten
+        run: |
+          gcc -shared -fPIC -O1 -o langsam.so langsam.c -ldl -lpthread
+          for d in alt neu; do (cd $d && git log -1 --format="$d %H" && npm ci >/dev/null 2>&1 && npm run build:e2e >/dev/null 2>&1); done
+          # Beide mit derselben Anzeige der Pause.
+          cp neu/tests/e2e/support/main-pauses.mjs alt/tests/e2e/support/main-pauses.mjs
+      - name: Abwechselnd messen
+        env:
+          FOLGE: ${{ matrix.folge }}
+        run: |
+          set +e
+          for i in 1 2 3; do for d in $FOLGE; do bash lauf.sh $d ruhig $i 0; done; done
+          for i in 1 2; do for d in $FOLGE; do bash lauf.sh $d verzug150 $i 150; done; done
+          (while :; do dd if=/dev/zero of=last.bin bs=1M count=3000 conv=fsync status=none; done) & last=$!
+          for i in 1 2 3 4 5; do for d in $FOLGE; do bash lauf.sh $d plattenlast $i 0; done; done
+          kill $last; exit 0
